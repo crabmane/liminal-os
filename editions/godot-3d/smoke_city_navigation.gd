@@ -23,7 +23,7 @@ func _show_map(scene: Node) -> void:
 	need(scene.directory_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Directory extends viewport.")
 	key(KEY_ENTER)
 	await process_frame
-	need(scene.city_map_panel.visible and scene.city_map_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Map panel outside viewport.")
+	need(scene.city_map_panel.visible and scene.city_map_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Map panel outside viewport: "+str(scene.city_map_panel.get_global_rect()))
 
 func _test() -> void:
 	root.size = Vector2i(960,600)
@@ -40,7 +40,7 @@ func _test() -> void:
 	var initial: Vector3 = scene.walker.position
 	await _show_map(scene)
 	need(not scene.city_map.visitor_in_city and scene.city_map_text.text.contains("outside city map"),"Archive incorrectly plotted in city.")
-	need(scene.city_map.visitor_position == initial and scene.city_map.buildings == city.registry.buildings,"Map snapshot does not match actual pose and registry.")
+	need(scene.city_map.visitor_position == initial and scene.city_map.buildings == city.registry.buildings.filter(func(b): return b.district == "central"),"Map snapshot does not match actual pose and registry.")
 	need(scene.city_map.map_point(-18,47).x < scene.city_map.map_point(18,87).x and scene.city_map.map_point(-18,47).y < scene.city_map.map_point(18,87).y,"Schematic axes differ from text.")
 	scene._travel_city_kiosk("enterprise")
 	scene._travel_city_kiosk("central.shell")
@@ -85,7 +85,7 @@ func _test() -> void:
 		# Actual F route must open previous tool without automatic network.
 		key(KEY_F)
 		match building.service:
-			"archive": need(scene.panel.visible,"Archive F route missing.")
+			"archive", "notebook": need(scene.panel.visible,"Local notebook F route missing.")
 			"core": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
 			"crew": need(scene.roster_panel.visible and scene.roster.is_empty(),"Crew F route invented presence.")
 			"update": need(scene.update_panel.visible and not scene.update_checker.waiting,"Update F route started network.")

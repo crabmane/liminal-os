@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
@@ -8,7 +8,7 @@
     {"id": "enterprise", "name": "Enterprise District", "status": "planned"},
     {"id": "agent", "name": "Agent District", "status": "planned"},
     {"id": "research", "name": "Research District", "status": "planned"},
-    {"id": "memory", "name": "Memory District", "status": "planned"},
+    {"id": "memory", "name": "Memory District", "status": "playable-source"},
     {"id": "technology", "name": "Technology District", "status": "planned"},
     {"id": "creative", "name": "Creative District", "status": "planned"},
     {"id": "commercial", "name": "Commercial District", "status": "planned"},
@@ -21,6 +21,7 @@
     {"id": "central.archive", "district": "central", "name": "Archive access", "service": "archive", "x": -6, "z": 60},
     {"id": "central.core", "district": "central", "name": "CORE observation", "service": "core", "x": 6, "z": 60},
     {"id": "central.crew", "district": "central", "name": "Crew identity gallery", "service": "crew", "x": -6, "z": 72},
-    {"id": "central.update", "district": "central", "name": "System Update Center", "service": "update", "x": 6, "z": 72}
+    {"id": "central.update", "district": "central", "name": "System Update Center", "service": "update", "x": 6, "z": 72},
+    {"id": "memory.notebook", "district": "memory", "name": "Memory annex notebook", "service": "notebook", "x": 34, "z": 118}
   ]
 }

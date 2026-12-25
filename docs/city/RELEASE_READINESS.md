@@ -75,7 +75,7 @@ profile. These are portable archives, not installers.
    signed fixed-transfer stops to open the destination choice, then
    explicitly travel between Central and courtyard. Walk the passage
    both ways and verify solid perimeter/structures prevent escape.
-   The courtyard is exploration-only, not an operational district or train ride.
+   The courtyard itself is exploration-only, not an operational district or train ride. Walk its east passage into Memory annex, verify roofed indoor light, solid shelters/shelves and original notebook access; return physically. Verify direct directory and map annex shortcuts and same note read after restart, with no AI memory or shared profile implied.
    Occupied-target refusal is already source-tested with inserted obstacles;
    do not modify the native executable just to recreate that test.
 4. In Central choose City overview; verify actual displayed boundaries,

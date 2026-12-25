@@ -3359,3 +3359,41 @@ existing receipt mode. No external client or AI provider is started. Source
 5/5 new, 21/21 focused regressions; full 640/620 pass/1 skip/19 unchanged
 host AF_UNIX EPERM. [Scope and invocation](ENTERPRISE_DISTRICT.md#phase-5-follow-up-opt-in-local-mcp-organization-census).
 Enterprise strict acceptance remains partial.
+
+### City Memory District local notebook annex
+
+Canonical registry v2 adds a single fixed physical `memory.notebook`
+service at X34 / Z118, retaining the four Central registrations, their
+keyboard indices, twelve district IDs and existing local layout save
+format. Both bundled copies are byte-identical, SHA-256
+`cf3500c7844c4c7cd1382cedd50d6376ad06bb6136ef6a28881f0a59f601f593`.
+A roofed brutalist reading annex opens east of the courtyard only after
+registry validation; the shape-valid altered-coordinate fixture leaves
+the old east wall solid. Real F opens the existing isolated 3D traveler
+notebook; explicit Save, in-session draft continuity with Central, and
+actual restarted read pass. Directory/map shortcuts refuse obstruction,
+preserve existing focus/returns and fit 960×600 and 600×960 in source
+rehearsals. Compact map and layout sizing were corrected without changing
+old test thresholds. Godot 2D labels the annex 3D-only and retains its
+separate Archive. The earlier Central route/persistence, navigation,
+legacy layout migration and refusal rehearsals passed. No new AI-memory,
+database, provider/network or execution authority. This is a source
+building slice, not a complete Memory District or final native release.
+Exact runtime source gate also passed the three-process Memory rehearsal,
+original navigation, overhead camera, atmosphere, 2D directory/refusal,
+and nine distribution tests. Full Node suite 640 total / 620 pass /
+1 intended skip / 19 unchanged sandbox AF_UNIX Discord listen EPERM;
+offline rehearsal exit 0. The updated eight headless lifecycle cycles
+retained 896 scene nodes, 3742 loaded objects, 1621 after release and
+three cached models; cumulative maximum child RSS 114372 KiB, first and
+reopen wall times 4.179/3.977 s including scheduled waits. The raw
+tampered bundle likewise refused registration. These are source/headless
+measurements, not native frames per second, GPU or device measurements.
+Two fresh Linux-preview resource packs from runtime source `8a65cfb`
+repeated byte-identically: 478100 bytes, SHA-256
+`d276aa205cd2db73686ee5354fc43734a2ebd27617d3c76469642c70a3df514e`.
+The actual mounted pack from an unrelated disposable profile passed
+the Memory annex walkthrough/collision, notebook write, compact controls,
+draft continuity and route return rehearsal. Registry resource is included;
+the source rehearsal script is not shipped. No native executable launch,
+window rendering or device trust is proven by these packs.

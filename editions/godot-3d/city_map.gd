@@ -11,11 +11,11 @@ const NEAR_Z := 47.0
 const FAR_Z := 87.0
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(400,126)
+	custom_minimum_size = Vector2(400,104)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func observe(registry: Dictionary, position: Vector3, forward: Vector3, inside: bool) -> void:
-	buildings = registry.get("buildings",[]).duplicate(true)
+	buildings = registry.get("buildings",[]).filter(func(b): return b.district == "central").duplicate(true)
 	visitor_position = position
 	visitor_forward = forward
 	visitor_in_city = inside

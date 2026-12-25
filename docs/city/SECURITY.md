@@ -85,7 +85,7 @@ disposable project with tampered bundled bytes. Exact canonical byte and
 digest consistency are checked by the Node registry test.
 
 The two fixed transfer stops only open the existing map. Explicit travel
-is allowed to the fixed Central arrival, courtyard, or four registered
+is allowed to the fixed Central arrival, courtyard, or five registered
 kiosk approaches and uses the existing obstruction query; no transport
 service, train ride, new authority, automatic polling, or persisted
 operational state. The optional atmosphere reads local system clock only
@@ -98,6 +98,8 @@ map/collision gates without beginning an observer request or update check;
 bounded asset cache and no route-created profile writes are asserted.
 Existing adversarial seed/decoration persistence refusal, observer
 scope/lifecycle, viewport and physical route tests remain separate.
+Registry v2 adds only the exact Memory notebook approach; invalid raw registry bytes leave the east courtyard wall sealed and no annex/direct route available. The desk invokes the existing local traveler notebook only. The annex has no network, AI-memory retrieval, new content storage, plugin, or task execution authority. Existing v1/v2 local cosmetic save layout stays unchanged.
+
 Source review and scripted probes do not certify native app security,
 same-user path-race resistance, arbitrary external content imports,
 screen-reader compatibility, or final packaged distribution.

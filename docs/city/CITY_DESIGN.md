@@ -32,11 +32,10 @@ existing conventional menu route. Return through the doorway or choose
 an existing fast-travel destination. Escape closes panels.
 
 Open **City district directory and layout** to inspect the twelve
-registered districts. Only Central is playable in this slice. Other names
-are plainly marked planned/not built. Enter a seed (0–9999), select
+registered districts. The initial slice offered Central alone; the later Memory notebook annex is also source-playable (see below). The ten remaining names are plainly marked planned/not built. Enter a seed (0–9999), select
 **Preview layout seed** to change facade palette, then **Save current
 preview locally** to persist that cosmetic choice. Five palettes cycle
-deterministically; seed does not yet generate street geometry. Choose a
+deterministically; the later courtyard adds seed-derived heights/tints. Choose a
 decorative layout and select **Preview props** to show/hide the original
 fixed street modules and skyline backdrops. Selecting an option alone
 is not a preview. A preview is session-only until an explicit save. No city data is required for
@@ -195,3 +194,37 @@ Export included the canonical city registry and excluded test resources.
 Mounted from an unrelated temporary directory with disposable profile,
 the actual City directory rehearsal passed. This is one resource pack
 export, not repeat or native executable validation.
+
+
+## Memory District annex (source follow-up)
+
+The courtyard's **east** side at Z118 now connects via a four-meter-wide
+covered passage to a quiet roofed reading hall at X24–40 / Z110–126.
+Subdued concrete surfaces, empty solid shelves and fluorescent practicals
+are fixed original primitive geometry. The shelves are not memory records,
+activity, or simulated books. The physical desk at (34,118) and its safe
+approach (34,119) open the actual local traveler notebook already used by
+Archive 01 and Central's Archive kiosk. Explicit normal Save writes the
+same existing private 3D note; closing keeps only the usual in-session draft,
+and a process restart reopens saved text. No shared or AI memory is offered.
+
+Use the walkable link from Central through courtyard, or the **Visit Memory
+notebook annex** action appended after City navigation map in the mall
+directory. The Central-only schematic remains bounded to its original four
+markers; it offers an appended memory approach, not a falsely plotted
+annex. Direct directory and map travel reject an obstructed target.
+The five-service registry v2 preserves twelve district IDs and the four
+original Central entries/order; invalid bundled bytes leave the east wall
+sealed. Godot 2D reads the identical registry as a reference and labels the
+annex 3D-only; its separate Archive remains unchanged. The city seed/prop
+save v1/v2 and old courtyard route are unaffected. Local-time outdoor light
+and Central overhead camera are not active inside the new roofed space.
+
+Source evidence: dedicated three-process rehearsal walks actual collision
+geometry, opens the shared local notebook via F, explicitly saves, verifies
+in-session draft continuity with Central, returns by walking, tests blocked
+direct travel, compact 960×600 and 600×960 focus/fit, restarts and reads
+actual saved text, rejects a shape-valid modified v2 registry and proves
+the original east wall is solid with no annex shortcut. No unrelated
+layout/traveler state or observer/update request is created. This is not
+native graphical/device evidence or complete Memory District acceptance.

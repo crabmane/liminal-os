@@ -58,7 +58,7 @@ func _test() -> void:
 		for x in [-18.0,18.0]:
 			for z in [47.0,87.0]:
 				need(bounds.has_point(camera.unproject_position(Vector3(x,0,z))), "Plaza corner clipped at " + str(size))
-		for route in scene.city.kiosks:
+		for route in scene.city.ROUTES:
 			var center: Vector3 = scene.city.kiosks[route]
 			need(bounds.has_point(camera.unproject_position(center)), "Real kiosk clipped: " + route)
 	need(scene.walker.global_transform == visitor_pose and fp.transform == original_camera_pose and scene.city.seed == initial_seed, "Viewing mutated visitor/camera/layout.")

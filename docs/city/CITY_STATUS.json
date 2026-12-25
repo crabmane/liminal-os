@@ -5,12 +5,12 @@
     {
       "id": "persistent-explorable-city",
       "status": "partial",
-      "evidence": "Central plaza and one bounded exploration-only courtyard connected by a solid pedestrian passage; deterministic seed-derived buildings."
+      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory annex linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs."
     },
     {
       "id": "physical-app-integration",
       "status": "partial",
-      "evidence": "Four existing local tools reachable at signed kiosks; Crew census reviews the actual existing Electron aggregate export without authority or live claims."
+      "evidence": "Four original Central tools plus one Memory annex desk reach actual existing local tools; Memory reuses only the 3D traveler notebook, not AI memory. Crew census retains explicit actual aggregate review."
     },
     {
       "id": "persistent-employees",
@@ -35,17 +35,17 @@
     {
       "id": "conventional-spatial",
       "status": "partial",
-      "evidence": "Godot 2D city reference opens existing local tools without travel; first Central tools reachable by conventional menus and physical kiosks; position/facing schematic, checked approach routes, two physical fixed-transfer stops, bounded overhead camera and keyboard return tested."
+      "evidence": "Existing 2D tools and reference distinguish 3D-only Memory annex. Four Central routes retain indices; new annex has actual physical F, collision-checked appended directory/map routes, local notebook save/restart and compact source focus/return."
     },
     {
       "id": "regression-tests",
       "status": "partial",
-      "evidence": "Source rehearsals cover current coordinates, facing, keyboard map, obstructed approach refusal, physical F routes including fixed-transfer choices and collision refusal, real CLI census/crew observation and overhead Camera3D projection; independent exact staged tree db301f1 source 2D directory/refusal, 3D route/persistence/navigation/overview/atmosphere, Node registry and nine Python package fixtures passed; native exact-head gates outstanding."
+      "evidence": "Dedicated three-process Memory annex source test covers walked collision, notebook save/restart, compact keyboard landscape/portrait, obstruction and tampered bundle. Prior Central and courtyard route, navigation, seed migration, overview/atmosphere and 2D reference regressions retained; final native exact-head gates outstanding."
     },
     {
       "id": "permissions",
       "status": "partial",
-      "evidence": "No new operational authority; both Godot registries enforce the same bounded exact digest. Independent source regression refuses tampered registrations; final package/plugin/multiplayer security review open."
+      "evidence": "No new operational authority. Exact canonical registry v2 digest pinned in both readers; tampered coordinate refuses registrations and seals Memory passage. Final package/plugin/multiplayer security review open."
     },
     {
       "id": "platform-validation",

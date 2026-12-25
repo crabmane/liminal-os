@@ -440,7 +440,7 @@ func _city_directory() -> void:
 		features.add_child(_label("City registry unavailable or changed. No city shortcuts offered."))
 		_btn("Back to World Directory",_world_panel).grab_focus()
 		return
-	features.add_child(_label("Central District · 3D source playground; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
+	features.add_child(_label("Central District and Memory notebook annex · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
 	for building: Dictionary in city.buildings:
 		features.add_child(_label("%s · X %d / Z %d" % [building.name,int(building.x),int(building.z)],18))
 		match building.service:
@@ -448,6 +448,7 @@ func _city_directory() -> void:
 			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
 			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
 			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
+			"notebook": features.add_child(_label("3D-only Memory annex: same local traveler notebook, no shared AI memory. The 2D Archive above has its own profile."))
 	var planned := PackedStringArray()
 	for district: Dictionary in city.districts:
 		if district.status == "planned": planned.append(district.name)

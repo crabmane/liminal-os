@@ -173,7 +173,7 @@ func _ready() -> void:
 	signed_in = Traveler.kept()
 	_show_visitor()
 	# Test-only packaged startup proves the bundled registry and actual kiosk mesh routes loaded.
-	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 4)
+	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 5)
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -202,7 +202,7 @@ func _build_ui() -> void:
 	overlay.add_child(hud)
 	location_label = Label.new()
 	var heading := location_label
-	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
+	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab/Enter · Esc close"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
 	clock_label = Label.new()
@@ -586,9 +586,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_roster()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
 			_open_city_map()
-		elif active_room == "city":
+		elif active_room in ["city","memory"]:
 			match city.interact_at(walker.position):
-				"archive": _open()
+				"archive", "notebook": _open()
 				"core": _open_snapshot()
 				"crew": _open_roster()
 				"update": _open_update()
@@ -596,12 +596,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))
+	var next := "memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))
 	if next == active_room: return
 	active_room = next
 	city_atmosphere.refresh_local_time()
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
-	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks / stops · Tab / Enter use controls · Esc closes panel"
+	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 
 func _build_directory(hud: VBoxContainer) -> void:
@@ -618,6 +618,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
 	var stops: Array[Control] = []
+	var city_route_row := HBoxContainer.new()
 	for entry: Array in [
 		["Visit Central Atrium", _visit.bind("atrium")],
 		["Return to Archive 01", _visit.bind("archive")],
@@ -631,14 +632,21 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Visit City Central", _visit.bind("city")],
 		["City district directory and layout", _open_city_layout],
 		["City navigation map", _open_city_map],
+		["Visit Memory notebook annex", _visit_memory],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
 		action.pressed.connect(entry[1])
-		directory_panel.add_child(action)
+		if action.text in ["City navigation map","Visit Memory notebook annex"]:
+			if city_route_row.get_parent() == null: directory_panel.add_child(city_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			city_route_row.add_child(action)
+		else:
+			directory_panel.add_child(action)
 		if action.text == "System Update Center": update_entry = action
 		if action.text == "City district directory and layout": city_entry = action
 		if action.text == "City navigation map": city_map_entry = action
+		if action.text == "Visit Memory notebook annex": action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -679,6 +687,16 @@ func _visit(room: String) -> void:
 	_close_directory()
 	_rehearsal_state(active_room, not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
+
+## A bounded, collision-checked directory shortcut to the same physical
+## notebook desk used by the map. No note is read or opened automatically.
+func _visit_memory() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.MEMORY_SERVICE): return
+	if not _city_approach_clear(City.MEMORY_START):
+		directory_room.text = "Memory annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.MEMORY_START)
+	_close_directory()
 
 ## A local report is an observed historical snapshot, never a live task.
 func _build_snapshot(hud: VBoxContainer) -> void:
@@ -815,7 +833,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -1177,6 +1195,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	city_panel = VBoxContainer.new()
+	city_panel.add_theme_constant_override("separation",1)
 	background.add_child(city_panel)
 	var heading := Label.new()
 	heading.text = "INFINITE CITY · DISTRICT DIRECTORY"
@@ -1184,13 +1203,13 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	var listing := ItemList.new()
 	listing.custom_minimum_size = Vector2(400,104)
 	for district in city.registry.get("districts",[]):
-		listing.add_item(district.name + (" · playable" if district.status == "playable-source" else " · planned; not built"))
+		listing.add_item(district.name + (" · local notebook annex" if district.id == "memory" else (" · playable" if district.status == "playable-source" else " · planned; not built")))
 	if listing.item_count == 0: listing.add_item("City registry unavailable.")
 	city_panel.add_child(listing)
 	var guidance := Label.new()
 	guidance.custom_minimum_size.x = 400
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	guidance.text = "Only Central is built. Seed changes palette; props are visual only. Existing kiosk tools and routes are unchanged."
+	guidance.text = "Registry unavailable; annex closed. No kiosk routes." if city.registry.is_empty() else "Central + Memory annex built. Seed/props are cosmetic; no shared AI memory."
 	city_panel.add_child(guidance)
 	city_seed = SpinBox.new()
 	city_seed.min_value = 0
@@ -1280,6 +1299,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_map_panel.add_child(city_map_text)
 	var stops: Array[Control] = []
 	for building in city.registry.get("buildings",[]):
+		if building.district != "central": continue
 		var action := Button.new()
 		action.text = "Travel to %s (%d, %d)" % [building.name, int(building.x),int(building.z)+1]
 		action.tooltip_text = "Arrive at the signed kiosk approach. Press F there to open the existing tool."
@@ -1297,13 +1317,27 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_map_return = Button.new()
 	city_map_return.text = "Return to mall directory"
 	city_map_return.pressed.connect(_close_city_map)
-	city_map_panel.add_child(city_map_return)
+	var return_row := HBoxContainer.new()
+	city_map_panel.add_child(return_row)
+	city_map_return.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return_row.add_child(city_map_return)
 	stops.append(city_map_return)
 	var courtyard := Button.new()
 	courtyard.text = "Courtyard (exploration)"
 	courtyard.pressed.connect(_travel_city_kiosk.bind("courtyard"))
 	destinations.add_child(courtyard)
 	stops.append(courtyard)
+	# Append the annex to the existing keyboard ring. Do not shift the four
+	# Central kiosks, arrival, return or courtyard indices.
+	if city.kiosks.has(City.MEMORY_SERVICE):
+		var memory := Button.new()
+		memory.text = "Memory annex notebook (34, 119)"
+		memory.tooltip_text = "Visit the same local traveler notebook; no AI memory or data synchronization."
+		memory.pressed.connect(_travel_city_kiosk.bind("memory.notebook"))
+		memory.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return_row.add_child(memory)
+		city_map_buttons["memory.notebook"] = memory
+		stops.append(memory)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
@@ -1325,13 +1359,16 @@ func _open_city_map() -> void:
 	var position := walker.position
 	city_map.observe(city.registry,position,forward,active_room == "city")
 	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
-	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; courtyard is beyond north passage." % [district, position.x,position.z,forward.x,forward.z]
+	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; Memory annex is east of courtyard." % [district, position.x,position.z,forward.x,forward.z]
 	if city.near_transfer_stop(position):
-		city_map_text.text = city_map_text.text.replace("Central map only; courtyard is beyond north passage.","Fixed transfer: choose a destination (no train ride).")
-	if city.registry.is_empty(): city_map_text.text += "\nRegistry unavailable; kiosk routing disabled."
+		city_map_text.text = city_map_text.text.replace("Central map only; Memory annex is east of courtyard.","Fixed transfer: choose a destination (no train ride).")
+	if city.registry.is_empty():
+		city_map_text.text = city_map_text.text.replace("Central map only; Memory annex is east of courtyard.","Central map only; annex closed.")
+		city_map_text.text += "\nRegistry unavailable; annex closed; kiosk routing disabled."
 	city_map_panel.get_parent().show()
 	city_map_panel.show()
-	city_map_panel.get_child(3).grab_focus()
+	if city_map_buttons.has("central.archive"): city_map_buttons["central.archive"].grab_focus()
+	else: city_map_return.grab_focus()
 
 func _close_city_map(to_directory: bool = true) -> void:
 	city_map_panel.hide()
@@ -1354,15 +1391,21 @@ func _travel_city_kiosk(id: String) -> void:
 		destination = city.kiosks[match_building.service]+Vector3(0,0.9,1.0)
 	# The renderer accepts only exact fixed approaches. Check real physics
 	# before moving; an obstructed approach never clips through geometry.
-	if walker.test_move(Transform3D(Basis.IDENTITY,destination),Vector3.ZERO,null,0.001,true):
+	if not _city_approach_clear(destination):
 		city_map_text.text = "Travel refused: the selected approach is obstructed. Use the normal directory or walk."
 		return
+	_visit_city_approach(destination)
+	_close_city_map(false)
+	directory_button.grab_focus()
+
+func _city_approach_clear(destination: Vector3) -> bool:
+	return not walker.test_move(Transform3D(Basis.IDENTITY,destination),Vector3.ZERO,null,0.001,true)
+
+func _visit_city_approach(destination: Vector3) -> void:
 	walker.position = destination
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
 	_update_room()
-	_close_city_map(false)
-	directory_button.grab_focus()
 
 ## Counts-only owner-selected census at the existing physical Crew gallery.
 func _build_census() -> void:

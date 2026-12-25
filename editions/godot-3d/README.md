@@ -192,8 +192,8 @@ The [city design](../../docs/city/CITY_DESIGN.md) extends this same scene.
 Walk out of Crew Quarters' rear doorway or choose **Visit City Central**
 from Mall Directory. Four signed kiosks open the existing notebook,
 read-only CORE observer, crew gallery and manual Update Center.
-**City district directory and layout** lists Central as playable and all
-eleven future districts as planned. A preview changes only facade
+**City district directory and layout** lists Central and the limited Memory notebook annex as playable and the other
+ten future districts as planned. A preview changes only facade
 colors; explicit Save persists a bounded local seed. It never modifies
 notebook, identity, task or provider data. Native city graphics and
 installation evidence remain pending.
@@ -212,3 +212,12 @@ local file and confirm reading it. This is an unsigned, historical
 aggregate; no live status, agent identity import, network request or
 profile write takes place. See the
 [report guide](../../docs/multiverse/CIVILIZATION_REPORT.md).
+
+The covered Memory annex can be reached by walking east at the middle of the
+courtyard or via the appended **Visit Memory notebook annex** directory
+action. Its actual desk at X34 / Z118 opens the same private 3D notebook
+through F; the checked approach is (34,119). This is not a new AI-memory
+database. The Central schematic remains Central-only and offers the annex
+as a separate checked shortcut. Run `python3 smoke-city-memory.py /path/to/godot`
+for source collision, notebook restart, compact navigation and registry-refusal
+rehearsals; not native graphical acceptance.
