@@ -21,6 +21,7 @@ const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
 const {modelLabRoster,compareModels}=require('./model-lab');
+const {viewCRM,changeCRM}=require('./crm');
 const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
 
@@ -130,6 +131,15 @@ class HarnessHub {
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
     const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
+    // A view ticket binds even an empty pipeline to this exact open world instance.
+    // A renderer can never specify a root or use the CRM to open a runtime.
+    const crmScopes=new WeakMap();
+    const crmOpen=()=>{
+      const selected=world(),h=this.worlds.get(selected.id)?.harness;
+      if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
+      if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
+      return {h,worldId:selected.id,scope:crmScopes.get(h)};
+    };
     // The held crew file, if this ticket names it and it was chosen for the world now open.
     const heldFor = (ticket) => {
       const h = this.held;
@@ -185,6 +195,15 @@ class HarnessHub {
 
       // The process owns the organization; the current world is resolved by
       // the main-side closure, not by a renderer-supplied root or profile.
+      harnessCRM: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...viewCRM(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCRMChange: (worldId,scope,input) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the sales pipeline.');
+        return {worldId:c.worldId,scope:c.scope,...changeCRM(c.h,input)};
+      },
       harnessModelLab: () => {
         const selected=world(),harness=this.worlds.get(selected.id)?.harness;
         if(!harness||harness.folder!==path.resolve(selected.root,'harness'))return {worldId:selected.id,candidates:[],omitted:false,invalid:0,usage:null,reason:'The selected world has no open harness for read-only inspection. No runtime was started.'};

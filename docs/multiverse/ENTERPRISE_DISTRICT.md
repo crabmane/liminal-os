@@ -508,3 +508,56 @@ existing unopened database whose queued task and event count stayed unchanged. F
 skip and 19 unchanged Discord AF_UNIX EPERM failures; offline rehearsal
 passed. No native GUI or live model evidence claimed. Strict enterprise
 acceptance remains unchanged.
+
+### Phase 6: Sales Department — first local CRM source slice
+
+Executive HQ now opens the selected world's private owner-controlled sales
+pipeline. A lead has a stable UUID, company label, one of the five stages
+(lead, qualified, proposal, won, lost), optional private contact note,
+optional date-only follow-up and an owner note. Counts derive from actual
+stored active records by stage; archived records are counted separately.
+Create, edit, archive and reopen are explicit owner actions. Archival is
+reversible and retains saved fields, including stage; no permanent deletion
+or automated outreach exists. Follow-up is a date note only, not a reminder.
+The UI exposes conventional labeled controls and a separate saved-company
+directory without requiring traversal of a new physical sales office.
+
+The existing world Harness SQLite settings table stores one versioned
+data-only record, limited to 100 leads including archived entries, company
+120 characters, contact 240, notes 1000, and a canonical Gregorian date
+within 2000–2100. Known credential-shaped values and control characters
+are refused; this is not a general sensitive-data detector. Do not enter
+credentials or unnecessary contact details. Notes are not encrypted and
+are included in a selected-world backup. Owner-selected recovery into a
+new organization preserves only a strictly validated canonical CRM record
+with a fresh revision, dropping invalid records and unrelated setting
+keys in the existing disarm transaction. Restored work remains unarmed.
+
+A revision compare-and-swap rejects stale edits. The desktop adapter checks
+the actual main-selected world/root and a short-lived opaque open-Harness
+scope even for an initially empty pipeline; no path or profile is
+renderer-supplied. Neither operation opens an unopened Harness, initializes
+a database, starts runners or resumes workers. Sales records are not
+included in the generic Harness state, memories, agent retrieval, events,
+logs, prompts or task input. They remain plain local owner data, not
+protected against a person with access to the underlying profile or backup.
+No network access, sending, scraping, inference, task dispatch, financial
+activity, credentials, provider changes, or permission grants occur.
+
+Validation: real HQ DOM create, edit, archive and reopen exercised against
+an actual Harness. Focused and related regression tests (20/20) exercised
+counts, storage restart, no generic state or memory leakage, malformed and
+oversized inputs, stale revisions, foreign organization roots, reopened
+runtime scope, no opening of a queued-world database, exact canonical
+backup/restore with revision rotation and malicious setting omission.
+Scripted model fixtures are not AI. Native desktop, Godot parity, physical
+office, automated scheduling, CRM import/export beyond reviewed backup,
+sales pipeline analytics beyond counts, marketing/media work, live
+integration and end-to-end launch execution remain unverified or absent.
+No strict enterprise criterion is newly complete.
+
+Full source Node suite: 607 total, 587 passed, one designed skip and 19
+unchanged Discord AF_UNIX EPERM failures in this restricted environment.
+Offline rehearsal passed. Independent source review also passed its
+11/11 CRM tests, including a real offline Runner request/event/memory
+isolation fixture. Native platform and provider checks were not run.

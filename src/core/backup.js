@@ -5,6 +5,7 @@ const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
 const {calendarBackupRecord}=require('../harness/calendar');
+const {crmBackupRecord}=require('../harness/crm');
 const {conferenceBackupRecords}=require('../harness/conference');
 const {restoreClasses}=require('../harness/classes');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
@@ -127,7 +128,7 @@ function verifyHarness(db){
 // pending approval is void, checks (each confirmed in a native dialog) and plugins (their files are
 // not in a backup) are removed, schedules are off, workers are revoked and the worker link stays off.
 // Remote model endpoints have to be switched on again by the person. Only a schema-validated
-// data-only employee desk, owner calendar and scoped conference notes may survive the
+// data-only employee desk, owner calendar, scoped conference notes and private CRM records may survive the
 // settings wipe; neither grants authority or schedules work.
 function disarmHarness(file,now=Date.now()){
   const db=new DatabaseSync(file);
@@ -159,9 +160,11 @@ function disarmHarness(file,now=Date.now()){
       const office=employment?officeBackupRecord(db):null;
       const calendar=schema>=10?calendarBackupRecord(db):null;
       const conference=schema>=10?conferenceBackupRecords(db):[];
+      const crm=schema>=10?crmBackupRecord(db):null;
       counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');
       if(office)run('INSERT INTO settings(key,value) VALUES(?,?)',office.key,office.value);
       if(calendar)run('INSERT INTO settings(key,value) VALUES(?,?)',calendar.key,calendar.value);
+      if(crm)run('INSERT INTO settings(key,value) VALUES(?,?)',crm.key,crm.value);
       for(const record of conference)run('INSERT INTO settings(key,value) VALUES(?,?)',record.key,record.value);
     }
     if(has('workers')){counts.workers=run("UPDATE workers SET status='revoked',revoked_at=COALESCE(revoked_at,?) WHERE status='active'",now);
