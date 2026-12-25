@@ -3245,3 +3245,16 @@ scene pointer clicks; contrast arithmetic/display helper unit tests
 21/21 and Motion source smoke pass. Actual graphical/native macOS
 validation and exact-head hosted checks remain required. No release or
 merge is claimed.
+
+Main advanced to `3341c8b` (owner-side merge #224) during the prior
+hosted run. The pending updater repair was synchronized without discarding
+its explicit once-only Escape/Command+Q recovery or the existing
+unsent-suffix focus guard. The merged test initially failed because its
+unknown-window fixture reported no chooser *before* the initial key,
+where the guard now correctly refuses to send. The fixture now models
+loss of the window report after the first press, preserving its no-replay
+assertion, and a separate before-press test verifies no key is sent when
+window state is unknown. All 46 macOS journey helper tests, 224 actual
+headless Godot Update/Comfort assertions and 15 focused Electron tests
+passed locally. Native macOS behavior still requires fresh exact-head
+hosted checks; no release readiness claimed.
