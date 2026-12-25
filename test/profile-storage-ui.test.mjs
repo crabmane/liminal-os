@@ -76,13 +76,16 @@ test('real Station desktop opens scoped Server Room; passive events do not remea
   byLabel('Measure profile storage').click();await until(()=>panel.textContent.includes('Available to ordinary writes:'));
   const snapshot=panel.textContent;assert.deepEqual(scopes,[['one','serverRoom'],['one','serverRoomStorage']]);
   await passiveUpdate();assert.equal(panel.textContent,snapshot);assert.equal(scopes.length,2);
-  // Finish a measurement after the scope changes but BEFORE refresh can detach
-  // the old panel. Its reply must not light up the old world desk.
-  delayStorage=true;byLabel('Measure profile storage').click();await until(()=>finishStorage);
+  // A new summary is authoritative even while later harness refresh is held.
+  // Both the old button and data must be gone before that refresh resolves;
+  // a late genuine storage reply must not repaint the previous world's desk.
+  delayStorage=true;const oldMeasure=byLabel('Measure profile storage');oldMeasure.click();await until(()=>finishStorage);
   data.worldId='two';const refreshing=passiveUpdate();await until(()=>finishRefresh);
-  assert.ok(byLabel('Measure profile storage'));
-  finishStorage(profileStorageAction(()=>root)());await until(()=>panel.textContent.includes('No reading was inferred'));
-  assert.doesNotMatch(panel.textContent,/Available to ordinary writes:/);
+  assert.equal(byLabel('Measure profile storage'),undefined);assert.equal(oldMeasure.isConnected,false);
+  assert.doesNotMatch(panel.textContent,/Filesystem capacity:|Available to ordinary writes:|Measuring local filesystem/);
+  finishStorage(profileStorageAction(()=>root)());await until(()=>!oldMeasure.disabled);
+  assert.equal(byLabel('Measure profile storage'),undefined);assert.doesNotMatch(panel.textContent,/Filesystem capacity:|Available to ordinary writes:/);
+  oldMeasure.click();assert.equal(scopes.length,3); // detached old control cannot remeasure
   delayStorage=false;finishRefresh({agents:[],tasks:[]});await refreshing;
   assert.doesNotMatch(panel.textContent,/Available to ordinary writes:/);
   assert.deepEqual(scopes[2],['one','serverRoomStorage']);

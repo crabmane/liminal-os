@@ -268,3 +268,26 @@ AI execution or actual operational telemetry is implied. Source tests walk
 both branches of all three arrangements, check rendered triangle clearance
 and actual physics, verify repeated seed geometry, bounded teardown and
 existing return/approval boundaries. Native rendering remains unverified.
+
+
+The existing finite Retail expedition now supports an explicit 12 (default),
+24 or 48 aisle length selected in the catalogue. The ordinary directory
+shortcut still opens 12; entering never saves either the length or seed.
+Every overlapping index retains the same v1 logical ID, design signature,
+geometry and seed palette; the selected extent changes only the outer
+boundary and displayed total. The 48-aisle endpoint is X1792 m, not an
+unbounded/infinite environment. Exactly three adjacent chunks and two
+solid caps remain resident, unloaded as the visitor crosses boundaries.
+New selection is locked during an active excursion; pending/cancelled
+or obstructed arrival resets to default without loading stale geometry.
+F exposes the ordinary directory at any aisle, including the last.
+Existing checked return (and conventional safe routes) unload the entire
+session. The optional fictional supply mode is still off on every visit
+and count-aware up to the selected 48, with no workflow/permission/tool
+effects or progress prerequisite. Its collected state is discarded on
+disable or return, and no new profile record is written. Source tests
+physically walk from first to last of both extended lengths and back,
+validate actual collisions and transformed visible triangles, compare
+overlapping regenerated meshes and far-end fictional behavior, and measure
+resident node/resource bounds. Timing is local headless evidence, not
+native graphics, FPS or physical hardware validation.

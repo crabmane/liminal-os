@@ -2,10 +2,11 @@ extends PanelContainer
 ## Original retail catalogue. Only the four already reviewed bundled city GLBs
 ## can be inspected, and only shared cosmetic layout state can be saved.
 signal close_requested
-signal expedition_requested
+signal expedition_requested(total: int)
 
 const Assets = preload("res://city_assets.gd")
 const EvidenceReview = preload("res://research_panel.gd")
+const Expedition = preload("res://retail_expedition.gd")
 const SHARE_LIMIT := 128
 const SHARE_OVERFLOW := "!"
 var _catalogue_board: VBoxContainer
@@ -36,6 +37,8 @@ var _save: Button
 var _status: Label
 var _close_button: Button
 var _expedition_button: Button
+var _expedition_length: OptionButton
+var _expedition_active := false
 
 func bind(city: Node3D, visitor: CharacterBody3D) -> void:
 	_city = city
@@ -98,7 +101,16 @@ func _ready() -> void:
 	_seed.accessibility_name = "Shared city and retail cosmetic seed (0 to 9999)"
 	_seed.placeholder_text = "Layout seed (0 to 9999)"
 	_seed.text_submitted.connect(func(_text: String) -> void: _preview_seed())
-	board.add_child(_seed)
+	var seed_row:=HBoxContainer.new()
+	board.add_child(seed_row)
+	_seed.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	seed_row.add_child(_seed)
+	_expedition_length=OptionButton.new()
+	_expedition_length.accessibility_name="Finite expedition length in aisles"
+	_expedition_length.tooltip_text="Choose 12 standard, 24 extended, or 48 extended aisles. Three resident at a time; no profile change."
+	for count in Expedition.SECTOR_COUNTS: _expedition_length.add_item("%d aisles"%count,count)
+	_expedition_length.item_selected.connect(func(_index:int): _expedition_caption())
+	seed_row.add_child(_expedition_length)
 	_preview = Button.new()
 	_preview.text = "Preview cosmetic seed"
 	_preview.pressed.connect(_preview_seed)
@@ -134,7 +146,7 @@ func _ready() -> void:
 	exit_row.add_child(_close_button)
 	_expedition_button = Button.new()
 	_expedition_button.text = "Generated aisle expedition"
-	_expedition_button.pressed.connect(func(): expedition_requested.emit())
+	_expedition_button.pressed.connect(_request_expedition)
 	exit_row.add_child(_expedition_button)
 	_share_button=Button.new()
 	_share_button.text="Share layout"
@@ -149,7 +161,7 @@ func _ready() -> void:
 	_document_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_document_panel)
 	_document_panel.close_requested.connect(close_document)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button]
+	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -433,3 +445,25 @@ func _close_document(focus: bool) -> void:
 	if _document_panel.is_open(): _document_panel.close()
 	if not share_is_open(): _catalogue_board.show()
 	if focus and is_open(): _document_button.grab_focus()
+
+func configure_expedition(running: bool,total: int) -> void:
+	_expedition_active=running
+	var index:=Expedition.SECTOR_COUNTS.find(total if running else Expedition.COUNT)
+	_expedition_length.select(index if index>=0 else 0)
+	_expedition_length.disabled=running
+	_document_button.focus_next=_document_button.get_path_to(_choice if running else _expedition_length)
+	_choice.focus_previous=_choice.get_path_to(_document_button if running else _expedition_length)
+	_expedition_caption()
+
+func _expedition_caption() -> void:
+	if _expedition_active:
+		_expedition_button.text="Return to Retail sample room"
+	elif _expedition_length.get_selected_id()==Expedition.COUNT:
+		_expedition_button.text="Generated aisle expedition"
+	else:
+		_expedition_button.text="Explore %d aisles"%_expedition_length.get_selected_id()
+
+func _request_expedition() -> void:
+	if not is_open(): return
+	var total:=_expedition_length.get_selected_id()
+	if total in Expedition.SECTOR_COUNTS: expedition_requested.emit(total)

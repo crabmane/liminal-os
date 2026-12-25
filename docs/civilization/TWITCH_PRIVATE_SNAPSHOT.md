@@ -48,3 +48,38 @@ Validation: `LIMINAL_TEST_LOOPBACK=1 node --test test/twitch-private-snapshot.te
 uses synthetic literal messages and actual disposable loopback network only.
 No live Twitch, actual user data, Godot socket consumer, OBS/publication,
 external provider, or native UI was exercised.
+
+## Protected native delivery proof (source only)
+
+`src/desktop/twitch-private-native.js` is the next narrow trusted integration
+seam. A future native caller injects a **trusted** selection and side-effect-free
+current binding (including immutable selection revision), the existing shared
+Broadcast dialog guard, and the actual native dialog. The controller reserves
+one slot before any callback, snapshots up to 8 exact selected receipts / 2 KiB
+text, and displays their literal text and UTC timestamps in a cancel-default
+native review. Native consent is one-use for those exact copied rows; no
+listener or receiver starts before affirmative consent and rechecked scope,
+revision, permission and age. Expiry/Stop clears controller data and refuses
+late approval; an already-visible native OS dialog may retain its displayed
+text until dismissed, as with any native user review.
+
+After approval, the capability is passed directly through a privileged
+same-process lexical call to an in-process fixed HTTP receiver. No renderer,
+system clipboard, browser, subprocess argument/environment, log, or public
+relay sees it. The receiver only uses numeric IPv4 loopback, no redirects,
+bounded exact expected response length, strict content type/framing, abort and
+independent native deadline. It verifies actual returned bytes against the exact
+approved projected JSON and clears its buffer. The caller receives fixed
+delivery/cancellation/unavailable/cleanup-unconfirmed status only, never the
+capability or raw rows. Cleanup waits for actual native closure and is sticky
+on uncertainty. This proof intentionally does not yet display a separate
+Godot live chat or wire Station IPC/selection. Actual owner UI, trusted scope
+and selected receipt integration, quit-lane registration, and receiving
+physical world display remain required. Same-process memory is protected
+from ordinary renderer API access only, not a compromised privileged process,
+debugger or OS owner. Do not enable HTTP debug logging of capabilities.
+
+`LIMINAL_TEST_LOOPBACK=1 node --test test/twitch-private-native.test.js test/twitch-private-snapshot.test.js`
+exercises synthetic native approval/cancellation and actual disposable
+local receiver/source, exact-copy mutation rejection, late scope/revision/TTL
+and stop, without actual accounts, native GUI, provider reads or public output.

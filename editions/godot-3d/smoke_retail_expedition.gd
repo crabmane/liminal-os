@@ -53,7 +53,7 @@ func inspect_window(scene: Node) -> void:
 	need(mesh_count<=100 and collisions<=40,"Generated resident geometry exceeded declared bound.")
 	for index in expedition.chunks:
 		var room: Node3D=expedition.chunks[index]
-		need(room.position.x==Expedition.ORIGIN_X+index*Expedition.CHUNK_LENGTH and room.get_meta("chunk_id")==Expedition.design(expedition.seed,index).id and room.get_meta("design_sha256")==Expedition.signature(expedition.seed,index),"Stable chunk metadata disagrees with actual position.")
+		need(room.position.x==Expedition.ORIGIN_X+index*Expedition.CHUNK_LENGTH and room.get_meta("chunk_id")==Expedition.design(expedition.seed,index,expedition.sector_count).id and room.get_meta("design_sha256")==Expedition.signature(expedition.seed,index,expedition.sector_count),"Stable chunk metadata disagrees with actual position.")
 		var measured := actual_hash(room)
 		if seen.has(index): need(seen[index]==measured,"Regenerated chunk actual mesh differed for same seed.")
 		else:
@@ -123,6 +123,10 @@ func _test() -> void:
 	var expedition=scene.expedition
 	need(not city.registry.is_empty() and city.kiosks.size()==13,"Existing v10 registry changed.")
 	need(expedition.get_child_count()==0 and not expedition.running,"Expedition loaded automatically.")
+	if "long" in OS.get_cmdline_user_args():
+		await long_test(scene)
+		_finish()
+		return
 	if "lifecycle" in OS.get_cmdline_user_args():
 		await lifecycle(scene)
 		_finish()
@@ -241,3 +245,117 @@ func _finish() -> void:
 	for failure in errors: printerr(failure)
 	if errors.is_empty(): print("GODOT_3D_RETAIL_EXPEDITION_OK")
 	quit(0 if errors.is_empty() else 1)
+
+func choose_length(scene: Node,total: int) -> void:
+	var panel=scene.retail_panel
+	panel._document_button.grab_focus()
+	key(KEY_TAB)
+	need(panel._expedition_length.has_focus(),"Finite length selector missing after old keyboard ring.")
+	key(KEY_ENTER)
+	for i in Expedition.SECTOR_COUNTS.find(total):
+		key(KEY_DOWN)
+	key(KEY_ENTER)
+	need(panel._expedition_length.get_selected_id()==total,"Actual length selection failed.")
+	panel._expedition_button.grab_focus()
+	key(KEY_ENTER)
+
+func walk_coordinate(scene: Node,x: float,z: float) -> void:
+	for step in range(500):
+		if absf(scene.walker.position.x-x)<.08:break
+		await physics_frame
+		scene._move(Vector3.RIGHT if scene.walker.position.x<x else Vector3.LEFT)
+	need(absf(scene.walker.position.x-x)<.1,"Long aisle x walk blocked.")
+	for step in range(100):
+		if absf(scene.walker.position.z-z)<.08:break
+		await physics_frame
+		scene._move(Vector3.BACK if scene.walker.position.z<z else Vector3.FORWARD)
+	need(absf(scene.walker.position.z-z)<.1,"Long aisle side route blocked.")
+
+func long_test(scene: Node) -> void:
+	var began:=Time.get_ticks_msec()
+	var exp=scene.expedition
+	var city=scene.city
+	need(not exp.prepare(42,13) and not exp.prepare(42,49) and Expedition.design(42,12).is_empty() and Expedition.design(42,48,48).is_empty(),"Unsupported sector count/index accepted.")
+	var before_nodes:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var before_resources:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var shared: Dictionary={}
+	var seed: int=city.seed
+	for total in [24,48]:
+		seen.clear()
+		scene._open_directory()
+		scene._visit_retail()
+		key(KEY_F)
+		var panel=scene.retail_panel
+		need(panel.is_open() and panel._expedition_length.get_selected_id()==12,"Default length changed.")
+		for size in [Vector2i(960,600),Vector2i(600,960)]:
+			root.size=size;await process_frame;await process_frame
+			need(root.get_visible_rect().encloses(panel._expedition_length.get_global_rect()),"Length selector clipped.")
+		root.size=Vector2i(960,600)
+		choose_length(scene,total)
+		await settle()
+		need(exp.running and exp.sector_count==total and exp.seed==seed and exp.current==0 and not exp.story.enabled,"Explicit extended entry failed or fiction auto-enabled.")
+		inspect_window(scene)
+		for index in range(1,total):await walk_until(scene,Vector3.RIGHT,index)
+		need(exp.current==total-1 and seen.size()==total and exp.caps[1].position.x==Expedition.ORIGIN_X+total*Expedition.CHUNK_LENGTH,"Far endpoint or complete physical chunk coverage missing.")
+		need(not exp.track(Vector3(Expedition.ORIGIN_X+total*Expedition.CHUNK_LENGTH+1,.9,0)),"Request outside selected extent accepted.")
+		await walk_coordinate(scene,Expedition.ORIGIN_X+total*Expedition.CHUNK_LENGTH-1,0)
+		var far: Vector3=scene.walker.position
+		key(KEY_F)
+		need(scene.directory_panel.visible and scene.expedition_entry.has_focus(),"Far-end ordinary tool directory unavailable.")
+		scene.retail_entry.grab_focus();key(KEY_ENTER)
+		need(panel.is_open() and panel._expedition_length.disabled and panel._expedition_length.get_selected_id()==total and scene.walker.position==far,"Far-end catalogue changed active length or visitor.")
+		panel._document_button.grab_focus();key(KEY_TAB)
+		need(panel._choice.has_focus(),"Locked active length trapped keyboard focus.")
+		key(KEY_ESCAPE);key(KEY_ESCAPE)
+		need(exp.running and scene.walker.position==far,"Far-end tool close changed expedition.")
+		# Upper cap remains solid at real final position. Story operates
+		# at the actual far aisle, not just the former 12-chunk boundary.
+		var marker: Vector3=exp.story_marker(total-1)
+		scene.directory_button.grab_focus();key(KEY_TAB);key(KEY_ENTER)
+		need(exp.story.enabled and exp.story.count==total and marker.is_finite(),"Extended optional story count/marker mismatch.")
+		await walk_coordinate(scene,marker.x,signf(marker.z)*1.8)
+		scene.story_collect.grab_focus();key(KEY_ENTER)
+		need(exp.story.collected.has(total-1) and exp.story.supplies==1,"Actual far-aisle collection refused or miscounted.")
+		await walk_coordinate(scene,marker.x,0)
+		key(KEY_ESCAPE)
+		need(not exp.story.enabled and exp.story.collected.is_empty(),"Extended fiction did not clear.")
+		for index in range(total-2,-1,-1):await walk_until(scene,Vector3.LEFT,index)
+		need(exp.current==0 and exp.chunks.has(0) and exp.caps[0].position.x==Expedition.ORIGIN_X,"Return physical traversal failed.")
+		for i in range(12):
+			need(Expedition.signature(seed,i,total)==Expedition.signature(seed,i),"Old v1 design signature changed with length.")
+		if total==24: shared=seen.duplicate()
+		else:
+			for i in range(24):need(shared[i]==seen[i],"Overlapping actual chunk geometry changed with selected length.")
+		key(KEY_F)
+		need(scene.expedition_entry.has_focus() and scene.expedition_entry.text=="Return to Retail","Ordinary return not reachable in extended expedition.")
+		# Blocked return leaves the current floor/chunks intact.
+		scene._solid(city.RETAIL_START,Vector3(.8,1.6,.8),Color.WHITE)
+		var blocked:=scene.get_child(scene.get_child_count()-1)
+		await settle()
+		var location: Vector3=scene.walker.position
+		key(KEY_ENTER)
+		need(exp.running and exp.chunks.size()==3 and scene.walker.position==location and scene.directory_room.text.contains("obstructed"),"Extended return bypassed collision or unloaded under visitor.")
+		blocked.queue_free();await settle()
+		key(KEY_ENTER);await settle()
+		need(not exp.running and exp.sector_count==12 and exp.get_child_count()==0 and exp.chunks.is_empty(),"Extended return did not reset/unload.")
+	# Pending cancellation and occupied start from actual longer selection.
+	scene._open_directory();scene._visit_retail();key(KEY_F)
+	choose_length(scene,48);key(KEY_ESCAPE);await settle()
+	need(not exp.running and not exp.prepared and exp.sector_count==12 and exp.get_child_count()==0,"Cancelled 48 arrived late or retained state.")
+	key(KEY_F)
+	scene._solid(Expedition.START,Vector3(.8,1.6,.8),Color.WHITE)
+	var obstruction:=scene.get_child(scene.get_child_count()-1)
+	await settle()
+	choose_length(scene,24);await settle()
+	need(not exp.running and not exp.prepared and exp.sector_count==12 and exp.get_child_count()==0,"Occupied extended start accepted.")
+	obstruction.queue_free();await settle()
+	# Existing conventional directory direct action still defaults to 12.
+	scene._expedition_action();await settle()
+	need(exp.running and exp.sector_count==12,"Conventional default changed.")
+	key(KEY_F);key(KEY_ENTER);await settle()
+	need(not exp.running and exp.get_child_count()==0,"Conventional return failed.")
+	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Length selection/travel wrote profile.")
+	var after_nodes:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var after_resources:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	need(before_nodes==after_nodes and before_resources==after_resources,"Extended expedition retained scene nodes/resources.")
+	print("EXTENDED actual forward/reverse 24+48 sectors; peak descendants=",nodes_peak," meshes=",mesh_peak," shapes=",collision_peak," nodes=",before_nodes,"→",after_nodes," resources=",before_resources,"→",after_resources," local headless elapsed_ms=",Time.get_ticks_msec()-began)

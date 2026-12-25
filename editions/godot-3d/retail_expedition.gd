@@ -6,11 +6,13 @@ const Scenario = preload("res://retail_scenario.gd")
 const ORIGIN_X := 1024.0
 const CHUNK_LENGTH := 16.0
 const COUNT := 12
+const SECTOR_COUNTS := [12,24,48]
 const WINDOW := 3
 const START := Vector3(1026,0.9,0)
 const END_X := ORIGIN_X+COUNT*CHUNK_LENGTH
 const PALETTE := ["#969787","#7c8b83","#9b9384","#7f928e","#a69d8b"]
 var seed := 42
+var sector_count := COUNT
 var running := false
 var prepared := false
 var current := -1
@@ -18,26 +20,27 @@ var chunks: Dictionary = {}
 var caps: Array[StaticBody3D] = []
 var story := Scenario.new()
 
-static func design(value: int,index: int) -> Dictionary:
-	if value < 0 or value > 9999 or index < 0 or index >= COUNT: return {}
+static func design(value: int,index: int,total: int=COUNT) -> Dictionary:
+	if not total in SECTOR_COUNTS or value < 0 or value > 9999 or index < 0 or index >= total: return {}
 	var digest := ("retail-expedition/v1:%d:%d" % [value,index]).sha256_text()
 	var variants: Array[int] = []
 	for i in range(6): variants.append(digest.substr(i*2,2).hex_to_int()%3)
 	return {"id":"retail-expedition-v1/%02d" % index,"seed":value,"index":index,"palette":digest.substr(12,2).hex_to_int()%PALETTE.size(),"variants":variants}
 
-static func signature(value: int,index: int) -> String:
-	var model := design(value,index)
+static func signature(value: int,index: int,total: int=COUNT) -> String:
+	var model := design(value,index,total)
 	return "" if model.is_empty() else JSON.stringify(model).sha256_text()
 
-static func contains_point(at: Vector3) -> bool:
-	return at.is_finite() and at.x >= ORIGIN_X and at.x <= END_X and absf(at.z) <= 4.0 and at.y >= 0.0 and at.y <= 3.0
+static func contains_point(at: Vector3,total: int=COUNT) -> bool:
+	return total in SECTOR_COUNTS and at.is_finite() and at.x >= ORIGIN_X and at.x <= ORIGIN_X+total*CHUNK_LENGTH and absf(at.z) <= 4.0 and at.y >= 0.0 and at.y <= 3.0
 
-static func index_at(at: Vector3) -> int:
-	if not contains_point(at): return -1
-	return clampi(floori((at.x-ORIGIN_X)/CHUNK_LENGTH),0,COUNT-1)
+static func index_at(at: Vector3,total: int=COUNT) -> int:
+	if not contains_point(at,total): return -1
+	return clampi(floori((at.x-ORIGIN_X)/CHUNK_LENGTH),0,total-1)
 
-func prepare(value: int) -> bool:
-	if value < 0 or value > 9999 or running or prepared: return false
+func prepare(value: int,total: int=COUNT) -> bool:
+	if not total in SECTOR_COUNTS or value < 0 or value > 9999 or running or prepared: return false
+	sector_count=total
 	seed=value
 	story.disable()
 	prepared=true
@@ -55,7 +58,7 @@ func begin() -> bool:
 
 func track(at: Vector3) -> bool:
 	if not running: return false
-	var index := index_at(at)
+	var index := index_at(at,sector_count)
 	if index<0 or not chunks.has(index): return false
 	if index!=current: _stream(index)
 	return true
@@ -65,6 +68,7 @@ func clear() -> void:
 	running=false
 	prepared=false
 	current=-1
+	sector_count=COUNT
 	for node in get_children():
 		remove_child(node)
 		node.queue_free()
@@ -72,7 +76,7 @@ func clear() -> void:
 	caps.clear()
 
 func _stream(index: int) -> void:
-	var first := clampi(index-1,0,COUNT-WINDOW)
+	var first := clampi(index-1,0,sector_count-WINDOW)
 	var desired := range(first,first+WINDOW)
 	# Tear down old detached chunks before constructing replacements. The
 	# visitor always remains in a retained chunk with a loaded neighbor.
@@ -110,11 +114,11 @@ func _box(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color, solid:
 	return root
 
 func _build_chunk(index: int) -> Node3D:
-	var spec := design(seed,index)
+	var spec := design(seed,index,sector_count)
 	var room := Node3D.new()
 	room.name = "RetailChunk_%02d" % index
 	room.set_meta("chunk_id",spec.id)
-	room.set_meta("design_sha256",signature(seed,index))
+	room.set_meta("design_sha256",signature(seed,index,sector_count))
 	room.position.x=ORIGIN_X+index*CHUNK_LENGTH
 	add_child(room)
 	var palette := Color(PALETTE[spec.palette])
@@ -142,7 +146,7 @@ func _build_chunk(index: int) -> Node3D:
 		lamp.position=Vector3(x,3.45,0)
 		room.add_child(lamp)
 	var sign := Label3D.new()
-	sign.text="SAMPLE AISLE %02d / %02d\nF · DIRECTORY / RETURN" % [index+1,COUNT]
+	sign.text="SAMPLE AISLE %02d / %02d\nF · DIRECTORY / RETURN" % [index+1,sector_count]
 	sign.font_size=36
 	sign.pixel_size=0.005
 	sign.position=Vector3(8,2.9,-3.75)
@@ -153,15 +157,15 @@ func _build_chunk(index: int) -> Node3D:
 ## Optional fictional supplies and rest zones are independent of base
 ## geometry and operational state. No story prop has collision.
 func story_marker(index: int) -> Vector3:
-	var local := Scenario.marker_local(seed,index,COUNT)
+	var local := Scenario.marker_local(seed,index,sector_count)
 	return local+Vector3(ORIGIN_X+index*CHUNK_LENGTH,0,0) if local.is_finite() else Vector3.INF
 
 func story_safe(at: Vector3) -> bool:
-	var index := index_at(at)
+	var index := index_at(at,sector_count)
 	return index>=0 and index%3==0 and Vector2(at.x-(ORIGIN_X+index*CHUNK_LENGTH+13),at.z).length()<=1.4
 
 func story_enable(now_ms: int) -> bool:
-	if not running or not story.start(seed,COUNT,now_ms): return false
+	if not running or not story.start(seed,sector_count,now_ms): return false
 	_sync_story()
 	return true
 
@@ -182,7 +186,7 @@ func story_tick(now_ms: int,at: Vector3,paused: bool) -> void:
 
 func story_collect(at: Vector3) -> bool:
 	if not running or not story.enabled: return false
-	var index := index_at(at)
+	var index := index_at(at,sector_count)
 	var marker := story_marker(index)
 	var near := marker.is_finite() and absf(at.y-0.9)<0.5 and Vector2(at.x-marker.x,at.z-marker.z).length()<=1.2
 	if not story.collect(index,near): return false
@@ -212,7 +216,7 @@ func _sync_story() -> void:
 		overlay.name="FictionalStory"
 		room.add_child(overlay)
 		if not story.collected.has(index):
-			var at := Scenario.marker_local(seed,index,COUNT)
+			var at := Scenario.marker_local(seed,index,sector_count)
 			var marker := _box(overlay,at,Vector3(0.42,0.5,0.42),Color("#9bbec5"),false)
 			marker.name="SupplyMarker"
 			_story_sign(overlay,"FICTIONAL SUPPLY",at+Vector3(0,0.72,0))
@@ -223,7 +227,7 @@ func _sync_story() -> void:
 		# A static original mannequin silhouette, never an AI agent or moving
 		# enemy, and never a collision obstacle. Calm visuals hide it entirely.
 		if story.night() and not story.calm:
-			var marker := Scenario.marker_local(seed,index,COUNT)
+			var marker := Scenario.marker_local(seed,index,sector_count)
 			var stocker := Node3D.new()
 			stocker.name="FictionalStocker"
 			stocker.position=Vector3(10.5 if marker.x==5.5 else 5.5,0,-marker.z)

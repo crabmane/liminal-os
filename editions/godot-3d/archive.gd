@@ -776,7 +776,7 @@ func _update_room() -> void:
 	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	if next=="dream": location_label.text = "CURTAIN · FICTIONAL DREAM CORRIDOR\nSeed %d · two bounded waiting rooms\nWASD · Q/E · F directory · Esc return" % dream.spec.seed
-	if next=="expedition": location_label.text = "RETAIL · GENERATED AISLES / 3D PREVIEW\nAisle %02d/%02d · seed %d · %d resident\nWASD · Q/E · F directory / return" % [expedition.current+1,Expedition.COUNT,expedition.seed,expedition.chunks.size()]
+	if next=="expedition": location_label.text = "RETAIL · GENERATED AISLES / 3D PREVIEW\nAisle %02d/%02d · seed %d · %d resident\nWASD · Q/E · F directory / return" % [expedition.current+1,expedition.sector_count,expedition.seed,expedition.chunks.size()]
 
 func _build_directory(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -994,25 +994,25 @@ func _visit_enterprise() -> void:
 	_visit_city_approach(City.ENTERPRISE_START)
 	_close_directory()
 
-func _expedition_from_catalogue() -> void:
+func _expedition_from_catalogue(total: int=Expedition.COUNT) -> void:
 	if session_panel != retail_panel or not retail_panel.is_open(): return
 	_close_retail()
 	if retail_panel.is_open(): return # failed furniture rollback remains visible
 	if not directory_panel.visible: _open_directory()
 	expedition_entry.grab_focus()
-	_expedition_action()
+	_expedition_action(total)
 
-func _expedition_action() -> void:
+func _expedition_action(total: int=Expedition.COUNT) -> void:
 	if not directory_panel.visible or not city.kiosks.has(City.RETAIL_SERVICE) or expedition_pending: return
 	if expedition.running:
 		_visit_retail()
 		return
-	if not expedition.prepare(city.seed): return
+	if not expedition.prepare(city.seed,total): return
 	expedition_pending=true
 	expedition_epoch+=1
 	var ticket := expedition_epoch
 	var origin := walker.position
-	directory_room.text = "Preparing three local sample aisles…"
+	directory_room.text = "Preparing %d finite aisles (three resident)…"%total
 	# Allow collision bodies to enter the real physics space before moving.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -1073,7 +1073,7 @@ func _open_operations() -> void:
 
 func _open_retail() -> void:
 	if not city.kiosks.has(City.RETAIL_SERVICE): return
-	retail_panel._expedition_button.text = "Return to Retail sample room" if expedition.running else "Generated aisle expedition"
+	retail_panel.configure_expedition(expedition.running,expedition.sector_count)
 	_open_session_review(retail_panel,retail_entry)
 
 func _open_curtain() -> void:
