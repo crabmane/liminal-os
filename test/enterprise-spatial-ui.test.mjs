@@ -62,6 +62,19 @@ test('real map Engineering district opens recorded evidence and a verified websi
   const oldField=field('Website headline');await update();assert.equal(field('Website headline'),oldField);assert.equal(oldField.value,'Real headline');
   await click('Preview local website');await until(()=>field('Exact website HTML'));
   const exact=field('Exact website HTML').textContent,source=field('Exact website HTML');
+  // The scrollable exact source is keyboard focusable. Arrow/navigation
+  // keystrokes inside it must remain native rather than pan or change district.
+  const keystroke=(target,key)=>{
+    const ev=new window.Event('keydown',{bubbles:true,cancelable:true});
+    Object.defineProperty(ev,'key',{value:key});target.dispatchEvent(ev);return ev;
+  };
+  assert.equal(source.getAttribute('tabindex'),'0');
+  for(const target of [source,source.closest('details').querySelector('summary'),field('Website headline')]){
+    for(const key of ['ArrowDown','w','1','c','e','Home']){
+      assert.equal(keystroke(target,key).defaultPrevented,false,key+' stays with desk control');
+      assert.equal(map.dataset.mode,'colony');assert.equal(heading(),'Engineering District · Website Studio');
+    }
+  }
   await update();assert.equal(field('Exact website HTML'),source);assert.equal(btn('Create new website draft…').disabled,false);
   await click('Create new website draft…');await until(()=>panel.textContent.includes('Saved verified website-draft.html'));
   assert.equal(fs.readFileSync(filename,'utf8'),exact);assert.equal(confirms,1);

@@ -59,7 +59,7 @@ const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',c
 const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
 const projectLabel = (id) => data.projects.find((p)=>p.id===id)?.label ?? 'Sample project';
 const date = (x) => new Date(x).toLocaleString();
-const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
+const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, summary, pre[tabindex]');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
@@ -211,7 +211,7 @@ async function refresh(){
   if(prior && prior!==data.worldId){
     expansion=null; if(overlay==='expansion')overlay=null;
     if(overlay==='conference')overlay=null;
-    if(['engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
+    if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
     if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
     if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
@@ -807,7 +807,7 @@ function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
   const mountedWorld=data.worldId;
-  const panelCall=['notes','conference','calendar','engineeringEvidence','websiteStudio'].includes(id)?(name,...args)=>{
+  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio'].includes(id)?(name,...args)=>{
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     return call(name,...args);
   }:call;
@@ -904,6 +904,9 @@ function render(live=false){
     // place, so they start from an empty holder.
     const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
+    // HQ owns unsaved local desk state. Preserve it on unsolicited redraws,
+    // but rebuild after explicit organization operations (act holds busy).
+    const stable=stablePanels.has(overlay)||(overlay==='enterprise'&&!busy);
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
@@ -911,10 +914,10 @@ function render(live=false){
     // them again.
     // The launcher, editors and manual update checker manage their own view. Passive world updates must
     // not reconstruct them or discard an unsaved draft or move keyboard focus.
-    if(!((live===true||stablePanels.has(overlay))&&kept&&shown.caption===captions[overlay]&&shown.way===way))
+    if(!((live===true||stable)&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     shown={overlay,holder,caption:captions[overlay],way};
-    if(!stablePanels.has(overlay)||!kept)mountSection(holder,overlay);
+    if(!stable||!kept)mountSection(holder,overlay);
     return;
   }
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}

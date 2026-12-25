@@ -416,3 +416,24 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .update-center .update-details p{overflow-wrap:anywhere;margin:.2rem 0}
 .update-center textarea[readonly]{display:block;width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--fg);font:12px var(--pixel);border:1px solid var(--edge);padding:6px;resize:vertical;overflow-wrap:anywhere}
 .update-center .update-release-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto}
+
+/* Enterprise desks share the resizable, scrolling operator console. Long
+   owner-entered names must not force the compact desk wider than its viewport. */
+.enterprise-headquarters, :is(section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]){
+  min-width:0;overflow-wrap:anywhere
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(.readout,.row,label){
+  min-width:0;max-width:100%
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) label{
+  display:grid;gap:.25rem;margin:.35rem 0
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(input,select,textarea){
+  min-width:0;width:100%;max-width:100%
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) button{
+  min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(input,textarea,summary):focus-visible{
+  outline:3px solid var(--accent);outline-offset:2px
+}

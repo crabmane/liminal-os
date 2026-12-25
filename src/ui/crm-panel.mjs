@@ -10,7 +10,7 @@ export function crmPanel({call,say,node,button,row,text,box}){
   });
   section.append(node('h3','Sales Department · local CRM'),
     text('Private owner notes for the selected organization and world. These are unencrypted local records and may be in backups. No outreach, reminders, agent retrieval, scraping or automatic work. Never enter credentials; minimize contact information.',true),load,body);
-  function mount(v,selected=null){
+  function mount(v,selected=null,focus=false){
     if(v.reason){body.replaceChildren(text(v.reason,true));return;}
     const current=v.leads.find(r=>r.id===selected),locked=current?.archived===true;
     const status=node('div',null,{role:'status','aria-live':'polite'}),controls=[];
@@ -32,7 +32,7 @@ export function crmPanel({call,say,node,button,row,text,box}){
       try{
         const next=await call('harnessCRMChange',v.worldId,v.scope,{expectedRevision:v.revision,...input});
         if(section.isConnected){
-          mount(next,input.id??next.leads.at(-1)?.id);say('Local sales pipeline saved. No external action was taken.');
+          mount(next,input.id??next.leads.at(-1)?.id,true);say('Local sales pipeline saved. No external action was taken.');
         }
       }catch(e){
         if(section.isConnected){
@@ -42,16 +42,18 @@ export function crmPanel({call,say,node,button,row,text,box}){
         }
       }finally{busy=false;load.disabled=false;}
     };
-    const recordForm=box(node('h4',current?(locked?'Archived record':'Edit lead'):'New lead'),company.label,stage.label,contact.label,followup.label,notes.label);
+    const heading=node('h4',current?(locked?'Archived record':'Edit lead'):'New lead',{tabindex:-1});
+    const recordForm=box(heading,company.label,stage.label,contact.label,followup.label,notes.label);
     if(locked)for(const c of controls)c.disabled=true;
     if(!locked)recordForm.append(button(current?'Save lead edits':'Create local lead',()=>run({op:current?'update':'create',...(current?{id:current.id}:{}),company:company.input.value,stage:stage.input.value,contact:contact.input.value,followup:followup.input.value||null,notes:notes.input.value}),true));
     if(current)recordForm.append(button(locked?'Reopen archived lead':'Archive lead',()=>run({op:locked?'reopen':'archive',id:current.id})),
       text('Archive retains the saved record and removes it from active stage counts. Reopen restores it. Unsaved edits are not included when archiving.',true));
     const cards=v.leads.map(r=>box(node('strong',r.company),text((r.archived?'Archived · ':'')+r.stage+(r.followup?' · Follow-up '+r.followup:''),true),
-      button('View '+r.company,()=>mount(v,r.id))));
+      button('View '+r.company,()=>mount(v,r.id,true))));
     body.replaceChildren(text('Stored records: '+v.leads.length+' / '+v.capacity+' (including archived). Follow-up is a date note, not a scheduled action.',true),
       text(stages.map(s=>s+': '+v.counts[s]).join(' · ')+' · archived: '+v.counts.archived),
-      button('New local lead',()=>mount(v)),recordForm,status,node('h4','Saved companies'),...cards);
+      button('New local lead',()=>mount(v,null,true)),recordForm,status,node('h4','Saved companies'),...cards);
+    if(focus)heading.focus();
   }
   return section;
 }

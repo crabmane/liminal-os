@@ -851,3 +851,26 @@ tests passed, including the new end-to-end local spatial desk interaction.
 Full Node source suite: 630 total, 610 passed, one designed skip and 19
 unchanged Discord AF_UNIX EPERM failures. Offline rehearsal and diff check
 passed. No hosted or native graphical validation is claimed.
+
+### Phase 9 / 10 integration gate checkpoint
+
+The existing HQ now retains its actual unsaved CRM/website drafts on passive
+refresh and closes on a world change; explicit organization operations still
+refresh authoritative selection. Keyboard focus is restored after CRM actions.
+The real 100-record source DOM exercise and independent source review passed;
+this is not a native latency/FPS measurement. Compact-window and reduced-motion
+Electron acceptance was added but cannot run on this host. See
+[accessibility evidence](../enterprise-accessibility-gate.md).
+
+The [security integration gate](../enterprise-security-gate.md) exercises
+actual local recovery across matching historical IDs, stale source export
+and campaign tickets, changed CRM scope/revision, voided approvals and
+disarmed tasks. No inference or unauthorized file writes occurred. A new
+explicitly confirmed local export works. The
+[migration evidence](../enterprise-migration-gate.md) records real prior-source
+SQLite reopen and restore, and 74/74 historical/recovery source tests.
+Combined focus suite: 77/77 passed. Full source: 631 tests, 611 pass, one
+intended skip and 19 unchanged host Discord AF_UNIX EPERM failures. Native
+Enterprise compact-window, cross-edition parity, released binary migrations,
+live providers and exact release gates remain unverified. No stable release or
+full milestone acceptance is claimed.

@@ -3234,3 +3234,16 @@ City census rehearsal. The raw report and source Harness database stayed
 byte-identical. This is mounted resource-pack and headless source
 evidence, not executable archive installation, graphical acceptance,
 live identity synchronization or release readiness.
+
+### Enterprise Phase 9 / 10 source integration gates
+
+Actual HQ passive-update draft retention and world-change closure corrected;
+CRM keyboard focus and bounded data controls improved. Independent direct
+UI review and real 100-record DOM tests pass. Native compact-window/reduced
+motion acceptance is staged, not verified. Actual selected-world recovery
+refuses stale source/cross-kind approvals and export tickets even with
+identical historical IDs; queued work remains disarmed. Actual prior-source
+SQLite upgrades and earlier Enterprise recovery preserve selected records
+and keep original data unchanged. Combined 77/77 source checks, complete
+Node suite 631/611 pass/1 skip/19 existing host AF_UNIX EPERM failures.
+See the linked [Enterprise checkpoint](ENTERPRISE_DISTRICT.md).

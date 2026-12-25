@@ -1815,6 +1815,30 @@ let app;
     (await crmView()).leads[0]?.id===enterpriseLead?.id&&(await crmView()).counts.proposal===1);
   await shot(p,'accept-enterprise-sales-and-models');
 
+  // Verify the existing real CRM keyboard and layout at a compact window.
+  // Restore size and media preference before the independent recovery journeys.
+  const priorBounds=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].getBounds());
+  try {
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(960,600));
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const viewLead=enterpriseCRMRegion.getByRole('button',{name:'View Local fixture company',exact:true});
+    await viewLead.focus();await p.keyboard.press('Enter');
+    const compact=await enterpriseCRMRegion.evaluate(el=>{
+      const desk=document.getElementById('desk'),box=desk.getBoundingClientRect();
+      const left=box.left+desk.clientLeft,right=left+desk.clientWidth;
+      const inputs=[...el.querySelectorAll('button,input,textarea,select')].filter(x=>x.getClientRects().length);
+      return { width:innerWidth,height:innerHeight,
+        visible:inputs.length, allFit:inputs.every(x=>{const r=x.getBoundingClientRect();return r.left>=left-1&&r.right<=right+1;}),
+        scrollable:desk.scrollHeight>desk.clientHeight, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+        headingFocused:document.activeElement?.tagName==='H4'&&document.activeElement?.textContent==='Edit lead' };
+    });
+    check('Compact Enterprise CRM preserves scrollable controls and keyboard selection under reduced motion',
+      compact.width<=960+1&&compact.height<=600+1&&compact.visible>=8&&compact.allFit&&compact.scrollable&&compact.reduced&&compact.headingFocused,compact);
+  } finally {
+    await p.emulateMedia({reducedMotion:null});
+    await app.evaluate(({BrowserWindow},bounds)=>BrowserWindow.getAllWindows()[0].setBounds(bounds),priorBounds);
+  }
+
   const cancelledChoice = await chooseEnterprise(secondOrg.id, 0);
   check('Main-process organization choice is cancel-default and cancellation preserves selection',
     cancelledChoice?.defaultId === 0 && cancelledChoice?.cancelId === 0 &&
