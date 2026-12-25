@@ -230,6 +230,15 @@ async function refresh(){
     const stale=shown;shown=null;
     stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
   }
+  // As soon as the accepted summary changes world or pause state, revoke the
+  // old workforce controls and remove their measured/pending report. Waiting
+  // for the following harness/crew refresh would expose the prior selection.
+  if(['hr','office'].includes(shown?.overlay)&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
+    const stale=shown;
+    stale.cleanup?.();stale.holder.replaceChildren();stale.holder.remove();shown=null;
+    if(['hr','office'].includes(overlay))overlay=null;
+    say('Workforce selection changed. Reopen the HR Department or Employee Office.');
+  }
   viewerMap.reconcile();
   if(prior && prior!==data.worldId){
     notesWorldEpoch++;
@@ -842,13 +851,14 @@ function mountSection(holder,id){
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
   const notesCurrent=panelCurrent;
-  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
+  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
+    const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name);
+    if((workforceRead||['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(['notes','curtainArchive'].includes(id))return result.then(value=>{
+    if(workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
       return value;
     });

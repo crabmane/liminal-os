@@ -583,7 +583,7 @@
     {
       "id": "hr",
       "name": "HR, training and employee progression",
-      "description": "Hire, dismiss, preserve archive, rehire, class metadata, feedback and reviewed task evidence.",
+      "description": "Hire, dismiss, preserve archive, rehire, class metadata, feedback and reviewed task evidence. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule.",
       "milestone": 2,
       "dependencies": [
         "org",
@@ -599,15 +599,20 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA.",
       "evidence": [
         "src/harness/hr.js",
         "src/harness/classes.js",
         "src/harness/progression.js",
         "src/harness/feedback.js",
-        "docs/multiverse/LIVING_HYPERNET_STATUS.json"
+        "docs/multiverse/LIVING_HYPERNET_STATUS.json",
+        "src/harness/workforce.js",
+        "src/ui/workforce-panel.mjs",
+        "test/workforce.test.js",
+        "test/workforce-ui.test.mjs",
+        "docs/civilization/WORKFORCE_WORKLOAD.md"
       ],
-      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent.",
+      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes.",
       "remainingWork": "Complete assessments, teams/supervision, scheduling, capacity, promotion recommendations and explicit scope review.",
       "acceptanceCriteria": [
         {
@@ -686,7 +691,7 @@
     {
       "id": "offices",
       "name": "Employee offices and task projections",
-      "description": "Employee Office with persisted desk assignment and record links.",
+      "description": "Employee Office with persisted desk assignment and record links. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule.",
       "milestone": 2,
       "dependencies": [
         "org",
@@ -702,13 +707,18 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA.",
       "evidence": [
         "src/harness/office.js",
         "src/ui/office-panel.mjs",
-        "test/employee-office.test.mjs"
+        "test/employee-office.test.mjs",
+        "src/harness/workforce.js",
+        "src/ui/workforce-panel.mjs",
+        "test/workforce.test.js",
+        "test/workforce-ui.test.mjs",
+        "docs/civilization/WORKFORCE_WORKLOAD.md"
       ],
-      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state.",
+      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes.",
       "remainingWork": "Add terminal/calendar/notes/communication links and status projection designed for unavailable/idle/wait/blocked.",
       "acceptanceCriteria": [
         {

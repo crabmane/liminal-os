@@ -16,6 +16,7 @@ const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView } = require('./office');
+const {workforceRoster,workforceView}=require('./workforce');
 const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
@@ -483,6 +484,18 @@ class HarnessHub {
       harnessConferenceChange: (input) => changeConference(use().harness,input),
       harnessCalendar: () => readCalendar(use().harness),
       harnessCalendarChange: (input) => changeCalendar(use().harness,input),
+      harnessWorkforceRoster: (...args) => {
+        if(args.length)throw Error('Choose the active workforce scope.');
+        const c=crmOpen();
+        return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...workforceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessWorkforceView: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit workforce scope.');
+        const [worldId,scope,query]=args;
+        const c=crmOpen();
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active workforce scope changed. Reopen the review.');
+        return {worldId:c.worldId,scope:c.scope,...workforceView(c.h,query)};
+      },
       harnessOffice: () => officeView(use().harness),
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.

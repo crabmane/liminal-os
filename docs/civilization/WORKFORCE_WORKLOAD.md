@@ -1,0 +1,46 @@
+# Phase 2: scoped workforce workload (Electron)
+
+The existing Residential HR desk and assigned Engineering Employee Office
+offer **Review workforce workload**. This complements (does not replace)
+the task board, lifetime token ledger and recent office task cards. Nothing
+is read by this new control until the owner opens it and explicitly chooses
+**Read workload snapshot**. The dropdowns select all or one existing project,
+all/current/unassigned department; an assigned office limits the same
+component to that employee. The view is owner-local, from the currently
+selected already-open Harness only. It does not open a new world or runner,
+connect to a provider, dispatch work, alter permissions, transfer staff,
+promote employees or create scheduling data.
+
+A single SQLite read transaction counts all matching persisted task states
+(queued, running, approval, waiting, done, failed, cancelled) per actual
+agent ID; it does not return task titles, goals, messages, results,
+provider configuration, workspaces, memory content or private reasoning.
+Current department membership is used, not historical cost attribution.
+The report also includes roster members with no matching task. Former
+employees or agents recorded offline are unavailable even if the stored
+assignment counts are inconsistent. A recorded running task is not verified
+live provider activity. Approval/waiting counts indicate blocked work;
+queued is queued. World-wide no open tasks with recorded idle/terminal
+agent state is not a staffing or schedule guarantee. In one project,
+no open scoped work does not imply global idleness; global active agent
+state is not exposed in that filtered view. No schedule, working hours,
+utilization, estimated available capacity or automatic recommendations
+are inferred.
+
+The main process binds reads to the active selected world and exact
+open Harness instance. Closing/replacing the world invalidates its read
+ticket; no renderer-supplied path/root is accepted. The view is a historical
+snapshot as read, not live telemetry. Changing filters discards earlier
+results. An accepted world or pause-state change synchronously removes the old HR/Office holder before any later refresh awaits; detached or changed-world panels discard late responses.
+Limits are 500 roster rows/projects/departments and one million matched
+task rows, with refusal rather than silently truncated totals. SQL
+projects only bounded fields, validates every matched task ID/status/reference, matches the independent row count against aggregate partitions,
+and display labels visibly escape Unicode format separators. This is a
+read-only report, not a new persistence format or shared authority.
+
+Tests: actual disposable SQLite task status/transfer/cancellation/restart
+fixtures, exact counts beyond the 500-card board limit, malformed field
+and foreign/closed world refusal, and actual Station DOM HR/Office
+navigation, explicit scope change, cancellation-refresh and late
+response discard. Synthetic fixture state is recorded for testing;
+no live inference or native display/accessibility certification is claimed.

@@ -2,8 +2,10 @@
 // location; the existing Command Mode owns all task execution and approval controls.
 import { openCommand } from './command-panel.mjs';
 import { openMemory } from './memory-panel.mjs';
+import { workforcePanel } from './workforce-panel.mjs';
 
-export async function officePanel({call,act,say,open,node,button,row,text,box}) {
+export async function officePanel(ctx) {
+  const {call,act,say,open,node,button,row,text,box}=ctx;
   const view = await call('harnessOffice');
   const out = node('div', null, {class:'employee-office'});
   out.append(text('One desk in the Engineering District. Assign a current employee to see their recorded task budget and project memories. Assigning a desk does not start work, move permissions or change an appointment.',true));
@@ -30,6 +32,7 @@ export async function officePanel({call,act,say,open,node,button,row,text,box}) 
     text(employee.former?'Former employee (historical desk; no new work)':('Recorded state: '+employee.state)),
     text(employee.providerLabel+(employee.scripted?' · scripted, not AI':''),true),
     row(button('Open assigned employee in Command Mode',()=>{openCommand(employee.id);open('command');},true,employee.former))));
+  out.append(workforcePanel(ctx,employee.id));
   const l=view.ledger;
   out.append(node('h3','Recorded computational ledger'),
     text(l.tasks+' tasks · '+l.done+' done · '+l.open+' open · '+l.stopped+' stopped'),

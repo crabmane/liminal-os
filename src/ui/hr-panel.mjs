@@ -6,6 +6,7 @@ import { openCommand } from './command-panel.mjs';
 import { classControls } from './professional-class.mjs';
 import { feedbackPanel } from './feedback-panel.mjs';
 import { performanceControls } from './performance-review.mjs';
+import { workforcePanel } from './workforce-panel.mjs';
 
 export async function hrPanel(ctx) {
   const {call,act,say,open,node,button,row,text,box}=ctx;
@@ -18,7 +19,7 @@ export async function hrPanel(ctx) {
   const plaque=node('div');
   plaque.append(node('strong','PERSONNEL  /  07'),node('span',staff.length+' on staff · '+former.length+' former'));
   desk.append(clerk,plaque);
-  out.append(desk,text('Hire a sub-agent here. Any agent in this world can delegate work to them by name.',true));
+  out.append(desk,text('Hire a sub-agent here. Any agent in this world can delegate work to them by name.',true),workforcePanel(ctx));
   if(!leads.length){
     out.append(box(node('h3','Choose a lead first'),text('Create an agent or starter crew in Command Mode, then return here to hire sub-agents.'),
       button('Set up a lead',()=>open('command'),true)));
