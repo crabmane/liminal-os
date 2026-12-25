@@ -6,6 +6,7 @@ const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
 const City = preload("res://city.gd")
+const CityMap = preload("res://city_map.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
@@ -27,6 +28,12 @@ var city_seed: SpinBox
 var city_status: Label
 var city_entry: Button
 var city_save: Button
+var city_map_panel: VBoxContainer
+var city_map_entry: Button
+var city_map: Control
+var city_map_text: Label
+var city_map_buttons: Dictionary = {}
+var city_map_return: Button
 var roster_panel: VBoxContainer
 var roster_status: Label
 var roster_list: ItemList
@@ -233,6 +240,7 @@ func _build_ui() -> void:
 	_build_roster(hud)
 	_build_update(hud)
 	_build_city_layout(hud)
+	_build_city_map(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -263,6 +271,7 @@ func _card_action(text: String, action: Callable) -> Button:
 	return button
 
 func _open_card() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if card_panel.visible: return
@@ -370,6 +379,7 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if panel.visible: return
@@ -454,7 +464,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -466,6 +476,10 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if city_map_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_city_map()
+		return
 	if city_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_city_layout()
@@ -502,7 +516,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible and not city_map_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
@@ -537,7 +551,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_room = Label.new()
 	directory_panel.add_child(directory_room)
 	var notice := Label.new()
-	notice.text = "City Central and mall rooms. Walk or use shortcuts.\nCORE reports and crew portraits are read-only."
+	notice.text = "Walk or use shortcuts; CORE and crew are read-only."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
@@ -554,6 +568,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Close directory", _close_directory],
 		["Visit City Central", _visit.bind("city")],
 		["City district directory and layout", _open_city_layout],
+		["City navigation map", _open_city_map],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -561,6 +576,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		directory_panel.add_child(action)
 		if action.text == "System Update Center": update_entry = action
 		if action.text == "City district directory and layout": city_entry = action
+		if action.text == "City navigation map": city_map_entry = action
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -570,6 +586,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if directory_panel.visible: return
@@ -642,6 +659,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.hide()
 
 func _open_snapshot() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if snapshot_panel.visible: return
@@ -781,6 +799,7 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_panel.hide()
 
 func _open_roster() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: return
 	if update_panel.visible: _close_update(false)
@@ -1017,6 +1036,7 @@ func _build_update(hud: VBoxContainer) -> void:
 	update_panel.hide()
 
 func _open_update() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if update_panel.visible: return
 	if roster_panel.visible: _close_roster()
@@ -1110,6 +1130,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	city_panel.hide()
 
 func _open_city_layout() -> void:
+	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: return
 	if roster_panel.visible: _close_roster()
 	if update_panel.visible: _close_update(false)
@@ -1129,3 +1150,92 @@ func _close_city_layout(to_directory: bool = true) -> void:
 	if to_directory:
 		_open_directory()
 		city_entry.grab_focus()
+
+## A single read-only view of the current character and registered kiosks.
+func _build_city_map(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	city_map_panel = VBoxContainer.new()
+	city_map_panel.add_theme_constant_override("separation",1)
+	background.add_child(city_map_panel)
+	var heading := Label.new()
+	heading.text = "CITY CENTRAL · NAVIGATION SCHEMATIC"
+	city_map_panel.add_child(heading)
+	city_map = CityMap.new()
+	city_map_panel.add_child(city_map)
+	city_map_text = Label.new()
+	city_map_text.custom_minimum_size.x = 400
+	city_map_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	city_map_panel.add_child(city_map_text)
+	var stops: Array[Control] = []
+	for building in city.registry.get("buildings",[]):
+		var action := Button.new()
+		action.text = "Travel to %s (%d, %d)" % [building.name, int(building.x),int(building.z)+1]
+		action.tooltip_text = "Arrive at the signed kiosk approach. Press F there to open the existing tool."
+		action.pressed.connect(_travel_city_kiosk.bind(building.id))
+		city_map_panel.add_child(action)
+		city_map_buttons[building.id] = action
+		stops.append(action)
+	var arrival := Button.new()
+	arrival.text = "Travel to City Central arrival (0, 80)"
+	arrival.pressed.connect(_travel_city_kiosk.bind("arrival"))
+	city_map_panel.add_child(arrival)
+	stops.append(arrival)
+	city_map_return = Button.new()
+	city_map_return.text = "Return to mall directory"
+	city_map_return.pressed.connect(_close_city_map)
+	city_map_panel.add_child(city_map_return)
+	stops.append(city_map_return)
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	city_map_panel.hide()
+
+func _open_city_map() -> void:
+	if city_map_panel.visible: return
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
+	if update_panel.visible: _close_update(false)
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	var forward := -walker.basis.z.normalized()
+	var position := walker.position
+	city_map.observe(city.registry,position,forward,active_room == "city")
+	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
+	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nKiosk approaches listed below; no live agent status." % [district, position.x,position.z,forward.x,forward.z]
+	if city.registry.is_empty(): city_map_text.text += "\nRegistry unavailable; kiosk routing disabled."
+	city_map_panel.get_parent().show()
+	city_map_panel.show()
+	city_map_panel.get_child(3).grab_focus()
+
+func _close_city_map(to_directory: bool = true) -> void:
+	city_map_panel.hide()
+	city_map_panel.get_parent().hide()
+	if to_directory:
+		_open_directory()
+		city_map_entry.grab_focus()
+
+func _travel_city_kiosk(id: String) -> void:
+	if not city_map_panel.visible: return
+	var destination := City.START
+	if id != "arrival":
+		var match_building: Dictionary = {}
+		for building in city.registry.get("buildings",[]):
+			if building.id == id: match_building = building
+		if match_building.is_empty() or not city.kiosks.has(match_building.service): return
+		destination = city.kiosks[match_building.service]+Vector3(0,0.9,1.0)
+	# The renderer accepts only exact fixed approaches. Check real physics
+	# before moving; an obstructed approach never clips through geometry.
+	if walker.test_move(Transform3D(Basis.IDENTITY,destination),Vector3.ZERO,null,0.001,true):
+		city_map_text.text = "Travel refused: the selected approach is obstructed. Use the normal directory or walk."
+		return
+	walker.position = destination
+	walker.rotation = Vector3.ZERO
+	walker.velocity = Vector3.ZERO
+	_update_room()
+	_close_city_map(false)
+	directory_button.grab_focus()

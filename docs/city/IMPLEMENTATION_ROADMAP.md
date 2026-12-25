@@ -11,7 +11,7 @@ See [status manifest](CITY_STATUS.json).
 |---|---|
 | M0 audit | Source architecture identified; exact current-head review required |
 | M1 foundation | First playable Central plaza, isolated spatial save, fixed v1 registry, existing tool access. Native graphics and shared operational integration open |
-| M2 navigation | Existing first-person movement, solid boundaries and directory fast travel. Minimap, additional modes and accessibility/device validation open |
+| M2 navigation | Existing first-person movement, solid boundaries, keyboard-accessible coordinate/facing schematic, and bounded fast travel to four physical kiosk approaches. Source collision refusal and viewport/focus tested. Additional camera modes, controller, native accessibility/device validation open |
 | M3 modular architecture | Original primitive city block and verified reusable Blender/GLB source kit; runtime asset loading and interiors open |
 | M4 functional buildings | Four Central kiosks route to existing local tools. Real enterprise/telemetry/projects in spatial city open |
 | M5 living employees | Existing manually imported gallery; actual positions, schedules, employment event integration open |

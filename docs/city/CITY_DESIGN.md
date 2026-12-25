@@ -39,3 +39,24 @@ preview locally** to persist that cosmetic choice. Five palettes cycle
 deterministically; seed does not yet generate street geometry. A preview
 is session-only until an explicit save. No city data is required for
 old tools to work.
+
+### Central navigation slice (M2)
+
+The mall directory now includes **City navigation map** after the prior
+shortcuts. The schematic is a modal, read-only map of the current
+character pose and the four registered kiosk centers. Outside Central,
+the text identifies the actual mall room and coordinates; no visitor dot
+is plotted in the plaza. Inside Central, the dot and directional arrow
+come from the same character position and basis used by first-person
+movement. The orientation is world X/Z (not a geographic compass), with
+positive Z downward. Each destination button names its fixed approach
+coordinate. Selecting one places the character directly in front of the
+existing signed kiosk; press F to open that tool, or walk away. An actual
+collision check refuses obstructed arrivals. Escape goes back to the
+same directory shortcut. No state is saved by map navigation.
+
+This is a schematic of the first bounded plaza, not full-city
+wayfinding, live monitoring, or agent tracking. The map does not include
+unbuilt districts or invent their positions. Other camera modes, native
+screen-reader and controller tests, and graphical confirmation remain
+open.

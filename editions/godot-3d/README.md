@@ -197,3 +197,11 @@ eleven future districts as planned. A preview changes only facade
 colors; explicit Save persists a bounded local seed. It never modifies
 notebook, identity, task or provider data. Native city graphics and
 installation evidence remain pending.
+
+From the mall directory, choose **City navigation map** for a schematic
+of the registered Central kiosks and your actual X/Z location and
+facing. Choose a named kiosk approach to travel there safely, then press
+F to use the original tool. This modal map works without network or
+saved preferences, does not display unbuilt districts, and includes a
+text coordinate equivalent and keyboard navigation. Native graphical
+accessibility and additional camera modes are still unverified.

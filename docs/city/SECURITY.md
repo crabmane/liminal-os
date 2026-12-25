@@ -21,3 +21,12 @@ approval workflows, and existing release gates remain binding.
 
 No multiplayer, asset import, plugin-code execution, location/weather
 network lookup, arbitrary IPC method or cloud service is enabled.
+
+Navigation accepts only the fixed City arrival or the four exact IDs
+from the built-in validated registry, derives an approach from the
+registered kiosk, and refuses a physics obstruction before moving.
+The map is non-interactive scenery plus keyboard-accessible buttons;
+no arbitrary coordinate, planned district target, runtime action, or
+persistent profile write is exposed. Arriving at a kiosk is independent
+of interacting with its existing tool. It never initiates network or
+model calls. Existing tool approval and scope checks remain unchanged.

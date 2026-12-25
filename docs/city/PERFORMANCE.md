@@ -23,3 +23,14 @@ Unix socket EPERM in the pre-existing Discord tests. The local Godot
 3D Linux x64 archive repeated byte-for-byte across two exports; native
 package startup and graphical checks remain distinct gates. No rendering
 benchmark or hands-on install is asserted here.
+
+M2 local source rehearsal: the map reads the actual character pose
+once when opened (movement is suspended in the modal), renders a
+bounded four-marker schematic, and issues a real collision query only
+when selecting a destination. Headless Godot 4.8 Linux rehearsal
+verified the existing directory order and 960x600 panel bounds, actual
+position/facing, all four physical F routes, refusal of an inserted
+collision obstacle at every approach, no arbitrary/planned teleport,
+and no layout/notebook/traveler writes. M1 city rehearsal also passed.
+These are source/control/physics checks, not measured rendering or
+native graphical accessibility evidence.
