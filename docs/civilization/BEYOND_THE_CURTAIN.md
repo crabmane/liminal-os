@@ -781,3 +781,46 @@ actual account, registered webhook forwarding and provider live traffic
 remain unverified. No real credentials, external endpoint or deployment
 was used. This seam requires separate native main/preload/renderer
 integration; it is not an available live Kick UI.
+
+### Standalone local OBS Browser Source
+
+[The local capability overlay](OBS_OVERLAY_SOURCE.md) is an opt-in
+privileged reader-status source, not an automatically configured OBS
+scene or a public relay. It serves a fixed title and explicitly selected
+independent provider connection-state enums only through an ephemeral
+127.0.0.1 path, not broadcast status, chat text, provider/account IDs,
+private project data, credentials, aggregates or arbitrary user text.
+Exact Host/peer/path/bodyless GET, strict CSP, no-store/no-referrer,
+bounded request rate/socket/time, stale projections become unknown,
+and exact local close evidence governs pending/sticky cleanup. Loopback
+is not authentication against other local processes that know the URL;
+operator should not disclose or retain it in a public scene.
+
+The initial independent review reproduced stale rendered data after
+pagehide and continuing interval/late response. Corrected author
+`2470bb86d50af5df6d9aac0c26e60b5a949c1855` (tree
+`1d94e7bdba2c3196b5193833d1b0d6fc37197fce`) closes the actual
+served script generation, clears the timer, aborts/cancels pending
+fetch/reader, prevents late repaint, fails closed on malformed or
+unavailable response and copies at most 256 bytes through a bounded
+stream before fatal UTF-8/strict schema checks. Independent 11/11
+combined source and real local HTTP/served JavaScript tests plus
+4/4 independent adversarial probes (including late pagehide,
+streaming length/UTF8, stale scope and actual shutdown) passed.
+The 256-byte bound is on the application buffer, not browser network
+internals. A hostile local process replacing a reused port remains
+outside this local capability trust model. Never infer active actual
+OBS connection or published stream.
+
+No native Electron UI, OBS/CEF process, actual local viewer consent,
+provider account, public OBS content or online publishing was tested.
+The isolated module requires a separate reviewed desktop manager and
+explicit owner reveal of the capability URL to an intended local source.
+
+Root integrated combined `7f46ef515bfe6edbd680812c4c30eb238a13a023`
+(tree `235474f1bc5b25c1a5e539eec7231a0b0e1ce80d`) standalone
+OBS focused 4/4; official full `npm test` 886 total, 861 passed,
+19 unchanged restricted-host Discord AF_UNIX EPERM and six skips
+(five separately verified local-only opt-in and one Windows-only).
+Offline CORE `npm run rehearse` exited 0. This is not fully green
+or native release validation.
