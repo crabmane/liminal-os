@@ -453,3 +453,58 @@ are from an earlier runtime tree; regenerate all required artifacts and
 verify exact native checks before a stable release. The enterprise
 acceptance manifest remains conservative; integration does not count as
 a new completed acceptance criterion.
+
+### Phase 5: Model Research Laboratory (read-only source slice)
+
+Executive HQ now provides a Model Research Laboratory for the selected
+world. It reads up to 100 active employees from the existing Harness,
+validates each current provider configuration internally, and presents
+only an owner-visible employee name, provider kind, sanitized model label
+and execution route classification. No endpoint URL, worker identity,
+key environment name, script contents or raw provider label is returned.
+An opaque configuration digest detects stale choices. The existing
+bounded returned-model usage projection supplies matching provider/model
+history; that is world-wide history, not per-employee or per-endpoint
+accounting. Reported and estimated counts remain distinct.
+
+Compare up to eight employees for explicit requested input/output token
+counts (0–10,000,000 each; nonzero total) and optional manual USD input/output
+rates per million tokens (0–100,000, at most six decimal places). The exact
+integer decimal calculator is shared with Treasury; no rate lookup,
+persistence or provider invoice inference. A hidden/unspecified model label
+or scripted provider cannot receive a price quote, and blank rates mean
+unknown. Loopback candidates are presented first for local-first review;
+within each route group known manual estimates go low-to-high. Other groups'
+fixed display order does not imply a privacy or capability ranking. This
+review order is not automatic dispatch or provider selection.
+
+Loopback can relay externally; worker machines run elsewhere; Claude Code
+uses the owner's service sign-in; remote HTTP-compatible API traffic leaves
+the device. Scripted fixtures, including scripted work on worker machines, are not AI. No capability, availability,
+context-window, latency, quality, billing, or endpoint privacy was measured.
+No cached-token discount, failed-call fee, subscription or hardware cost is
+included. The comparison never runs a model, probes an endpoint, modifies
+provider/agent configuration, creates a task or event, grants permissions,
+or spends funds. Independent review identified that calling the ordinary
+HarnessHub accessor on an unopened world could create a database, start a
+runner and resume a worker. The laboratory now reads only an existing open
+harness whose root exactly matches the selected world. Unopened or mismatched
+worlds report unavailable and create no database, runner or worker connection.
+Forged fields, over-limit inputs, stale configuration,
+inactive or foreign employee IDs, and stale world scope are refused.
+
+Actual HQ DOM comparison and recalculation, real Harness read-only
+projection, exact decimal math, unknown costs, route classifications,
+secret-safe metadata, invalid/foreign/stale input refusal and unchanged
+task/agent/event records were tested. Treasury regression reuses the same
+math and preserves recorded usage semantics. Native desktop, live model
+health, capability and policy-constrained routing, integration adapters
+and actual monetary accounting remain outstanding.
+
+Validation: 8/8 focused checks passed (Model Lab, Treasury, HQ Launch and
+Knowledge Desk); separate same-world-ID/different-organization-root scope
+and unopened-world no-runtime/no-database checks passed, including an
+existing unopened database whose queued task and event count stayed unchanged. Full source Node suite: 602 total, 582 passed, one designed
+skip and 19 unchanged Discord AF_UNIX EPERM failures; offline rehearsal
+passed. No native GUI or live model evidence claimed. Strict enterprise
+acceptance remains unchanged.

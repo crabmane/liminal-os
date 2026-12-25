@@ -20,6 +20,7 @@ const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
+const {modelLabRoster,compareModels}=require('./model-lab');
 const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
 
@@ -184,6 +185,18 @@ class HarnessHub {
 
       // The process owns the organization; the current world is resolved by
       // the main-side closure, not by a renderer-supplied root or profile.
+      harnessModelLab: () => {
+        const selected=world(),harness=this.worlds.get(selected.id)?.harness;
+        if(!harness||harness.folder!==path.resolve(selected.root,'harness'))return {worldId:selected.id,candidates:[],omitted:false,invalid:0,usage:null,reason:'The selected world has no open harness for read-only inspection. No runtime was started.'};
+        return {worldId:selected.id,...modelLabRoster(harness)};
+      },
+      harnessModelCompare: (worldId,input) => {
+        const selected=world();
+        if(worldId!==selected.id)throw Error('The active world changed. Reopen Executive HQ.');
+        const harness=this.worlds.get(selected.id)?.harness;
+        if(!harness||harness.folder!==path.resolve(selected.root,'harness'))throw Error('No open harness for read-only inspection.');
+        return compareModels(harness,input);
+      },
       harnessLaunchPreview: (worldId,input) => {
         if(worldId!==world().id)throw Error('The active world changed. Reopen Executive HQ.');
         return previewLaunch(use().harness,input);
