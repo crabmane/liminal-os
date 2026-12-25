@@ -13,21 +13,27 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
  const status=node('p','Off. Requires separate native owner consent.',{role:'status','aria-live':'polite'});
  const sample=node('div',null,{'aria-label':'Selected local Twitch sample rows'});
  const report=node('div',null,{'aria-label':'Local extractive Twitch report'});
- let owned=null,revision=null,enabled=false,pending=false,disposed=false,seq=0,checks=[],watch=null,lease=null,observing=false;
+ let owned=null,revision=null,enabled=false,pending=false,disposed=false,seq=0,checks=[],watch=null,lease=null,observing=false,receipt=null;
  const active=()=>!disposed&&root.isConnected;
  const start=button('Enable local sample review',()=>request('begin'));
  const refresh=button('Refresh local sample',()=>request('view'));
  const prepare=button('Prepare selected local review',()=>request('prepare'));
+ const handoff=button('Review private local delivery',()=>request('handoff'));
+ const dispatch=button('Deliver approved private snapshot',()=>request('dispatch'));
  const clear=button('Clear local sample',()=>request('clear'));
  const stop=button('Stop local sample review',()=>end());
- function hide(){observing=false;sample.replaceChildren();report.replaceChildren();checks=[];revision=null;if(watch!==null)clearInterval(watch);if(lease!==null)clearTimeout(lease);watch=lease=null;}
+ function hide(){receipt=null;observing=false;sample.replaceChildren();report.replaceChildren();checks=[];revision=null;if(watch!==null)clearInterval(watch);if(lease!==null)clearTimeout(lease);watch=lease=null;}
  function closeLocal(message){seq++;owned=null;enabled=false;pending=false;observing=false;hide();status.textContent=message;}
  function stopRemote(ticket){if(UUID(ticket))try{void Promise.resolve(call('broadcastBroadcasterStop',ticket)).catch(()=>{});}catch{}}
  function sync(){
    if(owned&&session()!==owned){const prior=owned;closeLocal('Local review cleared because the Twitch session changed.');stopRemote(prior);}
    const available=!!session();
-   start.disabled=!available||!!owned||pending;refresh.disabled=!available||!enabled||pending;
-   prepare.disabled=!available||!enabled||pending||!revision||!checks.some(x=>x.input.checked);
+   start.disabled=!available||!!owned||pending;refresh.disabled=!available||!enabled||pending||!!receipt;
+   prepare.disabled=!available||!enabled||pending||!!receipt||!revision||!checks.some(x=>x.input.checked);
+   const selected=checks.filter(x=>x.input.checked);
+   dispatch.disabled=!available||!enabled||pending||!revision||!receipt;
+   handoff.disabled=!!receipt||!available||!enabled||pending||!revision||!selected.length||selected.length>8||selected.reduce((n,x)=>n+new TextEncoder().encode(x.row.text).length,0)>2048;
+   for(const x of checks)x.input.disabled=pending||!!receipt;
    clear.disabled=!available||!enabled||pending;stop.disabled=!owned;
  }
  function invalidate(message){seq++;pending=false;observing=false;hide();status.textContent=message;sync();}
@@ -78,15 +84,21 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
  }
  async function request(kind){
    if(!active()||pending)return;
-   if(kind==='begin'&&start.disabled||kind==='view'&&refresh.disabled||kind==='prepare'&&prepare.disabled||kind==='clear'&&clear.disabled)return;
-   const ticket=kind==='begin'?session():owned,serial=++seq,rev=revision,selected=checks.filter(x=>x.input.checked);
-   if(kind==='begin')owned=ticket;pending=true;observing=false;if(lease!==null)clearTimeout(lease);lease=null;report.replaceChildren();sync();
+   if(kind==='begin'&&start.disabled||kind==='view'&&refresh.disabled||kind==='prepare'&&prepare.disabled||kind==='handoff'&&handoff.disabled||kind==='dispatch'&&dispatch.disabled||kind==='clear'&&clear.disabled)return;
+   const ticket=kind==='begin'?session():owned,serial=++seq,rev=revision,approved=receipt,selected=checks.filter(x=>x.input.checked);
+   if(kind==='begin')owned=ticket;if(kind==='dispatch')receipt=null;pending=true;observing=false;if(lease!==null)clearTimeout(lease);lease=null;report.replaceChildren();sync();
    try{
-     const v=kind==='prepare'?await call('broadcastBroadcasterPrepare',ticket,{revision:rev,indices:selected.map(x=>x.index)}):
+     const v=kind==='dispatch'?await call('broadcastBroadcasterHandoffDispatch',ticket,approved):['prepare','handoff'].includes(kind)?await call(kind==='prepare'?'broadcastBroadcasterPrepare':'broadcastBroadcasterHandoff',ticket,{revision:rev,indices:selected.map(x=>x.index)}):
        await call({begin:'broadcastBroadcasterBegin',view:'broadcastBroadcasterView',clear:'broadcastBroadcasterClear'}[kind],ticket);
      if(!active()||owned!==ticket||session()!==ticket||seq!==serial){if(kind==='begin'&&v?.enabled===true&&UUID(v.revision))try{void Promise.resolve(call('broadcastBroadcasterStopIfRevision',ticket,v.revision)).catch(()=>{});}catch{}return;}
      if(kind==='prepare'){if(revision!==rev)throw Error('Stale sample.');renderReport(v,selected.map(x=>x.row));}
-     else render(projection(v));
+     else if(kind==='handoff'&&v?.status==='approved-awaiting-dispatch'){
+       if(revision!==rev||!exact(v,['status','receipt','cleanupFailed'])||v.cleanupFailed!==false||!UUID(v.receipt))throw Error('Private delivery unavailable.');
+       receipt=v.receipt;status.textContent='Approved. Choose Deliver approved private snapshot while this pane is open. No listener started.';
+     }else if(kind==='handoff'||kind==='dispatch'){
+       if(revision!==rev||!exact(v,['status','cleanupFailed'])||typeof v.cleanupFailed!=='boolean'||!['delivered','cancelled','unavailable','cleanup-unconfirmed'].includes(v.status))throw Error('Private delivery unavailable.');
+       status.textContent=v.cleanupFailed||v.status==='cleanup-unconfirmed'?'Private delivery cleanup unconfirmed. Stop review and inspect local cleanup.':v.status==='delivered'?'Private one-time local delivery verified. Receiver and listener closed. No public output.':v.status==='cancelled'?'Private delivery cancelled.':'Private delivery unavailable; select recent receipts.';
+     }else render(projection(v));
    }catch{if(active()&&owned===ticket&&seq===serial){if(kind==='begin'){closeLocal('Local review unavailable.');stopRemote(ticket);sync();}else invalidate('Sample unavailable or changed. Refresh manually.');}}
    finally{if(active()&&seq===serial){pending=false;sync();}}
  }
@@ -94,6 +106,6 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
  function onDrain(){if(owned&&enabled)invalidate('New manual drain changed the sample. Refresh to select rows.');}
  function cleanup(){if(disposed)return;disposed=true;end();}
  root.append(node('h3','The Broadcaster · local Twitch review'),text('Explicitly enable future manually drained local rows, then refresh and select exact rows. Questions/repeated suggestions use literal wording only, not audience metrics. No AI, tools, storage, clipboard or publication.',true),
-   row(start,refresh,clear,stop),status,sample,row(prepare),report);
+   row(start,refresh,clear,stop),status,sample,row(prepare,handoff,dispatch),text('Private delivery: select up to 8 recent rows (2 KiB, within 30 seconds of actual receipt). Separate native exact approval, then explicit delivery click; one bundled local receiver, no public OBS, no raw capability or extra provider read.',true),report);
  sync();return {element:root,sync,cleanup,onDrain};
 }

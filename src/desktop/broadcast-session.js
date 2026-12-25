@@ -3,6 +3,8 @@
 // No renderer credential input, storage, logs, model, posting or effects.
 const {randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
+const {types:{isProxy}}=require('node:util');
+const {createNativePrivateTwitchHandoff}=require('./twitch-private-native');
 const {createTwitchDeviceOAuth,ACTIVATE,SCOPE}=require('../core/twitch-device-oauth');
 const {createTwitchLiveReader,LIMITS}=require('../core/twitch-live-reader');
 const {validateEvent,COMMANDS}=require('../core/curtain-chat-gate');
@@ -22,9 +24,9 @@ const reference=x=>!!x&&(typeof x==='object'||typeof x==='function');
 const validScope=x=>exact(x,['organizationId','worldId','instance','owner'])&&id(x.organizationId)&&id(x.worldId)&&reference(x.instance)&&reference(x.owner);
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organizationId&&a.worldId===b.worldId&&a.instance===b.instance&&a.owner===b.owner;
 const allowedCommands=a=>Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length>0&&a.length<=3&&Reflect.ownKeys(a).length===a.length+1&&Array.from({length:a.length},(_,i)=>Object.getOwnPropertyDescriptor(a,String(i))).every(d=>d&&Object.hasOwn(d,'value')&&typeof d.value==='string'&&Object.hasOwn(COMMANDS,d.value))&&new Set(a).size===a.length;
-function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,confirmBroadcaster=async()=>false,communityElapsedNow,sampleElapsedNow=()=>Math.floor(performance.now()),sampleSetTimer=setTimeout,sampleClearTimer=clearTimeout,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
+function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,confirmBroadcaster=async()=>false,privateGuard,privateDialog,communityElapsedNow,sampleElapsedNow=()=>Math.floor(performance.now()),sampleSetTimer=setTimeout,sampleClearTimer=clearTimeout,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
   if([scope,confirm,confirmCommunity,confirmBroadcaster,sampleElapsedNow,sampleSetTimer,sampleClearTimer,deviceFactory,liveFactory,now,canProceed].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
-  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false,samplePending=null,sample=null;
+  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false,samplePending=null,sample=null,privateHandoff=null,privateCleanupFailed=false;
   const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){
     try{const s=scope();return validScope(s)?s:null;}catch{return null;}
@@ -75,7 +77,9 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
   }
   function reviewStop(ticket){slotFor(ticket);clearCommunity();return {status:'stopped'};}
   function cancelSampleTimer(s){if(s?.timer!==null&&s?.timer!==undefined){try{sampleClearTimer(s.timer);}catch{}s.timer=null;}if(s)s.timerToken=null;}
-  function clearSample(){samplePending=null;cancelSampleTimer(sample);sample=null;}
+  function retirePrivate(){const h=privateHandoff;if(h){const v=h.observe();if(v.cleanupFailed)privateCleanupFailed=true;if(!v.busy&&privateHandoff===h)privateHandoff=null;}}
+  function stopPrivate(){privateHandoff?.stop();retirePrivate();}
+  function clearSample(){samplePending=null;stopPrivate();cancelSampleTimer(sample);sample=null;}
   const emptySample=()=>({enabled:false,revision:null,rows:[]});
   function sampleBinding(){const binding=reviewBinding();return binding?.scope??null;}
   function sampleActive(slot){if(!sample)return false;if(sample.slot!==slot||!sameReview(sample.scope,sampleBinding())){clearSample();return false;}return true;}
@@ -118,7 +122,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     if(!sampleRows(current))return {enabled:false,current:false};
     return {enabled:true,current:sample.revision===revision};
   }
-  function sampleClear(ticket){const slot=slotFor(ticket);if(!sampleActive(slot))return emptySample();cancelSampleTimer(sample);sample.rows=[];sample.revision=randomUUID();return sampleView(ticket);}
+  function sampleClear(ticket){const slot=slotFor(ticket);if(!sampleActive(slot))return emptySample();stopPrivate();cancelSampleTimer(sample);sample.rows=[];sample.revision=randomUUID();return sampleView(ticket);}
   function sampleStop(ticket){slotFor(ticket);clearSample();return {status:'stopped'};}
   function samplePrepare(ticket,request){
     const slot=slotFor(ticket);
@@ -133,8 +137,34 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
       return {active:true,platform:'twitch',scope:{...slot.scope},ticket:slot.ticket};
     }});
   }
+  async function sampleHandoff(ticket,request){
+    retirePrivate();if(privateHandoff||privateCleanupFailed||!privateGuard||!privateDialog||!request||isProxy(request)||!exact(request,['revision','indices']))throw error();
+    const requestedRevision=Object.getOwnPropertyDescriptor(request,'revision').value,raw=Object.getOwnPropertyDescriptor(request,'indices').value;
+    if(typeof requestedRevision!=='string'||!raw||isProxy(raw)||!Array.isArray(raw)||Object.getPrototypeOf(raw)!==Array.prototype||raw.length<1||raw.length>8||Reflect.ownKeys(raw).length!==raw.length+1)throw error();
+    const indices=[];
+    for(let i=0;i<raw.length;i++){
+      const d=Object.getOwnPropertyDescriptor(raw,String(i)),n=d?.value;
+      if(!d||!Object.hasOwn(d,'value')||!Number.isInteger(n)||n<1||indices.includes(n))throw error();indices.push(n);
+    }
+    const slot=slotFor(ticket);
+    if(!sampleRows(slot)||privateHandoff||privateCleanupFailed||sample.revision!==requestedRevision||indices.some(n=>n>sample.rows.length))throw error();
+    const owned=sample,revision=owned.revision,selectedScope={...owned.scope};
+    let selectedRows=indices.sort((a,b)=>a-b).map(i=>{const r=owned.rows[i-1];return {text:r.text,receivedAtMs:r.receivedAtMs,receivedElapsedMs:r.receivedElapsedMs};});
+    const binding=()=>{if(sample!==owned||sample.revision!==revision||current!==slot||!sampleRows(slot)||sample!==owned||!sameReview(selectedScope,sampleBinding()))return null;return {scope:selectedScope,revision};};
+    const handoff=createNativePrivateTwitchHandoff({selection:()=>{const rows=selectedRows;selectedRows=null;return {...binding(),rows};},current:binding,guard:privateGuard,dialog:privateDialog,now,elapsed:sampleElapsedNow});
+    privateHandoff=handoff;
+    try{
+      const result=await handoff.review();if(result.cleanupFailed)privateCleanupFailed=true;
+      return result;
+    }finally{retirePrivate();}
+  }
+  async function sampleHandoffDispatch(ticket,receipt){
+    retirePrivate();const slot=slotFor(ticket),h=privateHandoff;
+    if(!h||!sampleRows(slot)||privateHandoff!==h||typeof receipt!=='string')throw error();
+    try{return await h.dispatch(receipt);}finally{retirePrivate();}
+  }
   function collectSample(slot,events){
-    if(!sampleRows(slot))return;const clock=sample.lastClock;
+    if(!sampleRows(slot))return;stopPrivate();const clock=sample.lastClock;
     // Only the existing manual drain's already validated literal projection.
     sample.rows.push(...events.filter(r=>freshReceipt(r,clock)&&typeof r.text==='string'&&r.text.trim().length>0&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(r.text)).map(r=>({...r})));
     sample.rows=sample.rows.slice(-REVIEW_LIMITS.messages);
@@ -142,7 +172,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     sample.revision=randomUUID();scheduleSampleExpiry(slot);
   }
   function coexistenceBlocked(){
-    if(cleanupBlocked)return true;
+    if(cleanupBlocked||privateCleanupFailed)return true;
     try{
       if(current?.live&&!sameScope(current.scope,actual()))return true;
       const v=current?.coordinator?.status();
@@ -152,12 +182,12 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
   }
   // The Twitch transport stop invalidates its local generation and socket tracking;
   // this reports logical stop/failure, not observed physical WebSocket closure.
-  function observeCleanup(){return {active:!!current?.live,pending:false,failed:coexistenceBlocked()};}
+  function observeCleanup(){const s=privateHandoff?.observe();return {active:!!current?.live,pending:!!s?.cleanupPending,failed:coexistenceBlocked()||s?.cleanupFailed===true};}
   // Narrow, non-reconciling local connection observation for owner-approved
   // overlay only. No chat access, provider operations, or stream-live claim.
   function observeConnection(){
     try{
-      if(cleanupBlocked)return 'unknown';
+      if(cleanupBlocked||privateCleanupFailed)return 'unknown';
       if(!current?.live)return 'disconnected';
       if(!sameScope(current.scope,actual()))return 'unknown';
       const v=current.coordinator?.status();
@@ -166,7 +196,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
       return TERMINAL.has(v.state)?'disconnected':'unknown';
     }catch{return 'unknown';}
   }
-  function idleView(){return {state:cleanupBlocked?'failed':'idle',ticket:null,busy:false,device:null,queuedEvents:0,gap:cleanupBlocked,reason:cleanupBlocked?'cleanup-failed':null};}
+  function idleView(){const failed=cleanupBlocked||privateCleanupFailed;return {state:failed?'failed':'idle',ticket:null,busy:false,device:null,queuedEvents:0,gap:failed,reason:failed?'cleanup-failed':null};}
   function finish(slot,state,reason,gap=false){
     if(!slot.live)return;
     // Invalidate this slot before invoking any cancellation callbacks.
@@ -239,7 +269,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
   }
   async function begin(input){
     if(!exact(input,['clientId','broadcasterId','readAsUserId'])||!client(input.clientId)||!decimal(input.broadcasterId)||!decimal(input.readAsUserId))throw Error('Enter the public Twitch client ID and numeric broadcaster/read-as user IDs.');
-    status();if(cleanupBlocked||current?.live)throw error();
+    status();retirePrivate();if(cleanupBlocked||privateCleanupFailed||privateHandoff||current?.live)throw error();
     if(!permitted())return {...idleView(),state:'cancelled',reason:'owner-cancelled'};
     const selected={clientId:input.clientId,broadcasterId:input.broadcasterId,readAsUserId:input.readAsUserId},s=actual();
     if(!s)throw error();
@@ -319,6 +349,8 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     broadcastBroadcasterBegin:(...a)=>{args(a,1);return sampleBegin(a[0]);},
     broadcastBroadcasterView:(...a)=>{args(a,1);return sampleView(a[0]);},
     broadcastBroadcasterObserve:(...a)=>{args(a,2);return sampleObserve(a[0],a[1]);},
+    broadcastBroadcasterHandoffDispatch:(...a)=>{args(a,2);return sampleHandoffDispatch(a[0],a[1]);},
+    broadcastBroadcasterHandoff:(...a)=>{args(a,2);return sampleHandoff(a[0],a[1]);},
     broadcastBroadcasterPrepare:(...a)=>{args(a,2);return samplePrepare(a[0],a[1]);},
     broadcastBroadcasterClear:(...a)=>{args(a,1);return sampleClear(a[0]);},
     broadcastBroadcasterStop:(...a)=>{args(a,1);return sampleStop(a[0]);},
@@ -330,6 +362,6 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     broadcastCommunityReset:(...a)=>{args(a,1);return reviewReset(a[0]);},
     broadcastCommunityStop:(...a)=>{args(a,1);return reviewStop(a[0]);}
   });
-  return Object.freeze({actions,clear,observeCleanup,observeConnection,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked()});
+  return Object.freeze({actions,clear,observeCleanup,observeConnection,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||!!privateHandoff||coexistenceBlocked()});
 }
 module.exports={createBroadcastSession};

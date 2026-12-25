@@ -63,7 +63,7 @@ revision, permission and age. Expiry/Stop clears controller data and refuses
 late approval; an already-visible native OS dialog may retain its displayed
 text until dismissed, as with any native user review.
 
-After approval, the capability is passed directly through a privileged
+After approval and separate explicit dispatch, the capability is passed directly through a privileged
 same-process lexical call to an in-process fixed HTTP receiver. No renderer,
 system clipboard, browser, subprocess argument/environment, log, or public
 relay sees it. The receiver only uses numeric IPv4 loopback, no redirects,
@@ -83,3 +83,30 @@ debugger or OS owner. Do not enable HTTP debug logging of capabilities.
 exercises synthetic native approval/cancellation and actual disposable
 local receiver/source, exact-copy mutation rejection, late scope/revision/TTL
 and stop, without actual accounts, native GUI, provider reads or public output.
+
+## Electron Broadcast Station integration
+
+Open Broadcast District → Twitch, explicitly authorize the current read-only
+session and enable local sample review. Manually drain messages, refresh the
+local sample, select up to 8 exact recent rows (2 KiB, within 30 seconds from
+original receipt), then choose **Review private local delivery**. This triggers
+a distinct native Cancel-default review with exact copied texts and UTC
+receipt times, then displays **Deliver approved private snapshot** only on affirmative approval.
+A separate explicit click in the still-mounted pane consumes the exact one-use
+opaque receipt and starts the private source and trusted in-process receiver.
+An affirmative native dialog response alone does not bind or deliver, even if
+all navigation cancellation IPC calls are lost. The renderer supplies
+the current sample revision and row indices for review and the opaque receipt
+for separate dispatch, and receives fixed delivery / cancellation / unavailable / cleanup-unconfirmed status, not new message data
+or a capability. There is no additional provider request.
+
+New drain, sample clear/stop/expiry, transport generation change, world/window
+clear, Stop All and quit revoke the handoff; the existing Broadcast shutdown
+barrier includes its observed listener cleanup, and uncertain cleanup blocks
+replacement. Navigation normally stops the sample through its existing scoped
+cleanup; the privileged process cannot independently attest renderer DOM
+mounts. A deliberately captured current owner-approved action is still
+bounded to the one fixed private destination, with exact scope and expiry.
+No physical Godot receiver, OBS public chat display, native OS GUI trial or live
+Twitch is claimed. The private receiver proof verifies the exact approved
+bytes and discards them; it does not supply a new persistent or live feed.

@@ -65,6 +65,7 @@ const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:p
   kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
+  privateGuard:{dialog:broadcastGuard.dialog,canProceed:provider=>broadcastGuard.canProceed(provider)&&!mall().isPaused()},privateDialog:dialog,
   confirmCommunity:createCommunityNativeConsent({guard:broadcastGuard,dialog}),
   confirmBroadcaster:async selected=>{
     const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Enable local Twitch sample review',

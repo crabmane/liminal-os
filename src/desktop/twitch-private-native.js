@@ -2,6 +2,7 @@
 // Source-only privileged native handoff to an in-process protected receiver.
 // No IPC/renderer/clipboard/browser/subprocess arguments or public OBS route.
 const http=require('node:http');
+const {randomUUID}=require('node:crypto');
 const {types:{isProxy}}=require('node:util');
 const {createPrivateTwitchSnapshot,TTL,VERSION}=require('../core/twitch-private-snapshot');
 const fail=()=>Error('Private Twitch handoff unavailable.');
@@ -57,7 +58,7 @@ function createNativePrivateTwitchHandoff({selection,current,guard,dialog,now=Da
  if([selection,current,now,elapsed].some(f=>typeof f!=='function')||typeof guard?.dialog!=='function'||typeof guard?.canProceed!=='function'||typeof dialog?.showMessageBox!=='function')throw fail();
  let slot=null,sticky=false;
  function observe(){const v=slot?.source?.observe();return {busy:!!slot,cleanupPending:!!v&&!closed(v),cleanupFailed:sticky||v?.cleanupFailed===true};}
- function stop(){const s=slot;if(s){s.cancelled=true;s.batch=null;s.controller.abort();s.source?.stop();}return observe();}
+ function stop(){const s=slot;if(s){s.cancelled=true;s.batch=null;s.receipt=null;s.controller.abort();s.source?.stop();if(s.phase==='approved'){clearTimeout(s.timer);slot=null;}}return observe();}
  function valid(s){
   if(slot!==s||s.cancelled)return false;
   try{
@@ -69,10 +70,10 @@ function createNativePrivateTwitchHandoff({selection,current,guard,dialog,now=Da
    s.wall=w;s.mono=m;s.hr=h;return true;
   }catch{return false;}
  }
- async function run(){
+ async function review(){
   if(slot||sticky)throw fail();
   // Reserve slot before invoking any trusted callback; stop cannot revive it.
-  const s={cancelled:false,controller:new AbortController(),source:null,timer:null,hr:process.hrtime.bigint()};
+  const s={phase:'confirming',receipt:null,cancelled:false,controller:new AbortController(),source:null,timer:null,hr:process.hrtime.bigint()};
   slot=s;let result='unavailable';
   try{
    s.batch=selected(selection());s.wall=now();s.mono=elapsed();
@@ -83,8 +84,21 @@ function createNativePrivateTwitchHandoff({selection,current,guard,dialog,now=Da
    s.timer=setTimeout(()=>{if(slot===s)stop();},Math.max(0,Number((s.deadline-process.hrtime.bigint())/1000000n)));s.timer.unref?.();
    const detail='Exact selected manual Twitch receipts (untrusted literal text; may include self-disclosed personal information). Deliver once to the bundled private in-process local receiver. No browser, public OBS, model, publication, clipboard, or persistence. Expires within 30 seconds of original receipt.\n\n'+
      s.batch.rows.map((r,i)=>String(i+1)+'. UTC '+new Date(r.receivedAtMs).toISOString()+' — '+JSON.stringify(r.text)).join('\n');
-   const answer=await guard.dialog('twitch',owner=>valid(s)&&owner===s.batch.scope.owner?dialog.showMessageBox(owner,{type:'question',title:'Private local Twitch snapshot',message:'Approve exactly these selected literal messages for one local delivery?',detail,buttons:['Cancel','Deliver once locally'],defaultId:0,cancelId:0,noLink:true}):null);
+   const answer=await guard.dialog('twitch',owner=>valid(s)&&owner===s.batch.scope.owner?dialog.showMessageBox(owner,{type:'question',title:'Private local Twitch snapshot',message:'Approve exactly these selected literal messages for one local delivery?',detail,buttons:['Cancel','Approve one local delivery'],defaultId:0,cancelId:0,noLink:true}):null);
    if(!answer||isProxy(answer)||Object.getOwnPropertyDescriptor(answer,'response')?.value!==1||!valid(s)){result='cancelled';throw fail();}
+   s.receipt=randomUUID();s.phase='approved';
+   return {status:'approved-awaiting-dispatch',receipt:s.receipt,cleanupFailed:false};
+  }catch{
+   clearTimeout(s.timer);s.batch=null;s.receipt=null;if(slot===s)slot=null;
+   return {status:result,cleanupFailed:sticky};
+  }
+ }
+ async function dispatch(receipt){
+  const s=slot;
+  if(!s||s.phase!=='approved'||typeof receipt!=='string'||receipt!==s.receipt)throw fail();
+  s.receipt=null;s.phase='dispatching';let result='unavailable';
+  try{
+   if(!valid(s))throw fail();
    s.source=createPrivateTwitchSnapshot({scope:()=>valid(s)?s.batch.scope:null,now,elapsed});
    if(!valid(s))throw fail();
    const capability=await s.source.start({approved:true,scope:s.batch.scope,rows:s.batch.rows});
@@ -104,6 +118,6 @@ function createNativePrivateTwitchHandoff({selection,current,guard,dialog,now=Da
   }
   return {status:result,cleanupFailed:sticky};
  }
- return Object.freeze({run,stop,observe});
+ return Object.freeze({review,dispatch,stop,observe});
 }
 module.exports={createNativePrivateTwitchHandoff};
