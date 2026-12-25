@@ -20,6 +20,7 @@ const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
 const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
 const PortableCounts = preload("res://src/portable_counts_review.gd")
+const PortableCountsLink = preload("res://src/portable_counts_link.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -100,6 +101,7 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var portable_counts_link: Control
 var portable_counts_source: TextEdit
 var portable_counts_result: TextEdit
 var portable_counts_review_button: Button
@@ -1039,11 +1041,27 @@ func _portable_counts_panel(origin: String) -> void:
 		if origin == "city": _city_directory()
 		elif origin == "crew": _crew_roster()
 		else: _afterhours_floor())
-	var ring: Array[Control]=[source,portable_counts_review_button,portable_counts_result,clear,back]
+	var local := _btn("Read approved local workforce URL",func():
+		if portable_counts_source==source: _portable_counts_local(origin))
+	var ring: Array[Control]=[source,portable_counts_review_button,portable_counts_result,clear,back,local]
 	for i in ring.size():
 		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
 	source.grab_focus()
+
+func _portable_counts_local(origin: String) -> void:
+	_clear_details()
+	title.text="Portable workforce · one-time local read"
+	info.text="Owner-transferred historical counts, not live or authenticated."
+	if origin=="city" and CityDirectory.read_bundled().is_empty():
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	portable_counts_link=PortableCountsLink.new()
+	var link:=portable_counts_link
+	features.add_child(link)
+	link.close_requested.connect(func():
+		if portable_counts_link==link: _portable_counts_panel(origin))
+	link.open()
 
 func _portable_counts_invalidate() -> void:
 	if not is_instance_valid(portable_counts_result): return
@@ -2913,6 +2931,9 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details(keep_update: bool = false) -> void:
+	if is_instance_valid(portable_counts_link):
+		portable_counts_link.close()
+		portable_counts_link=null
 	if is_instance_valid(portable_counts_source):
 		portable_counts_source.clear()
 		portable_counts_source.clear_undo_history()

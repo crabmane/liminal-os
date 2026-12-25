@@ -3,12 +3,16 @@ extends PanelContainer
 signal close_requested
 
 const PortableCounts = preload("res://portable_counts_review.gd")
+const PortableLink = preload("res://portable_counts_link.gd")
 const BYTE_LIMIT := PortableCounts.BYTE_LIMIT
 
 var _source: TextEdit
 var _results: TextEdit
 var _review: Button
 var _rejected := false
+var _board: VBoxContainer
+var _link: Control
+var _link_entry: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -17,6 +21,7 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + side, 16)
 	add_child(margin)
 	var board := VBoxContainer.new()
+	_board=board
 	board.add_theme_constant_override("separation", 8)
 	margin.add_child(board)
 	var top := HBoxContainer.new()
@@ -62,7 +67,17 @@ func _ready() -> void:
 	_results.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_results.custom_minimum_size.y = 110
 	board.add_child(_results)
-	var ring: Array[Control] = [_source, _review, _results, reset, dismiss]
+	_link_entry=Button.new()
+	_link_entry.text="Read approved local workforce URL"
+	board.add_child(_link_entry)
+	_link=PortableLink.new()
+	margin.add_child(_link)
+	_link.close_requested.connect(_back_from_link)
+	_link_entry.pressed.connect(func():
+		_clear()
+		_board.hide()
+		_link.open())
+	var ring: Array[Control] = [_source, _review, _results, reset, dismiss, _link_entry]
 	for i: int in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i + 1) % ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i + ring.size() - 1) % ring.size()])
@@ -74,7 +89,14 @@ func open() -> void:
 
 func close() -> void:
 	_clear()
+	_link.close()
+	_board.show()
 	hide()
+
+func _back_from_link() -> void:
+	_link.close()
+	_board.show()
+	_link_entry.grab_focus()
 
 func is_open() -> bool:
 	return visible

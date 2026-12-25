@@ -110,3 +110,37 @@ tampered City registry refusal, and exact saved synthetic note/profile
 bytes. Both readers are manual and unverified, with no shared live state
 or native provider access. No native Raspberry Pi, GUI or screen reader
 certification is implied by source tests.
+
+
+### One-use local read in both Godot previews
+
+The existing pasted report review remains available. Choose **Read approved
+local workforce URL** to enter a separately authorized, one-time local URL
+manually; only **Read local counts once** opens a direct numeric loopback
+connection. The hidden field accepts exactly
+`http://127.0.0.1:<canonical decimal port>/private-workforce/<43 canonical base64url characters>`
+with a 256-bit capability. No DNS, redirects, proxy, retry, cookie,
+credential or automatic clipboard use. The field is replaced and emptied
+before connecting, so its undo cannot restore the capability. Cancel,
+navigation, hiding and exit set no ongoing request. No URL is printed,
+stored or displayed in the report.
+
+Both editions use byte-identical `portable_counts_link.gd` code. It sends
+one exact GET, waits for peer disconnect within three monotonic seconds,
+limits header bytes to 4096 and body bytes to 1024, and enforces a fixed
+200 status, content type, canonical Content-Length, Connection close,
+no-store cache policy, bounded known headers and the existing strict
+workforce-only data schema. Extra data, redirects, proxy markers,
+compression, chunking, duplicate headers, non-ASCII/malformed data and
+stalled responses are refused. It shows only the report's reviewed counts
+and digest; no raw capability or authority. This is a historical snapshot,
+not authenticated identity or live state. Other local processes knowing
+the URL can read or spoof a local bearer response, and deliberate
+clipboard use may expose it; never share it publicly.
+
+Source rehearsal exercises actual Godot 2D and 3D UI entry and numeric
+TCP through disposable Electron SQLite-derived counts and one-use test
+listeners, replay and malformed responses, exact request bytes, compact
+layouts, cancel/navigation, secret/undo clearing and unchanged local
+profile records. Native graphical, real account, public listener,
+native clipboard or cross-device support are not established.
