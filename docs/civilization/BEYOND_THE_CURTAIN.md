@@ -538,3 +538,19 @@ this desktop slice were controlled fixtures. No actual selected Google
 client/account, external browser/provider request or native graphical
 user test occurred. Earlier actual local TCP callback evidence remains
 separate.
+
+### Actual YouTube Station-to-manager bridge rehearsal
+The test-only production-code bridge path instantiates the real Station
+Broadcast UI and actual scoped manager, strict disposable configuration
+file parser, PKCE/loopback helper and selected-chat reader. Native chooser,
+consent, system browser, listener and provider transport are injected
+synthetically. It verifies entry inert, explicit approval/Open (valid
+early nonce before Open cannot exchange), exact selected chat and
+one synthetic token/read request, backend100/UI50 literal projection,
+stale exact ticket/owner/world/provider switch cleanup, unmodified
+config, and no secret, private identifiers, config path, authorization
+URL, PKCE state/challenge/verifier or token in DOM/public renderer
+calls/results. Independent **46/46** relevant tests passed and root
+30/30 bridge/map combination. This is not native Electron IPC/browser
+operation, actual account consent or live Google traffic. The previously
+verified real local loopback TCP tests used synthetic exchange separately.
