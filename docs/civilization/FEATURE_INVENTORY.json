@@ -98,7 +98,7 @@
     {
       "id": "core",
       "name": "Authoritative independent runtime",
-      "description": "Keep the existing Harness and typed events; unify edition command transport without copying live databases. Existing Council module same process lease has a trusted internal bounded local-review reservation, no alternate runtime.",
+      "description": "Keep the existing Harness and typed events; unify edition command transport without copying live databases. Existing Council module same process lease has a trusted internal bounded local-review reservation, no alternate runtime. Versioned opt-in scoped finite project-state receipt replay from existing actual SQLite EventLog, opaque one-use bounded cursor, no public listener/runtime startup.",
       "milestone": 1,
       "dependencies": [
         "audit"
@@ -113,7 +113,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected shared lease579d845 independent42/42 plus blocked/reentrant scope zero dispatch and tracked settlement; root40/40 selected. No live native semantic dispatch.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected shared lease579d845 independent42/42 plus blocked/reentrant scope zero dispatch and tracked settlement; root40/40 selected. No live native semantic dispatch. Exact13cf9f79 independently32/32 actual SQLite/Station including 5,001 rows/200-page truncation, 500 membership cap, canonical BLOB malformed/BOM/refusal, high-water, transfer/restart/expiry/reentrant revoke; author22/22, root11/11 with prior Archivist and ABA.",
       "evidence": [
         "src/harness/index.js",
         "src/harness/db.js",
@@ -121,9 +121,13 @@
         "src/harness/server.js",
         "editions/godot/src/liminal_core.gd",
         "docs/multiverse/ARCHITECTURE.md",
-        "test/shared-local-review-lease.test.js"
+        "test/shared-local-review-lease.test.js",
+        "src/harness/core-project-replay.js",
+        "src/ui/core-project-replay-panel.mjs",
+        "test/core-project-replay.test.mjs",
+        "docs/civilization/CORE_PROJECT_REPLAY.md"
       ],
-      "knownLimitations": "Separate profiles; Godot application lifetime and one-shot worker are not a persistent cross-edition daemon. Shared review lease is trusted internal source; actual authorized embedding caller and full authoritative cross-edition runtime still open.",
+      "knownLimitations": "Separate profiles; Godot application lifetime and one-shot worker are not a persistent cross-edition daemon. Shared review lease is trusted internal source; actual authorized embedding caller and full authoritative cross-edition runtime still open. Replay scans at most bounded projected rows per page; database engine may traverse more. Current task linkage, not historical project attribution; cannot prove offline tamper integrity or detect transfer-out-and-back absent during checks. Not live stream/remote API or shared writable state.",
       "remainingWork": "Specify and implement scoped versioned local command/event API, single-writer migrations, resumable independent service.",
       "acceptanceCriteria": [
         {

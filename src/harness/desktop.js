@@ -120,7 +120,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -162,6 +162,7 @@ class HarnessHub {
       if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
+    const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
         const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
@@ -585,6 +586,8 @@ class HarnessHub {
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
         return {worldId:c.worldId,scope:c.scope,...require('./curtain-archivist').report(c.h)};
       },
+      harnessCoreReplayBegin: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.begin(...a);},
+      harnessCoreReplayNext: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.next(...a);},
       harnessArchivistStateReceipts: (worldId,scope,projectId) => {
         const c=crmOpen();
         if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
