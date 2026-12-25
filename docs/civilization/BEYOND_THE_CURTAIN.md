@@ -385,3 +385,19 @@ client and current selected user/broadcaster IDs. YouTube/Kick live
 connections, 3D physical broadcast room, multistream telemetry, OBS
 and avatars are still open; never claim chat displayed from an
 unconnected account.
+
+### Station-to-Broadcast production-code bridge rehearsal
+A separate actual test imports the Station DOM and production scoped
+Broadcast session manager, Device OAuth, HTTPS and WSS coordinator,
+injecting only synthetic network/time and native-confirm stand-in.
+It proves entry is inert; cancelled native prompt starts zero requests;
+explicit read-only device code, minimum polling interval and validation
+before socket; welcome/subscription and actual normalized received
+literal XSS-like text; exact ticket Poll/Drain/Stop; stop clears socket,
+timer and visible text; late world-switch approval cannot authorize and
+old ticket cannot stop/drain a new session; detach stops the exact new
+owned ticket. No bearer/device/refresh secret in public calls, returned
+data or DOM. Independent31/31 focused pass, root bridge/UI/backend/map
+30/30 pass. This is an actual production-code integration with synthetic
+provider and native-confirm boundary, not actual Electron IPC/native
+dialog clicking, a real account, or live Twitch traffic.

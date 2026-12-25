@@ -2399,7 +2399,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth. Independent 71/71 coordinator/packaging tests, reproduced raw/selective/double credential reflection and corrected refusal; actual extracted Linux bundled runtime pinned loader/optional-peer flags/default-off and frame-bound/reflection probes. Independent 34/34 device OAuth/HTTPS/EventSub/gate tests, fixed activation URI/code, conservative expiry/polling, bounded response, correlation/reflection, stop/late handling. No real client ID/device grant/account or network. Independent backend55 and UI29 tests, actual integrated focused34; adversarial stale prompt/ticket/cleanup and literal output, synthetic provider only.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth. Independent 71/71 coordinator/packaging tests, reproduced raw/selective/double credential reflection and corrected refusal; actual extracted Linux bundled runtime pinned loader/optional-peer flags/default-off and frame-bound/reflection probes. Independent 34/34 device OAuth/HTTPS/EventSub/gate tests, fixed activation URI/code, conservative expiry/polling, bounded response, correlation/reflection, stop/late handling. No real client ID/device grant/account or network. Independent backend55 and UI29 tests, actual integrated focused34; adversarial stale prompt/ticket/cleanup and literal output, synthetic provider only. Actual Station DOM to real scoped manager and protocol helper bridge passed independently, synthetic HTTPS/WSS/time/confirm only.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
@@ -2427,7 +2427,8 @@
         "test/twitch-device-oauth.test.js",
         "docs/curtain/BROADCAST_DESKTOP_SESSION.md",
         "src/desktop/broadcast-session.js",
-        "test/broadcast-session.test.js"
+        "test/broadcast-session.test.js",
+        "test/broadcast-bridge-e2e.test.mjs"
       ],
       "knownLimitations": "Twitch explicit desktop read-only path is implemented with synthetic device/HTTPS/WSS test evidence; no real registered client/account/credential, authorization or live chat request has occurred. YouTube polling/Kick verification only, actual relay/secure credential vault and native cross-platform connectivity unverified.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
@@ -2473,14 +2474,15 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI.",
+      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/BROADCAST_DISTRICT.md",
         "src/ui/broadcast-panel.mjs",
         "test/broadcast-district-ui.test.mjs",
         "src/desktop/broadcast-session.js",
-        "test/broadcast-session.test.js"
+        "test/broadcast-session.test.js",
+        "test/broadcast-bridge-e2e.test.mjs"
       ],
       "knownLimitations": "One read-only selected Twitch session, transient bounded literal text and local receipt timestamps; no actual account connection, multiple live channels, YouTube/Kick UI, physical Godot room, OBS, avatars or analytics.",
       "remainingWork": "Build actual normalized view and physical projection only from approved connections; literal untrusted text; no false metrics.",
