@@ -1,9 +1,10 @@
 'use strict';
 // Offline verification/normalization only. No transport, key fetching, or action dispatch.
-const { createPublicKey, KeyObject, verify, constants } = require('node:crypto');
+const { verify, constants } = require('node:crypto');
+const { KEY_BYTES, validatedKickPublicKey } = require('./kick-rsa-public-key');
 const { TextDecoder } = require('node:util');
 const { validateEvent } = require('./curtain-chat-gate');
-const LIMITS = Object.freeze({ rawBytes: 64 * 1024, headerPairs: 64, keyBytes: 8192, freshnessMs: 120000, replayEntries: 512, nesting: 32 });
+const LIMITS = Object.freeze({ rawBytes: 64 * 1024, headerPairs: 64, keyBytes: KEY_BYTES, freshnessMs: 120000, replayEntries: 512, nesting: 32 });
 const ULID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 const LOCAL_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
 const SLUG = /^[A-Za-z0-9_-]{1,128}$/;
@@ -39,13 +40,7 @@ function headers(raw) {
   return found.size===wanted.size?found:null;
 }
 function keyFor(publicKey) {
-  try{
-    const key=publicKey instanceof KeyObject?publicKey:
-      typeof publicKey==='string'&&Buffer.byteLength(publicKey)<=LIMITS.keyBytes&&publicKey.startsWith('-----BEGIN PUBLIC KEY-----')?createPublicKey(publicKey):null;
-    if(!key||key.type!=='public'||key.asymmetricKeyType!=='rsa')return null;
-    const bits=key.asymmetricKeyDetails?.modulusLength;
-    return Number.isInteger(bits)&&bits>=2048&&bits<=8192?key:null;
-  }catch{return null;}
+  return validatedKickPublicKey(publicKey)?.publicKey??null;
 }
 function signature(text,key) {
   if(typeof text!=='string'||!/^([A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(text)||text.length>1400)return null;

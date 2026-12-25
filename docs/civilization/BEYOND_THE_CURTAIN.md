@@ -606,3 +606,39 @@ Discord AF_UNIX listen EPERM, and four skips (three opt-in socket
 fixtures separately passed, one Windows-only fixture). The actual local
 offline CORE rehearsal exited 0. The full source suite did not pass;
 no failing gate was suppressed or made optional.
+
+### Kick app authentication and provider public-key foundation
+
+[App authorization and key retrieval](../multiverse/KICK_APP_AUTH.md)
+adds disabled-by-default, explicit, bounded official fixed HTTPS
+client-credentials exchange followed by exact app-kind active client
+and empty-scope introspection. The public RSA key retrieval is separate
+and credential-free. Neither automatically creates subscriptions,
+installs a key, sends messages or exposes a listener. It uses the
+existing privileged callback boundary, not a renderer credential store.
+
+Independent immutable review of initial author commit
+`eb89dead2879ac15d55b8f19aad4f40f812d7025` reproduced malformed
+RSA e=1 and e=2 acceptance despite canonical key shape. The corrected
+author commit `22233e9e0d83dccc58f72ced189f6d38f1d3d051` (tree
+`6625068a73869d6830a3ac0bd77497447b3ad91e`) uses one strict
+validator at both public key retrieval and actual webhook verification:
+conservative exponent 65537, canonical unsigned modulus, odd modulus,
+2048–8192 exact bits and canonical source SPKI. Independent exact archive
+49/49 tests passed with opt-in actual local-only synthetic HTTP including
+malformed exponent/even modulus/noncanonical encoding, genuine generated
+RSA signature, rotation fingerprint and bounded listener cancellation.
+Root integrated focused 46 passed, 3 opt-in local skipped, 0 failed.
+
+No real app client credentials, external network call, registration,
+public relay, provider-issued key, live auth, live subscription or
+native graphical session has been exercised. The strict local exponent
+policy may need review against a future genuine provider rotation.
+
+After integrating the reviewed key boundary, the exact combined checkout
+`cfaf16b9e6dba0b13e55be0417dc2ae3fab0a393` (tree
+`69d065a6ef02c61ede9e05511aacc1376167a12d`) ran the official
+`npm test`: 837 tests, 814 passed, 19 unchanged Discord AF_UNIX
+listen EPERM failures, four skips (three explicit loopback fixtures
+passed independently and one Windows-only check). `npm run rehearse`
+exited 0. The complete source suite remains ungreen on this host.

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {generateKeyPairSync,sign,constants}=require('node:crypto');
+const {generateKeyPairSync,createPublicKey,sign,constants}=require('node:crypto');
 const {createKickWebhookVerifier,LIMITS}=require('../src/core/kick-webhook');
 const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const other=generateKeyPairSync('rsa',{modulusLength:2048});
@@ -20,6 +20,14 @@ test('disabled by default, explicit selected scope and trusted RSA public key re
   for(const fake of [{publicKey:privateKey},{publicKey:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).publicKey},{publicKey:'bogus'},{subscriptionId:'fake'},{broadcasterId:'42'},{channelSlug:''},{sessionId:' '}])
     assert.throws(()=>createKickWebhookVerifier({...config,...fake}),/Explicit Kick/);
   assert.throws(()=>createKickWebhookVerifier({enabled:'true'}));
+});
+test('direct verifier boundary rejects malformed RSA parameters from KeyObject and PEM',()=>{
+  const jwk=publicKey.export({format:'jwk'}),modulus=Buffer.from(jwk.n,'base64url');modulus[modulus.length-1]&=0xfe;
+  for(const candidate of [{...jwk,e:'AQ'},{...jwk,e:'Ag'},{...jwk,e:'Aw'},{...jwk,n:modulus.toString('base64url')}]){
+    const key=createPublicKey({key:candidate,format:'jwk'});assert.equal(key.asymmetricKeyDetails.modulusLength,2048);
+    for(const value of [key,key.export({format:'pem',type:'spki'})])
+      assert.throws(()=>createKickWebhookVerifier({...config,publicKey:value}),/Explicit Kick/);
+  }
 });
 test('real signature verifies exact raw JSON and returns only documented normalized event fields',()=>{
   const raw=Buffer.from(JSON.stringify(fixture({content:'Hello 🌙'}),null,2)+'\n');
