@@ -4,6 +4,7 @@ import {modelLabPanel} from './model-lab-panel.mjs';
 import {crmPanel} from './crm-panel.mjs';
 import {campaignReviewPanel} from './campaign-review-panel.mjs';
 import {captionPanel} from './caption-panel.mjs';
+import {websiteStudioPanel} from './website-studio-panel.mjs';
 import {launchPlanPanel} from './launch-plan-panel.mjs';
 import {businessKnowledgePanel} from './business-knowledge-panel.mjs';
 import {engineeringEvidencePanel} from './engineering-evidence-panel.mjs';
@@ -83,5 +84,6 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
   out.append(crmPanel({call,say,node,button,row,text,box}));
   out.append(campaignReviewPanel({call,say,node,button,row,text,box}));
   out.append(captionPanel({call,say,node,button,row,text,box}));
+  out.append(websiteStudioPanel({call,say,node,button,row,text,box}));
   return out;
 }

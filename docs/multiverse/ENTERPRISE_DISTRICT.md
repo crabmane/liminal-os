@@ -731,3 +731,74 @@ caught in independent review. Full source run on the initial evidence
 slice: 623 total, 603 passed, one designed skip and 19 unchanged local
 Discord AF_UNIX EPERM failures; offline rehearsal passed. Final combined
 candidate is rechecked separately.
+### Phase 7: Web Development Studio — first owner-authored static website source slice
+
+Executive HQ now opens a local Website Studio for the selected existing
+Harness project. The owner supplies a business name (100 characters),
+headline (140), description (500), one to five service labels (120 each),
+and informational next-steps text (160). Two fixed palettes are available:
+sea glass and warm concrete. All content is explicit owner copy; no
+business claims, contact information, testimonials, prices or facts are
+invented. This is a single-page English-language draft, not an AI website
+generation service or deployment. The next-steps section has no clickable
+action, since the owner has not supplied an authorized destination.
+
+The original deterministic template emits complete UTF-8 static HTML
+with viewport metadata, a title, semantic page landmarks and headings,
+responsive inline CSS, and a restrictive Content Security Policy
+(`default-src 'none'`, inline styles only, no forms or external resources).
+Owner fields are escaped as text, never inserted into URLs, CSS,
+attributes or executable markup. Bounded valid text is required; control,
+format, surrogate and Unicode line/paragraph separators and
+recognizable credentials are refused. The entire output is limited to
+32 KiB. The HQ visual approximation uses safe DOM text nodes with the
+same fixed palettes; it never executes the HTML, uses an iframe or
+retrieves external content. An expandable literal source preview shows
+the exact exported bytes and SHA-256. This is not a live browser layout,
+SEO or accessibility conformance audit.
+
+The main side retains one exact draft preview ticket. Native confirmation
+defaults to Cancel and displays project, fixed filename, byte length and
+SHA-256. The same open Harness/world/root, project metadata and directory
+identities are verified before/after confirmation. The backend does not
+accept an arbitrary output path, HTML, theme stylesheet, or export body on
+save. The only destination is a new `website-draft.html` inside the
+selected project's existing workspace. It cannot replace an existing
+name. The audited caption export's path guard, allowlisted filename,
+exclusive descriptor creation, Linux parent-descriptor anchoring,
+portable canonical path/identity checks, fsync and exact readback now
+live in a shared local writer module. Both captions and websites use
+that writer with their own fixed filenames; it is not exposed as a
+generic file action. Partial-write or verification errors cannot produce
+a success receipt and can leave a partial new artifact for manual review.
+This remains local trusted-workspace handling, not an OS sandbox
+against deliberately racing same-account processes.
+
+The exact verified local file receipt reports project ID, relative
+filename, bytes and SHA-256. There is no additional DB, new task,
+agent dispatch, provider request, permission grant, event, launch approval,
+network connection or external deployment. The exported HTML is local
+plaintext and is excluded from selected-world organization backups with
+other workspace files. The owner must retain and review a separate copy
+before any future publication. No live website, hosting, form, SEO,
+accessibility checker, customer website subscription, or autonomous
+website workflow is claimed.
+
+Source tests exercise parsed actual HTML structure and exact escaped
+owner data, hostile markup displayed literally in HQ (no inserted
+elements), deterministic theme differences, input bounds and secret
+checks, real exclusive file creation and exact verified bytes, cancelled
+and stale confirmations, project/directory replacement, ticket replay,
+foreign root and unopened queued runtime refusal, filesystem links and
+partial-write failure. Existing caption tests continue through the
+same shared writer. Native dialog code exists, but the tests use callback
+fixtures and linkedom rather than native browser or desktop interaction.
+Physical studio, Godot parity, real website accessibility/SEO audit,
+deployment and full automated launch workflow remain open. No strict
+enterprise acceptance criterion is newly complete.
+
+Validation: 12/12 website and refactored caption focused checks; 26/26
+related website/caption/marketing/CRM/launch tests. Full Node source suite:
+626 total, 606 passed, one designed skip and 19 unchanged Discord AF_UNIX
+EPERM failures; offline rehearsal and diff check passed. No hosted,
+native browser, device or live model verification is claimed.

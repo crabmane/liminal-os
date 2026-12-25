@@ -60,12 +60,12 @@
     {
       "id": "actual_artifacts",
       "state": "partial",
-      "evidence": "Actual offline scripted workflow creates four local fixture artifacts through exact tool approvals and existing workflow task links. No production AI launch or live publication verified. Owner-only marketing review source desk opens actual fixed local launch files, hashes exact bytes, renders literal text, and persists a draft-only decision; it does not establish provenance or production quality. Media Studio now exports an actual bounded owner-authored SRT subtitle file with native-confirmation source, exact SHA-256 and verified readback; no AI/media synthesis or synchronization is claimed."
+      "evidence": "Actual offline scripted workflow creates four local fixture artifacts through exact tool approvals and existing workflow task links. No production AI launch or live publication verified. Owner-only marketing review source desk opens actual fixed local launch files, hashes exact bytes, renders literal text, and persists a draft-only decision; it does not establish provenance or production quality. Media Studio now exports an actual bounded owner-authored SRT subtitle file with native-confirmation source, exact SHA-256 and verified readback; no AI/media synthesis or synchronization is claimed. Website Studio produces real deterministic owner-authored static HTML with a verified local SHA-256 using the shared exclusive caption writer; no external deployment, AI or browser audit claimed."
     },
     {
       "id": "physical_departments",
       "state": "partial",
-      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open. HQ conventional Media Production caption desk implemented; physical studio and native interaction pending."
+      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open. HQ conventional Media Production caption desk implemented; physical studio and native interaction pending. HQ also exposes the local Website Studio; physical and native client integration remains open."
     },
     {
       "id": "restart_persistence",
