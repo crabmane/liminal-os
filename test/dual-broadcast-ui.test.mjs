@@ -15,7 +15,7 @@ test('each chronological feed orders its own validated UTC times, caps and clear
   keepGlobals(t,'window','document');const {window}=parseHTML('<html><body></body></html>');
   Object.assign(globalThis,{window,document:window.document});
   const list=()=>document.createElement('ol'),a=list(),b=list();
-  const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
+  const node=(tag,text,attrs={})=>{const el=document.createElement(tag);if(text!==null)el.textContent=text;for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
   const twitch=createProviderFeed('Twitch',a,node),youtube=createProviderFeed('YouTube',b,node);
   twitch.append([{text:'late',receivedAtMs:3},{text:'early <img>',receivedAtMs:1},{text:'middle',receivedAtMs:2}]);
   youtube.append([{text:'other',receivedAtMs:0}]);
@@ -24,7 +24,14 @@ test('each chronological feed orders its own validated UTC times, caps and clear
   assert.doesNotMatch(b.textContent,/Twitch|early/);
   twitch.append(Array.from({length:60},(_,i)=>({text:'T'+i,receivedAtMs:100-i})));
   assert.equal(a.children.length,50);assert.match(a.lastElementChild.textContent,/T0$/);
-  twitch.clear();assert.equal(a.children.length,0);assert.equal(b.children.length,1);
+  const q=twitch.search.querySelector('input'),set=value=>{q.value=value;q.dispatchEvent(new window.Event('input'));};
+  set('T0');assert.equal(a.children.length,1);assert.match(a.textContent,/T0$/);
+  set('early');assert.equal(a.children.length,0); // Evicted rows cannot be recovered by search.
+  twitch.append([{text:'Early again',receivedAtMs:101}]);assert.equal(a.children.length,1);
+  set('x'.repeat(121));assert.equal(q.value,'');assert.equal(a.children.length,50);assert.match(twitch.search.textContent,/Search cleared/);
+  set('bad\u202e');assert.equal(q.value,'');assert.equal(a.children.length,50);
+  set('Early again');assert.equal(a.children.length,1);
+  twitch.clear();assert.equal(q.value,'');assert.equal(q.disabled,true);assert.equal(a.children.length,0);assert.equal(b.children.length,1);
 });
 test('dual route permits two separately approved actual provider sessions, distinct feeds and exact cleanup',async t=>{
   keepGlobals(t,'window','document');
@@ -97,18 +104,25 @@ test('dual route permits two separately approved actual provider sessions, disti
   btn('Read buffered YouTube messages').click();await until(()=>field('YouTube received text').textContent.includes('YouTube <img'));
   assert.equal(field('Twitch received text').querySelector('img'),null);assert.equal(field('YouTube received text').querySelector('img'),null);
   assert.doesNotMatch(field('Twitch received text').textContent,/YouTube/);assert.doesNotMatch(field('YouTube received text').textContent,/Twitch/);
+  const beforeSearch=broadcast().length,ts=field('Search retained Twitch messages'),ys=field('Search retained YouTube messages');
+  const search=(el,value)=>{el.value=value;el.dispatchEvent(new window.Event('input'));};
+  search(ts,'YOUTUBE');assert.equal(field('Twitch received text').children.length,0);assert.equal(field('YouTube received text').children.length,1);
+  assert.match(field('Twitch message filter status').textContent,/0 of 1 retained Twitch messages match/);
+  search(ts,'<IMG');assert.equal(field('Twitch received text').children.length,1);assert.equal(field('Twitch received text').querySelector('img'),null);
+  search(ys,'[.*]');assert.equal(field('YouTube received text').children.length,0);assert.equal(field('Twitch received text').children.length,1);
+  search(ys,'DANCE');assert.equal(field('YouTube received text').children.length,1);assert.equal(broadcast().length,beforeSearch);
   const before=broadcast().length,filter=field('Show Twitch messages in dual view');filter.checked=false;filter.dispatchEvent(new window.Event('change'));
   assert.equal(field('Twitch received text').hasAttribute('hidden'),true);assert.equal(field('YouTube received text').hasAttribute('hidden'),false);
   assert.equal(btn('Stop Twitch session').disabled,false);assert.equal(broadcast().length,before);
   filter.checked=true;filter.dispatchEvent(new window.Event('change'));assert.equal(field('Twitch received text').hasAttribute('hidden'),false);
-  btn('Clear displayed messages').click();assert.equal(field('Twitch received text').children.length,0);assert.equal(field('YouTube received text').children.length,1);
+  btn('Clear displayed messages').click();assert.equal(field('Twitch received text').children.length,0);assert.equal(ts.value,'');assert.equal(ys.value,'DANCE');assert.equal(field('YouTube received text').children.length,1);
   btn('Stop Twitch session').click();await until(()=>twitch.a.broadcastTwitchStatus().state==='stopped');
   assert.equal(youtube.a.broadcastYouTubeStatus().state,'reading');assert.equal(field('YouTube received text').children.length,1);
   // Mode change cleans the other exact ticket, never repeats verified Stop.
   btn('Twitch').click();await until(()=>youtube.a.broadcastYouTubeStatus().state==='stopped');
   assert.deepEqual(broadcast().filter(c=>c.name==='broadcastTwitchStop').map(c=>c.args),[[tTicket]]);
   assert.deepEqual(broadcast().filter(c=>c.name==='broadcastYouTubeStop').map(c=>c.args),[[yTicket]]);
-  assert.equal(field('YouTube read-only panel'),null);assert.equal(field('Twitch received text').children.length,0);
+  assert.equal(field('YouTube read-only panel'),null);assert.equal(ys.value,'');assert.equal(field('Twitch received text').children.length,0);assert.equal(field('Search retained Twitch messages').value,'');
   // Pending consent during a world replacement cannot create new work.
   btn('Twitch + YouTube').click();fillT();dialogRelease=null;btn('Request Twitch device authorization').click();await until(()=>dialogRelease);
   const late=twitch.a.broadcastTwitchStatus().ticket;assert.notEqual(late,tTicket);
@@ -147,11 +161,12 @@ test('foreign ticket in one dual drain clears and stops only that provider, neve
   btn('Manage reported session').click();btn('Manage reported YouTube session').click();await Y.tick();
   btn('Read buffered Twitch messages').click();btn('Read buffered YouTube messages').click();await Y.tick();
   assert.match(field('Twitch received text').textContent,/twitch text/);assert.match(field('YouTube received text').textContent,/youtube text/);
+  const tq=field('Search retained Twitch messages'),yq=field('Search retained YouTube messages');tq.value='TWITCH';tq.dispatchEvent(new window.Event('input'));yq.value='YOUTUBE';yq.dispatchEvent(new window.Event('input'));
   poison=true;btn('Read buffered Twitch messages').click();await Y.tick();
-  assert.equal(field('Twitch received text').children.length,0);assert.match(field('YouTube received text').textContent,/youtube text/);
+  assert.equal(field('Twitch received text').children.length,0);assert.equal(tq.value,'');assert.equal(yq.value,'YOUTUBE');assert.match(field('YouTube received text').textContent,/youtube text/);
   assert.doesNotMatch(panel.textContent,/foreign text/);
   assert.deepEqual(calls.filter(c=>c.name.endsWith('Stop')),[{name:'broadcastTwitchStop',args:[a]}]);
-  destroy();panel.remove();await Y.tick();
+  destroy();panel.remove();await Y.tick();assert.equal(yq.value,'');
   assert.deepEqual(calls.filter(c=>c.name.endsWith('Stop')),[{name:'broadcastTwitchStop',args:[a]},{name:'broadcastYouTubeStop',args:[b]}]);
 });
 

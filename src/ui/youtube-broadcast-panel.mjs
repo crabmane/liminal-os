@@ -138,6 +138,6 @@ export function youtubeBroadcastPanel({call,node,button,row,text,registerCleanup
     text('The official Google browser opens only after you press Open official Google authorization. Complete consent there and refresh status here. Poll live chat manually after the reader is ready.',true),
     row(poll,drain,stop),node('h4','Received YouTube text'),
     text('Only literal received text and UTC receipt times. At most 50 messages are shown; this is not a complete chat or audience metric. Leaving or stopping clears this view.',true),
-    history,row(clear));
+    feed.search,history,row(clear));
   controls();return section;
 }

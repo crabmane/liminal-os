@@ -132,6 +132,6 @@ export function kickBroadcastPanel({call,node,button,row,text,registerCleanup}){
     node('label','Kick broadcaster numeric ID'),broadcaster,node('label','Kick channel slug'),slug,node('label','Kick local route ID'),route,
     row(consent,text('I want to prepare a read-only local Kick relay for this scope.')),row(begin,refresh,claim),status,row(subscribe,drain,stop),
     text('Preparation is inactive. The separate native confirmation shows the exact local address and requires your already authorized public forwarding and exact subscription cleanup consent. LIMINAL OS does not deploy ingress or prove public reachability.',true),
-    node('h4','Received Kick text'),text('Only verified literal text and UTC receipt times, at most 50 displayed. Not complete chat or an audience metric. Leaving or stopping clears this view.',true),history,row(clear));
+    node('h4','Received Kick text'),text('Only verified literal text and UTC receipt times, at most 50 displayed. Not complete chat or an audience metric. Leaving or stopping clears this view.',true),feed.search,history,row(clear));
   controls();return section;
 }

@@ -1352,3 +1352,23 @@ acknowledgement (no stale repaint/focus/follow-on request). Root integrated
 native local Council and Journal together; actual 18/18 selected tests
 on both staging and combined trees. No native packaged UI or new private
 storage claim, no automatic model/task/permission writes.
+
+### Transient literal three-platform chat search
+
+The existing Twitch, YouTube and Kick read-only provider-local feed now
+supports an accessible literal case-insensitive search across that
+provider's existing maximum 50 displayed messages. Search is bounded to
+120 UTF-16 code units; invalid controls are refused; no regex or query
+projection into external requests. Both independent Twitch/YouTube
+columns preserve separate scopes and visibility. Clear, stop, terminal,
+foreign scope or detach clears the local feed and filter; an already
+explicitly requested same-scope drain may still display newly returned
+messages after ordinary local Clear, unlike terminal/stop/detach.
+No more provider requests, storage, export, analytics or model dispatch.
+
+Independent `fade4463e82b18b0b85a89c92fe7e895e3473804` (tree
+`0344eb0851b711305e55746d716d186af9ac94ba`) **58/58** actual Station
+synthetic protocol/native localhost fixture tests, zero fail/skip.
+Root integrated 32 pass, one opt-in skipped, zero fail in selected suite.
+No live accounts, native keyboard/screen-reader validation, combined
+chronological aggregation or real platform permissions are claimed.

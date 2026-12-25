@@ -211,8 +211,11 @@ test('actual Station DOM to Kick manager and production coordinator, explicit na
  assert.equal(await send(),400);release({forwardingConfirmed:true,cleanupApproved:true});await until(()=>panel.textContent.includes('waiting for a verified signed delivery'));
  assert.equal(await send(),204);assert.equal(panel.textContent.includes('<img src=x'),false);btn('Read buffered Kick messages').click();await until(()=>panel.textContent.includes('<img src=x onerror=alert(1)> !lights'));
  assert.equal(field('Kick received text').querySelector('img'),null);assert.equal(panel.textContent.includes('127.0.0.1'),false);safe(calls,f.file);safe(results,f.file);
+ const query=field('Search retained Kick messages'),priorCalls=calls.length;
+ query.value='does not match';query.dispatchEvent(new window.Event('input'));assert.equal(field('Kick received text').children.length,0);
+ query.value='<IMG';query.dispatchEvent(new window.Event('input'));assert.equal(field('Kick received text').children.length,1);assert.equal(calls.length,priorCalls);assert.equal(field('Kick received text').querySelector('img'),null);
  btn('Stop Kick session').click();await until(()=>!f.a.broadcastKickStatus().cleanupPending);btn('Refresh Kick status').click();await until(()=>panel.textContent.includes('Stopped'));
- assert.equal(f.subscriptions.calls.filter(x=>x.options.method==='DELETE').length,1);assert.equal(panel.textContent.includes('<img src=x'),false);
+ assert.equal(f.subscriptions.calls.filter(x=>x.options.method==='DELETE').length,1);assert.equal(panel.textContent.includes('<img src=x'),false);assert.equal(query.value,'');assert.equal(query.disabled,true);
  activeWorld='world-two';f.change({worldId:activeWorld});f.manager.clear();await update();assert.equal(field('Kick read-only panel'),null);
 });
 test('optional actual local TCP uses same manager path, inert before explicit subscription, owner-only drain and native closure',{skip:process.env.LIMINAL_TEST_LOOPBACK!=='1'},async t=>{

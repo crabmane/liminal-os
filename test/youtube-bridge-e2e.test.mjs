@@ -77,13 +77,17 @@ test('Station YouTube route uses actual scoped manager with explicit Open, bound
   assert.equal(field('YouTube received text').children.length,0);assert.doesNotMatch(panel.textContent,/<img src=x/);
   btn('Read buffered YouTube messages').click();await until(()=>panel.textContent.includes('<img src=x onerror=alert(1)> !dance'));
   const history=field('YouTube received text');assert.equal(history.children.length,50);assert.equal(history.querySelector('img'),null);
+  const query=field('Search retained YouTube messages'),beforeSearch=broadcast().length;
+  query.value='FIXTURE 0';query.dispatchEvent(new window.Event('input'));assert.equal(history.children.length,0);
+  query.value='<IMG';query.dispatchEvent(new window.Event('input'));assert.equal(history.children.length,1);assert.equal(history.querySelector('img'),null);
+  assert.equal(broadcast().length,beforeSearch);
   assert.match(history.textContent,new RegExp(new Date(BASE).toISOString().replace('.','\.')));assert.match(panel.textContent,/gap was reported/);
   cleanDom();assert.equal(f.a.broadcastYouTubeStatus().queuedEvents,0);f.advanceWall(-1);assert.equal(f.manager.observeConnection(),'unknown');f.advanceWall(1);assert.equal(f.manager.observeConnection(),'live');f.advanceElapsed(-1);assert.equal(f.manager.observeConnection(),'unknown');f.advanceElapsed(1);assert.equal(f.manager.observeConnection(),'live');f.advanceElapsed(60001);assert.equal(f.manager.observeConnection(),'unknown');assert.equal(f.fetchCalls.length,1);
   assert.deepEqual(broadcast().filter(c=>['broadcastYouTubeOpen','broadcastYouTubePoll','broadcastYouTubeDrain'].includes(c.name)).map(c=>c.args),[[ticket],[ticket],[ticket]]);
   // Switching provider is cleanup of exactly the owned session, not an
   // automatic Twitch connection or another chat request.
   btn('Twitch').click();await until(()=>f.a.broadcastYouTubeStatus().state==='stopped');
-  assert.equal(field('YouTube read-only panel'),null);assert.doesNotMatch(panel.textContent,/onerror=alert/);
+  assert.equal(field('YouTube read-only panel'),null);assert.equal(query.value,'');assert.doesNotMatch(panel.textContent,/onerror=alert/);
   assert.equal(f.timers.size,0);assert.deepEqual(broadcast().filter(c=>c.name==='broadcastYouTubeStop').map(c=>c.args),[[ticket]]);
   assert.ok(!broadcast().some(c=>c.name.startsWith('broadcastTwitch')));
   // A late Begin after switching tabs must stop that exact returned ticket.

@@ -170,7 +170,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
     node('label','Public Twitch client ID'),client,node('label','Broadcaster numeric ID'),broadcaster,node('label','Read-as numeric user ID'),reader,
     row(consent,text('I want to request read-only Twitch authorization for these IDs.')),row(begin,refresh,claim),status,authorization,row(poll,drain,stop),
     node('h4','Received Twitch text'),text('Only locally received text and UTC receipt times. At most 50 messages are shown, not the complete chat or an audience metric. Leaving or stopping clears this view.',true),
-    history,row(clear),community.element,broadcasterReview.element);
+    feed.search,history,row(clear),community.element,broadcasterReview.element);
   controls();return section;
 }
 
