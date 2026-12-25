@@ -1,0 +1,60 @@
+{
+  "asset": {
+    "bounds": {
+      "max_blender_m": [
+        1.1549999713897705,
+        0.7400000095367432,
+        2.1700000762939453
+      ],
+      "min_blender_m": [
+        -1.1549999713897705,
+        -0.7879999876022339,
+        0.009999999776482582
+      ]
+    },
+    "bytes": 40088,
+    "existing_collision_envelopes_blender": [
+      {
+        "max": [
+          1.2,
+          0.8,
+          1.1
+        ],
+        "min": [
+          -1.2,
+          -0.8,
+          0.0
+        ]
+      },
+      {
+        "max": [
+          0.7,
+          0.65,
+          2.2
+        ],
+        "min": [
+          -0.7,
+          -0.65,
+          1.1
+        ]
+      }
+    ],
+    "file": "BROADCAST_CRT.glb",
+    "id": "BROADCAST_CRT",
+    "materials": [
+      "BROADCAST_Bezel",
+      "BROADCAST_Cabinet",
+      "BROADCAST_Case",
+      "BROADCAST_Controls",
+      "BROADCAST_DarkDeck",
+      "BROADCAST_Glass",
+      "BROADCAST_InactiveKeys",
+      "BROADCAST_Vents"
+    ],
+    "sha256": "0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c",
+    "triangles": 624
+  },
+  "license": "MIT",
+  "schema": "liminal-broadcast-crt/v1",
+  "units": "metres"
+}

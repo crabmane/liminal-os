@@ -8,7 +8,7 @@ import json
 import shutil
 import unittest
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, PROJECT
+from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, PROJECT
 
 class DistributionTests(unittest.TestCase):
     def test_city_asset_metadata_and_preset_allowlist(self):
@@ -26,6 +26,44 @@ class DistributionTests(unittest.TestCase):
             self.assertTrue({"city_assets/"+name for name in CITY_ASSET_PINS}.issubset(set(entry.split(","))))
             self.assertFalse(any("*" in part for part in entry.split(",") if part.startswith("city_assets/")))
         self.assertEqual(json.loads(PROJECT.joinpath("city_assets/manifest.json").read_text()),manifest)
+
+    def test_separate_broadcast_asset_metadata_and_integrity(self):
+        # The old four catalogue entries and their manifest remain separate.
+        sys.path.insert(0,str(BROADCAST_ASSET_ORIGINALS.parent))
+        from validate_asset import validate
+        manifest=validate(BROADCAST_ASSET_ORIGINALS)
+        self.assertEqual(BROADCAST_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
+        self.assertEqual(json.loads(PROJECT.joinpath("broadcast_assets/manifest.json").read_text()),manifest)
+        self.assertEqual(len(CITY_ASSET_PINS),5)
+        self.assertEqual(set(BROADCAST_ASSET_PINS),{"manifest.json","BROADCAST_CRT.glb.raw"})
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        for entry in filters:
+            self.assertEqual({part for part in entry if part.startswith("broadcast_assets/")},{"broadcast_assets/"+name for name in BROADCAST_ASSET_PINS})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); source=root/"source"; originals=root/"originals"
+            shutil.copytree(PROJECT/"broadcast_assets",source)
+            shutil.copytree(BROADCAST_ASSET_ORIGINALS,originals)
+            copy_broadcast_assets(source,originals,root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()},set(BROADCAST_ASSET_PINS))
+            for filename,pin in BROADCAST_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            target=source/"BROADCAST_CRT.glb.raw"; old=target.read_bytes()
+            target.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_broadcast_assets(source,originals,root/"tampered")
+            target.write_bytes(old)
+            unknown=source/"other.glb.raw"; unknown.write_bytes(b"not approved")
+            with self.assertRaisesRegex(ValueError,"Unexpected, missing or unreviewed"):
+                copy_broadcast_assets(source,originals,root/"unknown")
+            unknown.unlink()
+            original=originals/"BROADCAST_CRT.glb"; original.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_broadcast_assets(source,originals,root/"mismatched")
+            original.write_bytes(old)
+            target.unlink();target.symlink_to(PROJECT/"broadcast_assets"/target.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_broadcast_assets(source,originals,root/"linked")
+            self.assertFalse(any((root/name).exists() for name in ("tampered","unknown","mismatched","linked")))
 
     def test_names(self):
         v=version()

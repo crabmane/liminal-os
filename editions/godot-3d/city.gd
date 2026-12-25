@@ -879,11 +879,31 @@ func _build_broadcast_annex() -> void:
 	_box(Vector3(21,2.1,78),Vector3(2,4.2,0.4),Color("#756e68"),true,false,hall)
 	_box(Vector3(31,2.1,78),Vector3(10,4.2,0.4),Color("#756e68"),true,false,hall)
 	_box(Vector3(28,2.1,62),Vector3(16,4.2,0.4),Color("#756e68"),true,false,hall)
-	# Offline CRT cabinets and inactive monitors occupy side bays, not routes.
+	# Preserve the existing collision bodies and original render fallback.
+	# The separate pinned inactive CRT is mesh-only and stays within their union.
+	var crt_scene := preload("res://city_assets.gd").load_broadcast_console()
+	var cabinet_index := 0
 	for z in [65.5,69.0,74.0]:
-		_box(Vector3(34.4,0.55,z),Vector3(1.6,1.1,2.4),Color("#444744"),true,false,hall)
-		_box(Vector3(34.4,1.65,z),Vector3(1.3,1.1,1.4),Color("#3d413f"),true,false,hall)
-		_box(Vector3(33.71,1.68,z),Vector3(0.08,0.67,0.9),Color("#57645e"),false,false,hall)
+		var base := _box(Vector3(34.4,0.55,z),Vector3(1.6,1.1,2.4),Color("#444744"),true,false,hall)
+		var top := _box(Vector3(34.4,1.65,z),Vector3(1.3,1.1,1.4),Color("#3d413f"),true,false,hall)
+		var screen := _box(Vector3(33.71,1.68,z),Vector3(0.08,0.67,0.9),Color("#57645e"),false,false,hall)
+		base.get_parent().name="BroadcastCabinetCollider_%02d" % cabinet_index
+		top.get_parent().name="BroadcastMonitorCollider_%02d" % cabinet_index
+		screen.name="BroadcastScreenFallback_%02d" % cabinet_index
+		if crt_scene!=null:
+			var console := crt_scene.instantiate() as Node3D
+			if console!=null:
+				console.name="BroadcastCRT_%02d" % cabinet_index
+				console.position=Vector3(34.4,0,z)
+				console.rotation.y=-PI/2
+				console.set_meta("broadcast_kit_asset","BROADCAST_CRT")
+				console.set_meta("decorative_only",true)
+				hall.add_child(console)
+				# Only visibility changes, never collider geometry or layer.
+				base.hide()
+				top.hide()
+				screen.hide()
+		cabinet_index+=1
 	for z in [82.0,87.0,66.0,73.5]:
 		var x := 24.0 if z > 78.0 else 28.0
 		_box(Vector3(x,3.83,z),Vector3(1.5,0.14,0.42),Color("#d4cbb5"),false,true,hall)

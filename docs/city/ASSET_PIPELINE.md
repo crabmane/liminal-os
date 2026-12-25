@@ -26,3 +26,17 @@ rehearsal including four decorative asset instances. This is a resource pack,
 not a verified executable installer or graphical measurement.
 
 With v9 Transit station, the pinned HotelBackdrop placement moves from (12,0,97) to (38,0,97) to avoid visible crossing of the new walkway. Asset digests and all four decorative variants are unchanged. Actual imported triangle segment checks cover fixed visitor centerlines with three heights/offsets and verify the old crossing as a negative control; hotel world AABBs are outside all reviewed walkable footprints. No visual-frame or performance claim follows.
+
+
+## Broadcast CRT console
+
+The separate original [Broadcast CRT](../../assets/broadcast/README.md)
+uses 624 triangles and a pinned 40,088-byte untextured GLB. It is authored
+in meter-scale Blender with a reproducible script, and the documentation
+preview is rendered from the exported bytes (not a game screenshot).
+The three existing west-facing studio monitor positions use the mesh-only
+asset, while keeping both original solid box colliders unchanged. Every
+actual imported triangle fits inside their union. Invalid or missing
+asset bytes leave the original visual boxes and functional terminal intact.
+The existing four Retail catalogue assets and manifest remain unchanged;
+Broadcast has its own exact path and package digest allowlist.

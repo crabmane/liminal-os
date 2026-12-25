@@ -158,3 +158,14 @@ effects immediately; returning unloads the scene. Timing pauses during
 tools; local monotonic increments cap deliberate or suspended-process gaps.
 The only seed comes from the existing guarded city cosmetic layout; no
 scenario write path or persistence is introduced.
+
+
+Broadcast decorative CRT bytes use a distinct fixed path and exact
+size/SHA-256 pin before the existing mesh-only decoder; they cannot enter
+the four-asset Retail catalogue by ID. The package input directory is
+separately exact-allowlisted, checks ordinary files and equality against
+the original Blender output, and refuses unexpected, altered or linked
+inputs before export. The model adds no script, collider, external texture,
+animation, application authority or status; its actual transformed
+triangles are inside the existing cabinet/monitor collision union. Invalid
+runtime bytes retain original visual and physical boxes.

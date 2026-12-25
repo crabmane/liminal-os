@@ -165,24 +165,36 @@ CITY_ASSET_PINS = {
 }
 CITY_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "city" / "generated"
 
+BROADCAST_ASSET_PINS = {
+    "BROADCAST_CRT.glb.raw": "0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c",
+    "manifest.json": "4da62189db182c6a60fcc9b3ce75a9351caa55bafbd329485bb7e9515e774d38",
+}
+BROADCAST_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "broadcast" / "generated"
+
 def copy_city_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, CITY_ASSET_PINS, "City")
+
+def copy_broadcast_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, BROADCAST_ASSET_PINS, "Broadcast")
+
+def copy_fixed_assets(source, originals, destination, pins, label):
     for directory in (source, originals):
         if not stat.S_ISDIR(directory.lstat().st_mode):
-            raise ValueError("City asset directory must be ordinary")
-    if {item.name for item in source.iterdir()} != set(CITY_ASSET_PINS):
-        raise ValueError("Unexpected, missing or unreviewed city asset input")
+            raise ValueError(label+" asset directory must be ordinary")
+    if {item.name for item in source.iterdir()} != set(pins):
+        raise ValueError("Unexpected, missing or unreviewed "+label.lower()+" asset input")
     validated = {}
-    for filename, expected in CITY_ASSET_PINS.items():
+    for filename, expected in pins.items():
         file = source / filename
         if not stat.S_ISREG(file.lstat().st_mode) or file.stat().st_size > 1_000_000:
-            raise ValueError("City asset input must be bounded regular: " + filename)
+            raise ValueError(label+" asset input must be bounded regular: " + filename)
         data = file.read_bytes()
         if hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError("City asset input digest mismatch: " + filename)
+            raise ValueError(label+" asset input digest mismatch: " + filename)
         original = originals / filename.removesuffix(".raw")
         if (not stat.S_ISREG(original.lstat().st_mode)
                 or original.stat().st_size != len(data) or original.read_bytes() != data):
-            raise ValueError("City asset differs from original Blender output: " + filename)
+            raise ValueError(label+" asset differs from original Blender output: " + filename)
         validated[filename] = data
     destination.mkdir()
     for filename, data in validated.items():
@@ -200,6 +212,7 @@ def copy_project(destination):
             raise ValueError("Project input must be regular: " + item.name)
         shutil.copyfile(item, destination / item.name)
     copy_city_assets(PROJECT / "city_assets", CITY_ASSET_ORIGINALS, destination / "city_assets")
+    copy_broadcast_assets(PROJECT / "broadcast_assets", BROADCAST_ASSET_ORIGINALS, destination / "broadcast_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -237,6 +250,8 @@ def build(editor, template, target, output):
                 # Test script stays outside the shipping project.
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_city_assets.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_broadcast_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

@@ -7,6 +7,8 @@ const ASSETS := {
 	"CITY_SubwayEntrance":{"bytes":34108,"sha":"f0ce44bb40cc5d8aa54a2b09be0f6819105f47f9641f4d509d1fed107704e09a"},
 	"CITY_StreetModule":{"bytes":24072,"sha":"c28d10bf4439084e4ae1fca7ca9d5427ca608a5e8680d8c47e1a35ee04b11ff2"},
 }
+# Separate original Broadcast prop; never part of the four-item Retail catalogue.
+const BROADCAST_ASSETS := {"BROADCAST_CRT":{"bytes":40088,"sha":"0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c"}}
 static var scenes: Dictionary = {}
 
 static func _mesh_only(node: Node) -> bool:
@@ -22,8 +24,10 @@ static func _mesh_only(node: Node) -> bool:
 static func _verified_bytes(asset_id: String) -> PackedByteArray:
 	# Reject non-allowlisted IDs before constructing the fixed bundled path.
 	if not ASSETS.has(asset_id): return PackedByteArray()
-	var expected: Dictionary = ASSETS[asset_id]
-	var file := FileAccess.open("res://city_assets/" + asset_id + ".glb.raw",FileAccess.READ)
+	return _read_pinned("res://city_assets/" + asset_id + ".glb.raw",ASSETS[asset_id])
+
+static func _read_pinned(path: String,expected: Dictionary) -> PackedByteArray:
+	var file := FileAccess.open(path,FileAccess.READ)
 	if file == null: return PackedByteArray()
 	if file.get_length() != expected.bytes:
 		file.close()
@@ -47,6 +51,16 @@ static func load_model(asset_id: String) -> PackedScene:
 	if not ASSETS.has(asset_id): return null
 	if scenes.has(asset_id): return scenes[asset_id]
 	var bytes := _verified_bytes(asset_id)
+	return _decode_pinned(asset_id,bytes)
+
+static func load_broadcast_console() -> PackedScene:
+	# Separate exact fixed path and hash, rechecked on each studio construction.
+	var bytes := _read_pinned("res://broadcast_assets/BROADCAST_CRT.glb.raw",BROADCAST_ASSETS.BROADCAST_CRT)
+	if bytes.is_empty(): return null
+	if scenes.has("BROADCAST_CRT"): return scenes["BROADCAST_CRT"]
+	return _decode_pinned("BROADCAST_CRT",bytes)
+
+static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
 	if bytes.is_empty(): return null
 	# Only exact bundled bytes reach the parser. They contain no external URIs.
 	# Runtime decode avoids Godot's nondeterministic imported .scn node IDs.

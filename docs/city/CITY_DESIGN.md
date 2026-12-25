@@ -716,3 +716,14 @@ mannequins, compact controls, unchanged position at disable, checked
 return/re-entry and separate process restart. This is an optional bounded
 fictional environmental supply activity, not a full survival game or
 verified native graphical/agent simulation.
+
+
+### Late Night original CRT cabinet asset
+
+The three former primitive CRT visual boxes now use a separate original
+Blender-authored low-poly console: faceted dark inactive glass, gray/olive
+casing, tactile controls and vented cabinet. Existing collision shapes and
+route geometry remain identical; invalid/missing pinned bytes retain the
+original visual boxes. The imported mesh has no light, animation, script,
+texture or live state. The manual local status reader still opens through
+the existing separate kiosk. See the actual [asset preview and source](../../assets/broadcast/README.md).

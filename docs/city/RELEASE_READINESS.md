@@ -333,3 +333,35 @@ scenario gameplay and separate process restart same marker signature
 with no persisted profile. Smoke files excluded. This is source
 and mounted-data-runner evidence only; no native graphical build,
 live streaming or public release.
+
+### Original Blender Broadcast studio console
+
+Exact independently approved author
+`93c47073e9483ef22f3f821e8929d53d48aab522` (tree
+`066480637c325e583051e406bb7a7aaae9598cbe`) adds original
+[Broadcast CRT asset library](../../assets/broadcast/README.md).
+Actual Blender4.3.2 independent clean builds/reimport produced
+byte-identical 40,088-byte GLB with 624 triangles,
+SHA-256 `0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c`.
+No brand, external texture or URI, scripts, light nodes, video/audio,
+emission or fake stream state. Editable Blender script and actual
+CPU render (asset preview, not a Godot screenshot) included under
+existing MIT license. Actual source image visually inspected:
+muted olive/off-white beveled CRT, dark faceted inactive glass,
+tactile panel/vent cabinet. Existing functional terminal remains.
+
+The strict separate runtime pin preserves all four original Retail
+entries/bytes/manifest and v10 logical registry. Independent actual
+Godot three placed meshes, each 624 transformed triangles inside
+the original collider union, old route and actual physical Broadcast
+status/manual reader passed, same-size tamper falls back to original
+solid boxes even after a previous cached model (restored exact bytes
+revalidate). Strict package integrity 7/7 and old original four
+asset tests passed. Author two independently clean copied runtime
+PCKs byte-identical SHA
+`a210f5e0a715a091941ced34f07b6ce148ad309d3be73789a2c278562357fb44`;
+actual mounted imported CRT geometry/collider/fallback/status
+and full physical Broadcast TCP source rehearsal passed. Runtime-only
+package includes pinned asset/manifest, no source smoke scripts.
+No rendered native Godot screenshot, device FPS, actual OBS
+capture or streaming account telemetry claim.
