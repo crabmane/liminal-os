@@ -40,3 +40,17 @@ decorative instances (3552 + 1848 + 324 + 324); the 516-triangle subway
 model is validated but intentionally not placed. Original geometry is
 parsed once per process and cached; startup CPU cost, graphical FPS,
 GPU memory, device-specific resource limits and scaling remain unmeasured.
+
+M4 source evidence: the civilization-report Node test with the
+LIMINAL_CIVILIZATION_GODOT environment variable uses the real existing
+world exporter and verifies the Godot 2D and 3D report readers. The 3D
+view is modal and reads at most 8 KiB once per explicit confirmation;
+no polling, agent execution, background service or rendering benchmark
+is implied. M3 integrated baseline: 629 Node tests, 609 passed, 1
+skipped, 19 failed with unchanged Discord AF_UNIX socket EPERM.
+
+M4 follow-up regression: the roster uses a bounded scrolling identity
+list and compact controls, preserving the existing keyboard order.
+A 16-row fixture with maximum-length names and professions verifies
+every displayed identity and every control stays inside the 960x600
+headless viewport, including the new census action.

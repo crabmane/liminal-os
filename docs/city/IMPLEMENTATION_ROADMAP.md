@@ -13,7 +13,7 @@ See [status manifest](CITY_STATUS.json).
 | M1 foundation | First playable Central plaza, isolated spatial save, fixed v1 registry, existing tool access. Native graphics and shared operational integration open |
 | M2 navigation | Existing first-person movement, solid boundaries, keyboard-accessible coordinate/facing schematic, and bounded fast travel to four physical kiosk approaches. Source collision refusal and viewport/focus tested. Additional camera modes, controller, native accessibility/device validation open |
 | M3 modular architecture | Original primitive city block and verified reusable Blender/GLB source kit; exact original GLBs loaded as four decorative instances in Central; clean resource packs repeat and mounted navigation passes. Imported colliders, interiors, graphical/device validation open |
-| M4 functional buildings | Four Central kiosks route to existing local tools. Real enterprise/telemetry/projects in spatial city open |
+| M4 functional buildings | Four Central kiosks route to existing local tools; Crew gallery now has a read-only civilization census using the real Electron counts export and explicit file confirmation. Dedicated enterprise/technology/memory districts, live telemetry/projects remain open |
 | M5 living employees | Existing manually imported gallery; actual positions, schedules, employment event integration open |
 | M6 management | Explicit cosmetic seed only. Construction, ownership, zoning, layout editing open |
 | M7 procedural expansion | Deterministic facade palette only. Stable generation/chunks/layout merging open |

@@ -60,3 +60,20 @@ wayfinding, live monitoring, or agent tracking. The map does not include
 unbuilt districts or invent their positions. Other camera modes, native
 screen-reader and controller tests, and graphical confirmation remain
 open.
+
+### M4 · Civilization census at the Crew gallery
+
+The known signed Crew kiosk (and conventional **Inspect Crew roster**
+shortcut) now opens an additional **Review civilization census** tool.
+Use the existing Electron CLI counts-only export documented in
+[the report guide](../multiverse/CIVILIZATION_REPORT.md), choose its
+local JSON file and separately confirm reading it. The existing
+world-scoped exporter reads the authorized profile, and both Godot
+clients use the identical pure schema validator. The resulting
+aggregate displays employee and department counts, assigned/unassigned
+active employees and office occupancy at capture. It is an unsigned
+snapshot, not live activity or authenticated evidence. It adds no
+identities to the gallery, updates no database and initiates no
+requests. Closing the view clears the report and pending path. The
+physical and conventional routes open the same tool; no new district
+or route authority is claimed.

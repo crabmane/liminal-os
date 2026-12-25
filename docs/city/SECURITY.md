@@ -36,3 +36,16 @@ SHA-256 before parsing, and rejects non-mesh or scripted nodes. The
 original validated embedded buffers have no external URI, third-party
 assets or operational authority. Invalid assets leave existing tools
 and collision intact. General-purpose asset importing remains disabled.
+
+The Crew gallery census opens no file or network endpoint by itself.
+Only an explicitly selected and separately confirmed local 8 KiB JSON
+file is parsed. Both Godot clients share an identical flat schema
+validator rejecting nonstandard lexical JSON (including trailing commas,
+leading zeros, escapes and non-integer literal spellings), surplus/duplicate fields, malformed values,
+unsupported versions and inconsistent totals. 3D rejects linked,
+hidden, oversized, invalid UTF-8, UNC and device-path files. Local
+mount aliases, hardlinks and same-user path races remain OS limitations;
+this is not an operating-system sandbox. The report contains no
+identities, content, credentials or tool permissions, does not claim
+authorization or currency of the counts, and is cleared on exit.
+The canonical city building registry is unchanged.

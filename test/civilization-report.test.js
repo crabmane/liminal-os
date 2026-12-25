@@ -9,6 +9,7 @@ const { assignOffice } = require('../src/harness/office');
 const { snapshotCivilization } = require('../src/harness/civilization-report');
 const { tempDir } = require('./tempdir');
 const CLI = path.join(__dirname,'../src/harness/cli.js');
+const ROOT = path.join(__dirname,'..');
 function fixture(root) {
   const h = new Harness(root);
   const lead = h.createAgent({name:'Private lead',profession:'Engineer',provider:{kind:'scripted',script:[{say:'done'}]}});
@@ -43,6 +44,18 @@ test('actual offline command emits only persistent counts, opens no Harness and 
     const stage=spawnSync(process.env.LIMINAL_CIVILIZATION_GODOT,['--headless','--path',path.join(__dirname,'../editions/godot'),'--script','res://tests/civilization_report_smoke.gd','--',file],{encoding:'utf8', timeout:30000,env:{...process.env,XDG_DATA_HOME:xdg,XDG_CONFIG_HOME:xdg,XDG_CACHE_HOME:xdg}});
     assert.equal(stage.status,0,stage.stdout+stage.stderr);
     assert.match(stage.stdout,/GODOT_CIVILIZATION_REPORT_OK/);
+    const core2d=fs.readFileSync(path.join(ROOT,'editions/godot/src/civilization_contract.gd'));
+    assert.deepEqual(fs.readFileSync(path.join(ROOT,'editions/godot-3d/civilization_contract.gd')),core2d);
+    const xdg3d=path.join(root,'xdg-3d');
+    fs.mkdirSync(xdg3d);
+    const linked=process.platform === 'win32' ? '' : path.join(root,'linked-census.json');
+    if (linked) fs.symlinkSync(file,linked);
+    const city=spawnSync(process.env.LIMINAL_CIVILIZATION_GODOT,['--headless','--path',path.join(ROOT,'editions/godot-3d'),'--script','res://smoke_city_census.gd','--',file,linked],{encoding:'utf8',timeout:30000,env:{...process.env,XDG_DATA_HOME:xdg3d,XDG_CONFIG_HOME:xdg3d,XDG_CACHE_HOME:xdg3d}});
+    assert.equal(city.status,0,city.stdout+city.stderr);
+    assert.match(city.stdout,/GODOT_3D_CITY_CENSUS_OK/);
+    assert.doesNotMatch(city.stderr,/SCRIPT ERROR/);
+    assert.deepEqual(fs.readFileSync(file),bytes);
+    assert.deepEqual(fs.readFileSync(path.join(dir,'harness.db')),before);
   }
 });
 test('missing or corrupt office records refuse instead of reporting empty data',()=>{

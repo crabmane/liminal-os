@@ -52,7 +52,7 @@ func run() -> void:
 		if not require(Report.read_selected(bad_path).has("error"),"Invalid report accepted"): return
 	var missing := obj.duplicate()
 	missing.erase("former")
-	for content: String in [JSON.stringify(missing),"{broken","x".repeat(8193)]:
+	for content: String in [JSON.stringify(missing),"{broken","x".repeat(8193),JSON.stringify(obj).insert(1,'"active":1,'),JSON.stringify(obj).insert(JSON.stringify(obj).length()-1,","),JSON.stringify(obj).replace('"active":1','"active":01'),JSON.stringify(obj).replace('"active":1','"active":1.0'),JSON.stringify(obj).replace('"active":1','"active":1e0'),JSON.stringify(obj).insert(1,"/*comment*/"),JSON.stringify(obj).replace('"active"','"\\u0061ctive"')]:
 		var f := FileAccess.open(bad_path,FileAccess.WRITE)
 		f.store_string(content)
 		f.close()

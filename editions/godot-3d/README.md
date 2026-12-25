@@ -205,3 +205,10 @@ F to use the original tool. This modal map works without network or
 saved preferences, does not display unbuilt districts, and includes a
 text coordinate equivalent and keyboard navigation. Native graphical
 accessibility and additional camera modes are still unverified.
+
+At the Crew gallery, choose **Review civilization census** to inspect
+an explicitly exported, counts-only Electron world report. Choose a
+local file and confirm reading it. This is an unsigned, historical
+aggregate; no live status, agent identity import, network request or
+profile write takes place. See the
+[report guide](../../docs/multiverse/CIVILIZATION_REPORT.md).

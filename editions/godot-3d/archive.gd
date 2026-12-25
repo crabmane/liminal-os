@@ -7,6 +7,7 @@ const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
 const City = preload("res://city.gd")
 const CityMap = preload("res://city_map.gd")
+const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
@@ -53,6 +54,14 @@ var crew_live_back: Button
 var crew_live_request: HTTPRequest
 var crew_live_id := ""
 var roster_chooser: FileDialog
+var census_panel: VBoxContainer
+var census_entry: Button
+var census_status: Label
+var census_choose: Button
+var census_read: Button
+var census_back: Button
+var census_path := ""
+var census_chooser: FileDialog
 var roster: Array = []
 var snapshot_panel: VBoxContainer
 var snapshot_status: Label
@@ -484,6 +493,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_close_city_layout()
 		return
+	if census_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and census_chooser == null:
+		get_viewport().set_input_as_handled()
+		_back_census()
+		return
 	if roster_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and roster_chooser == null:
 		get_viewport().set_input_as_handled()
 		_close_roster()
@@ -756,17 +769,20 @@ func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	roster_panel = VBoxContainer.new()
+	roster_panel.add_theme_constant_override("separation",1)
 	background.add_child(roster_panel)
 	roster_status = Label.new()
 	roster_status.custom_minimum_size.x = 400
 	roster_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roster_panel.add_child(roster_status)
 	roster_list = ItemList.new()
-	roster_list.custom_minimum_size = Vector2(400,130)
+	roster_list.custom_minimum_size = Vector2(400,60)
+	# The ItemList scrolls rather than enlarging the panel for long rosters.
 	roster_list.focus_mode = Control.FOCUS_NONE
 	roster_list.item_selected.connect(_inspect_roster)
 	roster_panel.add_child(roster_list)
 	roster_actions = VBoxContainer.new()
+	roster_actions.add_theme_constant_override("separation",1)
 	roster_panel.add_child(roster_actions)
 	roster_choose = Button.new()
 	roster_choose.text = "Choose crew roster…"
@@ -785,12 +801,21 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_live.text = "Read selected agent task counts"
 	roster_live.pressed.connect(_open_crew_live)
 	roster_actions.add_child(roster_live)
+	var footer := HBoxContainer.new()
+	roster_actions.add_child(footer)
 	roster_close = Button.new()
 	roster_close.text = "Close crew roster"
 	roster_close.pressed.connect(_close_roster)
-	roster_actions.add_child(roster_close)
+	footer.add_child(roster_close)
+	roster_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	census_entry = Button.new()
+	census_entry.text = "Review civilization census"
+	census_entry.pressed.connect(_open_census)
+	footer.add_child(census_entry)
+	census_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_crew_live()
-	var stops: Array[Control] = [roster_choose,roster_next,roster_clear,roster_live,roster_close]
+	_build_census()
+	var stops: Array[Control] = [roster_choose,roster_next,roster_clear,roster_live,roster_close,census_entry]
 	for i in stops.size():
 		var next := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(next)
@@ -814,6 +839,7 @@ func _open_roster() -> void:
 	_rehearsal_state("roster_empty" if roster.is_empty() else "roster_open", roster_panel.is_visible_in_tree(), roster_choose.has_focus())
 
 func _close_roster() -> void:
+	_reset_census()
 	_reset_crew_live()
 	if roster_chooser != null:
 		roster_chooser.queue_free()
@@ -914,7 +940,7 @@ func _build_crew_live() -> void:
 	crew_live_panel.hide()
 
 func _open_crew_live() -> void:
-	if not roster_panel.visible or roster.is_empty() or crew_live_panel.visible: return
+	if not roster_panel.visible or roster.is_empty() or crew_live_panel.visible or census_panel.visible: return
 	crew_live_id = roster[roster_index].id
 	roster_list.hide()
 	roster_actions.hide()
@@ -1239,3 +1265,94 @@ func _travel_city_kiosk(id: String) -> void:
 	_update_room()
 	_close_city_map(false)
 	directory_button.grab_focus()
+
+## Counts-only owner-selected census at the existing physical Crew gallery.
+func _build_census() -> void:
+	census_panel = VBoxContainer.new()
+	roster_panel.add_child(census_panel)
+	census_status = Label.new()
+	census_status.custom_minimum_size.x = 400
+	census_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	census_panel.add_child(census_status)
+	census_choose = Button.new()
+	census_choose.text = "Choose Electron civilization report…"
+	census_choose.pressed.connect(_choose_census)
+	census_panel.add_child(census_choose)
+	census_read = Button.new()
+	census_read.text = "Read selected report"
+	census_read.pressed.connect(_read_census)
+	census_read.disabled = true
+	census_panel.add_child(census_read)
+	census_back = Button.new()
+	census_back.text = "Back to imported roster"
+	census_back.pressed.connect(_back_census)
+	census_panel.add_child(census_back)
+	var stops: Array[Control] = [census_choose,census_read,census_back]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	census_panel.hide()
+
+func _open_census() -> void:
+	if not roster_panel.visible or crew_live_panel.visible or census_panel.visible or roster_chooser != null: return
+	roster_list.hide()
+	roster_actions.hide()
+	roster_status.hide()
+	census_panel.show()
+	census_status.text = "Civilization census · choose an explicitly exported Electron report. No data read until you confirm; no live access, identities or task activity."
+	census_choose.grab_focus()
+
+func _reset_census() -> void:
+	if census_chooser != null:
+		census_chooser.queue_free()
+		census_chooser = null
+	census_path = ""
+	census_read.disabled = true
+	census_status.text = ""
+	census_panel.hide()
+	roster_status.show()
+	roster_list.show()
+	roster_actions.show()
+
+func _back_census() -> void:
+	_reset_census()
+	census_entry.grab_focus()
+
+func _choose_census() -> void:
+	if not census_panel.visible or census_chooser != null: return
+	# Drop any old report before choosing a new file.
+	census_path = ""
+	census_read.disabled = true
+	census_status.text = "Choose one local civilization JSON file. No report is being displayed."
+	var chooser := FileDialog.new()
+	census_chooser = chooser
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Civilization report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		if census_chooser != chooser: return
+		census_chooser = null
+		chooser.queue_free()
+		if not census_panel.visible: return
+		census_path = path
+		census_status.text = "A report file is selected. Press Read selected report to inspect its aggregate counts."
+		census_read.disabled = false
+		census_read.grab_focus())
+	chooser.canceled.connect(func() -> void:
+		if census_chooser != chooser: return
+		census_chooser = null
+		chooser.queue_free()
+		census_choose.grab_focus())
+	chooser.popup_centered_ratio(.8)
+
+func _read_census() -> void:
+	if not census_panel.visible or census_path.is_empty() or census_read.disabled: return
+	var path := census_path
+	census_path = ""
+	census_read.disabled = true
+	var report := Census.read_selected(path)
+	census_status.text = report.error if report.has("error") else Census.describe(report)
+	census_choose.grab_focus()

@@ -27,7 +27,7 @@ test('canonical city spatial registry is identical in both packages; only Centra
   for(const names of include) assert.deepEqual(names.sort(),exact);
   const excluded=[...presets.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(excluded.length,3);
-  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets']){
+  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census']){
     assert.ok(names.includes(prefix+'.gd'));
     assert.ok(names.includes(prefix+'.gd.uid'));
   }
