@@ -117,3 +117,16 @@ renderer, connected account or actual cosmetic consumer. Authenticated
 adapters need trusted monotonic elapsed time, stable provider IDs and
 shared per-organization quotas and emergency stop before connection.
 Independent exact source tests passed 7/7; no full criterion promoted.
+
+### Implemented Curtain Archive evidence desk
+The [Curtain Archive source slice](CURTAIN_ARCHIVE.md) can review actual
+selected scoped task receipts from existing opened Harness through the
+Nexus and Station. The main boundary projects only strictly typed, bounded
+facts; raw goal/result/tool/model prose and malformed historical rows are
+not sent to the renderer. Unopened, foreign and stale scope requests refuse
+without opening a runner. The owner-authored reflection remains separate,
+local, unsaved and clears on selection or close. Independent exact tests
+22/22 passed and eight malformed row probes were refused; integrated
+targeted tests passed 15/15 including telemetry and chat proposal regression.
+No persistent dream journal, actual council execution, real memory search
+or physical reflection room is claimed yet. Native package UI remains open.

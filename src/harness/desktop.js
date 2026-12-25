@@ -529,6 +529,16 @@ class HarnessHub {
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Engineering Evidence.');
         return require('./engineering-evidence').review(c.h,projectId);
       },
+      // A separate minimal retrospective projection, on an already-open world only.
+      harnessRetrospectiveList: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./retrospective').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessRetrospectiveEvents: (worldId,scope,taskId) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return require('./retrospective').review(c.h,taskId);
+      },
       // Engineering Lab. Defining a check and importing a folder are not here: the main process
       // adds them behind a native confirmation and a folder dialog (see main.js).
       harnessLab: (projectId) => {

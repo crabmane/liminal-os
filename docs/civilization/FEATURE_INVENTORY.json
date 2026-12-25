@@ -2265,7 +2265,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2273,18 +2273,23 @@
         "meetings",
         "world"
       ],
-      "supportedEditions": [],
+      "supportedEditions": [
+        "Electron"
+      ],
       "targetEditions": [
         "Electron",
         "Godot2D",
         "Godot3D"
       ],
-      "implementationStatus": "In development",
-      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run.",
       "evidence": [
-        "docs/civilization/BEYOND_THE_CURTAIN.md"
+        "docs/civilization/BEYOND_THE_CURTAIN.md",
+        "docs/civilization/CURTAIN_ARCHIVE.md",
+        "src/harness/retrospective.js",
+        "test/curtain-archive-ui.test.mjs"
       ],
-      "knownLimitations": "Existing Harness events, conference and memory tools; new dedicated scope is being implemented.",
+      "knownLimitations": "Read-only task evidence, only existing opened active-world Harness. No raw outputs, inference, private reasoning, persisted reflections, new physical room, memory retrieval or actual multi-agent council.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {
