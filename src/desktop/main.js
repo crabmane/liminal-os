@@ -51,6 +51,7 @@ const {createDockerInventorySession,createDockerNativeConsent}=require('./docker
 const {createHomeAssistantSession,createHomeAssistantNativeConsent}=require('./home-assistant-session');
 const {createWorkforcePrivateNative}=require('./workforce-private-native');
 const {createResourceMcpSession,createResourceMcpNativeConsent}=require('./resource-mcp-session');
+const {createOllamaVersionSession,createOllamaVersionNativeConsent}=require('./ollama-version-session');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -130,8 +131,11 @@ const hostGpu=createAmdGpuBusyAction({current:()=>{
   const s=broadcastScope();
   return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
 }});
-const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
-const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu),quit:()=>app.quit(),
+const ollamaVersion=createOllamaVersionSession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createOllamaVersionNativeConsent({guard:broadcastGuard,dialog})});
+const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
     const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, local GPU read, listener or remote Kick subscription may still need review.',
@@ -285,6 +289,7 @@ const api = {
   ...dockerInventory.actions,
   ...homeAssistant.actions,
   ...resourceMcp.actions,
+  ...ollamaVersion.actions,
   workforcePrivateReview:(...args)=>{if(args.length!==3)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.review(...args);},
   workforcePrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.dispatch(args[0]);},
   workforcePrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.copyUrl(args[0]);},
@@ -330,7 +335,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){hostCpu.clear();hostGpu.clear();resourceMcp.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){hostCpu.clear();hostGpu.clear();resourceMcp.clear();ollamaVersion.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
