@@ -17,7 +17,7 @@ const workerLink = require('./workers');
 const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView, assignmentHistory, assignmentCurrent } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
-const { readCalendar, changeCalendar } = require('./calendar');
+const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
@@ -487,6 +487,18 @@ class HarnessHub {
       harnessConferenceChange: (input) => changeConference(use().harness,input),
       harnessCalendar: () => readCalendar(use().harness),
       harnessCalendarChange: (input) => changeCalendar(use().harness,input),
+      harnessCalendarEmployeeRoster: (...args) => {
+        if(args.length)throw Error('Choose the active calendar scope.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)throw Error('The selected calendar has no open harness.');
+        return {worldId:c.worldId,scope:c.scope,...calendarEmployees(c.h)};
+      },
+      harnessCalendarEmployeeChange: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit calendar employee scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active calendar scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...changeCalendar(c.h,input,{employeeLinks:true})};
+      },
       harnessWorkforceRoster: (...args) => {
         if(args.length)throw Error('Choose the active workforce scope.');
         const c=crmOpen();
