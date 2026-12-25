@@ -126,18 +126,22 @@ test('Station Curtain Archive opens existing journal storage; explicit scoped sa
   await until(()=>field('Note body').value==='Owner journal revision after review.','persisted revision reopened');
   assert.deepEqual(api.harnessMemory(note.id).history.map(x=>x.version),[3,2,1]);
 
-  // Reproduce the interval after world selection changes but before its async refresh
-  // detaches the old editor. Its retained Archive navigation must be inert immediately.
+  // The accepted world changes before dependent refresh awaits complete.
+  // Remove the old private editor immediately; its retained navigation must be inert.
+  const oldEditor=panel.querySelector('.dream-notes');
   const oldArchive=btn('Read versions in Memory Archive');
   assert.equal(oldArchive.disabled,false);
   delayName='harnessState';release=null;active=worlds[1];
   const changing=passive();
   await until(()=>release,'refresh paused after selecting other world');
   try {
-    assert(panel.querySelector('.dream-notes'),'old editor still attached while refresh awaits');
+    assert.equal(panel.querySelector('.dream-notes'),null,'old editor must be removed before remaining refresh awaits');
+    assert.equal(oldEditor.isConnected,false);assert.equal(oldArchive.isConnected,false);
+    assert.doesNotMatch(panel.textContent,/Owner journal revision after review|Saved version 3/);
     const beforeArchive=calls.length;oldArchive.click();
     assert.equal(calls.length,beforeArchive);
-    assert(panel.querySelector('.dream-notes'),'old callback did not redirect to Archive');
+    assert.equal(panel.querySelector('.dream-notes'),null);
+    assert.equal(panel.querySelector('.memory-archive'),null,'old callback did not redirect to Archive');
   } finally {release();await changing;release=null;}
   assert.equal(panel.querySelector('.dream-notes'),null);
   const afterDetach=calls.length;oldArchive.click();
