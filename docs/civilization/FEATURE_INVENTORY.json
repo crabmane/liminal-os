@@ -2895,7 +2895,7 @@
     "criterionCompletionPercent": 5.32
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T16:12:00Z",
+    "observedAtUTC": "2026-12-25T16:16:00Z",
     "sourceStaging": {
       "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
       "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
@@ -2931,19 +2931,18 @@
       "limitations": "Intel other-system native contrast failure; all four rebuilt archive digests matched, one Intel packaged key journey active. Exact diagnostic remote object d122d232 prepared but not moved while current native job active. No stable release."
     },
     "linuxPortableSource": {
-      "ref": "17b0884953df0c4265cc8c623f21225a58faeb7a",
-      "tree": "f608bc383c894d6fc9c5ad9905ffd78eed3c3278",
-      "localCombinedRef": "eaebf23be3677eb38928320311a944a44ee39c2d",
-      "localCombinedTree": "9318ccdd175bd5090262f24fb3b68130c4d98c9f",
+      "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
+      "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
+      "localRef": "25f579c0bd9e7a252367023e5a7457a65b6198a7",
       "archives": 2,
-      "bytesEach": 124547177,
-      "sha256": "f7741490529ac7a2692ee17c98486164f3e08adfc832cce2f575eac2028aae49",
-      "manifestMembersEach": 321,
-      "runtimeTestsEach": 408,
-      "passEach": 407,
+      "bytesEach": 124552995,
+      "sha256": "058d014214f203ae99624d43863e9e3b91a0f22ba83bde5d4a969733f02039db",
+      "manifestMembersEach": 325,
+      "runtimeTestsEach": 425,
+      "passEach": 424,
       "skipEach": 1,
       "failEach": 0,
-      "limitations": "Actual bundled Linux Electron targeted local/synthetic runtime checks, optional Unix fixture skipped, actual private Twitch Station lost-cancellation and HA remapped disposable TCP. No real service, native GUI, other OS or stable. Earlier local archives lost in cloud workspace reset; historical observed evidence remains, fresh exact rebuild underway, not currently downloadable."
+      "limitations": "Fresh recovered pinned official Linux x64 Electron actual Run-As-Node targeted local/synthetic bundled tests, optional Unix socket skipped. No native GUI, physical install, other OS, live service or stable release."
     },
     "godotPortableWorkforce": {
       "ref": "aff89252e8c4e2c8a048537167f3c3ae2fb7d938",
