@@ -10,12 +10,14 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['command', 'Command Mode', 'CMD', 'Review agents, queue tasks and approve exact writes.'],
     ['office', 'Employee Office', 'OFF', 'An assigned employee’s recorded work, budget and reports.'],
     ['automation', 'Automation Plant', 'AUT', 'Manage real agent workflows and schedules.'],
+    ['calendar', 'Calendar', 'CAL', 'Save and edit local owner appointments (no task dispatch).'],
     ['workflows', 'Workflow Stockroom', 'BOX', 'Open the existing sample workflow stockroom.'],
     ['graphs', 'Workflow Graph', 'GPH', 'Build and inspect the existing workflow graph.'],
     ['lab', 'Engineering Lab', 'LAB', 'Repositories, check evidence and local development tools.'],
   ]),
   group('Knowledge & people', [
     ['memory', 'Memory Archive', 'MEM', 'Search saved memory and inspect its source and versions.'],
+    ['notes', 'DreamNotes', 'TXT', 'Write and revise your colony or project notes in the Archive.'],
     ['research', 'Research Lab', 'RES', 'Run the existing synthetic colony experiments (simulation).'],
     ['hr', 'HR Department', 'HR', 'Recruit and manage employee records.'],
     ['staff', 'Staff Tower', 'STF', 'Manage the station’s staff and recorded sessions.'],
@@ -27,6 +29,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
     ['settings', 'Comfort and display', 'CFG', 'Change display, accessibility and presence preferences.'],
     ['maintenance', 'Maintenance', 'BKP', 'Export a verified backup of the selected world.'],
+    ['updates', 'System Update Center', 'UPD', 'Manually check public stable releases and verify a selected archive.'],
   ]),
   group('Places & fiction', [
     ['worlds', 'World Directory', 'WLD', 'Manage and switch local worlds.'],

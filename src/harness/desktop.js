@@ -7,15 +7,20 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
+const { dispatchBudget } = require('./task-budget');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
+const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView } = require('./office');
+const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
+const { performanceView, acceptPerformance } = require('./performance');
+const { progressionFromView } = require('./progression');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -168,6 +173,8 @@ class HarnessHub {
       harnessClasses: () => classView(use().harness),
       harnessFeedbackCreate: (input) => createFeedback(use().harness, input),
       harnessFeedbackList: (input) => listFeedback(use().harness, input),
+      harnessPerformance: (id) => { const view=performanceView(use().harness,id); return {...view,progression:progressionFromView(view)}; },
+      harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
       harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
@@ -200,7 +207,7 @@ class HarnessHub {
         const { harness } = use();
         const task = harness.task(id);
         const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
-        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+        return { task, dispatchBudget: dispatchBudget(harness,task), messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
       },
       // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
       harnessEvents: (query = {}) => {
@@ -224,6 +231,10 @@ class HarnessHub {
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
       harnessUsage: () => use().harness.usage(),
+      harnessConference: (query) => conferenceView(use().harness,query),
+      harnessConferenceChange: (input) => changeConference(use().harness,input),
+      harnessCalendar: () => readCalendar(use().harness),
+      harnessCalendarChange: (input) => changeCalendar(use().harness,input),
       harnessOffice: () => officeView(use().harness),
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
@@ -231,6 +242,12 @@ class HarnessHub {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
         return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
       },
+      harnessKnowledgeGraph: (input) => use().harness.memory.knowledgeGraph(input),
+      harnessNotes: (query) => use().harness.memory.notes(query),
+      harnessNoteExportData: (input) => use().harness.memory.noteExport(input),
+      harnessNote: (id) => use().harness.memory.note(id),
+      harnessNoteCreate: (input) => use().harness.memory.createNote(input),
+      harnessNoteUpdate: (id, input) => use().harness.memory.updateNote(id, input),
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');

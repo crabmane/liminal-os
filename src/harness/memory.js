@@ -250,14 +250,84 @@ class Memory {
     return { deleted: n };
   }
 
+  // DreamNotes is a focused authoring view of the existing Archive, not a new
+  // memory store. A report, import, agent note or filed document is never an editable
+  // DreamNotes record even if someone supplies its ID directly.
+  note(id) {
+    const m = this.get(id);
+    if (m.source !== 'user' || m.sourceRef != null || m.agentId != null || m.taskId != null ||
+        !(m.scope === 'colony' && m.ownerId == null || m.scope === 'project' && m.ownerId && m.ownerName != null))
+      throw Error('This is not an editable DreamNotes entry.');
+    return m;
+  }
+  // A bounded, owner-selected version export is deliberately not an import format.
+  // Bind the exact note, scope, version and displayed citation to the canonical
+  // stored revision. If a later redactor would change it, refuse instead of
+  // exporting secrets or silently invalidating the citation.
+  noteExport(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['id','scope','projectId','version','sha256'].includes(k)) ||
+        typeof input.id !== 'string' || !Number.isSafeInteger(input.version) || input.version < 1 ||
+        typeof input.sha256 !== 'string' || input.sha256.length !== 64 || !/^[a-f0-9]{64}$/.test(input.sha256))
+      throw Error('Invalid note export selection.');
+    const ownerId = this.noteScope(input.scope, input.projectId), m = this.note(input.id);
+    if (m.scope !== input.scope || m.ownerId !== ownerId) throw Error('The selected note is outside this notebook.');
+    const revision = this.history(m.id).find(v => v.version === input.version);
+    if (!revision || revision.citation.sha256 !== input.sha256) throw Error('The selected citation is no longer available. Reopen the stored version.');
+    if (tools.redact(revision.title) !== revision.title || tools.redact(revision.body) !== revision.body)
+      throw Error('This revision cannot be exported with its original citation because it needs redaction.');
+    return {format:'liminal-note-revision-export/1', scope:m.scope, ownerId:m.ownerId,
+      memoryId:m.id, version:revision.version, title:revision.title, body:revision.body,
+      storedAt:revision.at, citation:revision.citation};
+  }
+  noteScope(scope, projectId) {
+    if (scope === 'colony' && projectId == null) return null;
+    if (scope === 'project' && typeof projectId === 'string' && projectId)
+      return this.owner('project', projectId).id;
+    throw Error('Choose the colony notebook or one existing project notebook.');
+  }
+  notes(input = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['scope', 'projectId', 'q', 'limit', 'offset'].includes(k)))
+      throw Error('Invalid DreamNotes query.');
+    const {scope = 'colony', projectId = null, q = '', limit = 20, offset = 0} = input;
+    if (typeof q !== 'string' || q.length > 200 || !Number.isInteger(limit) || limit < 1 || limit > 50 ||
+        !Number.isInteger(offset) || offset < 0 || offset > MAX_MEMORIES)
+      throw Error('Invalid DreamNotes query bounds.');
+    const ownerId = this.noteScope(scope, projectId);
+    return this.list({scope, ownerId, q, limit, offset}, { notesOnly: true });
+  }
+  createNote(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['scope', 'projectId', 'title', 'body'].includes(k)))
+      throw Error('Invalid DreamNotes entry.');
+    const ownerId = this.noteScope(input.scope, input.projectId);
+    return this.create({scope: input.scope, ownerId, title: input.title, body: input.body, source: 'user'});
+  }
+  updateNote(id, input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['expectedVersion', 'title', 'body'].includes(k)) ||
+        !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 ||
+        typeof input.title !== 'string' || typeof input.body !== 'string')
+      throw Error('Invalid DreamNotes change.');
+    // Version check and write share the immediate SQLite transaction. An open
+    // editor cannot silently overwrite an Archive edit from another operator.
+    return this.h.events.transaction(() => {
+      const before = this.note(id);
+      if (before.version !== input.expectedVersion) throw Error('The saved note has changed. Keep your draft, then reload the current version before editing.');
+      return this.update(id, {title: input.title, body: input.body});
+    });
+  }
+
   // Lists memories for the user: any layer, optional keyword search, newest first otherwise.
-  list({ scope = null, ownerId = null, q = '', limit = 50, offset = 0 } = {}) {
+  list({ scope = null, ownerId = null, q = '', limit = 50, offset = 0 } = {}, {notesOnly = false} = {}) {
     if (scope != null && !SCOPES.includes(scope)) throw Error('A memory layer is agent, department, project or colony.');
     const owner = scope == null || scope === 'colony' || !ownerId ? null : this.owner(scope, ownerId).id;
     limit = Math.max(1, Math.min(200, Number.isInteger(limit) ? limit : 50));
     offset = Math.max(0, Number.isInteger(offset) ? offset : 0);
     const match = ftsQuery(q);
-    const where = '(?1 IS NULL OR m.scope=?1) AND (?2 IS NULL OR m.owner_id=?2)';
+    const where = '(?1 IS NULL OR m.scope=?1) AND (?2 IS NULL OR m.owner_id=?2)' +
+      (notesOnly ? " AND m.source='user' AND m.source_ref IS NULL AND m.agent_id IS NULL AND m.task_id IS NULL AND (m.scope='colony' AND m.owner_id IS NULL OR m.scope='project' AND m.owner_id IN (SELECT id FROM projects))" : '');
     const from = match ? 'memory_fts JOIN memories m ON m.n=memory_fts.rowid WHERE memory_fts MATCH ?3 AND ' : 'memories m WHERE ';
     const args = match ? [scope, owner, match] : [scope, owner];
     const k = args.length;
@@ -265,6 +335,70 @@ class Memory {
       ORDER BY ${match ? 'bm25(memory_fts, 3.0, 1.0), ' : ''}m.updated_at DESC, m.n DESC LIMIT ?${k + 1} OFFSET ?${k + 2}`, ...args, limit, offset);
     const total = this.h.get(`SELECT COUNT(*) n FROM ${from}${where}`, ...args).n;
     return { memories: rows.map(r => this.map(r)), total };
+  }
+  // Owner-facing one-scope graph projection. No inferred edges, no raw bodies, no
+  // task results. Search uses the existing FTS index; an explicit invalid/punctuation
+  // query cannot accidentally widen this read. Not available to agent memory tools.
+  knowledgeGraph(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['scope','ownerId','q','limit','offset'].includes(k)) ||
+        !SCOPES.includes(input.scope)) throw Error('Choose one graph scope.');
+    const {scope, ownerId = null, q = '', limit = 12, offset = 0} = input;
+    if (typeof q !== 'string' || q.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 20 ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > MAX_MEMORIES) throw Error('Invalid graph page.');
+    if (scope === 'colony' && ownerId !== null) throw Error('Colony graph has no owner.');
+    const owner = this.owner(scope, ownerId);
+    const match = ftsQuery(q);
+    const nodes = new Map(), edges = new Map();
+    const add = (kind, id, label, extra = {}) => {
+      const key = kind + ':' + id;
+      if (!nodes.has(key)) nodes.set(key, { id: key, kind, recordId: id, label, ...extra });
+      return key;
+    };
+    const link = (from, to, relation) => {
+      const k = JSON.stringify([from,to,relation]);
+      if (!edges.has(k)) edges.set(k, {from,to,relation});
+    };
+    const root = add(scope, owner.id ?? 'local', owner.name ?? 'Colony knowledge');
+    const finish = total => ({format:'liminal-knowledge-graph/1', scope, ownerId: owner.id, q, limit, offset, total,
+      nodes:[...nodes.values()], edges:[...edges.values()]});
+    if (q.trim() && !match) return finish(0);
+    const from = match ? 'memory_fts JOIN memories m ON m.n=memory_fts.rowid WHERE memory_fts MATCH ?3 AND ' : 'memories m WHERE ';
+    const where = 'm.scope=?1 AND m.owner_id IS ?2';
+    const args = match ? [scope,owner.id,match] : [scope,owner.id];
+    const k = args.length;
+    // One consistent local read snapshot; projection never writes or dispatches.
+    this.h.db.exec('BEGIN');
+    try {
+      const total=this.h.get(`SELECT COUNT(*) n FROM ${from}${where}`,...args).n;
+      const rows=this.h.all(`SELECT m.id,m.title,m.source,m.agent_id,m.task_id,m.version FROM ${from}${where}
+        ORDER BY ${match ? 'bm25(memory_fts, 3.0, 1.0), ' : ''}m.updated_at DESC,m.n DESC LIMIT ?${k+1} OFFSET ?${k+2}`,
+        ...args,limit,offset);
+      for (const m of rows) {
+        const memory=add('memory',m.id,m.title,{source:m.source,version:m.version});
+        link(memory,root,'stored-in');
+        // No task links from imports, colony/department notes, malformed references or
+        // another project. A task report must refer to a completed task and the same
+        // recorded project+agent; this establishes a relationship, not factual truth.
+        // Self-owned agent notes may link their task and its agent, but do not traverse
+        // outside the selected scope into the task's project.
+        const projectBound=scope==='project' && (m.source==='task'||m.source==='agent');
+        const selfBound=scope==='agent' && m.source==='agent' && owner.id===m.agent_id;
+        if ((!projectBound&&!selfBound)||!m.task_id||!m.agent_id) continue;
+        const task=this.h.get(`SELECT t.id,t.title,t.status,t.agent_id,a.name AS agent_name
+          FROM tasks t JOIN agents a ON a.id=t.agent_id JOIN projects p ON p.id=t.project_id
+          WHERE t.id=?1 AND t.agent_id=?2 AND (?3 IS NULL OR t.project_id=?3)`,
+          m.task_id,m.agent_id,projectBound ? owner.id : null);
+        if (!task || m.source==='task' && task.status!=='done') continue;
+        const taskNode=add('task',task.id,task.title,{status:task.status});
+        const agentNode=add('agent',task.agent_id,task.agent_name);
+        link(memory,taskNode,m.source==='task'?'report-of':'saved-during');
+        link(taskNode,agentNode,'assigned-agent');
+        if (projectBound) link(taskNode,root,'assigned-project');
+      }
+      this.h.db.exec('COMMIT');
+      return finish(total);
+    } catch(e) { this.h.db.exec('ROLLBACK'); throw e; }
   }
   // What one agent may read while working on a project: its own notes, its department's,
   // the project's and colony knowledge. Nothing from other agents, departments or projects.

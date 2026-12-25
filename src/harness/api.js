@@ -1,6 +1,7 @@
 'use strict';
 // Routes of the headless API over one world's Harness and Runner. server.js serves them on
 // loopback with the world's token; this file only maps requests onto harness calls.
+const { dispatchBudget } = require('./task-budget');
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 const PID = '([a-z][a-z0-9-]{1,29})';
 const at = (p) => new RegExp('^/v1/' + p.replace(/:id/g, ID).replace(/:pid/g, PID) + '$');
@@ -64,7 +65,7 @@ function routes(h, runner) {
       if ('parentId' in input) throw Error('Sub-tasks are made by agents with the delegate tool.');
       return h.createTask(input);
     } },
-    { method: 'GET', path: at('tasks/:id'), run: (m) => ({ ...h.task(m[1]), messages: h.messages(m[1]) }) },
+    { method: 'GET', path: at('tasks/:id'), run: (m) => { const task=h.task(m[1]); return { ...task, dispatchBudget: dispatchBudget(h,task), messages: h.messages(m[1]) }; } },
     { method: 'POST', path: at('tasks/:id/cancel'), run: (m) => ({ cancelled: runner.cancel(m[1]) }) },
     { method: 'POST', path: at('approvals/:id'), run: (m, b) => h.decide(m[1], object(b).decision) },
     { method: 'POST', path: at('tasks/:id/priority'), run: (m, b) => h.setPriority(m[1], object(b).priority) },

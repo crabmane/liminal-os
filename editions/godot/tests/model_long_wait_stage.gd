@@ -5,12 +5,12 @@ extends "res://tests/model_interrupt_stage.gd"
 
 const ReplyWait = preload("res://src/reply_wait.gd")
 const Handoff = preload("res://src/approved_handoff.gd")
-const MINUTES := {120: 2, 300: 5, 600: 10}
+const MINUTES := {120: 2, 300: 5, 600: 10, 1800: 30}
 const CHOICE := "Wait up to %d minutes for the reply"
 const LATE := "Late reply kept."
 const FAILED := "The model request failed, was redirected, or timed out."
 const STOPPED := "Cancelled by user."
-const REFUSED := "The reply time limit must be 2, 5 or 10 minutes. No request was sent."
+const REFUSED := "The reply time limit must be 2, 5, 10 or 30 minutes. No request was sent."
 const INVALID := "The worker approval expired or was invalid. A fresh approval is needed."
 const SAVED := "Worker approval saved for 10 minutes. No request has been sent."
 const EXPIRES := "The approval expires 10 minutes after it was saved."
@@ -22,7 +22,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
 	if core == null or args.size() != 4 or args[0] != "--model-long-wait-stage" or core.profile.read_only or int(args[3]) not in MINUTES:
-		printerr("Model long wait stage needs a stage, a fixture model and a reply limit of 120, 300 or 600, and must own the profile.")
+		printerr("Model long wait stage needs a stage, a fixture model and a reply limit of 120, 300, 600 or 1800, and must own the profile.")
 		quit(2)
 		return
 	model = args[2]
@@ -66,15 +66,15 @@ func _preview(station: Node) -> bool:
 	if filled != 2 or not _press(station,PREVIEW): return false
 	return _button(station,SEND) and _button(station,STAGE)
 
-# The approval screen offers exactly three limits, the default first and already chosen.
+# The approval screen offers exactly four limits, the default first and already chosen.
 func _limit(station: Node, seconds: int) -> bool:
 	var found := 0
 	for control: Node in station.features.get_children():
 		if not (control is OptionButton) or control.get_item_text(0) != CHOICE % 2: continue
-		if control.item_count != 3 or control.selected != 0: return false
-		for index: int in range(3):
-			if control.get_item_text(index) != CHOICE % [2,5,10][index]: return false
-		control.select([120,300,600].find(seconds))
+		if control.item_count != 4 or control.selected != 0: return false
+		for index: int in range(4):
+			if control.get_item_text(index) != CHOICE % [2,5,10,30][index]: return false
+		control.select([120,300,600,1800].find(seconds))
 		found += 1
 	return found == 1
 
@@ -155,9 +155,9 @@ func _lost(station: Node) -> bool:
 		and station.crew_chat.running.is_empty() and station.profile.state.worker_handoff.is_empty())
 
 func _checks(station: Node, core: Node) -> bool:
-	for good: Variant in [120,300,600,300.0]:
+	for good: Variant in [120,300,600,1800,300.0]:
 		if not ReplyWait.allowed(good): return false
-	for bad: Variant in [0,-300,119,121,200,300.5,601,9999,"300",null,true,NAN,INF,[300]]:
+	for bad: Variant in [0,-300,119,121,200,300.5,601,900,1799,1801,9999,"300",null,true,NAN,INF,[300]]:
 		if ReplyWait.allowed(bad): return false
 	# One real approval with a five minute limit, saved from the screen.
 	if not _arm(station,300): return false
@@ -165,9 +165,11 @@ func _checks(station: Node, core: Node) -> bool:
 	var ticket: Dictionary = core.profile.state.worker_handoff.duplicate(true)
 	var ten: Dictionary = ticket.duplicate(true)
 	ten.wait = 600
-	if not Handoff.validate(ticket,now) or not Handoff.validate(ten,now): return false
+	var thirty: Dictionary = ticket.duplicate(true)
+	thirty.wait = 1800
+	if not Handoff.validate(ticket,now) or not Handoff.validate(ten,now) or not Handoff.validate(thirty,now): return false
 	# A saved record is refused whole unless it names a listed limit longer than the default in its own version.
-	for wrong: Variant in [120,200,300.5,9999,0,-300,"300",null,true,NAN]:
+	for wrong: Variant in [120,200,300.5,1801,9999,0,-300,"300",null,true,NAN]:
 		var forged: Dictionary = ticket.duplicate(true)
 		forged.wait = wrong
 		if Handoff.validate(forged,now): return false

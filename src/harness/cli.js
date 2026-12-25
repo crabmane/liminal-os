@@ -9,6 +9,8 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { Harness, PRIORITIES, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
+const { dispatchBudget } = require('./task-budget');
+const { exportCivilization } = require('./civilization-report');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
@@ -36,7 +38,9 @@ Commands
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
+  task budget <full task ID>        inspect saved dispatch attempts (not a token or cost cap)
   priority <task id> low|normal|high   move a queued task in the queue
+  civilization export --out F      counts-only offline report, no identifiers or authority
   department add --name N | department list
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
@@ -371,7 +375,9 @@ function line(h, e) {
     'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
     'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
     'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
-    'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
+    'task.budget': () => `hit the ${d.limit === 'dispatch_attempts' ? 'dispatch attempt' : d.limit} limit (${d.used} of ${d.max})`,
+    'task.budget_unavailable': () => `budget unavailable: ${d.reason}`,
+    'step.dispatch': () => `reserved dispatch attempt ${d.ordinal} (${d.provider === 'scripted' ? 'scripted, not AI' : d.provider}; timeout request ${d.timeoutMs} ms)`,
     'provider.error': () => `provider error: ${d.message}`,
     'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
     'memory.created': () => `saved "${d.title}" to ${d.scope} memory (${d.source})${d.redacted ? ', secrets masked' : ''}`,
@@ -612,6 +618,13 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  if (cmd === 'civilization') {
+    if (sub !== 'export' || !o.out || rest.length || Object.keys(o).some(k => !['dir','out'].includes(k)))
+      throw Error('Use: civilization export --dir WORLD --out NEW.json');
+    exportCivilization(dir, o.out);
+    out('Saved a counts-only civilization report. No identities, names or execution authority included.');
+    return 0;
+  }
   const h = new Harness(dir);
   try {
     switch (cmd) {
@@ -659,6 +672,14 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'task': {
+        if (sub === 'budget') {
+          if (!rest[0]) throw Error('Use: task budget <full task ID>');
+          const view = dispatchBudget(h,h.task(rest[0]));
+          if (!view.available) { out(view.reason); return 1; }
+          out(`${view.attemptsUsed}/${view.attemptLimit} dispatch attempts reserved (${view.attemptsRemaining} remaining); ${view.recordedReplies} recorded replies, ${view.unreturnedReservations} reservations without a recorded reply, ${view.legacyRecordedSteps} legacy recorded steps.`);
+          out(`Next timeout request: ${view.attemptsRemaining ? view.nextTimeoutMs : 0} ms. Per-task coordinator attempts only; no hard token, elapsed-time or financial cap. API cost unknown.`);
+          return 0;
+        }
         if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G');
         const budget = {};
         if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');

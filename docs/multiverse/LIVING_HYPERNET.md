@@ -134,3 +134,107 @@ Validation: 65/65 focused isolated tests, actual renderer routing and disk persi
 The integrated candidate repeats real 0.48.1 profile and schema 10 captures, preserves all historical fixtures, and passes 78/78 focused source tests covering class, launcher, profile/harness upgrade, economy, property, Midnight folio, library, backup and preferences. Do not infer complete phase gates, live LLM or platform readiness from these tests.
 
 Final integrated six-workstream source candidate: 501 tests, 481 passed, one designed skip and exactly the 19 baseline Discord socket EPERM failures. Rehearsal passed. No gate was relaxed. The earlier #217 exact-head Mac Intel hosted job reported native Employee Office assignment, archive link and real persistence through relaunch passed; this is only evidence for the earlier office/restore candidate, not for the newer six-workstream branch. Full native validation of this branch remains outstanding.
+
+### Next Phase 10 performance measurement — deterministic colony catch-up
+
+The colony's pure faction and archive calculations now build stable membership groups once and cache per-faction foreign mood after socializing, preserving original iteration order and arithmetic rather than skipping simulation. Reproduce with `node scripts/bench-colony.js`. Seven measured samples after warmup on the local Linux x64 Node v24.24.0 environment (Xeon 8573C, 9 visible logical CPUs, 9.734 GiB reported RAM): supported 24-profile 120-tick pure median 9.972 → 3.368 ms; actual SQLite catch-up after 5000 elapsed ticks 12.917 → 4.402 ms. Synthetic unsupported 128 profiles: 188.472 → 14.769 ms, 512 profiles: 2826.06 → 46.805 ms. Identical output SHA-256 at all three sizes, six exact unrounded golden fixtures, event and actual 24-profile/6-faction/120-tick catch-up limits retained. Stress sizes are not supported capacity promises; RSS checkpoints are not peak or whole-host telemetry. No physical Pi/native graphics/model benchmark. 45/45 focused tests passed; full isolated candidate 484 pass/1 skip/19 identical Discord EPERM; rehearsal passed.
+
+### Phase 10 prior candidate actual local Linux portable artifact (not public)
+
+The earlier six-workstream candidate tree e04d669 (remote synchronized head 1fd22b0) was assembled with the official pinned Electron 45.6.1 Linux x64 distribution. Download hash matched the lock-version distribution checksum, all 177 packaged files and executable bits verified, real packaged worker `--help` ran successfully. Two independent portable folders and compressed archives at fixed epoch 1798097442 matched exactly, SHA-256 `86c3e9fdf932b789465d10f973c39857be39be337d2407c778f456bfc1bc9b54`, 126117540 bytes, no version/licence/line-ending/manifest problems. This is same-host reproducibility of the earlier candidate, no uploaded/public release, no physical device or graphical desktop test. New wave requires fresh package evidence.
+
+### Phase 4 next knowledge graph (partial)
+
+The physical Memory Archive now offers an explicit exact-scope bounded FTS graph page (at most 20 records at once), including actual stored memory-to-owner edges and validated task, employee and project links. A completed source-report link must match the recorded scope/project and employee; unrelated, malformed, imported or missing references never become graph edges. Self-agent notes do not traverse unrelated project metadata, no results/bodies/provider credentials are included in the graph, and opening a node reaches the exact existing citation. No semantic embeddings, factual truth or causal assertion is implied. Read-only actual Archive UI, restart and checksummed safe backup restore test passed; 14/14 isolated focused, 483 pass/1 skip/19 unchanged sandbox Discord failures, rehearsal passed.
+
+### Phase 5 next functional DreamNotes notebook (partial)
+
+A 22nd real launcher entry, DreamNotes, is a focused editor over existing authoritative SQLite Archive notes, reachable from the physical Archive and Station Desktop. User-authored colony or exact project notes only; bounded FTS (12/page), explicit save under exact version check in an immediate transaction, no edits to agent/report/import/document records. Stale save preserves in-memory draft, explicit internal navigation offers save/discard; changing world closes the editor and mounted calls remain bound to their original world. Saved notes, canonical redaction, earlier versions and exact citation links survive restart. No new database, network, task or execution permissions. 33/33 isolated focused tests, 483 pass/1 skip/19 unchanged sandbox Discord failures, rehearsal passed. Integrated graph, notes, launcher and performance suite passed 9/9. Native UI remains unverified for this new wave.
+
+### Phase 9 Godot data-only World SDK safety (separate candidate)
+
+Separate branch `mai/living-hypernet-world-sdk` remote ec56e38b0ac57b1b9d6da142070d0ba679c8ddc7 on earlier synchronized Electron candidate 1fd22b0. The existing data-only registry now requires exact reviewed removal proof bound to the validated registry and saved layout map, shows version/map/incoming door consequences, refuses dependent package deletion, stale proofs, layout changes, and missing proofs; manifest-only update binds prior layout state too. No executable plugin capability. World SDK, actual Godot catalog and app smoke, bundle-file and headless bundle review passed. Native X11 clipboard roundtrip not available. This source change is NOT included in the Electron wave tree and must be synced/reviewed/tested independently on applicable Godot platform checks.
+
+Integrated performance/knowledge graph/DreamNotes candidate: 508 tests, 488 passed, one designed skip and the same 19 Discord socket EPERM failures; deterministic offline rehearsal passed. No test gate relaxed.
+
+### Phase 2 next employee performance evidence (partial)
+
+Actual HR review requires a completed task, linked agent run_check event, passed exit zero, exact completed run_check tool call and a consumed matching explicit approval. A distinct owner acceptance button binds the reviewed source report/check result fingerprint; one accepted record per task is appended to the existing event log. Text-only tasks, denied/failed/unrelated checks, ask-off checks and older unlinked check events are ineligible. A check during the task is not an automatic proof of final correctness; backups are validated structural history, not signed authenticity. Scripted work remains labelled; no XP, levels, promotions, task creation, permissions or model changes. Reopen, firing/rehire, 30 actual additional user checks causing cache pruning, and fresh checksummed safe restore preserve history without duplicate acceptance. 72/72 isolated focused tests, full 483 pass/1 skip/19 unchanged Discord socket EPERM, rehearsal passed. Broader verified progression and social governance remain open.
+
+### Phase 3 next durable coordinator attempt controls (partial)
+
+Before each actual adapter dispatch, the runner atomically appends typed version-1 `step.dispatch` with a unique reservation ID; only a matching successful reply settles the reservation. Failed, interrupted, stopped and crash-unreturned requests consume the slot rather than guessing a refund; legacy confirmed steps count without inventing prior failed calls. Invalid/unsafe dispatch history and mismatched/double settlements refuse execution. Existing per-task 1–100 attempt limit now bounds coordinator dispatch reservations, not guaranteed individual provider calls (worker/adapter internal retries may occur). The new budget-stop event retains old event semantics. Command Mode, task, office, API and CLI show limit, recorded replies, unknown reservations and unknown API cost. Timeout request is bounded by remaining recorded time using monotonic observed durations; token/time guards are not guaranteed hard provider or dollar caps. No inference or payment made by these tests. 13/13 dedicated actual scripted approval/denial, stop/resume, real child-process crash/reopen, legacy/malformed/replayed records, safe restore and read views passed; separate rehearsal passed. Remaining hard provider quota, price policy, departmental aggregate budgets and native packaged acceptance are open.
+
+### Wave two integrated source evidence and staged CI
+
+Wave two combined Electron (performance, graph, DreamNotes, HR review, dispatch attempts) full local 523 tests, 503 passed, 1 designed skip, 19 identical baseline Discord socket EPERM failures, independent rehearsal passed. No tests weakened or bypassed. The Godot SDK is a separate unmerged source branch. Main #217 was merged externally after four green PR jobs and a cancellation; on the actual merge commit 70bc90c all five post-merge Electron jobs passed, including Apple Silicon actual assignment/Archive/relaunch. The separately synchronized preceding six-slice tree is [draft #218](https://github.com/crabmane/liminal-os/pull/218), requiring fresh exact-head CI. This wave remains source-only beyond prior package evidence, and all 18 strict overall acceptance criteria still show one complete and seventeen partial; future phases require real evidence, not code volume.
+
+
+### Wave three source checkpoint — conference, Calendar, scoped export
+
+Electron adds three connected local features atop the earlier wave-two branch.
+- [Nexus conference board](CONFERENCE_BOARD.md): read-only authoritative project/optional department snapshot of up to 40 real tasks and their exact completed/total counts, pending approvals, recorded usage/dispatch guards, scoped parent delegation and up to three linked local checks. Scripted counts are labelled, no fake transcripts, no execution or claims about project-wide completion or expense. Persistent agendas, decisions, action items and dependency scheduling remain open.
+- [Calendar](LOCAL_CALENDAR.md): Station Desktop and Nexus open the active world's versioned, revision-checked appointment list (100 max), with UTC minutes/local-zone display, stale draft preservation, explicit remove confirmation, world isolation and reopen. No invitation, alarm, recurring event, actual agent scheduling or inferred staffing. Safe backup restore currently disarms this setting; backup recovery remains open.
+- Private Archive note export: an explicit native Save As action reads one selected exact user-authored colony/project note revision, including versioned SHA-256 citation and source attribution. Rereads after the dialog, refuses changed world/revision, incompatible scope, legacy body requiring redaction and overwrites; creates one new local JSON file without upload, execution or import. The source test uses an injected native-dialog path and reads actual bytes, not a physical desktop window.
+
+Integrated 23/23 focused actual entry-point and domain tests passed. Full local suite: 531 total, 511 passed, one designed skip and 19 existing Discord socket EPERM failures; offline rehearsal exit zero. Native window/package tests, real devices/other editions, shared calendar recovery and complete meeting workflows remain open. No gate was loosened and no public release occurred. Strict acceptance stays at one fully satisfied and seventeen partial gates.
+
+
+### Wave four source checkpoint — recovery, owner planning, and Treasury estimation
+
+- [Calendar recovery](LOCAL_CALENDAR.md): exact schema-10-or-newer calendar record only survives verified backup disarm, with canonical bounded data and a fresh revision. 24 hostile variants omitted, stale and empty revisions tested. Existing approvals, schedules, plugins, workers, tasks and unrelated settings still disarmed. Normal and overdue appointments cannot dispatch work.
+- [Conference planning](CONFERENCE_BOARD.md): per-project/optional department owner agenda, decision and action-item records in existing SQLite, bounded to 40 records per scope and 100 scopes, exact revision compare-and-swap, explicit removal and current validated task links. A transferred task's out-of-scope ID/title are not returned. Done annotations do not change tasks. No fictional attendance, meeting scheduling or model calls. A subsequent source recovery slice retains only canonical scoped plans with verified links and rotates their revisions; see below.
+- [Treasury what-if estimator](TREASURY_ESTIMATE.md): bounded recorded provider/model projection of up to 10,000 returned steps/64 groups; invalid, unsafe, unknown, omitted and scripted records labeled, fractional persisted token counters refused by JSON integer-type check. Explicit local input/output USD rates per million tokens, exact integer math, separate reported and estimated subtotals. No live pricing, paid requests, stored rates, assumed historical invoice, cached-token coverage or hard cap. Actual charges remain unknown.
+
+Final integrated focused run: 27/27 passed. Full local 537 tests: 517 passed, one designed skip and 19 identical pre-existing Discord socket EPERM failures; offline rehearsal exit 0. No gate weakened. All three are source slices; native/package verification, other devices/editions and provider billing validation remain open. The strict acceptance tracker still has one complete and seventeen partial.
+
+
+### Conference backup safety follow-up
+
+The verified, checksummed fresh restore now retains bounded canonical owner conference plans on schema 10+ after validating existing project, optional department and every linked task against the restored authoritative database. Stale out-of-scope links or malformed records cause the whole plan to be omitted; other valid scopes survive. Over 100 candidate scope records disarms all conference plans. Revisions rotate, including empty plans. All existing execution, approval, permission, plugin, worker and schedule disarming remains intact. Source/backup bytes are unchanged. Focused conference/calendar/harness-backup tests: 16/16 passed, including 31 hostile alternatives and the scope cap. Native packaged and cross-edition recovery remain unverified. Strict acceptance remains one complete and seventeen partial.
+
+### Integrated candidate source checkpoint — 2026-12-25 UTC
+
+The agenda/Calendar, DreamNotes, verified HR acceptance, dispatch guards,
+conference planning and treasury work is synchronized on top of the current
+Update Center and seven-archive Godot distribution branch (`f41d3e1`). The
+three renderer merge conflicts were combined, not resolved by dropping one
+feature: Desktop retains both Calendar/DreamNotes and System Update Center;
+scoped draft calls remain bound to their mounted world, and passive updates
+preserve the editors and update checker. The original 49-file Hypernet scope
+remains unchanged. Combined source checks passed 30 focused tests (including
+both launcher and update flows) and the offline rehearsal. The entire local
+Node suite ran 557 tests: 537 passed, one designed skip, and 19 existing
+Discord AF_UNIX permission failures; no new failure was observed. No native
+packaged desktop test has been run on this integrated tree. This is a staged
+source integration, not a merged PR, verified final package, or release.
+
+### Enterprise progression recommendation in the existing HR terminal
+
+The existing HR performance card now shows ten rank recommendations, derived
+from the durable validated owner-accepted checked-task records already used by
+HR. Each distinct accepted task contributes 100 checked-work experience points;
+scripted and other checked tasks are counted separately. A recommendation is
+not a promotion, job title, model quality measure, or permission grant. It
+causes neither tasks nor additional events, and updates only from actual saved
+acceptance evidence. The exact same performance snapshot supplies the card and
+rank so a check acceptance cannot race two different counts. The owner can
+inspect a former employee's read-only history. The actual HR entry-point test
+clicked accept, checked the recomputed visible 100 points, and verified no new
+work or authority; the separate 13-real-check test covers rank thresholds,
+reopen, duplicate and forged event rejection, and tampered approval evidence.
+7/7 focused tests and the offline rehearsal passed; full 559 tests, 539 passed,
+one designed skip and 19 unchanged Discord AF_UNIX permission failures. This
+source checkpoint remains pending native UI and integration into the separately
+staged Enterprise HQ/Training Academy branch.
+
+### Cross-edition civilization report (partial)
+
+[Counts-only civilization report](CIVILIZATION_REPORT.md) uses a read-only SQLite export, explicit new local JSON file, and Godot 2D World Directory review. Actual CLI-to-source-scene integration checks the aggregate active/former employee counts, departments and office state with no identifiers, task prose or permission transfer. Running task database bytes remain unchanged; malformed and oversized reports refuse. The native chooser was signaled in headless testing, not driven on a physical desktop. The Godot hosted export job is configured to run the real end-to-end source tests; native CI and 3D remain pending. Separate profiles and no shared writable authority remain deliberate.
+
+The cross-edition report was also synchronized with the integrated Update Center,
+Godot distribution and verified HR progression candidate on 2026-12-25 UTC.
+Both the report-only Node run and a real Node CLI-to-Godot 4.8 source scene
+run passed (2/2 each, including malformed report rejection and 20 Godot
+assertions). Both routes remain accessible in the combined Godot station.
+This transfers counts only, not shared writable state or authorization.

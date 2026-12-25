@@ -26,6 +26,7 @@ const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
+const { createUpdateCenter } = require('../core/system-update');
 const { Presence } = require('../core/presence');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
@@ -105,7 +106,29 @@ const organizationView=()=>{
     organizations:view.organizations.map(record=>record.id===ACTIVE_ORGANIZATION?record:
       {id:record.id,name:record.name,legacy:record.legacy})};
 };
+// Owner-initiated, application-wide check. The picker is the only way to
+// choose a file for checksum verification; no paths or hashes come from IPC.
+const updates=createUpdateCenter({
+  currentVersion:require('../../package.json').version,
+  confirmRelease:async()=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const choice=await dialog.showMessageBox(owner,{type:'question',
+      title:'Check LIMINAL OS releases',message:'Contact GitHub for the latest public stable release?',
+      detail:'One public request to api.github.com/repos/crabmane/liminal-os/releases/latest. GitHub may see your network address. No profile, project data, credentials or archive contents will be sent.',
+      buttons:['Check official release','Cancel'],defaultId:1,cancelId:1,noLink:true});
+    return choice.response===0&&win===owner&&!owner.isDestroyed();
+  },
+  pickArchive:async(name)=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Select the downloaded '+name,
+      properties:['openFile'],filters:[{name:'LIMINAL OS portable archive',extensions:name.endsWith('.zip')?['zip']:['gz']}]});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+});
 const api = {
+  updateInfo:()=>updates.info(),
+  updateCheck:(approved)=>updates.check(approved),
+  updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   displayGet: () => displayView(),
@@ -298,6 +321,10 @@ const api = {
     try{return hub.worlds.get(worlds.activeId)?.harness.department(id).id===id;}catch{return false;}
   }}),
   // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
+  harnessNoteExport:(input)=>require('./note-export').exportNoteRevision(input,{
+    world:()=>worlds.activeId, read:selection=>api.harnessNoteExportData(selection),
+    pick:options=>dialog.showSaveDialog(win,options)
+  }),
   harnessMemoryExport:async()=>{
     const data=api.harnessMemoryExportData();
     const selected=await dialog.showSaveDialog(win,{title:'Export the colony memory archive',defaultPath:`colony-memory-${new Date().toISOString().slice(0,10)}.json`,
@@ -532,7 +559,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

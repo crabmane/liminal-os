@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-from pack_godot_macos import package
+from pack_godot_macos import package, release_package
+from distribution_notices import notice_bytes, verify_notices
 from pack_godot_preview import STAMP
 from test_macos_signed_list import NAMES, executable, listing
 
@@ -85,6 +86,21 @@ class PackMacTest(unittest.TestCase):
         return rows + [(member(APP + "Contents/_CodeSignature/CodeResources", stat.S_IFREG | 0o644, when), came),
                        (member(APP + "Contents/Info.plist", stat.S_IFREG | 0o644, when, ZIP_STORED), info),
                        (member(APP + "Contents/MacOS/LIMINAL OS", stat.S_IFREG | 0o755, when), executable(came))]
+
+    def test_release_notices_do_not_touch_normalized_signed_app(self):
+        source = self.archive("adhoc.zip", self.sealed([NAMES[2], NAMES[0], NAMES[1]]))
+        normalized = self.root / "normalized.zip"
+        package(source, normalized)
+        first, _ = release_package(source, self.output)
+        self.assertEqual(first, release_package(source, self.output)[0])
+        with ZipFile(normalized) as before, ZipFile(self.output) as after:
+            verify_notices(after)
+            self.assertEqual(after.namelist(), before.namelist() + list(notice_bytes()))
+            for item in before.infolist():
+                other = after.getinfo(item.filename)
+                self.assertEqual(before.read(item), after.read(other))
+                self.assertEqual((item.external_attr, item.date_time, item.compress_type),
+                                 (other.external_attr, other.date_time, other.compress_type))
 
     def test_two_machines_that_list_the_app_in_other_orders_give_one_archive(self):
         orders = {"already in name order": NAMES, "put in name order": [NAMES[2], NAMES[0], NAMES[1]]}

@@ -266,3 +266,23 @@ stages export/recovery cancellation/approval and recovered-profile
 process restart; this source parses but native execution is pending.
 The strict enterprise tally is now 0/16 fully verified, 15 partial,
 one planned; the full enterprise launch demonstration remains planned.
+
+### Unified source candidate with Living Hypernet (2026-12-25 UTC)
+
+The Enterprise HQ, Training Academy and selected-world recovery branch is now
+integrated with the pre-existing Hypernet Calendar, private DreamNotes,
+conference plans, recorded dispatch budgets, treasury what-if estimator,
+checked-work performance and ten-rank recommendation terminal, counts-only
+Godot civilization import and manual System Update Center. The owner can use
+HR's coaching and real checked-work rank card together; the launcher, Atrium
+and Nexus keep all existing routes. The backup keeps validated Calendar and
+conference records alongside the new isolated organization recovery; restored
+execution stays disarmed. Existing separate profiles and explicit human
+approval are preserved. Five source merge conflicts were reconciled, keeping
+both feature sets and scoped draft protections. Actual integrated source tests:
+90/90 targeted including HR/feedback, registry/recovery, profile upgrade,
+Calendar/conference, update consent and graph; offline rehearsal passed.
+Full Node suite: 585 total, 565 passed, one designed skip and 19 unchanged
+Discord socket EPERM failures, with no new regression observed. Native
+packaged evidence and the final product-launch workflow are still pending;
+this checkpoint is not a release or a full acceptance claim.
