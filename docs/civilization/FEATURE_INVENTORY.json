@@ -1739,7 +1739,7 @@
     {
       "id": "asset_factory",
       "name": "Original procedural asset factory",
-      "description": "Original Blender-generated modular city GLBs and pinned asset contract.",
+      "description": "Original Blender-generated modular city GLBs and pinned asset contract. Original pinned waiting-room banquette replaces two primitive render meshes within unchanged collision envelope.",
       "milestone": 7,
       "dependencies": [
         "creative",
@@ -1754,11 +1754,13 @@
         "Godot2D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Independent Blender byte-repeat and source Godot fallback/UV/mesh containment, package9/9, registry1/1; actual two mounted byte-identical PCKs and journal reopen, root package9/9.",
       "evidence": [
         "docs/city/ASSET_PIPELINE.md",
         "editions/godot-3d/CITY_KIT.md",
-        "editions/godot-3d/city_assets/manifest.json"
+        "editions/godot-3d/city_assets/manifest.json",
+        "assets/seating/README.md",
+        "editions/godot-3d/smoke-seating-assets.py"
       ],
       "knownLimitations": "Four modular assets not a complete factory; original characters, collision and LOD pipelines broader generation pending.",
       "remainingWork": "Automate trusted Blender generation/validation for reusable assets; licensing/provenance, collision, LOD and thumbnail pipeline.",

@@ -396,3 +396,26 @@ Mounted actual 40 shared mesh/UV/terminal and original physical
 Curtain journal save, reopen and stale edit refusal all passed;
 no smoke source embedded. No new permissions or live/model/graphical
 performance claim, no protected art/music redistribution.
+
+### Original waiting-room banquette
+
+Independently reviewed `61d49b80a3c0d38cb41c4714873a1e00ff64401e`
+(tree `5b6d973f61f8daf151b4be1c6c5745522a99e778`) introduces one original
+[Blender vintage banquette](../../assets/seating/README.md): 568 actual
+triangles, 1,032 normalized UV pairs, 42,124-byte GLB SHA-256
+`82cf2febf13a7c72482d92e106eb9c5bb1f00a7bb472bf75a5959a3762415dcf`.
+Two independent fresh Blender4.3.2 exports matched committed bytes;
+Blender reimport 568 triangles and 1,704 corner UV loops. Original five
+subdued teal seats, wine end panels and brass trim. CPU preview inspected;
+not a native gameplay screenshot.
+
+Independent actual Godot normal/cached same-length tamper/missing asset
+checks passed, both placed meshes share one validated resource and every
+transformed triangle stays inside existing 5×0.9×1 collider. Previous
+physical route, journal terminal, prior assets and registry remain intact.
+Package9/9 and registry1/1 independent; root integrated package9/9.
+Author two independent allowlisted mounted runtime PCK bytes match SHA-256
+`aba066289c7a9ada3734cfb5f7f63dec8fa486b8b186ac35b216e877462e16b7`;
+actual mounted seating, F journal, saved reflection, return/reopen and
+stale external edit refusal passed. Native graphical/device validation
+and complete platform release still open.

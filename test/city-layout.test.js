@@ -40,12 +40,12 @@ test('canonical city spatial registry is identical in both packages; only Centra
   assert.deepEqual(r.buildings[12],{id:'entertainment.broadcast',district:'entertainment',name:'Broadcast local status desk',service:'broadcast-status',x:28,z:70});
   const presets=fs.readFileSync(path.join(root,'editions/godot-3d/export_presets.cfg'),'utf8');
   const include=[...presets.matchAll(/^include_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
-  const exact=['city-layout.json','city_assets/manifest.json','broadcast_assets/manifest.json','broadcast_assets/BROADCAST_CRT.glb.raw','curtain_assets/manifest.json','curtain_assets/CURTAIN_DRAPE.glb.raw',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();
+  const exact=['city-layout.json','city_assets/manifest.json','broadcast_assets/manifest.json','broadcast_assets/BROADCAST_CRT.glb.raw','curtain_assets/manifest.json','curtain_assets/CURTAIN_DRAPE.glb.raw','seating_assets/manifest.json','seating_assets/CURTAIN_BANQUETTE.glb.raw',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();
   assert.equal(include.length,3);
   for(const names of include) assert.deepEqual(names.sort(),exact);
   const excluded=[...presets.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(excluded.length,3);
-  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets']){
+  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets','smoke_seating_assets']){
     assert.ok(names.includes(prefix+'.gd'));
     assert.ok(names.includes(prefix+'.gd.uid'));
   }

@@ -739,3 +739,14 @@ both wall rows face the room. Original collision geometry, floor bands,
 seating and personal reflection journal remain unchanged. A missing or
 invalid pinned mesh (even if a valid cache exists) restores the original
 visual boxes. [Original asset preview and source](../../assets/curtain/README.md).
+
+
+### Curtain waiting-room banquette
+
+The two original solid benches now render a shared original low-poly
+banquette with five faceted muted-teal upholstered sections, wine end
+panels and aged-brass trim. Both face inward within their unchanged
+5×0.9×1m collision boxes. Existing checked routes and journal access
+remain available; invalid or missing pinned bytes retain the original
+primitive visual. [Asset preview and source](../../assets/seating/README.md).
+No actual seating occupancy, agent activity or operating state is implied.

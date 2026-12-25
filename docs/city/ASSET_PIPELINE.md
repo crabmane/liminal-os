@@ -56,3 +56,16 @@ a valid cached decode) restore original render-only boxes.
 The separately allowlisted source/package folder has independent pins.
 The CPU Blender preview renders the actual exported modules; not a native
 Godot screenshot or performance benchmark.
+
+
+## Curtain original seating
+
+The separate [original waiting-room banquette](../../assets/seating/README.md)
+uses 568 low-poly triangles and normalized authored UVs. Two placements
+share one decoded mesh resource and fit the existing Curtain seating
+collision envelope. The original solid collision bodies and routes remain
+unchanged; the prior primitive visual is hidden only for valid exact
+pinned mesh bytes, and missing/tampered bytes retain the original visual.
+The separate source/package pins leave the Retail, Broadcast and drape
+asset folders unchanged. The preview is a CPU render of the exported
+mesh, not native Godot graphics or a performance benchmark.

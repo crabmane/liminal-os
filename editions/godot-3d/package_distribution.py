@@ -177,6 +177,12 @@ CURTAIN_ASSET_PINS = {
 }
 CURTAIN_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "curtain" / "generated"
 
+SEATING_ASSET_PINS = {
+    "CURTAIN_BANQUETTE.glb.raw": "82cf2febf13a7c72482d92e106eb9c5bb1f00a7bb472bf75a5959a3762415dcf",
+    "manifest.json": "b5feba58aa047360f2d9778b376ab8bc09ae64eaf9808071493cbae49dafcaec",
+}
+SEATING_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "seating" / "generated"
+
 def copy_city_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CITY_ASSET_PINS, "City")
 
@@ -185,6 +191,9 @@ def copy_broadcast_assets(source, originals, destination):
 
 def copy_curtain_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CURTAIN_ASSET_PINS, "Curtain")
+
+def copy_seating_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, SEATING_ASSET_PINS, "Seating")
 
 def copy_fixed_assets(source, originals, destination, pins, label):
     for directory in (source, originals):
@@ -223,6 +232,7 @@ def copy_project(destination):
     copy_city_assets(PROJECT / "city_assets", CITY_ASSET_ORIGINALS, destination / "city_assets")
     copy_broadcast_assets(PROJECT / "broadcast_assets", BROADCAST_ASSET_ORIGINALS, destination / "broadcast_assets")
     copy_curtain_assets(PROJECT / "curtain_assets", CURTAIN_ASSET_ORIGINALS, destination / "curtain_assets")
+    copy_seating_assets(PROJECT / "seating_assets", SEATING_ASSET_ORIGINALS, destination / "seating_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -264,6 +274,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_broadcast_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_curtain_assets.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_seating_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

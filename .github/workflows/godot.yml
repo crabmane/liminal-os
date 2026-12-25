@@ -2,10 +2,10 @@ name: Godot preview builds
 
 on:
   pull_request:
-    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', 'assets/seating/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   push:
     branches: [main]
-    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', 'assets/seating/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   workflow_dispatch:
 
 permissions:
@@ -141,6 +141,7 @@ jobs:
           python3 editions/godot-3d/smoke-city-navigation.py "$gd"
           python3 editions/godot-3d/smoke-broadcast-assets.py "$gd"
           python3 editions/godot-3d/smoke-curtain-assets.py "$gd"
+          python3 editions/godot-3d/smoke-seating-assets.py "$gd"
           python3 editions/godot-3d/smoke-city-memory.py "$gd"
           python3 editions/godot-3d/smoke-retail-expedition.py "$gd"
           python3 editions/godot-3d/smoke-retail-scenario.py "$gd"

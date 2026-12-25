@@ -179,3 +179,13 @@ mesh-only decoder adds no external resource, behavior, collision or tool
 authority. Actual transformed triangles stay inside existing decorative
 fold envelopes. Disposable same-process cached-byte tamper and missing
 file fixtures verify the original fold fallback and working journal path.
+
+
+The separate passive banquette mesh uses a fixed size/hash-pinned path
+checked before cached reuse. Its original Blender output and manifest
+are a new exact package allowlist independent of the three existing
+asset folders. No arbitrary path, script, texture, collider or tool
+authority is added. Both actual transformed meshes fit their original
+solid bench envelope; fallback keeps the old visual and collision
+body when bytes are absent or altered, including after a legitimate
+cached decode in the disposable tamper fixture.

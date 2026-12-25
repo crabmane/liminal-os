@@ -11,6 +11,8 @@ const ASSETS := {
 const BROADCAST_ASSETS := {"BROADCAST_CRT":{"bytes":40088,"sha":"0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c"}}
 # Separate original Curtain drape, not a Retail or Broadcast catalogue entry.
 const CURTAIN_ASSETS := {"CURTAIN_DRAPE":{"bytes":24188,"sha":"80c332eb43016960f93ab4436ca40c33b640fb5f23b359b2433ec7319e887d37"}}
+# Separate passive seating prop; prior three asset allowlists remain unchanged.
+const SEATING_ASSETS := {"CURTAIN_BANQUETTE":{"bytes":42124,"sha":"82cf2febf13a7c72482d92e106eb9c5bb1f00a7bb472bf75a5959a3762415dcf"}}
 static var scenes: Dictionary = {}
 
 static func _mesh_only(node: Node) -> bool:
@@ -68,6 +70,13 @@ static func load_curtain_drape() -> PackedScene:
 	if bytes.is_empty(): return null
 	if scenes.has("CURTAIN_DRAPE"): return scenes["CURTAIN_DRAPE"]
 	return _decode_pinned("CURTAIN_DRAPE",bytes)
+
+static func load_curtain_banquette() -> PackedScene:
+	# Exact pinned bytes always take precedence over a previous decode.
+	var bytes := _read_pinned("res://seating_assets/CURTAIN_BANQUETTE.glb.raw",SEATING_ASSETS.CURTAIN_BANQUETTE)
+	if bytes.is_empty(): return null
+	if scenes.has("CURTAIN_BANQUETTE"): return scenes["CURTAIN_BANQUETTE"]
+	return _decode_pinned("CURTAIN_BANQUETTE",bytes)
 
 static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
 	if bytes.is_empty(): return null

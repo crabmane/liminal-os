@@ -800,6 +800,7 @@ func _build_curtain_annex() -> void:
 		_box(area,size,Color("#344c4f"),true,false,hall)
 		_box(Vector3(area.x,4.1,22),Vector3(size.x,0.4,size.z),Color("#46353e"),true,false,hall)
 	var drape_scene := preload("res://city_assets.gd").load_curtain_drape()
+	var bench_scene := preload("res://city_assets.gd").load_curtain_banquette()
 	for side in [-1,1]:
 		_box(Vector3(-16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#62555b"),true,false,hall)
 		_box(Vector3(-33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#5b3e54"),true,false,hall)
@@ -825,7 +826,20 @@ func _build_curtain_annex() -> void:
 		for j in range(8):
 			var tile := _box(Vector3(-25-j*2.2,0.012,22+side*3.3),Vector3(1.4,0.018,0.58),Color("#bca77a"),false,false,hall)
 			tile.rotation.y = side*PI/6
-		_box(Vector3(-31,0.45,22+side*5.5),Vector3(5,0.9,1.0),Color("#5c5363"),true,false,hall)
+		# Preserve the original solid waiting-room seat and its render fallback.
+		var bench_visual := _box(Vector3(-31,0.45,22+side*5.5),Vector3(5,0.9,1.0),Color("#5c5363"),true,false,hall)
+		bench_visual.get_parent().name="CurtainBenchCollider_%s" % wall_side
+		if bench_scene!=null:
+			var bench := bench_scene.instantiate() as Node3D
+			if bench!=null:
+				bench.name="CurtainBanquette_%s" % wall_side
+				bench.position=Vector3(-31,0,22+side*5.5)
+				bench.rotation.y=0.0 if side<0 else PI
+				bench.set_meta("seating_kit_asset","CURTAIN_BANQUETTE")
+				bench.set_meta("decorative_only",true)
+				hall.add_child(bench)
+				# The old physical body, shape and layer remain exactly as before.
+				bench_visual.hide()
 	_box(Vector3(-43,2.1,22),Vector3(0.4,4.2,16),Color("#5b3e54"),true,false,hall)
 	for x in [-13.0,-19.0,-27.0,-33.0,-39.0]:
 		_box(Vector3(x,3.83,22),Vector3(1.2,0.14,0.38),Color("#d5b68b"),false,true,hall)
