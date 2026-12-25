@@ -2913,20 +2913,20 @@
     "criterionCompletionPercent": 5.32
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T16:23:00Z",
+    "observedAtUTC": "2026-12-25T16:40:00Z",
     "sourceStaging": {
-      "ref": "c48274aef527d7e6e812acacc44bdc4f6786f4f3",
-      "tree": "8132f33ecb1464623996f9f5d3193ecbed1a888b",
-      "status": "Staged scoped CORE historical event replay and identical portable workforce/operations review across Electron and Godot 2D/3D."
+      "ref": "00aae7b7d352b55c849753e96a75ce40af4d63b4",
+      "tree": "0997038cf8546e10b74efce9ed2c204b706cc3",
+      "status": "3D startup seal and separately approved manual private CRT display staged; ten narrow criteria, no stable release."
     },
     "combinedSource": {
-      "ref": "dc78c8200e869f1541ed96f2e471a7d05961dd2b",
-      "tree": "8132f33ecb1464623996f9f5d3193ecbed1a888b",
-      "total": 1141,
-      "pass": 1120,
+      "ref": "cf3eeaabed7d773d6737e397ae4e37f63a302e3b",
+      "tree": "0997038cf8546e10b74efce9ed2c204b706cc3",
+      "total": 1145,
+      "pass": 1124,
       "fail": 19,
       "skip": 2,
-      "limitations": "Recovered exact direct source, explicit local disposable fixture opt-ins, 19 existing host Discord AF_UNIX EPERM, CORE0. No new failure or native-release claim."
+      "limitations": "Recovered exact direct source, explicit local disposable fixture opt-ins; all19 failures existing host Discord AF_UNIX EPERM, offline CORE0. No native or live claim."
     },
     "pooledRetail": {
       "ref": "693e0324c07928fd03fcdd76ac8f5ace3507d3a4",
@@ -2939,14 +2939,14 @@
     },
     "stablePullRequest": {
       "number": 227,
-      "head": "98bdef1734a62f48caa874eb62321d68c97ba78d",
+      "head": "29cd75ecfcc85d06019137ddc90a3045c065719f",
       "total": 22,
-      "registeredAtCheck": 22,
-      "successAtCheck": 20,
-      "activeAtCheck": 0,
+      "registeredAtCheck": 8,
+      "successAtCheck": 2,
+      "activeAtCheck": 6,
       "cancelledAtCheck": 0,
-      "failureAtCheck": 2,
-      "limitations": "Exact native PR #227 terminal: genuine Intel other-system first Comfort byte stability after all four archive checksum matches, and Intel packaged chosen-file journey fails at startup despite lease true and actual screenshot visible; System Events assistive access refused. Both diagnosed; test-only contrast diagnostic prepared, new startup observer repair underway. No rerun/merge/release."
+      "failureAtCheck": 0,
+      "limitations": "Fresh exact reviewed test-only contrast diagnostics and positive cold macOS observation repair; actual native checks ongoing. Previous terminal98bdef two failures not transferred. No merge or stable release."
     },
     "linuxPortableSource": {
       "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
