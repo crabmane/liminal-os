@@ -16,6 +16,8 @@ This is a free, MIT-licensed desktop project in active development. No account, 
 
 Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
 
+The [Living Digital Civilization roadmap](docs/civilization/ROADMAP.md) and [feature inventory](docs/civilization/FEATURE_INVENTORY.json) track the newer expansion source separately from shipped release evidence. Scope and test results are linked for each milestone; pending broad requirements are not counted as verified.
+
 ## What you can explore
 
 - **Central mall / Nexus:** a twelve-district isometric colony, connected rooms and transit.
@@ -23,6 +25,17 @@ Each edition has its own local profile. The Electron desktop remains supported d
 - **Multiverse:** SOMNIA (colony), AFTERHOURS (organizations), DEAD SIGNAL (technical research), CROSSROADS (creative work), ABYSSAL (evidence), POOLNET (focus), ETERNAL TRANSIT (rail), and HYPERNET (community catalog). These have different levels of implementation in the Godot preview; see the [roadmap](docs/multiverse/ROADMAP.md) and [development evidence](docs/multiverse/DEVELOPMENT_STATUS.md).
 - **Personalization and simulation:** custom layouts and wings, crew portraits, fictional events, and a real-time local clock. Fictional activity is separate from actual work.
 - **Integrations:** optional local Ollama, LM Studio and Magnitude, Claude/Claude Code and OpenAI-compatible model support where documented. Discord Rich Presence is opt-in and needs a registered application ID; it has not been verified with a real Discord client.
+
+### Recent expansion source (under verification)
+
+- **Workforce:** existing Electron HR and Employee Office can explicitly review a bounded actual workforce snapshot, with a short-lived one-use local read for both Godot clients. [Transport scope](docs/civilization/WORKFORCE_LOCAL_TRANSPORT.md).
+- **Employee Office and Calendar:** review actual historical desk assignments and deliberately associate local appointments with active employees. Existing owner appointments are preserved; neither feature starts work or implies attendance. [Office evidence](docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md) · [Calendar](docs/civilization/EMPLOYEE_CALENDAR.md).
+- **System resources:** the Electron Server Room can explicitly measure aggregate local CPU utilization without background polling. [Measurement limits](docs/civilization/LOCAL_CPU_UTILIZATION.md).
+- **Local Calculator:** offline bounded arithmetic in the Electron Nexus/desktop and the Godot 2D Nexus/World Directory. [Electron](docs/civilization/LOCAL_CALCULATOR.md) · [Godot 2D](docs/civilization/GODOT_2D_CALCULATOR.md).
+- **3D City:** search fifteen currently built destinations and explicitly travel through the existing collision-checked route. [City design](docs/city/CITY_DESIGN.md).
+- **Beyond the Curtain:** follow the [Red Room, Infinite Retail and Broadcast District evidence](docs/civilization/BEYOND_THE_CURTAIN.md) for reviewed local/synthetic foundation work. Live streaming accounts, platform approvals and native interoperability still need validation.
+
+These are development-branch source/fixture results, not a new stable release or proof of native device/installer support.
 
 **Trying the HR Department?** See [the HR preview guide](HR_START_HERE.md) first. On Windows, run **Setup-Windows.cmd** with Node.js 24 installed, then **Start-HR-Preview.cmd** for a separate HR preview profile. Open **07 Residential District → HR Department**.
 
