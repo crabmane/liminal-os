@@ -483,3 +483,16 @@ landscape/portrait and keyboard route, no profile bytes modified.
 Root integrated both branch variants ran actual directory/refusal and
 79 parity cases successfully. Not graphical output, cross-edition
 writable synchronization, Pi hardware or native packaged validation.
+
+Mounted Godot2D follow-up for exact authored `f5f1d87779ae98720617c1bc9bd5d47accfdf6e5`:
+Two clean exports under the existing Linux x64 preset and Godot4.8 were
+byte-identical **2,957,536 bytes** SHA-256
+`2296732be3eeeea9cae7713ad8e0728718c2dd81ed2b337945e3eb06b23d0a8a`.
+Both mounted from an empty directory and actual external City smoke
+passed; independently altered disposable registry pack of same size SHA
+`67bde9a58ce61df913ff8bec3aeed8feb7530deacc8cd8085aeefb412d7d78c7`
+refused shortcuts. Mounted probe confirmed actual station/review/registry
+resources and the new City directory test excluded in all forms. Existing
+2D preset retains 240 pre-existing packaged rehearsal entries; not claiming
+all test resources absent and no change to that historical gate. No native
+launcher, graphical rendering, platform installer or physical Pi proof.

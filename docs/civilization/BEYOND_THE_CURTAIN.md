@@ -1603,3 +1603,56 @@ Root exact combined `b79ad32a8d14c2e344be2335749e14b5ae1f730f`
 (tree `5f4626f2fc2a87cae5cf10dc649d763dfab475a8`) official full source
 1023 total, 998 passed, 19 unchanged restricted-host Discord socket EPERM,
 six skips, offline CORE rehearsal exit0. No full-green source/native claim.
+
+Independent combined-runtime security review of exact `457ba4c` (same
+runtime as source `cc60210d3aea4ff7137c857e6901875c54cd6ebc`): **112/112**
+focused actual synthetic Station/SQLite tests, plus pending external
+Council native consent held while navigating to the Curtain Archive and
+Dream Journal. Late affirmative consent caused zero credential reads,
+zero provider requests and no memory rows; the Journal remained mounted.
+Existing opened-scope/reserved citation safeguards and packaged application
+source allowlist checked, no user files or actual credentials scanned.
+This is source/security regression evidence, not live provider clearance.
+
+### Standalone local-only Council synthesis review seam
+
+[Separate synthesis source](COUNCIL_SYNTHESIS_SOURCE.md) exact independently
+approved `1c2d1e35e3d20418b216a2169eee4305efc7c2bb` (tree
+`b74b819aa051d8948905914b61e1f0a0f01374e8`). Receives only trusted exact
+prior visible source results selected by ID, current source/profile/scope
+revision and a canonical local Ollama or labeled scripted provider, with
+immutable reviewed exact transmitted texts and a warning local daemon may
+relay even cloud-origin text. Separate one-use explicit local-data consent;
+one bounded 30-second/256 requested token/1024 accepted byte no-tools call.
+Only owner-selected literal answers and ordinals, no names/IDs/project
+files/memory/fallback/execution. The output is suggestion, not verified
+consensus or automatic follow-up. No new process lock: future native caller
+must acquire the exact existing Council process lease and hold until
+actual local transport settles. No live inference or source caller trust
+by renderer content.
+
+Independent **46/46** focused and actual held synthetic Fetch: source or
+profile changes while in flight prevented projection and no early promise
+release; only selected ordered literal answers sent. Root local seam+route
++Council **31/31**. Native UI/shared lease wiring is still open.
+
+### Independent home infrastructure foundation: explicit Docker state counts
+
+[Read-only local Docker source](LOCAL_DOCKER_INVENTORY.md) corrected
+independent exact `e2950a03bb53326ef87797594a4ca9f27aaf3d81` (tree
+`ffac9be6ca30c239b89411db2bf81c2bb132fa30`) supports only explicit trusted
+Linux approval for one fixed local `/var/run/docker.sock` GET
+`/containers/json?all=1`. No auto daemon detection, start/privilege,
+remote endpoint, shell, arbitrary paths, credential lookup, mutation,
+container names/env/labels or raw metadata. Final symlink/device/FIFO or
+unexpected parent/changed inode refuses; trusted local host is still
+required (not atomic inode-bound connection). One use, 3-second native
+deadline, bounded framed body/header/counts and exact current scope.
+
+Independent 11 pass/1 Unix fixture opt-out, actual disposable IPv4 parser
+and post-frame suffix no reuse fixture, root same 11/1. Explicit disposable
+Unix fixture bind denied with EPERM before any transport; no real Docker
+daemon accessed. Node validates framed HTTP body; raw bytes after the
+frame may be discarded, not strict whole-wire validation. One non-pooled
+GET and Connection: close. Native Server Room consent/detach integration
+remains separate; no Windows/mac support or actual container control.
