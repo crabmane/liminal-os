@@ -14,10 +14,10 @@ function validEvent(e,version=1) {
 }
 // Shared strict decoder for local settings and untrusted restored data. Copy
 // only canonical fields rather than reusing the original JSON or object.
-function decodeCalendar(value) {
+function decodeCalendar(value,{strict=false}={}) {
   if(typeof value!=='string'||Buffer.byteLength(value)>MAX_BYTES)return null;
   try {
-    const o=JSON.parse(value);
+    const o=strict?require('../core/mcp-resource-usage').parseStrict(Buffer.from(value,'utf8')):JSON.parse(value);
     if(!keys(o,['version','revision','events'])||![1,2].includes(o.version)||!id(o.revision)||!Array.isArray(o.events)||o.events.length>MAX||
        !o.events.every(e=>validEvent(e,o.version))||new Set(o.events.map(e=>e.id)).size!==o.events.length)return null;
     if(o.version===2&&JSON.stringify({version:2,revision:o.revision,events:o.events.map(({id,title,start,end,employeeId})=>({id,title,start,end,employeeId}))})!==value)return null;
@@ -25,17 +25,17 @@ function decodeCalendar(value) {
     return {version:o.version,revision:o.revision,events};
   } catch {return null;}
 }
-function decodeBytes(bytes){
+function decodeBytes(bytes,options){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes[0]===0xef&&bytes[1]===0xbb&&bytes[2]===0xbf)return null;
-  try{return decodeCalendar(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes));}catch{return null;}
+  try{return decodeCalendar(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes),options);}catch{return null;}
 }
 function linkedValid(calendar,lookup){
   return calendar.version===1||calendar.events.every(e=>e.employeeId===null||!!lookup(e.employeeId));
 }
-function readCalendar(h) {
+function readCalendar(h,options) {
   const row=h.get(`SELECT CASE WHEN typeof(value)='text' AND length(CAST(value AS BLOB))<=? THEN CAST(value AS BLOB) ELSE NULL END bytes FROM settings WHERE key=?`,MAX_BYTES,KEY);
   if(!row)return {version:1,revision:null,events:[]};
-  const calendar=decodeBytes(row.bytes);
+  const calendar=decodeBytes(row.bytes,options);
   if(!calendar||!linkedValid(calendar,employeeId=>h.get('SELECT 1 FROM agents WHERE id=?',employeeId)))throw Error('The saved calendar is invalid; it has not been replaced.');
   return calendar;
 }

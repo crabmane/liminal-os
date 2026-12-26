@@ -583,6 +583,20 @@ class HarnessHub {
       },
       harnessCalendar: () => readCalendar(use().harness),
       harnessCalendarChange: (input) => changeCalendar(use().harness,input),
+      harnessDailyAgenda: (...args) => {
+        const changed=()=>Error('The daily agenda selection changed. Reopen Calendar.');
+        if(args.length!==2||typeof args[0]!=='string'||typeof args[1]!=='string')throw changed();
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const result=require('./daily-agenda').dailyAgenda(c.h,args[1]),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==args[0]||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
+        return {...result,worldId:args[0]};
+      },
       harnessCalendarEmployeeRoster: (...args) => {
         if(args.length)throw Error('Choose the active calendar scope.');
         const c=crmOpen();
