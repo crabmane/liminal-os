@@ -268,6 +268,7 @@ class HarnessHub {
       harnessWorkflowDelete: (id) => use().harness.automation.remove(id),
       harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
       harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
+      harnessRecoverBlueprint: (request) => use().harness.automation.recoverBlueprint(request),
       harnessWorkflowRunDetail: (runId) => use().harness.automation.productionReport(runId),
       harnessWorkflowCancel: (runId) => use().harness.automation.cancel(runId),
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),

@@ -10,6 +10,12 @@
 6. Inspect the assembler and quality control output before approving the storage gate. Approval adds a bounded summary to project memory. Refusal leaves run history and normal task records intact. This gate governs the workflow archive only. It does not revoke task permissions, prevent automatic task memory or replace individual tool approvals. Agent instructions to avoid tools are guidance. Use appropriate provider and project permissions.
 7. Reopen a run through **Runs → Details**. Its map uses the saved revision even after the blueprint changes. Status indicators on the editable stations apply only to matching revisions. Cancel an active run from its details.
 
+## Recover a saved layout
+
+1. Open a workflow and choose **Runs → Details** on one of its ten most recent runs. Expand **Compare stations and recover**. Read the changes from that run to the current blueprint. The comparison lists changed fields and connections without repeating private instructions or results.
+2. Give the copy a unique name and choose **Save disabled copy**. The original stays open. Recovery needs the same project and active agents. The copy keeps station definitions, including goals and agent assignments. It starts without input, outputs, approvals, history, schedules or triggers.
+3. Open the new workflow from the list. Check its agents, goals and any repository actions against the current project. **Run now** works manually even with automatic starts off. Prior work, file changes and charges stay in place.
+
 ## Reading the instruments
 
 - A belt connects actual dependencies. Movement indicates a completed upstream station feeding a running destination. No animation dispatches work or measures bytes transferred. A queued task can belong to an active station.
@@ -20,7 +26,7 @@
 
 ## Roadmap
 
-This is the first Electron production line. Later work includes project territories, a separate recreational construction mode, 3D logistics and flight, and reviewed read-only edition contracts. The simulation must never authorize real work.
+This is the first Electron production line. Later work includes a separate recreational construction mode, 3D logistics and reviewed read-only edition contracts. The simulation must never authorize real work.
 
 Run `node --test test/harness-automation.test.js test/automation-ui.test.mjs` for workflow and window DOM coverage. The native acceptance script checks a real Daily digest belt and archive machine in the existing packaged workflow journey.
 
