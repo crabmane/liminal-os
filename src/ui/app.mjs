@@ -943,7 +943,7 @@ function mountSection(holder,id){
     if(historyPrivate&&(!panelCurrent()||data.paused))throw Error('The Time History handoff selection changed.');
     if(trackerScoped&&!panelCurrent())throw Error('The local tool selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
-    const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
+    const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView','harnessDepartmentPerformanceRoster','harnessDepartmentPerformance'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
     const workforcePrivate=['hr','office'].includes(id)&&['workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus'].includes(name);
     if(workforcePrivate&&(!panelCurrent()||data.paused))throw Error('The workforce selection changed.');
     if(['hr','office'].includes(id)&&name==='workforcePrivateStop'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);

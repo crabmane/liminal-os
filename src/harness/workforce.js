@@ -39,14 +39,21 @@ function classify(row,projectId){
   return ['idle','completed','failed'].includes(row.state)?'idle':'unknown';
 }
 function workforceView(h,q){
+  h.db.exec('BEGIN');
+  try{const result=workforceViewSnapshot(h,q);h.db.exec('COMMIT');return result;}
+  catch(e){h.db.exec('ROLLBACK');throw e;}
+}
+// Internal only: reuse the exact validated scoped counts inside a single read
+// snapshot for the department report, without a second database/snapshot.
+function workforceViewSnapshot(h,q){
+  if(!h.db.isTransaction)throw Error('The workforce snapshot is not open.');
   if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).length!==3||
      !['projectId','department','employeeId'].every(k=>Object.hasOwn(q,k))||
      !(q.projectId===null||id(q.projectId))||
      !(q.department==='all'||q.department==='unassigned'||id(q.department))||
      !(q.employeeId===null||id(q.employeeId)))throw Error('Choose an explicit workforce scope.');
   const {projectId,department,employeeId}=q;
-  h.db.exec('BEGIN');
-  try{
+  {
     const projects=rosterRows(h,'projects'),departments=rosterRows(h,'departments');
     const project=projectId===null?null:projects.find(p=>p.id===projectId);
     const selectedDepartment=['all','unassigned'].includes(department)?null:departments.find(d=>d.id===department);
@@ -112,7 +119,8 @@ function workforceView(h,q){
     if(allTasks!==matchedCount)throw Error('Workforce task count is inconsistent.');
     const result={project,department:department==='all'?'all':department==='unassigned'?'unassigned':selectedDepartment,
       employeeId,entries,categories,totals,schedule:null};
-    h.db.exec('COMMIT');return result;
-  }catch(e){h.db.exec('ROLLBACK');throw e;}
+    return result;
+  }
 }
-module.exports={workforceRoster,workforceView};
+const departmentRoster=h=>rosterRows(h,'departments');
+module.exports={workforceRoster,workforceView,workforceViewSnapshot,departmentRoster};

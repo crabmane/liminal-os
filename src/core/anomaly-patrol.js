@@ -22,16 +22,87 @@
  *   that were present, so a missed anomaly can be traced afterwards.
  */
 
+const { types } = require('node:util');
 const PLAYER_CALLS = Object.freeze(['proceed', 'turn-back']);
+const MAP_LIMITS = Object.freeze({ depth: 16, children: 512, nodes: 4096, chars: 262144 });
+const ROUND_LIMITS = Object.freeze({ depth: 18, children: 1024, nodes: 16384, chars: 1048576 });
+const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+
+// Prototype checks alone cannot identify a Date/Map (etc.) whose prototype
+// was deliberately replaced. Native brand checks detect their internal
+// slots without executing object-specific property getters or methods.
+const INTRINSIC_OBJECTS = [
+  types.isDate, types.isMap, types.isSet, types.isWeakMap, types.isWeakSet,
+  types.isRegExp, types.isPromise, types.isAnyArrayBuffer, types.isArrayBufferView,
+  types.isBoxedPrimitive, types.isNativeError, types.isArgumentsObject,
+  types.isGeneratorObject, types.isMapIterator, types.isSetIterator,
+  types.isModuleNamespaceObject, types.isExternal,
+];
 
 function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (value === null || typeof value !== 'object' || types.isProxy(value) || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return (prototype === Object.prototype || prototype === null) &&
+    !INTRINSIC_OBJECTS.some(isIntrinsic => isIntrinsic(value));
 }
 
-function assertStateMap(value, name) {
-  if (!isPlainObject(value)) {
-    throw new TypeError(`${name} must be a flat object mapping keys to values`);
+// Copy bounded data without executing accessors, proxy traps or serializers.
+// Explicit undefined is supported because missing and present-undefined are
+// distinct observations. All other values must be finite JSON-like atoms,
+// dense arrays or ordinary records. Shared references are copied by value;
+// cycles, class instances, nonenumerables, symbols and extra array keys fail.
+function copyData(input, name, limits) {
+  let nodes = 0;
+  let chars = 0;
+  const ancestors = new Set();
+  const invalid = () => { throw new TypeError(`${name}: expected bounded plain data`); };
+  function countText(value) {
+    chars += value.length;
+    if (chars > limits.chars) invalid();
   }
+  function visit(value, depth) {
+    if (++nodes > limits.nodes || depth > limits.depth) invalid();
+    if (value === null || value === undefined || typeof value === 'boolean') return value;
+    if (typeof value === 'string') { countText(value); return value; }
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value !== 'object' || types.isProxy(value) || ancestors.has(value)) invalid();
+    const array = Array.isArray(value);
+    if (array ? Object.getPrototypeOf(value) !== Array.prototype : !isPlainObject(value)) invalid();
+    if (array && value.length > limits.children) invalid();
+    const keys = Reflect.ownKeys(value);
+    if (keys.length > limits.children + (array ? 1 : 0) || keys.some(key => typeof key !== 'string')) invalid();
+    ancestors.add(value);
+    try {
+      function own(key) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || !descriptor.enumerable || !hasOwn(descriptor, 'value')) invalid();
+        return visit(descriptor.value, depth + 1);
+      }
+      if (array) {
+        if (keys.length !== value.length + 1) invalid();
+        return Array.from({ length: value.length }, (_, i) => own(String(i)));
+      }
+      const result = {};
+      for (const key of keys) {
+        countText(key);
+        // An own "__proto__" is data, not a setter on the copy.
+        Object.defineProperty(result, key, {
+          value: own(key), enumerable: true, writable: true, configurable: true,
+        });
+      }
+      return result;
+    } finally {
+      ancestors.delete(value);
+    }
+  }
+  return visit(input, 0);
+}
+
+function copyStateMap(value, name) {
+  if (!isPlainObject(value)) throw new TypeError(`${name} must be a flat object mapping keys to values`);
+  const copy = copyData(value, name, MAP_LIMITS);
+  if (hasOwn(copy, '')) throw new TypeError(`${name}: empty state key`);
+  return copy;
 }
 
 /** Deep equality for the JSON-shaped values a flat state map may hold. */
@@ -73,8 +144,10 @@ function createPatrol(options = {}) {
   if (!isPlainObject(options)) {
     throw new TypeError('createPatrol options must be an object');
   }
-  const { requiredStreak = 8 } = options;
-  if (!Number.isInteger(requiredStreak) || requiredStreak < 1) {
+  const descriptor = Object.getOwnPropertyDescriptor(options, 'requiredStreak');
+  if (descriptor && !hasOwn(descriptor, 'value')) throw new TypeError('requiredStreak must be data');
+  const requiredStreak = descriptor?.value === undefined ? 8 : descriptor.value;
+  if (!Number.isSafeInteger(requiredStreak) || requiredStreak < 1) {
     throw new RangeError('requiredStreak must be a positive integer');
   }
 
@@ -96,8 +169,8 @@ function createPatrol(options = {}) {
    *   array means the snapshot matches the baseline exactly.
    */
   function observe(snapshot, baseline) {
-    assertStateMap(snapshot, 'snapshot');
-    assertStateMap(baseline, 'baseline');
+    snapshot = copyStateMap(snapshot, 'snapshot');
+    baseline = copyStateMap(baseline, 'baseline');
 
     const anomalies = [];
     const keys = new Set([...Object.keys(baseline), ...Object.keys(snapshot)]);
@@ -107,7 +180,7 @@ function createPatrol(options = {}) {
       if (inBaseline && !inSnapshot) {
         anomalies.push({
           key,
-          expected: cloneValue(baseline[key]),
+          expected: baseline[key],
           actual: undefined,
           kind: 'missing',
         });
@@ -115,14 +188,14 @@ function createPatrol(options = {}) {
         anomalies.push({
           key,
           expected: undefined,
-          actual: cloneValue(snapshot[key]),
+          actual: snapshot[key],
           kind: 'appeared',
         });
       } else if (!valuesEqual(baseline[key], snapshot[key])) {
         anomalies.push({
           key,
-          expected: cloneValue(baseline[key]),
-          actual: cloneValue(snapshot[key]),
+          expected: baseline[key],
+          actual: snapshot[key],
           kind: 'changed',
         });
       }
@@ -151,14 +224,26 @@ function createPatrol(options = {}) {
     if (!isPlainObject(input)) {
       throw new TypeError('round input must be an object { anomalies, playerCall }');
     }
-    const { anomalies, playerCall } = input;
+    // Snapshot and validate the entire round before counters or history
+    // change. A failed clone cannot create an unaudited escape.
+    const { anomalies, playerCall } = copyData(input, 'round input', ROUND_LIMITS);
     if (!Array.isArray(anomalies)) {
       throw new TypeError('anomalies must be an array (from observe())');
     }
+    const keys = new Set();
     for (const anomaly of anomalies) {
-      if (!isPlainObject(anomaly) || typeof anomaly.key !== 'string' || anomaly.key === '') {
-        throw new TypeError('each anomaly must be an object with a non-empty string key');
+      if (!isPlainObject(anomaly) || Object.keys(anomaly).length !== 4 ||
+          !['key', 'expected', 'actual', 'kind'].every(key => hasOwn(anomaly, key)) ||
+          typeof anomaly.key !== 'string' || anomaly.key === '' || keys.has(anomaly.key)) {
+        throw new TypeError('each anomaly must have unique non-empty key, expected, actual and kind');
       }
+      if (!['changed', 'missing', 'appeared'].includes(anomaly.kind) ||
+          (anomaly.kind === 'missing' && anomaly.actual !== undefined) ||
+          (anomaly.kind === 'appeared' && anomaly.expected !== undefined) ||
+          (anomaly.kind === 'changed' && valuesEqual(anomaly.expected, anomaly.actual))) {
+        throw new TypeError('anomaly kind does not match supplied state');
+      }
+      keys.add(anomaly.key);
     }
     if (!PLAYER_CALLS.includes(playerCall)) {
       throw new RangeError(
@@ -172,26 +257,30 @@ function createPatrol(options = {}) {
       ? (isCorrect ? 'anomaly-caught' : 'missed-anomaly')
       : (isCorrect ? 'clean-proceed' : 'false-alarm');
 
-    rounds += 1;
-    if (isCorrect) {
-      correct += 1;
-      streak += 1;
-      if (streak >= requiredStreak) escaped = true;
-    } else {
-      streak = 0;
+    const nextRounds = rounds + 1;
+    const nextCorrect = correct + (isCorrect ? 1 : 0);
+    const nextStreak = isCorrect ? streak + 1 : 0;
+    if (![nextRounds, nextCorrect, nextStreak].every(Number.isSafeInteger)) {
+      throw new RangeError('patrol counters exceed safe integer range');
     }
-
+    const nextEscaped = escaped || nextStreak >= requiredStreak;
     const anomalyKeys = anomalies.map((anomaly) => anomaly.key);
+    // The input copy above is complete and private. Prepare and append
+    // the entire audit record before updating any counters.
     history.push({
-      round: rounds,
+      round: nextRounds,
       playerCall,
       correct: isCorrect,
       reason,
       anomalyKeys: [...anomalyKeys],
-      anomalies: anomalies.map(cloneAnomaly),
-      streakAfter: streak,
-      escapedAfter: escaped,
+      anomalies,
+      streakAfter: nextStreak,
+      escapedAfter: nextEscaped,
     });
+    rounds = nextRounds;
+    correct = nextCorrect;
+    streak = nextStreak;
+    escaped = nextEscaped;
 
     return {
       correct: isCorrect,

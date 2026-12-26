@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 26,
-    "featureCompletionPercent": 0.0,
-    "criterionCompletionPercent": 6.5
+    "verifiedCriteria": 27,
+    "featureCompletionPercent": 0,
+    "criterionCompletionPercent": 6.75
   },
   "features": [
     {
@@ -3782,19 +3782,30 @@
         "src/harness/performance.js",
         "src/harness/workforce.js",
         "src/harness/economy.js",
-        "test/harness-economy.test.js"
+        "test/harness-economy.test.js",
+        "src/harness/department-performance.js",
+        "src/ui/department-performance-panel.mjs",
+        "test/department-performance.test.mjs",
+        "docs/frontier/DEPARTMENT_PERFORMANCE.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual task/result/ledger counts; no reviewed department-level multidimensional performance report.",
+      "evidenceScope": "Current-organization and current-department retained task counts, terminal denominator, and separately revalidated owner-accepted check records in a bounded read-only SQLite operation through the existing HR panel. Corrected source rejects oversize fields and ambiguous stored arguments; no native GUI, cross-edition, live model or historical department claims.",
+      "remainingWork": "Broader historical department attribution, multidimensional usage/cost/quality reporting, cross-edition and native device validation remain open; current-member retained task snapshot is not all-time or department-wide productivity scoring.",
       "acceptanceCriteria": [
         {
           "id": "NF-097-1",
-          "requirement": "Implement and exercise one bounded useful operation for department performance reports, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Expose a bounded current-department performance snapshot of actual retained task counts and separately validated, owner-accepted check records through the existing HR entry point, without exposing task or employee details.",
+          "verified": true,
+          "verification": {
+            "ref": "b83a7d6bf151e9866ce0f6143ef9344a3267665e",
+            "tree": "2701d041712980aca11b9ae125f59955fb26403a",
+            "observedAtUTC": "2026-12-26T10:17:00Z",
+            "testPath": "test/department-performance.test.mjs",
+            "scope": "Corrected exact local tree: 15 focused passed, 5 configured listener skips; independent 10/10 regression and 30 malformed SQLite TEXT/BLOB probes, five malformed argument cases, exact 2 MiB and 1,000-event cap boundaries; actual registered IPC/DOM, current-scope, restart and byte-read-only tests. Native GUI not verified."
+          }
         },
         {
           "id": "NF-097-2",
-          "requirement": "Fulfill the unimplemented scope for department performance reports: Actual task/result/ledger counts; no reviewed department-level multidimensional performance report.",
+          "requirement": "Complete broader historical attribution, multidimensional performance evidence and reporting without allowing simulated or unchecked tasks to count as verified outcomes.",
           "verified": false
         },
         {

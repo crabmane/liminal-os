@@ -221,3 +221,31 @@ whole-device activity capture, no automated summary or new data store.
 No native GUI claim. This advances NF-009's bounded source operation only:
 26/400 narrow gates (6.5%), 0/100 complete production feature gates. Still
 requires integration CI and native verification.
+
+### Department performance slice and core hardening (26 December, 10:17 UTC)
+
+[Source candidate b83a7d6](https://github.com/crabmane/liminal-os/tree/b83a7d6bf151e9866ce0f6143ef9344a3267665e)
+adds a read-only current-department task snapshot to the existing HR panel.
+It reports real retained task totals and terminal denominator, plus separately
+revalidated owner-accepted checked evidence. It uses the existing active
+organization's SQLite transaction; no user/agent/task payloads or new database,
+no model execution, no retrospective assignment or productivity scoring.
+Independent review blocked oversized stored values in numeric-affinity
+columns; the corrected tree bounds every selected column, rejects ambiguous
+stored tool arguments and uses explicit verifier projections. Independent
+30 malformed oversized TEXT/BLOB and five malformed argument checks passed,
+as did exact 2 MiB/1,000-event boundaries, ten focused regressions and the
+offline rehearsal. Author: 15 focused pass, five existing opt-in skips.
+This verifies NF-097-1 only: 27/400 narrow gates (6.75%), 0/100 broad.
+
+Separately, the external #234 standalone Scout modules had independently
+reproduced restore, arithmetic and atomicity defects. Reviewed corrections
+[04f913f](https://github.com/crabmane/liminal-os/tree/04f913f3919f0635f6ea44567b04b32d198626ac)
+and [fd8849d](https://github.com/crabmane/liminal-os/tree/fd8849d7364c3d02f01e984c82769beb200103a4)
+require fresh approval after skill restore, validate hashes and bounded roundtrip
+snapshots, redact restored traces, guard synchronous reentrancy, reject unsafe
+aggregate values and malformed patrol state before mutation, and use bounded
+passive context values. These are isolated utility contracts, not agents,
+execution authority, runtime monitors or native integrations. Independent
+96 and 54 focused tests passed on their respective exact corrected trees.
+No new frontier acceptance gate is claimed for standalone hardening.

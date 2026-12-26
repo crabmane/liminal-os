@@ -215,3 +215,100 @@ test('end-to-end: observe feeds round across a full escape', () => {
   patrol.round({ anomalies: patrol.observe({ ...BASELINE }, BASELINE), playerCall: 'proceed' });
   assert.deepEqual(patrol.state(), { streak: 3, rounds: 3, correct: 3, escaped: true });
 });
+
+test('observe refuses unsupported, cyclic, hidden and non-finite values without invoking accessors/traps', () => {
+  const patrol = createPatrol();
+  const cycle = {}; cycle.self = cycle;
+  const accessor = { get probe() { assert.fail('accessor executed'); } };
+  const proxy = new Proxy({}, { ownKeys() { assert.fail('trap executed'); } });
+  const hidden = {}; Object.defineProperty(hidden, 'secret', { value: 1 });
+  const symbol = { [Symbol('not data')]: 1 };
+  const extraArray = [1]; extraArray.extra = 2;
+  for (const bad of [
+    new Date(0), new Map(), new Set(), /pattern/, new Uint8Array([1]), Object.create({ inherited: true }),
+    cycle, { nested: cycle }, { nested: () => 1 }, accessor, proxy, hidden, symbol,
+    [1, , 2], extraArray, NaN, Infinity, 1n, Symbol('not data'),
+  ]) {
+    assert.throws(() => patrol.observe({ x: bad }, { x: bad }), /bounded plain data/);
+    assert.throws(() => patrol.observe({ x: 1 }, { x: bad }), TypeError);
+  }
+  for (const disguised of [new Date(0), new Map([['state', 1]]), new Set([1]), new Uint8Array([1]), Promise.resolve(1), Object(1)]) {
+    Object.setPrototypeOf(disguised, Object.prototype);
+    assert.throws(() => patrol.observe({ x: disguised }, { x: {} }), /bounded plain data/);
+    assert.throws(() => patrol.round({ anomalies: [{ key: 'x', expected: {}, actual: disguised, kind: 'changed' }], playerCall: 'turn-back' }), TypeError);
+  }
+  assert.throws(() => patrol.observe(new Date(0), new Date(1)), /flat object/);
+  assert.throws(() => patrol.observe({ x: new Date(0) }, { x: new Date(1) }), TypeError);
+  assert.throws(() => patrol.observe({ '': 1 }, {}), /empty state key/);
+  assert.deepEqual(patrol.state(), { streak: 0, rounds: 0, correct: 0, escaped: false });
+});
+
+test('bounded observe output round-trips owned data, preserves undefined and safe __proto__ data', () => {
+  const patrol = createPatrol();
+  const shared = { nested: [undefined, null, { x: 2 }] };
+  const snapshot = Object.create(null);
+  snapshot.__proto__ = shared;
+  snapshot.other = shared;
+  const anomalies = patrol.observe(snapshot, {});
+  assert.deepEqual(anomalies.map(a => a.key), ['__proto__', 'other']);
+  assert.equal(Object.hasOwn(anomalies[0].actual.nested, 0), true);
+  shared.nested[2].x = 99;
+  assert.equal(anomalies[0].actual.nested[2].x, 2);
+  const result = patrol.round({ playerCall: 'turn-back', anomalies });
+  assert.equal(result.correct, true);
+  anomalies[0].actual.nested[2].x = 123;
+  assert.equal(patrol.history()[0].anomalies[0].actual.nested[2].x, 2);
+  const p = patrol.history(); p[0].anomalies[0].actual.nested[2].x = 456;
+  assert.equal(patrol.history()[0].anomalies[0].actual.nested[2].x, 2);
+});
+
+test('round refusal does not advance counters, latch escape, or append history after an existing valid round', () => {
+  const patrol = createPatrol({ requiredStreak: 2 });
+  patrol.round({ playerCall: 'proceed', anomalies: [] });
+  const before = patrol.state();
+  const history = patrol.history();
+  const cycle = {}; cycle.self = cycle;
+  const valid = { key: 'x', kind: 'changed', expected: 1, actual: 2 };
+  for (const anomalies of [
+    [{ ...valid, actual: { nested: () => false } }],
+    [{ ...valid, actual: cycle }],
+    [{ ...valid, actual: new Date(0) }],
+    [{ ...valid, actual: { get value() { assert.fail('getter ran'); } } }],
+    [{ ...valid, actual: NaN }],
+    [{ ...valid, actual: Infinity }],
+    [{ ...valid, actual: 1 }],
+    [{ ...valid, kind: 'missing' }],
+    [{ ...valid, kind: 'appeared' }],
+    [{ ...valid, kind: 'other' }],
+    [{ ...valid, extra: true }],
+    [valid, valid],
+    [{ key: 'x' }],
+    [ , valid],
+  ]) {
+    assert.throws(() => patrol.round({ playerCall: 'turn-back', anomalies }), TypeError);
+    assert.deepEqual(patrol.state(), before);
+    assert.deepEqual(patrol.history(), history);
+  }
+  assert.equal(patrol.round({ playerCall: 'turn-back', anomalies: [valid] }).escaped, true);
+  assert.equal(patrol.history().length, 2);
+});
+
+test('depth, width, nodes and text budgets refuse oversized observations and rounds before state mutation', () => {
+  const patrol = createPatrol();
+  let deep = 0;
+  for (let i = 0; i < 20; i++) deep = { nested: deep };
+  const shared = { nodes: Array.from({ length: 511 }, () => 1) };
+  const wideMap = Object.fromEntries(Array.from({ length: 513 }, (_, i) => ['k' + i, i]));
+  for (const state of [wideMap, { deep }, { text: 'x'.repeat(262145) }, { many: Array(9).fill(shared) }]) {
+    assert.throws(() => patrol.observe(state, {}), /bounded plain data/);
+  }
+  const oversized = Array.from({ length: 1025 }, (_, i) => ({ key: String(i), expected: 1, actual: 2, kind: 'changed' }));
+  assert.throws(() => patrol.round({ anomalies: oversized, playerCall: 'turn-back' }), /bounded plain data/);
+  assert.deepEqual(patrol.state(), { streak: 0, rounds: 0, correct: 0, escaped: false });
+  assert.deepEqual(patrol.history(), []);
+  const old = Object.fromEntries(Array.from({ length: 512 }, (_, i) => ['old' + i, i]));
+  const current = Object.fromEntries(Array.from({ length: 512 }, (_, i) => ['new' + i, i]));
+  const result = patrol.observe(current, old);
+  assert.equal(result.length, 1024);
+  assert.equal(patrol.round({ anomalies: result, playerCall: 'turn-back' }).correct, true);
+});
