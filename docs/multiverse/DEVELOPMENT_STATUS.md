@@ -4014,3 +4014,41 @@ independent52 pass/1 RSS opt-in skip/0 fail, full1,579/1,532 pass/
 28 skip/19 unchanged restricted-host Discord AF_UNIX EPERM, CORE0.
 Standalone57/400 narrow (14.25%), zero broad. Research verification,
 saved reports and native/platform acceptance remain open.
+
+### Next assignment workload preview (Next Frontier NF-094-1)
+
+Actual HR read-only planning aid for the next unqueued assignment:
+choose current project and optional exact saved class, inspect bounded
+actual current world aggregate queue counts, exclude former/offline/
+blocked/running/uncertain and unmatched/missing class in explicit
+first-match precedence. Lower global queue, then selected-project
+queue; equal minima tie, 12 maximum example identities and full tie
+count. No unrelated project names/content in the result, no task
+prefill/creation, change of employee/authority, provider or dispatch.
+Recorded states/profile not availability, ability, fairness or
+measured production capacity. Limits128 roster/projects and10,000 task
+metadata rows, invalid/nonmatching reference/status unavailable.
+
+Exact0bfd052/treef1df8edf author24/24 related, independent23/23 incl
+aggregate2×5000 exact boundary and larger impossible totals refused,
+UUID suffix collision/bidi label checks. Actual persisted local queues
+and child tasks/status/class/dismissal fixtures (not live execution),
+unchanged DB/WAL/task rows, zero provider call, restart, strict current
+physical scope, mounted HR and held route/Stop/Resume/world/events.
+Full1,581 / 1,534 pass / 28 skip / 19 unchanged restricted-host
+Discord AF_UNIX listen EPERM; CORE0. Standalone57/400 narrow
+(14.25%), zero full features. Native/Godot, measured capacity/scheduling
+and stable release remain unverified.
+
+Combined exact2ce7dc0/tree23b0ce6b independently84/84 actual focused,
+zero skips/fail, including restored official Chromium RSS test, HR
+workload and briefing scopes, privacy and all eight route invalidations.
+Exact shared action/context union, other reviewed source/test paths
+unchanged, actual visible HR map-mode old control zero IPC. Combined
+manifest58/400 narrow (14.5%), zero full criteria. No native or stable
+claim yet.
+
+Root exact combined full1,585 / 1,538 pass/28 skip/19 unchanged socket
+EPERM (all confirmed), zero canceled, CORE0; root42/42 focused actual
+Chromium, workload and briefing lifecycle plus prior policy/audit and
+security, manifest2/2. Native acceptance and release gates remain open.

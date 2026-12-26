@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 57,
+    "verifiedCriteria": 58,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 14.25
+    "criterionCompletionPercent": 14.5
   },
   "features": [
     {
@@ -4035,15 +4035,27 @@
       "referencePaths": [
         "src/harness/workforce.js",
         "test/workforce.test.js",
-        "docs/civilization/WORKFORCE_WORKLOAD.md"
+        "docs/civilization/WORKFORCE_WORKLOAD.md",
+        "src/harness/workload-preview.js",
+        "src/ui/workload-preview-panel.mjs",
+        "src/ui/hr-panel.mjs",
+        "test/workload-preview.test.mjs",
+        "docs/frontier/NEXT_ASSIGNMENT_WORKLOAD.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Real bounded historical counts, not automated measured capacity-based balancing or scheduling.",
+      "evidenceScope": "Explicit HR recommendation for the next unqueued assignment, selected current project and optional exact saved class; actual bounded roster and queued assignment metadata, conservative state exclusions and least world/selected-project queue ties. Current-world unique physical read-only SQLite and mounted source evidence only, no task/permission mutation or live availability claim.",
+      "remainingWork": "Actual resource/availability/capability-aware scheduling and balancing, capacity/time/fairness metrics, policy/worker/model integration, native packaged/Godot and platform/resource validation remain open. This is an explicit read-only recorded-state planning aid, not automated assignment, a verified skills/capacity estimate or queue authority.",
       "acceptanceCriteria": [
         {
           "id": "NF-094-1",
           "requirement": "Implement and exercise one bounded useful operation for agent workload balancing, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "0bfd05285b16ed18187c840afb81f1c078fd7d03",
+            "tree": "f1df8edfc712ab29edeefab5e8a1e791899534c1",
+            "observedAtUTC": "2026-12-26T23:48:05Z",
+            "testPath": "test/workload-preview.test.mjs",
+            "scope": "24/24 related author including6 actual source/SQLite/mounted tests; actual queued tasks and delegated children across selected and other world projects, persisted state fixture transitions (not live work), class and dismissal, minimum/ties/exclusions once in precedence, no candidate/provider/permission/queue mutation, unchanged DB/WAL, task rows and zero dispatch. Strict128 roster/projects/10000 task rows, malformed terminal/active records/refs, project rejected before global read, unique physical scope/alias/foreign/drift/restart, main IPC/preload source, mounted HR direct/physical/Finder, escaped similar/bidi project labels and no unrelated project name in result, impossible aggregate forged response refused, actual event and held map/reopen/Stop/Resume/world invalidation. Independent23/23 incl exact aggregate boundary2×5000 allowed and2×5001/10000 refused, label UUID prefix collision/bidi. Exact full1581 total/1534 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No automatic assignment, skill/availability/fairness/actual resource scheduling, native/Godot or release claim."
+          }
         },
         {
           "id": "NF-094-2",

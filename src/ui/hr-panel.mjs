@@ -9,6 +9,7 @@ import { performanceControls } from './performance-review.mjs';
 import { academyRecommendationPanel } from './academy-recommendation-panel.mjs';
 import { delegationEvaluationPanel } from './delegation-evaluation-panel.mjs';
 import { workforcePanel } from './workforce-panel.mjs';
+import { workloadPreviewPanel } from './workload-preview-panel.mjs';
 import { employeeToolPolicyPanel } from './employee-tool-policy-panel.mjs';
 import { departmentPerformancePanel } from './department-performance-panel.mjs';
 
@@ -31,6 +32,7 @@ export async function hrPanel(ctx) {
   }
   const use=await call('harnessUsage');
   const registry=await call('harnessClasses');
+  out.append(workloadPreviewPanel(ctx,state.projects,registry.catalog));
   const select=(caption,items)=>{
     const s=node('select',null,{'aria-label':caption});
     for(const [value,label] of items)s.append(node('option',label,{value}));

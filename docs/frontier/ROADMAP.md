@@ -1310,3 +1310,57 @@ Exact source 6c75c15d6dfbd6b5a78ef0558b554efad685d065 tree
 19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0.
 Standalone57/400 narrow (14.25%), 0/100 broad. Full source verification,
 report persistence, live integrations and native/Godot checks open.
+
+### Next assignment workload preview (NF-094-1)
+
+[HR's next assignment workload preview](NEXT_ASSIGNMENT_WORKLOAD.md)
+uses the actual current world's bounded employee and task-status rows
+for an owner-selected project and optional exact saved class. The
+existing task schema has no unassigned task row: this is planning for a
+new unqueued assignment, not a task mutation or prefill. Count
+exclusions once in published precedence: former, offline, blocked
+approval/waiting/dependencies, running, uncertain, then missing/different
+class if filtered. Candidates have recorded idle/completed/failed state
+and no running/blocked work. Compare aggregate queued counts across this
+world (no unrelated project names/content in result), then selected
+project queue, with equal minimum scores reported as ties and 12 maximum
+examples. Displayed project labels escape control/direction/format
+characters and include UUID suffixes. Recorded class/state is not skill,
+fairness, live availability, security authority or measured capacity.
+No task, permission, model, provider or schedule is changed.
+
+Exact final source 0bfd05285b16ed18187c840afb81f1c078fd7d03,
+tree f1df8edfc712ab29edeefab5e8a1e791899534c1. Author24/24 related
+(6 actual new tests), independent23/23, including exact 2×5,000 cap
+allowed and impossible 2×5,001/10,000 refused, UUID collision and bidi
+label probes. Actual persisted queue/delegation/class/dismissal/state
+fixtures, strict bounds/metadata and unique scope, unchanged DB/WAL and
+zero provider invocation, restart and actual mounted HR with held
+route/Stop/Resume/world and event invalidation. Exact full1,581 /
+1,534 pass / 28 skip / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM; CORE0. Standalone57/400 narrow (14.25%), zero full
+features. Actual capacity-aware automatic scheduling, platform/Godot
+and performance validation remain open.
+
+### Integrated workload preview and private evidence briefing
+
+Exact combined source 2ce7dc0921d55358fc2b42bbd5bad3ad0e6999c3,
+tree 23b0ce6b694f73e68c102b4142ee3e6c3a04ac23, independently
+approved84/84 focused, zero skipped/fails, actual official pinned
+Chromium RSS mounted included. All supplying feature/test blobs
+byte-identical except the reviewed common desktop and renderer union.
+All eight existing route increments now synchronously close the stale
+HR workload view and scrub private briefing, and existing transient
+modal clearing, event/Stop/world invalidation and scoped IPC preserved.
+Independent additional actual map-mode switch cleared visible HR result
+immediately, old button disabled and forced click did not issue IPC.
+Combined manifest58/400 narrow (14.5%), 0/100 full. Native package,
+production scheduling, live fact verification and stable release remain
+unverified.
+
+Root exact combined source suite: 1,585 total / 1,538 passed / 28 skips /
+19 unchanged restricted-host Discord AF_UNIX listen EPERM (all counted),
+zero cancellations, CORE0. Root separate42/42 focused including real
+pinned Chromium RSS, actual workload/briefing and prior security/audit/
+employee policy/idle; manifest2/2. Restricted-host full suite not green;
+no native acceptance, real automated scheduling or factual verification.
