@@ -735,10 +735,14 @@
       "referencePaths": [
         "src/harness/automation.js",
         "test/harness-automation.test.js",
-        "test/harness-recovery.test.js"
+        "test/harness-recovery.test.js",
+        "src/harness/workflow-retry-evidence.js",
+        "src/ui/automation-panel.mjs",
+        "test/workflow-retry-safety.test.mjs",
+        "docs/frontier/WORKFLOW_RETRY_SAFETY.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Bounded persisted retries/backoff in existing runtime; external side effects require idempotency proof not blind replay.",
+      "evidenceScope": "Existing bounded retry/backoff plus actual conservative local replay prevention at both schedule and due dispatch, with canonical scoped retained workflow/task evidence; independent source and mounted SQLite/Runner checks, not native platform, full forensic or production external idempotency proof.",
+      "remainingWork": "General idempotency/external effect reconciliation, full long-lived durable execution and hardware/native cross-edition validation remain open; wholly unparseable stored graph can block without automatic cancellation because its scope cannot be established.",
       "acceptanceCriteria": [
         {
           "id": "NF-018-1",
@@ -766,6 +770,15 @@
           "id": "NF-018-4",
           "requirement": "Measure resource usage; validate targeted Electron/Godot and supported Windows, macOS Intel/Apple Silicon and Linux native behavior or explicitly tested unsupported-platform refusal.",
           "verified": false
+        }
+      ],
+      "additionalEvidence": [
+        {
+          "ref": "cc80ad54478e2a0da38fbabdac887c7c90bf72f1",
+          "tree": "00becebd526614d7c7f3629fd6a77b4587de9941",
+          "observedAtUTC": "2026-12-26T21:46:00Z",
+          "testPath": "test/workflow-retry-safety.test.mjs",
+          "scope": "38/38 targeted automation/task-budget/actual SQLite and mounted HarnessHub/Automation Plant tests; independent60/60 plus actual probes for approved writes, erased linkage and pointer, malformed/unknown retained history, corrupted dispatch lineage and missing working reservation, Stop/Resume abandon and valid successor, exact stored retry receipt deadlines. Full1525/1479 pass27 skip19 baseline AF_UNIX listen EPERM; CORE exit0. No additional criterion verified; local guard not full idempotency, external billing/refund, signed evidence or complete forensic proof."
         }
       ]
     },

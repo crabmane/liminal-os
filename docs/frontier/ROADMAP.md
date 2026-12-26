@@ -995,3 +995,38 @@ unchanged. NF-054-1 brings future to **49/400 narrow (12.25%)**, 0/100 full.
 NF-018 new retry safety candidate remains blocked pending correction of
 independently reproduced stale linkage/unknown-event repeat dispatch;
 not included. No native/release claim, no ref update or merge to main.
+
+### Corrected bounded automatic retry guard (NF-018 evidence strengthened)
+
+Exact final reviewed source cc80ad54478e2a0da38fbabdac887c7c90bf72f1
+(tree 00becebd526614d7c7f3629fd6a77b4587de9941) prevents automatic
+retry after recorded side effects or inconsistent/unknown retained
+attempt evidence. First-dispatch eligibility corroborates complete
+bounded canonical run/step lifecycle even if pointer and link both
+missing. All prior linked attempts are rechecked in the existing writer
+transaction at schedule and due dispatch, including canonical typed
+event/argument/receipt linkage, exact immutable definition, actual
+ordered latest reservation/working/model and interruption receipts,
+deadline and terminal chronology. Known read-only or no-tool consistent
+attempts remain eligible; approved or denied writes, memory, checks,
+child tasks, unknown/plugin or incomplete evidence do not replay.
+Actual independently reproduced pointer reset/delete after write, unknown
+events/private review/git, malformed dispatch/due time, corrupt predecessor,
+relink to abandoned reservation, deleted stop or sole dispatch receipt now
+make zero additional provider requests/tasks. Valid read-only retry after
+restart and Stop/Resume and ordinary onFailure branches still work.
+Wholly invalid saved graph JSON may block rather than auto-reconstruct
+or cancel arbitrary tasks; no automatic fresh dispatch. Bounded local
+receipt consistency is not provider idempotency or cryptographic/forensic
+recovery proof. See [retry safety](WORKFLOW_RETRY_SAFETY.md).
+
+Author38/38, independent60/60 + actual adversarial probes, source full
+1,525 / 1,479 pass / 27 skip / 19 known restricted-host Discord AF_UNIX
+EPERM, CORE0. Exact combined source 1a38ada2c351b7a2ef456112aff0d75fa615a18f
+tree 23410d4228f874876cfe9658671f76556d717175 preserves all six feature
+files and previous source/radio/storage/timing bytes. Independent combined
+136/136, root41/41, full 1,529 total / 1,483 pass / 27 skip / 19 unchanged
+Discord AF_UNIX listen EPERM failures (all confirmed), zero canceled,
+CORE0, final manifest2/2. Strengthens already credited NF-018; no new
+criterion, **49/400 narrow (12.25%)**, 0/100 broad. Native merge/release
+gates still outstanding.

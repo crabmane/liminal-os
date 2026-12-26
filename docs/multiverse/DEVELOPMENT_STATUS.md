@@ -3776,3 +3776,15 @@ unchanged), shared Enterprise radio. Full Node 1,520 / 1,474 pass /
 root six real radio fixture cases, distribution19/19, manifest2/2.
 49/400 narrow, 12.25%, 0/100 broad. Retry safety correction still
 under independent review, not integrated. Native/release gates remain.
+
+### Workflow retry safety hardening
+
+Reviewed combined source1a38ada2c351b7a2ef456112aff0d75fa615a18f tree
+23410d4228f874876cfe9658671f76556d717175. Automatic workflow retries refuse
+recorded side effects and inconsistent prior receipt/reservation evidence;
+actual malformed/lost prior links now fail closed without additional
+requests, valid read-only restart and Stop/Resume remain supported.
+Independent136/136 integrated, root41/41, full 1,529 / 1,483 pass / 27 skip /
+19 known sandbox-only Discord sockets, CORE0. Existing NF018 evidence
+strengthened; 49/400 narrow, 0/100 broad. No provider idempotency,
+native-package or merged stable-release claim.
