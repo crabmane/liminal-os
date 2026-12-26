@@ -65,3 +65,9 @@ Tests: `node --test test/harness-observer.test.js test/harness-cli.test.js` and
 local servers, a disposable scripted task (not AI), restricted token checks
 and the actual keyboard-driven Godot scene. A refused redirect and cancelled
 request are exercised. No native graphical or live AI-provider evidence.
+
+## Roofline Express
+
+Open **Mall directory → Roofline Express · flight simulation** from either room. Your courier leaves the mall for the print works, hotel and cold store before returning. Follow the white shuttle dot to the amber landing square on the north-up radar. Lift with Space, steer with WASD, release to brake, then hold Shift to descend within 4.2 metres of the destination at less than 2 m/s horizontal speed. Hover support prevents a wrong landing. Press P for assisted flight to the next stop. Steering manually takes over again. Tab pauses, R restarts and Escape returns to the same room and notebook draft.
+
+This optional four-stop game uses temporary fictional freight. It never opens a project, runs an agent or spends credits. The district is a bounded rooftop course. It has no ground traffic, persistent score or planetary travel. The existing Atrium rehearsal includes takeoff, bounds, pause, assisted deliveries, camera return and notebook isolation.
