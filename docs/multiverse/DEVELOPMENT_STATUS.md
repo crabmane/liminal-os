@@ -3895,3 +3895,21 @@ Root exact source run 1,563 / 1,516 pass / 28 skip / 19 unchanged
 restricted-host Discord AF_UNIX listen EPERM (all confirmed), CORE0,
 separate root30/30 actual mounted audit/storyboard/policy/Chromium,
 manifest2/2. Native release and full roadmap acceptance remain open.
+
+### Agent Annex Work History station
+
+The original wall station opens the existing manual historical Time
+Tracker review via plain H while close and facing the exact visible
+owned anchor; no automatic read, network or URL action, no timer or
+profile change. Existing signed Crew, Operations and conventional
+routes preserved; stale controls cannot affect later sessions. Exact
+f75a470/tree0c5c2148 preserved e591c12f, author and independent actual
+SQLite-derived 25-case review/reopen and mounted runtime, walking and
+hidden/moved/substituted refusal. Two same-procedure author PCKs identical
+1,691,360 bytes; separate independent PCK mounted. Headless life cycle
+2,100→2,100 nodes, peak2,116, resources43→43 over ten opens; no FPS,
+native graphical/device or stable release claim. No extra Frontier credit.
+
+Root combined source rerun passed actual history review/reopen 25 each,
+byte-identical Godot parser, prior device read/reopen and all six City
+navigation cases. Existing reviewed Node integration remains unchanged.

@@ -18,6 +18,8 @@ const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
 var device_terminal: Node3D
 const AGENT_START := Vector3(-4,0.9,153)
 const AGENT_SERVICE := "crew-workplace"
+const HISTORY_STATION := Vector3(-6.6,1.5,157.45)
+var history_station: Node3D
 const RESEARCH_START := Vector3(10,0.9,153)
 const RESEARCH_SERVICE := "evidence-review"
 const ENTERPRISE_START := Vector3(40,0.9,151)
@@ -595,6 +597,28 @@ func _build_agent_annex() -> void:
 	_sign("COURTYARD RETURN",Vector3(-4,3.3,142.24),0.005)
 	_sign("CREW ROSTER · MANUAL READ ONLY",Vector3(-4,3.22,157.65),0.006,PI)
 	_sign("UNASSIGNED DESKS · NO LIVE OCCUPANCY",Vector3(-4,2.77,157.65),0.005,PI)
+	# Original wall-mounted archive card reader; static appearance only.
+	# Separate from the signed crew kiosk, no new route or hardware reading.
+	var station:=Node3D.new()
+	station.name="WorkHistoryStation"
+	station.position=HISTORY_STATION
+	hall.add_child(station)
+	history_station=station
+	_box(Vector3.ZERO,Vector3(1.32,.88,.32),Color("#716b59"),false,false,station)
+	_box(Vector3(0,.09,-.18),Vector3(1.13,.48,.04),Color("#333d38"),false,false,station)
+	_box(Vector3(0,-.29,-.2),Vector3(1.05,.16,.08),Color("#b0a78b"),false,false,station)
+	for x in [-.39,-.13,.13,.39]:
+		_box(Vector3(x,-.29,-.247),Vector3(.18,.055,.008),Color("#514b42"),false,false,station)
+	_sign("WORK HISTORY REVIEW",Vector3(0,.15,-.207),.0018,PI,station)
+	_sign("H · OPEN MANUAL REVIEW",Vector3(0,-.03,-.207),.0018,PI,station)
+
+func can_use_history_station(visitor: Vector3,heading: Vector3) -> bool:
+	if registry.is_empty() or not kiosks.has(AGENT_SERVICE) or not is_instance_valid(history_station) or get_node_or_null("AgentAnnex/WorkHistoryStation")!=history_station or not history_station.is_visible_in_tree() or history_station.global_transform!=Transform3D(Basis.IDENTITY,HISTORY_STATION) or not in_agent_annex(visitor) or not heading.is_finite(): return false
+	if visitor.y<.55 or visitor.y>1.25: return false
+	var offset:=Vector3(HISTORY_STATION.x-visitor.x,0,HISTORY_STATION.z-visitor.z)
+	var forward:=Vector3(heading.x,0,heading.z)
+	return visitor.z<HISTORY_STATION.z-.35 and offset.length()<=2.0 and forward.length_squared()>.01 and forward.normalized().dot(offset.normalized())>=.65
+
 
 ## A quiet laboratory reading room, connected to a separate north-east
 ## bay. Static desks illuminate only the room, never a research activity.

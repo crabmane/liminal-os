@@ -1161,3 +1161,18 @@ confirmed); zero canceled, CORE0. Root separate 30/30 focused includes
 actual mounted audit and storyboard, employee restrictions, idle lifecycle
 and pinned hidden Electron Chromium. Manifest2/2. Restricted-host full
 suite is not green, and native release gates are not satisfied.
+
+### Agent Annex Work History physical station
+
+The original passive Work History station in the Agent Annex opens the
+[existing historical Time Tracker review](../civilization/GODOT_3D_TIME_TRACKER_HISTORY.md)
+with plain H nearby/facing. No new data service, permissions, automated
+retrieval or inference of work; conventional, Crew and Operations access
+preserved. Exact source f75a470/tree0c5c2148 preserved e591c12f;
+independent actual walking, ownership/refusal, stale controls, SQLite
+25-case review/reopen and mounted resource pack verified. Author two
+clean identical 1,691,360-byte packs, both mounted, five hostile adjacent
+resources ignored. Actual headless 10 cycles 2,100→2,100 nodes and
+43→43 resources; native rendering/performance/hardware unverified.
+No additional Frontier criterion credit from this spatial route alone:
+54/400 narrow (13.5%), 0/100 full.

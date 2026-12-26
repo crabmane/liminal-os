@@ -68,3 +68,37 @@ package-start evidence only, not native GUI, physical clipboard, device,
 signed release or a new/live Godot Time Tracker writer.
 
 Independent exact review: shared actual SQLite corpus25 review/reopen in both source editions; old URL receiver additional exact valid history body refused in both actual wire suites. Three strict runtime resource PCK presets independently byte-identical764468 bytes SHA256 773da4febd871607fbd67e3baec1b7e96b288ca5f14fc065a0386e2e1fdcea15; all externally mounted review/reopen, physical/compact and original note/layout byte/mtime unchanged, test resources excluded, package12/12. Reviewer separate import differs from author hash above, no cross-import determinism or native GUI claim. Hosted source rehearsal now explicitly invoked.
+
+## Agent Annex physical Work History station
+
+Plain **H**, close to and facing the original wall-mounted Work History
+station in the Agent Annex, opens the same existing historical review
+with empty source/result. The passive station uses seven original meshes
+(84 triangles) and two grouped signs. It does not read the clipboard,
+network, local files or automatically open/submit the existing optional
+approved-URL receiver, and creates no timer or record. The signed Crew
+F route and Enterprise Operations route and conventional entry remain
+unchanged; no travel is required. Back/Escape returns to the existing
+visitor HUD and clears the session. Only the exact visible owned node
+at the fixed expected world transform, with first-person camera and
+no modal, accepts H. Hidden, shifted, rotated, substituted, wrong-facing,
+foreign camera/modified key and invalid registry refuse. No new authority.
+
+Corrected source exact f75a470ddb31ba42aa8045412cc42a152c8eb53f,
+tree 0c5c21484dc55ecc05eea1db53b35c0bb99da537, preserved
+e591c12f3b9c1c30c6e82fa859ad649902e8d540. Author actual SQLite-based
+25-case review/reopen both passed, identical 2D/3D parser, unchanged
+profile bytes/mtime; prior Device Resources, City navigation6, overview2,
+atmosphere3, calculator83 pass. Two independently clean same-procedure
+runtime PCKs byte-identical (1,691,360 bytes, SHA-256
+3dcddfafca5845cd36552cc344c00760ff997da3e5fd7e4e7c001a7ef8999fba),
+both mounted review/reopen and five adjacent hostile resources ignored.
+Independent separate PCK same size/different procedure hash
+14b5ef9f971d477fedd0d0ce5a03d78c55364738a8677f9450b6d8a7e384ce19,
+actual mounted review/reopen 25 cases each, walking from registered Crew
+kiosk, exact anchor/refusal and stale retained review/Back/URL callbacks
+cannot affect later conventional session. Measured headless ten cycles:
+2,100 nodes before/after, peak 2,116; 43 resources before/after. This is
+not a rendered visual/FPS, native-device, physical clipboard or platform
+install claim. Existing explicit optional local receiver still requires
+the established user action/approval; no new automatic request.

@@ -144,6 +144,132 @@ func _run() -> void:
 		scene.time_tracker_entry.pressed.emit()
 		scene.operations_panel._history_entry.pressed.emit()
 		need(not panel.is_open() and scene.main_hud.visible,"Hidden launch controls opened History.")
+	if panel.is_open(): key(KEY_ESCAPE)
+	if scene.directory_panel.visible: scene._close_directory()
+	# Independent Agent Annex original history station. Existing signed
+	# Crew route is preserved; station is a passive 7-mesh/2-label object.
+	scene._open_city_map()
+	scene._travel_city_kiosk("agent.crew")
+	await physics_frame
+	need(scene.active_room=="agent" and scene.city.interact_at(scene.walker.position)==scene.city.AGENT_SERVICE,"Existing signed crew approach unavailable.")
+	key(KEY_H)
+	need(not panel.is_open(),"Signed crew kiosk mistakenly opened History.")
+	key(KEY_F)
+	need(scene.roster_panel.visible,"Old signed crew F route changed.")
+	key(KEY_ESCAPE)
+	var station:Node3D=scene.city.get_node("AgentAnnex/WorkHistoryStation")
+	need(station.get_child_count()==9 and station.get_children().all(func(n):return n is MeshInstance3D or n is Label3D) and station.get_children().filter(func(n):return n is Label3D).size()==2,"Station is not bounded passive geometry and grouped signage.")
+	need(scene.location_label.text.contains("press H"),"No visible keyboard instruction.")
+	scene.walker.position=Vector3(-6.6,.9,156.02)
+	scene.walker.rotation.y=0
+	await physics_frame
+	key(KEY_H)
+	need(not panel.is_open(),"Wrong facing accepted.")
+	scene.walker.rotation.y=PI
+	await physics_frame
+	var physical:Vector3=scene.walker.position
+	need(scene._physical_history_available() and scene._city_approach_clear(Vector3(-6.6,.9,156.02)),"History approach is unavailable or obstructed.")
+	var modified:=InputEventKey.new()
+	modified.keycode=KEY_H
+	modified.physical_keycode=KEY_H
+	modified.pressed=true
+	modified.alt_pressed=true
+	root.push_input(modified,true)
+	need(not panel.is_open(),"Modified H accepted.")
+	scene._open_directory()
+	key(KEY_H)
+	scene._open_physical_history()
+	need(not panel.is_open(),"Modal behind physical entry accepted.")
+	scene._close_directory()
+	var foreign:=Camera3D.new()
+	root.add_child(foreign)
+	foreign.make_current()
+	key(KEY_H)
+	scene._open_physical_history()
+	need(not panel.is_open() and root.get_camera_3d()==foreign,"Foreign camera seized.")
+	scene.first_person_camera.make_current()
+	foreign.queue_free()
+	station.hide()
+	key(KEY_H)
+	need(not panel.is_open() and station.get_children().all(func(n):return not n.is_visible_in_tree()),"Hidden prop or signage remained active.")
+	station.show()
+	var anchor:Transform3D=station.transform
+	station.position.z-=.4
+	key(KEY_H)
+	need(not panel.is_open(),"Relocated object accepted expected old location.")
+	station.transform=anchor
+	station.rotation.y=.2
+	key(KEY_H)
+	need(not panel.is_open(),"Rotated object accepted.")
+	station.transform=anchor
+	station.name="DetachedHistory"
+	var substitute:=Node3D.new()
+	substitute.name="WorkHistoryStation"
+	substitute.position=station.position
+	station.get_parent().add_child(substitute)
+	key(KEY_H)
+	need(not panel.is_open(),"Same-name substitute accepted.")
+	station.get_parent().remove_child(substitute)
+	substitute.queue_free()
+	station.name="WorkHistoryStation"
+	var registry:Dictionary=scene.city.registry
+	scene.city.registry={}
+	key(KEY_H)
+	need(not panel.is_open(),"Invalid registry allowed History station.")
+	scene.city.registry=registry
+	key(KEY_H)
+	need(panel.is_open() and panel.source.has_focus() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed." and panel._link==null and panel.close_button.text=="Back to Agent annex" and scene.walker.position.distance_to(physical)<.02,"Physical H not an empty mounted review.")
+	root.size=Vector2i(600,960)
+	await process_frame
+	need(compact(panel) and compact(panel.source) and compact(panel.close_button),"Physical portrait overflow.")
+	panel.source.insert_text_at_caret(corpus[1].text)
+	need(reach(panel.review_button),"Physical Review inaccessible.")
+	key(KEY_ENTER)
+	await process_frame
+	need(panel.result.text.contains("12345 ms") and panel._link==null,"Direct station not real historical review.")
+	var stale_review:Button=panel.review_button
+	var stale_back:Button=panel.close_button
+	var stale_local:Button=panel.local_button
+	var stale_source:TextEdit=panel.source
+	var stale_result:Label=panel.result
+	need(reach(panel.close_button),"Physical Back inaccessible.")
+	key(KEY_ENTER)
+	need(not panel.is_open() and stale_source.text.is_empty() and not stale_source.has_undo() and stale_result.text=="No historical counts reviewed." and scene.directory_button.has_focus() and scene.walker.position.distance_to(physical)<.02,"Physical Back failed to scrub and return.")
+	scene._open_directory()
+	scene._open_time_tracker_history()
+	stale_review.pressed.emit()
+	stale_back.pressed.emit()
+	stale_local.pressed.emit()
+	need(panel.is_open() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed." and panel._link==null and panel.close_button.text=="Back","Held physical callbacks affected later conventional history.")
+	key(KEY_ESCAPE)
+	need(scene.directory_panel.visible and scene.time_tracker_entry.has_focus(),"Conventional Escape altered by physical station.")
+	scene._close_directory()
+	key(KEY_H)
+	need(panel.is_open() and panel._link==null and panel.source.text.is_empty(),"Physical reopen retained history or receiver.")
+	key(KEY_ESCAPE)
+	need(not panel.is_open() and scene.directory_button.has_focus() and scene.walker.position.distance_to(physical)<.02,"Physical Escape did not return visitor.")
+	# Exercise repeated actual open/close and deferred disposal. Count actual
+	# mesh faces and steady state Godot object monitors (not frame performance).
+	var triangles:=0
+	for child:Node in station.get_children():
+		if child is MeshInstance3D: triangles+=child.mesh.get_faces().size()/3
+	need(triangles==84,"Unexpected original geometry triangle count.")
+	await process_frame
+	await process_frame
+	var nodes_before:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_before:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var peak:=nodes_before
+	for i:int in 10:
+		key(KEY_H)
+		need(panel.is_open() and panel.source.text.is_empty() and panel._link==null,"Repeat physical session not fresh.")
+		peak=maxi(peak,int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+	var nodes_after:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_after:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	need(nodes_after==nodes_before and resources_after==resources_before and station.get_child_count()==9,"Repeated sessions retained nodes/resources.")
+	print("HISTORY_STATION_LIFETIME triangles=",triangles," nodes=",nodes_before,"->",nodes_after," peak=",peak," resources=",resources_before,"->",resources_after)
 	for error:String in errors:printerr(error)
 	if errors.is_empty():print("GODOT_3D_TIME_TRACKER_HISTORY_OK:",args[0],":",records.size())
 	quit(0 if errors.is_empty() else 1)
