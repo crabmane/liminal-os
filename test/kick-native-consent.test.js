@@ -45,7 +45,7 @@ test('main bridge keeps host CPU and GPU sampling and all existing local/provide
  assert.match(main,/for\(const provider of \[obs,broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
  for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(main.includes("'"+event+"',()=>{clearBroadcast();}"));
  assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory\)/);
- assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{hostCpu\.clear\(\);\}catch\{failed=true;\}try\{hostGpu\.clear\(\);\}catch\{failed=true;\}try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
+ assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{academyCase\.clear\(\);\}catch\{failed=true;\}try\{hostCpu\.clear\(\);\}catch\{failed=true;\}try\{hostGpu\.clear\(\);\}catch\{failed=true;\}try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/confirm:createResourceMcpNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/try\{dockerInventory\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/try\{workforcePrivate\.clear\(\);\}catch\{failed=true;\}/);
@@ -57,7 +57,7 @@ test('main bridge keeps host CPU and GPU sampling and all existing local/provide
  assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
  assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
  const rootActions=main.match(/const rootActions=\[([^\]]*)\]/)[1];
- for(const action of ['serverRoomCpu','serverRoomGpu','serverRoomVram','serverRoomNetwork','ollamaVersionReview','ollamaVersionDispatch','ollamaVersionCancel','lmStudioInventoryReview','lmStudioInventoryDispatch','lmStudioInventoryCancel','broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
+ for(const action of ['ecosystem.academyCasePreview','ecosystem.academyCaseRun','serverRoomCpu','serverRoomGpu','serverRoomVram','serverRoomNetwork','ollamaVersionReview','ollamaVersionDispatch','ollamaVersionCancel','lmStudioInventoryReview','lmStudioInventoryDispatch','lmStudioInventoryCancel','broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
  const station=fs.readFileSync(path.join(__dirname,'../src/ui/app.mjs'),'utf8');
  assert.match(station,/id==='server'&&\['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'\]\.includes\(name\)\)\&\&!panelCurrent\(\)/);
  assert.match(station,/id==='server'&&\['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'\]\.includes\(name\)&&window\.mall\.scopedCall\)return window\.mall\.scopedCall\(mountedWorld,name,\.\.\.args\)/);
@@ -66,7 +66,7 @@ test('exact main cleanup function always attempts all services even if CPU timer
  const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8');
  const source=main.match(/^const clearBroadcast=(.*);$/m)?.[1];
  assert.ok(source);
- const names=['hostCpu','hostGpu','resourceMcp','ollamaVersion','lmStudioInventory','dockerInventory','homeAssistant','workforcePrivate','hub','obs','broadcast','youtube','kick'];
+ const names=['academyCase','hostCpu','hostGpu','resourceMcp','ollamaVersion','lmStudioInventory','dockerInventory','homeAssistant','workforcePrivate','hub','obs','broadcast','youtube','kick'];
  // Evaluate only the trusted, exact inline cleanup function with stubbed
  // bindings (no Electron/window/providers/network). Its static guard and
  // runtime ordering must survive a failure in any individual clear.
