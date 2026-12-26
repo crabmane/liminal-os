@@ -135,3 +135,31 @@ installs and cross-machine reproduction were not tested here. The Linux
 checks do not establish those claims. No release, uploaded asset, hosted CI
 or publisher trust was created. This evidence describes the exact tested
 source tree, not a later commit containing additional executable changes.
+
+## 26 December 2026 clean staged development preview
+
+Exact staged source `def7b9c0db54d1a4c4a0e727adb183076c9b6b55`, tree
+`5580ad9e8b59f33dca1ed4f4d9a3ba1c51d5d90f` (not main, not signed stable).
+The checked-in official editor/template SHA-512 pins were verified. The existing
+Linux build driver ran from a fresh tracked archive; each platform independently
+built two clean source copies and exported byte-identical ZIP archives:
+
+| Platform | Bytes | SHA-256 | Runtime evidence |
+| --- | ---: | --- | --- |
+| Linux x64 | 31,413,935 | `31152f9d0c6449c8472429ad657b65449af9e49212946c063f308af2dabf2f80` | Actual native headless extracted launcher started twice, no script errors; package-boundary ignored five adjacent planted fixtures. |
+| Windows x64 | 38,562,226 | `97b786875a40cb55dfcea96d4a719d7c95cb33f6f2f6e3bd1fbd638f9c38a7a7` | Architecture, contents and ZIP checksum verified; not natively launched. |
+| macOS Universal | 59,656,700 | `32b4de18bf2b49bc59f384e2a88d7b08165e7873b2b2404eca6cfe8668ea5f84` | Universal architecture, contents and ZIP checksum verified; not launched, Developer ID signed or notarized. |
+
+Independent resource-only exports from two clean copies and all three presets
+produced six byte-identical 1,634,704-byte PCKs (SHA-256
+`38f37e24a6f2b1312de664854a03d0c9d7c0d12cdb0b2ec60fa6c60615db1b46`),
+and six identical resource ZIPs. All 21 data pins, 40 compiled production
+scripts, 107 members and exclusions independently checked. Actual external
+mounted PCK checked the physical Atrium radio route; headless playback-state
+verification is not a physical audio-output test.
+
+These were private development preview artifacts, shared with the owner
+without publishing a release. No native graphical FPS, Windows/macOS install,
+signing, notarization or final release claim is made. Main has a separate
+in-progress native acceptance matrix; this local preview evidence does not
+replace those required checks.
