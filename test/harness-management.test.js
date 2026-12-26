@@ -170,3 +170,23 @@ test('the API and the CLI reach departments, priority, the board and usage', asy
   assert.match(said, /queued \(1\)\n  [0-9a-f]{8}  high   Look/);
   assert.match(said, /Agents\n  Ada +1 tasks \(0 done\)/);
 });
+
+test('project territories count the full ledger, isolate projects and survive reopening', t => {
+  const dir = tmp(t);
+  let h = new Harness(dir);
+  t.after(() => h.close());
+  const a = h.createAgent({name:'Driver',profession:'Engineer',provider:scripted({say:'scripted (not AI)'})});
+  const p = h.createProject({name:'Loading bay'}), other = h.createProject({name:'Retail'});
+  const queue = (id) => h.createTask({projectId:id,agentId:a.id,title:'Pending',goal:'Check'});
+  queue(other.id);
+  for (let i=0;i<53;i++) queue(p.id);
+  assert.ok(!('assigned' in h.usage().projects[p.id]), 'ordinary API usage retains its existing contract');
+  const before = h.usage({territories:true}).projects;
+  assert.equal(h.state().tasks.length,50);
+  assert.equal(before[p.id].queued,53);
+  assert.deepEqual(before[p.id].assigned,[a.id]);
+  assert.equal(before[other.id].queued,1);
+  h.close();
+  h = new Harness(dir);
+  assert.deepEqual(h.usage({territories:true}).projects,before);
+});

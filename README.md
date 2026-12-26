@@ -8,6 +8,8 @@ This is a free, MIT-licensed desktop project in active development. The Electron
 
 **Station Finder (Electron)** opens with **Find** or **Ctrl+K** (**⌘K** on Mac). Search by name, app code, landmark or crew role. Try `>mem` for Memory Archive, `#11` for the Backrooms or `@June` to inspect June if she is on your roster. Press Enter to open the selection, or choose **Show boarding card** to plan a train ride to its district. Your five most recent Finder destinations clear on world change or restart.
 
+Try the [Brief foundry](docs/INDUSTRIAL_DISTRICT.md) in Electron under **Command Mode → Automation Plant**. Follow a brief through five agent tasks, inspect the split and merge on the conveyor map and decide whether to archive the result.
+
 ## Choose an edition
 
 | Edition | What is available | Start here |
