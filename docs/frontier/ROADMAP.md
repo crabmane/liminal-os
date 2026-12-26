@@ -1,0 +1,189 @@
+# The Next Frontier — phase 0 inventory and implementation plan
+
+This is the additive scope from the owner's 26 December 2026 Next Frontier
+specification. It extends the existing
+[Living Digital Civilization roadmap](../civilization/ROADMAP.md), rather than
+renaming or restarting the mall, building a second OS/runtime/database, or
+replacing the Electron, Godot 4 isometric 2D and immersive 3D editions.
+All districts remain optional; every operational tool must have an ordinary
+accessible entry point. Real operations and optional fictional projections
+remain separate.
+
+## Exact baseline
+
+Observed 09:27 UTC, 26 December 2026:
+
+- Live [main b3d957d](https://github.com/crabmane/liminal-os/tree/b3d957d2fd378474b1b9d53f646f7af0c8a5c772)
+  (tree `93128ce343a36472099e858da8ff0c13f1ffbfa5`), merged #233 Station Finder.
+- Frozen source candidate [b59aeb0](https://github.com/crabmane/liminal-os/tree/b59aeb0db2135942755a328cb275fb17ff49f2fc)
+  (tree `55b47a451d3588bcf1bdcb78055c8377636216dc`). GitHub's comparison
+  reported divergent histories: 217 staged commits ahead, 14 behind.
+  This audit's local checkout has exactly that tree; source work is not a
+  merged release. In main only, the Station Finder resolves known catalog
+  app/district/crew IDs, recent/pinned links and rail previews. Its
+  `src/ui/station-finder.mjs` and `test/station-finder.test.mjs` were
+  inspected on live main and must be reconciled, not rewritten. They were not
+  re-executed in the staged audit.
+- Active [#227](https://github.com/crabmane/liminal-os/pull/227) exact head
+  `a024d8c89d9fed48382e03befd665d21ce0b3ddd` had 21/22 checks passing
+  (one active, none failed/cancelled at this snapshot). #231 and #226 are
+  other sessions' open PRs: do not overwrite, duplicate or merge them based
+  on this audit. Re-read main and exact checks before integration.
+
+Read both baseline guidance files, runtime architecture and current
+roadmaps, including Dream Colony, Living Hypernet, Enterprise, City, Beyond
+the Curtain, Aesthetic Engine, Godot migration and release gates.
+Read the existing test/module inventory and critical implementation seams.
+Fresh focused Node 24.24.0 Linux audit from frozen tree:
+
+```sh
+node --test test/civilization-feature-manifest.test.js test/workflow-graph.test.js \
+  test/harness-automation.test.js test/harness-memory.test.js test/harness-economy.test.js \
+  test/enterprise-feedback.test.js test/enterprise-progression.test.js \
+  test/cpu-utilization.test.js test/machine-telemetry.test.js test/harness-plugins.test.js \
+  test/stop-tree.test.js
+```
+
+66/67 passed, one intended Windows shell-spawn-only skip, zero failures.
+The tests used disposable local fixtures and actual local OS counters;
+scripted provider fixtures are not AI. The previous comprehensive staged
+source checkpoint recorded 1,250 total/1,229 pass/19 restricted-host Discord
+AF_UNIX EPERM failures/2 skips, but that full suite was not rerun for this
+docs-only audit. No live model, real private activity capture, native
+voice/screen/GUI, physical device, release signing or stable distribution
+claim follows.
+
+## Reference research and license triage (26 December 2026)
+
+Reviewed primary project documentation/repositories and current license
+metadata or actual license text. These are independent architectural
+inspirations only: **no external source code, assets, model weights,
+packages or executables are incorporated by this audit**. Recheck exact
+component/version/license, transitive requirements and redistribution
+rights before any future dependency. MIT project licensing remains intact.
+
+| Reference | Design direction inferred for LIMINAL OS | License cross-check / integration approach |
+|---|---|---|
+| [Screenpipe](https://github.com/screenpipe/screenpipe) | User-approved local activity sampling, searchable events; start with no content or platform permission by default. | [Current Commercial License](https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md) permits certain limited no-charge uses, not unrestricted commercial redistribution. Independent implementation only. |
+| [Anytype](https://github.com/anyproto/anytype-ts) | Offline object identity, rich local relations and eventual separately approved sync. | [Any Source Available License 1.0](https://github.com/anyproto/anytype-ts/blob/develop/LICENSE.md) restricts commercial contexts and redistribution terms. No vendor code. |
+| [Temporal](https://docs.temporal.io/workflows) | Immutable run definition, persisted checkpoints, replay vs execution distinction, bounded retries and explicit idempotency. | [Service repository](https://github.com/temporalio/temporal) metadata MIT; don't deploy a second worker service merely for inspiration. |
+| [n8n](https://n8n.io/) | Visual node editing, separate triggers, branches and exact approvals. | [Sustainable Use License and enterprise exclusions](https://github.com/n8n-io/n8n/blob/master/LICENSE.md); use original limited graph schemas, optional authorized API later. |
+| [Home Assistant](https://www.home-assistant.io/) | Local-first device/automation organization; one explicit authorized read-only adapter before controls. | [Core](https://github.com/home-assistant/core) metadata Apache-2.0; integrations/devices need separate consent. |
+| [Open WebUI](https://docs.openwebui.com/) | Provider-agnostic offline UX; local metadata and model routing through existing harness. | [Current license/branding condition](https://docs.openwebui.com/license/) differs from v0.6.5 BSD-3; do not import/rebrand current code. |
+| [ComfyUI](https://www.comfy.org/) | Explicit graph artifact, node allowlist and actual render job receipt/cancellation in existing queue. | [ComfyUI](https://github.com/Comfy-Org/ComfyUI) GPL-3.0 repository metadata; optional external installation/API only, custom nodes/models independently reviewable. |
+| [ArchiveBox](https://archivebox.io/) | Explicit source selection, capture timestamps, portable passive offline archive and retrieval index. | [Repository](https://github.com/ArchiveBox/ArchiveBox) metadata MIT, dependencies/website content separately review; never replay archived active scripts. |
+| [Raycast](https://www.raycast.com/) | Keyboard-first command search, recent/pins and scoped destinations; reuse #233. | [Extensions repository](https://github.com/raycast/extensions) metadata MIT, not the Raycast product license. No proprietary app code/assets. |
+| [ActivityWatch](https://activitywatch.net/) | Local event/time bucket metadata, separate optional capture sources and no default sync. | [Repository](https://github.com/ActivityWatch/activitywatch) metadata MPL-2.0; use original source, no raw keystrokes. |
+| [Grafana](https://grafana.com/) | Real source-tagged counters/unknowns, alert conditions and nonsecret historical projection. | [Grafana](https://github.com/grafana/grafana) metadata AGPL-3.0; optional export/integration only, no bundled code. |
+| [OpenTelemetry](https://opentelemetry.io/) | Correlate actual typed events using stable run IDs; local structured measurements first, opt-in redacted exporter later. | [Specification](https://github.com/open-telemetry/opentelemetry-specification) metadata Apache-2.0. No default external telemetry. |
+| [Syncthing](https://syncthing.net/) | Explicit trusted devices and authenticated encrypted transfers; conflict detection before restore. | [Repository](https://github.com/syncthing/syncthing) metadata MPL-2.0; never sync a live SQLite profile or credentials as generic files. |
+| [MCP](https://modelcontextprotocol.io/) | Discover resources/capability descriptions, bind exact approvals and read-only scoped transport. | [Specification/docs license](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/LICENSE) is transitioning MIT to Apache-2.0 with documentation CC-BY-4.0; check exact material. Existing separate grant and transport seams preferred. |
+
+## 100-feature coverage, not an implementation claim
+
+The [machine-readable inventory](FEATURE_INVENTORY.json) preserves all
+exactly numbered 100 features, their assigned implementation phase, existing
+scope, code/test/document paths, remaining work and four explicit gate
+criteria each. Classification at this snapshot: **11 already implemented
+in a bounded existing scope, 69 partially implemented, 17 missing,
+3 blocked, zero not applicable**. Missing/blocked rows cite adjacent
+reviewed seams, not evidence of the proposed function. Main-only Finder
+evidence is identified separately. Implemented status means an actual
+existing source operation, not new all-platform support.
+
+Strict new acceptance: **24/400 narrow criteria (6.0%), 0/100 full feature
+gates (0%)**. Each true narrow criterion records the exact reviewed tree,
+test path and assertion scope. The same local subsystem may satisfy more
+than one expressly distinct criterion; it is not independent release
+evidence across platforms. All 100 retain unverified functional breadth,
+entry/error/persistence and native/resource gates. These are a new scope
+baseline, not a metric of how much old software works. Do not average them
+with prior manifests, measure code volume or count decorative districts.
+
+## Technical reuse and trust boundaries
+
+- **Core:** use existing `src/harness/{db,index,events,runner,tools,workers}.js`,
+  `src/core/{workflow-graph,workflows}.js` and reviewed scoped
+  projection/IPC. Godot profiles and leases are separate until a trusted,
+  versioned contract proves shared authoritativeness; never open another
+  edition's live database. Preserve schema/version and recovery controls.
+- **Privacy-first Memory Vault:** start with explicit owner-created local
+  workspace/session notes; no capture permission, microphone, clipboard,
+  OCR or background recorder. Persist only needed approved metadata in the
+  existing selected-world storage. Next design a short-running opt-in
+  native recorder whose state is visible, immediate pause/stop, per-app
+  exclusions, redaction, bounded retention and genuine delete/export are
+  enforced outside model prompts. Raw keystrokes and passwords out of scope.
+  No network by default; trusted caller never labels a heuristic a guarantee
+  against all sensitive capture. New capture permissions require their own
+  authorization and adversarial platform tests.
+- **Automation Factory:** existing graph versions/checkpoint state/review
+  from Harness; add single scoped typed step adapters, DAG validation,
+  bounded execution, dry runs, replay without rerunning, idempotency and
+  restart checks. No generic network, shell, arbitrary webhook ingress or
+  silent replay of an external write.
+- **University and civilization:** existing HR/classes/feedback, employee
+  tasks/office and usage, Academy holdouts, explicit rank recommendations.
+  Expand evidence-linked evaluations without implying model fine-tuning or
+  granting permissions. Meetings and avatars reflect actual typed events;
+  fictional population behavior remains visibly simulation.
+- **Research/creative:** source-provenance and owner-scope archive records
+  first; use safe passive bounded document data, explicit URLs, no active
+  archived scripts, prompt injection safeguards and citations tied to
+  original records. Connect actual local storyboard/export/asset pipeline
+  before adding live rendering/model services; no automatic publishing,
+  licensed media retrieval or paid generation.
+- **Power and home:** use measured existing local CPU, memory, profile
+  capacity and optional AMDGPU read; no guessed utilization, firmware,
+  voltage, clock or thermal control. Workers require approved enrollment.
+  Home Assistant fixed reachability is not authorized device access.
+  No LAN scanner or remote service exposure by default; scoped read-only
+  device registry first after owner connects, separate exact approvals for
+  sensitive home actions.
+- **Security:** platform-backed credential work must preserve no-logging
+  and explicit trust; existing provider env keys are not a secure-store
+  integration. Preserve exact approved tool arguments, world/instance
+  scoping, stale-control cancellation and emergency Stop All. Do not
+  automatically execute untrusted package/workflow/website instructions.
+  Existing SQLite receipts are not assumed tamper-proof offline logs.
+
+## Ordered execution (existing release remains independent)
+
+| Phase | First usable extension and acceptance before next dependent work |
+|---|---|
+| 0 | This 100-row inventory, exact baseline and license research; re-run on synchronized candidate, no standalone feature completion. |
+| 1 | Shared typed local command/event and bounded persisted metadata contract; reject foreign/stale/replayed requests, actual restart/restore; no renderer authority. Extend existing per-operation telemetry. |
+| 2 | Explicit local owner history via existing Memory and Time Tracker; direct Finder/deep-link navigation after #233 reconciliation; persist/reopen/delete exact scope, no screen capture by default. Then actual privacy-reviewed opt-in capture with visible indicator, filtering and retention. |
+| 3 | Extend existing automation DAG with one real authorized local connector, dry-run and failure/retry semantics; Academy exact checked evaluation and department budget evidence, then reviewed model routing. |
+| 4 | One user-selected archived document/source with provenance and offline lookup; deterministic approved local creative render job receipt from existing artifacts. No live platform/account connection without separate consent. |
+| 5 | One bounded actual local resource projection, then configured read-only home integration and encrypted explicit transfer. Measure native devices, including low resource mode; no implicit network discovery. |
+| 6 | Bind completed conventional tools to real City/Mall/Enterprise/Dreamworld routes, verify same service calls; telemetry drives measured state only, decorative zones never count. Preserve aesthetic choices, offline usability and access without world traversal. |
+| 7 | Exact source/native platform checks, accessibility, measurements, permissions and migration/restart/rollback; review and merge authorized PRs on current main only when all applicable gates pass. Publish stable only after actual release validation. |
+
+Supporting locations reuse the existing infrastructure: Time Bureau =
+existing snapshots, revision receipts and reviewed restore; Logistics =
+Relay Tower workers and separately reviewed transfer queue; Stock Exchange =
+actual Treasury ledger/forecast labelled and never real-money securities;
+Marketplace = existing Plugin Store, themes and data-only validated
+template/package review; Observatory = existing typed events and measured
+resource projections; Embassy = existing scoped MCP grants, future
+explicit OpenAPI integration; Underground = disposable isolated review,
+not authority or generic shell; Broadcast Network = existing separate
+Twitch/YouTube/Kick adapters, consent, Bossa Nova Radio and local media
+studio. Do not duplicate any subsystem for its spatial name. These are
+assigned integration steps, not eight newly implemented districts.
+
+## Verification, integration and distribution
+
+Follow [AGENTS](../../AGENTS.md) and existing
+[release checklist](../RELEASE_CHECKLIST.md). Required for each slice:
+functional entry point, permission refusal and honest unavailable states,
+offline behavior, persistence, restart/interruption/migration, bounded
+resource measurements, actual integration tests and appropriate native platform
+evidence. Live provider credentials, voice/capture OS permissions,
+connected devices, paid generation and public service operation need
+separate authorization. No weakening checks, permission shortcuts,
+untrusted external code, competing CI, or comparing current head to stale
+checks. Reconcile the isolated candidate and reviewed changes with latest
+main, check exact head, preserve ongoing runs. Don't mislabel the previous
+private development downloads as a stable release.

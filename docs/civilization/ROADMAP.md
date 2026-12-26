@@ -554,3 +554,15 @@ Independently reviewed native Station `b109bdf67d93b49e3beb0263b02646467a72d4af`
 
 ### 26 December: staged productivity and appearance slices
 Six reversible device-level Electron palettes (601ad66), original noninteractive improved directory art (f568d80), one-shot Godot 3D local resource readings (a96c67a), persistent bounded Spreadsheet (9419b23) and optional session-only Vintage Hotel outdoor lighting (5a38bcd). Actual integrated full Node 1,242 tests, 1,221 pass, 19 unchanged sandbox Discord AF_UNIX EPERM, 2 skip; independent Spreadsheet bridge, malicious payload and stale profile tests passed, no actual native Electron UI claim. Godot 3D independent selected tests passed. See [Aesthetic Engine](../AESTHETIC_ENGINE.md), [status](../AESTHETIC_STATUS.json), [Spreadsheet](LOCAL_SPREADSHEET.md), [Local device readings](../city/LOCAL_DEVICE_RESOURCES.md). Radio candidate is not staged until actual old no-import project copies and package gates pass. Strict unified 11/188 and 0/47 broad still unchanged. Stable PR #227 a024d8c exact fresh CI pending.
+
+## The Next Frontier expansion (2026-12-26)
+
+Continue the owner's 100-feature specification using the additive
+[Next Frontier audit and roadmap](../frontier/ROADMAP.md) and
+[machine-readable acceptance inventory](../frontier/FEATURE_INVENTORY.json).
+Existing civilization source and release gates remain independent. Reuse
+the authoritative scoped harness, current Station Finder, existing memory,
+workflows, HR, provider, spatial, aesthetic and radio systems; no automatic
+screen/microphone capture, network discovery or duplicate service. This
+audit provides only scoped baseline evidence, not standalone production
+feature completion or permission to merge an unverified candidate.
