@@ -88,4 +88,4 @@ function departmentPerformance(h,departmentId){
   return {format:FORMAT,departmentId,activeMembers:active.length,recorded:{total,terminal,states},accepted:checked(h,departmentId,states.done)};
  });
 }
-module.exports={departmentPerformance,reportRoster,FORMAT,LIMITS};
+module.exports={departmentPerformance,reportRoster,FORMAT,LIMITS,read,canonicalEvent,boundedEvidence};

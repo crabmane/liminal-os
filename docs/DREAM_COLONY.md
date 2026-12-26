@@ -474,3 +474,5 @@ the bundled receipt, census, operations and resource session definitions.
 It opens no connector, accesses no database, invokes no tool and grants no
 permissions. Existing receipt evidence and separately approved resource
 connection operations remain independent.
+
+- AI University: [checked-work follow-up practice in HR](frontier/ACADEMY_PRACTICE_RECOMMENDATION.md) links a bounded existing validated acceptance to the documented QA practice; no score, certification or grant.

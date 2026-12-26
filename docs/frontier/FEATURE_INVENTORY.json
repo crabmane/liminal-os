@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 17,
-      "Partially implemented": 69,
+      "Missing": 16,
+      "Partially implemented": 70,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 41,
+    "verifiedCriteria": 42,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 10.25
+    "criterionCompletionPercent": 10.5
   },
   "features": [
     {
@@ -1254,19 +1254,32 @@
       "name": "Automated skill recommendations",
       "district": "AI University",
       "phase": 3,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/classes.js",
         "src/harness/progression.js",
-        "test/enterprise-progression.test.js"
+        "test/enterprise-progression.test.js",
+        "src/harness/academy-recommendation.js",
+        "src/harness/department-performance.js",
+        "src/ui/academy-recommendation-panel.mjs",
+        "src/ui/hr-panel.mjs",
+        "test/academy-recommendation.test.mjs",
+        "docs/frontier/ACADEMY_PRACTICE_RECOMMENDATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Rank recommendation is not evidence-linked skill recommendation; build explainable rules without granting permissions.",
+      "evidenceScope": "One deterministic follow-up QA practice suggestion linked to actual selected active employee owner-accepted checked task history in the open world. Shared canonical bounded revalidation, exact task/project/check/acceptance IDs only, scripted clearly distinguished, native scoped physical identity and mounted HR lifecycle. No capability or skill deficit inference, authority, task or storage mutation.",
+      "remainingWork": "Broader individualized skill rules and competency/skill gap evaluations, additional practice catalogue links, native platform/cross-edition accessibility, migration and performance validation remain open. No certification, fine-tuning or permission grant from recommendation.",
       "acceptanceCriteria": [
         {
           "id": "NF-030-1",
           "requirement": "Implement and exercise one bounded useful operation for automated skill recommendations, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "19d36812746097db1b8b73dc21a0ea9e88006372",
+            "tree": "69dd6dfe87176c9a792e3ee67d413de4987a9d16",
+            "observedAtUTC": "2026-12-26T19:32:59Z",
+            "testPath": "test/academy-recommendation.test.mjs",
+            "scope": "35/35 related regression source tests and independent 33 focused checks (revoked, wrong project/check/event, forged scripted, alias zero reads and mid-read scope drift). Actual approved local check and owner acceptance, duplicate/foreign/malformed/oversize denial, persisted evidence reopen, actual mounted HR explicit click, Finder same route, inert/Resume/world lifecycle. Full exact source 1489 total / 1443 passed / 27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM failures, offline CORE exit0. Source and mounted DOM fixture only; no measured competence, live model, native OS or full feature claim."
+          }
         },
         {
           "id": "NF-030-2",
