@@ -3849,3 +3849,16 @@ Root exact combined run: 1,553 / 1,506 pass / 28 skip / 19 known
 restricted-host AF_UNIX listen EPERM (all confirmed), zero canceled,
 CORE0; separate actual Chromium plus policy/idle focused20/20,
 manifest2/2. Source evidence only, no native release or publication.
+
+### Saved storyboard draft comparison (Next Frontier NF-080-1)
+
+Read-only selected canonical retained storyboard versus current explicit
+owner draft, exact scope/source recheck, position and changed-field
+metadata with no raw saved dialogue, new revision writes or publishing.
+Source26258db074e5d2f84d9e79a0a4fdcc75673aadd3 tree
+86d892820378d3c9363664fabffd2297e7d5b91e, author18/18 independent55/55,
+full1,557 /1,510 pass /28 skip /19 unchanged restricted-host Discord
+AF_UNIX listen EPERM, CORE0. Standalone future candidate53/400 narrow
+(13.25%), zero broad. Existing prior source persisted after reopen;
+new revision persistence, full creative versioning and native/Godot
+validation still open.

@@ -1,5 +1,6 @@
+import {storyboardComparisonPanel} from './storyboard-comparison-panel.mjs';
 // Manual production storyboard planning; no rendering or automatic canon changes.
-export function storyboardPanel({call,say,node,button,row,text,box}){
+export function storyboardPanel({call,say,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent}){
   const section=node('section',null,{'aria-label':'Media storyboard studio'}),body=node('div');
   const open=button('Open Storyboard Studio',async()=>{
     open.disabled=true;
@@ -15,10 +16,10 @@ export function storyboardPanel({call,say,node,button,row,text,box}){
     const project=node('select',null,{'aria-label':'Storyboard project'});
     for(const [i,p] of v.projects.entries())project.append(node('option',p.name,{value:p.id,selected:i===0}));
     const title=node('input',null,{maxlength:120,'aria-label':'Episode title'}),list=node('div'),output=node('div',null,{role:'status','aria-live':'polite'}),content=node('div');
-    let busy=false,draft=null,next=0,scenes=[];
+    let busy=false,draft=null,next=0,scenes=[],comparison=null;
     const active=()=>section.isConnected&&body.contains(project);
     const label=(s,x)=>{const l=node('label');l.append(node('span',s),x);return l;};
-    function clear(){draft=null;content.replaceChildren();output.replaceChildren();sync();}
+    function clear(){comparison?.clear();draft=null;content.replaceChildren();output.replaceChildren();sync();}
     function sync(){
       if(!active())return;
       open.disabled=busy;project.disabled=busy;title.disabled=busy;add.disabled=busy||scenes.length>=50;preview.disabled=busy;save.disabled=busy||!draft;
@@ -35,6 +36,13 @@ export function storyboardPanel({call,say,node,button,row,text,box}){
       scenes.push({id:n,duration,shot,action,sound,remove});list.append(card);clear();
     }
     const add=button('Add storyboard scene',insert);
+    const currentInput=()=>{
+      const raw=scenes.map(c=>({durationMs:c.duration.value,shot:c.shot.value,action:c.action.value,sound:c.sound.value}));
+      if(raw.some(c=>!/^[1-9]\d{0,7}$/.test(c.durationMs)))throw Error('Invalid scene duration');
+      return {projectId:project.value,title:title.value,scenes:raw.map(c=>({...c,durationMs:Number(c.durationMs)}))};
+    };
+    if(storyboardComparisonCall&&storyboardComparisonCurrent)comparison=storyboardComparisonPanel({node,button,text,comparisonCall:storyboardComparisonCall,comparisonCurrent:storyboardComparisonCurrent,view:v,getInput:currentInput,editorCurrent:()=>active()&&!busy});
+
     const preview=button('Preview exact storyboard',async()=>{
       if(busy||!active())return;
       clear();
@@ -52,7 +60,7 @@ export function storyboardPanel({call,say,node,button,row,text,box}){
     });
     const save=button('Create new storyboard file…',async()=>{
       if(busy||!draft||!active())return;
-      const ticket=draft.ticket;busy=true;sync();
+      comparison?.clear();const ticket=draft.ticket;busy=true;sync();
       try{
         const r=await call('harnessStoryboardSave',v.worldId,v.scope,ticket);
         if(!active())return;
@@ -65,6 +73,7 @@ export function storyboardPanel({call,say,node,button,row,text,box}){
     project.addEventListener('change',clear);title.addEventListener('input',clear);
     body.replaceChildren(text((v.omitted?'Project list capped at 100. ':'')+'Up to 50 ordered scenes; cumulative timing is calculated from your durations, not inferred from footage. Plain text only; do not enter credentials or private data. The fixed new storyboard.json never overwrites.',true),
       label('Storyboard project',project),label('Episode title',title),list,row(add,preview,save),output,content);
+    if(comparison)body.append(comparison.section);
     insert();sync();
   }
   return section;

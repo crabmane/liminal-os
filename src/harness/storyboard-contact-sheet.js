@@ -45,4 +45,4 @@ function save(h,held){
   if(fresh.sourceSha256!==held.sourceSha256||fresh.sourceBytes!==held.sourceBytes||JSON.stringify(fresh.sourceIdentity)!==JSON.stringify(held.sourceIdentity)||fresh.sha256!==held.sha256||fresh.text!==held.text)throw Error('The storyboard source changed. Preview again.');
   return {...writeNewProjectFile(h,held,FILE),sourceSha256:held.sourceSha256,scenes:fresh.plan.scenes.length};
 }
-module.exports={roster,preview,validateProject,save};
+module.exports={roster,preview,validateProject,save,readScenePlan};

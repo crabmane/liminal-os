@@ -20,7 +20,7 @@ const fields = [
   ['operatingProcedures','Operating procedures'],
 ];
 
-export async function enterprisePanel({call,act,say,open,node,button,row,text,box}) {
+export async function enterprisePanel({call,act,say,open,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent}) {
   const view=await call('organizationsList');
   const active=view.organizations.find(item=>item.id===view.activeId);
   const next=view.organizations.find(item=>item.id===view.selectedId);
@@ -88,7 +88,7 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
   out.append(crmPanel({call,say,node,button,row,text,box}));
   out.append(campaignReviewPanel({call,say,node,button,row,text,box}));
   out.append(captionPanel({call,say,node,button,row,text,box}));
-  out.append(storyboardPanel({call,say,node,button,row,text,box}));
+  out.append(storyboardPanel({call,say,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent}));
   out.append(contactSheetPanel({call,say,node,button,row,text,box}));
   out.append(websiteStudioPanel({call,say,node,button,row,text,box}));
   return out;

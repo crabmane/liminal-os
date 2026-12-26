@@ -477,6 +477,20 @@ class HarnessHub {
         storyboardHeld={...p,worldId,scope,ticket:randomUUID()};
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,scenes:p.scenes,durationMs:p.durationMs,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:storyboardHeld.ticket};
       },
+      harnessStoryboardCompare: (...args) => {
+        const changed=()=>Error('Storyboard comparison unavailable or changed. Reopen the Media Production Studio.');
+        if(args.length!==3||typeof args[0]!=='string'||typeof args[1]!=='string')throw changed();
+        const [worldId,scope,input]=args,initial=world();if(initial.id!==worldId)throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==worldId||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==worldId||c.scope!==scope||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,worldId,c.h,root),epoch=this.toolPolicyEpoch;
+        const current=()=>{const after=crmOpen();if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,worldId,after.h,root)!==identity||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen)throw changed();};
+        current();const result=require('./storyboard-comparison').compare(c.h,input,current);current();
+        return {...result,worldId,scope};
+      },
       harnessStoryboardSave: async (worldId,scope,ticket) => {
         if(this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
         const held=storyboardHeld,c=crmOpen();storyboardHeld=null;

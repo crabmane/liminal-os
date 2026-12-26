@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 52,
+    "verifiedCriteria": 53,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 13.0
+    "criterionCompletionPercent": 13.25
   },
   "features": [
     {
@@ -3342,15 +3342,27 @@
       "referencePaths": [
         "src/harness/storyboard-export.js",
         "src/harness/project-export.js",
-        "test/storyboard-export.test.js"
+        "test/storyboard-export.test.js",
+        "src/harness/storyboard-comparison.js",
+        "src/ui/storyboard-comparison-panel.mjs",
+        "test/storyboard-comparison.test.mjs",
+        "test/storyboard-comparison-ui.test.mjs",
+        "docs/frontier/STORYBOARD_DRAFT_COMPARISON.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Exclusive artifact writes and world/story records; full creative project revisions/comparison absent.",
+      "evidenceScope": "Actual selected same-project canonical retained storyboard.json versus explicitly authored current unsaved draft, exact source bytes/identity and unique physical open Harness scope rechecked; bounded position/field metadata and hashes only. Existing source persists after reopen, stale mounted responses fail closed; no write or saved revision history.",
+      "remainingWork": "Persistent multiple creative revision records, historical restore, scene identity/movement, general creative project version management, native installed GUI/Godot and platform measurements remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-080-1",
           "requirement": "Implement and exercise one bounded useful operation for creative project versioning, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "26258db074e5d2f84d9e79a0a4fdcc75673aadd3",
+            "tree": "86d892820378d3c9363664fabffd2297e7d5b91e",
+            "observedAtUTC": "2026-12-26T23:03:56Z",
+            "testPath": "test/storyboard-comparison.test.mjs",
+            "scope": "18/18 author related; independent 55/55 including prior real same-route reproduction, held failed Stop and earlier exports/policy/RSS. Actual retained canonical source/reopen, current draft field/position differences, malformed/foreign/alias/stale/noncanonical/link refusal, output strictness, mounted Station HQ/Finder, held same-route/Stop/Resume/world late replies, zero comparison mutations or approval dispatch. Full 1557 total/1510 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No retained revision history/native platform claim."
+          }
         },
         {
           "id": "NF-080-2",

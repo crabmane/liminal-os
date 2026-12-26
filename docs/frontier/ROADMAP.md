@@ -1101,3 +1101,19 @@ cancellations; CORE exit0. Root 20/20 focused including actual pinned
 Electron Chromium and mounted Archive plus 12 actual policy tests;
 manifest2/2. The full restricted-host suite is not reported as green,
 and these are not native release checks.
+
+### Saved storyboard draft comparison (NF-080-1)
+
+[Saved storyboard draft comparison](STORYBOARD_DRAFT_COMPARISON.md) uses
+the selected actual canonical retained storyboard.json and explicitly
+owner-authored unsaved draft. Exact current project/source bytes and
+identity rechecked in unique physical Harness scope, position/changed
+field labels and validated timing/digests only, no raw saved source text
+or new revision writes. Existing source survives reopening; actual held
+same-route and Stop/Resume/world results are revoked and retained stale
+controls cannot dispatch. No scene identity/movement, history or
+publishing claim. Source 26258db074e5d2f84d9e79a0a4fdcc75673aadd3 tree
+86d892820378d3c9363664fabffd2297e7d5b91e, author18/18 independent55/55,
+full 1,557 / 1,510 pass / 28 skip / 19 unchanged restricted-host AF_UNIX
+Discord listen EPERM, CORE0. Standalone future candidate 53/400 narrow
+(13.25%), 0/100 broad. Full revision persistence/native/Godot gates open.
