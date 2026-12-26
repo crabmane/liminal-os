@@ -3929,3 +3929,43 @@ final6/6, independent64/64 plus final7/7, final exact full1,569/1,522
 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM,
 CORE0. Standalone55/400 narrow (13.75%), zero broad; full creative
 screenplay editing, multimedia and native/Godot/platform checks open.
+
+### Recorded security conditions (Next Frontier NF-047-1)
+
+Actual local current unique physical Harness review in the existing
+Security Bureau audit desk. Explicitly inspect the latest contiguous
+256 typed event IDs at most, 2 MiB raw text fields cap, count fixed
+approval deny/void, tool deny/refusal, restricted-or-stale employee
+policy, private review refusal, plugin refusal/error/timeout and
+worker revoke conditions; return up to five numeric event IDs per
+category, not raw payload or identities. A condition is not an
+incident, intent/actor attribution or current authorization proof.
+Malformed even unrelated selected event, missing/gap/tail, bounds or
+changed scope means unavailable; zero is not all-clear. No action,
+network, capture, automated monitoring or fictional alert.
+
+Exact corrected source 5a8b776/tree19d38940. Author12/12 related,
+actual scripted owner denial/void/tool/refusal, authorized matching
+private reference refusing tools, persisted UUID worker revoke with
+synthetic key/platform and no link; typed plugin fixture outcomes.
+Independent25/25 plus actual WASM plugin timeout/error and other real
+producer fixtures; isolation refusal fixture only. Exact wording/UI
+independent12/12. Byte-identical DB/WAL, mounted routes and stale
+Stop/Resume/Finder/map/world, independent audit token/report.
+Full1,569 / 1,522 pass / 28 skip / 19 unchanged restricted-host
+Discord AF_UNIX listen EPERM; CORE0. Standalone55/400 narrow
+(13.75%), zero full gates. No native/Godot or stable release claim.
+
+Integrated source 383e109/treef06ea545, independent73/74 focused pass,
+one opt-in RSS native skip due executor reset, zero failures. Root
+separate official pinned Electron restored and actual hidden Chromium
+mounted RSS1/1. Scope, approval and privacy safeguards preserved in
+shared desktop/renderer code, exact supplying other source/test paths.
+Manifest56/400 narrow (14%), zero full gates. No native or stable claim.
+
+Root combined full run 1,575 / 1,527 pass / 28 skip / 20 fail:
+19 existing restricted-host AF_UNIX listen EPERM, plus unchanged
+OpenAI advisory frozen-performance-clock assertion at line85 (expected1,
+actual0; exact prior cause unestablished). Root related41/41, actual
+Chromium1/1 and CORE0, manifest2/2. Combined gate held pending real
+deadline diagnosis; no branch advancement or stable claim.

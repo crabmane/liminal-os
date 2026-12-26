@@ -1,3 +1,4 @@
+import {securityConditionsPanel} from './security-conditions-panel.mjs';
 // An owner manually retains a digest outside LIMINAL OS. This desk creates or
 // compares a bounded historical prefix; it is not a signature nor a live alarm.
 const FORMAT='liminal-harness-audit/1',LIMIT=4096;
@@ -8,7 +9,9 @@ function parsed(token){
   const m=/^liminal-harness-audit\/1:[0-9a-f]{64}:([1-9][0-9]{0,3}):[0-9a-f]{64}$/.exec(token);
   return m&&m[0]===token&&count(Number(m[1]))?Number(m[1]):null;
 }
-export function auditCheckpointPanel({auditCurrent,auditCall,worldId,node,text,row,button}){
+export function auditCheckpointPanel(ctx){
+  const {auditCurrent,auditCall,worldId,node,text,row,button}=ctx;
+  const review=securityConditionsPanel(ctx);
   const section=node('section',null,{'aria-label':'Security Bureau audit checkpoint'});
   const status=node('p','No audit checkpoint read.',{role:'status','aria-live':'polite'});
   const token=node('textarea',null,{'aria-label':'Retained checkpoint to compare',maxlength:'160',rows:'3',spellcheck:'false',autocomplete:'off'});
@@ -41,8 +44,8 @@ export function auditCheckpointPanel({auditCurrent,auditCall,worldId,node,text,r
   }
   const create=button('Create current audit checkpoint',()=>void run(null)),verify=button('Compare retained checkpoint',()=>void run(token.value));
   token.addEventListener('input',()=>{generation++;busy=false;output.value='';output.hidden=true;output.setAttribute('hidden','');status.textContent='Checkpoint selection changed. Compare explicitly.';sync();});
-  section.addEventListener('liminal-audit-checkpoint-clear',()=>clear('Checkpoint selection cleared. Read explicitly again.'));
-  section.addEventListener('liminal-audit-checkpoint-close',()=>clear('Audit selection changed. Reopen the Security Bureau.',true));
+  section.addEventListener('liminal-audit-checkpoint-clear',()=>{clear('Checkpoint selection cleared. Read explicitly again.');review.reset();});
+  section.addEventListener('liminal-audit-checkpoint-close',()=>{clear('Audit selection changed. Reopen the Security Bureau.',true);review.reset(true);});
   section.append(text('This local check covers contiguous typed Harness event IDs from #1, including recorded metadata and event data, not all project or device records. Creation requires 1–4,096 events and at most 8 MiB of event field bytes. The comparison reads only the checkpoint’s prefix. No event contents leave the process through this desk.',true),
-    row(create),output,text('Paste a previously retained private token from an independent record. This checks equality to that token, not authenticity, trusted time, authority, unrecorded activity or tamper-proof history. Tokens are bound to this world and profile location; moving/copying a profile changes its scope. Nothing here grants permission or changes data.',true),token,row(verify,button('Clear checkpoint fields',()=>{if(active())clear();})),status);sync();return section;
+    row(create),output,text('Paste a previously retained private token from an independent record. This checks equality to that token, not authenticity, trusted time, authority, unrecorded activity or tamper-proof history. Tokens are bound to this world and profile location; moving/copying a profile changes its scope. Nothing here grants permission or changes data.',true),token,row(verify,button('Clear checkpoint fields',()=>{if(active())clear();})),status,review.section);sync();return section;
 }

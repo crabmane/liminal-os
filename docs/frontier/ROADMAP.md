@@ -1195,3 +1195,58 @@ final6/6, independent64/64 plus final7/7, final full1,569/1,522 pass/
 28 skip/19 unchanged restricted-host AF_UNIX Discord listen EPERM,
 CORE0. Standalone55/400 narrow (13.75%), 0/100 broad; full screenplay
 editor/multimedia/native/Godot validation remains open.
+
+### Recorded security conditions (NF-047-1)
+
+The [Security Bureau recorded-conditions review](RECORDED_SECURITY_CONDITIONS.md)
+within the existing audit desk reads actual typed approval deny/void,
+tool denied/refused, restricted-or-stale employee policy, private-review
+refusal, plugin refusal/error/timeout and worker enrollment revocation
+records. It returns counts and up to five numeric event IDs per category
+only, in the latest contiguous 256-ID window (2 MiB raw text field cap).
+No private payload, people/employee identities, provider invocation,
+network, automatic action or risk/actor/intent inference. Malformed even
+nonmatching selected rows, gaps, missing indicated tail, scope change or
+limits make the report unavailable, never an all-clear. Older IDs are
+explicitly unreviewed. It is independent of the manually retained audit
+checkpoint, not a fictional anomaly, live detector or forensic proof.
+
+Exact corrected source 5a8b776837bacf21aa763ffe217d59f1868db676,
+tree 19d389404fa715e7121cb88de5e9f45ee936e643. Author12/12 related
+including actual scripted denial/void, denied/refused tools, policy and
+private review refusal, persisted UUID worker admission/revocation
+without a link; typed synthetic plugin outcomes, bounded canonical
+negative cases, unchanged DB/WAL, current physical scope and actual
+mounted lifecycle. Independent earlier25/25 with actual WASM plug-in
+timeout/error and other real producer probes; actual isolation refusal
+not established (typed fixture only). Final exact wording/UI
+independent12/12, no unrecorded actor attribution. Exact full1,569 /
+1,522 pass / 28 skip / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone 55/400 narrow (13.75%), no full features
+verified. Automated real detector, investigation policy, native package,
+Godot, performance and release gates remain open.
+
+### Integrated recorded security conditions and Screenplay Desk
+
+Integrated source 383e109ae0d8add4424a596321a82ee16505ce6d,
+tree f06ea545c1a05cd962ff87b2b1f1edb442b38f71, combines independently
+reviewed NF-078 and NF-047. Their supplying source/test blobs are exact
+except the independently reviewed desktop action and renderer context
+unions, retaining scoped approvals, explicit bounded read and synchronous
+lifecycle controls. Independent combined 73/74 passes, one opt-in
+Chromium test skipped after executor reset, zero failures. Root separately
+reinstalled the official version-pinned Electron using its bundled
+checksums and actual hidden Chromium mounted RSS regression passed 1/1.
+Manifest56/400 narrow (14%), 0/100 broad; one Missing security feature
+is now Partially implemented. No native package validation, not a
+published stable release.
+
+Root full combined restricted-host run: 1,575 total / 1,527 pass /
+28 skips / 20 failures. Nineteen are the unchanged Discord AF_UNIX
+listen EPERM (all 19 counted); one additional failure is the unchanged
+OpenAI advisory frozen-performance-clock test at line 85, expected 1,
+actual 0 (two assertions on that source line; exact earlier cause not
+yet established). Root separate 41/41 related tests passed, plus
+actual pinned Chromium1/1, CORE0, manifest2/2. Investigate the actual
+deadline/fixture behavior before integrating into a branch or claiming
+a clean source gate. Do not change production timeout or weaken tests.
