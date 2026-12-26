@@ -81,6 +81,20 @@ test('Relay Tower opens the link, enrolls a real worker, routes an agent to it a
   assert.match(card.textContent, /offers the scripted demo, Ollama · Ollama models: qwen3:8b/);
   assert.match(card.textContent, /connected \d{1,2}:\d{2}/, 'connection time is shown');
 
+  // Reuse this already established disposable authenticated loopback link
+  // to exercise the new read-only capacity surface. No new enrollment,
+  // socket connection, worker dispatch, model, or key lookup is requested.
+  document.getElementById('desktop-open').click();
+  (await until(() => panel.querySelector('[data-launch-app="workerCapacity"]'), 'worker capacity launcher')).click();
+  await until(() => btn('Read registered worker capacity'), 'capacity panel');
+  choose('Worker provider class','scripted');
+  btn('Read registered worker capacity').click();
+  await until(() => panel.textContent.includes('1 unreserved of 1 configured slots'), 'real loopback worker capacity');
+  assert.match(panel.textContent,/1 matching fresh live links/);
+  assert.match(panel.textContent,/Scripted demo \(not AI\)/);
+  assert.doesNotMatch(panel.textContent,/ui-pi|qwen3:8b|127\.0\.0\.1|LW1\./);
+  assert.equal(actions.harnessWorkers().jobs.length,0,'capacity preview did not dispatch a job');
+
   // Command Mode offers the worker as a place to run an agent's model.
   document.getElementById('command-open').click();
   await until(() => /No agents yet/.test(panel.textContent), 'Command Mode');
@@ -106,6 +120,8 @@ test('Relay Tower opens the link, enrolls a real worker, routes an agent to it a
   assert.equal(panel.querySelector('.relay-card').getAttribute('data-status'), 'revoked');
   assert.match(panel.textContent, /Its key no longer works/);
   await until(() => fatal, 'worker gives up after revoke');
+  const revokedCapacity=actions.harnessWorkerCapacity('w1','scripted');
+  assert.equal(revokedCapacity.active,0);assert.equal(revokedCapacity.fresh,0);assert.equal(revokedCapacity.free,0);
   await acted(() => btn('Remove from the list').click(), 'forgotten');
   assert.match(panel.textContent, /No workers enrolled yet/);
   await acted(() => btn('Turn the link off').click(), 'link off');

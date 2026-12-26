@@ -32,8 +32,24 @@ render. The existing Stop All control and source review semantics are unchanged.
 
 One native action accepts only the current world ID through the existing
 main-frame/world-scoped Electron bridge. It uses the already-open Harness
-for the active profile root; it cannot open a Harness on demand, select a
-different organization, create a database, request files, invoke a model,
+for the active profile root. The caller's world ID and original profile root are
+revalidated before handle lookup and the exact native workspace scope and
+Harness identity are rechecked after reading; any resolver drift refuses
+before a foreign SQL read or before exposing a stale snapshot.
+  Both reports also require a unique physical profile among live open
+  Harness handles, using canonical directory and database file identities
+  captured at open and revalidated before and after SQL. Missing, non-bigint
+  or negative device IDs and missing, non-bigint or nonpositive inode IDs
+  fail closed. An alias (literal,
+  normalized or symbolic link) that introduces an ambiguous open handle,
+  a changed physical identity, or an unresolvable live-handle path refuses
+  the read; it never selects the first matching handle. This guard reads
+  only filesystem metadata of already-open Harnesses and does not change
+  their execution or permissions. Once the extra handle closes or the
+  valid unique profile reopens, a new explicit read may succeed. This is
+  conservative identity validation, not a defense against a privileged
+  same-process or filesystem attacker. This action cannot open a Harness on
+demand, select a different organization, create a database, request files, invoke a model,
 transmit records, or acquire additional privileges. The ordinary Station's
 existing independent Harness lifecycle is not changed. Read-only, in one
 SQLite read transaction; no new table or migration.
@@ -69,7 +85,9 @@ node --test test/approval-attention.test.mjs test/desktop-launcher.test.mjs test
 Disposable actual SQLite Harness: scripted tool waiting on a write approval
 (no AI or write performed), actual workflow gate waiting; preserved on
 close/reopen while stopped, cleared after explicit denial in original
-engine, read-only total_changes check, exact world/root/arity and source
+engine, read-only total_changes check, exact world/root/arity, two-open-world injected resolver drift before any
+foreign SQL, same-root alias, changed post-read world/root and same-ID
+handle replacement refusal, and source
 native main-frame/preload guard. Bound/invalid integer-affinity data
 returns unavailable. Mounted actual Station through Linkedom: explicit
 read only, real persisted rows, source review navigation, error/refusal,

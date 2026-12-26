@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import {parseHTML} from 'linkedom';
 import {keepGlobals} from './dom.mjs';
@@ -172,4 +173,159 @@ test('owner-only workflow gate without agents remains reviewable through actual 
   assert.deepEqual(calls.filter(c=>c[0]==='harnessWorkflowDecide'),[['harnessWorkflowDecide',run.id,'gate','denied']]);
   assert.equal(h.tasks().length,0);assert.equal(h.agents().length,0);assert.equal(h.automation.list().length,1);
   assert.equal(api.harnessApprovalAttention(world.id).workflows.count,0);
+});
+
+test('two actual open Harnesses: changing caller world/root refuses before any SQL; changed postcheck or same-id reopened handle cannot return prior snapshot',async t=>{
+  const f=await fixture(t),{a,b,hub,h}=f;
+  const second=hub.open(b.id,b.root,{paused:true}).harness;
+  const project=second.createProject({name:'Other-world project'});
+  const wf=second.automation.create({name:'Other-world gate',projectId:project.id,steps:[{id:'gate',kind:'approval',prompt:'Private other-world review'}]});
+  assert.equal(second.automation.start(wf.id).status,'waiting');
+  const counts=[0,0],original=[h.all,second.all];
+  h.all=function(sql,...args){counts[0]++;return original[0].call(this,sql,...args);};
+  second.all=function(sql,...args){counts[1]++;return original[1].call(this,sql,...args);};
+  const apiFor=sequence=>{
+    let calls=0;
+    const api=hub.actions(()=>sequence[Math.min(calls++,sequence.length-1)]);
+    calls=0;return api;
+  };
+  try{
+    // Both worlds are open with different actual approval counts. A same
+    // root but different world ID is equally invalid. So is same-ID root
+    // drift, even if the later lookup would otherwise resolve successfully.
+    for(const mismatch of [[a,b],[a,{...b,root:a.root}],[{...a,root:b.root},a],[a,{...a,root:b.root}]]){
+      const api=apiFor(mismatch);assert.throws(()=>api.harnessApprovalAttention(a.id),/world changed/);
+      assert.deepEqual(counts,[0,0],'refused before any approval SQL');
+    }
+    for(const post of [b,{...b,root:a.root},{...a,root:b.root}]){
+      const before=counts[0],api=apiFor([a,a,post]);
+      assert.throws(()=>api.harnessApprovalAttention(a.id),/world changed/);
+      assert.deepEqual(counts,[before+2,0],'only A was queried before invalid postcheck');
+    }
+    const api=apiFor([a,a,a]),before=counts[0],valid=api.harnessApprovalAttention(a.id);
+    assert.equal(valid.worldId,a.id);assert.equal(valid.tools.count,1);assert.equal(valid.workflows.count,1);
+    assert.deepEqual(counts,[before+2,0]);
+  }finally{h.all=original[0];second.all=original[1];}
+  // The coordinator can replace an open handle even with the same ID and
+  // path. Inject the real close/reopen at the after-read scope lookup.
+  let calls=0,replaced=null;
+  const api=hub.actions(()=>{
+    if(++calls===3){hub.close(a.id);replaced=hub.open(a.id,a.root,{paused:true}).harness;}
+    return a;
+  });
+  calls=0;assert.throws(()=>api.harnessApprovalAttention(a.id),/world changed/);
+  assert(replaced&&replaced!==h);assert.equal(replaced.db.isOpen,true);
+  assert.equal(api.harnessApprovalAttention(a.id).tools.count,1,'fresh explicit read uses retained state of reopened handle');
+});
+
+test('shared read boundaries reject simultaneous duplicate physical profile roots for both worker capacity and approval attention, recover uniquely after close',async t=>{
+  const f=await fixture(t),{a,hub,h}=f;
+  // Actual registration row, disposable synthetic key only (no listener).
+  const key=h.workers.key;h.workers.key=()=>Buffer.alloc(32);
+  try{h.workers.admit({name:'Physical scope fixture',platform:{}},'fixture');}finally{h.workers.key=key;}
+  const owner=hub.actions(()=>a);
+  assert.equal(owner.harnessWorkerCapacity(a.id,'scripted').active,1);
+  assert.equal(owner.harnessApprovalAttention(a.id).workflows.count,1);
+  const aliases=[{id:'duplicate-literal',root:a.root,paused:true},
+    {id:'duplicate-normalized',root:a.root+'/../'+path.basename(a.root),paused:true}];
+  // Directory symlink on Unix, junction on Windows. If unavailable on a
+  // particular test host, still exercise both ordinary duplicate handles.
+  const link=path.join(tempDir('attention-alias-'),'alias');
+  try{fs.symlinkSync(a.root,link,process.platform==='win32'?'junction':'dir');aliases.push({id:'duplicate-physical-link',root:link,paused:true});}
+  catch(e){if(process.platform!=='win32')throw e;t.diagnostic('Windows directory link unavailable; literal and normalized duplicate checks remain.');}
+  for(const alias of aliases){
+    const duplicate=hub.open(alias.id,alias.root,{paused:true}).harness;
+    assert.notEqual(duplicate,h);assert.equal(duplicate.folder,h.folder,'two real open DB handles share one canonical profile');
+    assert(h.db.isOpen&&duplicate.db.isOpen);
+    const other=hub.actions(()=>alias),original=[h.all,duplicate.all],reads=[0,0];
+    h.all=function(sql,...args){reads[0]++;return original[0].call(this,sql,...args);};
+    duplicate.all=function(sql,...args){reads[1]++;return original[1].call(this,sql,...args);};
+    function refuses(fn){
+      // The noncanonical symlink spelling is allowed to refuse as
+      // explicit not-open/unavailable; no successful count is permitted.
+      let result;
+      try{result=fn();}
+      catch(e){assert.match(e.message,/world|scope|capacity|profile|unavailable|changed/i);return;}
+      assert.equal(result.status,'unavailable','ambiguous profile cannot return recorded data');
+    }
+    try{
+      assert.throws(()=>owner.harnessWorkerCapacity(a.id,'scripted'),/world|scope|capacity|profile|changed/i);
+      assert.throws(()=>owner.harnessApprovalAttention(a.id),/world|scope|attention|profile|changed/i);
+      refuses(()=>other.harnessWorkerCapacity(alias.id,'scripted'));
+      refuses(()=>other.harnessApprovalAttention(alias.id));
+      assert.deepEqual(reads,[0,0],'neither ambiguous open handle may read any SQL');
+    }finally{h.all=original[0];duplicate.all=original[1];}
+    hub.close(alias.id);assert.equal(h.db.isOpen,true);
+    assert.equal(owner.harnessWorkerCapacity(a.id,'scripted').active,1,'unique handle recovers after duplicate closes');
+    assert.equal(owner.harnessApprovalAttention(a.id).workflows.count,1);
+  }
+  // A duplicate can also appear during the post-read scope lookup. A
+  // freshly opened alias must not let a result escape that was valid at
+  // admission. No capacity/approval SQL may query the new alias.
+  for(const [operation,...args] of [['harnessWorkerCapacity',a.id,'scripted'],['harnessApprovalAttention',a.id]]){
+    const alias={id:'post-read-duplicate',root:a.root,paused:true};let calls=0,other=null,foreignReads=0,original;
+    const api=hub.actions(()=>{
+      if(++calls===3){
+        other=hub.open(alias.id,alias.root,{paused:true}).harness;
+        original=other.all;other.all=function(sql,...params){foreignReads++;return original.call(this,sql,...params);};
+      }
+      return a;
+    });
+    calls=0;
+    try{
+      assert.throws(()=>api[operation](...args),/scope|changed/i);assert(other&&other!==h);assert.equal(foreignReads,0);
+    }finally{if(other)other.all=original;hub.close(alias.id);}
+  }
+  if(process.platform==='linux'){
+    // Another still-open handle whose physical root disappears is not
+    // silently ignored. This is a disposable directory rename only.
+    const second=hub.open(f.b.id,f.b.root,{paused:true}).harness,folder=second.folder,moved=folder+'-temporarily-moved';
+    const original=h.all;let reads=0;h.all=function(sql,...args){reads++;return original.call(this,sql,...args);};
+    fs.renameSync(folder,moved);
+    try{
+      assert.throws(()=>owner.harnessWorkerCapacity(a.id,'scripted'),/scope|changed/i);
+      assert.throws(()=>owner.harnessApprovalAttention(a.id),/scope|changed/i);
+      assert.equal(reads,0);
+    }finally{fs.renameSync(moved,folder);h.all=original;}
+    assert.equal(owner.harnessWorkerCapacity(a.id,'scripted').active,1);
+    assert.equal(owner.harnessApprovalAttention(a.id).workflows.count,1);
+  }
+  hub.close(a.id);const reopened=hub.open(a.id,a.root,{paused:true}).harness;assert.notEqual(reopened,h);
+  assert.equal(owner.harnessWorkerCapacity(a.id,'scripted').active,1);
+  assert.equal(owner.harnessApprovalAttention(a.id).workflows.count,1);
+});
+
+test('shared physical-scope metadata must contain exact bigint identity before either report may query SQL',async t=>{
+  const f=await fixture(t),{h,a,api}=f;
+  const originalStat=fs.lstatSync,originalAll=h.all;let reads=0,corrupt=true;
+  h.all=function(sql,...args){reads++;const r=originalAll.call(this,sql,...args);corrupt=true;return r;};
+  try{
+    // Seven malformed identity values for each of the real selected
+    // directory and database stat probes (14 total), both before and
+    // after each operation's original local query.
+    for(const target of [h.folder,path.join(h.folder,'harness.db')])for(const [field,value] of [
+      ['dev',undefined],['ino',undefined],['dev',1],['ino','123'],['dev',-1n],['ino',-1n],['ino',0n]]){
+      fs.lstatSync=function(file,options){
+        const s=originalStat.call(this,file,options);
+        if(corrupt&&file===target&&options?.bigint===true){
+          return {...s,isDirectory:()=>s.isDirectory(),isFile:()=>s.isFile(),[field]:value};
+        }
+        return s;
+      };
+      reads=0;corrupt=true;
+      assert.throws(()=>api.harnessWorkerCapacity(a.id,'scripted'),/scope|changed/i);
+      assert.throws(()=>api.harnessApprovalAttention(a.id),/scope|changed/i);
+      assert.equal(reads,0);
+      // Same valid admission, then metadata becomes malformed after
+      // original SQL. Result must still be refused at the postcheck.
+      reads=0;corrupt=false;
+      assert.throws(()=>api.harnessWorkerCapacity(a.id,'scripted'),/scope|changed/i);
+      assert.equal(reads,1);
+      reads=0;corrupt=false;
+      assert.throws(()=>api.harnessApprovalAttention(a.id),/scope|changed/i);
+      assert.equal(reads,2);
+    }
+  }finally{fs.lstatSync=originalStat;h.all=originalAll;}
+  assert.equal(api.harnessApprovalAttention(a.id).workflows.count,1);
+  assert.equal(api.harnessWorkerCapacity(a.id,'scripted').active,0);
 });

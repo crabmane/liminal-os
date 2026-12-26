@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
+const {captureReadScope,uniqueReadScope}=require('./read-scope');
 const { Runner } = require('./runner');
 const { dispatchBudget } = require('./task-budget');
 const providers = require('./providers');
@@ -99,6 +100,7 @@ class HarnessHub {
     let w = this.worlds.get(worldId);
     if (w) return w;
     const harness = new Harness(path.join(root, 'harness'));
+    captureReadScope(harness);
     const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
@@ -160,12 +162,13 @@ class HarnessHub {
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
     let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null,councilHeld=null;
-    const crmOpen=()=>{
-      const selected=world(),h=this.worlds.get(selected.id)?.harness;
+    const crmOpenFor=selected=>{
+      const h=this.worlds.get(selected.id)?.harness;
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
       if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
+    const crmOpen=()=>crmOpenFor(world());
     // Privileged local counts bridge never opens a harness or accepts a root.
     this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
@@ -224,12 +227,41 @@ class HarnessHub {
       },
       harnessIdentityClose: (ticket) => { const h = heldFor(ticket); if (h) this.held = null; return !!h; },
       harnessApprovalAttention: (...args) => {
-        if(args.length!==1||typeof args[0]!=='string'||world().id!==args[0])throw Error('The approval attention world changed. Reopen the inbox.');
-        const c=crmOpen();
+        const changed=()=>Error('The approval attention world changed. Reopen the inbox.');
+        if(args.length!==1||typeof args[0]!=='string')throw changed();
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        // Validate the original caller world and profile again before either
+        // looking up an open Harness or returning an unavailable result.
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(c&&(c.worldId!==args[0]||c.h.folder!==root))throw changed();
         if(!c?.h.db.isOpen)return {format:'liminal-approval-attention/1',worldId:args[0],status:'unavailable',reason:'not-open'};
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
         const result=require('./approval-attention').approvalAttention(c.h),after=crmOpen();
-        if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The approval attention world changed. Reopen the inbox.');
-        return {...result,worldId:c.worldId,status:'recorded'};
+        if(!after||after.h!==c.h||after.worldId!==args[0]||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
+        return {...result,worldId:args[0],status:'recorded'};
+      },
+      harnessWorkerCapacity: (...args) => {
+        const {capacity,FORMAT,FILTERS}=require('./worker-capacity');
+        const changed=()=>Error('The worker capacity selection changed. Reopen the preview.');
+        if(args.length!==2||typeof args[0]!=='string'||!FILTERS.includes(args[1]))throw changed();
+        const initial=world();
+        if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        // Bind the caller's exact expected world/profile before even looking
+        // up an open handle. A changed resolver must not read another open
+        // world (or label an unavailable lookup as the original one).
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(c&&(c.worldId!==args[0]||c.h.folder!==root))throw changed();
+        if(!c?.h.db.isOpen)return {format:FORMAT,filter:args[1],worldId:args[0],status:'unavailable',reason:'not-open'};
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const result=capacity(c.h,args[1]),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==args[0]||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
+        return {...result,worldId:args[0]};
       },
       harnessTaskTriage: (...args) => {
         const {taskTriage,FORMAT,FILTERS}=require('./task-triage');

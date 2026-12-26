@@ -31,6 +31,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['timeTracker', 'Time Tracker', 'CLK', 'Record personal elapsed wall time in this world; no task or employee inference.'],
   ]),
   group('System', [
+    ['workerCapacity', 'Worker capacity preview', 'CAP', 'Read the existing registered provider-class worker slot pool.'],
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
     ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],
     ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
