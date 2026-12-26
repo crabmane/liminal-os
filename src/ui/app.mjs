@@ -17,6 +17,8 @@ import { memoryPanel } from './memory-panel.mjs';
 import { conferencePanel } from './conference-panel.mjs';
 import { officePanel } from './office-panel.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
+import { createDreamRadio, dreamRadioPanel } from './dream-radio-panel.mjs';
+const dreamRadio=createDreamRadio();
 import { calculatorPanel } from './calculator-panel.mjs';
 import { spreadsheetPanel } from './spreadsheet-panel.mjs';
 import { timeTrackerPanel } from './time-tracker-panel.mjs';
@@ -905,7 +907,7 @@ function closeOverlay(){
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null;
-const stablePanels=new Set(['retailLayout','desktop','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
+const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name){
   routeEpoch++;
   overlay=name; say(''); showDesk(); render();focusTitle();
@@ -972,8 +974,8 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -1055,7 +1057,7 @@ function render(live=false){
   // synchronously before the ordinary same-world route replaces its holder.
   if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
-  if(['retailLayout','calculator','spreadsheet','timeTracker','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  if(['retailLayout','calculator','spreadsheet','timeTracker','dreamRadio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -1066,7 +1068,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
+    const captions={retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',dreamRadio:'Dream Radio · 88.7',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.

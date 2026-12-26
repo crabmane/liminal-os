@@ -4,7 +4,7 @@ Open **Comfort and display → Aesthetic Engine**. Rain Archive uses a quiet blu
 The appearance selector does not import assets, execute extensions, change audio or change native rendering engines. The separate Godot 2D Dream Radio slice is documented below. This is a graphics foundation slice, not a complete cinematic or radio release.
 
 ## Incremental roadmap and evidence
-Phase 1 is a limited, verified Electron source slice: fixed registry, persistent device-level selection and reversible default. This does not change project data or live task state. Other preset families beyond the six listed below, scoped inheritance, data-only pack validation, preview/undo, Godot parity, environment geometry/lighting and cross-edition radio remain separate acceptance gates. The fixed original 88.7 demo source is documented and packaged only in its supported Godot edition; no station is advertised as playable without an authorized source.
+Phase 1 is a limited, verified Electron source slice: fixed registry, persistent device-level selection and reversible default. This does not change project data or live task state. Other preset families beyond the six listed below, scoped inheritance, data-only pack validation, preview/undo, Godot parity, environment geometry/lighting and cross-edition radio native validation remain separate acceptance gates. The fixed original 88.7 demo source is documented and packaged across all three source editions; no station is advertised as playable without an authorized source.
 Phase 2–7 remain open. Keep accessibility/security controls independent of decorative assets; native contrast, packaged keyboard navigation and low-resource measurements are release gates, not implied by DOM tests.
 
 ### After Closing directory landmark

@@ -28,6 +28,8 @@ The [Living Digital Civilization roadmap](docs/civilization/ROADMAP.md) and [fea
 
 ### Recent expansion source (under verification)
 
+- **Aesthetic Engine and Dream Radio:** optional six contrast-checked Electron palettes, device-wide fixed district overrides, a reversible Godot 3D outdoor Vintage Hotel palette, and one original 88.7 offline instrumental loop with explicit local controls in all three source editions. Godot 3D includes an interactive tabletop radio in the Atrium; core work remains independent of presentation. Native sound, graphical fidelity and full pack customization are still open. [Appearance status](docs/AESTHETIC_STATUS.json) · [Dream Radio](docs/multiverse/DREAM_RADIO.md).
+
 - **Workforce:** existing Electron HR and Employee Office can explicitly review a bounded actual workforce snapshot, with a short-lived one-use local read for both Godot clients. [Transport scope](docs/civilization/WORKFORCE_LOCAL_TRANSPORT.md).
 - **Employee Office and Calendar:** review actual historical desk assignments and deliberately associate local appointments with active employees. Existing owner appointments are preserved; neither feature starts work or implies attendance. [Office evidence](docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md) · [Calendar](docs/civilization/EMPLOYEE_CALENDAR.md).
 - **System resources:** the Electron Server Room can explicitly measure aggregate local CPU utilization without background polling. [CPU measurement limits](docs/civilization/LOCAL_CPU_UTILIZATION.md). A separate explicitly requested Linux AMDGPU activity read is available only when the documented sysfs interface can be validated; [scope and limits](docs/civilization/LOCAL_AMDGPU_UTILIZATION.md). No hardware test claim.

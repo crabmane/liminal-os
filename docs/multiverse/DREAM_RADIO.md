@@ -38,3 +38,23 @@ for fresh source without an import cache, missing asset and same-size tampering.
 The Mall Directory offers **Dream Radio here** with one app-owned offline player. The 2D and 3D raw recordings and loaders are byte-identical. Each running desktop owns its own session; this is not a shared cross-process playback service. The clean 3D distribution driver copies only the reviewed fixed raw source after exact length, digest and regular-file checks against both editions. Independent real engine fresh/missing/tamper, keyboard, city/overview/CORE, 15 packing tests and clean-copy exported PCK playback passed. Native physical output and Windows/macOS packaged playback remain unverified.
 
 The original tabletop receiver now rests on the existing Atrium west bench. Approach its visible front, face it and press F to open the same player panel (never autoplay). Conventional Mall Directory remains available; existing bench/collision, other tool routes and saved profile bytes are unchanged. Five physical/fallback cases, 16 distribution tests and all three same-import resource packs externally mounted passed. Independent pack SHA-256 5a2491eb5b1b927c82aaf0f1bfa78af80700b4cbd0d3c9b2f7b1d39a063e9ec9. Native rendered screenshots and real sound outputs remain open.
+
+## Electron desktop parity
+
+Open the Station desktop, then **Dream Radio 88.7**. Electron uses one
+device-local renderer player across views. Only Play / resume loads the
+fixed inline original recording; playback is initially stopped and controls
+do not persist volume or issue IPC calls. Pause and Stop cancel pending starts.
+Volume zero in Electron is zero browser media gain. Detached, stale-world and inert controls do not
+operate the active player. No external media request is made: the existing
+default-deny content policy allows only inline `data:` media, not HTTP, HTTPS
+or file media. All bytes come from the static reviewed module.
+
+Regenerate the inline source after the Godot original is generated with
+`node scripts/generate-electron-radio.js`; the generator refuses mismatched
+bytes; append `--check` for a non-mutating exact generated-source verification. No packaging extension gate is widened: the static module uses the
+existing app-owned MJS inclusion. Linux x64 portable package checksums were
+verified after archive extraction against the exact decoded Godot SHA.
+The Station DOM regression uses an injected browser media player; native-device
+audibility, actual browser media decoding, and physical Windows/macOS audio
+remain unverified.
