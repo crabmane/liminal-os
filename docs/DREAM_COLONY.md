@@ -465,3 +465,12 @@ The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territor
 Open Comfort and display → Dream Radio, or search Station Finder for a genre. Choose Commercial Vaporwave, Mallsoft, Weatherwave, Synthwave, Eccojams, Broken Transmission, Slushwave, Frutiger Aero, Dreampunk or Bossa Nova. Use Add music to select your own audio files, then press Play. Each genre has its own looping queue. Changing stations stops playback. Leaving settings keeps audio running. Clear station drops that queue and quitting clears every queue.
 
 No bundled tracks or streams. Playback uses a local blob URL for one selected file at a time. No file paths, uploads, new IPC methods or profile writes. Notification settings are independent. Queue and settings behavior are covered by `test/dream-radio.test.mjs` using a stand-in audio device. Native audio output still needs device verification.
+
+### Automation Plant · bundled MCP connector inventory
+
+The existing station exposes an explicit read-only
+[local protocol capability discovery](frontier/BUNDLED_MCP_DISCOVERY.md) for
+the bundled receipt, census, operations and resource session definitions.
+It opens no connector, accesses no database, invokes no tool and grants no
+permissions. Existing receipt evidence and separately approved resource
+connection operations remain independent.

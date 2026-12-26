@@ -1,4 +1,5 @@
 import { productionFloor } from './production-floor.mjs';
+import {connectorCatalogPanel} from './mcp-discovery-panel.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
@@ -22,9 +23,10 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall}){
   const out=node('div',null,{class:'automation-plant'});
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
+  if(connectorCatalogCall&&workflowCompareCurrent)out.append(connectorCatalogPanel({call:connectorCatalogCall,current:workflowCompareCurrent,worldId,node,button,text}));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
   const pick=(label,options,current,onPick)=>{

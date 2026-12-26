@@ -30,6 +30,7 @@ const { Ecosystem } = require('../core/ecosystem');
 const {createAcademyCaseSession}=require('../core/academy-case');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
+const {catalogForWorld}=require('../core/mcp-discovery');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
 const { createUpdateCenter } = require('../core/system-update');
@@ -384,6 +385,7 @@ const api = {
   },
   worldsRestore:(id)=>worlds.restore(id),
   worktree:(id,approved)=>mall().verifyWorktree(id,approved),
+  mcpConnectorCatalog:(...args)=>catalogForWorld(args,()=>worlds.activeId),
   mcpEvidence:(receipt,approved)=>{
     const scoped=mall();
     scoped.assertApproved(approved);
