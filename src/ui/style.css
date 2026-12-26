@@ -425,3 +425,13 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 @keyframes plant-feed{to{stroke-dashoffset:-16}}
 @media(prefers-reduced-motion:reduce){.belt.moving .treads{animation:none}}
 .plant-inspector{padding:9px;border-left:3px solid #80c6af;background:#0e192a}
+
+.project-territories{overflow-wrap:anywhere}
+.territory-grid{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));max-height:320px;overflow:auto;padding:5px}
+.territory-grid button{display:grid;justify-items:center;align-content:center;gap:5px;padding:13px 8px;background:#13293c;min-width:0}
+.territory-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.territory-grid button strong{max-width:100%;overflow-wrap:anywhere}
+.territory-signal{display:grid;place-items:center;width:108px;height:60px;clip-path:polygon(15% 0,85% 0,100% 50%,85% 100%,15% 100%,0 50%);color:#0c1924;background:#bdcbd4;font-weight:700;font-size:12px}
+[data-signal=review] .territory-signal{background:#f7c172}
+[data-signal=active] .territory-signal{background:#88dfbd}
+[data-signal=pending] .territory-signal{background:#9ec7f7}

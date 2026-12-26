@@ -443,3 +443,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 ## Industrial district · production floor
 
 [Brief foundry and conveyor inspection](INDUSTRIAL_DISTRICT.md) extend M7 on the existing Harness. Linux source checks passed 13 focused automation tests with scripted agents (not AI), including both gates, archive refusal, blueprint reuse, retry accounting and revision isolation. The offline rehearsal and Linux x64 portable verification passed. The local suite had the same 19 Discord socket permission failures as the clean baseline. Local Electron startup was also denied a Unix socket. See exact-commit CI for native acceptance. No live inference, installation, other edition parity or release is claimed.
+
+## Project territories · Command Mode
+
+The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territories) connects existing project records to the board and production lines. Focused Node tests cover draft preservation, filters, unchanged task counts, 54 tasks across two projects and ledger equality on reopen. The public usage API and database schema are unchanged. Native acceptance remains a separate check.

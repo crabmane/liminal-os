@@ -23,3 +23,9 @@
 This is the first Electron production line. Later work includes project territories, a separate recreational construction mode, 3D logistics and flight, and reviewed read-only edition contracts. The simulation must never authorize real work.
 
 Run `node --test test/harness-automation.test.js test/automation-ui.test.mjs` for workflow and window DOM coverage. The native acceptance script checks a real Daily digest belt and archive machine in the existing packaged workflow journey.
+
+## Project territories
+
+In Command Mode, create or select a project under **Project territories**. Each hex filters the task board to that project and clears any department filter. It leaves task drafts and project assignments alone. The project summary uses the entire recorded task ledger, including rows outside the recent task list. It counts open work by state, lists assigned agents and shows measured or estimated token usage. Done counts refer to recorded tasks. There is no inferred deadline or project completion percentage.
+
+Choose **View production lines** to open the project's workflows. Approvals across the world stay visible. **Show all production lines** clears the filter. These actions start no work. The territory layout is automatic and uses existing project IDs. Placement and custom boundaries remain future work.
