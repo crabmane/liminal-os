@@ -1,4 +1,6 @@
 'use strict';
+const {snapshotInput,createSnapshotBudget,guardStoreOperations,exact,text,positive,time}=require('./scout-restore');
+const MAX_RECORDS=10000;
 
 /**
  * Async Traces.
@@ -128,9 +130,11 @@ function redactSecrets(text) {
 
 /** Redact first, then cap — so truncation can never leave half a secret. */
 function capText(raw, maxLength) {
+  if(typeof raw!=='string'||!raw.isWellFormed()||Buffer.byteLength(raw)>65536)throw Error('Trace text exceeds input limit.');
   const redacted = redactSecrets(raw);
   if (redacted.length <= maxLength) return { text: redacted, truncated: false };
-  return { text: redacted.slice(0, maxLength), truncated: true };
+  const sliced=redacted.slice(0,maxLength);
+  return {text:sliced.isWellFormed()?sliced:sliced.slice(0,-1),truncated:true};
 }
 
 /* ------------------------------------------------------------------ */
@@ -138,7 +142,7 @@ function capText(raw, maxLength) {
 /* ------------------------------------------------------------------ */
 
 function requireNonEmptyString(value, field) {
-  if (typeof value !== 'string' || value.trim() === '') {
+  if (!text(value,256)||redactSecrets(value)!==value||/[\p{Cc}\p{Cf}]/u.test(value)) {
     throw new TypeError(`${field} must be a non-empty string`);
   }
   return value;
@@ -152,13 +156,15 @@ function codedError(code, message) {
 
 function positiveNumber(value, fallback, field) {
   if (value === undefined || value === null) return fallback;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+  const max=field.endsWith('Ms')?365*DAY_MS:field==='maxFailuresPerLocation'?1000:4096;
+  if (!positive(value)||value>max) {
     throw new TypeError(`${field} must be a positive number`);
   }
   return value;
 }
 
-function createTraceStore(options = {}, restored = null) {
+function createTraceStore(options = {}) {return buildTraceStore(options,null);}
+function buildTraceStore(options = {}, restored = null) {
   if (options === null || typeof options !== 'object') {
     throw new TypeError('createTraceStore: options must be an object');
   }
@@ -201,24 +207,31 @@ function createTraceStore(options = {}, restored = null) {
   const traces = new Map(); // id -> internal record
   const failures = new Map(); // locationId -> [records, oldest first]
   let nextTraceSeq = 1;
-  let nextFailureSeq = 1;
+  let nextFailureSeq = 1, failureCount=0;
+  const assertBudget=createSnapshotBudget();
+  const prospective=(traceRows=traces.values(),failureRows=[...failures.values()].flat(),traceSeq=nextTraceSeq,failureSeq=nextFailureSeq)=>({
+    format:'liminal-async-traces',version:1,config,nextTraceSeq:traceSeq,nextFailureSeq:failureSeq,traces:[...traceRows],failures:[...failureRows]});
 
   if (restored) {
     for (const record of restored.traces) {
-      traces.set(record.id, { ...record });
+      const capped=record.freeText===null?{text:null,truncated:false}:capText(record.freeText,config.maxFreeTextLength);
+      traces.set(record.id,Object.freeze({...record,freeText:capped.text,truncated:record.truncated||capped.truncated}));
     }
     for (const record of restored.failures) {
       if (!failures.has(record.locationId)) failures.set(record.locationId, []);
-      failures.get(record.locationId).push({ ...record });
+      const capped=capText(record.summary,config.maxSummaryLength);
+      failures.get(record.locationId).push(Object.freeze({...record,summary:capped.text,truncated:record.truncated||capped.truncated}));
     }
     // Re-apply the ring cap in case config shrank since the snapshot.
     for (const ring of failures.values()) {
       while (ring.length > config.maxFailuresPerLocation) ring.shift();
+      failureCount+=ring.length;
     }
     if (typeof restored.nextTraceSeq === 'number') nextTraceSeq = restored.nextTraceSeq;
     if (typeof restored.nextFailureSeq === 'number') nextFailureSeq = restored.nextFailureSeq;
   }
 
+  assertBudget(prospective());
   function requireNow(nowInput, context) {
     const ms = resolveNowMs(nowInput !== undefined ? nowInput : clock);
     if (ms === null) {
@@ -285,20 +298,25 @@ function createTraceStore(options = {}, restored = null) {
         : requireNonEmptyString(String(input.author), 'leave: author');
 
     const createdAtMs = requireNow(input.now, 'leave');
+    if(!time(createdAtMs)||traces.size>=MAX_RECORDS)throw Error('Trace retention limit or invalid clock.');
     const ttlMs = positiveNumber(input.ttlMs, config.baseTtlMs, 'leave: ttlMs');
 
     const id =
       input.id === undefined || input.id === null ? `trace-${nextTraceSeq}` : String(input.id);
+    requireNonEmptyString(id,'leave: id');
     if (traces.has(id)) {
       throw codedError('DUPLICATE_ID', `leave: trace id "${id}" already exists`);
     }
-    if (input.id === undefined || input.id === null) nextTraceSeq += 1;
+    if(!time(createdAtMs+ttlMs))throw Error('Trace expiry exceeds supported clock range.');
+    const numbered=/^trace-([1-9][0-9]*)$/.exec(id);
+    const reserved=numbered?Number(numbered[1])+1:nextTraceSeq;
+    if(!positive(reserved)||reserved>=Number.MAX_SAFE_INTEGER)throw Error('Trace sequence exhausted.');
 
     const capped = hasFreeText
       ? capText(rawFreeText, config.maxFreeTextLength)
       : { text: null, truncated: false };
 
-    const record = {
+    const record=Object.freeze({
       id,
       locationId,
       phraseId,
@@ -311,8 +329,10 @@ function createTraceStore(options = {}, restored = null) {
       downvotes: 0,
       createdAtMs,
       expiresAtMs: createdAtMs + ttlMs,
-    };
+    });
+    assertBudget(prospective([...traces.values(),record],undefined,Math.max(nextTraceSeq,reserved)));
     traces.set(id, record);
+    nextTraceSeq=Math.max(nextTraceSeq,reserved);
     return snapshot(record, 'live');
   }
 
@@ -339,11 +359,12 @@ function createTraceStore(options = {}, restored = null) {
       throw codedError('TRACE_EXPIRED', `rate: trace "${id}" has expired and was pruned`);
     }
 
-    record.score += step;
-    if (step > 0) record.upvotes += 1;
-    else record.downvotes += 1;
-    record.expiresAtMs += step * config.ratingTtlMs;
-    return snapshot(record);
+    if(!time(record.expiresAtMs+step*config.ratingTtlMs)||!Number.isSafeInteger(record.score+step)||
+      !Number.isSafeInteger((step>0?record.upvotes:record.downvotes)+1))throw Error('Trace rating exceeds supported range.');
+    const next=Object.freeze({...record,score:record.score+step,upvotes:record.upvotes+(step>0?1:0),downvotes:record.downvotes+(step<0?1:0),expiresAtMs:record.expiresAtMs+step*config.ratingTtlMs});
+    assertBudget(prospective([...traces.values()].map(r=>r===record?next:r)));
+    traces.set(record.id,next);
+    return snapshot(next);
   }
 
   function pruneExpired(nowMs, locationId) {
@@ -420,21 +441,26 @@ function createTraceStore(options = {}, restored = null) {
         ? 'unknown'
         : requireNonEmptyString(String(input.agentId), 'recordFailure: agentId');
     const createdAtMs = resolveNowMs(input.now !== undefined ? input.now : clock);
+    const ringSize=failures.get(locationId)?.length??0;
+    if((createdAtMs!==null&&!time(createdAtMs))||nextFailureSeq>=Number.MAX_SAFE_INTEGER-1||
+      (failureCount>=MAX_RECORDS&&ringSize<config.maxFailuresPerLocation))throw Error('Failure retention limit or invalid clock.');
     const capped = capText(input.summary, config.maxSummaryLength);
 
-    const record = {
-      id: `failure-${nextFailureSeq++}`,
+    const record=Object.freeze({
+      id: `failure-${nextFailureSeq}`,
       kind: 'bloodstain',
       locationId,
       agentId,
       summary: capped.text,
       truncated: capped.truncated,
       createdAtMs,
-    };
-    if (!failures.has(locationId)) failures.set(locationId, []);
-    const ring = failures.get(locationId);
-    ring.push(record);
-    while (ring.length > config.maxFailuresPerLocation) ring.shift(); // oldest falls off
+    });
+    const old=failures.get(locationId)??[];
+    const ring=[...old,record].slice(-config.maxFailuresPerLocation);
+    const candidate=[...failures.entries()].flatMap(([id,list])=>id===locationId?ring:list);
+    if(!failures.has(locationId))candidate.push(...ring);
+    assertBudget(prospective(undefined,candidate,undefined,nextFailureSeq+1));
+    nextFailureSeq++;failures.set(locationId,ring);failureCount+=ring.length-old.length;
 
     return failureSnapshot(record);
   }
@@ -460,7 +486,8 @@ function createTraceStore(options = {}, restored = null) {
     else if (limitOrOptions && typeof limitOrOptions.limit === 'number') {
       limit = limitOrOptions.limit;
     }
-    const selected = limit === null ? ring : ring.slice(-Math.max(0, Math.floor(limit)));
+    if(limit!==null&&(!Number.isSafeInteger(limit)||limit<0))throw Error('Invalid failure result limit.');
+    const selected=limit===null?ring:limit===0?[]:ring.slice(-limit);
     return selected.map(failureSnapshot);
   }
 
@@ -479,52 +506,50 @@ function createTraceStore(options = {}, restored = null) {
   }
 
   return {
-    leave,
-    rate,
-    list,
-    listWithReport,
-    prune,
-    get,
-    recordFailure,
-    failuresAt,
+    ...guardStoreOperations({leave,rate,list,listWithReport,prune,get,recordFailure,failuresAt,toJSON}),
     phrases: PHRASES,
-    toJSON,
   };
 }
 
 function traceStoreFromJSON(data, options = {}) {
-  const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-  if (
-    !parsed ||
-    typeof parsed !== 'object' ||
-    !Array.isArray(parsed.traces) ||
-    !Array.isArray(parsed.failures)
-  ) {
-    throw new TypeError('fromJSON: expected an async-traces object with traces[] and failures[]');
+  const parsed=snapshotInput(data),bad=()=>new TypeError('Malformed async-traces snapshot.');
+  if(!exact(parsed,['format','version','config','nextTraceSeq','nextFailureSeq','traces','failures'])||
+    parsed.format!=='liminal-async-traces'||parsed.version!==1||
+    !Array.isArray(parsed.traces)||!Array.isArray(parsed.failures)||
+    parsed.traces.length>MAX_RECORDS||parsed.failures.length>MAX_RECORDS||
+    !exact(parsed.config,['baseTtlMs','ratingTtlMs','maxFreeTextLength','maxSummaryLength','maxFailuresPerLocation'])||
+    !positive(parsed.nextTraceSeq)||!positive(parsed.nextFailureSeq))throw bad();
+  for(const [key,value] of Object.entries(parsed.config)){if(!positive(value))throw bad();positiveNumber(value,undefined,key);}
+  const traceIds=new Set(),failureIds=new Set();
+  let nextTrace=1,nextFailure=1;
+  const idFields=(record,fields)=>fields.forEach(key=>requireNonEmptyString(record[key],key));
+  const counter=value=>Number.isSafeInteger(value)&&value>=0;
+  const next=(id,prefix)=>{
+    const match=new RegExp('^'+prefix+'-([1-9][0-9]*)$').exec(id);
+    if(!match)return 1;
+    const n=Number(match[1]);if(!positive(n)||n>=Number.MAX_SAFE_INTEGER-1)throw bad();return n+1;
+  };
+  for(const record of parsed.traces){
+    if(!exact(record,['id','locationId','phraseId','author','authorKind','freeText','truncated','score','upvotes','downvotes','createdAtMs','expiresAtMs'])||
+      !PHRASE_BY_ID.has(record.phraseId)||!['agent','user'].includes(record.authorKind)||
+      (record.freeText!==null&&(record.authorKind!=='user'||typeof record.freeText!=='string'||Buffer.byteLength(record.freeText)>65536))||
+      typeof record.truncated!=='boolean'||!counter(record.upvotes)||!counter(record.downvotes)||
+      record.score!==record.upvotes-record.downvotes||!time(record.createdAtMs)||!time(record.expiresAtMs)||traceIds.has(record.id))throw bad();
+    idFields(record,['id','locationId','author']);traceIds.add(record.id);
+    nextTrace=Math.max(nextTrace,next(record.id,'trace'));
   }
-  for (const record of parsed.traces) {
-    if (
-      !record ||
-      typeof record.id !== 'string' ||
-      typeof record.locationId !== 'string' ||
-      !PHRASE_BY_ID.has(record.phraseId) ||
-      typeof record.createdAtMs !== 'number' ||
-      typeof record.expiresAtMs !== 'number'
-    ) {
-      throw new TypeError('fromJSON: malformed trace record');
-    }
+  for(const record of parsed.failures){
+    if(!exact(record,['id','kind','locationId','agentId','summary','truncated','createdAtMs'])||record.kind!=='bloodstain'||
+      typeof record.summary!=='string'||Buffer.byteLength(record.summary)>65536||typeof record.truncated!=='boolean'||
+      (record.createdAtMs!==null&&!time(record.createdAtMs))||failureIds.has(record.id))throw bad();
+    idFields(record,['id','locationId','agentId']);
+    if(!/^failure-[1-9][0-9]*$/.test(record.id))throw bad();
+    failureIds.add(record.id);nextFailure=Math.max(nextFailure,next(record.id,'failure'));
   }
-  for (const record of parsed.failures) {
-    if (
-      !record ||
-      typeof record.id !== 'string' ||
-      typeof record.locationId !== 'string' ||
-      typeof record.summary !== 'string'
-    ) {
-      throw new TypeError('fromJSON: malformed failure record');
-    }
-  }
-  return createTraceStore(options, parsed);
+  parsed.nextTraceSeq=Math.max(parsed.nextTraceSeq,nextTrace);
+  parsed.nextFailureSeq=Math.max(parsed.nextFailureSeq,nextFailure);
+  if(parsed.nextTraceSeq>=Number.MAX_SAFE_INTEGER||parsed.nextFailureSeq>=Number.MAX_SAFE_INTEGER)throw bad();
+  return buildTraceStore(options,parsed);
 }
 
 createTraceStore.fromJSON = traceStoreFromJSON;

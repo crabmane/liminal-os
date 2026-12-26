@@ -21,11 +21,12 @@
  * - No timestamp is fabricated: publishedAt/approvedAt/stampedAt are null
  *   unless a clock is injected (constructor `now` or a per-call `now`).
  * - URL allowlisting only runs when an allowlist is actually configured
- *   (constructor or per-publish). With no allowlist configured we do not
+ *   (trusted constructor policy only). With no allowlist configured we do not
  *   pretend URLs were checked.
  */
 
 const crypto = require('node:crypto');
+const {snapshotInput,createSnapshotBudget,guardStoreOperations,exact,text,positive,iso}=require('./scout-restore');
 
 /* ------------------------------------------------------------------ */
 /* Clock                                                               */
@@ -107,7 +108,14 @@ function urlAllowed(rawUrl, hostname, allowlist) {
   return allowlist.some((entry) => {
     const rule = String(entry).trim();
     if (!rule) return false;
-    if (rule.includes('://')) return rawUrl.startsWith(rule);
+    if (rule.includes('://')) {
+      // Compare parsed origins and pathname boundaries, never raw prefixes.
+      try {
+        const target=new URL(rawUrl), allowed=new URL(rule);
+        if(target.username||target.password||allowed.username||allowed.password||allowed.search||allowed.hash)return false;
+        return target.origin===allowed.origin&&(target.pathname===allowed.pathname||target.pathname.startsWith(allowed.pathname.endsWith('/')?allowed.pathname:allowed.pathname+'/'));
+      }catch{return false;}
+    }
     const hostRule = rule.toLowerCase();
     if (hostRule.startsWith('*.')) {
       const suffix = hostRule.slice(1); // ".example.com"
@@ -355,28 +363,30 @@ function codedError(code, message) {
   return err;
 }
 
-function createSkillRegistry(options = {}, restored = null) {
+function createSkillRegistry(options = {}) {return buildRegistry(options,null);}
+function buildRegistry(options = {}, restored = null) {
   if (options === null || typeof options !== 'object') {
     throw new TypeError('createSkillRegistry: options must be an object');
   }
-  let allowlist =
-    options.allowlist !== undefined
-      ? options.allowlist
-      : restored && restored.allowlist !== undefined
-        ? restored.allowlist
-        : null;
-  if (allowlist !== null) {
-    if (!Array.isArray(allowlist) || allowlist.some((e) => typeof e !== 'string')) {
-      throw new TypeError('createSkillRegistry: allowlist must be an array of strings or null');
-    }
-    allowlist = [...allowlist];
+  // A snapshot is not a trusted policy source. Supply the policy again when restoring.
+  let allowlist=options.allowlist??null;
+  if(allowlist!==null){
+    if(!Array.isArray(allowlist)||allowlist.length>128||allowlist.some(e=>!text(e,256)))throw new TypeError('Invalid trusted skill URL policy.');
+    allowlist=[...allowlist];
   }
   const clock = options.now;
 
   const skills = new Map(); // `${name}\0${version}` -> internal record
   const runs = [];
   const runById = new Map();
+  const measureBudget=createSnapshotBudget();
+  // A restored approved record becomes quarantined (three extra serialized
+  // bytes); reserve that growth before accepting new rows. Removing an
+  // unverified approver on restore can only shrink the snapshot.
+  const assertBudget=value=>measureBudget(value,3*value.skills.filter(r=>r.status==='approved').length);
   let seq = 0;
+  const frozenRecord=r=>Object.freeze({...r,findings:Object.freeze(r.findings.map(f=>Object.freeze({...f})))});
+  const prospective=(skillRows=skills.values(),runRows=runs,nextSeq=seq)=>({format:'liminal-skill-registry',version:1,allowlist,seq:nextSeq,skills:[...skillRows],runs:[...runRows]});
 
   const keyOf = (name, version) => `${name}\0${version}`;
 
@@ -396,23 +406,17 @@ function createSkillRegistry(options = {}, restored = null) {
   }
 
   function insertRestored(record) {
-    // Integrity: a restored record claiming approval despite high-severity
-    // findings, with nobody recorded as approving it, goes back to
-    // quarantine. Unknown/blocked is never restored as healthy.
-    const hasHigh = record.findings.some((f) => f.severity === 'high');
-    const status =
-      hasHigh && record.status === 'approved' && !record.approvedBy
-        ? 'quarantined'
-        : record.status;
-    const internal = { ...record, status, findings: record.findings.map((f) => ({ ...f })) };
-    skills.set(keyOf(internal.name, internal.version), internal);
-    if (internal.seq > seq) seq = internal.seq;
+    // Imported statuses, finding arrays and approver strings cannot establish authority.
+    const findings=scanSkillText(record.text,{allowlist});
+    const internal=frozenRecord({...record,findings,status:'quarantined',approvedBy:null,approvedAt:null});
+    skills.set(keyOf(internal.name,internal.version),internal);
+    if(internal.seq>seq)seq=internal.seq;
   }
 
   if (restored) {
     for (const record of restored.skills) insertRestored(record);
     for (const run of restored.runs) {
-      const copy = { ...run };
+      const copy = Object.freeze({...run});
       runs.push(copy);
       runById.set(copy.runId, copy);
       if (copy.seq > seq) seq = copy.seq;
@@ -420,13 +424,15 @@ function createSkillRegistry(options = {}, restored = null) {
     if (typeof restored.seq === 'number' && restored.seq > seq) seq = restored.seq;
   }
 
+  assertBudget(prospective());
   function publish(input = {}) {
     const name = requireNonEmptyString(input.name, 'publish: name');
     const version = requireNonEmptyString(
       input.version === undefined || input.version === null ? input.version : String(input.version),
       'publish: version'
     );
-    if (typeof input.text !== 'string' || input.text.trim() === '') {
+    const body=input.text;
+    if (typeof body !== 'string' || body.trim() === '') {
       throw new TypeError('publish: text must be a non-empty string');
     }
     const author =
@@ -436,7 +442,7 @@ function createSkillRegistry(options = {}, restored = null) {
 
     const existing = skills.get(keyOf(name, version));
     if (existing) {
-      if (existing.text === input.text) {
+      if (existing.text === body) {
         return { ...snapshot(existing), idempotent: true };
       }
       throw codedError(
@@ -445,23 +451,26 @@ function createSkillRegistry(options = {}, restored = null) {
       );
     }
 
-    const effectiveAllowlist = input.allowlist !== undefined ? input.allowlist : allowlist;
-    const findings = scanSkillText(input.text, { allowlist: effectiveAllowlist });
+    if(Object.hasOwn(input,'allowlist'))throw new TypeError('Skill URL policy belongs to the trusted registry, not a published procedure.');
+    if(!text(name,256)||!text(version,256)||!text(author,256)||!body.isWellFormed()||body.length>65536||Buffer.byteLength(body)>65536)throw new TypeError('Skill fields exceed fixed limits.');
+    if(skills.size+runs.length>=10000||seq>=Number.MAX_SAFE_INTEGER-1)throw Error('Skill registry retention or sequence limit reached.');
+    const findings=scanSkillText(body,{allowlist});
     const quarantined = findings.some((f) => f.severity === 'high');
-    const record = {
+    const record=frozenRecord({
       name,
       version,
-      text: input.text,
+      text: body,
       author,
       status: quarantined ? 'quarantined' : 'approved',
       findings,
-      hash: crypto.createHash('sha256').update(input.text, 'utf8').digest('hex'),
+      hash: crypto.createHash('sha256').update(body, 'utf8').digest('hex'),
       publishedAt: toIso(resolveNowMs(input.now !== undefined ? input.now : clock)),
       approvedBy: null,
       approvedAt: null,
-      seq: ++seq,
-    };
-    skills.set(keyOf(name, version), record);
+      seq: seq+1,
+    });
+    assertBudget(prospective([...skills.values(),record],runs,record.seq));
+    seq=record.seq;skills.set(keyOf(name, version), record);
     return { ...snapshot(record), idempotent: false };
   }
 
@@ -475,15 +484,16 @@ function createSkillRegistry(options = {}, restored = null) {
     if (record.status === 'approved' && record.approvedBy) {
       return snapshot(record); // first explicit approval stands
     }
-    record.status = 'approved';
-    record.approvedBy =
+    const approvedBy =
       approveOptions.by === undefined || approveOptions.by === null || approveOptions.by === ''
         ? 'unknown'
         : String(approveOptions.by);
-    record.approvedAt = toIso(
-      resolveNowMs(approveOptions.now !== undefined ? approveOptions.now : clock)
-    );
-    return snapshot(record);
+    if(!text(approvedBy,256))throw new TypeError('Invalid approval label.');
+    const approvedAt=toIso(resolveNowMs(approveOptions.now!==undefined?approveOptions.now:clock));
+    const next=frozenRecord({...record,status:'approved',approvedBy,approvedAt});
+    assertBudget(prospective([...skills.values()].map(r=>r===record?next:r)));
+    skills.set(keyOf(record.name,record.version),next);
+    return snapshot(next);
   }
 
   function versionsOf(name) {
@@ -558,15 +568,17 @@ function createSkillRegistry(options = {}, restored = null) {
       );
     }
 
-    const run = {
+    if(!text(runId,256)||skills.size+runs.length>=10000||seq>=Number.MAX_SAFE_INTEGER-1)throw Error('Skill run retention or sequence limit reached.');
+    const run=Object.freeze({
       runId,
       name,
       version: record.version,
       hash: record.hash,
       stampedAt: toIso(resolveNowMs(input.now !== undefined ? input.now : clock)),
-      seq: ++seq,
-    };
-    runs.push(run);
+      seq: seq+1,
+    });
+    assertBudget(prospective(skills.values(),[...runs,run],run.seq));
+    seq=run.seq;runs.push(run);
     runById.set(runId, run);
     const { seq: _seq, ...publicRun } = run;
     return { ...publicRun, idempotent: false };
@@ -613,27 +625,34 @@ function createSkillRegistry(options = {}, restored = null) {
     };
   }
 
-  return { publish, approve, get, list, stampRun, runsFor, diff, scan: scanSkillText, toJSON };
+  return { ...guardStoreOperations({ publish, approve, get, list, stampRun, runsFor, diff, toJSON }), scan: scanSkillText };
 }
 
 function skillRegistryFromJSON(data, options = {}) {
-  const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.skills) || !Array.isArray(parsed.runs)) {
-    throw new TypeError('fromJSON: expected a skill-registry object with skills[] and runs[]');
+  const parsed=snapshotInput(data),bad=()=>new TypeError('Malformed skill registry snapshot.');
+  if(!exact(parsed,['format','version','allowlist','seq','skills','runs'])||parsed.format!=='liminal-skill-registry'||parsed.version!==1||
+    !Number.isSafeInteger(parsed.seq)||parsed.seq<0||parsed.seq>=Number.MAX_SAFE_INTEGER||
+    !Array.isArray(parsed.skills)||!Array.isArray(parsed.runs)||parsed.skills.length+parsed.runs.length>10000||
+    (parsed.allowlist!==null&&(!Array.isArray(parsed.allowlist)||parsed.allowlist.length>128||parsed.allowlist.some(v=>!text(v,256)))))throw bad();
+  const keys=new Map(),runs=new Set(),sequences=new Set();
+  const seq=s=>{if(!positive(s)||s>parsed.seq||sequences.has(s))throw bad();sequences.add(s);};
+  for(const record of parsed.skills){
+    if(!exact(record,['name','version','text','author','status','findings','hash','publishedAt','approvedBy','approvedAt','seq'])||
+      !text(record.name,256)||!text(record.version,256)||!text(record.author,256)||typeof record.text!=='string'||!record.text.trim()||!record.text.isWellFormed()||
+      Buffer.byteLength(record.text)>65536||!['approved','quarantined'].includes(record.status)||!Array.isArray(record.findings)||
+      !iso(record.publishedAt)||!iso(record.approvedAt)||(record.approvedBy!==null&&!text(record.approvedBy,256))||
+      record.hash!==crypto.createHash('sha256').update(record.text,'utf8').digest('hex'))throw bad();
+    const key=record.name+'\0'+record.version;
+    if(keys.has(key))throw bad();
+    keys.set(key,record);seq(record.seq);
   }
-  for (const record of parsed.skills) {
-    if (
-      !record ||
-      typeof record.name !== 'string' ||
-      typeof record.version !== 'string' ||
-      typeof record.text !== 'string' ||
-      !Array.isArray(record.findings) ||
-      !['approved', 'quarantined'].includes(record.status)
-    ) {
-      throw new TypeError('fromJSON: malformed skill record');
-    }
+  for(const run of parsed.runs){
+    if(!exact(run,['runId','name','version','hash','stampedAt','seq'])||!text(run.runId,256)||!text(run.name,256)||!text(run.version,256)||!iso(run.stampedAt)||runs.has(run.runId))throw bad();
+    const skill=keys.get(run.name+'\0'+run.version);
+    if(!skill||skill.hash!==run.hash||run.seq<=skill.seq)throw bad();
+    runs.add(run.runId);seq(run.seq);
   }
-  return createSkillRegistry(options, parsed);
+  return buildRegistry(options,parsed);
 }
 
 createSkillRegistry.fromJSON = skillRegistryFromJSON;

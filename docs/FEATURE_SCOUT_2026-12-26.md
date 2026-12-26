@@ -129,3 +129,44 @@ layer in each edition and is **not** claimed done by this PR.
 - Focus Cave, Quest Board, Heatmap, Knock/Lock, Mall Hours, Zone Panels,
   Black Box, Sketch Walls, Photo Booth, Post Office: strong next batch,
   mostly UI/world-layer work on top of existing systems.
+
+### Restore trust boundary (core-only)
+
+Skill snapshots are untrusted portable records, not signed approvals or execution
+credentials. Restoring validates bounded plain-data input, exact records, unique IDs
+and sequence numbers, text hashes and each historical run's referenced content hash.
+Findings are recomputed under the caller-supplied registry URL policy; a snapshot
+cannot carry its own allowlist into that policy, and a publish cannot override it.
+Every restored version (including an originally clean/approved version) starts
+quarantined with no verified approver. A trusted host must obtain a new explicit
+review before stamping new runs. Historical run rows are structurally checked,
+not independently authenticated, and do not confer permission. The scanner is
+heuristic analysis of text, not an execution or egress sandbox. Callers must not
+treat a clean scanner result or an asserted `approve` label as OS authorization.
+
+Trace restore verifies bounded exact data and unique IDs, recalculates sequence
+floors, refuses agent free text, invalid counters or dates, redacts imported user
+text/failure summaries again and reapplies maximum text and ring limits. Existing
+truncation remains visible. A zero failure query limit now returns no records.
+Snapshots are limited to 4 MiB of input/plain data and depth 16; excessive records
+or invalid imported config are refused. Redaction recognizes defined patterns,
+not all possible secrets. These modules remain core-only and do not access
+devices, networks, provider credentials, live approvals or dispatch.
+
+The live Skill Registry and Trace Store now enforce the same serialized 4 MiB,
+100,000-node, depth-16 and array limits **before** adding or replacing each
+record (including approval, rating, run stamps and ring replacement). No
+accepted mutation can silently create an oversized export; refusal leaves
+existing records and their sequence unchanged. The skill budget reserves the
+small growth of quarantine-on-restore. Imports that are larger after applying
+a deliberately different scan policy or restoring/redacting old malformed
+data are refused instead of partially loading. JSON escaping counts toward
+the serialized limit; lone UTF-16 surrogate code units are rejected instead
+of being silently normalized to the same UTF-8 replacement glyph/hash.
+
+Each live store now rejects same-store reentry during public state operations
+(including expiry-pruning reads). An injected clock or coercion callback must
+not call back into that store. An uncaught callback error leaves the candidate
+operation uncommitted and releases the guard; a callback may use another store.
+This is synchronous consistency protection, not a cross-store transaction or
+a claim that arbitrary host callbacks are sandboxed.
