@@ -24,3 +24,5 @@ thresholds (see [WCAG 2.2 SC 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/
 and [SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)).
 This tests defined palette pairs, not whole-app WCAG conformity. Live native
 composition, themed panel screenshots and packaged high-contrast mode remain open.
+
+See [Aesthetic expansion status](AESTHETIC_STATUS.json) for explicit narrow acceptance gates and remaining native requirements. This supplemental manifest does not replace or inflate the unified civilization gate count.
