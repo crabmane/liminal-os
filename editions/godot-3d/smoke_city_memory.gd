@@ -100,6 +100,7 @@ func _test() -> void:
 		scene._open_curtain()
 		scene._visit_transit()
 		scene._open_transit()
+		need(not scene.lift_controls.visible and not scene._use_station_lift() and scene.walker.position == original,"Invalid registry exposed station lift.")
 		scene._expedition_action()
 		need(scene.expedition_entry.disabled and not scene.expedition.prepared and scene.expedition.get_child_count()==0,"Tampered registry exposed expedition.")
 		scene._visit_broadcast()
@@ -1324,6 +1325,113 @@ func _transit(scene: Node) -> void:
 	need(desk._due==0 and not desk.is_open() and scene.transit_entry.has_focus() and scene.walker.position==city.CURTAIN_START,"Conventional cancel button changed visitor or focus.")
 	key(KEY_ESCAPE)
 	need(scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://"+city.SAVE),"Transit wrote profile, network or operational state.")
+	await _station_lift(scene)
+
+func _refuse_modified_lift_keys(scene: Node) -> void:
+	var pose: Transform3D = scene.walker.global_transform
+	for modifier: Key in [KEY_CTRL,KEY_ALT,KEY_SHIFT,KEY_META]:
+		for pressed in [true,false]:
+			var event := InputEventKey.new()
+			event.keycode = KEY_F
+			event.physical_keycode = KEY_F
+			event.pressed = pressed
+			event.ctrl_pressed = modifier == KEY_CTRL
+			event.alt_pressed = modifier == KEY_ALT
+			event.shift_pressed = modifier == KEY_SHIFT
+			event.meta_pressed = modifier == KEY_META
+			root.push_input(event,true)
+		need(scene.walker.global_transform == pose,"Modified F changed station lift pose: "+str(modifier))
+
+func _station_lift(scene: Node) -> void:
+	var city = scene.city
+	var lift = city.get_node("TransitAnnex/StationLiftLanding")
+	need(lift != null and lift.find_children("*","StaticBody3D",true,false).size()==4,"Upper landing needs four actual solid guard walls.")
+	need(not scene.lift_controls.visible and not scene._use_station_lift(),"Lift opened outside the station.")
+	scene._open_directory()
+	scene._visit_transit()
+	await process_frame
+	await physics_frame
+	need(scene.walker.position==city.TRANSIT_START and scene.lift_controls.visible,"Conventional station arrival did not expose lift access.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		for control in [scene.lift_button,scene.lift_status]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Station lift control clipped: "+str(size))
+	root.size=Vector2i(960,600)
+	scene._open_directory()
+	need(not scene.lift_controls.visible and not scene._use_station_lift() and scene.walker.position==city.TRANSIT_START,"Modal directory allowed stale lift action.")
+	scene.lift_button.pressed.emit()
+	need(scene.walker.position==city.TRANSIT_START,"Hidden lift signal moved visitor.")
+	scene._close_directory()
+	await process_frame
+	await process_frame
+	# Walk from the original registry lower arrival to the actual dock.
+	await walk(scene,Vector3.RIGHT,80)
+	await walk(scene,Vector3.BACK,70)
+	need(city.near_station_lift(scene.walker.position),"Physical lower station dock not reachable: "+str(scene.walker.position))
+	var lower_pose: Vector3=scene.walker.position
+	scene.walker.rotate_y(0.25)
+	var facing: Basis=scene.walker.basis
+	_refuse_modified_lift_keys(scene)
+	# The collision probe must refuse an occupied upper destination.
+	scene._solid(city.LIFT_UPPER,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var block: Node=scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_F)
+	need(scene.walker.position==lower_pose and scene.walker.basis==facing and scene.lift_status.text=="Landing blocked","Blocked upper landing altered pose.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_F)
+	need(scene.walker.position==city.LIFT_UPPER and scene.active_room=="transit_upper" and scene.walker.basis==facing,"Physical F did not arrive on upper landing preserving facing.")
+	_refuse_modified_lift_keys(scene)
+	need(not scene.city_atmosphere.outside() and not scene.city_overview.available() and not scene.fov_controls.visible,"Lift incorrectly engaged outdoor camera controls.")
+	need(not scene.transit_panel.is_open() and scene.transit_panel._due==0,"Local lift boarded the unrelated timed transfer.")
+	for point in [Vector3(24,5.2,101.5),Vector3(30,5.2,101.5),Vector3(27,5.2,99),Vector3(27,5.2,104)]:
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,0.001,true),"Missing upper guard wall at "+str(point))
+	need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(28,4.3,101.5)),Vector3.ZERO,null,0.001,true),"Original station roof collision absent beneath landing.")
+	need(scene._city_approach_clear(city.LIFT_UPPER),"Upper dock is physically obstructed by its own asset.")
+	# Actual walking on the landing cannot cross the guard wall.
+	scene.walker.rotation=Vector3.ZERO
+	await walk(scene,Vector3.LEFT,100)
+	need(scene.walker.position.x>24 and scene.walker.position.x<26 and absf(scene.walker.position.y-city.LIFT_UPPER.y)<0.01 and scene.active_room=="transit_upper","Upper landing walk escaped guard or failed: "+str(scene.walker.position))
+	await walk(scene,Vector3.RIGHT,72)
+	need(city.near_station_lift(scene.walker.position),"Upper return dock not reachable by walking.")
+	var upper_pose: Vector3=scene.walker.position
+	scene._solid(city.LIFT_LOWER,Vector3(0.8,1.6,0.8),Color.WHITE)
+	block=scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_F)
+	need(scene.walker.position==upper_pose and scene.active_room=="transit_upper" and scene.lift_status.text=="Landing blocked","Blocked lower landing moved visitor.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_F)
+	need(scene.walker.position==city.LIFT_LOWER and scene.active_room=="transit","Physical F lower return failed.")
+	# The same action is reachable without spatial controls.
+	scene.directory_button.grab_focus()
+	key(KEY_TAB)
+	need(scene.lift_button.has_focus(),"Conventional lift not keyboard reachable.")
+	key(KEY_ENTER)
+	need(scene.walker.position==city.LIFT_UPPER and scene.active_room=="transit_upper","Conventional lift action did not use identical upper target.")
+	key(KEY_ENTER)
+	need(scene.walker.position==city.LIFT_LOWER and scene.active_room=="transit","Conventional lift lower return failed.")
+	var external := Camera3D.new()
+	scene.add_child(external)
+	external.make_current()
+	var refused: bool = not scene._use_station_lift()
+	await process_frame
+	await process_frame
+	need(root.get_camera_3d()==external and not scene.lift_controls.visible and refused and scene.walker.position==city.LIFT_LOWER,"Foreign camera allowed lift action.")
+	scene.first_person_camera.make_current()
+	external.queue_free()
+	await process_frame
+	scene._open_directory()
+	scene._visit("archive")
+	await process_frame
+	need(not scene.lift_controls.visible and scene.walker.position==scene.ARCHIVE_START,"Existing Archive return route changed.")
+	need(scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://"+city.SAVE),"Lift wrote profile, network or operational state.")
 
 func _finish() -> void:
 	for failure in failures: printerr(failure)
