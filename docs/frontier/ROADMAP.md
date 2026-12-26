@@ -634,3 +634,33 @@ Exact combined full source 6a0883b: 1,490 total / 1,444 passed /
 27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
 failures (all nineteen confirmed from the existing Discord stand-in).
 No additional failure; this is not native or release verification.
+
+### City keyboard-turn comfort (26 December, future candidate)
+
+Independent-reviewed City source 102d2d181f820eeecfeb967e95c53e161cdf6085
+(tree 7e00446bd729343332fe05afa2cd9a9f4dc01a53) adds optional session-only
+ordinary first-person Q/E turn comfort: Normal 1.8 rad/s (unchanged
+default), Slow 0.9 and Precision 0.45, with explicit Reset. No mouse
+binding, translation, collision/travel/authority, profile write or
+native hardware change. Actual Input singleton key-down/up and production
+physics confirm exact yaw, opposing/released keys are inert, strict
+allowed modes, original compact focus order and modal/foreign/flight
+camera ownership. Dream/Retail traversal, guide/map/overview/FOV/MSAA,
+calculator83, prior navigation five stages, flight/Atrium/reopen and
+atmosphere regressions pass. Author actual two clean runtime-only PCKs
+1,677,232 bytes SHA256
+71bf7c799b72ef7aaab714078c8020109c85bb8346f6e5d63b9d6af7ff845d79,
+mounted turn-controls and original Atrium/reopen/overview/all-sites
+and five adjacent boundary checks pass. Independent immutable PCK same
+length SHA256 fc592f3cf005e791f3306beaf855c797c6f8271651cce6bec70f49fcf0e18dad
+actual external turn-controls and five boundary checks pass; independent
+Retail four original/reopen/lifecycle/extended tests including 24+48
+sector forward/reverse and stable node/resource counts pass. Different
+procedure hashes, no cross-machine binary reproduction claim.
+
+Combined d27aaf1 tree32280de57e2904c6adb356566da3616235db45a2
+adds exactly the five reviewed City files; Node source/test/script bytes
+are unchanged from the 1,490-test Academy/privacy candidate.
+Root actual overview and turn-controls source both exit0, distribution
+19/19, manifest2/2. Remains 42/400 narrow criteria (10.5%); no new
+broad completion or native graphical/controller/screen-reader claim.

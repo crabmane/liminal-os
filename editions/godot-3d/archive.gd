@@ -33,6 +33,10 @@ const ARCHIVE_START := Vector3(0,0.9,3.2)
 const MIN_FIRST_PERSON_FOV := 60.0
 const MAX_FIRST_PERSON_FOV := 90.0
 const FOV_STEP := 5.0
+# Original keyboard turn rate remains the default; two slower comfort
+# presets only. No acceleration, automatic movement, or saved preference.
+const TURN_RATES := [1.8,0.9,0.45]
+const TURN_LABELS := ["Normal","Slow","Precision"]
 const Freight = preload("res://freight.gd")
 var freight: Freight
 var freight_entry: Button
@@ -51,6 +55,9 @@ var quality_off: Button
 var quality_2x: Button
 var quality_4x: Button
 var quality_reset: Button
+var turn_cycle: Button
+var turn_reset: Button
+var _turn_mode := 0
 var _quality_viewport: Viewport
 var _quality_default: Viewport.MSAA
 var _quality_restore: Viewport.MSAA
@@ -443,7 +450,18 @@ func _build_ui() -> void:
 	quality_reset.accessibility_name = "Restore the initial viewport antialiasing setting"
 	_connect_mall_button(quality_reset, _reset_city_msaa)
 	quality_controls.add_child(quality_reset)
-	var quality_stops: Array[Control] = [fov_reset, quality_off, quality_2x, quality_4x, quality_reset]
+	turn_cycle=Button.new()
+	turn_cycle.tooltip_text="Session-only Q/E turn speed: Normal, Slow or Precision. Does not change walk speed."
+	_connect_mall_button(turn_cycle,func() -> void: _set_turn_mode((_turn_mode+1)%TURN_RATES.size()))
+	quality_controls.add_child(turn_cycle)
+	turn_reset=Button.new()
+	turn_reset.text="Reset turn"
+	turn_reset.accessibility_name="Restore original Q/E keyboard turning speed"
+	turn_reset.tooltip_text="Restore 1.8 radians/second, the original keyboard turning speed."
+	_connect_mall_button(turn_reset,func() -> void: _set_turn_mode(0))
+	quality_controls.add_child(turn_reset)
+	_update_turn_label()
+	var quality_stops: Array[Control] = [fov_reset, quality_off, quality_2x, quality_4x, quality_reset,turn_cycle,turn_reset]
 	for i in range(quality_stops.size() - 1):
 		quality_stops[i].focus_next = quality_stops[i].get_path_to(quality_stops[i + 1])
 		quality_stops[i + 1].focus_previous = quality_stops[i + 1].get_path_to(quality_stops[i])
@@ -862,7 +880,10 @@ func _physics_process(delta: float) -> void:
 	if city_overview.active() or _session_review_open(): return
 	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
-	walker.rotate_y(turn*delta*1.8)
+	# Only the scene's first-person camera uses the selected rate. A
+	# separate host camera cannot cause the hidden visitor to turn.
+	if get_viewport().get_camera_3d()==first_person_camera:
+		walker.rotate_y(turn*delta*TURN_RATES[_turn_mode])
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	_move(axis)
 
@@ -2756,6 +2777,22 @@ func _set_first_person_fov(value: Variant) -> bool:
 	first_person_camera.fov = angle
 	_update_fov_label()
 	return true
+
+## Session-only Q/E keyboard comfort. The control is adjustable at the
+## existing Central first-person settings; its rate applies to the same
+## visitor everywhere that first-person movement is already available.
+func _turn_available() -> bool:
+	return freight==null and turn_cycle.is_visible_in_tree() and _overview_available() and not city_overview.active() and not dream.running and not expedition.running and get_viewport().get_camera_3d()==first_person_camera
+
+func _set_turn_mode(value: Variant) -> bool:
+	if not _turn_available() or not value is int or value<0 or value>=TURN_RATES.size(): return false
+	_turn_mode=value
+	_update_turn_label()
+	return true
+
+func _update_turn_label() -> void:
+	turn_cycle.text="Q/E: "+TURN_LABELS[_turn_mode]
+	turn_cycle.accessibility_name="Q/E keyboard turning: %s, %d degrees per second, session only. Select to cycle."%[TURN_LABELS[_turn_mode],roundi(rad_to_deg(TURN_RATES[_turn_mode]))]
 
 ## Rendering preference applies only to the existing root 3D viewport.
 ## No renderer switch, hardware detection, autoscaling, or stored preference.

@@ -69,3 +69,27 @@ the expanded scope. Headless Godot 4.8 source rehearsal verifies both compact
 viewport shapes, all fifteen approach coordinates, focus/text equivalence,
 search return, foreign camera, ordinary/fictional/generated area and flight
 boundaries; native graphics, screen-reader and device validation remain open.
+
+### Keyboard turn comfort
+
+At the existing Central first-person camera settings, Tab after **Reset AA**
+to the **Q/E: Normal** button. Activate to cycle **Normal** (original 1.8
+radians/second, approximately 103°/s), **Slow** (0.9, approximately 52°/s),
+and **Precision** (0.45, approximately 26°/s). **Reset turn** restores Normal
+directly. These are fixed, session-only keyboard rates; no preference is
+written to a profile. The same visitor retains the selected rate during
+ordinary first-person traversal, including the existing local Dream/Retail
+scenes. It does not change walking speed, collision bounds, camera offset,
+FOV, antialiasing, or flight controls. No hidden control can adjust the mode
+while a modal, overhead, unrelated host camera, or Roofline flight owns the
+view. Q/E cannot rotate the hidden mall visitor behind a foreign camera.
+
+The source rehearsal delivers actual physical Q/E key press/release events to
+Godot's Input singleton, calls the production physics mover at controlled
+deltas, and checks exact yaw and unchanged position for each preset. It also
+checks explicit reset, invalid values, opposing/released keys, both compact
+viewport sizes with the existing guide, first-person return, modal/foreign/
+flight boundaries, optional Dream/Retail traversal, no profile writes and
+restart reset. Native graphical, screen-reader, and device/controller
+validation remain open; this is keyboard comfort, not mouse sensitivity or
+hardware performance tuning.

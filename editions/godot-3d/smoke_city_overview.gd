@@ -22,6 +22,10 @@ func _test() -> void:
 	root.add_child(scene)
 	await process_frame
 	await physics_frame
+	if "turn-controls" in OS.get_cmdline_user_args():
+		await _turn_tests(scene)
+		_finish()
+		return
 	var fp: Camera3D = root.get_camera_3d()
 	var original_camera_pose := fp.transform
 	var default_fov := fp.fov
@@ -184,6 +188,186 @@ func _test() -> void:
 	await process_frame
 	need(root.msaa_3d == Viewport.MSAA_4X, "Scene exit overwrote independent viewport change.")
 	root.msaa_3d = default_msaa
+	_finish()
+
+func _finish() -> void:
 	for error in failures: printerr(error)
 	if failures.is_empty(): print("GODOT_3D_CITY_OVERVIEW_OK")
 	quit(0 if failures.is_empty() else 1)
+
+# Use the actual Input singleton with physical key events. Freeze automatic
+# physics only for the exact controlled integration ticks below, so the
+# tested angle is the production _physics_process rate times known delta.
+func _held(code: Key,pressed: bool) -> void:
+	var event:=InputEventKey.new()
+	event.keycode=code
+	event.physical_keycode=code
+	event.pressed=pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	need(Input.is_physical_key_pressed(code)==pressed,"Physical Q/E state was not delivered.")
+
+func _measure_turn(scene: Node,code: Key,rate: float,delta: float) -> void:
+	var before: Transform3D=scene.walker.global_transform
+	var yaw: float=scene.walker.rotation.y
+	_held(code,true)
+	scene._physics_process(delta)
+	_held(code,false)
+	var expected:=rate*delta*(1.0 if code==KEY_Q else -1.0)
+	need(absf(angle_difference(yaw,scene.walker.rotation.y)-expected)<.0001,"Real keyboard yaw differs: expected %s, got %s"%[expected,angle_difference(yaw,scene.walker.rotation.y)])
+	need(scene.walker.global_position.is_equal_approx(before.origin),"Turning alone changed visitor translation.")
+
+func _turn_tests(scene: Node) -> void:
+	var fp: Camera3D=root.get_camera_3d()
+	var before_camera:=fp.transform
+	var before_fov:=fp.fov
+	var before_aa:=root.msaa_3d
+	scene.set_physics_process(false)
+	need(scene._turn_mode==0 and not scene.turn_cycle.is_visible_in_tree() and not scene._set_turn_mode(1),"Indoor control visible or original default changed.")
+	_measure_turn(scene,KEY_Q,1.8,.125)
+	_measure_turn(scene,KEY_E,1.8,.125)
+	scene._visit("city")
+	await process_frame
+	await process_frame
+	need(scene.turn_cycle.is_visible_in_tree() and scene.turn_cycle.text=="Q/E: Normal","Central Q/E control/default unavailable.")
+	# Existing FOV and AA links precede the optional turn controls.
+	scene.quality_reset.grab_focus()
+	key(KEY_TAB)
+	need(scene.turn_cycle.has_focus(),"Cycle did not follow AA Reset in keyboard order.")
+	key(KEY_ENTER)
+	need(scene._turn_mode==1 and scene.turn_cycle.text=="Q/E: Slow" and scene.turn_cycle.accessibility_name.contains("52 degrees"),"Slow mode not selected or accessible.")
+	_measure_turn(scene,KEY_Q,.9,.125)
+	_measure_turn(scene,KEY_E,.9,.25)
+	key(KEY_ENTER)
+	need(scene._turn_mode==2 and scene.turn_cycle.text=="Q/E: Precision" and scene.turn_cycle.accessibility_name.contains("26 degrees"),"Precision mode not selected or accessible.")
+	_measure_turn(scene,KEY_Q,.45,.25)
+	_measure_turn(scene,KEY_E,.45,.125)
+	var yaw: float=scene.walker.rotation.y
+	_held(KEY_Q,true)
+	_held(KEY_E,true)
+	scene._physics_process(.125)
+	_held(KEY_Q,false)
+	_held(KEY_E,false)
+	scene._physics_process(.125)
+	need(is_equal_approx(yaw,scene.walker.rotation.y),"Opposing/released keys added rotation.")
+	key(KEY_ENTER)
+	need(scene._turn_mode==0 and scene.turn_cycle.text=="Q/E: Normal","Cycle did not return to original speed.")
+	_measure_turn(scene,KEY_Q,1.8,.125)
+	key(KEY_ENTER)
+	key(KEY_TAB)
+	need(scene.turn_reset.has_focus(),"Reset turn not keyboard reachable after cycle.")
+	key(KEY_ENTER)
+	need(scene._turn_mode==0,"Explicit reset failed.")
+	for invalid: Variant in [-1,3,99,1.0,0.5,"1",true,null,INF,NAN]:
+		need(not scene._set_turn_mode(invalid) and scene._turn_mode==0,"Invalid turn mode accepted: "+str(invalid))
+	need(scene._set_turn_mode(2),"Explicit precision mode refused.")
+	# Keep the existing guide active when measuring both compact forms.
+	scene._open_city_map()
+	scene._open_city_search()
+	for c in "archive".length():
+		for down in [true,false]:
+			var event:=InputEventKey.new()
+			event.unicode="archive".unicode_at(c)
+			event.pressed=down
+			root.push_input(event,true)
+	await process_frame
+	await process_frame
+	scene.city_search.guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene._guide_id=="central.archive" and scene.guide_controls.visible,"Existing actual destination guide not retained.")
+	for dimensions: Vector2i in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=dimensions
+		await process_frame
+		await process_frame
+		for control: Control in [scene.quality_label,scene.quality_reset,scene.turn_cycle,scene.turn_reset,scene.guide_clear]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Turn/guide control clipped at "+str(dimensions)+" "+str(control.get_global_rect()))
+	scene.directory_button.grab_focus()
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	await process_frame
+	need(scene._guide_id.is_empty(),"Clear guide focus order regressed.")
+	# Overview/modal controls cannot change selection, and held Q/E cannot
+	# rotate the visitor while those pre-existing modal owners are active.
+	scene.overview_button.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_overview.active(),"Overview did not open.")
+	scene.turn_cycle.pressed.emit()
+	scene.turn_reset.pressed.emit()
+	need(not scene._set_turn_mode(0) and scene._turn_mode==2 and not scene.turn_cycle.is_visible_in_tree(),"Overview accepted retained turn changes.")
+	_measure_turn(scene,KEY_Q,0,.125)
+	key(KEY_ESCAPE)
+	await process_frame
+	need(scene.turn_cycle.is_visible_in_tree() and scene._turn_mode==2,"Leaving overview lost actual turn selection.")
+	scene._open_directory()
+	scene.turn_reset.pressed.emit()
+	need(not scene._set_turn_mode(0) and scene._turn_mode==2,"Directory accepted hidden turn change.")
+	_measure_turn(scene,KEY_E,0,.125)
+	key(KEY_ESCAPE)
+	await process_frame
+	# Compare the actual same first-person visitor in the ordinary mall.
+	scene._visit("atrium")
+	await process_frame
+	need(not scene.turn_cycle.is_visible_in_tree() and scene._turn_mode==2,"Indoor travel lost session selection or showed Central control.")
+	_measure_turn(scene,KEY_Q,.45,.125)
+	scene._visit("city")
+	await process_frame
+	var foreign:=Camera3D.new()
+	scene.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	scene.turn_cycle.pressed.emit()
+	need(not scene._set_turn_mode(0) and scene._turn_mode==2 and foreign.is_current(),"Foreign camera accepted turn change or lost ownership.")
+	_measure_turn(scene,KEY_E,0,.125)
+	fp.make_current()
+	foreign.queue_free()
+	await process_frame
+	need(scene.turn_cycle.is_visible_in_tree() and scene._turn_mode==2,"First-person restoration lost selection.")
+	# The same first-person rate remains useful in existing optional
+	# generated scenes. Their entry/exit, geometry, and no-write behavior are unchanged.
+	scene._visit_city_approach(scene.City.CURTAIN_START)
+	key(KEY_F)
+	scene._dream_enter(42)
+	for i in 5: await physics_frame
+	need(scene.dream.running and not scene.turn_cycle.is_visible_in_tree(),"Dream entry exposed Central settings or failed.")
+	_measure_turn(scene,KEY_Q,.45,.125)
+	key(KEY_ESCAPE)
+	await process_frame
+	need(not scene.dream.running,"Dream ordinary return failed.")
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	for i in 5: await physics_frame
+	need(scene.expedition.running and not scene.turn_cycle.is_visible_in_tree(),"Retail expedition entry exposed settings or failed.")
+	_measure_turn(scene,KEY_E,.45,.125)
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(not scene.expedition.running,"Retail ordinary return failed.")
+	scene._visit("archive")
+	scene._open_directory()
+	scene.freight_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.freight!=null,"Roofline flight failed to start.")
+	scene.turn_cycle.pressed.emit()
+	scene.turn_reset.pressed.emit()
+	need(not scene._set_turn_mode(0) and scene._turn_mode==2,"Flight accepted hidden turn change.")
+	_measure_turn(scene,KEY_Q,0,.125)
+	key(KEY_ESCAPE)
+	await process_frame
+	need(scene.freight==null and scene.directory_button.has_focus(),"Flight return lost old focus.")
+	scene._visit("city")
+	await process_frame
+	need(scene._turn_mode==2 and scene.turn_cycle.is_visible_in_tree() and fp.transform==before_camera and fp.fov==before_fov and root.msaa_3d==before_aa,"Turn preference altered FOV, AA, camera offset or failed retention.")
+	need(not FileAccess.file_exists("user://"+scene.city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Turn preference wrote profile.")
+	scene.queue_free()
+	await process_frame
+	await process_frame
+	var reopened=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	reopened.set_physics_process(false)
+	need(reopened._turn_mode==0 and not reopened.turn_cycle.is_visible_in_tree(),"Session turn preference persisted through scene restart.")
+	_measure_turn(reopened,KEY_Q,1.8,.125)
