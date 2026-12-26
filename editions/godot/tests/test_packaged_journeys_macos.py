@@ -477,6 +477,7 @@ class Choosing(unittest.TestCase):
                 desk.now, desk.swallows = desk.now if desk.swallows > 0 else rest, desk.swallows - 1
             return 7, len(commands), ""
         desk.desktop = mock.Mock(held=lambda: [], press=press, windows=lambda _window: desk.now, with_app=lambda _process: True, front=lambda: (7, "app"))
+        desk.desktop.baseline_windows = lambda window: desk.desktop.windows(window)
         desk.need = lambda good, message: self.assertTrue(good, message)
         return desk
 
@@ -621,6 +622,83 @@ class Choosing(unittest.TestCase):
                 with mock.patch.dict(answers, {asked: (1, "", "not allowed")}):
                     self.assertIsNone(desktop.windows(7), asked)
                 self.assertEqual(desktop.why, "not allowed", asked)
+
+    def test_baseline_reobserves_transient_ax_refusal_and_sends_original_ask_once(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        for refusal_on in ("names", "sheets"):
+            desk, desktop, trace = self.desk("brought"), mac.Mac(), []
+            press = desk.desktop.press
+            desk.desktop.baseline_windows = desktop.baseline_windows
+            def names(_window, patience):
+                trace.append("names")
+                self.assertGreater(patience, 0)
+                return (None, denied) if refusal_on == "names" and trace.count("names") == 1 else (keys.TITLE, "")
+            def sheets(_line, patience):
+                trace.append("sheets")
+                self.assertGreater(patience, 0)
+                return (1, "", denied) if refusal_on == "sheets" and trace.count("sheets") == 1 else (0, "", "")
+            def send(*args):
+                trace.append("press")
+                return press(*args)
+            desk.desktop.press = send
+            with mock.patch.object(keys, "front", lambda **_: (7, "app")), \
+                    mock.patch.object(keys, "windows_of", names), mock.patch.object(keys, "osascript", sheets), \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                self.send(desk, {"key": "Return", "asks": "file"})
+            self.assertEqual(trace.count("names"), 2)
+            self.assertEqual(trace[-2:], ["sheets", "press"])
+            self.assertEqual(desk.pressed, ["key code 36"])
+            self.assertIn("recovered native AX observation", said.getvalue())
+
+    def test_baseline_persistent_or_ambiguous_observation_never_sends(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        for mode in ("denied", "timeout", "wrong window", "two windows", "existing sheet", "sheet timeout", "foreign", "foreign-after-sheet"):
+            with self.subTest(mode=mode):
+                desk, desktop, trace = self.desk("brought"), mac.Mac(), []
+                desk.desktop.baseline_windows = desktop.baseline_windows
+                def names(_window, patience):
+                    trace.append("names")
+                    return ((None, denied) if mode in ("denied", "foreign") else
+                            (None, "osascript gave no answer") if mode == "timeout" else
+                            ("different window", "") if mode == "wrong window" else
+                            (keys.TITLE + ", " + keys.TITLE, "") if mode == "two windows" else (keys.TITLE, ""))
+                def front(**_):
+                    return (8 if (mode == "foreign" and trace or mode == "foreign-after-sheet" and "sheets" in trace) else 7, "app")
+                def sheets(_line, patience):
+                    trace.append("sheets")
+                    return (124, "", "osascript gave no answer") if mode == "sheet timeout" else (0, "AXSheet" if mode == "existing sheet" else "", "")
+                # Mirror the driver's reason onto the fixture adapter only.
+                def baseline(window):
+                    value = desktop.baseline_windows(window)
+                    desk.desktop.why = desktop.why
+                    return value
+                desk.desktop.baseline_windows = baseline
+                with mock.patch.object(keys, "front", front), mock.patch.object(keys, "windows_of", names), \
+                        mock.patch.object(keys, "osascript", sheets), \
+                        self.assertRaisesRegex(AssertionError, "did not say what windows the app has"):
+                    self.send(desk, {"key": "Return", "asks": "file"})
+                self.assertEqual(desk.pressed, [])
+                self.assertEqual(trace.count("names"), 12 if mode == "denied" else 1)
+                if mode == "denied":
+                    self.assertIn("No chooser-opening key was sent", desk.desktop.why)
+
+    def test_baseline_refusal_reads_share_one_deadline(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        clock, reads = [0.0], []
+        desktop = mac.Mac()
+        def names(_window, patience):
+            reads.append(patience)
+            clock[0] += patience
+            return None, denied
+        def sleep(seconds):
+            clock[0] += seconds
+        with mock.patch.object(mac.time, "monotonic", lambda: clock[0]), mock.patch.object(mac.time, "sleep", sleep), \
+                mock.patch.object(keys, "front", lambda **_: (7, "app")), mock.patch.object(keys, "windows_of", names), \
+                mock.patch.object(keys, "osascript", side_effect=AssertionError("no sheet read after denied names")):
+            self.assertIsNone(desktop.baseline_windows(7))
+        self.assertLessEqual(clock[0], 20.0)
+        self.assertLess(len(reads), 12)
+        self.assertTrue(all(0 < value <= 5 for value in reads))
 
     def test_a_question_the_mac_does_not_answer_stops_the_run_with_its_reason(self):
         desk = self.desk("chosen")

@@ -334,6 +334,61 @@ class Mac:
         code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
         return f"{names} | {sheets}" if code == 0 else None
 
+    def baseline_windows(self, window):
+        """Observe the main window before its chooser-opening key, read-only.
+
+        An intermittent AX refusal is not a chooser baseline. Retry only that
+        explicit refusal, under one short total budget and the same foreground
+        PID. Persistent denial stops without a key or a permission change.
+        CoreGraphics cannot tell us the AX sheet structure and is not a substitute.
+        """
+        deadline = time.monotonic() + 20.0
+
+        def patience():
+            return max(0.0, min(5.0, deadline - time.monotonic()))
+
+        def foreground():
+            left = patience()
+            if not left or base.front(patience=left)[0] != window or not patience():
+                self.why = "The exact foreground app could not be confirmed during the chooser baseline observation."
+                return False
+            return True
+
+        for attempt in range(12):
+            if not foreground():
+                return None
+            names, self.why = base.windows_of(window, patience())
+            if names is not None:
+                if names != base.TITLE:
+                    self.why = "The native baseline did not show exactly the expected main window."
+                    return None
+                left = patience()
+                if not left:
+                    break
+                code, sheets, self.why = base.osascript(
+                    f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})',
+                    patience=left)
+                if code == 0:
+                    if sheets:
+                        self.why = "The native baseline already contains a sheet."
+                        return None
+                    if not foreground():
+                        return None
+                    if attempt:
+                        print(f"PACKAGED_CHOOSER_BASELINE recovered native AX observation after {attempt} refused read(s)")
+                    return f"{names} | {sheets}"
+            # Do not interpret an unavailable/ambiguous read or a different
+            # permission error as a transient refusal. No key has been sent.
+            if REFUSED not in self.why or not re.search(r"\(-1728\)\s*$", self.why):
+                return None
+            if not foreground():
+                return None
+            left = deadline - time.monotonic()
+            if attempt < 11 and left > 0:
+                time.sleep(min(1.5, left))
+        self.why = "The native chooser baseline remained unavailable; the runner must allow System Events accessibility observation. No chooser-opening key was sent."
+        return None
+
     def sheet_shape(self, window):
         # An explicit count of child sheets, including sheets on sheets. This
         # is a native observation, separate from the focused element query.
@@ -853,7 +908,7 @@ class Chooser:
 
     def send(self, step):
         if "asks" in step and self.chooser is None:
-            self.alone = self.desktop.windows(self.window)
+            self.alone = self.desktop.baseline_windows(self.window)
             self.need(self.alone, f"System Events did not say what windows the app has: {self.desktop.why}")
         super().send(step)
 
