@@ -6,6 +6,8 @@ LIMINAL OS brings project work, AI agents, memory, task approvals and automation
 
 This is a free, MIT-licensed desktop project in active development. The Electron edition is at **version 0.48.1** (a source candidate — see [build status](docs/BUILD_STATUS.md)); there is **no published GitHub release yet** and this is **not a production-ready 1.0**. Build from source using the quick starts below, or use the preview artifacts described in the installation guide where available. No account, paid subscription, or cloud service is needed for offline scripted workflows. Optional AI models require your own configured runtime or API access; provider fees and data handling depend on that choice.
 
+**Station Finder (Electron)** opens with **Find** or **Ctrl+K** (**⌘K** on Mac). Search by name, app code, landmark or crew role. Try `>mem` for Memory Archive, `#11` for the Backrooms or `@June` to inspect June if she is on your roster. Press Enter to open the selection, or choose **Show boarding card** to plan a train ride to its district. Your five most recent Finder destinations clear on world change or restart.
+
 ## Choose an edition
 
 | Edition | What is available | Start here |

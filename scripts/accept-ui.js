@@ -426,6 +426,24 @@ let app;
   });
   const ride0 = await rideAt();
   await shot(p, 'accept-0-colony-plan');
+  // Use the real modal, including native focus restoration, before boarding.
+  await p.locator('#finder-open').press('Enter');
+  const finderQuery = p.locator('#finder-query');
+  await finderQuery.fill('#');
+  await p.keyboard.press('ArrowDown');
+  const selection = await finderQuery.getAttribute('aria-activedescendant');
+  await p.keyboard.press('Escape');
+  await p.locator('#finder-dialog').waitFor({ state: 'hidden', timeout: 5000 });
+  const returned = await p.evaluate(() => document.activeElement.id);
+  await p.keyboard.press(MAC ? 'Meta+k' : 'Control+k');
+  await finderQuery.fill('>SRV');
+  const preview = await p.locator('#finder-preview').innerText();
+  await p.locator('#finder-route').click();
+  check('Station Finder keeps navigation keys in the dialog and prepares a route to the Server Room without boarding',
+    selection === 'finder-option-1' && returned === 'finder-open' &&
+    preview.includes('The Observatory') && await p.locator('#ride-to').inputValue() === 'observatory' &&
+    (await p.locator('#panel h2').innerText()) === '12 Hypernet Transit Hub' && !await p.locator('#ride-arrive').count(),
+    { selection, returned, preview });
   await p.selectOption('#ride-to', 'observatory');
   await p.waitForTimeout(200);
   const carded = await rideAt();
