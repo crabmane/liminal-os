@@ -474,5 +474,5 @@ class Workers {
   }
 }
 
-module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, BEAT_MS, DEAD_MS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, NEEDS,
+module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, BEAT_MS, DEAD_MS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, MAX_WORKERS, NEEDS,
   frames, send, joinCode, parseJoin, addresses, cleanName, cleanCaps, cleanReply };

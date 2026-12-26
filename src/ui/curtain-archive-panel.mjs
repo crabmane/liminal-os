@@ -1,9 +1,10 @@
+import {linkedTriageRetrospectivePanel} from './triage-retrospective-panel.mjs';
 import {coreProjectReplayPanel} from './core-project-replay-panel.mjs';
 import {archivistStateReceiptsPanel} from './archivist-state-receipts-panel.mjs';
 import {curtainRetrievalPanel} from './curtain-retrieval-panel.mjs';
 // The Curtain Archive retrospective is read-only; its Dream Journal opens the existing notebook.
 // Only selected task event IDs and fixed event outcomes are rendered.
-export function curtainArchivePanel({call,node,button,row,text,box,open,isCurrent,registerCleanup,say}){
+export function curtainArchivePanel({call,node,button,row,text,box,open,isCurrent,registerCleanup,say,linkedTaskRetrospective=null,linkedTaskCurrent=()=>false}){
   const section=node('section',null,{'aria-label':'Curtain Archive'}),body=node('div'),archivist=node('div',null,{'aria-live':'polite'});
   let busy=false;
   const load=button('Choose recorded task',async()=>{
@@ -15,6 +16,7 @@ export function curtainArchivePanel({call,node,button,row,text,box,open,isCurren
     }catch{if(section.isConnected)body.replaceChildren(text('Task list unavailable. Reopen the Archive and try again.',true));}
     finally{busy=false;load.disabled=false;}
   });
+  if(linkedTaskRetrospective) section.append(linkedTriageRetrospectivePanel({report:linkedTaskRetrospective,node,button,row,text,open,isCurrent:linkedTaskCurrent}));
   section.append(node('h3','Curtain Archive · Task retrospective'),
     text('Choose a real recorded task. Review its event receipts, not private reasoning, model prompts or messages. A historical status is not verified correctness, readiness or authorization.',true),
     row(load,button('Open Dream Council',()=>open('curtainCouncil')),button('Open Advisory-only Council',()=>open('curtainAdvisory'))),body);

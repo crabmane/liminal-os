@@ -1,3 +1,4 @@
+import {validTriageRetrospective} from './triage-retrospective-panel.mjs';
 // Current-world owner-only retained task metadata, not another task queue.
 const FORMAT='liminal-task-triage/1', LIMIT=1000, PAGE=24, MAX_TIME=8640000000000000;
 const FILTERS=Object.freeze({queued:'Queued (priority, oldest created first)',waiting:'Waiting (oldest updated first)',failed:'Failed (newest finished first)'});
@@ -8,8 +9,8 @@ const time=v=>Number.isSafeInteger(v)&&v>=0&&v<=MAX_TIME;
 const label=(v,max)=>typeof v==='string'&&v.length>0&&v.length<=max&&v.isWellFormed()&&v.trim()===v&&!BAD.test(v);
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 function valid(r,world,filter){
-  if(!exact(r,['format','filter','status','reason','takenAt','count','rows','worldId'])||
-    r.format!==FORMAT||r.worldId!==world||r.filter!==filter||r.status!=='recorded'||r.reason!==null||!time(r.takenAt)||
+  if(!exact(r,['format','filter','status','reason','takenAt','count','rows','worldId','linkTicket'])||
+    r.format!==FORMAT||r.worldId!==world||r.filter!==filter||r.status!=='recorded'||r.reason!==null||!time(r.takenAt)||typeof r.linkTicket!=='string'||r.linkTicket.length!==36||!ID.test(r.linkTicket)||r.linkTicket[14]!=='4'||!/[89ab]/.test(r.linkTicket[19])||
     !Number.isSafeInteger(r.count)||r.count<0||r.count>LIMIT||!Array.isArray(r.rows)||r.rows.length!==Math.min(r.count,PAGE))return false;
   const seen=new Set();
   let prior=null;
@@ -23,7 +24,7 @@ function valid(r,world,filter){
   }
   return true;
 }
-export function taskTriagePanel({call,isCurrent,worldId,open,node,button,row,text,box}){
+export function taskTriagePanel({call,isCurrent,worldId,open,openTaskRetrospective,node,button,row,text,box}){
   const out=node('section',null,{'aria-label':'Task triage inbox'});
   const status=node('p','Not read yet.',{role:'status','aria-live':'polite'}),result=node('div');
   const select=node('select',null,{'aria-label':'Task triage record status'});
@@ -47,11 +48,25 @@ export function taskTriagePanel({call,isCurrent,worldId,open,node,button,row,tex
       status.textContent='Local snapshot read '+stamp(r.takenAt)+'. Read again for current records.';
       result.append(node('h3',r.count+' recorded '+chosen+' task'+(r.count===1?'':'s')),text('Showing '+r.rows.length+' of '+r.count+' matching records. Not a dispatch prediction.',true));
       const list=node('ol',null,{'aria-label':'Retained task records'});
+      let used=false;const links=[];
       for(const x of r.rows){
         const card=node('li',null,{'data-task-triage-record':x.id});
         card.append(node('strong',x.title),text('Project: '+x.project+' · Employee: '+x.employee+' · Priority: '+x.priority),
           text('Created '+stamp(x.createdAt)+' · Updated '+stamp(x.updatedAt)+(x.finishedAt===null?'':' · Finished '+stamp(x.finishedAt)),true),
           text('Task reference: '+x.id,true));
+        if(openTaskRetrospective){
+          const link=button('Open exact task in Curtain Archive',async()=>{
+            const mounted=()=>now()&&select.value===chosen&&result.contains(card)&&card.contains(link);
+            if(!mounted()||busy||used)return;used=true;busy=true;for(const b of links)b.disabled=true;read.setAttribute('aria-disabled','true');
+            status.textContent='Checking the exact selected retained task before opening Curtain Archive…';
+            try{
+              const detail=await call('harnessTaskTriageRetrospective',worldId,chosen,{ticket:r.linkTicket,taskId:x.id});
+              if(!mounted())return;
+              if(!validTriageRetrospective(detail,worldId,chosen,x)||!openTaskRetrospective(detail,chosen,x))throw Error();
+            }catch{if(mounted())status.textContent='Task link unavailable or changed. Read retained tasks again.';}
+            finally{busy=false;read.removeAttribute('aria-disabled');}
+          });links.push(link);card.append(link);
+        }
         list.append(card);
       }
       result.append(list);
@@ -63,7 +78,7 @@ export function taskTriagePanel({call,isCurrent,worldId,open,node,button,row,tex
     filter=select.value;generation++;result.replaceChildren();status.textContent='Filter changed. Read retained tasks to review it.';
   });
   const navigate=(label,to)=>button(label,()=>{if(current())open(to);});
-  out.append(text('Read the current world’s retained tasks across all its local projects, including older rows not shown by the main task board. Only names, task references, recorded priority and timestamps are shown. Waiting means the recorded task status, not necessarily an approval or a confirmed blocker. No task, retry, decision or data transfer occurs.',true),
+  out.append(text('Read the current world’s retained tasks across all its local projects, including older rows not shown by the main task board. Only names, task references, recorded priority and timestamps are shown here. Open one exact retained row in Curtain Archive to read its bounded event receipts. The link expires after 60 seconds or a new read. Waiting means the recorded task status, not necessarily an approval or a confirmed blocker. No task, retry, decision or data transfer occurs.',true),
     row(select,read),row(navigate('Open Command Mode task board','command'),navigate('Open Approval attention inbox','approvalAttention')),status,result);
   return out;
 }

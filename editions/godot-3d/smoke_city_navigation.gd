@@ -7,11 +7,12 @@ func _initialize() -> void:
 func need(ok: bool,message: String) -> void:
 	if not ok: errors.append(message)
 
-func key(code: Key) -> void:
+func key(code: Key,shift := false) -> void:
 	for pressed in [true,false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
+		event.shift_pressed = shift
 		event.pressed = pressed
 		root.push_input(event,true)
 
@@ -220,9 +221,44 @@ func _search_invalid(scene: Node) -> void:
 	scene._open_city_search()
 	scene._travel_city_search("central.archive")
 	scene._travel_city_search("arrival")
+	scene._guide_city_search("arrival")
+	need(scene._guide_id.is_empty() and not scene.guide_controls.visible,"Tampered registry enabled destination guide.")
 	need(not scene.city_search.visible and scene.walker.position==at and scene.city_map_panel.visible,"Tampered registry search routed a visitor.")
 	key(KEY_ESCAPE)
 	need(scene.directory_panel.visible and scene.city_map_entry.has_focus(),"Old map return lost on malformed registry.")
+
+func _pin_guide(scene: Node) -> void:
+	await _show_search(scene)
+	await search_for(scene,"central.archive")
+	scene.city_search.guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene._guide_id=="central.archive" and scene.guide_controls.visible,"Guide pin failed.")
+
+func _guide_focus_probe(scene: Node,successor: Control,context: String) -> void:
+	await process_frame
+	await process_frame
+	need(scene.guide_controls.visible,"Guide absent in "+context)
+	scene.directory_button.grab_focus()
+	key(KEY_TAB)
+	need(scene.guide_clear.has_focus(),"Clear is not forward keyboard reachable in "+context)
+	key(KEY_TAB)
+	need(successor.has_focus(),"Guide interrupted original forward ring in "+context)
+	key(KEY_TAB,true)
+	need(scene.guide_clear.has_focus(),"Clear is not reverse keyboard reachable in "+context)
+	key(KEY_TAB,true)
+	need(scene.directory_button.has_focus(),"Guide interrupted reverse ring in "+context)
+
+func _clear_guide_probe(scene: Node,successor: Control,context: String) -> void:
+	await _guide_focus_probe(scene,successor,context)
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene._guide_id.is_empty() and not scene.guide_controls.visible and scene.directory_button.has_focus(),"Clear failed in "+context)
+	await process_frame
+	key(KEY_TAB)
+	need(successor.has_focus(),"Clear did not restore old forward ring in "+context)
+	key(KEY_TAB,true)
+	need(scene.directory_button.has_focus(),"Clear did not restore old reverse ring in "+context)
 
 func _search_tests(scene: Node,reopen: bool) -> void:
 	var city=scene.city
@@ -234,7 +270,7 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 	await _show_search(scene)
 	var search: Control=scene.city_search
 	if reopen:
-		need(search.query.text.is_empty() and search.matches_list.item_count==15,"Search query retained across process restart.")
+		need(search.query.text.is_empty() and search.matches_list.item_count==15 and scene._guide_id.is_empty() and not scene.guide_controls.visible,"Search/guide retained across process restart.")
 		key(KEY_ESCAPE)
 		need(scene.city_search_entry.has_focus() and not search.visible and scene.city_map.visible,"Search Escape failed on restart.")
 	else:
@@ -242,7 +278,7 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 			root.size=size
 			await process_frame
 			await process_frame
-			for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back]:
+			for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back,search.guide]:
 				need(root.get_visible_rect().encloses(control.get_global_rect()),"Compact search control clipped: "+str(size)+" "+str(control.get_global_rect()))
 		root.size=Vector2i(960,600)
 		var not_moved: Vector3=scene.walker.position
@@ -260,10 +296,164 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 		# no planned districts, path strings, arbitrary coordinates, or regex.
 		for value: String in ["creative","residential","central.shell","../secret","*","99999","x".repeat(81),"a b c d e f g h i"]:
 			await search_for(scene,value)
-			need(search.matches_list.item_count==0 and search.travel.disabled,"Invalid or unmatched query offered travel.")
+			need(search.matches_list.item_count==0 and search.travel.disabled and search.guide.disabled,"Invalid or unmatched query offered travel/guide.")
 			var start: Vector3=scene.walker.position
 			search.travel.pressed.emit()
-			need(scene.walker.position==start,"Disabled search moved visitor.")
+			search.guide.pressed.emit()
+			need(scene.walker.position==start and scene._guide_id.is_empty(),"Disabled search moved visitor or set guide.")
+		# Explicit guide is a separate keyboard action, not travel. Operate
+		# on the actual current search and unchanged visitor pose.
+		await search_for(scene,"central.archive")
+		search.back.grab_focus()
+		key(KEY_TAB)
+		need(search.guide.has_focus(),"Guide not keyboard reachable through search ring.")
+		search.query.text="central.core"
+		key(KEY_ENTER)
+		need(scene._guide_id.is_empty() and search.visible and search.detail.text.contains("Search changed"),"Stale rendered selection pinned a guide.")
+		await search_for(scene,"central.archive")
+		var before_guide: Transform3D=scene.walker.global_transform
+		search.guide.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(scene._guide_id=="central.archive" and scene.walker.global_transform==before_guide and scene.guide_controls.visible and not search.visible and not scene.city_map_panel.visible,"Guide did not open without travel.")
+		need(scene.guide_label.text.contains("Straight line only") and scene.guide_label.text.contains("Archive"),"Guide not clearly labeled.")
+		var old_guide_label: String=scene.guide_label.text
+		# Actual physical movement in the original archive (no teleport).
+		for i in 30:
+			await physics_frame
+			scene._move(Vector3.FORWARD)
+		scene._update_city_guide(1.0)
+		need(scene.guide_label.text!=old_guide_label,"Guide did not update after actual walk.")
+		old_guide_label=scene.guide_label.text
+		scene.walker.rotate_y(PI)
+		scene._update_city_guide(1.0)
+		need(scene.guide_label.text!=old_guide_label,"Guide did not update after facing change.")
+		scene.walker.rotate_y(-PI)
+		# Known relative directions using the actual selected signed approach.
+		var bearing_delta: Vector3=scene._city_destination("central.archive")-scene.walker.position
+		var saved_rotation: Vector3=scene.walker.rotation
+		scene.walker.rotation.y=atan2(-bearing_delta.x,-bearing_delta.z)
+		scene._update_city_guide(1.0)
+		need(scene.guide_label.text.contains("· ahead ·"),"Known ahead bearing wrong.")
+		scene.walker.rotate_y(PI/2)
+		scene._update_city_guide(1.0)
+		need(scene.guide_label.text.contains("· right ·"),"Known right bearing wrong.")
+		scene.walker.rotate_y(PI)
+		scene._update_city_guide(1.0)
+		need(scene.guide_label.text.contains("· left ·"),"Known left bearing wrong.")
+		scene.walker.rotation=saved_rotation
+		var other_camera:=Camera3D.new()
+		scene.add_child(other_camera)
+		other_camera.make_current()
+		scene._update_city_guide(.01)
+		need(scene.guide_label.text.begins_with("Guide paused") and scene._guide_elapsed==0.0,"Foreign camera showed stale live guide below throttle.")
+		scene.first_person_camera.make_current()
+		other_camera.free()
+		scene._update_city_guide(.01)
+		need(scene.guide_label.text.contains("Straight line only"),"First-person guide did not resume.")
+		for size in [Vector2i(960,600),Vector2i(600,960)]:
+			root.size=size
+			await process_frame
+			await process_frame
+			for control: Control in [scene.guide_label,scene.guide_clear]:
+				need(root.get_visible_rect().encloses(control.get_global_rect()),"Guide HUD clipped: "+str(size))
+		root.size=Vector2i(960,600)
+		# Search signal retained after closure cannot replace target.
+		search.guide.pressed.emit()
+		scene._guide_city_search("courtyard")
+		need(scene._guide_id=="central.archive","Hidden search changed guide.")
+		await _show_search(scene)
+		await process_frame
+		need(not scene.guide_controls.visible,"Guide visible during modal search.")
+		scene.guide_clear.pressed.emit()
+		need(scene._guide_id=="central.archive","Hidden Clear discarded guide.")
+		key(KEY_ESCAPE)
+		key(KEY_ESCAPE)
+		key(KEY_ESCAPE)
+		await process_frame
+		need(scene.guide_controls.visible,"Guide did not resume after return to ordinary view.")
+		# Actual physical visits with live/paused guide. Existing ambience
+		# and story focus rings must admit Clear in both directions and
+		# restore their original neighbors after explicit Clear.
+		scene._open_directory()
+		scene._visit_curtain()
+		await process_frame
+		need(scene.active_room=="curtain","Curtain visit failed.")
+		await _clear_guide_probe(scene,scene.ambience_toggle,"Curtain ambience")
+		await _pin_guide(scene)
+		# Enter an actual generated dream through its existing physical tool.
+		key(KEY_F)
+		need(scene.curtain_panel.is_open(),"Curtain F failed before generated dream guide probe.")
+		scene.curtain_panel.dream_seed.text="42"
+		scene.curtain_panel.dream_button.grab_focus()
+		key(KEY_ENTER)
+		for i in 4: await physics_frame
+		await process_frame
+		need(scene.dream.running and scene.active_room=="dream","Actual generated dream failed.")
+		scene._update_city_guide(.01)
+		need(scene.guide_label.text.begins_with("Guide paused") and scene._guide_elapsed==0.0,"Actual dream showed stale live guide below throttle.")
+		await _guide_focus_probe(scene,scene.archive_button,"generated dream")
+		key(KEY_ESCAPE)
+		await process_frame
+		scene._update_city_guide(.01)
+		need(not scene.dream.running and scene.guide_label.text.contains("Straight line only"),"Guide failed to resume after actual dream return.")
+		scene._open_directory()
+		scene._visit_retail()
+		await process_frame
+		need(scene.active_room=="retail","Retail visit failed.")
+		await _clear_guide_probe(scene,scene.ambience_toggle,"Retail ambience")
+		await _pin_guide(scene)
+		scene._open_directory()
+		scene.expedition_entry.grab_focus()
+		key(KEY_ENTER)
+		for i in 4: await physics_frame
+		await process_frame
+		need(scene.expedition.running and scene.active_room=="expedition","Actual generated Retail expedition failed.")
+		scene._update_city_guide(.01)
+		need(scene.guide_label.text.begins_with("Guide paused") and scene._guide_elapsed==0.0,"Expedition showed stale live guide below throttle.")
+		await _guide_focus_probe(scene,scene.story_toggle,"expedition default")
+		scene.story_toggle.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(scene.expedition.story.enabled,"Fictional story toggle failed.")
+		await _clear_guide_probe(scene,scene.story_toggle,"expedition story")
+		# Keep original story controls available; return normally, then
+		# pin again and exercise the original general HUD Clear test.
+		scene._open_directory()
+		scene.expedition_entry.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(not scene.expedition.running and scene.active_room=="retail","Expedition return failed.")
+		await _pin_guide(scene)
+		scene._open_directory()
+		scene._visit("city")
+		await process_frame
+		need(scene.active_room=="city" and scene.overview_button.visible,"City overview HUD unavailable.")
+		await _guide_focus_probe(scene,scene.overview_button,"City camera controls")
+		scene.overview_button.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(scene.city_overview.active() and not scene.guide_controls.visible and scene.guide_label.text.is_empty(),"Overview showed stale guide.")
+		key(KEY_ESCAPE)
+		await process_frame
+		await _clear_guide_probe(scene,scene.overview_button,"City camera controls after overview")
+		await _pin_guide(scene)
+		scene._open_directory()
+		scene._visit_transit()
+		await process_frame
+		need(scene.active_room=="transit" and scene.lift_button.is_visible_in_tree(),"Station lift HUD unavailable.")
+		await _clear_guide_probe(scene,scene.lift_button,"Station lift controls")
+		await _pin_guide(scene)
+		var clear_reached:=false
+		for i in 40:
+			if scene.guide_clear.has_focus():
+				clear_reached=true
+				break
+			key(KEY_TAB)
+		need(clear_reached,"Clear guide not reachable by keyboard.")
+		key(KEY_ENTER)
+		need(scene._guide_id.is_empty() and not scene.guide_controls.visible and scene.directory_button.has_focus(),"Guide clear failed or lost focus.")
+		await _show_search(scene)
 		await search_for(scene,"CORE -34")
 		need(search.matches_list.item_count==1 and search.detail.text.contains("Technology CORE observer"),"Literal case-insensitive multiword/coordinate search failed.")
 		var original: Vector3=scene.walker.position
@@ -304,7 +494,7 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 				root.size=size
 				await process_frame
 				await process_frame
-				for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back]:
+				for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back,search.guide]:
 					need(root.get_visible_rect().encloses(control.get_global_rect()),"Selected destination clipped: "+row.id+" "+str(size))
 			root.size=Vector2i(960,600)
 			var expected: Vector3=city.START if row.id=="arrival" else city.COURTYARD_START
@@ -331,6 +521,15 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 		search.back.grab_focus()
 		key(KEY_ENTER)
 		need(not search.visible and search.query.text.is_empty() and scene.city_search_entry.has_focus(),"Back did not clear search and restore focus.")
+		# Leave a guide active when this process exits, then reopen using the
+		# same profile and verify absence in the separate restart rehearsal.
+		key(KEY_ENTER)
+		await search_for(scene,"courtyard")
+		var exit_pose: Transform3D=scene.walker.global_transform
+		search.guide.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(scene._guide_id=="courtyard" and scene.guide_controls.visible and exit_pose==scene.walker.global_transform,"Active exit guide missing or moved visitor.")
 	for path: String in before:
 		need(FileAccess.get_file_as_bytes(path)==before[path],"Search altered prior saved profile.")
 	need(city.saved_seed==731 and not FileAccess.file_exists(scene.Traveler.CARD),"Search changed saved layout/identity.")

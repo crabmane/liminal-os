@@ -3602,3 +3602,18 @@ The follow-on staged source `def7b9c0` adds the actual Mall and desktop radio ro
 ### Portable appearance and editor-only export synchronization
 
 The follow-on staged source `a36a111` adds canonical text-only appearance preview/import and exclusion of the reviewed editor hook from runtime resources. This integration preserves the strict one-input display mutation and read-only preview at the device-level allowlist alongside the existing cinematic and organization operations. Settings generation, mounted consent, literal preview and canonical reconciliation remain unchanged. The four Godot presets retain the exact existing radio/civilization/contrast fixtures and the one explicit editor-addon directory exclusion; their strict unit assertion checks that exact union. The actual resource archive gate still requires the empty extension seal and fails if any editor-only source is packaged. Repeated package and native launch gates remain required. Prior private 3D preview evidence is not a stable release.
+
+### 2026-12-26 · scoped retained links, capacity and destination guidance
+
+See [Next Frontier source evidence](../frontier/ROADMAP.md#scoped-task-links-worker-capacity-and-city-destination-guide-26-december-1327-utc).
+The integrated source has real selected-task retrospective links, an advisory
+worker capacity view, physical scope ambiguity refusal for approval/triage/
+capacity, and accessible Godot 3D registered destination guidance.
+Combined exact source 10b8313: 1,453 tests, 1,407 passed, 27 opt-in skips,
+19 unchanged restricted-host Discord AF_UNIX listener errors; CORE0,
+independent 46/46 focused, manifest2/2 and Godot distribution19/19.
+38/400 narrow Next Frontier criteria, 0/100 full; all City broad gates
+remain partial. The [3D distribution notes](../../editions/godot-3d/DISTRIBUTION.md)
+record an actual cross-filesystem PCK ordering mismatch despite identical
+payloads and working mounted tests, so independent archive reproducibility
+remains open. No native graphical installation or stable release claim.

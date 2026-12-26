@@ -315,3 +315,70 @@ Station, graph parity, and 64 independent source/target move checks (only
 19 same restricted-host Discord socket failures, CORE0. Native drag,
 screen-reader behavior and broader cross-edition workflow editing remain open.
 This advances NF-011-1 only. Total 31/400 narrow criteria (7.75%), 0/100 broad.
+
+### Scoped task links, worker capacity, and City destination guide (26 December, 13:27 UTC)
+
+[Task link source ae78862](https://github.com/crabmane/liminal-os/commit/ae78862e27425f1c12b053913a68a1891e9d775d)
+adds a one-use 60-second, exact current-world/physical-profile task triage
+link to the existing Curtain Archive. It uses the selected eligible retained
+row (including tasks outside recent 50) and actual bounded persisted event
+projection, not private goal/output/error/tool message text or a new task
+operation. The ticket binds the hidden project/employee IDs, current page
+and status. Same-route reopen, Stop/Resume/world change, expired/replayed
+ticket and stale detached controls refuse. Author 32/32 focused; final frozen
+suite 1,445 total / 1,399 pass / 27 skips / 19 known Discord socket errors;
+CORE exit 0. Independent final source 37/37 plus literal/normalized/symlink
+duplicate physical handles, hardlinked database and malformed filesystem
+identity probes. This adds NF-087-1 only; stable external URIs, cross-edition
+lookup and packaged UI remain open.
+
+[Capacity and approval source c0a65c1](https://github.com/crabmane/liminal-os/commit/c0a65c12d818f26e0394757b77ff5e2b5728d769)
+adds the explicit Observatory/Atrium/desktop worker-capacity preview: real
+registered capabilities, existing locally recorded authenticated connection
+state and configured/reserved slot records, with stale/revoked/unavailable
+excluded. It is not hardware load, guaranteed allocation or provider health.
+No new connection, worker job, discovery, credential read or dispatch.
+Independent review identified and reproduced injected world resolver drift
+and two open handles to one physical profile in existing triage and approval
+reads as well as the new capacity operation. All three now require exact
+current world/root/Harness and unique actual physical directory/database
+identity at the read boundary, including a fail-closed recheck before
+return. Duplicate handles, hardlinks, malformed device/inode data and
+unavailable identities refuse; a unique valid reopened profile recovers.
+No execution lifecycle or persistent global ownership mechanism was added.
+Author final 23/23 focused, full 1,448 total / 1,402 pass / 27 skips /
+19 known restricted host socket errors; CORE exit 0. Independent 41/41 plus
+14 malformed dir/DB metadata probes before and after both reads, real
+disposable encrypted loopback worker and SQLite access counters. NF-059-1
+only; the previously counted approval-attention criterion is not counted
+twice. Native devices and actual model access remain unverified.
+
+[City guide f378e9e](https://github.com/crabmane/liminal-os/commit/f378e9e28a54d0888d0ee0c595fb5e230324650c)
+adds session-only straight-line relative destination guidance to an exact
+registered built approach, no automatic movement or navigation/pathfinding
+claim. Independent tests found inaccessible Clear in some existing HUD
+focus rings and a short stale direction at camera transitions; corrected
+both, verified actual bidirectional keyboard access, prior focus restore,
+immediate pause/resume, compact layout, calculator 83-case oracle, station
+lift, navigation, restart and no saved-profile change. Both independent
+staging procedures produce identical within-procedure 1,662,628-byte PCK
+pairs and pass actual mounted source/packaged and boundary tests; however
+their ext-family vs tmpfs hashes differ. All 109 resource names, flags and
+payload bytes match exactly; 63 member offsets differ. Sorted staging also
+reproduced the mismatch. See editions/godot-3d/DISTRIBUTION.md for exact
+hashes, procedure, and upstream exporter ordering evidence. Cross-environment
+byte reproducibility remains an open release gate; no engine/preset/PCK
+rewrite or native window/device/FPS claim.
+
+Combined candidate 10b8313 tree 45fbf24c4beb678452ca3c6216e218f37a184c30
+preserves one identical read-scope helper and a single shared native/renderer
+route registration, reconciling both author branches without skipping prior
+cleanup or scope checks. Root 35/35 focused, manifest 2/2, independent 46/46
+combined, Godot distribution 19/19, CORE exit 0.
+The manifest now counts 38/400 (9.5%) narrow source criteria, 0/100 complete
+broad features. No extra count for security hardening or City wayfinding.
+
+Exact combined full source on 10b8313: 1,453 total / 1,407 passed /
+27 opt-in skips / 19 unchanged AF_UNIX listen EPERM failures, all 19
+from the restricted-host Discord stand-in. No new source failure.
+This is not a clean all-platform suite or a stable release.

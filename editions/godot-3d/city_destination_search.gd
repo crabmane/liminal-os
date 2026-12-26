@@ -2,6 +2,7 @@ extends VBoxContainer
 ## Search only the current fixed, registered approach list supplied by the
 ## existing city host. No arbitrary coordinates, navigation or storage.
 signal travel_requested(id: String)
+signal guide_requested(id: String)
 signal back_requested
 const MAX_QUERY:=80
 const MAX_WORDS:=8
@@ -9,6 +10,7 @@ var query: LineEdit
 var matches_list: ItemList
 var detail: Label
 var travel: Button
+var guide: Button
 var back: Button
 var _rows: Array[Dictionary]=[]
 var _visible_rows: Array[Dictionary]=[]
@@ -73,6 +75,12 @@ func _ready() -> void:
 	back.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	back.pressed.connect(func():back_requested.emit())
 	actions.add_child(back)
+	guide=Button.new()
+	guide.text="Guide to selected approach"
+	guide.accessibility_name="Show straight-line direction to selected approach without moving"
+	guide.tooltip_text="Optional live direction and distance only. No pathfinding or travel."
+	guide.pressed.connect(_request_guide)
+	add_child(guide)
 	_wire_ring()
 	hide()
 
@@ -91,7 +99,7 @@ func _make_query() -> LineEdit:
 	return field
 
 func _wire_ring() -> void:
-	var ring:Array[Control]=[query,matches_list,travel,back]
+	var ring:Array[Control]=[query,matches_list,travel,back,guide]
 	for i in ring.size():
 		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
@@ -119,6 +127,7 @@ func close() -> void:
 	_wire_ring()
 	matches_list.clear()
 	travel.disabled=true
+	guide.disabled=true
 	detail.text=""
 	hide()
 
@@ -134,10 +143,12 @@ func _refresh() -> void:
 	if not _query_valid:
 		detail.text="Invalid or oversized query. Enter up to 80 characters and eight words."
 		travel.disabled=true
+		guide.disabled=true
 		return
 	if _visible_rows.is_empty():
 		detail.text="No matching built destinations. Try another search; no travel."
 		travel.disabled=true
+		guide.disabled=true
 		return
 	matches_list.select(0)
 	_selection()
@@ -163,8 +174,9 @@ func _input(event: InputEvent) -> void:
 func _selection() -> void:
 	var indices:=matches_list.get_selected_items()
 	travel.disabled=not _query_valid or indices.size()!=1 or indices[0]>=_visible_rows.size()
+	guide.disabled=travel.disabled
 	if travel.disabled: return
-	detail.text="%d matching destinations. Selected: %s. Travel only to this signed approach."%[_visible_rows.size(),_visible_rows[indices[0]].label]
+	detail.text="%d matching destinations. Selected: %s. Travel or show direction to this signed approach."%[_visible_rows.size(),_visible_rows[indices[0]].label]
 
 func _request() -> void:
 	if not is_visible_in_tree(): return
@@ -175,6 +187,21 @@ func _request() -> void:
 	var index:=matches_list.get_selected_items()
 	if travel.disabled or not _query_valid or index.size()!=1 or index[0]>=_visible_rows.size(): return
 	travel_requested.emit(_visible_rows[index[0]].id)
+
+func selected_guide_id() -> String:
+	if not is_visible_in_tree() or query.text!=_rendered_query or guide.disabled or not _query_valid: return ""
+	var indices:=matches_list.get_selected_items()
+	if indices.size()!=1 or indices[0]>=_visible_rows.size(): return ""
+	return _visible_rows[indices[0]].id
+
+func _request_guide() -> void:
+	if not is_visible_in_tree(): return
+	if query.text!=_rendered_query:
+		_refresh()
+		refuse("Search changed. Review the selected result and choose Guide again.")
+		return
+	var id:=selected_guide_id()
+	if not id.is_empty(): guide_requested.emit(id)
 
 func refuse(message: String) -> void:
 	detail.text=message

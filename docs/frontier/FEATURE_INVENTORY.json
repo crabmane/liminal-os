@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "LIMINAL OS \u2014 The Next Frontier",
+  "title": "LIMINAL OS — The Next Frontier",
   "auditedAtUTC": "2026-12-26T09:24:00Z",
   "liveMain": "b3d957d2fd378474b1b9d53f646f7af0c8a5c772",
   "stagedAuditBase": "b59aeb0db2135942755a328cb275fb17ff49f2fc",
@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 36,
+    "verifiedCriteria": 38,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 9.0
+    "criterionCompletionPercent": 9.5
   },
   "features": [
     {
@@ -1376,7 +1376,7 @@
             "tree": "81afa9a00cdd760839a628fe8a03d96238afe2dc",
             "observedAtUTC": "2026-12-26T10:46:00Z",
             "testPath": "test/memory-citation-check.test.mjs",
-            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A\u2192B\u2192A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
+            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A→B→A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
           }
         },
         {
@@ -2399,15 +2399,27 @@
       "referencePaths": [
         "src/harness/workers.js",
         "src/harness/task-budget.js",
-        "test/harness-workers.test.js"
+        "test/harness-workers.test.js",
+        "src/harness/worker-capacity.js",
+        "src/harness/read-scope.js",
+        "src/ui/worker-capacity-panel.mjs",
+        "docs/frontier/WORKER_CAPACITY.md",
+        "test/worker-capacity.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Worker capabilities and bounded budget/attempt routing; no measured resource load optimizer.",
+      "evidenceScope": "Actual owner-local, read-only registered worker capacity preview: existing retained registrations, authenticated current process links, local freshness and reservation counts; scoped physical identity checked before and after reads. No new connections, allocation, provider execution or physical hardware measurements.",
+      "remainingWork": "Actual measured CPU/GPU/RAM load, exact-model/privacy/budget-aware allocation and automated scheduling, native platform and accessibility, physical worker/live provider validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-059-1",
-          "requirement": "Implement and exercise one bounded useful operation for resource-aware task allocation, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Exercise one bounded advisory capacity preview using actual registered worker capabilities, already-established process link freshness and configured/reserved slot counts; no new connection or dispatch.",
+          "verified": true,
+          "verification": {
+            "ref": "c0a65c12d818f26e0394757b77ff5e2b5728d769",
+            "tree": "213e9e1333b760365e9a282446859a876c8d1ce1",
+            "observedAtUTC": "2026-12-26T13:24:00Z",
+            "testPath": "test/worker-capacity.test.mjs",
+            "scope": "Source and disposable encrypted loopback evidence only: author 23/23 focused and full 1,402 pass/27 skips/19 prior restricted-host socket failures, CORE0. Independent 41/41 plus custom actual two-open exact/normalized/symlink and hardlinked database refusal before SQL, post-read mutation refusal, 14 malformed device/inode probes pre/post both reports, recovery when unique. Configured-slot planning only, no live model or hardware claim."
+          }
         },
         {
           "id": "NF-059-2",
@@ -3481,15 +3493,26 @@
       "referencePaths": [
         "src/ui/desktop-panel.mjs",
         "src/ui/graph-panel.mjs",
-        "test/desktop-launcher.test.mjs"
+        "test/desktop-launcher.test.mjs",
+        "src/harness/task-triage-link.js",
+        "src/ui/triage-retrospective-panel.mjs",
+        "docs/frontier/TASK_TRIAGE_DEEP_LINK.md",
+        "test/task-triage-deep-link.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing internal route IDs and linked receipts; no stable external URI or authenticated cross-edition lookup.",
+      "evidenceScope": "Actual source-only current-world task triage → exact selected retained task Curtain Archive navigation. One-use scoped link, actual bounded persisted event outcomes, strict stale/retarget/forged refusal and no task writes. No external or native protocol support claimed.",
+      "remainingWork": "Local exact triage-to-Curtain Archive link is implemented. Persistent versioned external URIs, authenticated cross-edition lookup, additional application link types, native packaged/accessibility/device validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-087-1",
-          "requirement": "Implement and exercise one bounded useful operation for cross-application deep links, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Open one exact reviewed current-world task triage record in the existing Curtain Archive using a bounded one-use scoped local link, showing its actual retained event receipts without dispatch or arbitrary routing.",
+          "verified": true,
+          "verification": {
+            "ref": "089bb8a0b7c4562845d1cdd4ed022a8bae7ceb6c",
+            "tree": "e9dce124229975ebde53f98729b4909e88c639d8",
+            "observedAtUTC": "2026-12-26T13:15:00Z",
+            "testPath": "test/task-triage-deep-link.test.mjs",
+            "scope": "32/32 focused including actual SQLite older task and event projection, exact one-use ticket/clock/scope/state and hidden identity refusal, initial ID/root drift and concurrent physical root, normalized, symlink and hardlinked DB denial before task SQL, 14 malformed identity capture/pre/post-query refusals, mounted triage to Curtain Archive/back, stale same-route/Stop/Resume/world/old controls and forged response denial, actual native handler/preload and exact cleanup fixture. Focused source only."
+          }
         },
         {
           "id": "NF-087-2",

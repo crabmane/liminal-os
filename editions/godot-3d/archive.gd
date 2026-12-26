@@ -89,6 +89,16 @@ var city_map_buttons: Dictionary = {}
 var city_map_return: Button
 var city_search: Control
 var city_search_entry: Button
+var guide_controls: VBoxContainer
+var guide_label: Label
+var guide_clear: Button
+var _guide_id := ""
+var _guide_name := ""
+var _guide_elapsed := 0.0
+var _guide_live := false
+var _guide_focus_successor: Control
+var _guide_original_next: NodePath
+var _guide_original_previous: NodePath
 var main_hud: VBoxContainer
 var time_tracker_history: Control
 var time_tracker_entry: Button
@@ -317,6 +327,18 @@ func _build_ui() -> void:
 	clock_label = Label.new()
 	hud.add_child(clock_label)
 	_update_clock()
+	guide_controls=VBoxContainer.new()
+	guide_controls.add_theme_constant_override("separation",1)
+	hud.add_child(guide_controls)
+	guide_label=Label.new()
+	guide_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	guide_label.custom_minimum_size.x=400
+	guide_controls.add_child(guide_label)
+	guide_clear=Button.new()
+	guide_clear.text="Clear destination guide"
+	guide_clear.pressed.connect(_clear_city_guide)
+	guide_controls.add_child(guide_clear)
+	guide_controls.hide()
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
 	archive_button.pressed.connect(_open)
@@ -795,10 +817,12 @@ func _save() -> void:
 
 func _process(delta: float) -> void:
 	if _quality_owned and _quality_viewport.msaa_3d != _quality_last: _quality_owned = false
+	_restore_guide_focus()
 	_update_overview_button()
 	_update_station_lift()
 	_update_story()
 	_update_ambience()
+	_update_city_guide(delta)
 	_expire_crew_observation()
 	clock_elapsed += delta
 	if clock_elapsed >= 1.0:
@@ -2256,6 +2280,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_search=CitySearch.new()
 	city_map_panel.add_child(city_search)
 	city_search.travel_requested.connect(_travel_city_search)
+	city_search.guide_requested.connect(_guide_city_search)
 	city_search.back_requested.connect(_close_city_search)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -2301,6 +2326,102 @@ func _travel_city_search(id: String) -> void:
 			return
 	city_search.refuse("Travel refused: selected registered destination is unavailable.")
 
+## Same registered fixed approach as conventional Travel; no new route or
+## caller coordinates. No automatic movement and no persistent state.
+func _guide_city_search(id: String) -> void:
+	if not city_map_panel.is_visible_in_tree() or not city_search.is_visible_in_tree() or id!=city_search.selected_guide_id(): return
+	for row: Dictionary in _city_search_rows():
+		if row.id!=id: continue
+		if not _city_destination(id).is_finite(): return
+		_guide_id=id
+		_guide_name=row.label
+		_guide_live=false
+		_guide_elapsed=0.0
+		_close_city_map(false)
+		_update_city_guide(1.0)
+		directory_button.grab_focus()
+		return
+	city_search.refuse("Guide refused: selected registered destination is unavailable.")
+
+func _clear_city_guide() -> void:
+	if not guide_controls.is_visible_in_tree() or not _guide_visible(): return
+	_guide_id=""
+	_guide_name=""
+	_guide_live=false
+	_guide_elapsed=0.0
+	_restore_guide_focus()
+	guide_label.text=""
+	guide_controls.hide()
+	directory_button.grab_focus()
+
+func _guide_visible() -> bool:
+	return not _guide_id.is_empty() and main_hud.is_visible_in_tree() and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
+## Temporarily splice Clear immediately after Mall directory in whichever
+## original HUD focus chain is currently active. Preserve its existing
+## successor (or the normal Archive HUD control for implicit focus); undo
+## only links still owned by this insertion before rebuilding the old ring.
+func _restore_guide_focus() -> void:
+	if not is_instance_valid(_guide_focus_successor): return
+	if directory_button.focus_next==directory_button.get_path_to(guide_clear):
+		directory_button.focus_next=_guide_original_next
+	if _guide_focus_successor.focus_previous==_guide_focus_successor.get_path_to(guide_clear):
+		_guide_focus_successor.focus_previous=_guide_original_previous
+	guide_clear.focus_next=NodePath()
+	guide_clear.focus_previous=NodePath()
+	_guide_focus_successor=null
+
+func _insert_guide_focus() -> void:
+	var successor: Control
+	if not directory_button.focus_next.is_empty(): successor=directory_button.get_node_or_null(directory_button.focus_next) as Control
+	if not is_instance_valid(successor) or not successor.is_visible_in_tree() or successor==guide_clear or successor==directory_button:
+		successor=archive_button
+	if not successor.is_visible_in_tree(): return
+	_guide_focus_successor=successor
+	_guide_original_next=directory_button.focus_next
+	_guide_original_previous=successor.focus_previous
+	directory_button.focus_next=directory_button.get_path_to(guide_clear)
+	guide_clear.focus_previous=guide_clear.get_path_to(directory_button)
+	guide_clear.focus_next=guide_clear.get_path_to(successor)
+	successor.focus_previous=successor.get_path_to(guide_clear)
+
+func _update_city_guide(delta: float) -> void:
+	_restore_guide_focus()
+	guide_controls.visible=_guide_visible()
+	if not guide_controls.visible:
+		_guide_elapsed=0.0
+		_guide_live=false
+		guide_label.text=""
+		return
+	_insert_guide_focus()
+	# Context transitions must never leave old direction visible, even
+	# inside the normal quarter-second arithmetic update interval.
+	if dream.running or expedition.running or get_viewport().get_camera_3d()!=first_person_camera:
+		_guide_elapsed=0.0
+		_guide_live=false
+		guide_label.text="Guide paused outside the ordinary first-person City scene."
+		return
+	var destination:=_city_destination(_guide_id) if not city.registry.is_empty() else Vector3.INF
+	if not destination.is_finite():
+		_guide_elapsed=0.0
+		_guide_live=false
+		guide_label.text="Destination unavailable. Clear the guide."
+		return
+	_guide_elapsed+=delta
+	if _guide_live and _guide_elapsed<.25: return
+	_guide_elapsed=0.0
+	_guide_live=true
+	var offset: Vector3=destination-walker.global_position
+	var forward: Vector3=-walker.global_transform.basis.z
+	var planar:=Vector2(offset.x,offset.z)
+	var facing:=Vector2(forward.x,forward.z)
+	if not offset.is_finite() or not facing.is_finite() or facing.length_squared()<.001:
+		guide_label.text="Visitor direction unavailable."
+		return
+	var direction: String="same horizontal position" if planar.length()<.25 else ["ahead","ahead right","right","behind right","behind","behind left","left","ahead left"][posmod(roundi(rad_to_deg(facing.angle_to(planar))/45.0),8)]
+	# In X/Z, forward -Z to +X is a positive angle (visitor right).
+	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\nStraight line only; not a walking route."%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical")]
+
 func _open_city_map() -> void:
 	_suspend_city_overview()
 	if city_map_panel.visible: return
@@ -2334,9 +2455,7 @@ func _close_city_map(to_directory: bool = true) -> void:
 		_open_directory()
 		city_map_entry.grab_focus()
 
-func _travel_city_kiosk(id: String) -> void:
-	city_overview.set_overview(false)
-	if not city_map_panel.visible: return
+func _city_destination(id: String) -> Vector3:
 	var destination := City.START
 	if id == "courtyard":
 		destination = City.COURTYARD_START
@@ -2344,8 +2463,15 @@ func _travel_city_kiosk(id: String) -> void:
 		var match_building: Dictionary = {}
 		for building in city.registry.get("buildings",[]):
 			if building.id == id: match_building = building
-		if match_building.is_empty() or not city.kiosks.has(match_building.service): return
+		if match_building.is_empty() or not city.kiosks.has(match_building.service): return Vector3.INF
 		destination = city.kiosks[match_building.service]+Vector3(0,0.9,1.0)
+	return destination
+
+func _travel_city_kiosk(id: String) -> void:
+	city_overview.set_overview(false)
+	if not city_map_panel.visible: return
+	var destination:=_city_destination(id)
+	if not destination.is_finite(): return
 	# The renderer accepts only exact fixed approaches. Check real physics
 	# before moving; an obstructed approach never clips through geometry.
 	if not _city_approach_clear(destination):
@@ -2462,6 +2588,7 @@ func _overview_available() -> bool:
 	return city_overview.available() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
 
 func _suspend_city_overview() -> void:
+	_restore_guide_focus()
 	room_ambience.disable()
 	ambience_controls.hide()
 	city_overview.set_overview(false)
