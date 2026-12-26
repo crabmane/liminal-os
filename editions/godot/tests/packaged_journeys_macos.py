@@ -541,9 +541,31 @@ class Chooser:
             modal_file = root / "go-to.png"
             modal_captured = self.desktop.screenshot(self.window, modal_file)
             visual_ready = False
-            if not ax_ready and not sheet_ready:
-                visual_ready = modal_captured and go_to_visible(self.desktop.vision(modal_file))
+            modal_rows = None
+            if not ax_ready and not sheet_ready and modal_captured:
+                # The Go To shortcut has already been sent exactly once.
+                # One additional read-only screenshot may settle an empty
+                # placeholder; do not recapture after foreground loss, and
+                # never send the path when neither frame has exact evidence.
+                for attempt in range(2):
+                    self.need(self.desktop.front(patience=5)[0] == self.window,
+                              "The Go To Folder field lost foreground before OCR.")
+                    modal_rows = self.desktop.vision(modal_file)
+                    self.need(self.desktop.front(patience=5)[0] == self.window,
+                              "The Go To Folder field lost foreground during OCR.")
+                    if go_to_visible(modal_rows):
+                        visual_ready = True
+                        break
+                    if attempt == 0:
+                        time.sleep(.25)
+                        self.need(self.desktop.front(patience=5)[0] == self.window,
+                                  "The Go To Folder field lost foreground before recapture.")
+                        modal_captured = self.desktop.screenshot(self.window, modal_file)
+                        if not modal_captured:
+                            break
             self.need(ax_ready or sheet_ready or visual_ready, "The Go To Folder field did not take focus or show its exact placeholder.")
+            self.need(self.desktop.front(patience=5)[0] == self.window,
+                      "The Go To Folder field lost foreground before typing the fixture path.")
             print("PACKAGED_CHOOSER_READINESS " + ("AX field" if ax_ready else "native sheet increment" if sheet_ready else "actual screenshot OCR"))
             self.hand([f'keystroke "{path}"'])
             value = self.desktop.focused_field(self.window)
@@ -581,7 +603,7 @@ class Chooser:
                 # actual chooser is still open, and the same control has
                 # demonstrably lost modal dimming with filename/Open visible.
                 after_file = root / "accepted.png"
-                modal_rows = self.desktop.vision(modal_file) if modal_captured else None
+                modal_rows = modal_rows if visual_ready else self.desktop.vision(modal_file) if modal_captured else None
                 visual = (baseline_captured and go_to_visible(modal_rows) and self.dialog()
                           and self.desktop.screenshot(self.window, after_file)
                           and visual_sheet_gone(self.desktop.vision(baseline_file),

@@ -739,6 +739,69 @@ class VisualPathReadiness(unittest.TestCase):
                     desk.answer(path,"choose long.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
 
+    def test_one_read_only_recapture_can_establish_late_exact_readiness(self):
+        path="/tmp/files/long.txt"
+        item=self.item
+        baseline=[item("Cancel",.63,.37,.92)]
+        modal=[item("Go to Folder",.39,.61),item("Cancel",.63,.37,.75)]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        wrong=[item("Go to Folders",.39,.61)]
+        weak=[item("Go to Folder",.39,.61,confidence=.64)]
+        outside=[item("Go to Folder",.10,.61)]
+        for first, second, fail_front, captured, succeeded, error in (
+            ([],modal,None,True,True,None),
+            (None,modal,None,True,True,None),
+            (wrong,weak,None,True,False,"did not take focus"),
+            (weak,outside,None,True,False,"did not take focus"),
+            ([],None,None,True,False,"did not take focus"),
+            ([],modal,1,True,False,"before OCR"),
+            ([],modal,2,True,False,"during OCR"),
+            ([],modal,3,True,False,"before recapture"),
+            ([],modal,4,True,False,"before OCR"),
+            ([],modal,5,True,False,"during OCR"),
+            ([],modal,6,True,False,"before typing"),
+            ([],modal,None,False,False,"did not take focus"),
+        ):
+            with self.subTest(first=first,second=second,fail_front=fail_front,captured=captured):
+                desk=object.__new__(mac.Chooser)
+                desk.word,desk.window,desk.again="chosen",7,4
+                sent=[]; shots=[]; visions=[]; fronts=[]
+                replies=iter([first,second])
+                def screenshot(_pid,file):
+                    shots.append(file.name)
+                    return captured or shots.count("go-to.png")==1 or file.name!="go-to.png"
+                def vision(file):
+                    visions.append(file.name)
+                    if file.name=="chooser.png": return baseline
+                    if file.name=="accepted.png": return after
+                    return next(replies)
+                def front(*,patience):
+                    fronts.append(patience)
+                    return (8 if len(fronts)==fail_front else 7),"app"
+                desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None,screenshot=screenshot,
+                    vision=vision,windows=lambda _pid:"chooser",sheet_shape=lambda _pid:None,
+                    copy_sentinel=lambda _value:sent.append("sentinel") or True,front=front,
+                    copy_text=lambda **_kw:path.encode("ascii"))
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.until=lambda _seconds,observe:observe()
+                desk.need=self.assertTrue
+                desk.shot=lambda _name:None
+                desk.gone=lambda:False
+                desk.dialog=lambda:True
+                desk.finish=lambda key:sent.append("finish:"+key)
+                with mock.patch.object(mac.time,"sleep"):
+                    if succeeded:
+                        desk.answer(path,"choose long.txt")
+                        self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
+                        self.assertEqual(shots.count("go-to.png"),2)
+                        self.assertEqual(visions.count("go-to.png"),2,"positive modal rows reused during transition")
+                    else:
+                        with self.assertRaisesRegex(AssertionError,error):
+                            desk.answer(path,"choose long.txt")
+                        self.assertEqual(sent,[mac.GO_TO],"no path or Return without positive current evidence")
+                    self.assertLessEqual(shots.count("go-to.png"),2)
+                    self.assertLessEqual(visions.count("go-to.png"),2)
+
     def test_visual_delayed_copy_observed_without_replaying_keys(self):
         path="/tmp/files/long.txt"
         item=self.item
@@ -776,7 +839,7 @@ class VisualPathReadiness(unittest.TestCase):
         with mock.patch.object(mac.time,"sleep"):
             desk.answer(path,"choose long.txt")
         self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
-        self.assertEqual(observations,["front","read","front"]*3)
+        self.assertEqual(observations,["front"]*3+["front","read","front"]*3)
 
 
 class CopySettling(unittest.TestCase):
