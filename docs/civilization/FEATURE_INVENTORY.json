@@ -1775,7 +1775,7 @@
         "Godot2D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Exact independently audited prerequisite and 2D-only documentation; historical source/fixture evidence, no physical Pi validation.",
       "evidence": [
         "docs/RASPBERRY-PI.md",
         "docs/city/M12_GODOT2D_PACKAGE_EVIDENCE.md"
@@ -1801,7 +1801,26 @@
         {
           "id": "pi-4",
           "requirement": "Document prerequisites and no 3D Pi claim",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba",
+            "observedAtUTC": "2026-12-26T08:51:00Z",
+            "scope": "Fresh independent exact-source documentation audit: Pi 5, 64-bit desktop, Node 24/portable prerequisites; ARM64 hosted evidence distinct from physical Pi; 3D expressly not a Pi target; physical Pi launch, measurement and task persistence still open. Documentation only, not new hardware or native validation.",
+            "paths": [
+              "docs/RASPBERRY-PI.md",
+              "README.md",
+              "editions/godot-3d/README.md",
+              "docs/city/RELEASE_READINESS.md",
+              "docs/RELEASE_CHECKLIST.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/blob/a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba/docs/RASPBERRY-PI.md",
+              "https://github.com/crabmane/liminal-os/blob/a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba/README.md",
+              "https://github.com/crabmane/liminal-os/blob/a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba/editions/godot-3d/README.md",
+              "https://github.com/crabmane/liminal-os/blob/a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba/docs/city/RELEASE_READINESS.md",
+              "https://github.com/crabmane/liminal-os/blob/a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba/docs/RELEASE_CHECKLIST.md"
+            ]
+          }
         }
       ]
     },
@@ -3054,11 +3073,11 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 11,
+    "verifiedAcceptanceCriteria": 12,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Eleven narrow scoped criteria independently verified (11/188, 5.85%); 0/47 full grouped gates. The additional parity criterion covers one actual approved counts-only read through a shared single-authority local service and both Godot clients, not shared writes or native platform parity. Strict acceptance, not code or visual maturity.",
-    "criterionCompletionPercent": 5.85
+    "interpretation": "Twelve narrow scoped criteria independently verified (12/188, 6.38%); 0/47 full grouped gates. The added Pi criterion is documentation only, not a newly implemented or hardware-verified feature. Shared single-authority counts read remains bounded; broader parity, native device, operational and release gates remain open. Strict acceptance, not code or visual maturity.",
+    "criterionCompletionPercent": 6.38
   },
   "latestValidation": {
     "observedAtUTC": "2026-12-25T16:40:00Z",
@@ -3124,6 +3143,19 @@
       "resourcePckBytesEach": 2961220,
       "resourcePckSha256": "4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1",
       "limitations": "Independent actual identical parser/display across two Godot editions and four mounted resource PCKs, historic source only, no native executables/Pi device."
+    },
+    "dec26Audit": {
+      "observedAtUTC": "2026-12-26T08:51:00Z",
+      "sourceRef": "a36a111dce9ea7e034dd9d5e1659d4fb6eab0bba",
+      "sourceTree": "95365f4d2c1dae3bf86df34c70f2819b1f4e93de",
+      "combinedSource": {
+        "total": 1250,
+        "pass": 1229,
+        "fail": 19,
+        "skip": 2,
+        "limitations": "Actual source suite; all 19 known host Discord AF_UNIX EPERM. No new failures; no native graphical or physical user-device claim."
+      },
+      "scope": "Separate radio/appearance/spreadsheet/device/asset source tests and private package previews documented; no additional full unified gate credited except pi-4 documentation. Stable native CI remains pending and has not been merged."
     }
   }
 }
