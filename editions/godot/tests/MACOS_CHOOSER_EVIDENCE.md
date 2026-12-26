@@ -96,3 +96,46 @@ chosen/pasted source scene runs are separate from native evidence. A fresh
 exact-head native run remains required; no accessibility permission,
 Gatekeeper setting, Product code, measurement, native criteria or fixture
 bytes were changed.
+
+## Centered placeholder observation (a024d8c follow-up)
+
+Intel macOS job 160533142413 on PR227 exact a024d8c failed only
+chosen/run 1/step 8 (choose long.txt), reporting that the Go To Folder field
+did not take focus or show its exact placeholder. Its actual 800×450
+diagnostic screenshot visually shows the empty nested Go To Folder field in
+front of the dimmed chooser. The faint placeholder begins around x310/y176
+in that reduced frame. This is evidence that the modal appeared, not that
+native OCR recognized it, that the intended field held focus, or that any
+path was copied. The other 21 checks, later POOLNET and clipboard rehearsal
+passed in that job. The earlier exact-copy and post-Return gates remain.
+
+For a full-resolution screenshot with no existing exact, confident, centered
+placeholder, the test-only Vision helper performs one additional accurate
+recognition pass on its central half, enlarged by at most 3× and capped at
+2400 pixels along an axis. It contributes only an exact Go to Folder label,
+using the original crop's geometry to map the coordinates back to the original
+frame. It does not contribute Cancel, Open, filename or brightness evidence.
+The existing exact text, 0.65 confidence and strict centered coordinate tests
+are unchanged. No OCR confidence, luminance or path equality thresholds are
+lowered. This is a second reading of actual screenshot pixels, not a fabricated
+native result.
+
+If the first captured modal screenshot still does not positively identify the
+placeholder and native AX/sheet positives are absent, the driver may wait
+0.25 seconds and capture one fresh screenshot. It requires positive same-app
+foreground observations before/after OCR, before recapture and before any
+path typing. A failed screenshot or foreground check terminates the visual
+fallback; the driver never sends another Go To shortcut, retypes, or sends
+Return until the existing exact path confirmation allows it. Each native
+screenshot and OCR operation retains its existing subprocess timeout, and
+the additional foreground observations use five-second bounds. The same
+positive modal rows are retained for any later visual acceptance check.
+
+The source driver suite passes all 59 tests, including the late-readiness
+fixture and refusal of wrong, missing, weak, off-center, unavailable and
+foreground-lost observations. These tests use synthetic native observations;
+they do not prove the Swift helper compiles or that the live Intel Mac
+recognizes the tiny placeholder. The actual downsampled diagnostic was
+visually inspected only. A new exact-head native run is necessary.
+No app implementation, fixture path, AX eligibility, test threshold, native
+settings, or expected saved-profile/file evidence was relaxed.
