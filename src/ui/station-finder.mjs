@@ -1,3 +1,4 @@
+import { GENRES } from './dream-radio.mjs';
 // Navigation only. IDs and destinations come from the same catalogs as the
 // desktop, map and roster. A query never becomes an action or an IPC argument.
 import { DESKTOP_GROUPS } from './desktop-panel.mjs';
@@ -7,6 +8,7 @@ const fold = s => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 const scopes = new Map([['>', 'App'], ['#', 'District'], ['@', 'Crew']]);
 const apps = DESKTOP_GROUPS.flatMap(group => group.entries.map(app => ({
   kind: 'App', id: app.id, label: app.label, code: app.code, detail: app.description,
+  keywords: app.id === 'settings' ? GENRES.join(' ') : '',
   stops: DISTRICTS.filter(d => [d.tool, ...d.more].some(tool => tool?.[1] === app.id)),
 })));
 const places = DISTRICTS.map(d => ({

@@ -2,6 +2,7 @@
 // computer and every world on it. Each choice is saved in the main process as it changes and applied
 // at once; the panel is not redrawn, so focus stays on the control the user just used.
 import { applyDisplay, playCue } from './comfort.mjs';
+import { radioPanel } from './dream-radio.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -78,7 +79,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
   }
   let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
   applyDisplay(view.prefs);
-  out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
+  out.append(text('These choices are for this computer and every world on it. Preferences save automatically. Dream Radio is session only.', true));
   const save = async (change) => {
     try { view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText(); return true; }
     catch (e) { say(e.message); return false; }
@@ -105,7 +106,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
     return l;
   };
-  sound.append(check('display-sound-on', 'Play sounds', view.prefs.sound.on, (on) => ({ sound: { on } })));
+  sound.append(check('display-sound-on', 'Play notification sounds', view.prefs.sound.on, (on) => ({ sound: { on } })));
   const volume = node('input', null, { type: 'range', id: 'display-sound-volume', min: '0', max: '100', step: '5', value: String(view.prefs.sound.volume) });
   volume.addEventListener('change', () => save({ sound: { volume: Number(volume.value) } }));
   const vl = node('label', null, { for: 'display-sound-volume' }); vl.append(document.createTextNode('Volume'), volume);
@@ -115,8 +116,8 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     if (!(view.prefs.sound.volume > 0)) say('The volume is at 0.');
     else if (!playCue('done', { force: true })) say('This computer has no sound output the app can use.');
   })),
-    text('Short tones made by the app itself. Nothing plays unless sound is on.', true));
-  out.append(sound);
+    text('Short tones made by the app itself. Dream Radio has its own volume and play button.', true));
+  out.append(sound, radioPanel({ node, button, row, text }));
 
   const gpu = node('fieldset', null, { 'data-setting': 'gpu' });
   gpu.append(node('legend', 'Graphics card'));
