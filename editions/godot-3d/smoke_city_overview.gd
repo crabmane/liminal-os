@@ -39,6 +39,10 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	need(scene.active_room == "city" and overview.available(), "Actual city arrival not available.")
+	var detail := scene.city.get_node("FacadeDetail") as Node3D
+	need(detail != null and detail.is_visible_in_tree() and detail.get_child_count()==2, "Original modular facade details absent from actual mounted Central.")
+	need(scene.city.preview_decor("minimal") and not detail.is_visible_in_tree(), "Minimal preview did not hide extra facade geometry.")
+	need(scene.city.preview_decor("original") and detail.is_visible_in_tree(), "Original preview did not restore extra facade geometry.")
 	scene.walker.position = scene.city.kiosks["archive"] + Vector3(0,0.9,1)
 	scene.walker.rotate_y(0.3)
 	var visitor_pose: Transform3D = scene.walker.global_transform

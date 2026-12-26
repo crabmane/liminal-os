@@ -55,3 +55,42 @@ rendering, collision interactions in the final integrated build, startup CPU
 cost and performance measurements remain separate gates. No FPS or release
 readiness is inferred. The existing distribution builder also validates the
 runtime GLB decode in each of its two clean source copies before export.
+
+## Central facade inlays (original modular geometry)
+
+The existing six Central side blocks now carry inset dark muted glazing
+and brass-like horizontal sill accents across their three original facade
+bands. These are original primitive-derived shapes in
+`city_facade_detail.gd`, not imported models or a replacement of the seeded
+building materials. Four inlays per band plus one sill give 72 glazing
+modules and 18 sill modules. They are baked into two single-surface
+`ArrayMesh` nodes with 1,080 total triangles, no cast shadows, extra lights,
+textures, animation or physics bodies. This is a bounded geometry budget,
+not a measured draw-call or FPS claim.
+
+Placement never projects beyond the existing mullion face (|x| = 9.94 m);
+the actual mesh triangles remain in the existing building-band envelope.
+The existing Original, Quiet plaza and Open skyline previews retain the
+detail; Minimal hides it together with the existing modular props. The
+same existing decor field controls visibility, with no additional saved
+preference or geometry generation after startup. Existing seed previews
+keep the detail nodes and continue to recolor the original bands.
+
+The City asset smoke now checks actual engine-generated mesh surfaces,
+triangle counts and per-module bounds, idempotence, render-only structure,
+minimal/restore and seed preview behavior. It includes the new meshes in
+the actual triangle/route checks for every existing decor mode, with a
+deliberately displaced triangle negative control. The mounted Archive
+overview smoke verifies the real Central arrival and Minimal/Original
+visibility alongside the existing FOV and MSAA controls. No operational
+scope, kiosk, navigation path, native renderer, collision or profile
+format changes. Native graphical composition, device-specific rendering
+and performance are unverified; these small original details are not a
+claim of AAA graphics.
+
+The tested Linux x64 Preview resource pack was exported with Godot 4.8
+and mounted from an unrelated directory using external copies of both
+existing smoke scripts. The actual facade asset and mounted City overview
+assertions passed from that pack; the source navigation, search/persistence,
+and atmosphere regressions also passed. This is resource-pack engine
+evidence, not a signed installer, native GUI or physical device test.

@@ -123,7 +123,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();this.researchCollection?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -170,6 +170,7 @@ class HarnessHub {
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
+    const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
         const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
@@ -220,6 +221,14 @@ class HarnessHub {
         return use().harness.adoptIdentity(row, { profession: input.profession, provider: desktopProvider(input.provider) });
       },
       harnessIdentityClose: (ticket) => { const h = heldFor(ticket); if (h) this.held = null; return !!h; },
+      harnessApprovalAttention: (...args) => {
+        if(args.length!==1||typeof args[0]!=='string'||world().id!==args[0])throw Error('The approval attention world changed. Reopen the inbox.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)return {format:'liminal-approval-attention/1',worldId:args[0],status:'unavailable',reason:'not-open'};
+        const result=require('./approval-attention').approvalAttention(c.h),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The approval attention world changed. Reopen the inbox.');
+        return {...result,worldId:c.worldId,status:'recorded'};
+      },
       harnessState: () => {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
@@ -610,6 +619,14 @@ class HarnessHub {
       harnessVerifyMemoryCitation: (...args) => {
         if(args.length!==3||this.citationReview!==citationReview)throw Error('Choose an exact stored project citation.');
         return citationReview.check(...args);
+      },
+      harnessResearchCollectionPage: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.list(...args);
+      },
+      harnessResearchCollectionBuild: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.build(...args);
       },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');

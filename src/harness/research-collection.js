@@ -1,0 +1,80 @@
+'use strict';
+// One explicit, project-only offline research packet. No database writes,
+// external fetch, current workspace access, model or agent action.
+const {createHash,randomUUID}=require('node:crypto');
+const {types:{isProxy}}=require('node:util');
+const {redact}=require('./tools');
+const {revisionFingerprint}=require('./memory-citation');
+const LIST='liminal-research-collection-page/1',FORMAT='liminal-research-collection/1';
+const PAGE=12,MAX_ITEMS=6,MAX_BYTES=128*1024,MAX_OFFSET=10000,LEASE=60000000000n;
+const origins=['user','agent','document','task','import'];
+const validId=v=>typeof v==='string'&&v.length===36&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+const version=v=>Number.isSafeInteger(v)&&v>=1;
+const hash=v=>createHash('sha256').update(JSON.stringify(v),'utf8').digest('hex');
+const bad=()=>Error('Choose a current project research page and exact reviewed records.');
+const unavailable=()=>Error('The selected research records are unavailable, changed or exceed the collection limit.');
+function fields(v,keys){
+ if(!v||typeof v!=='object'||isProxy(v)||![Object.prototype,null].includes(Object.getPrototypeOf(v)))throw bad();
+ const found=Reflect.ownKeys(v);if(found.length!==keys.length||!keys.every(k=>found.includes(k)))throw bad();
+ const o=Object.create(null);for(const k of keys){const d=Object.getOwnPropertyDescriptor(v,k);if(!d||!Object.hasOwn(d,'value'))throw bad();o[k]=d.value;}return o;
+}
+function items(v){
+ if(!Array.isArray(v)||isProxy(v)||Object.getPrototypeOf(v)!==Array.prototype||v.length<1||v.length>MAX_ITEMS||Reflect.ownKeys(v).length!==v.length+1)throw bad();
+ const ret=[];for(let i=0;i<v.length;i++){const d=Object.getOwnPropertyDescriptor(v,String(i));if(!d||!Object.hasOwn(d,'value')||!validId(d.value)||ret.includes(d.value))throw bad();ret.push(d.value);}return ret;
+}
+const bytes=(col,max)=>`CASE WHEN typeof(${col})='text' AND length(CAST(${col} AS BLOB))<=${max} THEN CAST(${col} AS BLOB) END`;
+function decode(v,max,multiline){
+ if(!(v instanceof Uint8Array)||v.byteLength>max*4)throw unavailable();
+ let s;try{s=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(v);}catch{throw unavailable();}
+ if(!s.trim()||s.length>max||/[\p{Cs}\p{Cf}\p{Zl}\p{Zp}]/u.test(s)||(multiline?/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/u:/[\p{Cc}]/u).test(s)||redact(s)!==s)throw unavailable();return s;
+}
+const projection=`${bytes('m.id',36)} id,${bytes('m.title',480)} title,${bytes('m.body',32000)} body,
+ CASE WHEN typeof(m.version)='integer' AND m.version BETWEEN 1 AND 9007199254740991 THEN m.version END version,
+ CASE WHEN typeof(m.updated_at)='integer' AND m.updated_at BETWEEN 0 AND 8640000000000000 THEN m.updated_at END storedAt,
+ CASE WHEN typeof(m.source)='text' AND m.source IN ('user','agent','document','task','import') THEN m.source END origin`;
+function record(r){
+ if(!r)throw unavailable();const id=decode(r.id,36,false),title=decode(r.title,120,false),body=decode(r.body,8000,true);
+ if(!validId(id)||!version(r.version)||!Number.isSafeInteger(r.storedAt)||r.storedAt<0||!origins.includes(r.origin))throw unavailable();
+ return {memoryId:id,version:r.version,origin:r.origin,storedAt:r.storedAt,title,body,sha256:revisionFingerprint(id,r.version,title,body)};
+}
+function snapshot(h,fn){
+ if(!h?.db?.isOpen||h.db.isTransaction)throw unavailable();h.db.exec('BEGIN');
+ try{const result=fn();h.db.exec('COMMIT');return result;}catch{try{h.db.exec('ROLLBACK');}catch{}throw unavailable();}
+}
+const match=(a,b)=>!!a&&!!b&&a.h===b.h&&a.worldId===b.worldId&&a.scope===b.scope&&a.h.db.isOpen;
+function createResearchCollection({current}){
+ let selected=null,epoch=0;
+ function clear(){epoch++;selected=null;}
+ function list(worldId,scope,input){
+  clear();const {projectId,offset}=fields(input,['projectId','offset']);
+  if(!validId(projectId)||!Number.isSafeInteger(offset)||offset<0||offset>MAX_OFFSET)throw bad();
+  const c=current(),generation=epoch;if(!c?.h.db.isOpen||c.worldId!==worldId||c.scope!==scope)throw bad();
+  const page=snapshot(c.h,()=>{
+   if(!c.h.get('SELECT 1 found FROM projects WHERE id=?',projectId))throw unavailable();
+   const rows=c.h.all(`SELECT ${projection} FROM memories m WHERE m.scope='project' COLLATE BINARY AND m.owner_id=? ORDER BY m.n DESC LIMIT ? OFFSET ?`,projectId,PAGE+1,offset);
+   const meta=rows.slice(0,PAGE).map(r=>{const x=record(r);return {memoryId:x.memoryId,version:x.version,origin:x.origin,title:x.title,sha256:x.sha256,recordDigest:hash(x)};});
+   return {meta,more:rows.length>PAGE&&offset+PAGE<=MAX_OFFSET};
+  });
+  if(generation!==epoch||!match(c,current()))throw bad();const now=process.hrtime.bigint(),ticket=randomUUID();
+  selected={binding:c,generation,projectId,entries:page.meta.map(e=>({...e})),ticket,started:now,deadline:now+LEASE};
+  return {format:LIST,worldId,scope,projectId,offset,ticket,entries:page.meta,more:page.more};
+ }
+ function build(worldId,scope,input){
+  const v=fields(input,['projectId','ticket','memoryIds','approved']),s=selected;
+  if(!s||!validId(v.ticket)||s.ticket!==v.ticket)throw bad();selected=null;
+  const ids=items(v.memoryIds),c=current(),now=process.hrtime.bigint();
+  if(v.approved!==true||v.projectId!==s.projectId||s.generation!==epoch||!match(s.binding,c)||c.worldId!==worldId||c.scope!==scope||now<s.started||now>=s.deadline||ids.some(id=>!s.entries.some(e=>e.memoryId===id)))throw bad();
+  const packet=snapshot(c.h,()=>{
+   const records=ids.map(id=>{
+    const entry=s.entries.find(e=>e.memoryId===id),r=record(c.h.get(`SELECT ${projection} FROM memories m JOIN projects p ON p.id=m.owner_id WHERE m.scope='project' COLLATE BINARY AND m.owner_id=? AND m.id=? AND typeof(m.version)='integer' AND m.version=?`,s.projectId,id,entry.version));
+    if(hash(r)!==entry.recordDigest)throw unavailable();return r;
+   });
+   const body={format:FORMAT,projectId:s.projectId,records},packet={...body,sha256:hash(body)};
+   if(Buffer.byteLength(JSON.stringify(packet,null,2),'utf8')>MAX_BYTES)throw unavailable();return packet;
+  });
+  const done=process.hrtime.bigint();if(s.generation!==epoch||!match(s.binding,current())||done<now||done>=s.deadline)throw bad();
+  return {worldId,scope,packet};
+ }
+ return Object.freeze({list,build,clear});
+}
+module.exports={createResearchCollection,LIST,FORMAT,PAGE,MAX_ITEMS,MAX_BYTES};

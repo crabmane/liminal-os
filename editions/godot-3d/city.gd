@@ -215,8 +215,10 @@ func preview_decor(next: String) -> bool:
 	return true
 
 func _apply_decor() -> void:
-	# Only the four reviewed render-only nodes, never registered kiosks or
-	# primitive city collision. Every transform and asset pin stays fixed.
+	# Only reviewed render-only nodes, never registered kiosks or primitive city collision.
+	# Every transform and original asset pin stays fixed. Minimal hides the modular inlays.
+	var detail := get_node_or_null("FacadeDetail") as Node3D
+	if detail != null and detail.get_meta("decorative_only",false): detail.visible = decor != "minimal"
 	var kit := get_node_or_null("CityKit")
 	if kit == null: return
 	for prop in ["StreetEast","StreetWest","OfficeBackdrop","HotelBackdrop"]:
@@ -410,6 +412,7 @@ func _build() -> void:
 			clear_crew_observation()
 	_tint_facades()
 	preload("res://city_assets.gd").decorate(self)
+	preload("res://city_facade_detail.gd").decorate(self)
 	_apply_decor()
 
 ## One fixed-generation neighborhood. IDs/footprints are independent of seed;

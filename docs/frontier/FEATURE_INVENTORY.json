@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "LIMINAL OS — The Next Frontier",
+  "title": "LIMINAL OS \u2014 The Next Frontier",
   "auditedAtUTC": "2026-12-26T09:24:00Z",
   "liveMain": "b3d957d2fd378474b1b9d53f646f7af0c8a5c772",
   "stagedAuditBase": "b59aeb0db2135942755a328cb275fb17ff49f2fc",
@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 31,
+    "verifiedCriteria": 33,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 7.75
+    "criterionCompletionPercent": 8.25
   },
   "features": [
     {
@@ -1351,7 +1351,7 @@
             "tree": "81afa9a00cdd760839a628fe8a03d96238afe2dc",
             "observedAtUTC": "2026-12-26T10:46:00Z",
             "testPath": "test/memory-citation-check.test.mjs",
-            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A→B→A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
+            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A\u2192B\u2192A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
           }
         },
         {
@@ -1453,15 +1453,26 @@
       "referencePaths": [
         "src/harness/memory.js",
         "editions/godot-3d/research_panel.gd",
-        "test/harness-memory.test.js"
+        "test/harness-memory.test.js",
+        "src/harness/research-collection.js",
+        "src/ui/research-collection-panel.mjs",
+        "docs/frontier/OFFLINE_RESEARCH_COLLECTION.md",
+        "test/research-collection.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Local stored memory and session text reader exist; no curated research-specific portable archival collection.",
+      "evidenceScope": "Source-only, actual scoped SQLite and Station Archive/IPC tests: current project page, explicit selected stored revision packet (up to six), SHA-256 and manual JSON copying; stale/deleted/cross-scope/malformed/oversized refusal. No native GUI or live provider claim. Explicit same-route Finder reopen invalidates held project roster/build and retained old controls before the replacement Archive snapshot resolves.",
+      "remainingWork": "Current saved project revisions can form a session-only portable JSON collection. Persistent named collections, multi-page and historical curation, native save/reopen/import controls, archive provenance expansion, Godot parity and platform/accessibility/resource measurement remain unverified.",
       "acceptanceCriteria": [
         {
           "id": "NF-036-1",
-          "requirement": "Implement and exercise one bounded useful operation for offline research collections, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Curate and copy a bounded project-only collection of explicitly selected current saved memory revisions and their recorded origins/fingerprints, using existing authoritative local storage and exact scoped approval.",
+          "verified": true,
+          "verification": {
+            "ref": "75b6fca6dca7b12d18604c432cff6966a6f6c271",
+            "tree": "faa61f5c451009ca1bb6125c018b629b7302dd48",
+            "observedAtUTC": "2026-12-26T11:49:00Z",
+            "testPath": "test/research-collection.test.mjs",
+            "scope": "25/25 focused tests including actual SQLite, Station Archive and Finder same-route reopen with held replacement snapshot, main IPC/preload, exact selection/digest, reopen, no writes, denial and stale controls, oversized/hostile data; CORE rehearsal exit 0. Source only; no live or native GUI. Independent 28/28 including original held same-route repro, frozen source 2f7d9b151ca083007cc429f6a6968342b323f811/tree895dac57 with evidence-only tip."
+          }
         },
         {
           "id": "NF-036-2",
@@ -3386,15 +3397,26 @@
       "referencePaths": [
         "src/harness/events.js",
         "src/ui/command-panel.mjs",
-        "test/command-ui.test.mjs"
+        "test/command-ui.test.mjs",
+        "src/harness/approval-attention.js",
+        "src/ui/approval-attention-panel.mjs",
+        "docs/frontier/APPROVAL_ATTENTION.md",
+        "test/approval-attention.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual event/task display exists; no unified persistent notification inbox with action lifecycle.",
+      "evidenceScope": "Explicit read-only current-world pending tool and workflow review counts and recorded timestamp ranges from existing authoritative SQLite records. Direct Station launcher and source desk navigation, actual no-agent owner-only approval route; no auto-approval or execution, no new database.",
+      "remainingWork": "Persistent notification history, unread/dismissal lifecycle, cross-app sources and cross-edition native accessibility and validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-086-1",
-          "requirement": "Implement and exercise one bounded useful operation for unified notification center, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Read current retained approval queue counts and recorded time ranges in one bounded explicit snapshot, then navigate to existing source review desks without changing queue state.",
+          "verified": true,
+          "verification": {
+            "ref": "17e952079538bd9cdf14b5cf1e64e1a7424b4381",
+            "tree": "8add72b9d9a6ef4efb818eada852745580073416",
+            "observedAtUTC": "2026-12-26T11:50:00Z",
+            "testPath": "test/approval-attention.test.mjs",
+            "scope": "Independent 28/28, actual SQLite pending and no-agent mounted Station route, explicit live Deny only, no writes on navigation, old detached control refused, both queue exact bounds and malformed timestamps refused. Author full 1376 pass/27 skip/19 baseline restricted-host Discord listener failures, CORE0. Native GUI/platform unverified."
+          }
         },
         {
           "id": "NF-086-2",

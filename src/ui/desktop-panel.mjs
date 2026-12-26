@@ -7,6 +7,7 @@ const group = (name, entries) => Object.freeze({
 });
 export const DESKTOP_GROUPS = Object.freeze([
   group('Work', [
+    ['approvalAttention', 'Approval attention inbox', 'INB', 'Read recorded tool and workflow waiting queues together.'],
     ['command', 'Command Mode', 'CMD', 'Review agents, queue tasks and approve exact writes.'],
     ['office', 'Employee Office', 'OFF', 'An assigned employee’s recorded work, budget and reports.'],
     ['automation', 'Automation Plant', 'AUT', 'Manage real agent workflows and schedules.'],
