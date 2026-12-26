@@ -56,6 +56,7 @@ import re
 import math
 import uuid
 import subprocess
+import stat
 import sys
 import tempfile
 import time
@@ -192,6 +193,80 @@ def visual_sheet_gone(before, modal, after, filename):
     return abs(a["luminance"]-b["luminance"]) >= 0.045 and abs(a["luminance"]-c["luminance"]) <= 0.025 and abs(b["luminance"]-c["luminance"]) >= 0.045
 
 
+def selected_long_file(evidence):
+    """Independent positive proof of a newly active ordinary file chooser.
+
+    OCR boxes are from the same real screen geometry, not a filename search
+    anywhere on screen. The exact blue row, folder title and active Open
+    button must be in the ordinary chooser; Open's very same pixels were
+    not active blue in the known Go To modal screenshot. The old native and
+    dimming proof paths are unchanged.
+    """
+    if not isinstance(evidence, dict) or set(evidence) != {"before", "after"}:
+        return False
+    before, after = evidence["before"], evidence["after"]
+    def labels(rows, text):
+        if not isinstance(rows, list) or len(rows) > 500:
+            return []
+        result = []
+        for r in rows:
+            if not isinstance(r, dict) or r.get("text") != text:
+                continue
+            if not all(type(r.get(k)) in (int, float) and math.isfinite(r[k]) and 0 <= r[k] <= 1
+                       for k in ("left", "right", "bottom", "top", "confidence")):
+                continue
+            if (r["confidence"] < .65 or not .002 <= r["right"]-r["left"] <= .12
+                    or not .002 <= r["top"]-r["bottom"] <= .045
+                    or not all(.15 < r[k] < .85 for k in ("left", "right", "bottom", "top"))):
+                continue
+            result.append(r)
+        return result
+
+    def one(rows, text):
+        found = labels(rows, text)
+        return found[0] if len(found) == 1 else None
+
+    def center(r):
+        return (r["left"]+r["right"])/2, (r["bottom"]+r["top"])/2
+
+    def blue(r, key):
+        value = r.get(key)
+        return value if type(value) in (int,float) and math.isfinite(value) and 0 <= value <= 1 else None
+
+    controls = [one(rows, word) for rows in (before, after) for word in ("Cancel", "Open")]
+    if any(r is None for r in controls):
+        return False
+    c0,o0,c1,o1 = controls
+    for old, new in ((c0,c1),(o0,o1)):
+        if not all(abs(old[k]-new[k]) < .015 for k in ("left","right","bottom","top")):
+            return False
+    cx,cy = center(c1)
+    ox,oy = center(o1)
+    if not .015 < ox-cx < .15 or abs(oy-cy) >= .015:
+        return False
+    open_blue, modal_blue, cancel_blue = blue(o1,"blue"), blue(o1,"modalBlue"), blue(c1,"blue")
+    if (open_blue is None or modal_blue is None or cancel_blue is None
+            or open_blue < .55 or modal_blue > .25 or open_blue-modal_blue < .30 or cancel_blue > .10):
+        return False
+    if labels(after,"Go to Folder") or labels(after,"Go To Folder"):
+        return False
+    titles = labels(after, "files") + labels(after, "Files")
+    selected = [r for r in labels(after,"long.txt") if blue(r,"blue") is not None and blue(r,"blue") >= .55]
+    if len(titles) != 1 or len(selected) != 1:
+        return False
+    fx,fy = center(titles[0])
+    sx,sy = center(selected[0])
+    # The highlighted file is above the Cancel/Open row, below the folder
+    # toolbar and in its file-list column, not a right-hand preview caption.
+    if not (.035 < sy-oy < .40 and .012 < fy-sy < .25
+            and .08 < ox-sx < .40 and abs(fx-sx) < .15):
+        return False
+    # The same pixels were not already an active selected row beneath the
+    # modal. Missing or uncertain color observations never pass.
+    selected_modal_blue = blue(selected[0],"modalBlue")
+    return selected_modal_blue is not None and selected_modal_blue <= .25 and blue(selected[0],"blue")-selected_modal_blue >= .30
+
+
 class Mac:
     """The desktop the app runs on, through packaged_keys_macos.py. An app's window is known by the app's process id."""
     why = ""  # What System Events complained of when it was last asked for windows.
@@ -281,6 +356,18 @@ class Mac:
                                   capture_output=True, timeout=30, check=False)
             rows = json.loads(seen.stdout) if seen.returncode == 0 else None
             return rows if isinstance(rows,list) and len(rows) <= 500 else None
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
+            return None
+
+    def selection_vision(self, before, modal, after):
+        """Fixed-label OCR and blue-state evidence from the three screenshots."""
+        try:
+            script = Path(__file__).resolve().with_name("observe_chooser_macos.swift")
+            seen = subprocess.run(["/usr/bin/swift", str(script), "--selected-long-file",
+                                  str(before), str(modal), str(after)],
+                                  capture_output=True, timeout=30, check=False)
+            evidence = json.loads(seen.stdout) if seen.returncode == 0 else None
+            return evidence if isinstance(evidence, dict) else None
         except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
             return None
 
@@ -606,6 +693,46 @@ class Chooser:
                 time.sleep(min(.25,remaining()))
         self.need(False, "The Go To Folder field did not contain the exact fixture path within the copy settlement read limit.")
 
+    def exact_long_fixture(self, path):
+        """Only the known, canonical synthetic file, unchanged byte-for-byte."""
+        try:
+            file = Path(path)
+            if file != self.files / chosen.chosen.LONG or file.resolve(strict=True) != file:
+                return False
+            expected = chosen.chosen.FILES[chosen.chosen.LONG].encode("utf-8")
+            with os.fdopen(os.open(file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                before = os.fstat(stream.fileno())
+                if not stat.S_ISREG(before.st_mode) or before.st_size != len(expected) or before.st_nlink != 1:
+                    return False
+                if stream.read(len(expected)+1) != expected:
+                    return False
+                after = os.fstat(stream.fileno())
+                current = file.lstat()
+                identity = lambda s: (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)
+                return identity(before) == identity(after) == identity(current)
+        except (OSError, RuntimeError, AttributeError):
+            return False
+
+    def selected_long_transition(self, baseline, modal, after, path):
+        # This is a read-only observation of the one Return already sent.
+        # Do not re-focus the modal, replay Return, or use its absence alone.
+        self.need(self.desktop.front(patience=5)[0] == self.window,
+                  "The selected file lost foreground before visual confirmation.")
+        if not self.exact_long_fixture(path):
+            print("PACKAGED_CHOOSER_SELECTION_REFUSAL fixture path or bytes changed")
+            return False
+        # Earlier OCR may have taken time. Observe one fresh screenshot,
+        # not a stale image from the failed dimming comparison.
+        fresh = after.with_name("selected.png")
+        if not self.dialog() or not self.desktop.screenshot(self.window, fresh):
+            return False
+        evidence = self.desktop.selection_vision(baseline, modal, fresh)
+        self.need(self.desktop.front(patience=5)[0] == self.window,
+                  "The selected file lost foreground during visual confirmation.")
+        return bool(selected_long_file(evidence) and self.dialog()
+                    and self.exact_long_fixture(path)
+                    and self.desktop.front(patience=5)[0] == self.window)
+
     def confirm_long_path(self, path, name):
         # Keep the original AX positive path where supported. If focused AX
         # data is unavailable, only positive visible evidence and an exact
@@ -694,13 +821,27 @@ class Chooser:
                 # demonstrably lost modal dimming with filename/Open visible.
                 after_file = root / "accepted.png"
                 modal_rows = modal_rows if visual_ready else self.desktop.vision(modal_file) if modal_captured else None
-                visual = (baseline_captured and go_to_visible(modal_rows) and self.dialog()
-                          and self.desktop.screenshot(self.window, after_file)
-                          and visual_sheet_gone(self.desktop.vision(baseline_file),
-                                                modal_rows,
-                                                self.desktop.vision(after_file), Path(path).name))
-                self.need(visual, "Go To Folder did not accept the exact fixture path (no positive sheet transition).")
-                print("PACKAGED_CHOOSER_ACCEPTED actual screenshot modal transition")
+                captured = (baseline_captured and go_to_visible(modal_rows) and self.dialog()
+                            and self.desktop.screenshot(self.window, after_file))
+                visual = (captured and visual_sheet_gone(self.desktop.vision(baseline_file),
+                                                         modal_rows,
+                                                         self.desktop.vision(after_file), Path(path).name))
+                selected = False
+                if captured and not visual:
+                    selected = self.selected_long_transition(baseline_file, modal_file, after_file, path)
+                self.need(visual or selected, "Go To Folder did not accept the exact fixture path (no positive sheet transition).")
+                print("PACKAGED_CHOOSER_ACCEPTED " + ("actual screenshot selected long file" if selected
+                                                     else "actual screenshot modal transition"))
+                if selected:
+                    # A freshly confirmed active Open is acted on once. The
+                    # outer chosen journey still requires the chooser to close
+                    # and the exact persisted profile; do not repeat this key.
+                    self.shot(name)
+                    self.need(self.desktop.front(patience=5)[0] == self.window
+                              and self.dialog() and self.exact_long_fixture(path),
+                              "The selected file changed before its final Return.")
+                    self.hand(["key code 36"])
+                    return
             else:
                 print("PACKAGED_CHOOSER_ACCEPTED native transition")
             if not self.gone():
