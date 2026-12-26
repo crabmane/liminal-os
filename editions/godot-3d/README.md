@@ -307,3 +307,13 @@ controls, compact portrait viewport bounds, invalid and limit values, overview
 and first-person restoration, and a new scene returning to the default. This
 is headless scene evidence, not a native graphics/performance or physical
 accessibility certification.
+
+Integrated source validation (26 December 2026): two independent clean-copy
+Godot 4.8 editor resource-pack exports each produced 1,636,240 bytes with
+SHA-256 `1e1b291ef86a5f50e584472e53ae410f361494592d2fd43bef8314af3d2e0d78`.
+The same external City overview/FOV test passed mounted against each pack;
+the clean shipping source copy excludes the test. The mounted editor-runtime
+package-boundary rehearsal ignored all five adjacent synthetic override
+fixtures. All 19 3D packaging Python checks passed. This verifies runtime
+resource-pack reproducibility and headless behavior, not a native installer,
+GPU rendering, or an AAA graphical benchmark.
