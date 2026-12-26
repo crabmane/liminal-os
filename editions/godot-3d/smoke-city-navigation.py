@@ -18,6 +18,11 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-navigation-") as temp:
                             env=env, text=True, capture_output=True, timeout=100)
     print(result.stdout, result.stderr)
     assert result.returncode == 0 and "GODOT_3D_CITY_NAVIGATION_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+    result = subprocess.run([sys.argv[1], "--headless", "--path", str(project),
+                             "--script", "res://smoke_city_navigation.gd", "--", "all-sites"],
+                            env=env, text=True, capture_output=True, timeout=100)
+    print(result.stdout, result.stderr)
+    assert result.returncode == 0 and "GODOT_3D_CITY_NAVIGATION_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
     # The search rehearsal uses a separate actual persisted cosmetic layout
     # and existing note; no unreviewed change to either may be made by travel.
     search = base / "search"

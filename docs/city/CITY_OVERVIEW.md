@@ -43,3 +43,29 @@ produced two clean identical Linux preview resource packs (464296 bytes,
 SHA-256 `70be78e49555f13623e39199dfc97ef757f5cb01b5be14014d22ec98c0ca5680`).
 Mounting the pack in an unrelated directory and running the actual overview
 rehearsal passed. This is not a native executable or rendered screenshot.
+
+### Optional all-sites destination schematic
+
+Open the existing Mall Directory → City destinations. The default remains the
+Central plaza map and its original travel-button order. Tab past Search
+destinations to **All sites** (or click it) to display the thirteen currently
+built, checked registry approaches plus the existing Central arrival and
+Courtyard exploration point. The fixed points use the same X/Z coordinates as
+the existing travel and search controls, not invented roads or a walking route.
+Focus a destination button to ring its point and show the corresponding name
+and coordinates in text. Squares represent kiosks; hollow small circles are
+the two arrival/exploration points. The visitor arrow and textual X/Z/Y and
+facing are a snapshot of the ordinary visitor at map opening/toggling, not
+real-time operational or location telemetry. No visitor is plotted from
+generated Dream/Retail sessions, foreign cameras, or the mall outside these
+fixed locations. The upper Transit landing reports its actual height, without
+adding another destination. **Central** restores the original schematic;
+closing/reopening resets to Central without saving a setting.
+
+The actual Travel buttons retain their existing collision checks, scope and
+focus; merely viewing or focusing the map does not move the visitor, contact a
+service, read new files, or write a profile. A corrupt pinned registry disables
+the expanded scope. Headless Godot 4.8 source rehearsal verifies both compact
+viewport shapes, all fifteen approach coordinates, focus/text equivalence,
+search return, foreign camera, ordinary/fictional/generated area and flight
+boundaries; native graphics, screen-reader and device validation remain open.

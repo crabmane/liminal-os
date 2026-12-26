@@ -91,6 +91,8 @@ var city_map: Control
 var city_map_text: Label
 var city_map_buttons: Dictionary = {}
 var city_map_return: Button
+var city_map_scope: Button
+var _city_map_base_text := ""
 var city_search: Control
 var city_search_entry: Button
 var guide_controls: VBoxContainer
@@ -2166,7 +2168,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	var heading_row := HBoxContainer.new()
 	city_map_panel.add_child(heading_row)
 	var heading := Label.new()
-	heading.text = "CITY CENTRAL · DESTINATIONS"
+	heading.text = "CITY · DESTINATIONS"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading_row.add_child(heading)
 	city_search_entry=Button.new()
@@ -2175,6 +2177,13 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_search_entry.disabled=city.registry.is_empty()
 	_connect_mall_button(city_search_entry, _open_city_search)
 	heading_row.add_child(city_search_entry)
+	city_map_scope=Button.new()
+	city_map_scope.text="All sites"
+	city_map_scope.accessibility_name="Show all built City destinations on map"
+	city_map_scope.tooltip_text="Toggle Central schematic and all registered approaches. No walking route."
+	city_map_scope.disabled=city.registry.is_empty()
+	_connect_mall_button(city_map_scope,_toggle_city_map_scope)
+	heading_row.add_child(city_map_scope)
 	city_map = CityMap.new()
 	city_map_panel.add_child(city_map)
 	city_map_text = Label.new()
@@ -2320,7 +2329,13 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		stops.append(broadcast)
 	if final_routes.get_parent() == null: final_routes.free()
 	# Existing map stops retain every original forward focus index.
-	if not city_search_entry.disabled: stops.append(city_search_entry)
+	if not city_search_entry.disabled:
+		stops.append(city_search_entry)
+		stops.append(city_map_scope)
+	for id in city_map_buttons:
+		_connect_map_highlight(city_map_buttons[id],id)
+	_connect_map_highlight(arrival,"arrival")
+	_connect_map_highlight(courtyard,"courtyard")
 	city_search=CitySearch.new()
 	city_map_panel.add_child(city_search)
 	city_search.travel_requested.connect(_travel_city_search)
@@ -2332,6 +2347,56 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		following.focus_previous = following.get_path_to(stops[i])
 	background.hide()
 	city_map_panel.hide()
+
+## The expanded map is an optional session-local schematic of the same
+## existing signed destinations. It does not add navigation authority.
+func _connect_map_highlight(button: Button,id: String) -> void:
+	button.focus_entered.connect(func() -> void:
+		if button.has_focus(): _highlight_city_map_site(id))
+	button.focus_exited.connect(func() -> void:
+		if city_map.full_extent and city_map.highlighted==id: _highlight_city_map_site(""))
+
+func _highlight_city_map_site(id: String) -> void:
+	if not city_map.full_extent or freight != null or not city_map.is_visible_in_tree(): return
+	city_map.highlight_site(id)
+	city_map_text.text=_city_map_base_text
+	for site: Dictionary in city_map.sites:
+		if site.id==city_map.highlighted:
+			var label: String=site.label.get_slice(" · ",1) if " · " in site.label else site.label
+			city_map_text.text=_city_map_base_text.get_slice("\n",0)+"\n"+_city_map_base_text.get_slice("\n",1)+"\nfocused: "+label
+			break
+
+func _toggle_city_map_scope() -> void:
+	if freight != null or not city_map.is_visible_in_tree() or not city_map_scope.is_visible_in_tree() or city_map_scope.disabled or city.registry.is_empty(): return
+	_refresh_city_map(not city_map.full_extent)
+	city_map_scope.grab_focus()
+
+func _refresh_city_map(all_sites: bool) -> void:
+	var forward := -walker.basis.z.normalized()
+	var position := walker.position
+	if all_sites and not city.registry.is_empty():
+		var sites: Array[Dictionary]=[]
+		for row in _city_search_rows():
+			var at:=_city_destination(row.id)
+			if at.is_finite(): sites.append({"id":row.id,"label":row.label,"at":at})
+		var ordinary: bool = not dream.running and not expedition.running and freight==null and get_viewport().get_camera_3d()==first_person_camera and active_room in ["city","courtyard","memory","technology","agent","research","enterprise","retail","curtain","transit","transit_upper","broadcast"]
+		city_map.observe_sites(sites,position,forward,ordinary)
+		city_map_scope.text="Central"
+		city_map_scope.accessibility_name="Return to Central City map"
+		_city_map_base_text="X %.1f m · Z %.1f m · Y %.1f m\n%d sites · no route · %s\nFocus a travel button for ring; Z increases down."%[position.x,position.z,position.y,sites.size(),"facing X%+.1f/Z%+.1f"%[forward.x,forward.z] if city_map.visitor_in_city else "visitor off map"]
+		if city.near_transfer_stop(position): _city_map_base_text=_city_map_base_text.replace("Focus a travel button for ring; Z increases down.","Fixed transfer: choose a destination (no train ride).")
+	else:
+		city_map.observe(city.registry,position,forward,active_room=="city")
+		city_map_scope.text="All sites"
+		city_map_scope.accessibility_name="Show all built City destinations on map"
+		var district:="Central District" if active_room=="city" else "%s (outside city map)"%_room_name()
+		_city_map_base_text="%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; Retail and Curtain via Atrium."%[district,position.x,position.z,forward.x,forward.z]
+		if city.near_transfer_stop(position):
+			_city_map_base_text=_city_map_base_text.replace("Central map only; Retail and Curtain via Atrium.","Fixed transfer: choose a destination (no train ride).")
+		if city.registry.is_empty():
+			_city_map_base_text=_city_map_base_text.replace("Central map only; Retail and Curtain via Atrium.","Central map only; each annex closed.")
+			_city_map_base_text+="\nRegistry unavailable; each annex closed; kiosk routing disabled."
+	city_map_text.text=_city_map_base_text
 
 ## Search only actual pinned registry kiosks and existing fixed arrival points.
 func _city_search_rows() -> Array[Dictionary]:
@@ -2477,16 +2542,7 @@ func _open_city_map() -> void:
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
-	var forward := -walker.basis.z.normalized()
-	var position := walker.position
-	city_map.observe(city.registry,position,forward,active_room == "city")
-	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
-	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; Retail and Curtain via Atrium." % [district, position.x,position.z,forward.x,forward.z]
-	if city.near_transfer_stop(position):
-		city_map_text.text = city_map_text.text.replace("Central map only; Retail and Curtain via Atrium.","Fixed transfer: choose a destination (no train ride).")
-	if city.registry.is_empty():
-		city_map_text.text = city_map_text.text.replace("Central map only; Retail and Curtain via Atrium.","Central map only; each annex closed.")
-		city_map_text.text += "\nRegistry unavailable; each annex closed; kiosk routing disabled."
+	_refresh_city_map(false)
 	city_map_panel.get_parent().show()
 	city_map_panel.show()
 	if city_map_buttons.has("central.archive"): city_map_buttons["central.archive"].grab_focus()
@@ -2496,6 +2552,8 @@ func _close_city_map(to_directory: bool = true) -> void:
 	if city_search.visible: _close_city_search()
 	city_map_panel.hide()
 	city_map_panel.get_parent().hide()
+	city_map.observe({},Vector3.ZERO,Vector3.FORWARD,false)
+	_city_map_base_text=""
 	if to_directory:
 		_open_directory()
 		city_map_entry.grab_focus()

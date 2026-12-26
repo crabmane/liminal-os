@@ -33,6 +33,10 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	var args:=OS.get_cmdline_user_args()
+	if "all-sites" in args:
+		await _all_sites_tests(scene)
+		_finish()
+		return
 	if "search-invalid" in args:
 		await _search_invalid(scene)
 		_finish()
@@ -186,6 +190,132 @@ func _test() -> void:
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Navigation wrote profile.")
 	_finish()
 
+func _all_sites_tests(scene: Node) -> void:
+	var city=scene.city
+	var initial: Transform3D=scene.walker.global_transform
+	await _show_map(scene)
+	for i in 17: key(KEY_TAB)
+	need(scene.city_map_scope.has_focus(),"All-sites toggle did not append to original keyboard order.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.city_map.full_extent and scene.city_map_scope.has_focus() and scene.city_map.sites.size()==15 and not scene.city_map.visitor_in_city,"Full map did not show 15 fixed sites without plotting Archive.")
+	need(scene.city_map_scope.accessibility_name=="Return to Central City map" and scene.city_map_text.text.contains("15 sites"),"Full map text equivalent missing.")
+	var seen: Dictionary={}
+	for site: Dictionary in scene.city_map.sites:
+		need(not seen.has(site.id) and site.at==scene._city_destination(site.id),"Site is not unique exact signed approach: "+site.id)
+		seen[site.id]=true
+		var point: Vector2=scene.city_map.map_point(site.at.x,site.at.z)
+		need(Rect2(Vector2.ZERO,scene.city_map.size).has_point(point),"Site plotted outside map: "+site.id)
+	need(scene.walker.global_transform==initial,"Showing full map moved walker.")
+	for dimensions: Vector2i in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=dimensions
+		await process_frame
+		for building in city.registry.buildings:
+			var action: Button=scene.city_map_buttons[building.id]
+			action.grab_focus()
+			await process_frame
+			need(scene.city_map.highlighted==building.id and scene.city_map_text.text.contains("focused:") and scene.city_map_text.text.contains(str(building.name)),"Focus highlight or accessible equivalent missing: "+building.id)
+			need(root.get_visible_rect().encloses(scene.city_map_panel.get_global_rect()),"Full map overflow at "+str(dimensions)+" "+str(scene.city_map_panel.get_global_rect()))
+	# Search still owns its own focus and returns to the same expanded map.
+	scene.city_search_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.city_search.visible and not scene.city_map.visible and scene.city_search.query.has_focus(),"Search lost focus from all-sites map.")
+	scene.city_map_scope.pressed.emit()
+	scene._toggle_city_map_scope()
+	need(scene.city_map.full_extent,"Retained hidden toggle changed map while search was open.")
+	key(KEY_ESCAPE)
+	await process_frame
+	need(scene.city_search_entry.has_focus() and scene.city_map.full_extent,"Search Back lost map extent or focus.")
+	scene.city_map_scope.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(not scene.city_map.full_extent and scene.city_map.sites.is_empty(),"Central map reset failed.")
+	key(KEY_ESCAPE)
+	need(not scene.city_map.full_extent and scene.city_map.sites.is_empty() and scene.city_map_entry.has_focus(),"Close failed to restore original directory focus.")
+	# Fixed approaches still use the same collision gate; map view does not travel.
+	for id in ["arrival","courtyard","memory.notebook","technology.core","agent.crew","research.evidence","enterprise.operations","commercial.assets","forgotten.reflection","transit.station","entertainment.broadcast"]:
+		var at: Vector3=scene._city_destination(id)
+		scene._visit_city_approach(at)
+		await physics_frame
+		scene._open_city_map()
+		scene.city_map_scope.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		need(scene.city_map.visitor_in_city and scene.city_map.visitor_position.is_equal_approx(at) and scene.city_map_text.text.contains("facing X%+.1f/Z%+.1f"%[scene.city_map.visitor_forward.x,scene.city_map.visitor_forward.z]),"Visitor absent from actual built site: "+id)
+		key(KEY_ESCAPE)
+		key(KEY_ESCAPE)
+	# Upper landing reports actual vertical coordinate, but does not invent a new site.
+	scene._visit_city_approach(city.LIFT_UPPER)
+	scene._open_city_map()
+	scene.city_map_scope.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_map.visitor_in_city and scene.city_map_text.text.contains("Y 5.2 m") and scene.city_map.sites.size()==15,"Upper landing lost actual height or invented destination.")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	# A foreign camera isn't a visitor view. The map remains read-only.
+	var foreign:=Camera3D.new()
+	scene.add_child(foreign)
+	foreign.make_current()
+	scene._open_city_map()
+	scene.city_map_scope.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_map.full_extent and not scene.city_map.visitor_in_city and foreign.is_current(),"Full map plotted foreign camera or stole ownership.")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	scene.first_person_camera.make_current()
+	foreign.queue_free()
+	# The generated session areas remain real but not part of the fixed City schematic.
+	scene._visit_city_approach(city.CURTAIN_START)
+	key(KEY_F)
+	need(scene.curtain_panel.is_open(),"Could not open physical Curtain to test map scope.")
+	scene._dream_enter(42)
+	for i in 5: await physics_frame
+	need(scene.dream.running and scene.active_room=="dream","Actual dream entry failed.")
+	scene._open_directory()
+	scene.city_map_entry.grab_focus()
+	key(KEY_ENTER)
+	scene.city_map_scope.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_map.full_extent and not scene.city_map.visitor_in_city and scene.dream.running,"Generated dream was plotted or interrupted by full map.")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	await physics_frame
+	need(not scene.dream.running,"Dream ordinary exit failed after full map.")
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	for i in 5: await physics_frame
+	need(scene.expedition.running and scene.active_room=="expedition","Actual Retail expedition entry failed.")
+	scene._open_directory()
+	scene.city_map_entry.grab_focus()
+	key(KEY_ENTER)
+	scene.city_map_scope.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_map.full_extent and not scene.city_map.visitor_in_city and scene.expedition.running,"Generated Retail was plotted or interrupted by full map.")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	need(not scene.expedition.running,"Retail ordinary return failed after full map.")
+	# Retained hidden mode control cannot open/alter a map during flight.
+	scene._visit_city_approach(scene.ARCHIVE_START)
+	scene._open_directory()
+	scene.freight_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.freight!=null and not scene.city_map.is_visible_in_tree(),"Actual flight failed or map remained visible.")
+	scene.city_map_scope.pressed.emit()
+	scene._toggle_city_map_scope()
+	need(scene.freight!=null and not scene.city_map.full_extent and scene.city_map.sites.is_empty(),"Stale map toggle changed flight state.")
+	key(KEY_ESCAPE)
+	await process_frame
+	need(scene.freight==null and not scene.directory_panel.visible and scene.directory_button.has_focus(),"Flight did not return to ordinary directory after stale map toggle.")
+	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"All-sites map wrote profile.")
+
 func type_query(value: String) -> void:
 	for i in value.length():
 		for pressed in [true,false]:
@@ -217,7 +347,10 @@ func _search_invalid(scene: Node) -> void:
 	need(scene.city.registry.is_empty(),"Malformed pinned registry accepted.")
 	scene._open_city_map()
 	var at: Vector3=scene.walker.position
-	need(scene.city_search_entry.disabled and scene._city_search_rows().is_empty(),"Invalid registry offered searchable destinations.")
+	need(scene.city_search_entry.disabled and scene.city_map_scope.disabled and scene._city_search_rows().is_empty(),"Invalid registry offered searchable destinations.")
+	scene.city_map_scope.pressed.emit()
+	scene._toggle_city_map_scope()
+	need(not scene.city_map.full_extent and scene.city_map.sites.is_empty(),"Invalid registry activated all-sites map.")
 	scene._open_city_search()
 	scene._travel_city_search("central.archive")
 	scene._travel_city_search("arrival")
