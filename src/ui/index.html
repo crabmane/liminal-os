@@ -19,12 +19,30 @@
     <p class="cinematic-help">Esc skips or closes · fictional atmosphere is labelled · essential workspace access is never locked</p>
   </div>
 </section>
+<dialog id="finder-dialog" aria-labelledby="finder-title">
+  <div class="finder-head">
+    <h2 id="finder-title">Station Finder</h2>
+    <span id="finder-count" role="status"></span>
+    <button id="finder-close" type="button">Close</button>
+  </div>
+  <input id="finder-query" role="combobox" aria-label="Find an app, district or crew member" autofocus
+    placeholder="Search the station…" maxlength="100" autocomplete="off" spellcheck="false"
+    aria-expanded="true" aria-autocomplete="list" aria-controls="finder-results" aria-describedby="finder-help">
+  <p id="finder-help">&gt; Apps　 # Districts　 @ Crew　 ↑ ↓ Select　 Enter Open　 Esc Close</p>
+  <ul id="finder-results" role="listbox" aria-label="Station matches"></ul>
+  <p id="finder-preview" aria-live="polite"></p>
+  <div class="finder-actions">
+    <button id="finder-route" type="button" hidden>Show boarding card</button>
+    <button id="finder-clear" type="button" hidden>Clear recent stops</button>
+  </div>
+</dialog>
 <header class="mast">
   <div class="brand"><span class="mark" aria-hidden="true">◈</span><span>LIMINAL OS<small>THE DREAM COLONY · LOCAL CREW HARNESS</small></span></div>
   <div class="stamp"><span></span> WORLD / <strong id="world-context">Closing Shift</strong> <span id="floor-context" class="floor-context">PIXEL EDITION / ATRIUM</span></div>
   <p id="colony-stats" class="colony-stats" title="Colony stores (simulation)">No colony yet.</p>
   <div class="hour" id="station-clock"><span id="station-clock-value">--:--:--</span><small>LOCAL TIME</small></div>
   <div id="run-state" class="run-state" role="status" aria-live="polite" data-state="idle"><span class="lamp" aria-hidden="true"></span><span id="run-label">IDLE</span></div>
+  <button id="finder-open" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Station Finder (Ctrl or Command + K)">Find</button>
   <button id="stop" class="stop">Stop new jobs</button>
 </header>
 <main class="station">

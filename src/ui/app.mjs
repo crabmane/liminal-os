@@ -15,6 +15,7 @@ import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
+import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
 import { updatePanel } from './update-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
@@ -41,8 +42,13 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
 const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
-let live=0;
+let live=0, desktopPins=[];
 async function call(name,...args){
+  if(name==='displayGet'||name==='displaySet'){
+    const view=await rawCall(name,...args);
+    desktopPins=Array.isArray(view?.prefs?.desktopPins)?view.prefs.desktopPins:[];
+    return view;
+  }
   if(!RUN_CALLS.has(name))return rawCall(name,...args);
   live++;renderRunState();
   try{return await rawCall(name,...args);}finally{live--;renderRunState();}
@@ -136,6 +142,7 @@ function renderShell(){
   const drawn=JSON.stringify([picked,selected,crew]);
   if(roster&&drawn!==rosterDrawn){
     rosterDrawn=drawn;
+    finder.refresh();
     // Rebuilt rows are new elements. The row, or its button, that held the keyboard holds it again.
     const on=document.activeElement, was=on&&roster.contains(on)?on.closest?.('li[data-member]'):null;
     const held=was?{id:was.dataset.member,button:on!==was}:null;
@@ -205,6 +212,7 @@ async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
   if(prior && prior!==data.worldId){
+    finder.forget();
     expansion=null; if(overlay==='expansion')overlay=null;
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
@@ -524,6 +532,7 @@ function arriveRide(){
   const {plan}=ride, active=document.activeElement, inCard=!!active&&!!$('ride-card')?.contains?.(active);
   endRide();
   chooseDistrict(plan.to);
+  finder.refresh();
   say('Arrived at '+stopName(plan.to)+' after '+plan.stops+(plan.stops===1?' stop.':' stops.'));
   if(inCard&&!overlay)focusTitle();
 }
@@ -990,6 +999,28 @@ function render(live=false){
 $('colony-open')?.addEventListener('click',()=>openPanel('colony'));
 $('map-toggle')?.addEventListener('click',()=>setMode(mode==='colony'?'local':'colony'));
 $('command-open')?.addEventListener('click',()=>openPanel('command'));
+const finder=stationFinder({
+  node,
+  snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
+    from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
+  navigate(item,trip){
+    if(!trip&&item.kind==='App'){openPanel(item.id);return;}
+    picked=null;
+    showDesk();
+    if(trip){
+      rideTo=item.stop.id;
+      goDistrict(item.plan.from);
+      $('ride-board')?.focus();
+      return;
+    }
+    goDistrict(item.stop.id);
+    if(item.kind==='Crew'){
+      pickCrew(item.id,true);
+      $('inspect')?.querySelector('button')?.focus();
+    }
+  },
+});
+$('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
@@ -1103,7 +1134,10 @@ function cycleRegion(dir){
 }
 const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])');
 window.addEventListener('keydown',(e)=>{
-  if(arrival.active()) return;
+  if(arrival.active()||finder.active()) return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
+    e.preventDefault();finder.open();return;
+  }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   if(k==='F6'){e.preventDefault();cycleRegion(e.shiftKey?-1:1);return;}
