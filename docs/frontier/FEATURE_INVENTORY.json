@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 29,
+    "verifiedCriteria": 31,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 7.25
+    "criterionCompletionPercent": 7.75
   },
   "features": [
     {
@@ -428,19 +428,29 @@
       "referencePaths": [
         "src/ui/graph-editor.mjs",
         "test/graph-ui.test.mjs",
-        "docs/WORKFLOW_GRAPH.md"
+        "docs/WORKFLOW_GRAPH.md",
+        "src/ui/graph-panel.mjs",
+        "test/graph-card-order.test.mjs",
+        "test/graph-card-station.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Step cards/dependency and JSON edit, not drag/drop general workflow builder.",
+      "evidenceScope": "Existing visual graph cards support dependency-preserving topological reorder by drag or accessible move controls, explicit save to immutable version and exact preview before existing approval; source and actual mounted Station/SQLite tests. Native gesture/packaged GUI not verified.",
+      "remainingWork": "General visual dependency wiring, graphical drag on actual platforms, cross-edition Godot editor parity and screen-reader validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-011-1",
-          "requirement": "Implement and exercise one bounded useful operation for drag-and-drop workflow editor, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Support a bounded useful visual graph editing operation: drag or keyboard reorder of valid independent step cards, keeping IDs/dependencies and exact save/preview/approval binding intact.",
+          "verified": true,
+          "verification": {
+            "ref": "c406f8f552e3817e4c3c119aadb4065f5f48377c",
+            "tree": "74e34cd362579591fc225adfa93c362df1840342",
+            "observedAtUTC": "2026-12-26T11:18:00Z",
+            "testPath": "test/graph-card-station.test.mjs",
+            "scope": "Corrected exact candidate14 author and16 independent focused, plus 64 attempted multibranch card moves (5 valid,59 refused), actual Station/SQLite persistence and latest-20 eviction stale-preview refusal; full1414/1368 pass27skip19 known sandbox Discord EPERM, CORE0. No native drag, screen-reader or Godot drag claims."
+          }
         },
         {
           "id": "NF-011-2",
-          "requirement": "Fulfill the unimplemented scope for drag-and-drop workflow editor: Step cards/dependency and JSON edit, not drag/drop general workflow builder.",
+          "requirement": "Complete broader graphical dependency editing, accessible interaction, reusable workflows and cross-edition parity without changing existing approval semantics.",
           "verified": false
         },
         {
@@ -1083,19 +1093,30 @@
       "status": "Partially implemented",
       "referencePaths": [
         "src/core/academy.js",
-        "test/ecosystem.test.js"
+        "test/ecosystem.test.js",
+        "src/core/academy-case.js",
+        "src/ui/academy-case-panel.mjs",
+        "test/academy-practice-case.test.mjs",
+        "docs/frontier/ACADEMY_PRACTICE_CASE.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Bundled documentation holdout fixture; no general versioned training/evaluation dataset builder.",
+      "evidenceScope": "Explicit user-authored bounded session-only Academy practice fixture with independently specified expectations, exact preview approval and genuine deterministic production checker comparison. Existing bundled holdouts and user data remain unchanged; hashes are correspondence evidence, not signatures or model-training proof.",
+      "remainingWork": "Persistent multi-case versioned datasets, model benchmarking and training, wider provider and native cross-edition validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-027-1",
-          "requirement": "Implement and exercise one bounded useful operation for training and evaluation datasets, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Allow a user to enter one bounded portable data-only evaluation fixture, independently specify expected results, approve its exact preview and compare against the existing actual local checker.",
+          "verified": true,
+          "verification": {
+            "ref": "d6efaf9fa177a2df4d754830aa98b12710b8c4e2",
+            "tree": "88490f87ef3f571a9c4bd4e3c0acab2c48b856dc",
+            "observedAtUTC": "2026-12-26T11:17:00Z",
+            "testPath": "test/academy-practice-case.test.mjs",
+            "scope": "Author and independent9/9 focused, actual disposable real SQLite and UI with wrong expectations, exact 4KiB/32KiB limits, approval/expiry/current context, manual copied report, parent sealed bundle result/digest unchanged. CORE0. No model, promotion, DB/file writes or native GUI claims."
+          }
         },
         {
           "id": "NF-027-2",
-          "requirement": "Fulfill the unimplemented scope for training and evaluation datasets: Bundled documentation holdout fixture; no general versioned training/evaluation dataset builder.",
+          "requirement": "Complete general persistent versioned multi-case datasets and evaluation history, including appropriately authorized model benchmarks and documented distinction from actual training.",
           "verified": false
         },
         {

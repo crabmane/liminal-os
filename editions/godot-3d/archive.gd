@@ -41,6 +41,17 @@ var fov_label: Label
 var fov_narrow: Button
 var fov_widen: Button
 var fov_reset: Button
+var quality_controls: HBoxContainer
+var quality_label: Label
+var quality_off: Button
+var quality_2x: Button
+var quality_4x: Button
+var quality_reset: Button
+var _quality_viewport: Viewport
+var _quality_default: Viewport.MSAA
+var _quality_restore: Viewport.MSAA
+var _quality_last: Viewport.MSAA
+var _quality_owned := false
 var city_overview: Node3D
 var overview_button: Button
 var city_atmosphere: Node
@@ -185,6 +196,8 @@ var offered: Array = []
 var archive_rehearsal := "--archive-rehearsal" in OS.get_cmdline_user_args()
 
 func _ready() -> void:
+	_quality_viewport = get_viewport()
+	_quality_default = _quality_viewport.msaa_3d
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -363,6 +376,39 @@ func _build_ui() -> void:
 	fov_reset.focus_previous = fov_reset.get_path_to(fov_widen)
 	_update_fov_label()
 	fov_controls.hide()
+	quality_controls = HBoxContainer.new()
+	hud.add_child(quality_controls)
+	quality_label = Label.new()
+	quality_controls.add_child(quality_label)
+	quality_off = Button.new()
+	quality_off.text = "Off"
+	quality_off.accessibility_name = "Disable 3D multisample antialiasing"
+	quality_off.tooltip_text = "Lowest sampling cost. Changes only this viewport for the session."
+	quality_off.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_DISABLED))
+	quality_controls.add_child(quality_off)
+	quality_2x = Button.new()
+	quality_2x.text = "2x"
+	quality_2x.accessibility_name = "Select 2x 3D multisample antialiasing"
+	quality_2x.tooltip_text = "Optional geometry edge smoothing. May cost rendering performance."
+	quality_2x.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_2X))
+	quality_controls.add_child(quality_2x)
+	quality_4x = Button.new()
+	quality_4x.text = "4x"
+	quality_4x.accessibility_name = "Select 4x 3D multisample antialiasing"
+	quality_4x.tooltip_text = "Optional higher edge sampling; use Off if rendering becomes slow."
+	quality_4x.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_4X))
+	quality_controls.add_child(quality_4x)
+	quality_reset = Button.new()
+	quality_reset.text = "Reset AA"
+	quality_reset.accessibility_name = "Restore the initial viewport antialiasing setting"
+	quality_reset.pressed.connect(_reset_city_msaa)
+	quality_controls.add_child(quality_reset)
+	var quality_stops: Array[Control] = [fov_reset, quality_off, quality_2x, quality_4x, quality_reset]
+	for i in range(quality_stops.size() - 1):
+		quality_stops[i].focus_next = quality_stops[i].get_path_to(quality_stops[i + 1])
+		quality_stops[i + 1].focus_previous = quality_stops[i + 1].get_path_to(quality_stops[i])
+	_update_quality_label()
+	quality_controls.hide()
 	ambience_controls=HBoxContainer.new()
 	hud.add_child(ambience_controls)
 	ambience_toggle=Button.new()
@@ -421,7 +467,9 @@ func _build_ui() -> void:
 	city_overview.mode_changed.connect(func(enabled: bool) -> void:
 		overview_button.text = "First person (Esc)" if enabled else "City overview"
 		city_atmosphere.refresh_local_time()
-		if enabled: fov_controls.hide())
+		if enabled:
+			fov_controls.hide()
+			quality_controls.hide())
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -730,6 +778,7 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _process(delta: float) -> void:
+	if _quality_owned and _quality_viewport.msaa_3d != _quality_last: _quality_owned = false
 	_update_overview_button()
 	_update_story()
 	_update_ambience()
@@ -2356,6 +2405,7 @@ func _suspend_city_overview() -> void:
 	atmosphere_button.hide()
 	warm_palette_button.hide()
 	fov_controls.hide()
+	quality_controls.hide()
 	warm_palette_button.focus_next = NodePath()
 	directory_button.focus_next = NodePath()
 
@@ -2385,6 +2435,8 @@ func _update_overview_button() -> void:
 	# The conventional camera row is available only in Central's active
 	# first-person view. No panel, overview or unrelated camera can change it.
 	fov_controls.visible = camera_available and not city_overview.active() and get_viewport().get_camera_3d() == first_person_camera
+	quality_controls.visible = fov_controls.visible
+	if quality_controls.visible: _update_quality_label()
 	if fov_controls.visible:
 		warm_palette_button.focus_next = warm_palette_button.get_path_to(fov_narrow)
 		fov_narrow.focus_previous = fov_narrow.get_path_to(warm_palette_button)
@@ -2406,6 +2458,50 @@ func _set_first_person_fov(value: Variant) -> bool:
 	first_person_camera.fov = angle
 	_update_fov_label()
 	return true
+
+## Rendering preference applies only to the existing root 3D viewport.
+## No renderer switch, hardware detection, autoscaling, or stored preference.
+func _quality_available() -> bool:
+	return is_instance_valid(_quality_viewport) and quality_controls.is_visible_in_tree() and _overview_available() and not city_overview.active() and get_viewport().get_camera_3d() == first_person_camera
+
+func _set_city_msaa(value: Variant) -> bool:
+	if not _quality_available() or not value is int: return false
+	match value:
+		Viewport.MSAA_DISABLED: return _apply_city_msaa(Viewport.MSAA_DISABLED)
+		Viewport.MSAA_2X: return _apply_city_msaa(Viewport.MSAA_2X)
+		Viewport.MSAA_4X: return _apply_city_msaa(Viewport.MSAA_4X)
+	return false
+
+func _reset_city_msaa() -> void:
+	if _quality_available(): _apply_city_msaa(_quality_default)
+
+func _apply_city_msaa(mode: Viewport.MSAA) -> bool:
+	if _quality_viewport.msaa_3d != mode:
+		# Another host can change viewport settings. Never restore over a newer
+		# unrelated mode; remember the actual setting before claiming ownership.
+		if not _quality_owned or _quality_viewport.msaa_3d != _quality_last:
+			_quality_restore = _quality_viewport.msaa_3d
+		_quality_viewport.msaa_3d = mode
+		_quality_last = mode
+		_quality_owned = _quality_viewport.msaa_3d == mode
+	_update_quality_label()
+	return _quality_viewport.msaa_3d == mode
+
+func _update_quality_label() -> void:
+	var mode := "Other"
+	match _quality_viewport.msaa_3d:
+		Viewport.MSAA_DISABLED: mode = "Off"
+		Viewport.MSAA_2X: mode = "2x"
+		Viewport.MSAA_4X: mode = "4x"
+		Viewport.MSAA_8X: mode = "8x"
+	var caption := "3D AA: " + mode
+	if quality_label.text != caption:
+		quality_label.text = caption
+		quality_label.accessibility_name = "Current 3D antialiasing viewport setting: " + mode + ", session only"
+
+func _exit_tree() -> void:
+	if _quality_owned and is_instance_valid(_quality_viewport) and _quality_viewport.msaa_3d == _quality_last:
+		_quality_viewport.msaa_3d = _quality_restore
 
 func _toggle_city_atmosphere() -> void:
 	if not atmosphere_button.visible: return

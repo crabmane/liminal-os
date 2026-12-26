@@ -25,6 +25,10 @@ func _test() -> void:
 	var fp: Camera3D = root.get_camera_3d()
 	var original_camera_pose := fp.transform
 	var default_fov := fp.fov
+	var default_msaa := root.msaa_3d
+	var original_2d_msaa := root.msaa_2d
+	var original_low_power := OS.low_processor_usage_mode
+	need(default_msaa == Viewport.MSAA_DISABLED and not scene.quality_controls.visible and not scene._set_city_msaa(Viewport.MSAA_2X), "Original off default or indoor guard changed.")
 	need(default_fov == 75.0 and not scene.fov_controls.visible and not scene._set_first_person_fov(80), "First-person default or indoor guard changed.")
 	var overview = scene.city_overview
 	need(not overview.bind(scene.walker, fp), "Duplicate binding accepted.")
@@ -44,7 +48,7 @@ func _test() -> void:
 		root.size = size
 		await process_frame
 		await process_frame
-		for control: Control in [scene.fov_label,scene.fov_narrow,scene.fov_widen,scene.fov_reset]:
+		for control: Control in [scene.fov_label,scene.fov_narrow,scene.fov_widen,scene.fov_reset,scene.quality_label,scene.quality_off,scene.quality_2x,scene.quality_4x,scene.quality_reset]:
 			need(root.get_visible_rect().encloses(control.get_global_rect()), "FOV control clipped at " + str(size))
 	root.size = Vector2i(960,600)
 	await process_frame
@@ -62,6 +66,27 @@ func _test() -> void:
 	need(scene.fov_reset.has_focus(), "FOV reset not keyboard reachable.")
 	key(KEY_ENTER)
 	need(fp.fov == default_fov, "FOV reset failed to restore original default.")
+	need(scene.quality_controls.visible and scene.quality_label.text == "3D AA: Off", "Quality controls not available in Central with original Off setting.")
+	key(KEY_TAB)
+	need(scene.quality_off.has_focus(), "AA Off not keyboard reachable after FOV reset.")
+	key(KEY_ENTER)
+	need(root.msaa_3d == Viewport.MSAA_DISABLED, "AA Off changed default.")
+	key(KEY_TAB)
+	need(scene.quality_2x.has_focus(), "2x AA not keyboard reachable.")
+	key(KEY_ENTER)
+	need(root.msaa_3d == Viewport.MSAA_2X and scene.quality_label.text == "3D AA: 2x", "2x viewport setting not selected.")
+	key(KEY_TAB)
+	need(scene.quality_4x.has_focus(), "4x AA not keyboard reachable.")
+	key(KEY_ENTER)
+	need(root.msaa_3d == Viewport.MSAA_4X and scene.quality_label.text == "3D AA: 4x", "4x viewport setting not selected.")
+	key(KEY_TAB)
+	need(scene.quality_reset.has_focus(), "AA reset not keyboard reachable.")
+	key(KEY_ENTER)
+	need(root.msaa_3d == default_msaa and scene.quality_label.text == "3D AA: Off", "AA reset failed to restore initial mode.")
+	for invalid: Variant in [-1,Viewport.MSAA_8X,99,1.0,1.000001,"1",true,null,INF,NAN]:
+		need(not scene._set_city_msaa(invalid) and root.msaa_3d == default_msaa, "Invalid AA selection changed viewport: " + str(invalid))
+	need(scene._set_city_msaa(Viewport.MSAA_4X), "Explicit 4x AA selection failed.")
+	need(root.msaa_2d == original_2d_msaa and OS.low_processor_usage_mode == original_low_power, "AA altered 2D or low-power settings.")
 	need(scene._set_first_person_fov(60), "Minimum FOV refused.")
 	scene.fov_narrow.pressed.emit()
 	need(fp.fov == 60.0, "FOV went below minimum.")
@@ -77,6 +102,7 @@ func _test() -> void:
 	key(KEY_ENTER)
 	need(overview.active(), "Explicit keyboard city view refused.")
 	need(not scene.fov_controls.visible and not scene._set_first_person_fov(60) and fp.fov == 85.0, "Overview permitted hidden first-person FOV adjustment.")
+	need(not scene.quality_controls.visible and not scene._set_city_msaa(Viewport.MSAA_DISABLED) and root.msaa_3d == Viewport.MSAA_4X, "Overview changed retained AA setting or accepted hidden control.")
 	scene._move(Vector3.FORWARD)
 	key(KEY_F)
 	need(not scene.panel.visible, "Spatial F opened archive while overview active.")
@@ -101,11 +127,14 @@ func _test() -> void:
 	need(not overview.active() and root.get_camera_3d() == fp and scene.overview_button.has_focus(), "Escape did not return and restore focus.")
 	await process_frame
 	need(scene.fov_controls.visible and fp.fov == 85.0, "Escape did not restore selected first-person FOV and controls.")
+	need(scene.quality_controls.visible and root.msaa_3d == Viewport.MSAA_4X, "Escape lost selected AA mode.")
 	key(KEY_ENTER)
 	need(overview.active(), "Cannot reopen using keyboard.")
 	scene._open_directory()
 	need(not overview.active() and scene.directory_panel.visible and root.get_camera_3d() == fp, "Directory opening retained mode.")
 	need(not scene.fov_controls.visible and not scene._set_first_person_fov(60) and fp.fov == 85.0, "Directory allowed hidden FOV changes.")
+	scene.quality_reset.pressed.emit()
+	need(not scene.quality_controls.visible and not scene._set_city_msaa(Viewport.MSAA_DISABLED) and root.msaa_3d == Viewport.MSAA_4X, "Directory accepted hidden AA changes.")
 	root.size = Vector2i(960,600)
 	scene._close_directory()
 	await process_frame
@@ -115,6 +144,7 @@ func _test() -> void:
 	await process_frame
 	need(not overview.active() and root.get_camera_3d() == fp, "Indoor travel retained overhead mode.")
 	need(fp.fov == 85.0 and not scene.fov_controls.visible, "Travel lost session first-person FOV or exposed hidden control.")
+	need(root.msaa_3d == Viewport.MSAA_4X and not scene.quality_controls.visible, "Travel lost session AA mode or exposed hidden control.")
 	need(not overview.toggle(), "Indoor re-entry accepted.")
 	scene._visit("city")
 	need(overview.toggle(), "Could not reopen in city.")
@@ -125,6 +155,7 @@ func _test() -> void:
 	await process_frame
 	need(not overview.active() and root.get_camera_3d() == unrelated, "Overview seized another camera.")
 	need(not scene.fov_controls.visible and not scene._set_first_person_fov(60) and unrelated.fov == default_fov and fp.fov == 85.0, "Unrelated camera affected by FOV control.")
+	need(not scene.quality_controls.visible and not scene._set_city_msaa(Viewport.MSAA_DISABLED) and root.msaa_3d == Viewport.MSAA_4X, "Foreign camera permitted AA change.")
 	fp.make_current()
 	need(overview.toggle(), "Could not reopen after host restored first-person.")
 	scene._open_snapshot()
@@ -133,12 +164,22 @@ func _test() -> void:
 	scene.queue_free()
 	await process_frame
 	await process_frame
+	need(root.msaa_3d == default_msaa, "Scene exit did not restore prior viewport AA setting.")
 	var reopened = (load("res://archive.tscn") as PackedScene).instantiate()
 	root.add_child(reopened)
 	await process_frame
 	need(root.get_camera_3d().fov == default_fov and not reopened.fov_controls.visible, "Session FOV persisted to a new scene.")
+	need(root.msaa_3d == default_msaa and not reopened.quality_controls.visible, "Session AA persisted to a new scene.")
+	reopened._visit("city")
+	await process_frame
+	await process_frame
+	need(reopened._set_city_msaa(Viewport.MSAA_2X), "New scene AA selection failed.")
+	root.msaa_3d = Viewport.MSAA_4X
+	await process_frame
 	reopened.queue_free()
 	await process_frame
+	need(root.msaa_3d == Viewport.MSAA_4X, "Scene exit overwrote independent viewport change.")
+	root.msaa_3d = default_msaa
 	for error in failures: printerr(error)
 	if failures.is_empty(): print("GODOT_3D_CITY_OVERVIEW_OK")
 	quit(0 if failures.is_empty() else 1)

@@ -280,3 +280,38 @@ This supports NF-033-1 only.
 Together these advance the narrow inventory to 29/400 (7.25%) while all 100
 broad production feature gates remain incomplete. These source checks do not
 establish native GUI, device support, full provenance, or stable packaging.
+
+### User-authored Academy practice evaluation (26 December, 11:17 UTC)
+
+[Source d6efaf9](https://github.com/crabmane/liminal-os/tree/d6efaf9fa177a2df4d754830aa98b12710b8c4e2)
+adds one explicit session-only evaluation fixture in the existing Academy.
+The user independently authors the expected outputs; the existing actual
+documentation checker produces its own result. A bounded data-only JSON
+preview and exact one-use approval precede local comparison, with hashes and
+genuine separate check verdicts. Wrong expectations actually fail.
+Independent 9/9 focused and additional ordinary SQLite/UI cases verified
+each deliberately wrong expectation, exact size limits, current context,
+manual copy, no model/permission/promotion/record or file writes. Existing
+sealed holdout results and digest match the parent byte-for-byte. CORE
+rehearsal passed. NF-027-1 is supported; this is not persistent multi-case
+dataset management, inference benchmarking, model training or native GUI.
+30/400 narrow criteria (7.5%), 0/100 broad before further slices.
+
+### Dependency-preserving visual workflow order (26 December, 11:18 UTC)
+
+[Source c406f8f](https://github.com/crabmane/liminal-os/tree/c406f8f552e3817e4c3c119aadb4065f5f48377c)
+adds card reorder to the existing Workflow Graph using drag or accessible
+move controls for valid topological drafts. Step IDs, dependency edges and
+immutable version semantics remain intact; nothing runs by rendering the
+panel or editing cards. Save, preview and existing exact approval remain
+explicit. Review found an old selected version could leave the latest-20
+listing while a cached preview remained visible; corrected source discards
+that selection/preview, keeps an explicitly unsaved draft, and requires an
+actual selected saved definition and exact fingerprint before preview or
+approval. Independent review reproduced the prior edge in actual SQLite and
+confirmed refusal on the corrected tree; 16/16 focused, including ordinary
+Station, graph parity, and 64 independent source/target move checks (only
+5 exact valid moves). Author14 focused and full1,414 total/1,368 pass/27 skips/
+19 same restricted-host Discord socket failures, CORE0. Native drag,
+screen-reader behavior and broader cross-edition workflow editing remain open.
+This advances NF-011-1 only. Total 31/400 narrow criteria (7.75%), 0/100 broad.
