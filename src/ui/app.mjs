@@ -937,6 +937,7 @@ function openPanel(name){
   // never after awaiting a new harness snapshot.
   if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();
   if(shown?.overlay==='ecosystem')shown.holder.querySelector('[aria-label="Academy skill reference library"]')?.remove();
+  if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Coaching revision comparison"]'))old.remove();
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
@@ -945,6 +946,7 @@ function mountSection(holder,id){
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedOperationEpoch=operationEpoch,mountedProject=selected,mountedRoute=routeEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected&&(id!=='graphs'||selected===mountedProject&&routeEpoch===mountedRoute)&&(id!=='approvalAttention'||routeEpoch===mountedRoute);
   const notesCurrent=panelCurrent;
+  const coachingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const skillCurrent=()=>id==='ecosystem'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const panelCall=['approvalAttention','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
@@ -961,6 +963,8 @@ function mountSection(holder,id){
     if(historyPrivate&&(!panelCurrent()||data.paused))throw Error('The Time History handoff selection changed.');
     if(trackerScoped&&!panelCurrent())throw Error('The local tool selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
+    const coachingRead=id==='hr'&&['harnessCoachingRevisionPage','harnessCoachingRevisionCompare'].includes(name);
+    if(coachingRead&&!coachingCurrent())throw Error('The coaching history selection changed. Reopen HR.');
     const skillRead=id==='ecosystem'&&['ecosystem.academySkillPage','ecosystem.academySkillInspect'].includes(name);
     if(skillRead&&!skillCurrent())throw Error('The Skill Library selection changed. Reopen the Academy.');
     const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
@@ -981,8 +985,8 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||skillRead||academyCaseRead||['approvalAttention','graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent()||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||coachingRead||skillRead||academyCaseRead||['approvalAttention','graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
+      if(!notesCurrent()||coachingRead&&(!coachingCurrent()||value?.worldId!==mountedWorld)||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
         // ticket, never adopt or render the stale result.
@@ -1019,7 +1023,7 @@ function mountSection(holder,id){
     return v;
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');

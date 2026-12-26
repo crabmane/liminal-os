@@ -54,13 +54,15 @@ test('main bridge keeps host CPU and GPU sampling and all existing local/provide
  assert.match(main,/try\{homeAssistant\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/confirm:createHomeAssistantNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/const homeAssistant=createHomeAssistantSession\(\{\s*scope:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION\?broadcastScope\(\):null,\s*canProceed:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard\.canProceed\('advisory'\)&&!mall\(\)\.isPaused\(\)/);
- assert.match(main,/if\(choice\.response===1\)\{academySkillLibrary\.clear\(\);hostCpu\.clear\(\);hostGpu\.clear\(\);hostGraphics\.clear\(\);resourceMcp\.clear\(\);ollamaVersion\.clear\(\);lmStudioInventory\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
+ assert.match(main,/if\(choice\.response===1\)\{hub\.clearCoachingHistory\(\);academySkillLibrary\.clear\(\);hostCpu\.clear\(\);hostGpu\.clear\(\);hostGraphics\.clear\(\);resourceMcp\.clear\(\);ollamaVersion\.clear\(\);lmStudioInventory\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
  assert.match(main,/\.\.\.resourceMcp\.actions/);assert.match(main,/\.\.\.dockerInventory\.actions/);assert.match(main,/\.\.\.homeAssistant\.actions/);
  assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
  assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
  const rootActions=main.match(/const rootActions=\[([^\]]*)\]/)[1];
- for(const action of ['ecosystem.academySkillPage','ecosystem.academySkillInspect','ecosystem.academyCasePreview','ecosystem.academyCaseRun','serverRoomCpu','serverRoomGpu','serverRoomVram','serverRoomNetwork','serverRoomGraphicsCapabilities','ollamaVersionReview','ollamaVersionDispatch','ollamaVersionCancel','lmStudioInventoryReview','lmStudioInventoryDispatch','lmStudioInventoryCancel','broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
+ for(const action of ['harnessCoachingRevisionPage','harnessCoachingRevisionCompare','ecosystem.academySkillPage','ecosystem.academySkillInspect','ecosystem.academyCasePreview','ecosystem.academyCaseRun','serverRoomCpu','serverRoomGpu','serverRoomVram','serverRoomNetwork','serverRoomGraphicsCapabilities','ollamaVersionReview','ollamaVersionDispatch','ollamaVersionCancel','lmStudioInventoryReview','lmStudioInventoryDispatch','lmStudioInventoryCancel','broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
  const station=fs.readFileSync(path.join(__dirname,'../src/ui/app.mjs'),'utf8');
+ assert.match(station,/const coachingCurrent=\(\)=>id==='hr'&&panelCurrent\(\)&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;/);
+ assert.match(station,/const coachingRead=id==='hr'&&\['harnessCoachingRevisionPage','harnessCoachingRevisionCompare'\]\.includes\(name\);\s*if\(coachingRead&&!coachingCurrent\(\)\)throw Error/);
  assert.match(station,/const skillCurrent=\(\)=>id==='ecosystem'&&panelCurrent\(\)&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;/);
  assert.match(station,/const skillRead=id==='ecosystem'&&\['ecosystem\.academySkillPage','ecosystem\.academySkillInspect'\]\.includes\(name\);\s*if\(skillRead&&!skillCurrent\(\)\)throw Error/);
  assert.match(station,/id==='server'&&\['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'\]\.includes\(name\)\)\&\&!panelCurrent\(\)/);
@@ -81,6 +83,16 @@ test('exact main cleanup function always attempts all services even if CPU timer
    if(fail===null)assert.doesNotThrow(clear);
    else assert.throws(clear,/Broadcast cleanup could not be verified/);
    assert.deepEqual(calls,names);
+ }
+});
+test('exact Harness review cleanup preserves prior clears and isolates new coaching history failures',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../src/harness/desktop.js'),'utf8');
+ assert.match(source,/clearCoachingHistory\(\)\{this\.coachingRevisionReview\?\.clear\(\);\}/);
+ const body=source.match(/^  clearAdvisory\(\)\{(.*)\}$/m)?.[1];assert.ok(body);
+ const clear=Function('return function(){'+body+'};')();
+ const names=['coachingRevisionReview','advisoryController','semanticController','projectStateReplay','workspacePreview','citationReview','researchCollection'];
+ for(const fail of [null,...names]){const calls=[];const self=Object.fromEntries(names.map(n=>[n,{clear(){calls.push(n);if(n===fail)throw Error('synthetic cleanup failure');}}]));self.clearCoachingHistory=function(){this.coachingRevisionReview?.clear();};
+  if(fail===null)assert.doesNotThrow(()=>clear.call(self));else assert.throws(()=>clear.call(self),/Harness review cleanup could not be verified/);assert.deepEqual(calls,names);
  }
 });
 test('clean or earlier uncertain approval cannot bypass newly observed unresolved cleanup',async()=>{

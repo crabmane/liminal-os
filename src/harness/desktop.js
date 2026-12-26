@@ -123,7 +123,8 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();this.researchCollection?.clear();}
+  clearCoachingHistory(){this.coachingRevisionReview?.clear();}
+  clearAdvisory(){let failed=false;try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -171,6 +172,7 @@ class HarnessHub {
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
     const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:crmOpen});
+    const coachingRevisionReview=this.coachingRevisionReview=require('./coaching-revision-review').createCoachingRevisionReview({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
         const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
@@ -241,6 +243,8 @@ class HarnessHub {
       harnessClasses: () => classView(use().harness),
       harnessFeedbackCreate: (input) => createFeedback(use().harness, input),
       harnessFeedbackList: (input) => listFeedback(use().harness, input),
+      harnessCoachingRevisionPage: (...args) => {if(this.coachingRevisionReview!==coachingRevisionReview)throw Error('Coaching revision scope changed.');return coachingRevisionReview.list(...args);},
+      harnessCoachingRevisionCompare: (...args) => {if(this.coachingRevisionReview!==coachingRevisionReview)throw Error('Coaching revision scope changed.');return coachingRevisionReview.compare(...args);},
       harnessPerformance: (id) => { const view=performanceView(use().harness,id); return {...view,progression:progressionFromView(view)}; },
       harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
 

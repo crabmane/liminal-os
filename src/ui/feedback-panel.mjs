@@ -1,14 +1,15 @@
 // Training Academy stores explicitly approved coaching as the existing world's
 // agent memory, not model training. No new dispatch, tools, or privileges.
 import { openMemory } from './memory-panel.mjs';
+import { coachingRevisionPanel } from './coaching-revision-panel.mjs';
 
 const PAGE=10;
-export function feedbackPanel({call,say,open,node,button,row,text,box},state){
+export function feedbackPanel({call,say,open,node,button,row,text,box,isCurrent=()=>true,coachingCurrent=isCurrent},state){
   const outer=node('section',null,{class:'training-academy'});
   const content=node('div');
   const employees=state.agents;
   const projectNames=new Map(state.projects.map(p=>[p.id,p.name]));
-  let shown=false,busy=false,serial=0,offset=0,agent,scope,title,body,consent,save,results;
+  let shown=false,busy=false,serial=0,offset=0,agent,scope,title,body,consent,save,results,activeHistory=null;
   const toggle=button('Open Training Academy',()=>{
     if(!outer.isConnected)return;
     shown=!shown;
@@ -71,10 +72,14 @@ export function feedbackPanel({call,say,open,node,button,row,text,box},state){
       if(!mounted()||token!==serial)return;
       const entries=[node('h4','Saved feedback ('+page.total+')')];
       if(!page.memories.length)entries.push(text('No saved feedback on this page.',true));
+      activeHistory=null;
       for(const m of page.memories){
         const project=m.projectId==null?'General coaching':'Project: '+(projectNames.get(m.projectId)??'Unavailable project');
-        entries.push(box(node('strong',m.title),text(project+' · version '+m.version,true),
-          button('Open feedback in Memory Archive',()=>{if(mounted()){openMemory(m.id);open('memory');}})));
+        const card=box(node('strong',m.title),text(project+' · version '+m.version,true),
+          button('Open feedback in Memory Archive',()=>{if(mounted()){openMemory(m.id);open('memory');}}));
+        card.append(coachingRevisionPanel({call,node,button,row,text,selection:{agentId:id,projectId:m.projectId,memoryId:m.id,currentVersion:m.version},
+          active:()=>mounted()&&coachingCurrent()&&token===serial&&agent.value===id&&results.contains(card),
+          activate:clear=>{if(activeHistory&&activeHistory!==clear)activeHistory();activeHistory=clear;}}));entries.push(card);
       }
       if(page.total>PAGE)entries.push(row(button('Newer feedback',()=>{offset=Math.max(0,offset-PAGE);void load();},false,offset===0),
         button('Older feedback',()=>{offset+=PAGE;void load();},false,offset+PAGE>=page.total)));
