@@ -245,7 +245,7 @@ async function refresh(){
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
-    const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
+    const closesOnWorldChange=['graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
          priorPaused!==data.paused&&['server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
@@ -269,6 +269,7 @@ async function refresh(){
       harnessView=null;station=null;applyTheme(null);
       expansion=null; if(overlay==='expansion')overlay=null;
       if(overlay==='conference')overlay=null;
+      if(overlay==='graphs'){overlay=null;say('World changed. Reopen Workflow Graph in the new world.');}
       if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
       if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
       if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
@@ -282,7 +283,11 @@ async function refresh(){
       if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
       receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
     }
-    if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
+    if(!data.projects.some((p)=>p.id===selected)){
+      const replacement=data.projects[0]?.id??null;
+      if(overlay==='graphs'&&selected!==replacement)routeEpoch++;
+      selected=replacement;
+    }
     const d=data,project=selected;
     const current=()=>generation===refreshStarted&&data===d&&selected===project;
     const crew=await crewFor(project,current);
@@ -928,11 +933,12 @@ function openPanel(name){
 function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
-  const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
-  const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
+  const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedProject=selected,mountedRoute=routeEpoch;
+  const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected&&(id!=='graphs'||selected===mountedProject&&routeEpoch===mountedRoute);
   const notesCurrent=panelCurrent;
-  const panelCall=['memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
+  const panelCall=['graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    if(id==='graphs'&&!panelCurrent())throw Error('The workflow selection changed. Reopen it.');
     const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview','harnessWorkspaceMemoryReview','harnessWorkspaceMemorySave'].includes(name);
     if(id==='engineeringEvidence'&&name==='harnessWorkspacePreviewCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
@@ -957,7 +963,7 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||['graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent()){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
@@ -989,7 +995,7 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1072,7 +1078,7 @@ function render(live=false){
   // synchronously before the ordinary same-world route replaces its holder.
   if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
-  if(['retailLayout','calculator','spreadsheet','timeTracker','dreamRadio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  if(['graphs','retailLayout','calculator','spreadsheet','timeTracker','dreamRadio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -1091,7 +1097,9 @@ function render(live=false){
     const holder=kept?shown.holder:node('section');
     // HQ owns unsaved local desk state; Server Room owns its measured snapshot.
     // Preserve both on unsolicited redraws, but rebuild after an explicit action (act holds busy).
-    const stable=stablePanels.has(overlay)||(['enterprise','server'].includes(overlay)&&!busy)||(['hr','office'].includes(overlay)&&!busy&&!!holder.querySelector('[data-workforce-handoff-active="true"]'));
+    const graphScope=overlay==='graphs'?JSON.stringify([data.worldId,notesWorldEpoch,routeEpoch,selected]):null;
+    if(kept&&overlay==='graphs'&&shown.graphScope!==graphScope){shown.cleanup?.();shown.cleanup=null;holder.replaceChildren();}
+    const stable=stablePanels.has(overlay)||(overlay==='graphs'&&!busy&&shown?.graphScope===graphScope)||(['enterprise','server'].includes(overlay)&&!busy)||(['hr','office'].includes(overlay)&&!busy&&!!holder.querySelector('[data-workforce-handoff-active="true"]'));
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
@@ -1101,7 +1109,7 @@ function render(live=false){
     // not reconstruct them or discard an unsaved draft or move keyboard focus.
     if(!((live===true||stable)&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
-    shown={overlay,holder,caption:captions[overlay],way,paused:data.paused,cleanup:kept?shown.cleanup:null};
+    shown={overlay,holder,graphScope,caption:captions[overlay],way,paused:data.paused,cleanup:kept?shown.cleanup:null};
     if(!stable||!kept){if(kept&&['hr','office'].includes(overlay)&&!typingIn(holder)){shown.cleanup?.();shown.cleanup=null;}mountSection(holder,overlay);}
     return;
   }
