@@ -18,6 +18,8 @@
  *   injected via `now`.
  */
 
+const { types } = require('node:util');
+
 const KINDS = Object.freeze([
   'system',
   'tool-schema',
@@ -28,6 +30,38 @@ const KINDS = Object.freeze([
 ]);
 
 const KIND_SET = new Set(KINDS);
+
+// Public source helpers accept passive own-data envelopes, never active
+// getter/proxy callbacks. Unknown baseline metadata is discarded when
+// constructing the explicit projection used by diff().
+function dataRecord(value, where) {
+  if (value === null || typeof value !== 'object' || types.isProxy(value) || Array.isArray(value)) {
+    throw new TypeError(`${where}: expected plain own data record`);
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) throw new TypeError(`${where}: expected plain own data record`);
+  const out = Object.create(null);
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (typeof key !== 'string' || !descriptor?.enumerable || !Object.hasOwn(descriptor, 'value')) {
+      throw new TypeError(`${where}: accessors and hidden fields are not data`);
+    }
+    out[key] = descriptor.value;
+  }
+  return out;
+}
+
+function dataArray(value, where) {
+  if (types.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      Reflect.ownKeys(value).length !== value.length + 1) throw new TypeError(`${where}: expected dense data array`);
+  const copy = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const d = Object.getOwnPropertyDescriptor(value, String(i));
+    if (!d?.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError(`${where}: expected dense data array`);
+    copy.push(d.value);
+  }
+  return copy;
+}
 
 /** chars/4 heuristic. An estimate, never an exact tokenizer count. */
 function estimateTokens(text) {
@@ -41,6 +75,15 @@ function assertNonNegativeSafeInteger(value, name) {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     throw new TypeError(`${name} must be a non-negative integer`);
   }
+}
+
+// All token counts remain ordinary JSON-safe integers. Subtotals are
+// nonnegative subsets of a checked aggregate and cannot overflow it.
+function addTokens(sum, count, where) {
+  if (count > Number.MAX_SAFE_INTEGER - sum) {
+    throw new RangeError(`${where}: aggregate tokens exceed safe integer range`);
+  }
+  return sum + count;
 }
 
 function assertLabel(label) {
@@ -58,9 +101,10 @@ function resolveNow(now) {
   if (now === undefined || now === null) return null;
   const value = typeof now === 'function' ? now() : now;
   if (value === undefined || value === null) return null;
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) throw new TypeError('now: invalid Date');
-    return value.toISOString();
+  if (types.isProxy(value)) throw new TypeError('now: proxy is not a timestamp');
+  if (types.isDate(value)) {
+    if (Number.isNaN(Date.prototype.getTime.call(value))) throw new TypeError('now: invalid Date');
+    return Date.prototype.toISOString.call(value);
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new TypeError('now: must be a finite ms epoch');
@@ -91,33 +135,30 @@ function copyBlock(block) {
  *                            // changed = same label, different accounting.
  */
 function createContextBom(options) {
-  if (options === null || typeof options !== 'object') {
-    throw new TypeError('createContextBom: options object is required');
-  }
-  const { windowTokens, now } = options;
+  const { windowTokens, now } = dataRecord(options, 'createContextBom');
   if (typeof windowTokens !== 'number' || !Number.isSafeInteger(windowTokens) || windowTokens <= 0) {
     throw new TypeError('windowTokens must be a positive integer');
   }
   // Validate the clock shape up front (without consuming a stateful clock
   // more than once at report time, only check the type here).
-  if (now !== undefined && now !== null &&
+  if (types.isProxy(now) || (now !== undefined && now !== null &&
       typeof now !== 'function' && typeof now !== 'number' &&
-      typeof now !== 'string' && !(now instanceof Date)) {
+      typeof now !== 'string' && !types.isDate(now))) {
     throw new TypeError('now must be a function, ms epoch, Date, or ISO string');
   }
 
   const blocks = [];
   const labels = new Set();
+  let usedTokens = 0;
+  let reporting = false;
 
   function addBlock(block) {
-    if (block === null || typeof block !== 'object') {
-      throw new TypeError('addBlock: block object is required');
-    }
-    const { kind, label, text, tokens, visibleToUser } = block;
+    if (reporting) throw new Error('addBlock: cannot mutate during report clock');
+    const { kind, label, text, tokens, visibleToUser } = dataRecord(block, 'addBlock');
 
     if (!KIND_SET.has(kind)) {
       throw new TypeError(
-        `addBlock: unknown kind ${JSON.stringify(kind)}; expected one of ${KINDS.join(', ')}`
+        `addBlock: unknown kind; expected one of ${KINDS.join(', ')}`
       );
     }
     assertLabel(label);
@@ -154,13 +195,18 @@ function createContextBom(options) {
       // user cannot see. This is the conservative, honest default.
       visibleToUser: visibleToUser === undefined ? false : visibleToUser,
     };
+    const nextUsed = addTokens(usedTokens, resolvedTokens, 'addBlock');
     blocks.push(stored);
     labels.add(label);
+    usedTokens = nextUsed;
     return copyBlock(stored);
   }
 
   function report() {
-    const usedTokens = blocks.reduce((sum, b) => sum + b.tokens, 0);
+    if (reporting) throw new Error('report: reentrant clock');
+    let generatedAt;
+    reporting = true;
+    try { generatedAt = resolveNow(now); } finally { reporting = false; }
     const estimatedTokens = blocks.reduce((sum, b) => sum + (b.estimated ? b.tokens : 0), 0);
     const invisibleOverheadTokens = blocks.reduce(
       (sum, b) => sum + (b.visibleToUser ? 0 : b.tokens), 0
@@ -183,7 +229,7 @@ function createContextBom(options) {
     }
 
     return {
-      generatedAt: resolveNow(now),
+      generatedAt,
       windowTokens,
       usedTokens,
       freeTokens: Math.max(0, windowTokens - usedTokens),
@@ -207,22 +253,47 @@ function createContextBom(options) {
   }
 
   function diff(otherReport) {
-    if (otherReport === null || typeof otherReport !== 'object' || !Array.isArray(otherReport.blocks)) {
-      throw new TypeError('diff: otherReport must be a report object with a blocks array');
-    }
-    const current = report();
-    const mine = new Map(current.blocks.map((b) => [b.label, b]));
+    const baseline = dataRecord(otherReport, 'diff: baseline');
+    const baselineBlocks = dataArray(baseline.blocks, 'diff: baseline blocks');
     const theirs = new Map();
-    for (const b of otherReport.blocks) {
-      if (b === null || typeof b !== 'object' || typeof b.label !== 'string') {
-        throw new TypeError('diff: every block in otherReport needs a string label');
-      }
+    for (const entry of baselineBlocks) {
+      const b = dataRecord(entry, 'diff: baseline block');
+      assertLabel(b.label);
       if (theirs.has(b.label)) {
         throw new Error(`diff: duplicate label ${JSON.stringify(b.label)} in otherReport`);
       }
       theirs.set(b.label, b);
     }
 
+    let otherUsed = 0;
+    for (const [label, b] of theirs) {
+      assertNonNegativeSafeInteger(b.tokens, 'diff: baseline block tokens');
+      otherUsed = addTokens(otherUsed, b.tokens, 'diff: baseline');
+      if (!KIND_SET.has(b.kind)) throw new TypeError('diff: unknown baseline kind');
+      if (b.estimated !== undefined && typeof b.estimated !== 'boolean' ||
+          b.visibleToUser !== undefined && typeof b.visibleToUser !== 'boolean') {
+        throw new TypeError('diff: baseline flags must be booleans');
+      }
+      // Copy only the modeled scalar fields. A baseline's arbitrary extra
+      // properties, text bodies or forged shares are not diff output.
+      theirs.set(label, { label, kind: b.kind, tokens: b.tokens, estimated: b.estimated === true,
+        visibleToUser: b.visibleToUser === true });
+    }
+    const baselineUsed = baseline.usedTokens;
+    if (baselineUsed !== undefined) {
+      assertNonNegativeSafeInteger(baselineUsed, 'diff: baseline usedTokens');
+      if (baselineUsed !== otherUsed) {
+        throw new Error('diff: baseline usedTokens does not match blocks total');
+      }
+    }
+    const baselineWindow = baseline.windowTokens;
+    if (baselineWindow !== undefined &&
+        (!Number.isSafeInteger(baselineWindow) || baselineWindow <= 0)) {
+      throw new TypeError('diff: baseline windowTokens must be a positive integer');
+    }
+
+    const current = report();
+    const mine = new Map(current.blocks.map((b) => [b.label, b]));
     const added = [];
     const removed = [];
     const changed = [];
@@ -259,12 +330,11 @@ function createContextBom(options) {
       }
     }
     for (const [label, block] of theirs) {
-      if (!mine.has(label)) removed.push({ ...block });
+      if (!mine.has(label)) removed.push({ ...block,
+        share: otherUsed > 0 ? block.tokens / otherUsed : null,
+        ...(baselineWindow === undefined ? {} : { shareOfWindow: block.tokens / baselineWindow }),
+      });
     }
-
-    const otherUsed = typeof otherReport.usedTokens === 'number'
-      ? otherReport.usedTokens
-      : otherReport.blocks.reduce((sum, b) => sum + (b.tokens || 0), 0);
 
     return {
       added,

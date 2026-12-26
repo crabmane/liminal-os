@@ -16,7 +16,8 @@
  * - authorize() is a check, not a reservation, and never mutates state.
  * - record() always appends the actual amount, even past the limit: money
  *   already spent is a fact and is shown as overByCents, not hidden or
- *   refused after the fact.
+ *   refused after the fact (except an unrepresentable safe-integer total,
+ *   which is rejected explicitly before append, not rounded).
  * - costPerOutcome(0) is null (undefined average), never shown as 0.
  * - No timestamp is fabricated: receipt lines carry `at: null` unless a
  *   clock is injected via `now`.
@@ -28,6 +29,15 @@ function assertCents(value, name) {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     throw new TypeError(`${name} must be a non-negative integer number of cents`);
   }
+}
+
+// Keep the v1 numeric/JSON receipt contract: every aggregate must fit
+// Number.MAX_SAFE_INTEGER. Check before addition, not after rounding.
+function addCents(sum, amount, where) {
+  if (amount > Number.MAX_SAFE_INTEGER - sum) {
+    throw new RangeError(`${where}: aggregate cents exceed safe integer range`);
+  }
+  return sum + amount;
 }
 
 function assertLabel(label, where) {
@@ -92,7 +102,9 @@ function buildEnvelope(options, seedLines) {
   // Internal state; restored envelopes seed `lines` via fromJSON below.
   const lines = seedLines.map((l) => ({ ...l }));
 
-  const spentCents = () => lines.reduce((sum, l) => sum + l.actualCents, 0);
+  let spent = lines.reduce((sum, l) => addCents(sum, l.actualCents, 'createEnvelope'), 0);
+  let recording = false;
+  const spentCents = () => spent;
   const remainingCents = () => limitCents - spentCents();
 
   function warningFor(projectedSpentCents) {
@@ -110,13 +122,18 @@ function buildEnvelope(options, seedLines) {
 
     const spent = spentCents();
     const remaining = limitCents - spent;
+    // A denied over-budget estimate can yield a negative projection
+    // outside the signed safe range. Keep the refusal and use explicit
+    // null, never an inaccurate cents value. All within-limit projections
+    // are safe integers.
+    const projected = BigInt(remaining) - BigInt(estimatedCents);
     const base = {
       estimatedCents,
       label,
       limitCents,
       spentCents: spent,
       remainingCents: remaining,
-      projectedRemainingCents: remaining - estimatedCents,
+      projectedRemainingCents: projected < -BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(projected),
     };
 
     if (limitCents === 0) {
@@ -165,26 +182,35 @@ function buildEnvelope(options, seedLines) {
   }
 
   function record(entry) {
-    if (entry === null || typeof entry !== 'object') {
-      throw new TypeError('record: entry object is required');
+    if (recording) throw new Error('record: reentrant recording is not supported');
+    recording = true;
+    try {
+      if (entry === null || typeof entry !== 'object') {
+        throw new TypeError('record: entry object is required');
+      }
+      const { label, actualCents, kind, now: entryNow } = entry;
+      assertLabel(label, 'record');
+      assertCents(actualCents, 'record: actualCents');
+      if (kind !== undefined && (typeof kind !== 'string' || kind.trim() === '')) {
+        throw new TypeError('record: kind must be a non-empty string when given');
+      }
+      assertClockShape(entryNow);
+      // Budget limits do not suppress actual receipts; numeric overflow is
+      // a separate representation error and cannot make a rounded charge.
+      const nextSpent = addCents(spent, actualCents, 'record');
+      const line = {
+        seq: lines.length + 1,
+        label,
+        kind: kind === undefined ? 'unspecified' : kind,
+        actualCents,
+        at: resolveNow(entryNow !== undefined ? entryNow : now),
+      };
+      lines.push(line);
+      spent = nextSpent;
+      return { line: { ...line }, ...totals() };
+    } finally {
+      recording = false;
     }
-    const { label, actualCents, kind } = entry;
-    assertLabel(label, 'record');
-    assertCents(actualCents, 'record: actualCents');
-    if (kind !== undefined && (typeof kind !== 'string' || kind.trim() === '')) {
-      throw new TypeError('record: kind must be a non-empty string when given');
-    }
-    assertClockShape(entry.now);
-
-    const line = {
-      seq: lines.length + 1,
-      label,
-      kind: kind === undefined ? 'unspecified' : kind,
-      actualCents,
-      at: resolveNow(entry.now !== undefined ? entry.now : now),
-    };
-    lines.push(line);
-    return { line: { ...line }, ...totals() };
   }
 
   function costPerOutcome(completedOutcomes) {
@@ -265,40 +291,50 @@ function fromJSON(json, options) {
   if (state.version !== undefined && state.version !== STATE_VERSION) {
     throw new TypeError(`fromJSON: unsupported state version ${JSON.stringify(state.version)}`);
   }
-  if (!Array.isArray(state.lines)) {
+  const sourceLines = state.lines;
+  if (!Array.isArray(sourceLines)) {
     throw new TypeError('fromJSON: lines must be an array');
   }
 
-  const lines = state.lines.map((line, index) => {
+  // Dense copy; holes cannot disappear from an itemized receipt. Capture
+  // each field once, then validate the exact data stored in our own record.
+  const lines = [];
+  const length = sourceLines.length;
+  let recomputed = 0;
+  for (let index = 0; index < length; index += 1) {
+    if (!Object.hasOwn(sourceLines, index)) throw new TypeError('fromJSON: sparse receipt lines');
+    const line = sourceLines[index];
     if (line === null || typeof line !== 'object') {
       throw new TypeError(`fromJSON: line ${index + 1} must be an object`);
     }
-    assertLabel(line.label, `fromJSON: line ${index + 1}`);
-    assertCents(line.actualCents, `fromJSON: line ${index + 1} actualCents`);
-    if (line.kind !== undefined && (typeof line.kind !== 'string' || line.kind.trim() === '')) {
+    const { label, actualCents, kind, seq, at } = line;
+    assertLabel(label, `fromJSON: line ${index + 1}`);
+    assertCents(actualCents, `fromJSON: line ${index + 1} actualCents`);
+    if (kind !== undefined && (typeof kind !== 'string' || kind.trim() === '')) {
       throw new TypeError(`fromJSON: line ${index + 1} kind must be a non-empty string`);
     }
-    if (line.seq !== undefined && line.seq !== index + 1) {
-      throw new TypeError(`fromJSON: line ${index + 1} has seq ${JSON.stringify(line.seq)}, expected ${index + 1}`);
+    if (seq !== undefined && seq !== index + 1) {
+      throw new TypeError(`fromJSON: line ${index + 1} has seq ${JSON.stringify(seq)}, expected ${index + 1}`);
     }
-    if (line.at !== undefined && line.at !== null && typeof line.at !== 'string') {
+    if (at !== undefined && at !== null && typeof at !== 'string') {
       throw new TypeError(`fromJSON: line ${index + 1} at must be a string or null`);
     }
-    return {
+    recomputed = addCents(recomputed, actualCents, 'fromJSON');
+    lines.push({
       seq: index + 1,
-      label: line.label,
-      kind: line.kind === undefined ? 'unspecified' : line.kind,
-      actualCents: line.actualCents,
-      at: line.at === undefined ? null : line.at,
-    };
-  });
+      label,
+      kind: kind === undefined ? 'unspecified' : kind,
+      actualCents,
+      at: at === undefined ? null : at,
+    });
+  }
 
-  const recomputed = lines.reduce((sum, l) => sum + l.actualCents, 0);
-  if (state.spentCents !== undefined) {
-    assertCents(state.spentCents, 'fromJSON: spentCents');
-    if (state.spentCents !== recomputed) {
+  const storedSpent = state.spentCents;
+  if (storedSpent !== undefined) {
+    assertCents(storedSpent, 'fromJSON: spentCents');
+    if (storedSpent !== recomputed) {
       throw new Error(
-        `fromJSON: spentCents ${state.spentCents} does not match lines total ${recomputed}; refusing corrupt state`
+        `fromJSON: spentCents ${storedSpent} does not match lines total ${recomputed}; refusing corrupt state`
       );
     }
   }
