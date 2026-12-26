@@ -30,7 +30,17 @@ const Dream = preload("res://curtain_dream.gd")
 const TransitPanel = preload("res://transit_panel.gd")
 const BroadcastPanel = preload("res://broadcast_panel.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
+const MIN_FIRST_PERSON_FOV := 60.0
+const MAX_FIRST_PERSON_FOV := 90.0
+const FOV_STEP := 5.0
 var walker: CharacterBody3D
+var first_person_camera: Camera3D
+var default_first_person_fov := 75.0
+var fov_controls: HBoxContainer
+var fov_label: Label
+var fov_narrow: Button
+var fov_widen: Button
+var fov_reset: Button
 var city_overview: Node3D
 var overview_button: Button
 var city_atmosphere: Node
@@ -236,6 +246,8 @@ func _ready() -> void:
 	shape.shape.height = 1.55
 	walker.add_child(shape)
 	var camera := Camera3D.new()
+	first_person_camera = camera
+	default_first_person_fov = camera.fov
 	camera.position.y = 0.6
 	camera.rotation_degrees.x = -8.0
 	walker.add_child(camera)
@@ -324,6 +336,33 @@ func _build_ui() -> void:
 	warm_palette_button.pressed.connect(_toggle_city_palette)
 	warm_palette_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(warm_palette_button)
+	fov_controls = HBoxContainer.new()
+	hud.add_child(fov_controls)
+	fov_label = Label.new()
+	fov_controls.add_child(fov_label)
+	fov_narrow = Button.new()
+	fov_narrow.text = "Narrow"
+	fov_narrow.accessibility_name = "Narrow first-person field of view by five degrees"
+	fov_narrow.tooltip_text = "Session-only first-person field of view, minimum 60 degrees."
+	fov_narrow.pressed.connect(func() -> void: _set_first_person_fov(first_person_camera.fov - FOV_STEP))
+	fov_controls.add_child(fov_narrow)
+	fov_widen = Button.new()
+	fov_widen.text = "Widen"
+	fov_widen.accessibility_name = "Widen first-person field of view by five degrees"
+	fov_widen.tooltip_text = "Session-only first-person field of view, maximum 90 degrees."
+	fov_widen.pressed.connect(func() -> void: _set_first_person_fov(first_person_camera.fov + FOV_STEP))
+	fov_controls.add_child(fov_widen)
+	fov_reset = Button.new()
+	fov_reset.text = "Reset FOV"
+	fov_reset.accessibility_name = "Restore the original first-person field of view"
+	fov_reset.pressed.connect(func() -> void: _set_first_person_fov(default_first_person_fov))
+	fov_controls.add_child(fov_reset)
+	fov_narrow.focus_next = fov_narrow.get_path_to(fov_widen)
+	fov_widen.focus_previous = fov_widen.get_path_to(fov_narrow)
+	fov_widen.focus_next = fov_widen.get_path_to(fov_reset)
+	fov_reset.focus_previous = fov_reset.get_path_to(fov_widen)
+	_update_fov_label()
+	fov_controls.hide()
 	ambience_controls=HBoxContainer.new()
 	hud.add_child(ambience_controls)
 	ambience_toggle=Button.new()
@@ -381,7 +420,8 @@ func _build_ui() -> void:
 	story_controls.hide()
 	city_overview.mode_changed.connect(func(enabled: bool) -> void:
 		overview_button.text = "First person (Esc)" if enabled else "City overview"
-		city_atmosphere.refresh_local_time())
+		city_atmosphere.refresh_local_time()
+		if enabled: fov_controls.hide())
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -2315,6 +2355,8 @@ func _suspend_city_overview() -> void:
 	overview_button.hide()
 	atmosphere_button.hide()
 	warm_palette_button.hide()
+	fov_controls.hide()
+	warm_palette_button.focus_next = NodePath()
 	directory_button.focus_next = NodePath()
 
 func _update_overview_button() -> void:
@@ -2340,6 +2382,30 @@ func _update_overview_button() -> void:
 		warm_palette_button.focus_previous = warm_palette_button.get_path_to(atmosphere_button)
 	else:
 		overview_button.focus_next = NodePath()
+	# The conventional camera row is available only in Central's active
+	# first-person view. No panel, overview or unrelated camera can change it.
+	fov_controls.visible = camera_available and not city_overview.active() and get_viewport().get_camera_3d() == first_person_camera
+	if fov_controls.visible:
+		warm_palette_button.focus_next = warm_palette_button.get_path_to(fov_narrow)
+		fov_narrow.focus_previous = fov_narrow.get_path_to(warm_palette_button)
+	else:
+		warm_palette_button.focus_next = NodePath()
+
+func _update_fov_label() -> void:
+	fov_label.text = "FOV %d°" % roundi(first_person_camera.fov)
+	fov_label.accessibility_name = "First-person field of view %d degrees, session only" % roundi(first_person_camera.fov)
+
+func _set_first_person_fov(value: Variant) -> bool:
+	# Only this existing perspective camera is changed. Nothing is persisted.
+	if not fov_controls.is_visible_in_tree() or not _overview_available() or city_overview.active() or get_viewport().get_camera_3d() != first_person_camera:
+		return false
+	if not (value is int or value is float): return false
+	var angle := float(value)
+	if not is_finite(angle) or angle < MIN_FIRST_PERSON_FOV or angle > MAX_FIRST_PERSON_FOV or fmod(angle - MIN_FIRST_PERSON_FOV, FOV_STEP) != 0.0:
+		return false
+	first_person_camera.fov = angle
+	_update_fov_label()
+	return true
 
 func _toggle_city_atmosphere() -> void:
 	if not atmosphere_button.visible: return
