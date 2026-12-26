@@ -947,3 +947,51 @@ synthetic tags stall, unchanged isolated original passed). No
 embedding correction in this slice, full suite not clean. CORE0.
 NF-054-1 only: 49/400 narrow (12.25%) from exact 48/400 base,
 zero broad features complete. No native/device or release claim.
+
+### Logical database capacity, deterministic deadline test and shared radio
+
+[Agent database allocation](AGENT_DATABASE_ALLOCATION.md) adds a bounded
+explicit Server Room read of the existing current uniquely opened
+physical Harness: SQLite page_size/page_count/freelist_count in one
+consistent read transaction, exact logical/reusable page bytes. No
+contents or physical disk/WAL/journal/SMART/health or repair claims.
+Author24/24, independent74/74 incl actual 512/65536 byte page sizes,
+physical alias zero SQL, unchanged files/events, malformed replies and
+mounted stale/Stop/modal/world. Source98054339d4af09be719a6b38dd0ee1a0bf1d4520
+tree4dde870385b1002f8d8770ddfd1336ce9344fbd0, preserved
+fc7479dbbfdaee06b5a1cfd4affb0e31b4f14153. Original full 1,520 / 1,473
+passed / 27 skip / 20 fail (19 known Discord socket EPERM and one unchanged
+embedding test's exact two-call assertion).
+
+Separate test-only 5cff83b50008702e08de866e535b0ec394ace831 tree
+19aa92b5fdd21b23851c50b34d91e17c513810d5, remote0c221b4bf60c68f11289a9c8381d428d811e587e.
+A disposable fixture intentionally delayed the first /api/tags response
+beyond the existing 10ms total budget; legitimate fail-closed one-call
+behavior reproduced old two-call assertion failure. Not forensic proof
+of the previous concurrent run's precise cause. Deterministic independent
+hrtime fixture retains frozen performance and exact 10ms budget, proves
+positive three-call result and both expiry sites (tags exactly one, embed
+exactly two; destroy request/response, no late postcheck). Production
+deadline and real abort/cleanup test unchanged. Author12/12, independent
+25/25 and 12 repeat runs, negative disposable removal of actual independent
+deadline predicate fails with missing expected rejection. Root combined
+b68292e0ee62232c314ebe31db13b79c136dd1d6 tree
+3669a13bf228bc2e5f0586489daa0cf31eebfc10: focused16/16, full1,520 /
+1,474 pass / 27 skip / 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM (all 19 confirmed), zero canceled, CORE0.
+
+City exact source 840a3cab2e99e0872db4ad1578a7d118bd87117f adds a real
+physical Enterprise radio using the existing immutable original pinned
+682 triangle mesh and shared single app player. Actual status sign,
+plain F/physical Back and conventional route, no duplicate player,
+autoplay, new recording, internet stream or simulated metadata.
+Author/independent/root six fixture cases pass; actual mounted cross-room
+continued playback, one player; author clean pair PCK and independent
+mounted runtime pass. See [Dream Radio](../multiverse/DREAM_RADIO.md).
+Combined source057c9aff7f1826dc2d69b69326bca42efdee33dc tree
+b6b887b1e5566d01237197a79355d85dc99e7bb8, City-only files unchanged from
+reviewed source; distribution19/19, manifest2/2, previous Node full
+unchanged. NF-054-1 brings future to **49/400 narrow (12.25%)**, 0/100 full.
+NF-018 new retry safety candidate remains blocked pending correction of
+independently reproduced stale linkage/unknown-event repeat dispatch;
+not included. No native/release claim, no ref update or merge to main.

@@ -3765,3 +3765,14 @@ local-embedding-review timing assertion, reproduced early fail-closed
 deadline in a disposable fixture; no source/test correction in this
 slice. NF-054-1 49/400 narrow (12.25%), zero broad verified gates.
 Future candidate only, not native platform or stable release.
+
+### Next Frontier storage and radio integration
+
+Actual source057c9aff7f1826dc2d69b69326bca42efdee33dc tree
+b6b887b1e5566d01237197a79355d85dc99e7bb8. Scoped logical SQLite page
+allocation, independent deadline test correction only (production
+unchanged), shared Enterprise radio. Full Node 1,520 / 1,474 pass /
+27 skip / 19 known restricted-host Discord AF_UNIX EPERM, CORE0;
+root six real radio fixture cases, distribution19/19, manifest2/2.
+49/400 narrow, 12.25%, 0/100 broad. Retry safety correction still
+under independent review, not integrated. Native/release gates remain.

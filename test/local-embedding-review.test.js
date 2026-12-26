@@ -94,21 +94,48 @@ test('abort before dispatch and deadline/late transport cleanup, no retry',async
   await assert.rejects(pending.run(approve(pending),{signal:a.signal,requestImpl:wait.requestImpl}));assert.equal(wait.calls.length,1);assert.ok(wait.destroyed.includes('request'));
 });
 
-test('independent hrtime prevents frozen performance clock and synchronous body starvation',async t=>{
-  const {performance}=require('node:perf_hooks');
-  const prior=Object.getOwnPropertyDescriptor(performance,'now');
+test('independent hrtime enforces the exact total deadline during tags and embedding despite a frozen performance clock',async()=>{
+  const {performance}=require('node:perf_hooks'),{hrtime}=require('node:process');
+  const priorPerformance=Object.getOwnPropertyDescriptor(performance,'now'),priorHr=Object.getOwnPropertyDescriptor(hrtime,'bigint');
+  let clock=1000000000n;
   Object.defineProperty(performance,'now',{configurable:true,value:()=>100});
-  t.after(()=>{if(prior)Object.defineProperty(performance,'now',prior);else delete performance.now;});
-  const f=fixture(),p=prepareLocalEmbedding(f.read,{timeoutMs:10}),start=process.hrtime.bigint();
-  const transportWithStall=transport(f,(plan,c)=>{
-    if(c.options.path==='/api/embed'){
-      const until=process.hrtime.bigint()+30000000n;
-      while(process.hrtime.bigint()<until){} // Keep JS occupied before a timer can fire.
+  Object.defineProperty(hrtime,'bigint',{...priorHr,value:()=>clock});
+  try{
+    // Same 10ms production deadline; the independent clock advances only at
+    // the chosen synthetic transport stage, so a scheduler delay cannot
+    // accidentally make the embedding-specific case expire during tags.
+    // Positive control: valid replies with neither clock advancing.
+    {
+      const f=fixture(),p=prepareLocalEmbedding(f.read,{timeoutMs:10}),t=transport(f);
+      const result=await p.run(approve(p),{requestImpl:t.requestImpl});
+      assert.deepEqual(t.calls.map(c=>c.options.path),['/api/tags','/api/embed','/api/tags']);
+      assert.equal(result.ranking.length,2);
+      assert.deepEqual(t.destroyed,[]);
     }
-  });
-  await assert.rejects(p.run(approve(p),{requestImpl:transportWithStall.requestImpl}));
-  assert.ok(process.hrtime.bigint()-start>=10000000n);
-  assert.equal(transportWithStall.calls.length,2,'must reject before post-inference metadata check');
+    // Early deadline expiry is correct after tags only. Expiry during
+    // embedding must prevent ranking and the post-inference digest check.
+    // The response still arrives after the controlled clock advance; the
+    // native transport must destroy both request and late response.
+    for(const [stallRoute,expected] of [
+      ['/api/tags',['/api/tags']],
+      ['/api/embed',['/api/tags','/api/embed']]
+    ]){
+      const f=fixture(),p=prepareLocalEmbedding(f.read,{timeoutMs:10}),start=clock;
+      const t=transport(f,(_,c)=>{if(c.options.path===stallRoute)clock+=30000000n;});
+      await assert.rejects(p.run(approve(p),{requestImpl:t.requestImpl}));
+      assert.equal(clock-start,30000000n);
+      assert.deepEqual(t.calls.map(c=>c.options.path),expected);
+      assert.ok(t.destroyed.includes('request'));
+      assert.ok(t.destroyed.includes('response'));
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(t.calls.map(c=>c.options.path),expected,'no late ranking or post-inference dispatch');
+      await assert.rejects(p.run(approve(p),{requestImpl:t.requestImpl}));
+      assert.deepEqual(t.calls.map(c=>c.options.path),expected,'consumed review cannot retry');
+    }
+  }finally{
+    Object.defineProperty(hrtime,'bigint',priorHr);
+    if(priorPerformance)Object.defineProperty(performance,'now',priorPerformance);else delete performance.now;
+  }
 });
 
 test('each invocation consumes review including denial and wrong fingerprint',async()=>{

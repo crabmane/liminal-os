@@ -624,6 +624,7 @@ func _build_ui() -> void:
 	_build_city_map(hud)
 	dream_radio=DreamRadio.new()
 	add_child(dream_radio)
+	_refresh_enterprise_radio_status()
 	radio_panel=DreamRadioPanel.new()
 	radio_panel.bind(dream_radio)
 	overlay.add_child(radio_panel)
@@ -886,6 +887,7 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _process(delta: float) -> void:
+	_refresh_enterprise_radio_status()
 	if freight != null:
 		_update_city_guide(delta)
 		return
@@ -1016,10 +1018,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_directory()
 		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
 			_open_snapshot()
-		elif active_room == "atrium" and not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and atrium.can_use_radio(walker.global_position,-walker.global_transform.basis.z):
-			# One app-owned player, no playback until the panel's Play button.
-			radio_panel.set_directory_origin(false)
-			_open_session_review(radio_panel,radio_entry)
+		elif not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_radio_available():
+			_open_physical_radio()
 		elif walker.position.distance_to(Quarters.DESK) < 2.1:
 			_open_roster()
 		elif city.near_station_lift(walker.position):
@@ -1385,6 +1385,26 @@ func _history_from_operations() -> void:
 	# an independent manual history panel. The physical visitor never moves.
 	_close_session_review(operations_panel)
 	if session_panel == null: _open_session_review(time_tracker_history,time_tracker_entry)
+
+## Read only the one app-owned player. The display exists only when its
+## passive Enterprise prop passed pin verification; no extra audio/player.
+func _refresh_enterprise_radio_status() -> void:
+	if is_instance_valid(city) and is_instance_valid(dream_radio) and is_instance_valid(city.enterprise_radio_status):
+		city.set_enterprise_radio_status(dream_radio.state_label())
+
+func _physical_radio_available() -> bool:
+	if freight!=null or not main_hud.is_visible_in_tree() or get_viewport().get_camera_3d()!=first_person_camera or dream.running or expedition.running or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return false
+	var heading: Vector3=-walker.global_transform.basis.z
+	if active_room=="atrium": return atrium.can_use_radio(walker.global_position,heading)
+	if active_room=="enterprise": return city.can_use_enterprise_radio(walker.global_position,heading)
+	return false
+
+func _open_physical_radio() -> void:
+	if not _physical_radio_available(): return
+	# Opening the shared panel never issues playback. Its existing explicit
+	# controls operate the same authorized packaged local player.
+	radio_panel.set_directory_origin(false,active_room)
+	_open_session_review(radio_panel,radio_entry)
 
 func _open_radio() -> void:
 	if not directory_panel.visible or not radio_entry.is_visible_in_tree(): return

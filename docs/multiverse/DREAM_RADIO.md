@@ -60,3 +60,60 @@ audibility, actual browser media decoding, and physical Windows/macOS audio
 remain unverified.
 
 The existing Infinite Mall district console also opens the same Electron player, without autoplay. A legacy map completeness test caught the initial launcher-only route; the actual district route and old navigation tests now pass without changing their gate. This is a source route, not a new physical Electron radio model.
+
+### Second shared physical radio: Enterprise lounge
+
+The existing Godot 3D Enterprise operations annex now has a second physical
+radio on its original north table. It reuses the exact checked original
+`LOUNGE_RADIO.glb.raw` packed scene already used by the Atrium (682 triangles),
+with another instance sharing the immutable mesh resources; the original
+table geometry, collider, operations kiosk, navigation and radio recording
+remain unchanged. No new recording, internet stream, audio node, station
+identity, credential or autoplay has been added. The 88.7 branding remains
+fictional. The conventional **Mall directory → Dream Radio here** route
+continues to work from any location.
+
+Visit the existing Enterprise operations approach through the City map or
+walk there, then approach the visible radio on the front of the north table
+and face it. Press plain **F** to open the *same* local player panel; **Back
+to Enterprise lounge** returns to the same physical position. The original
+Atrium F interaction and its Back label remain intact. The existing explicit
+Play/resume, Pause, Stop and volume actions control the single app-owned
+player, which can continue while exploring, independently of which radio
+opens its panel. Repeated F never starts sound. No new physical interaction
+is offered if the pinned prop or signed Enterprise registry is invalid; the
+conventional panel remains accessible. Missing/altered recording disables
+the existing Play controls in both physical and conventional routes.
+
+A small original passive status label above the Enterprise mount shows only
+the real shared player's state (STOPPED, PAUSED, PLAYING OFFLINE or
+UNAVAILABLE), refreshed from the actual player through the scene. No
+invented metadata, listening statistics or arbitrary source content are
+displayed. The label itself does not trigger playback. Foreign camera,
+modified F, wrong facing/height/distance, other modal and generated scene
+contexts cannot activate the physical routes.
+
+Godot 4.8 source rehearsal checks original tabletop/real collider, exact
+mesh bounds and shared mesh resource identity, actual walk from the
+existing signed kiosk, unchanged operations F, both physical routes and
+conventional controls, actual shared-player/status transitions, hidden and
+foreign camera guards, no duplicate radio player, and unchanged note,
+layout and traveler storage. Missing or changed asset/audio and registry
+fixtures remain explicit checks. Engine-state testing does not establish
+hardware audibility or native graphical/device validation.
+
+Exact reviewed source 840a3cab2e99e0872db4ad1578a7d118bd87117f
+(tree b6d3744f75915a534f3b855a91201bfea34c355a), detached preservation
+fa1bb4a2b2e16e6140cb4e91be89568016374e1e. Author, independent and root
+actual physical fixture suite 6/6; original asset 41,792 bytes, SHA256
+27864e624ba0007fb900a500c17029bda104a73b69e994cad9ec8ea17e0cd0af unchanged.
+Author two clean resource-only runtime packs 1,688,464 bytes, identical SHA256
+56dc8fce942c8264403a2f0b98cef701b0658718cfaf0a5aef63c8260088d138,
+both mounted; five adjacent hostile fixtures ignored. Actual external
+mounted Atrium F + explicit Play, close and walk via signed Enterprise
+approach, Enterprise sign PLAYING OFFLINE, F opens identical still-playing
+player, explicit Stop changes sign; one player, no profile writes.
+Independent two clean packs same size and byte-identical within that
+procedure SHA256 9777ebf48069a1e86acbd06fa7c59e94b36b3ac26c67a0c28e7173abde833820;
+external mounted smoke passed. Different procedure hashes, no binary
+reproducibility, device audibility, native visuals or release claim.

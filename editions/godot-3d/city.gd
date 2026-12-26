@@ -20,6 +20,10 @@ const RESEARCH_START := Vector3(10,0.9,153)
 const RESEARCH_SERVICE := "evidence-review"
 const ENTERPRISE_START := Vector3(40,0.9,151)
 const ENTERPRISE_SERVICE := "operations-report"
+# Existing north tabletop: x=33, y=.85+.07, z=144.2±.8.
+# The same passive pinned local radio model sits inside its front edge.
+const ENTERPRISE_RADIO := Vector3(33,.92,144.82)
+var enterprise_radio_status: Label3D
 const RETAIL_START := Vector3(36,0.9,23)
 const RETAIL_SERVICE := "asset-catalogue"
 const CURTAIN_START := Vector3(-36,0.9,23)
@@ -645,6 +649,51 @@ func _build_enterprise_annex() -> void:
 	_sign("RESEARCH RETURN",Vector3(30.24,3.3,150),0.005,PI/2)
 	_sign("PASTED AGGREGATE COUNTS",Vector3(45.65,3.22,150),0.006,-PI/2)
 	_sign("HISTORICAL · NOT LIVE OR VERIFIED",Vector3(45.65,2.77,150),0.005,-PI/2)
+	# The exact existing original radio is reused. No new audio node,
+	# furniture body, trigger, or registered service is introduced.
+	var radio_scene:=preload("res://lounge_radio_asset.gd").load_radio()
+	var radio: Node3D=radio_scene.instantiate() as Node3D if radio_scene!=null else null
+	if radio!=null:
+		radio.name="EnterpriseLoungeRadio"
+		radio.position=ENTERPRISE_RADIO
+		radio.set_meta("decorative_only",true)
+		hall.add_child(radio)
+		enterprise_radio_status=Label3D.new()
+		enterprise_radio_status.name="EnterpriseRadioStatus"
+		enterprise_radio_status.font_size=42
+		enterprise_radio_status.pixel_size=.004
+		enterprise_radio_status.outline_size=6
+		enterprise_radio_status.modulate=Color("#e3d9c6")
+		enterprise_radio_status.position=ENTERPRISE_RADIO+Vector3(0,.70,.03)
+		enterprise_radio_status.set_meta("decorative_only",true)
+		hall.add_child(enterprise_radio_status)
+		set_enterprise_radio_status("")
+
+## Only the actual mounted, checked-pinned radio front; this is an
+## interaction affordance for the existing player, not a new City route.
+func can_use_enterprise_radio(visitor: Vector3,heading: Vector3) -> bool:
+	if not kiosks.has(ENTERPRISE_SERVICE) or not in_enterprise_annex(visitor) or not heading.is_finite(): return false
+	var radio:=get_node_or_null("EnterpriseAnnex/EnterpriseLoungeRadio") as Node3D
+	if radio==null or not radio.is_visible_in_tree() or not radio.position.is_equal_approx(ENTERPRISE_RADIO): return false
+	var delta:=visitor-radio.global_position
+	if delta.y<-.10 or delta.y>1.4 or delta.z<.40 or absf(delta.x)>.85: return false
+	var toward:=Vector3(-delta.x,0,-delta.z)
+	var forward:=Vector3(heading.x,0,heading.z)
+	return toward.length_squared()<=1.6*1.6 and toward.length_squared()>.001 and forward.length_squared()>.001 and forward.normalized().dot(toward.normalized())>=.7
+
+## The host supplies only the actual shared player's state_label. Never
+## echo arbitrary metadata, user data, credentials, or pretend telemetry.
+func set_enterprise_radio_status(state: String) -> void:
+	if not is_instance_valid(enterprise_radio_status): return
+	var display: String
+	match state:
+		"Stopped": display="STOPPED"
+		"Paused": display="PAUSED"
+		"Playing offline": display="PLAYING OFFLINE"
+		"Unavailable · recording missing or invalid": display="UNAVAILABLE"
+		_: display="STATUS UNAVAILABLE"
+	var caption:="DREAM RADIO · F\n"+display
+	if enterprise_radio_status.text!=caption: enterprise_radio_status.text=caption
 
 ## Bounded original retail aisle: fixed shelf footprints and stable IDs,
 ## seeded color accents; decorative merchandise is never real inventory.

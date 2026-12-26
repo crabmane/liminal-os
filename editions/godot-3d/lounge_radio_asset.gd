@@ -1,5 +1,5 @@
 extends RefCounted
-## Fixed passive Atrium prop; no caller paths and no playback state.
+## Fixed reusable passive radio prop; no caller paths and no playback state.
 const Assets=preload("res://city_assets.gd")
 const ID="LOUNGE_RADIO"
 const PATH="res://radio_assets/LOUNGE_RADIO.glb.raw"
