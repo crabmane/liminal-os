@@ -20,6 +20,7 @@ var _outdoor: Environment
 var _applied: Camera3D
 var _prior: Environment
 var _enabled := false
+var _warm := false
 var _elapsed := 0.0
 
 func bind(viewer: Node3D, first_person: Camera3D, overview: Camera3D, baseline: Environment) -> bool:
@@ -43,6 +44,14 @@ func enabled() -> bool:
 
 func set_enabled(value: bool) -> void:
 	_enabled = value and is_instance_valid(_viewer)
+	_elapsed = 0.0
+	refresh_local_time()
+
+func warm() -> bool:
+	return _warm
+
+func set_warm(value: bool) -> void:
+	_warm = value and is_instance_valid(_viewer)
 	_elapsed = 0.0
 	refresh_local_time()
 
@@ -76,13 +85,22 @@ func _restore() -> void:
 
 func refresh_hour(hour: float) -> bool:
 	var camera := get_viewport().get_camera_3d()
-	if not _enabled or not outside() or (camera != _first_person and camera != _overview):
+	if not (_enabled or _warm) or not outside() or (camera != _first_person and camera != _overview):
 		_restore()
 		return false
 	var colors := palette(hour)
 	if colors.is_empty():
 		_restore()
 		return false
+	# The warm hotel palette is independent of clock lighting. When clock
+	# lighting is on it retains the hour's energy and only blends its colors.
+	if not _enabled:
+		colors = {"background": _base.background_color, "ambient": _base.ambient_light_color, "energy": _base.ambient_light_energy}
+	if _warm:
+		var background: Color = colors.background
+		var ambient: Color = colors.ambient
+		colors.background = background.lerp(Color("#777067"), 0.20)
+		colors.ambient = ambient.lerp(Color("#e4c6a2"), 0.45)
 	if _applied != camera:
 		_restore()
 		_prior = camera.environment
@@ -91,6 +109,7 @@ func refresh_hour(hour: float) -> bool:
 	elif camera.environment != _outdoor:
 		# Do not seize an external environment later assigned by the host.
 		_enabled = false
+		_warm = false
 		_restore()
 		return false
 	_outdoor.background_color = colors.background
@@ -111,7 +130,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed >= 1.0:
 		_elapsed = 0.0
-		if _enabled:
+		if _enabled or _warm:
 			refresh_local_time()
 
 func _exit_tree() -> void:

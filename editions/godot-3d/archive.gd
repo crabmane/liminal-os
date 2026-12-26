@@ -33,6 +33,7 @@ var city_overview: Node3D
 var overview_button: Button
 var city_atmosphere: Node
 var atmosphere_button: Button
+var warm_palette_button: Button
 var room_ambience: Node
 var ambience_controls: HBoxContainer
 var ambience_toggle: Button
@@ -311,6 +312,12 @@ func _build_ui() -> void:
 	atmosphere_button.pressed.connect(_toggle_city_atmosphere)
 	atmosphere_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(atmosphere_button)
+	warm_palette_button = Button.new()
+	warm_palette_button.text = "City palette: Classic"
+	warm_palette_button.tooltip_text = "Optional Vintage Hotel ambient colors outdoors. Keeps clock energy, movement and controls unchanged; session only."
+	warm_palette_button.pressed.connect(_toggle_city_palette)
+	warm_palette_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outdoor_row.add_child(warm_palette_button)
 	ambience_controls=HBoxContainer.new()
 	hud.add_child(ambience_controls)
 	ambience_toggle=Button.new()
@@ -335,6 +342,7 @@ func _build_ui() -> void:
 	ambience_controls.add_child(ambience_level)
 	ambience_controls.hide()
 	atmosphere_button.hide()
+	warm_palette_button.hide()
 	overview_button.hide()
 	story_controls=VBoxContainer.new()
 	hud.add_child(story_controls)
@@ -2280,6 +2288,7 @@ func _suspend_city_overview() -> void:
 	story_controls.hide()
 	overview_button.hide()
 	atmosphere_button.hide()
+	warm_palette_button.hide()
 	directory_button.focus_next = NodePath()
 
 func _update_overview_button() -> void:
@@ -2294,17 +2303,26 @@ func _update_overview_button() -> void:
 		directory_button.focus_next = directory_button.get_path_to(overview_button)
 		overview_button.focus_previous = overview_button.get_path_to(directory_button)
 	atmosphere_button.visible = light_available
+	warm_palette_button.visible = light_available
+	warm_palette_button.text = "City palette: Hotel" if city_atmosphere.warm() else "City palette: Classic"
 	atmosphere_button.text = "Local-time light: on" if city_atmosphere.enabled() else "Local-time light: off"
 	if light_available:
 		var prior := overview_button if camera_available else directory_button
 		prior.focus_next = prior.get_path_to(atmosphere_button)
 		atmosphere_button.focus_previous = atmosphere_button.get_path_to(prior)
+		atmosphere_button.focus_next = atmosphere_button.get_path_to(warm_palette_button)
+		warm_palette_button.focus_previous = warm_palette_button.get_path_to(atmosphere_button)
 	else:
 		overview_button.focus_next = NodePath()
 
 func _toggle_city_atmosphere() -> void:
 	if not atmosphere_button.visible: return
 	city_atmosphere.set_enabled(not city_atmosphere.enabled())
+	_update_overview_button()
+
+func _toggle_city_palette() -> void:
+	if not warm_palette_button.visible: return
+	city_atmosphere.set_warm(not city_atmosphere.warm())
 	_update_overview_button()
 
 func _toggle_overview() -> void:
