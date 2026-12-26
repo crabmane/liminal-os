@@ -317,3 +317,31 @@ package-boundary rehearsal ignored all five adjacent synthetic override
 fixtures. All 19 3D packaging Python checks passed. This verifies runtime
 resource-pack reproducibility and headless behavior, not a native installer,
 GPU rendering, or an AAA graphical benchmark.
+
+### Optional 3D edge antialiasing (session only)
+
+In Central's conventional first-person HUD, Tab after **Reset FOV** reaches
+the **3D AA** controls: **Off**, **2x**, **4x**, and **Reset AA**. The label
+reports the viewport's selected MSAA setting, not measured visual quality.
+The application starts in GL Compatibility with its original Off setting;
+higher modes are an explicit opt-in and may reduce rendering performance,
+especially on integrated graphics. Off keeps the lowest MSAA sampling cost.
+Reset AA restores the mode this scene originally observed.
+
+Godot exposes [viewport 3D MSAA](https://docs.godotengine.org/en/stable/classes/class_viewport.html#class-viewport-property-msaa-3d)
+at runtime; the [renderer comparison](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html)
+describes Compatibility support and its limitations. The controls change
+only that one viewport property. No renderer switch, 2D antialiasing change,
+automatic hardware tuning, GPU query, power-mode change, data write, or
+network request occurs. All 3D cameras in that viewport retain the selected
+mode as you travel or enter the overhead view. Adjustment is hidden and
+refused during modal tools, overview, unrelated camera use, and indoor visits;
+return to Central first-person to change it. Scene exit restores the prior
+mode if the setting is still owned by this scene; observed independent
+viewport changes are not overwritten. No preference persists to a new app.
+
+The existing headless City overview test exercises the actual Viewport mode,
+keyboard controls, portrait viewport bounds, strict enum refusal, reset,
+scene exit, independent mode changes and unchanged 2D/low-power choices.
+This does not prove native MSAA is visually effective on a particular GPU,
+measure FPS, or establish AAA graphical quality or physical device behavior.
