@@ -97,7 +97,7 @@ const CUES = Object.freeze(['approval', 'done', 'failed']);
 // project ID or script. An older client's display file still loads with no pins.
 // The renderer's catalog is checked against this list by the launcher tests.
 const DESKTOP_APP_IDS = Object.freeze([
-  'taskTriage', 'approvalAttention', 'command', 'office', 'automation', 'calendar', 'workflows', 'graphs', 'lab',
+  'workdayReview', 'taskTriage', 'approvalAttention', 'command', 'office', 'automation', 'calendar', 'workflows', 'graphs', 'lab',
   'memory', 'notes', 'research', 'hr', 'staff', 'crew', 'calculator', 'spreadsheet', 'timeTracker',
   'workerCapacity', 'server', 'market', 'relay', 'settings', 'maintenance', 'updates',
   'worlds', 'layout', 'ecosystem', 'colony', 'case',

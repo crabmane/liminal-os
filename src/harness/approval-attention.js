@@ -15,10 +15,8 @@ function collect(h,sql){
   const values=rows.map(r=>r.at);
   return {status:'recorded',reason:null,count:values.length,oldestAt:values.length?Math.min(...values):null,newestAt:values.length?Math.max(...values):null};
 }
-function approvalAttention(h){
-  if(!h?.db?.isOpen||h.db.isTransaction)throw Error('The approval attention snapshot is unavailable.');
-  h.db.exec('BEGIN');
-  try{
+function approvalSnapshot(h){
+  if(!h?.db?.isOpen||!h.db.isTransaction)throw Error('The approval attention snapshot is unavailable.');
     // Match the existing queues' status predicates, without reading their
     // potentially sensitive tool summaries or parsing workflow definitions.
     // CASE keeps malformed SQLite INTEGER-affinity values out of the bridge.
@@ -27,9 +25,16 @@ function approvalAttention(h){
     const workflows=collect(h,`SELECT CASE WHEN typeof(s.started_at)='integer' AND s.started_at BETWEEN 0 AND ${MAX_TIME} THEN s.started_at END at
       FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id
       WHERE s.status='waiting' AND r.status IN ('running','waiting') LIMIT ?`);
+    return {tools,workflows};
+}
+function approvalAttention(h){
+  if(!h?.db?.isOpen||h.db.isTransaction)throw Error('The approval attention snapshot is unavailable.');
+  h.db.exec('BEGIN');
+  try{
+    const {tools,workflows}=approvalSnapshot(h);
     const takenAt=Date.now();if(!timestamp(takenAt))throw Error('The local clock is unavailable.');
     h.db.exec('COMMIT');
     return {format:FORMAT,takenAt,tools,workflows};
   }catch(e){try{h.db.exec('ROLLBACK');}catch{}throw e;}
 }
-module.exports={approvalAttention,LIMIT,FORMAT};
+module.exports={approvalAttention,approvalSnapshot,LIMIT,FORMAT};

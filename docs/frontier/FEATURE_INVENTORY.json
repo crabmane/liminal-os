@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 46,
+    "verifiedCriteria": 47,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 11.5
+    "criterionCompletionPercent": 11.75
   },
   "features": [
     {
@@ -3493,15 +3493,26 @@
       "referencePaths": [
         "src/ui/desktop-panel.mjs",
         "src/harness/automation.js",
-        "test/desktop-launcher.test.mjs"
+        "test/desktop-launcher.test.mjs",
+        "src/harness/workday-review.js",
+        "src/ui/workday-review-panel.mjs",
+        "test/workday-review.test.mjs",
+        "docs/frontier/WORKDAY_REVIEW.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing direct routes/pins and templates, not arbitrary macro recording or replay.",
+      "evidenceScope": "Manual Workday review quick action combines actual current-world retained task status and separate approval queues with selected local day saved appointment count in one bounded read-only transaction. No private IDs/titles, automatic action, macro execution or availability inference; actual desktop/Finder/Nexus and scoped lifecycle checks.",
+      "remainingWork": "Reusable user-defined macro recording/replay, scheduled execution, cross-world/application workflows, measured resource and native platform/accessibility/Godot validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-085-1",
           "requirement": "Implement and exercise one bounded useful operation for quick actions and reusable macros, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "75c9071dfdb1648477eb3f64fe608caf28d9f6c6",
+            "tree": "a805991ce2c339121b9bb155fee70f24ecbda011",
+            "observedAtUTC": "2026-12-26T21:06:56Z",
+            "testPath": "test/workday-review.test.mjs",
+            "scope": "Related 21/21, final modal correction 4/4. Actual bounded one-transaction retained task, approval and local day appointment counts, 1000/1001 and malformed values unavailable, no raw private values or writes, strict unique physical world scope and exact native source handler, actual mounted desktop/Finder/Nexus, fixed routes, forged/held/stale/modal/Stop/Resume/world refusal. Full 1511 total / 1465 pass / 27 existing opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0. No arbitrary macros, native GUI or broad gate."
+          }
         },
         {
           "id": "NF-085-2",

@@ -847,3 +847,22 @@ Root navigation6, distribution19/19, manifest2/2. Previous 1,461 Node
 source passes unchanged (no Node source/test alterations). No new
 criterion, 46/400 narrow (11.5%), 0/100 broad, native rendered quality
 and stable release unverified.
+
+### Manual workday quick action (future integration)
+
+[Workday review](WORKDAY_REVIEW.md) from Station desktop, Finder
+`>DAY`, Nexus and Atrium reads one selected-world transaction:
+bounded exact retained queued/running/approval/waiting/failed task
+status counts, separate existing approval queue counts and saved
+appointments intersecting the chosen local civil day. No totals across
+unlike records, inferred urgency/availability, private text, data export,
+scheduling or automatic action. Existing source desks retain authority.
+Strict unique physical scope, source-handler frame and real mounted
+route/date/modal/Stop/Resume/world lifecycle tests.
+Exact source 75c9071dfdb1648477eb3f64fe608caf28d9f6c6,
+tree a805991ce2c339121b9bb155fee70f24ecbda011: related21/21,
+final modal4/4, full1,511 total /1,465 pass /27 existing opt-in skips
+/19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0.
+NF-085-1 only: 47/400 narrow criteria (11.75%) from exact 46/400
+base, zero broad features verified. No arbitrary macro, native or
+stable release claim.

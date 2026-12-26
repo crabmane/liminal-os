@@ -3726,3 +3726,16 @@ and fail-closed mounted lifecycles. Independent 55/55 combined, root
 13/13, full 1,507 / 1,461 pass / 27 skip / 19 unchanged sandbox-only
 Discord AF_UNIX EPERM, CORE0. Manifest 46/400 narrow, 11.5%, 0/100 full.
 See [roadmap](../frontier/ROADMAP.md); no native or stable-release claim.
+
+### 2026-12-26 · Workday review quick action (future integration)
+
+[Workday review](../frontier/WORKDAY_REVIEW.md) provides one explicit
+read of bounded existing task status and approval records and selected
+local day saved appointment count, with fixed direct desk routes and
+no execution, summed workload or availability claim. Exact source
+75c9071 (tree a805991), related21/21 and final modal4/4, full1,511
+total /1,465 pass /27 opt-in skips /19 unchanged restricted-host
+Discord socket errors; CORE0. Actual scoped native handler and mounted
+route/modal/stale/pause evidence only. NF-085-1: 47/400 narrow
+(11.75%), zero broad criteria fully verified. Future candidate only,
+no arbitrary macro, native platform or release claim.
