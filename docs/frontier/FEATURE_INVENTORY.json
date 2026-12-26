@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 42,
+    "verifiedCriteria": 43,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 10.5
+    "criterionCompletionPercent": 10.75
   },
   "features": [
     {
@@ -1345,15 +1345,26 @@
       "referencePaths": [
         "src/harness/knowledge.js",
         "test/library-citations.test.mjs",
-        "docs/civilization/CURTAIN_ARCHIVIST_RETRIEVAL.md"
+        "docs/civilization/CURTAIN_ARCHIVIST_RETRIEVAL.md",
+        "src/harness/research-collection.js",
+        "src/ui/research-collection-panel.mjs",
+        "test/research-provenance.test.mjs",
+        "docs/frontier/RETAINED_SOURCE_PROVENANCE.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Citations and source text can be reviewed, but no calibrated credibility scoring or primary-source verification.",
+      "evidenceScope": "Actual selected project source coverage assessment: reviewed retained fingerprint correspondence, current recorded origin/revision and bounded metadata availability without returning bodies, titles or raw reference/link values. Direct Archive UI, unique physical Harness scope, stale/replay/alias refusal and pause lifecycle validated. External author/source truth and factual credibility explicitly unverified.",
+      "remainingWork": "No calibrated credibility scoring or primary-source verification, external author/date validation, historical provenance management, measured resource or native platform/Godot validation. Retained metadata completeness is not credibility.",
       "acceptanceCriteria": [
         {
           "id": "NF-032-1",
           "requirement": "Implement and exercise one bounded useful operation for source credibility assessments, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "57d811028f9581d38da115f2f1a92c421a431e76",
+            "tree": "2d6e95d497cadde3e16c70067bfe9b4530d6835a",
+            "observedAtUTC": "2026-12-26T20:02:05Z",
+            "testPath": "test/research-provenance.test.mjs",
+            "scope": "17/17 related corrected source and independent 28/28. Actual current retained SQLite records and bounded metadata categories, read-only one-use page, unique physical scope, corrupt and stale data, alias and world drift, actual mounted Archive separate metadata/copy action, held/failing Stop/Resume and accepted pause remove rendered private views before awaiting. Exact source full 1494 total / 1448 passed / 27 existing opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No external author/source verification, credibility inference, native platform or broad feature claim."
+          }
         },
         {
           "id": "NF-032-2",

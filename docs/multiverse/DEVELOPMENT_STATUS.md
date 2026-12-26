@@ -3674,3 +3674,18 @@ Exact combined6a0883b: 1,490 total /1,444 pass /27 opt-in skips /19 unchanged
 restricted-host Discord listener failures; root13/13, CORE0, distribution19/19.
 42/400 narrow source criteria; zero broad feature gates fully verified.
 Future integration only; no current native-platform, merge or release claim.
+
+### 2026-12-26 · retained source provenance coverage (future integration)
+
+The [Research Institute source coverage assessment](../frontier/RETAINED_SOURCE_PROVENANCE.md)
+is a real metadata-only alternative to the private offline collection, with
+exact selected retained fingerprint, current origin/revision and recorded
+reference/link coverage. No source truth, external author or credibility
+claim. Scope is unique physical Harness and one-use reviewed page; no model,
+network or write. Both rendered assessment and collection disappear
+synchronously on Stop/Resume and accepted pause transitions, not after
+an acknowledgement. Corrected source 57d8110 (tree 2d6e95d): related
+17/17 and independent28/28; full1,494 total /1,448 pass /27 opt-in
+skips /19 unchanged restricted-host Discord socket failures; CORE0.
+43/400 narrow Next Frontier criteria (10.75%), zero broad gates.
+Future candidate only; no native platform, release or merge claim.

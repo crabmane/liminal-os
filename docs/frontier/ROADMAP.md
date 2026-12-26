@@ -664,3 +664,30 @@ are unchanged from the 1,490-test Academy/privacy candidate.
 Root actual overview and turn-controls source both exit0, distribution
 19/19, manifest2/2. Remains 42/400 narrow criteria (10.5%); no new
 broad completion or native graphical/controller/screen-reader claim.
+
+### Retained source provenance coverage (26 December, future candidate)
+
+Exact corrected source 57d811028f9581d38da115f2f1a92c421a431e76
+(tree 2d6e95d497cadde3e16c70067bfe9b4530d6835a) adds an explicit alternative
+to the existing offline research packet. [Assess source provenance](RETAINED_SOURCE_PROVENANCE.md)
+checks one to six exact selected current retained project records from the
+reviewed page, verifies recorded text fingerprint correspondence, and
+reports origin/revision and bounded recorded source-reference/internal
+identifier coverage. Unknown/nonmaterialized invalid metadata is compared
+only by unavailable category, never as exact unknown bytes. The report
+returns no title/body, raw reference/link IDs, agent names or task result.
+External author and source truth remain unverified; factual credibility is
+not assessed. No network, provider, agent, task, current file, write or
+new database. One-use 60-second scope with exact already-open unique
+physical Harness before/after. Both assessment and existing private packet
+are removed synchronously on held/failing Stop/Resume and accepted pause
+transitions, while the ordinary Archive remains available.
+
+Author related 17/17, independent corrected 28/28; actual SQLite and
+mounted Station stale selection/world/Finder/forged/alias/clock/IPC and
+pause lifecycle tests. Full exact source 1,494 total / 1,448 pass /
+27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM, CORE0. NF-032-1 only: 43/400 narrow criteria (10.75%), zero
+fully verified broad feature gates. Native visual/platform tests,
+external attribution/credibility and broader roadmap remain open.
+Future candidate only, no native release, merge or CI verification.

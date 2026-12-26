@@ -176,7 +176,13 @@ class HarnessHub {
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
-    const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:crmOpen});
+    const researchCurrent=()=>{
+      const first=world(),root=path.resolve(first.root,'harness'),selected=world();
+      if(selected.id!==first.id||path.resolve(selected.root,'harness')!==root)throw Error('The active research scope changed.');
+      const c=crmOpenFor(selected);if(!c?.h.db.isOpen)return null;
+      return {...c,identity:uniqueReadScope(this.worlds,selected.id,c.h,root)};
+    };
+    const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:researchCurrent});
     const triageRoot=selected=>{if(!selected||typeof selected.id!=='string'||typeof selected.root!=='string')throw Error('The task triage selection changed.');return path.resolve(selected.root,'harness');};
     const triageCurrent=()=>{const selected=world(),root=triageRoot(selected),c=crmOpenFor(selected);const identity=c?.h?.db?.isOpen?uniqueReadScope(this.worlds,selected.id,c.h,root):null;return {worldId:selected.id,root,h:c?.h??null,scope:c?.scope??null,identity};};
     const taskTriageLink=this.taskTriageLink=require('./task-triage-link').createTaskTriageLink({current:triageCurrent});
@@ -693,6 +699,10 @@ class HarnessHub {
       harnessResearchCollectionBuild: (...args) => {
         if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
         return researchCollection.build(...args);
+      },
+      harnessResearchProvenanceAssess: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.assess(...args);
       },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
