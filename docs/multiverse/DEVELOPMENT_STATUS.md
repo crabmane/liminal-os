@@ -3913,3 +3913,19 @@ native graphical/device or stable release claim. No extra Frontier credit.
 Root combined source rerun passed actual history review/reopen 25 each,
 byte-identical Godot parser, prior device read/reopen and all six City
 navigation cases. Existing reviewed Node integration remains unchanged.
+
+### Local screenplay treatment (Next Frontier NF-078-1)
+
+Actual selected canonical owner storyboard as source of deterministic
+plain-text timed treatment; visible exact UTF-8/hash preview, Cancel-default
+same-live-owner native confirmation, scoped expiring single-use ticket
+and exclusive verified fixed new screenplay-draft.txt. No overwrite,
+invented dialogue, media, provider or publishing. Observed post-open
+drift refuses before bytes; failed writes may leave empty, partial or
+complete reviewed residual, no success/automatic unlink/retry.
+Exact clarified source f8922bae1d22b54ae5a09d3912db45abf4858757 tree
+96916ac2d0f9fdba1db0a601526fa06455e717d8, author36/36 related plus
+final6/6, independent64/64 plus final7/7, final exact full1,569/1,522
+pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM,
+CORE0. Standalone55/400 narrow (13.75%), zero broad; full creative
+screenplay editing, multimedia and native/Godot/platform checks open.

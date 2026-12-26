@@ -79,7 +79,7 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmScreenplayExport, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
     this.send = send;this.confirmToolPolicyRestore=confirmToolPolicyRestore;this.toolPolicyEpoch=0;this.toolPolicyReviews=new Map();this.toolPolicyRestoreOpen=false;
     this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
@@ -91,6 +91,7 @@ class HarnessHub {
     this.confirmWebsiteExport=confirmWebsiteExport;this.websiteOpen=false;
     this.confirmStoryboardExport=confirmStoryboardExport;this.storyboardOpen=false;
     this.confirmContactSheetExport=confirmContactSheetExport;this.contactSheetOpen=false;
+    this.confirmScreenplayExport=confirmScreenplayExport;this.screenplayOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -163,6 +164,7 @@ class HarnessHub {
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
+    let screenplayHeld=null,screenplayPending=null;
     let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null,councilHeld=null;
     const crmOpenFor=selected=>{
       const h=this.worlds.get(selected.id)?.harness;
@@ -171,6 +173,24 @@ class HarnessHub {
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
     const crmOpen=()=>crmOpenFor(world());
+    const screenplay=require('./screenplay-draft');
+    const screenplayChanged=()=>Error('Screenplay selection changed. Reopen the draft desk and preview again.');
+    const exportOpen=()=>this.screenplayOpen||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen;
+    const screenplayScope=(worldId,token)=>{
+      const initial=world();if(typeof worldId!=='string'||initial.id!==worldId)throw screenplayChanged();
+      const root=path.resolve(initial.root,'harness'),selected=world();
+      if(selected.id!==worldId||path.resolve(selected.root,'harness')!==root)throw screenplayChanged();
+      const c=crmOpenFor(selected);if(!c?.h.db.isOpen||c.worldId!==worldId||c.h.folder!==root||token!==undefined&&token!==c.scope)throw screenplayChanged();
+      const identity=uniqueReadScope(this.worlds,worldId,c.h,root),epoch=this.toolPolicyEpoch;
+      const current=()=>{const after=crmOpen();if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw screenplayChanged();};
+      return {c,identity,epoch,current};
+    };
+    const screenplayTicket=(held,scope,worldId,token,ticket)=>{
+      const now=process.hrtime.bigint();
+      if(!held||held.cancelled||held.ticket!==ticket||held.worldId!==worldId||held.scope!==token||held.h!==scope.c.h||held.identity!==scope.identity||held.epoch!==scope.epoch||now<held.started||now>=held.deadline)throw screenplayChanged();
+      scope.current();
+    };
+
     const calendarTaskScoped=(kind,args)=>{
       const changed=()=>Error('The current calendar task association changed. Reopen Calendar.');
       const [worldId]=args;if(typeof worldId!=='string'||args.length!==({projects:2,list:4,current:3,change:3})[kind])throw changed();
@@ -437,7 +457,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,fields:p.fields,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:websiteHeld.ticket};
       },
       harnessWebsiteSave: async (worldId,scope,ticket) => {
-        if(this.contactSheetOpen||this.storyboardOpen||this.captionOpen||this.websiteOpen||typeof this.confirmWebsiteExport!=='function')throw Error('Native website confirmation is unavailable or already open.');
+        if(this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.captionOpen||this.websiteOpen||typeof this.confirmWebsiteExport!=='function')throw Error('Native website confirmation is unavailable or already open.');
         const held=websiteHeld,c=crmOpen();websiteHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected website preview is no longer held. Preview again.');
         website.validateProject(c.h,held);
@@ -465,7 +485,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,cues:p.cues,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:captionHeld.ticket};
       },
       harnessCaptionSave: async (worldId,scope,ticket) => {
-        if(this.contactSheetOpen||this.storyboardOpen||this.websiteOpen||this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
+        if(this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.websiteOpen||this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
         const held=captionHeld,c=crmOpen();captionHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected caption preview is no longer held. Preview again.');
         captions.validateProject(c.h,held);
@@ -502,12 +522,12 @@ class HarnessHub {
         if(!c?.h.db.isOpen||c.worldId!==worldId||c.scope!==scope||c.h.folder!==root)throw changed();
         const identity=uniqueReadScope(this.worlds,worldId,c.h,root),epoch=this.toolPolicyEpoch;
         const current=()=>{const after=crmOpen();if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==scope||after.h.folder!==root||
-          uniqueReadScope(this.worlds,worldId,after.h,root)!==identity||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen)throw changed();};
+          uniqueReadScope(this.worlds,worldId,after.h,root)!==identity||this.screenplayOpen||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen)throw changed();};
         current();const result=require('./storyboard-comparison').compare(c.h,input,current);current();
         return {...result,worldId,scope};
       },
       harnessStoryboardSave: async (worldId,scope,ticket) => {
-        if(this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
+        if(this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
         const held=storyboardHeld,c=crmOpen();storyboardHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected storyboard preview is no longer held. Preview again.');
         storyboard.validateProject(c.h,held);
@@ -535,7 +555,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,sourceSha256:p.sourceSha256,sourceBytes:p.sourceBytes,plan:p.plan,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:contactSheetHeld.ticket};
       },
       harnessContactSheetSave: async (worldId,scope,ticket) => {
-        if(this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmContactSheetExport!=='function')throw Error('Native contact sheet confirmation is unavailable or already open.');
+        if(this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmContactSheetExport!=='function')throw Error('Native contact sheet confirmation is unavailable or already open.');
         const held=contactSheetHeld,c=crmOpen();contactSheetHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected contact sheet preview is no longer held. Preview again.');
         contactSheet.validateProject(c.h,held);
@@ -546,6 +566,41 @@ class HarnessHub {
           if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
           return contactSheet.save(c.h,held);
         }finally{this.contactSheetOpen=false;}
+      },
+      harnessScreenplayList: (...args)=>{
+        if(args.length!==1||exportOpen())throw screenplayChanged();
+        const scope=screenplayScope(args[0]);screenplayHeld=null;scope.current();
+        const result=screenplay.roster(scope.c.h);scope.current();
+        return {...result,worldId:args[0],scope:scope.c.scope};
+      },
+      harnessScreenplayPreview: (...args)=>{
+        if(args.length!==3||typeof args[1]!=='string'||exportOpen())throw screenplayChanged();
+        const [worldId,token,input]=args,scope=screenplayScope(worldId,token);screenplayHeld=null;
+        const p=screenplay.preview(scope.c.h,input,scope.current),started=process.hrtime.bigint(),ticket=randomUUID();
+        scope.current();screenplayHeld={...p,worldId,scope:token,h:scope.c.h,identity:scope.identity,epoch:scope.epoch,started,deadline:started+120000000000n,ticket,cancelled:false};
+        return {worldId,scope:token,projectId:p.projectId,file:p.file,sourceSha256:p.sourceSha256,sourceBytes:p.sourceBytes,scenes:p.scenes,durationMs:p.durationMs,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket};
+      },
+      harnessScreenplayCancel: (...args)=>{
+        if(args.length!==3||typeof args[1]!=='string'||typeof args[2]!=='string')return false;
+        const [worldId,token,ticket]=args;
+        const matches=x=>x&&x.worldId===worldId&&x.scope===token&&x.ticket===ticket;
+        if(matches(screenplayHeld)){screenplayHeld.cancelled=true;screenplayHeld=null;return true;}
+        if(matches(screenplayPending)){screenplayPending.cancelled=true;return true;}
+        return false;
+      },
+      harnessScreenplaySave: async (...args)=>{
+        if(args.length!==3||typeof args[1]!=='string'||typeof args[2]!=='string'||exportOpen()||typeof this.confirmScreenplayExport!=='function')throw screenplayChanged();
+        const [worldId,token,ticket]=args,scope=screenplayScope(worldId,token),held=screenplayHeld;
+        screenplayHeld=null;
+        const guard=()=>screenplayTicket(held,scope,worldId,token,ticket);
+        guard();screenplay.recheck(scope.c.h,held,guard);
+        screenplayPending=held;this.screenplayOpen=true;
+        try{
+          const approval=await this.confirmScreenplayExport({projectName:held.projectName,file:held.file,sourceSha256:held.sourceSha256,sourceBytes:held.sourceBytes,scenes:held.scenes,durationMs:held.durationMs,bytes:held.bytes,sha256:held.sha256});
+          if(approval!==true)return null;
+          guard();const saved=screenplay.save(scope.c.h,held,guard);guard();
+          return {...saved,worldId,scope:token};
+        }finally{screenplayPending=null;this.screenplayOpen=false;}
       },
       harnessCampaignList: () => {
         campaignHeld=null;

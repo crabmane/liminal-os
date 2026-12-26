@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 54,
+    "verifiedCriteria": 55,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 13.5
+    "criterionCompletionPercent": 13.75
   },
   "features": [
     {
@@ -3280,15 +3280,28 @@
         "src/harness/storyboard-export.js",
         "src/harness/storyboard-contact-sheet.js",
         "test/storyboard-export.test.js",
-        "test/contact-sheet.test.js"
+        "test/contact-sheet.test.js",
+        "src/harness/screenplay-draft.js",
+        "src/desktop/screenplay-confirm.js",
+        "src/ui/screenplay-panel.mjs",
+        "test/screenplay-draft.test.mjs",
+        "test/screenplay-ui.test.mjs",
+        "docs/frontier/SCREENPLAY_TREATMENT.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual owner storyboard and print cards, not full screenplay, multimedia motion/render pipeline.",
+      "evidenceScope": "Actual deterministic timed plain-text screenplay treatment from explicitly selected canonical retained owner storyboard, exact source and output visible/hash-checked preview, same live native owner Cancel-default confirmation, one-use scoped expiring ticket, exclusive verified new screenplay-draft.txt. Real local bytes/restart, no invented content, publishing, provider or rendering. Observable post-open drift yields zero-byte reservation, mid-write drift may leave approved residual without success; no automatic unlink/retry.",
+      "remainingWork": "General screenplay editor and formatting, scene/canon revision workflows, multimedia production pipeline, native installed GUI/Godot and performance/platform validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-078-1",
           "requirement": "Implement and exercise one bounded useful operation for storyboarding and screenplay tools, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "f8922bae1d22b54ae5a09d3912db45abf4858757",
+            "tree": "96916ac2d0f9fdba1db0a601526fa06455e717d8",
+            "observedAtUTC": "2026-12-26T23:25:27Z",
+            "testPath": "test/screenplay-draft.test.mjs",
+            "scope": "Author36/36 related on prior identical production behavior except literal failure warning; final6/6 screenplay. Independent64/64 plus exact clarified7/7. Actual UTF-8 bytes/digests and reopen, held native same/live or destroyed/replaced owner, source drift/alias/expiry, competing exports, existing links refused, post-open zero output bytes/mid-write no success residual, mounted explicit selected source/forged projection/held preview, modal, same-route/Stop/Resume/world stale native cancellation. Final full1569/1522 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No media/publishing/native platform claim."
+          }
         },
         {
           "id": "NF-078-2",

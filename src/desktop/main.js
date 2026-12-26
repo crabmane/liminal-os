@@ -248,6 +248,7 @@ const hub=new HarnessHub({
       buttons:['Cancel','Create new storyboard'],defaultId:0,cancelId:0,noLink:true});
     return result.response===1&&win===owner&&!owner.isDestroyed();
   },
+  confirmScreenplayExport:preview=>require('./screenplay-confirm').confirmScreenplayExport({getOwner:()=>win,dialog},preview),
   confirmContactSheetExport:async preview=>{
     const owner=win;
     if(!owner||owner.isDestroyed())return false;

@@ -1176,3 +1176,22 @@ resources ignored. Actual headless 10 cycles 2,100→2,100 nodes and
 43→43 resources; native rendering/performance/hardware unverified.
 No additional Frontier criterion credit from this spatial route alone:
 54/400 narrow (13.5%), 0/100 full.
+
+### Local screenplay treatment (NF-078-1)
+
+[Screenplay treatment](SCREENPLAY_TREATMENT.md) exports original owner
+scene records from the explicitly selected canonical saved storyboard
+into exact UTF-8 timed plain text, after visible hash-checked preview
+and same-live-window native Cancel-default approval. Exclusive new
+screenplay-draft.txt, source/project/scope rechecks, one-use expiring
+ticket and stale modal/route/pause/world revocation. Observed post-open
+source drift creates no output bytes; a new empty reservation, or
+partial/complete previously approved bytes when drift occurs during
+writing, may remain without success receipt. No auto-unlink, overwrite,
+retry, invented dialogue, media generation or publishing. Exact clarified
+source f8922bae1d22b54ae5a09d3912db45abf4858757 tree
+96916ac2d0f9fdba1db0a601526fa06455e717d8. Author36/36 related plus
+final6/6, independent64/64 plus final7/7, final full1,569/1,522 pass/
+28 skip/19 unchanged restricted-host AF_UNIX Discord listen EPERM,
+CORE0. Standalone55/400 narrow (13.75%), 0/100 broad; full screenplay
+editor/multimedia/native/Godot validation remains open.

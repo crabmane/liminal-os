@@ -30,8 +30,8 @@ function validateProject(h,held){
   if(p.name!==held.projectName||p.folder!==held.projectFolder||p.createdAt!==held.projectCreatedAt||JSON.stringify(workspaceIdentity(h,p))!==JSON.stringify(held.workspaceIdentity))throw Error('The project changed. Preview the draft again.');
   return p;
 }
-function writeNewProjectFile(h,held,expectedFile){
-  if(!['captions.srt','website-draft.html','storyboard.json','storyboard-contact-sheet.html'].includes(expectedFile))throw Error('Unrecognized local draft artifact.');
+function writeNewProjectFile(h,held,expectedFile,guard=()=>{}){
+  if(!['captions.srt','website-draft.html','storyboard.json','storyboard-contact-sheet.html','screenplay-draft.txt'].includes(expectedFile))throw Error('Unrecognized local draft artifact.');
   const FILE=expectedFile;
   const p=validateProject(h,held),data=Buffer.from(held.text,'utf8');
   if(data.length<1||data.length>131072||data.length!==held.bytes||hash(data)!==held.sha256||held.file!==FILE)throw Error('The preview changed. Preview again.');
@@ -57,7 +57,7 @@ function writeNewProjectFile(h,held,expectedFile){
         if(!s.isDirectory()||s.isSymbolicLink()||!same(s,stats[i])||fs.realpathSync(dirs[i])!==dirs[i]||(anchored&&!same(s,fstat(fds[i]))))throw Error('Workspace changed.');
       }
     };
-    verifyDirs();
+    guard();verifyDirs();
     const target=anchored?path.join('/proc/self/fd',String(fds.at(-1)),FILE):abs;
     // Never replace an existing name, including a link or directory.
     fileFd=fs.openSync(target,fs.constants.O_CREAT|fs.constants.O_EXCL|fs.constants.O_RDWR|noFollow|nonblock,0o600);
@@ -70,6 +70,10 @@ function writeNewProjectFile(h,held,expectedFile){
       return held;
     };
     if(verifyFile().size!==0n)throw Error('File changed.');
+    // New scoped exporters recheck observed authority/source after the
+    // exclusive open and before any output bytes. Never unlink a name on
+    // refusal: another same-user process may replace it before cleanup.
+    guard();if(verifyFile().size!==0n)throw Error('File changed.');
     let n=0;
     while(n<data.length){const amount=fs.writeSync(fileFd,data,n,data.length-n,n);if(amount<1)throw Error('Write incomplete.');n+=amount;}
     fs.fsyncSync(fileFd);
@@ -79,6 +83,8 @@ function writeNewProjectFile(h,held,expectedFile){
     while(n<readback.length){const amount=fs.readSync(fileFd,readback,n,readback.length-n,n);if(amount<1)throw Error('Readback incomplete.');n+=amount;}
     const after=verifyFile();
     if(after.size!==before.size||after.mtimeNs!==before.mtimeNs||after.ctimeNs!==before.ctimeNs||!readback.equals(data))throw Error('Readback differs.');
+    guard();const final=verifyFile();
+    if(final.size!==after.size||final.mtimeNs!==after.mtimeNs||final.ctimeNs!==after.ctimeNs)throw Error('File changed.');
     fs.closeSync(fileFd);fileFd=undefined;
     return {projectId:p.id,file:FILE,bytes:data.length,sha256:hash(readback)};
   }catch{
