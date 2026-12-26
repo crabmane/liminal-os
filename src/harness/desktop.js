@@ -689,6 +689,7 @@ class HarnessHub {
         return {worldId:c.worldId,scope:c.scope,...require('./curtain-archivist').report(c.h)};
       },
       harnessCoreReplayBegin: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.begin(...a);},
+      harnessCoreReplayDayBegin: (...a) => {if(a.length!==3)throw Error('Invalid daily replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.dayBegin(...a);},
       harnessCoreReplayNext: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.next(...a);},
       harnessArchivistStateReceipts: (worldId,scope,projectId) => {
         const c=crmOpen();
