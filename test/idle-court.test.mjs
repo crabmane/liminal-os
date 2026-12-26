@@ -6,7 +6,7 @@ import { applyDisplay } from '../src/ui/comfort.mjs';
 import display from '../src/core/display.js';
 import { useDocument } from './dom.mjs';
 
-function fixture(t, preferences = {}) {
+function fixture(t, preferences = {}, beforeModal) {
   let time = 0, pending = false, queued = null;
   const frames = [], canvas = {};
   const modal = Object.assign(new EventTarget(), {
@@ -26,7 +26,7 @@ function fixture(t, preferences = {}) {
   });
   const saver = idleCourt(win, () => pending, () => ({
     frame: value => frames.push(value), resize() {},
-  }));
+  }),beforeModal);
   return {
     modal, saver, frames, doc,
     elapse(ms) { time += ms; saver.tick(); queued?.(time); },
@@ -115,4 +115,12 @@ test('Projected geometry stays finite through bay crossings and the canvas has a
   assert.equal(canvas.width,1440);
   for (const s of [0, 4.9999/1.12, 5/1.12, 5.0001/1.12, 86400]) court.frame(s);
   assert.ok(count > 1000);
+});
+
+test('idle preview and automatic activation scrub prior temporary content before modal ownership',t=>{
+  let f, calls=0;
+  f=fixture(t,{idleMinutes:1},()=>{assert.equal(f.modal.open,false);calls++;});
+  assert.ok(f.saver.preview());assert.equal(calls,1);
+  f.saver.wake();f.pending(true);f.elapse(61000);assert.equal(calls,1);
+  f.pending(false);f.elapse(60000);assert.equal(calls,2);assert.ok(f.modal.open);
 });

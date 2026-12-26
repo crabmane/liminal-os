@@ -3788,3 +3788,15 @@ Independent136/136 integrated, root41/41, full 1,529 / 1,483 pass / 27 skip /
 19 known sandbox-only Discord sockets, CORE0. Existing NF018 evidence
 strengthened; 49/400 narrow, 0/100 broad. No provider idempotency,
 native-package or merged stable-release claim.
+
+### Offline RSS snapshot comparison (Next Frontier NF-037-1)
+
+Actual bounded manual two-snapshot RSS metadata comparison in existing
+Archive, inert native XML parser, no network or persistent data mutation.
+Exact source 066edc555dce9fcd70ed45e078f200c0a880f6f5 tree
+209a26c215bf21c3d468ccc4e5e1cc637a9ffaa2. Mounted hidden pinned Electron
+45.6.1 Chromium parser with production preload 1/1, default focused
+7/7; full 1,540 / 1,494 pass / 27 skip / 19 known restricted-host Discord
+AF_UNIX listen EPERM, CORE0. Standalone future candidate 51/400 narrow,
+12.75%, zero full criteria. No live publication monitoring, native
+installer or stable download claim.

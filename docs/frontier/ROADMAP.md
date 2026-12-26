@@ -1030,3 +1030,18 @@ Discord AF_UNIX listen EPERM failures (all confirmed), zero canceled,
 CORE0, final manifest2/2. Strengthens already credited NF-018; no new
 criterion, **49/400 narrow (12.25%)**, 0/100 broad. Native merge/release
 gates still outstanding.
+
+### Offline publication snapshot comparison (NF-037-1)
+
+[Offline RSS comparison](OFFLINE_RSS_COMPARISON.md) adds actual bounded
+manual comparison of user-supplied RSS 2.0 metadata from the conventional
+and spatial Archive entry. Exact supplied channel title/link and item
+identifier equality is not authenticated publication identity; no external
+retrieval, monitoring, persistence or inferred factual credibility.
+Native hidden Electron 45.6.1 Chromium parser + production preload and
+mounted Station test 1/1; focused defaults 7/7. Source 066edc555dce9fcd70ed45e078f200c0a880f6f5,
+tree 209a26c215bf21c3d468ccc4e5e1cc637a9ffaa2. Full source 1,540 / 1,494
+pass / 27 skip / 19 unchanged restricted-host AF_UNIX Discord listen
+EPERM, CORE0. This standalone future candidate credits 51/400 narrow
+(12.75%), 0/100 broad; polling, consent, notification, native installed
+GUI, Godot and platform validation remain open.

@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 16,
-      "Partially implemented": 70,
+      "Missing": 15,
+      "Partially implemented": 71,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 50,
+    "verifiedCriteria": 51,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 12.5
+    "criterionCompletionPercent": 12.75
   },
   "features": [
     {
@@ -1594,18 +1594,30 @@
       "name": "RSS and publication monitoring",
       "district": "Research Institute",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/automation.js",
-        "docs/multiverse/LIVING_HYPERNET_CATALOG.md"
+        "docs/multiverse/LIVING_HYPERNET_CATALOG.md",
+        "src/ui/rss-snapshot.mjs",
+        "src/ui/rss-snapshot-panel.mjs",
+        "test/rss-snapshot.test.mjs",
+        "test/rss-snapshot-native.test.mjs",
+        "docs/frontier/OFFLINE_RSS_COMPARISON.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Local schedule does not provide RSS polling/source consent; no network polling added.",
+      "evidenceScope": "Actual offline comparison of two explicitly supplied same-publication RSS 2.0 snapshots using inert native Chromium XML parser, exact recorded identifiers and bounded literal title/date metadata. No URL fetch, IPC, persistence or inferred credibility; mounted input/results clear on edits, modal/route/pause/world transitions.",
+      "remainingWork": "Live opt-in RSS polling, source consent, retained subscriptions, scheduled monitoring, secure network transport/notification, native package/Godot and platform validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-037-1",
           "requirement": "Implement and exercise one bounded useful operation for rss and publication monitoring, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "066edc555dce9fcd70ed45e078f200c0a880f6f5",
+            "tree": "209a26c215bf21c3d468ccc4e5e1cc637a9ffaa2",
+            "observedAtUTC": "2026-12-26T22:38:24Z",
+            "testPath": "test/rss-snapshot-native.test.mjs",
+            "scope": "Actual pinned Electron 45.6.1 hidden headless native Chromium XML parser, production preload and mounted Archive; 1/1 native composite, 7/7 default focused, 1540 total/1494 pass/27 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. Five title/date metadata groups, malformed/foreign/bounded refusal, zero observed external requests or feature IPC/DB writes, held/failing Stop/Resume, Finder and stale world. No live feed/monitoring, native GUI/sandbox/package or full feature claim."
+          }
         },
         {
           "id": "NF-037-2",

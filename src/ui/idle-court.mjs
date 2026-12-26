@@ -4,7 +4,7 @@ import { createCourt } from './palm-court.mjs';
 
 // Runs on the station's existing clock. No desktop-wide input monitoring,
 // saved timestamps, separate timers, or animation loops while the desk is in use.
-export function idleCourt(win, blocked, makeScene = createCourt) {
+export function idleCourt(win, blocked, makeScene = createCourt, beforeModal) {
   const doc = win.document, dialog = doc.getElementById('idle-court');
   if (!dialog?.showModal || !win.requestAnimationFrame) return;
   const canvas = dialog.querySelector('canvas');
@@ -35,6 +35,7 @@ export function idleCourt(win, blocked, makeScene = createCourt) {
   function preview() {
     if (dialog.open || unavailable()) return false;
     try {
+      beforeModal?.();
       dialog.showModal();
       scene = makeScene(canvas);
       start = next = now();
