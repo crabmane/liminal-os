@@ -229,6 +229,15 @@ class HarnessHub {
         if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The approval attention world changed. Reopen the inbox.');
         return {...result,worldId:c.worldId,status:'recorded'};
       },
+      harnessTaskTriage: (...args) => {
+        const {taskTriage,FORMAT,FILTERS}=require('./task-triage');
+        if(args.length!==2||typeof args[0]!=='string'||world().id!==args[0]||!FILTERS.includes(args[1]))throw Error('The task triage selection changed. Reopen the inbox.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)return {format:FORMAT,filter:args[1],worldId:args[0],status:'unavailable',reason:'not-open',count:null,rows:[]};
+        const result=taskTriage(c.h,args[1]),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The task triage world changed. Reopen the inbox.');
+        return {...result,worldId:c.worldId};
+      },
       harnessState: () => {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
