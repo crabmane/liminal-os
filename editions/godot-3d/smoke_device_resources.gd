@@ -103,6 +103,95 @@ func _test() -> void:
 	need(panel.last_sample.logical_cpus==actual.logical_cpus and panel.last_sample.physical_bytes==actual.physical_bytes,"Physical measurement differed in stable counters.")
 	key(KEY_ESCAPE)
 	need(not panel.is_open() and panel.last_sample.is_empty() and scene.walker.position==kiosk and scene.observer_request==null,"Physical exit moved or retained snapshot.")
+	# Independent physical wall console is not a signed route or a new
+	# hardware detector. No automatic reads, no new collision bodies.
+	var terminal:Node3D=scene.city.get_node("TechnologyAnnex/LocalDeviceTerminal")
+	need(terminal.get_child_count()==5 and terminal.get_children().all(func(n):return n is MeshInstance3D or n is Label3D) and terminal.get_children().filter(func(n):return n is Label3D).size()==2,"Terminal not three passive original meshes and two grouped signs.")
+	need(scene.location_label.text.contains("press R"),"Wall console has no HUD keyboard instruction.")
+	key(KEY_R)
+	need(not panel.is_open(),"Old CORE kiosk accidentally opens device terminal.")
+	scene.walker.position=Vector3(-38,.9,114.5)
+	scene.walker.rotation.y=-PI/2
+	await physics_frame
+	key(KEY_R)
+	need(not panel.is_open(),"Wrong facing accepted.")
+	scene.walker.rotation.y=PI/2
+	await physics_frame
+	need(scene._physical_device_available(),"Wall console facing point not usable.")
+	var physical:Vector3=scene.walker.position
+	var modified:=InputEventKey.new()
+	modified.keycode=KEY_R
+	modified.physical_keycode=KEY_R
+	modified.pressed=true
+	modified.ctrl_pressed=true
+	root.push_input(modified,true)
+	need(not panel.is_open(),"Modified R opened terminal.")
+	scene._open_directory()
+	key(KEY_R)
+	scene._open_physical_device()
+	need(not panel.is_open(),"Visible modal allowed physical terminal.")
+	scene._close_directory()
+	var foreign:=Camera3D.new()
+	root.add_child(foreign)
+	foreign.make_current()
+	key(KEY_R)
+	scene._open_physical_device()
+	need(not panel.is_open() and root.get_camera_3d()==foreign,"Foreign camera lost ownership.")
+	scene.first_person_camera.make_current()
+	foreign.queue_free()
+	key(KEY_R)
+	need(panel.is_open() and panel.last_sample.is_empty() and panel.measure_button.has_focus() and panel.close_button.text=="Back to Technology annex" and scene.walker.position.distance_to(physical)<.02,"Physical console did not open unmeasured.")
+	var stale_physical_close:Button=panel.close_button
+	var stale_physical_measure:Button=panel.measure_button
+	key(KEY_ENTER)
+	need(panel.last_sample.logical_cpus==actual.logical_cpus and panel.last_sample.physical_bytes==actual.physical_bytes,"Direct physical explicit measurement invalid.")
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(not panel.is_open() and panel.last_sample.is_empty() and not scene.snapshot_panel.visible and scene.directory_button.has_focus() and scene.observer_request==null and scene.walker.position.distance_to(physical)<.02,"Physical Back did not scrub/return visitor.")
+	terminal.hide()
+	key(KEY_R)
+	scene._open_physical_device()
+	need(not panel.is_open() and terminal.get_children().all(func(n):return not n.is_visible_in_tree()),"Hidden wall console or detached stale sign retained.")
+	terminal.show()
+	var expected:Transform3D=terminal.transform
+	terminal.position.x+=.4
+	key(KEY_R)
+	scene._open_physical_device()
+	need(not panel.is_open(),"Relocated terminal accepted old coordinates.")
+	terminal.transform=expected
+	terminal.rotation.y=.1
+	key(KEY_R)
+	need(not panel.is_open(),"Rotated terminal accepted.")
+	terminal.transform=expected
+	var held:Node3D=terminal
+	held.name="DetachedTerminal"
+	key(KEY_R)
+	need(not panel.is_open(),"Missing physical terminal accepted.")
+	var substitute:=Node3D.new()
+	substitute.name="LocalDeviceTerminal"
+	substitute.position=held.position
+	held.get_parent().add_child(substitute)
+	key(KEY_R)
+	need(not panel.is_open(),"Unowned same-name substitute accepted.")
+	held.get_parent().remove_child(substitute)
+	substitute.queue_free()
+	held.name="LocalDeviceTerminal"
+	var saved_registry:Dictionary=scene.city.registry
+	scene.city.registry={}
+	key(KEY_R)
+	need(not panel.is_open(),"Invalid registry enabled direct console.")
+	scene.city.registry=saved_registry
+	# Existing CORE route must still return to CORE after direct Back.
+	scene._open_snapshot()
+	scene._open_device_resources()
+	need(panel.close_button.text=="Back to CORE report" and panel.last_sample.is_empty(),"Conventional return mode contaminated.")
+	# Retained physical buttons cannot measure or close a later CORE panel.
+	stale_physical_measure.pressed.emit()
+	stale_physical_close.pressed.emit()
+	need(panel.is_open() and panel.last_sample.is_empty() and panel.close_button.text=="Back to CORE report","Retained physical callbacks changed later CORE panel.")
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene.snapshot_panel.visible and scene.snapshot_device.has_focus(),"Conventional Back broken after direct physical use.")
 	for problem:String in failures:printerr(problem)
 	if failures.is_empty(): print("GODOT_3D_LOCAL_DEVICE_RESOURCES_OK")
 	quit(0 if failures.is_empty() else 1)

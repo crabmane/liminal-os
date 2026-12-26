@@ -198,6 +198,7 @@ var dream_radio: AudioStreamPlayer
 var radio_panel: Control
 var radio_entry: Button
 var device_resources_panel: Control
+var _device_return_core:=false
 var observer_port: LineEdit
 var observer_token: LineEdit
 var observer_read: Button
@@ -1000,6 +1001,11 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if freight != null: return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_device_available():
+			get_viewport().set_input_as_handled()
+			_open_physical_device()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_C:
 		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_calculator_available():
 			get_viewport().set_input_as_handled()
@@ -1058,6 +1064,7 @@ func _update_room() -> void:
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
 	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+	if next=="technology": location_label.text = first + "\nWASD · Q/E · F CORE · Tab/Enter · Esc close\nFace local resource wall terminal and press R"
 	if next=="dream": location_label.text = "CURTAIN · FICTIONAL DREAM CORRIDOR\nSeed %d · two bounded waiting rooms\nWASD · Q/E · F directory · Esc return" % dream.spec.seed
 	if next=="expedition": location_label.text = "RETAIL · GENERATED AISLES / 3D PREVIEW\nAisle %02d/%02d · seed %d · %d resident\nWASD · Q/E · F directory / return" % [expedition.current+1,expedition.sector_count,expedition.seed,expedition.chunks.size()]
 
@@ -1583,6 +1590,7 @@ func _close_session_review(tool: Control) -> void:
 	if tool.is_open(): tool.close()
 	# A panel with transactional preview must not disappear if rollback refused.
 	if tool.is_open(): return
+	if tool==device_resources_panel: _device_return_core=false
 	session_panel = null
 	main_hud.show()
 	var entry := session_return_entry
@@ -1642,14 +1650,26 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	background.hide()
 	snapshot_panel.hide()
 
+func _physical_device_available() -> bool:
+	return freight==null and active_room=="technology" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and city.can_use_device_terminal(walker.global_position,-walker.global_transform.basis.z)
+
+func _open_physical_device() -> void:
+	if not _physical_device_available(): return
+	_device_return_core=false
+	_open_session_review(device_resources_panel,null)
+	if session_panel==device_resources_panel and device_resources_panel.is_open():
+		device_resources_panel.close_button.text="Back to Technology annex"
+
 func _open_device_resources() -> void:
 	if not snapshot_panel.is_visible_in_tree() or not snapshot_device.is_visible_in_tree() or session_panel!=null: return
+	_device_return_core=true
 	_open_session_review(device_resources_panel,snapshot_device)
 
 func _back_device_resources() -> void:
 	if session_panel!=device_resources_panel or not device_resources_panel.is_open(): return
+	var return_core:=_device_return_core
 	_close_session_review(device_resources_panel)
-	if session_panel==null:
+	if session_panel==null and return_core:
 		_open_snapshot()
 		snapshot_device.grab_focus()
 

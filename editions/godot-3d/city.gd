@@ -14,6 +14,8 @@ const MEMORY_PASSAGE_X := 10.0
 const MEMORY_SERVICE := "notebook"
 const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
+const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
+var device_terminal: Node3D
 const AGENT_START := Vector3(-4,0.9,153)
 const AGENT_SERVICE := "crew-workplace"
 const RESEARCH_START := Vector3(10,0.9,153)
@@ -535,6 +537,28 @@ func _build_technology_annex() -> void:
 	_sign("COURTYARD RETURN",Vector3(-24.24,3.3,118),0.005,-PI/2)
 	_sign("CORE OBSERVATION · MANUAL READ ONLY",Vector3(-39.6,3.2,118),0.006,PI/2)
 	_sign("DECORATIVE RACKS · NO DEVICE TELEMETRY",Vector3(-39.58,2.75,118),0.005,PI/2)
+	# Original shallow wall console (visual only), deliberately distinct
+	# from the signed CORE kiosk and the decorative server racks.
+	var terminal := Node3D.new()
+	terminal.name = "LocalDeviceTerminal"
+	terminal.position=DEVICE_TERMINAL
+	hall.add_child(terminal)
+	device_terminal=terminal
+	_box(Vector3.ZERO,Vector3(.6,.84,1.24),Color("#484d4b"),false,false,terminal)
+	_box(Vector3(.32,.06,0),Vector3(.04,.5,1.04),Color("#2c3939"),false,false,terminal)
+	_box(Vector3(.32,-.31,0),Vector3(.04,.12,.9),Color("#9b937d"),false,false,terminal)
+	_sign("LOCAL CPU / MEMORY",Vector3(.36,.08,0),.0018,PI/2,terminal)
+	_sign("R · OPEN MANUAL READ",Vector3(.36,-.1,0),.0018,PI/2,terminal)
+
+## World-space proximity and facing, without adding a collider or a
+## registry destination. The existing CORE approach remains unchanged.
+func can_use_device_terminal(visitor: Vector3,heading: Vector3) -> bool:
+	if registry.is_empty() or not kiosks.has(TECHNOLOGY_SERVICE) or not is_instance_valid(device_terminal) or get_node_or_null("TechnologyAnnex/LocalDeviceTerminal")!=device_terminal or not device_terminal.is_visible_in_tree() or device_terminal.global_transform!=Transform3D(Basis.IDENTITY,DEVICE_TERMINAL) or not in_technology(visitor) or not heading.is_finite(): return false
+	if visitor.y<.55 or visitor.y>1.25: return false
+	var offset:=Vector3(DEVICE_TERMINAL.x-visitor.x,0,DEVICE_TERMINAL.z-visitor.z)
+	var forward:=Vector3(heading.x,0,heading.z)
+	return visitor.x>DEVICE_TERMINAL.x+.35 and offset.length()<=2.0 and forward.length_squared()>.01 and forward.normalized().dot(offset.normalized())>=.65
+
 
 ## Fixed north office wing. Empty cubicles are original architecture;
 ## no desk claims, resident assignments, agent placement or fake activity.
@@ -870,7 +894,7 @@ func _tint_facades() -> void:
 	for i in facade_materials.size():
 		facade_materials[i].albedo_color = Color(PALETTE[(seed*17+i*13+7)%PALETTE.size()])
 
-func _sign(words: String, at: Vector3, size: float, yaw: float = 0.0) -> void:
+func _sign(words: String, at: Vector3, size: float, yaw: float = 0.0, parent: Node3D = self) -> void:
 	var label := Label3D.new()
 	label.text = words
 	label.font_size = 56
@@ -879,7 +903,7 @@ func _sign(words: String, at: Vector3, size: float, yaw: float = 0.0) -> void:
 	label.outline_size = 6
 	label.position = at
 	label.rotation.y = yaw
-	add_child(label)
+	parent.add_child(label)
 
 func _box(at: Vector3, dimensions: Vector3, tint: Color, solid: bool = false, unlit: bool = false, parent: Node3D = self) -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
