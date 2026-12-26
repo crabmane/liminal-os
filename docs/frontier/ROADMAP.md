@@ -908,3 +908,21 @@ confirmed, zero canceled, CORE0, final manifest2/2. NF-085-1 and NF-023-1
 bring future source to **48/400 narrow criteria (12%)**, zero fully
 verified broad feature gates. Detached only; no base PR ref change, native
 validation, stable package or release claimed.
+
+### Optional original Atrium lighting modes
+
+City-only source b610d1d83843f6d9271825c14dfb6e1f4e4a425e
+(tree a5af5817f2ee75f77f26933dd2c00cc5a5384313) adds session-only
+Original/Warm/Detail shadows to actual Atrium interior. Original
+remains default with no new lights; two bounded warm downward
+SpotLight3D under the existing strips, Detail enables actual shadows
+only when ordinary first-person context owns the view; modal/other
+camera/room/travel/flight/generated contexts hide and disable shadows.
+Reset releases; no scene geometry/collider/old environment or
+operational state changes. Author/independent source and mounted PCK
+pass; real floor rays, 100-cycle headless resource lifecycle and
+compact keyboard tests checked (see [City atmosphere](../city/CITY_ATMOSPHERE.md)).
+Root combined atmosphere3/3, distribution19/19, manifest2/2.
+Previous Node source/test files unchanged; 1,470 passes as above.
+Future 48/400 narrow (12%), 0/100 broad, no native rendered visual
+quality, FPS or stable release claim.

@@ -13,11 +13,13 @@ func _initialize() -> void:
 func key(code: Key,shift:=false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
+	event.physical_keycode=code
 	event.shift_pressed=shift
 	event.pressed = true
 	root.push_input(event)
 	event = InputEventKey.new()
 	event.keycode = code
+	event.physical_keycode=code
 	event.shift_pressed=shift
 	root.push_input(event)
 
@@ -35,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "atrium-light" in OS.get_cmdline_user_args():
+		await _atrium_light_tests(archive,camera,base)
+		_finish()
+		return
 	if "mist" in OS.get_cmdline_user_args():
 		await _mist_tests(archive,camera,overview,base,controller)
 		_finish()
@@ -324,3 +330,199 @@ func _mist_tests(archive: Node,camera: Camera3D,overview: Camera3D,base: Environ
 	root.add_child(reopened)
 	await process_frame
 	check(not reopened.city_atmosphere.mist() and root.get_camera_3d().environment==null,"Mist persisted across restart.")
+
+## Actual original scene objects, not mock geometry. Resource identity and
+## transforms must remain unchanged while the optional light-only group exists.
+func _atrium_originals(atrium: Node) -> Dictionary:
+	var result: Dictionary={}
+	for node: Node3D in atrium.find_children("*","Node3D",true,false):
+		if node.name=="AtriumAccentLights" or (node.get_parent()!=null and node.get_parent().name=="AtriumAccentLights"): continue
+		var entry: Array=[node.transform,node.visible,node.get_parent().get_instance_id()]
+		if node is MeshInstance3D: entry.append_array([node.mesh,node.material_override])
+		if node is CollisionShape3D: entry.append_array([node.shape,node.disabled])
+		if node is Light3D: entry.append_array([node.light_color,node.light_energy,node.shadow_enabled])
+		result[node.get_instance_id()]=entry
+	return result
+
+func _light_group_ok(archive: Node,group: Node3D,shadows: bool,shown: bool) -> bool:
+	if group==null or group.get_parent()!=archive.atrium or group.get_child_count()!=2 or group.is_visible_in_tree()!=shown: return false
+	for index in range(2):
+		var light:=group.get_child(index) as SpotLight3D
+		if light==null or light.get_child_count()!=0 or light.is_visible_in_tree()!=shown or light.shadow_enabled!=shadows: return false
+		if not light.position.is_equal_approx(archive.Atrium.LIGHT_POINTS[index]) or not (-light.global_basis.z).is_equal_approx(Vector3.DOWN) or light.light_color!=archive.Atrium.LIGHT_TINT: return false
+		if not is_equal_approx(light.light_energy,1.1) or not is_equal_approx(light.light_specular,.35) or not is_equal_approx(light.spot_range,6.2) or not is_equal_approx(light.spot_angle,45.0) or not is_equal_approx(light.spot_attenuation,1.0) or not is_equal_approx(light.spot_angle_attenuation,1.5) or not is_equal_approx(light.shadow_opacity,.75): return false
+		# Conservative cone radius even if one treats range as axial; both
+		# fixed cones remain inside the existing 18 x 22 m concourse footprint.
+		var radius:=light.spot_range*tan(deg_to_rad(light.spot_angle))
+		if not (absf(light.position.x)+radius<9.0 and light.position.z-radius>5.0 and light.position.z+radius<27.0): return false
+		var fixture_found:=false
+		for child in archive.atrium.get_children():
+			if child is MeshInstance3D and child.mesh is BoxMesh and child.position.is_equal_approx(Vector3(0,4.78,light.position.z)) and child.mesh.size.is_equal_approx(Vector3(3.2,.12,.28)):
+				fixture_found=true
+		if not fixture_found or not (light.position.y<4.72 and light.position.y>4.0): return false
+	return true
+
+func _atrium_light_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
+	var originals:=_atrium_originals(archive.atrium)
+	var original_fov:=camera.fov
+	var original_aa:=root.msaa_3d
+	var original_background:=base.background_color
+	var original_ambient:=base.ambient_light_color
+	var original_energy:=base.ambient_light_energy
+	var prior:=Environment.new()
+	prior.background_color=Color("#243038")
+	camera.environment=prior
+	check(archive._atrium_light_mode==0 and archive.atrium._accent_lights==null and not archive.atrium_light_controls.is_visible_in_tree(),"Original Archive allocated or exposed extra Atrium lights.")
+	archive.atrium_light_cycle.pressed.emit()
+	check(not archive._set_atrium_light_mode(1) and archive.atrium._accent_lights==null,"Indoor Archive accepted hidden light control.")
+	archive._open_directory()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="atrium" and archive.atrium_light_controls.is_visible_in_tree() and archive.atrium_light_cycle.text=="Atrium light: Original" and archive.atrium._accent_lights==null,"Actual Atrium arrival changed default or control missing.")
+	var pose: Transform3D=archive.walker.global_transform
+	var basin_blocked: bool=archive.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(0,.9,15)),Vector3.ZERO,null,.001,true)
+	check(basin_blocked,"Original basin collision missing.")
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.atrium_light_cycle.has_focus(),"Lighting cycle not keyboard reachable after directory.")
+	key(KEY_ENTER)
+	var group: Node3D=archive.atrium._accent_lights
+	check(archive._atrium_light_mode==1 and archive.atrium_light_cycle.text=="Atrium light: Warm" and archive.atrium_light_cycle.accessibility_name.contains("without shadows") and _light_group_ok(archive,group,false,true),"Warm mode failed actual static spotlight properties.")
+	key(KEY_ENTER)
+	check(archive._atrium_light_mode==2 and archive.atrium._accent_lights==group and archive.atrium_light_cycle.accessibility_name.contains("real-time shadows") and _light_group_ok(archive,group,true,true),"Detail mode did not enable shadows on same two lights.")
+	check(archive.walker.global_transform==pose and archive.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(0,.9,15)),Vector3.ZERO,null,.001,true)==basin_blocked and _atrium_originals(archive.atrium)==originals,"Light controls altered original geometry/collision/movement.")
+	key(KEY_TAB)
+	check(archive.atrium_light_reset.has_focus(),"Explicit light reset unreachable.")
+	key(KEY_TAB)
+	check(archive.archive_button.has_focus(),"Lighting controls trapped forward HUD focus.")
+	key(KEY_TAB,true)
+	check(archive.atrium_light_reset.has_focus(),"Reverse focus missed light reset.")
+	key(KEY_TAB,true)
+	check(archive.atrium_light_cycle.has_focus(),"Reverse focus missed cycle.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._atrium_light_mode==0 and archive.atrium._accent_lights==null and not is_instance_valid(group) and _atrium_originals(archive.atrium)==originals,"Cycle back to Original failed to release optional lights.")
+	for invalid: Variant in [-1,3,99,1.0,"1",true,null,INF,NAN]:
+		check(not archive._set_atrium_light_mode(invalid) and archive.atrium._accent_lights==null,"Invalid host mode enabled lights: "+str(invalid))
+		check(not archive.atrium.apply_accent_lighting(invalid,true),"Invalid light helper mode accepted: "+str(invalid))
+	check(archive._set_atrium_light_mode(2),"Explicit Detail selection failed.")
+	group=archive.atrium._accent_lights
+	# Existing guide + target ring remains independent and keyboard clear
+	# still precedes the new lighting controls at both compact sizes.
+	archive._open_city_map()
+	check(not group.is_visible_in_tree() and _light_group_ok(archive,group,false,false),"Map did not immediately hide lights and disable shadows.")
+	archive._open_city_search()
+	for i in "archive".length():
+		for down in [true,false]:
+			var event:=InputEventKey.new()
+			event.unicode="archive".unicode_at(i)
+			event.pressed=down
+			root.push_input(event,true)
+	await process_frame
+	await process_frame
+	archive.city_search.marker_guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._guide_id=="central.archive" and archive._guide_marker_wanted and archive.guide_controls.visible and _light_group_ok(archive,group,true,true),"Guide marker return lost lights or guide.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		for item: Control in [archive.guide_label,archive.guide_clear,archive.atrium_light_cycle,archive.atrium_light_reset,archive.directory_button]:
+			check(root.get_visible_rect().encloses(item.get_global_rect()),"Guide/light control clipped at "+str(size)+": "+str(item.get_global_rect()))
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.guide_clear.has_focus(),"Original Clear keyboard index changed.")
+	key(KEY_TAB)
+	check(archive.atrium_light_cycle.has_focus(),"Lighting cycle unavailable after guide Clear.")
+	key(KEY_TAB,true)
+	check(archive.guide_clear.has_focus(),"Reverse guide Clear lost.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._guide_id.is_empty() and archive.directory_button.has_focus() and _light_group_ok(archive,group,true,true),"Clear failed or altered lighting.")
+	archive._open_directory()
+	check(_light_group_ok(archive,group,false,false) and not archive.atrium_light_controls.is_visible_in_tree(),"Modal failed immediate light suspend.")
+	archive.atrium_light_cycle.pressed.emit()
+	archive.atrium_light_reset.pressed.emit()
+	check(not archive._set_atrium_light_mode(0) and archive._atrium_light_mode==2 and _light_group_ok(archive,group,false,false),"Hidden stale modal control modified mode.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(_light_group_ok(archive,group,true,true),"Ordinary modal return did not resume Detail.")
+	# Actual first-person camera ownership. No existing Environment is
+	# changed, and separate foreign camera sees no added light group.
+	var foreign:=Camera3D.new()
+	var foreign_env:=Environment.new()
+	foreign.environment=foreign_env
+	archive.add_child(foreign)
+	foreign.make_current()
+	archive.atrium_light_cycle.pressed.emit()
+	check(not archive._set_atrium_light_mode(1) and archive._atrium_light_mode==2,"Foreign camera accepted retained light change.")
+	await process_frame
+	await process_frame
+	check(_light_group_ok(archive,group,false,false) and foreign.environment==foreign_env and camera.environment==prior and foreign.is_current(),"Foreign camera inherited local lights or lost its Environment.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(_light_group_ok(archive,group,true,true) and camera.environment==prior,"Original camera return failed resume.")
+	# Flight is genuinely opened from the Atrium directory; its separate
+	# light/camera remain independent, and Detail preference resumes on landing.
+	archive._open_directory()
+	archive.freight_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	check(archive.freight!=null and _light_group_ok(archive,group,false,false) and not archive.atrium_light_controls.is_visible_in_tree(),"Flight inherited Atrium lights or failed entry.")
+	archive.atrium_light_reset.pressed.emit()
+	check(not archive._set_atrium_light_mode(0) and archive._atrium_light_mode==2,"Flight accepted hidden light mode change.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(archive.freight==null and archive.directory_button.has_focus() and _light_group_ok(archive,group,true,true),"Flight return did not restore local mode and focus.")
+	# Existing actual City overhead and generated locations are never lit by
+	# Atrium accents. Session selection returns only to the same room.
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(_light_group_ok(archive,group,false,false) and not archive.atrium_light_controls.is_visible_in_tree(),"City inherited Atrium lights.")
+	archive.overview_button.grab_focus()
+	key(KEY_ENTER)
+	check(archive.city_overview.active() and _light_group_ok(archive,group,false,false),"Overview inherited Atrium lights.")
+	key(KEY_ESCAPE)
+	archive._visit_city_approach(archive.City.CURTAIN_START)
+	key(KEY_F)
+	archive._dream_enter(42)
+	for i in 5: await physics_frame
+	check(archive.dream.running and _light_group_ok(archive,group,false,false),"Dream inherited Atrium lights.")
+	key(KEY_ESCAPE)
+	await process_frame
+	archive._open_directory()
+	archive.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	for i in 5: await physics_frame
+	check(archive.expedition.running and _light_group_ok(archive,group,false,false),"Retail expedition inherited Atrium lights.")
+	archive._open_directory()
+	archive.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	archive._visit("atrium")
+	await process_frame
+	await process_frame
+	check(_light_group_ok(archive,group,true,true) and archive._atrium_light_mode==2,"Atrium return lost session mode or replaced lights.")
+	archive.atrium_light_reset.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._atrium_light_mode==0 and archive.atrium._accent_lights==null and not is_instance_valid(group) and archive.atrium_light_reset.has_focus(),"Explicit reset did not release light group and retain focus.")
+	check(_atrium_originals(archive.atrium)==originals and camera.environment==prior and camera.fov==original_fov and root.msaa_3d==original_aa and base.background_color==original_background and base.ambient_light_color==original_ambient and is_equal_approx(base.ambient_light_energy,original_energy),"Original owner scene/material/environment/viewport changed.")
+	check(not FileAccess.file_exists("user://"+archive.city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"Lighting wrote profile.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(reopened._atrium_light_mode==0 and reopened.atrium._accent_lights==null and not reopened.atrium_light_controls.is_visible_in_tree(),"Light preference persisted across restart.")

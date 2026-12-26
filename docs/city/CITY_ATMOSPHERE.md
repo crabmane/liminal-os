@@ -77,3 +77,63 @@ and reverse focus rings, actual modal/overview/foreign/indoor/Dream/Retail/
 flight context transitions, unchanged world resource/geometry/profile and
 restart reset. Native graphical appearance, accessibility and performance
 remain unverified; this is a configured engine effect, not an AAA or FPS claim.
+
+## Optional Atrium downlights and shadow detail
+
+The ordinary first-person Central Atrium has the independent **Atrium light**
+cycle after Mall directory and an explicit **Reset lights**. Original
+(the existing scene, no added lights) is the launch default. **Warm** adds
+two original static warm downward spot lights beneath the existing ceiling
+strips at local coordinates (0, 4.48, 11.8) and (0, 4.48, 20.4). **Detail
+shadows** enables real-time shadows for those same two lights. Selecting
+Original or Reset releases the optional group. The setting is session-only,
+not stored or shared with the outdoor clock, Hotel palette, mist, AA or FOV.
+
+Each SpotLight3D points down at the mall floor with 6.2 m range, 45-degree
+angular radius, warm tint and modest fixed energy. Even the conservative
+axial cone-radius calculation stays within the original concourse footprint;
+the existing strips, shaded materials, walls, basin and collisions remain
+unchanged. No external assets, animated lighting, shadow-atlas settings,
+renderer switch, hardware tuning, new geometry or operational state are
+introduced. No light resource is allocated until explicit opt-in. Only
+ordinary Atrium first-person exploration shows the group; opening any
+modal, changing to a foreign camera, travelling to another room/overview,
+generated Dream/Retail or Roofline flight suspends it and disables
+both shadows. Returning resumes the same session mode and two owned
+lights. Shadow rendering has an additional actual engine cost; its visual
+appearance and performance on devices have not been measured here.
+Original is the low-power option.
+
+Official engine reference: [Godot 4.8 SpotLight3D](https://docs.godotengine.org/en/4.8/classes/class_spotlight3d.html)
+and [Light3D](https://docs.godotengine.org/en/4.8/classes/class_light3d.html).
+The source stage checks the actual fixed light positions, downward basis,
+cone bounds against the existing Atrium, actual original ceiling strips,
+light colors/range/energy/shadow properties, original object/material and
+collision identities, same visitor and owner Environment/FOV/AA, keyboard
+cycle/reset and forward/reverse focus with the existing guide and target
+ring, both compact viewports, stale/modal/foreign/flight/travel and generated
+scene boundaries, release, no profile writes and restart default. The
+headless test verifies resource properties, not rendered pixels, native
+accessibility, FPS or an AAA graphics result.
+
+Exact reviewed source b610d1d83843f6d9271825c14dfb6e1f4e4a425e tree
+a5af5817f2ee75f77f26933dd2c00cc5a5384313. Author/independent actual
+Godot4.8 atmosphere3/3, navigation6/6, overview2/2, calculator83,
+Dream and Atrium flight/reopen. Independent actual floor rays at the
+two registered spot positions hit the Atrium floor (0,0,11.8) and
+(0,0,20.4), seven modal suspensions disable shadows, five out-of-bounds
+positions refused despite stale room label, 100 updates preserve
+owned light identity and count; no profile changes. Author two clean
+runtime-only PCKs 1,685,968 bytes identical SHA256
+9cd1e9b5270fe48ee4e181c89b6c58c17742406bbf39e4c4e70ffbe14b71894f,
+both actual mounted lighting and prior stages; independent same-size
+PCK SHA256
+377f2bb1a00799f627374f02e75e365b3f7b467c7d1d693313404b7360d85142
+mounted from unrelated directory and five hostile adjacent fixtures
+ignored. Export procedures differ in checksum, no cross-machine claim.
+Headless 100 Original/Warm/Detail/reset cycles on Intel Xeon Platinum
+8573C: 2081→2081 nodes, 43→43 resources, peak2084 (owned three),
+static allocation +9824 bytes; elapsed 2.076s including 300 headless
+frames. This is resource-lifecycle evidence, not rendered performance
+or GPU shadow cost. Root exact combined atmosphere3/3, distribution19/19,
+manifest2/2, feature-specific source blobs unchanged.

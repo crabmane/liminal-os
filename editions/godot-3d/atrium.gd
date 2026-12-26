@@ -11,6 +11,13 @@ const DirectoryConsole = preload("res://calculator_asset.gd")
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
 var curtain_open := false
+# Optional original warm accent light beneath two existing strips. No
+# light resources are allocated until explicitly enabled by the host.
+const LIGHT_POINTS := [Vector3(0,4.48,11.8),Vector3(0,4.48,20.4)]
+const LIGHT_RANGE := 6.2
+const LIGHT_ANGLE := 45.0
+const LIGHT_TINT := Color("#e8cba6")
+var _accent_lights: Node3D
 
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
@@ -97,6 +104,50 @@ func _ready() -> void:
 	for side in [-1,1]:
 		_mesh(Vector3(side*1.36,1.35,5.2),Vector3(0.20,2.7,0.16),Color("#aeab91"))
 	_mesh(Vector3(0,2.68,5.2),Vector3(2.9,0.18,0.16),Color("#aeab91"))
+
+## Bounded optional light-only scene decoration. The host owns the
+## session preference and view eligibility. Original geometry, colliders,
+## materials, and environment are untouched.
+func apply_accent_lighting(mode: Variant,active: bool) -> bool:
+	if not mode is int or mode<0 or mode>2: return false
+	if mode==0:
+		if is_instance_valid(_accent_lights):
+			_accent_lights.hide()
+			remove_child(_accent_lights)
+			_accent_lights.queue_free()
+		_accent_lights=null
+		return true
+	if not active:
+		if is_instance_valid(_accent_lights):
+			_accent_lights.hide()
+			for light: SpotLight3D in _accent_lights.get_children():
+				if light.shadow_enabled: light.shadow_enabled=false
+		return true
+	if not is_instance_valid(_accent_lights):
+		_accent_lights=Node3D.new()
+		_accent_lights.name="AtriumAccentLights"
+		_accent_lights.set_meta("decorative_only",true)
+		_accent_lights.hide()
+		for index in LIGHT_POINTS.size():
+			var light:=SpotLight3D.new()
+			light.name="CeilingAccent%d"%index
+			light.position=LIGHT_POINTS[index]
+			light.rotation.x=-PI/2.0
+			light.light_color=LIGHT_TINT
+			light.light_energy=1.1
+			light.light_specular=.35
+			light.spot_range=LIGHT_RANGE
+			light.spot_angle=LIGHT_ANGLE
+			light.spot_attenuation=1.0
+			light.spot_angle_attenuation=1.5
+			light.shadow_enabled=false
+			light.shadow_opacity=.75
+			_accent_lights.add_child(light)
+		add_child(_accent_lights)
+	for light: SpotLight3D in _accent_lights.get_children():
+		if light.shadow_enabled!=(mode==2): light.shadow_enabled=mode==2
+	_accent_lights.show()
+	return true
 
 func _sign(words: String, at: Vector3, pixels: float, yaw: float = 0.0) -> void:
 	var label := Label3D.new()

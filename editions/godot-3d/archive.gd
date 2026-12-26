@@ -49,6 +49,11 @@ var fov_label: Label
 var fov_narrow: Button
 var fov_widen: Button
 var fov_reset: Button
+var atrium_light_controls: HBoxContainer
+var atrium_light_cycle: Button
+var atrium_light_reset: Button
+var _atrium_light_mode:=0
+const ATRIUM_LIGHT_LABELS := ["Original","Warm","Detail shadows"]
 var quality_controls: HBoxContainer
 var quality_label: Label
 var quality_off: Button
@@ -476,6 +481,19 @@ func _build_ui() -> void:
 		quality_stops[i + 1].focus_previous = quality_stops[i + 1].get_path_to(quality_stops[i])
 	_update_quality_label()
 	quality_controls.hide()
+	atrium_light_controls=HBoxContainer.new()
+	hud.add_child(atrium_light_controls)
+	atrium_light_cycle=Button.new()
+	atrium_light_cycle.tooltip_text="Optional warm downlights; Detail shadows enables real-time shadows on both lights. Original is the low-power default."
+	_connect_mall_button(atrium_light_cycle,func() -> void: _set_atrium_light_mode((_atrium_light_mode+1)%ATRIUM_LIGHT_LABELS.size()))
+	atrium_light_controls.add_child(atrium_light_cycle)
+	atrium_light_reset=Button.new()
+	atrium_light_reset.text="Reset lights"
+	atrium_light_reset.accessibility_name="Restore original Atrium lighting and release optional lights"
+	_connect_mall_button(atrium_light_reset,func() -> void: _set_atrium_light_mode(0))
+	atrium_light_controls.add_child(atrium_light_reset)
+	_update_atrium_light_label()
+	atrium_light_controls.hide()
 	lift_controls = HBoxContainer.new()
 	hud.add_child(lift_controls)
 	lift_button = Button.new()
@@ -877,6 +895,7 @@ func _process(delta: float) -> void:
 	_update_station_lift()
 	_update_story()
 	_update_ambience()
+	_update_atrium_lighting()
 	_update_freight_entry()
 	_update_city_guide(delta)
 	_expire_crew_observation()
@@ -1032,6 +1051,7 @@ func _update_room() -> void:
 	if not dream.running and not expedition.running and city.kiosks.has(City.TRANSIT_SERVICE) and City.in_transit_landing(walker.position): next = "transit_upper"
 	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
+	if next!="atrium": _suspend_atrium_lighting()
 	_update_ambience()
 	expedition_last = expedition.current if next=="expedition" else -1
 	city_atmosphere.refresh_local_time()
@@ -2792,6 +2812,7 @@ func _overview_available() -> bool:
 func _suspend_city_overview() -> void:
 	_hide_guide_marker()
 	_restore_guide_focus()
+	_suspend_atrium_lighting()
 	room_ambience.disable()
 	ambience_controls.hide()
 	city_overview.set_overview(false)
@@ -3006,6 +3027,52 @@ func _use_story() -> void:
 	if not _story_available(): return
 	expedition.story.use_supply()
 	_update_story()
+
+## Two fixed light-only quality choices, exclusively for the ordinary
+## Atrium visitor. Never affect the global world/camera environment.
+func _atrium_lighting_available() -> bool:
+	var at: Vector3=walker.position
+	return freight==null and active_room=="atrium" and at.is_finite() and absf(at.x)<9.0 and at.z>=5.0 and at.z<=27.0 and at.y>=.55 and at.y<=1.25 and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
+func _update_atrium_light_label() -> void:
+	atrium_light_cycle.text="Atrium light: "+ATRIUM_LIGHT_LABELS[_atrium_light_mode]
+	atrium_light_cycle.accessibility_name="Atrium lighting: "+["Original, no added lights","Warm, two downlights without shadows","Detail shadows, two downlights with real-time shadows"][_atrium_light_mode]+". Session only. Select to cycle."
+
+func _set_atrium_light_mode(value: Variant) -> bool:
+	if not atrium_light_controls.is_visible_in_tree() or not _atrium_lighting_available() or not value is int or value<0 or value>=ATRIUM_LIGHT_LABELS.size(): return false
+	if not atrium.apply_accent_lighting(value,true): return false
+	_atrium_light_mode=value
+	_update_atrium_light_label()
+	return true
+
+func _clear_atrium_light_focus() -> void:
+	if directory_button.focus_next==directory_button.get_path_to(atrium_light_cycle): directory_button.focus_next=NodePath()
+	if archive_button.focus_previous==archive_button.get_path_to(atrium_light_reset): archive_button.focus_previous=NodePath()
+	atrium_light_cycle.focus_previous=NodePath()
+	atrium_light_cycle.focus_next=NodePath()
+	atrium_light_reset.focus_previous=NodePath()
+	atrium_light_reset.focus_next=NodePath()
+
+func _suspend_atrium_lighting() -> void:
+	if not is_instance_valid(atrium_light_controls): return
+	if atrium_light_controls.visible:
+		atrium_light_controls.hide()
+		_clear_atrium_light_focus()
+	atrium.apply_accent_lighting(_atrium_light_mode,false)
+
+func _update_atrium_lighting() -> void:
+	if not is_instance_valid(atrium_light_controls): return
+	if not _atrium_lighting_available():
+		_suspend_atrium_lighting()
+		return
+	atrium_light_controls.show()
+	atrium.apply_accent_lighting(_atrium_light_mode,true)
+	directory_button.focus_next=directory_button.get_path_to(atrium_light_cycle)
+	atrium_light_cycle.focus_previous=atrium_light_cycle.get_path_to(directory_button)
+	atrium_light_cycle.focus_next=atrium_light_cycle.get_path_to(atrium_light_reset)
+	atrium_light_reset.focus_previous=atrium_light_reset.get_path_to(atrium_light_cycle)
+	atrium_light_reset.focus_next=atrium_light_reset.get_path_to(archive_button)
+	archive_button.focus_previous=archive_button.get_path_to(atrium_light_reset)
 
 ## Quiet original non-musical environmental sound, explicitly opt-in.
 func _ambience_available() -> bool:
