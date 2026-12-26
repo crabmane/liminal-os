@@ -27,6 +27,8 @@ var blank := Theme.new()
 var out := ""
 var shots := false
 var only := ""
+# What the frames of a screen showed that this check cannot measure. The other screens are still visited, so one run names them all.
+var faults := PackedStringArray()
 var saved := false
 var chosen := ""
 var rows: Array = []
@@ -62,6 +64,13 @@ func _run() -> void:
 		printerr("Contrast stage: --saved needs --chosen and the folder of files the driver made.")
 		quit(2)
 		return
+	# The size a person sets on the comfort page. Kept in memory only, as nothing here is saved.
+	var reading := int(args[args.find("--reading") + 1]) if "--reading" in args else 100
+	if reading not in core.profile.READING_SIZES:
+		printerr("Contrast stage: no such reading size: ", reading)
+		quit(2)
+		return
+	core.profile.state.reading_size = reading
 	var display := args[args.find("--display") + 1] if "--display" in args else "X11"
 	if DisplayServer.get_name() != display or display == "headless":
 		printerr("Contrast stage: the display server is %s, not %s" % [DisplayServer.get_name(), display])
@@ -82,12 +91,14 @@ func _run() -> void:
 		if child is Timer: child.stop()
 	if saved: await _visit_saved()
 	else: await _visit()
+	if not problem.is_empty(): faults.append(problem)
+	problem = "\n".join(faults)
 	var ok := problem.is_empty() and not rows.is_empty() and PaintedText.ink and root.theme == null
 	if ok:
 		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
 		ok = file != null
 		if ok:
-			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "frame": [frame_size.x, frame_size.y], "screens": screens, "rows": rows}))
+			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "reading": reading, "frame": [frame_size.x, frame_size.y], "screens": screens, "rows": rows}))
 			file.close()
 	if ok: print("CONTRAST_STAGE_OK:%d screens, %d texts" % [screens.size(), rows.size()])
 	else: printerr("Contrast stage failed: ", problem)
@@ -424,9 +435,19 @@ func _repaint(node: Node) -> void:
 	if node is CanvasItem: node.queue_redraw()
 	for child: Node in node.get_children(): _repaint(child)
 
+# The application sets its clock whenever it gets the keyboard, and a Mac can hand that over a while
+# after the start. Measured with the clock standing still: it moves on a label nobody sees until then.
+func _look(screen: String) -> void:
+	var clock: Label = station.time_label
+	var spare := Label.new()
+	station.time_label = spare
+	await _look_still(screen)
+	station.time_label = clock
+	spare.free()
+
 # Measure every text that is whole on screen. The side panel is scrolled a page at a time
 # until everything in it has been on screen once.
-func _look(screen: String) -> void:
+func _look_still(screen: String) -> void:
 	if not problem.is_empty() or (not only.is_empty() and not screen.contains(only)): return
 	var scroll := station.features.get_parent() as ScrollContainer
 	scroll.scroll_vertical = 0
@@ -505,16 +526,17 @@ func _look(screen: String) -> void:
 			row.screen = screen
 			rows.append(row)
 			count += 1
-		# One more column on each side than is measured: a first letter such as J hangs two
-		# pixels left of where its line starts.
+		# More columns on each side than are measured: a first letter such as J hangs left of where
+		# its line starts, by about a tenth of its size.
 		for item: Dictionary in found:
+			var hang := maxi(1, int(item.px / 10.0))
 			for y in range(item.box[1], item.box[1] + item.box[3]):
-				for x in range(maxi(item.box[0] - 1, 0), mini(item.box[0] + item.box[2] + 1, wide)): text[y * wide + x] = 0
+				for x in range(maxi(item.box[0] - hang, 0), mini(item.box[0] + item.box[2] + hang, wide)): text[y * wide + x] = 0
 		# Whatever still differs belongs to no text this stage knows of.
 		var stray := text.count(1)
 		if stray > 0:
 			var at := text.find(1)
-			problem = "%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d of a %s frame in a %s window" % [stray, screen, at % wide, at / wide, frame_size, root.size]
+			faults.append("%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d of a %s frame in a %s window" % [stray, screen, at % wide, at / wide, frame_size, root.size])
 			if shots:
 				first.save_png(out.path_join("unread first.png"))
 				second.save_png(out.path_join("unread second.png"))
@@ -523,7 +545,7 @@ func _look(screen: String) -> void:
 		if missed == 0 or scroll.scroll_vertical >= last: break
 		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + maxi(1, int(ahead)))
 		page += 1
-	if missed > 0: problem = "%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost]
+	if missed > 0: faults.append("%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost])
 	var entry := {"name": screen, "texts": count}
 	if rewrapped: entry.rewrapped = true
 	screens.append(entry)
@@ -637,10 +659,12 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 	var part := box.intersection(clip)
 	var from := Vector2i(part.position.floor()) - Vector2i.ONE
 	var inside := Rect2i(from, Vector2i(part.end.ceil()) + Vector2i.ONE - from).intersection(Rect2i(Vector2i.ZERO, frame_size))
+	# A text taller than what shows it is never whole. It is measured where it fills that from top to foot.
+	var fills := box.size.y > clip.size.y - 2.0 and box.position.y <= clip.position.y + 8.0 and box.end.y >= clip.end.y - 8.0
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
-		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box),
+		"whole": inside.size.x >= 4 and inside.size.y >= 4 and (clip.grow(1.0).encloses(box) or fills),
 		# How far below the top of what clips it a text starts, when only its foot is cut off.
 		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
 	# A long text is shown to the reader cut short. The driver looks for its sentences in more of it.
