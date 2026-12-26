@@ -439,3 +439,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   `accept:ui` passes on Linux where this was built.
 - Known issues: never seen in a real Discord app. The deliberate breaks and the limits are in
   `docs/multiverse/DEVELOPMENT_STATUS.md` under "An optional Discord status, off by default".
+
+## Industrial district · production floor
+
+[Brief foundry and conveyor inspection](INDUSTRIAL_DISTRICT.md) extend M7 on the existing Harness. Linux source checks passed 13 focused automation tests with scripted agents (not AI), including both gates, archive refusal, blueprint reuse, retry accounting and revision isolation. The offline rehearsal and Linux x64 portable verification passed. The local suite had the same 19 Discord socket permission failures as the clean baseline. Local Electron startup was also denied a Unix socket. See exact-commit CI for native acceptance. No live inference, installation, other edition parity or release is claimed.

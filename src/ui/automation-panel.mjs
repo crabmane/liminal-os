@@ -1,3 +1,4 @@
+import { productionFloor } from './production-floor.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
@@ -7,7 +8,7 @@ const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for 
 const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
   make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
 
-export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.step=null;auto.run=null;auto.confirm=null;} }
+export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.step=null;auto.draft=null;auto.run=null;auto.confirm=null;} }
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 export function howItStarts(w){
@@ -46,7 +47,10 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     for(const g of gates){
       const li=node('li',null,{'data-gate':g.runId+':'+g.step});
       li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
-        row(button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
+        row(button('Inspect run',()=>act(async()=>{
+          const run=await call('harnessWorkflowRunDetail',g.runId);
+          openWorkflow(run.workflowId);auto.run=run.id;
+        })),button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
           button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
       list.append(li);
     }
@@ -75,10 +79,14 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     view.setAttribute('data-open-workflow',w.id);
     const runs=await call('harnessWorkflowRuns',w.id);
     const live=runs.find((r)=>r.status==='running'||r.status==='waiting');
-    const shown=auto.run?await call('harnessWorkflowRunDetail',auto.run).catch(()=>null):null;
-    if(auto.run&&!shown)auto.run=null;
-    const statusOf=new Map(((shown??live)?.steps??[]).map((s)=>[s.id,s.status]));
-    view.append(diagram(w,statusOf));
+    const selected=runs.find(r=>r.id===auto.run);
+    if(!selected)auto.run=null;
+    const target=selected??live;
+    const snapshot=target?await call('harnessWorkflowRunDetail',target.id):null;
+    const shown=selected?snapshot:null;
+    const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
+    view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
+      node('h4','Stations · edit v'+w.version),diagram(w,statusOf));
     if(shown)view.append(runDetail(shown));
     // Running it now, with optional input that every {{input}} in a goal receives as quoted data.
     if(auto.runFor!==w.id){auto.runFor=w.id;auto.input='';}
@@ -163,8 +171,12 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     for(const s of r.steps){
       const li=node('li',null,{'data-run-step':s.id});
       li.append(node('strong',s.title+' · '+(STATUS[s.status]??s.status)+(s.attempt>1?' · try '+s.attempt:'')));
+      if(s.kind==='agent'){
+        const agent=state.agents.find(a=>a.id===s.agentId);
+        li.append(text(agent?agent.name+' · '+agent.providerLabel:'Agent unavailable',true));
+      }
       if(s.error)li.append(text(s.error,true));
-      if(s.output)li.append(node('pre',s.output.length>600?s.output.slice(0,600)+'…':s.output,{class:'memory-body'}));
+      if(s.output)li.append(node('pre',s.output,{class:'memory-body'}));
       if(s.status==='waiting')li.append(row(
         button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),
         button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');}))));
@@ -178,7 +190,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const cur=w.steps.find((s)=>s.id===auto.step);
     if(!cur){auto.step=null;return node('div');}
     // The draft outlives live re-renders while a run moves on; saving or closing drops it.
-    if(auto.draft?.id!==cur.id||auto.draft.version!==w.version)auto.draft={id:cur.id,version:w.version,s:strip(cur)};
+    if(auto.draft?.workflowId!==w.id||auto.draft.id!==cur.id||auto.draft.version!==w.version)auto.draft={workflowId:w.id,id:cur.id,version:w.version,s:strip(cur)};
     const s=auto.draft.s, others=w.steps.filter((x)=>x.id!==s.id);
     const ed=node('section',null,{class:'automation-step','data-edit-step':s.id});
     ed.append(node('h4','Station “'+s.title+'” · '+KIND[s.kind]),input('Station title',s.title,(v)=>{s.title=v;},{maxlength:'60'}));
@@ -235,8 +247,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(!projects.some(([id])=>id===auto.importTo))auto.importTo=projects[0][0];
     const s=node('section',null,{class:'automation-new'});
     s.append(node('h3','New workflow'),
-      text('Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
-      row(pick('Template',[['release-train','Release train'],['daily-digest','Daily digest'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']],m.templateId,(v)=>{m.templateId=v;}),
+      text('Brief foundry: review intake, run five agent tasks with parallel scope and risk checks, then approve a summary for project memory. Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
+      row(pick('Template',[['release-train','Release train'],['brief-foundry','Brief foundry'],['daily-digest','Daily digest'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']],m.templateId,(v)=>{m.templateId=v;}),
         pick('Workflow project',projects,m.projectId,(v)=>{m.projectId=v;}),pick('Agent for every station',agents,m.agentId,(v)=>{m.agentId=v;})),
       row(input('Workflow name',m.name,(v)=>{m.name=v;},{placeholder:'Name (optional)'}),
         button('Create workflow',()=>act(async()=>{

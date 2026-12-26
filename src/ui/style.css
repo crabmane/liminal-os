@@ -404,3 +404,24 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .cinematic-frame:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#b8dcff08 4px 5px)}
 .cinematic-kicker,.cinematic-status,.cinematic-help{font:11px/1.5 var(--pixel,ui-monospace,monospace);letter-spacing:.12em;color:#73d9dd}.cinematic-kicker{margin:0 0 24px}.cinematic-frame h1{font-size:clamp(25px,5vw,52px);margin:0 0 28px;color:#f5d79a}.cinematic-copy{white-space:pre-line;min-height:100px;font:clamp(16px,2.3vw,24px)/1.55 Georgia,serif;color:#edf4ff}.cinematic-status{min-height:20px;margin-top:22px;color:#aebfd9}.cinematic-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.cinematic-help{margin:28px 0 0;color:#758bad;letter-spacing:.04em}.cinematic-overlay[data-mode="tutorial"] .cinematic-copy{font-family:var(--pixel,ui-monospace,monospace);font-size:clamp(15px,2vw,20px)}
 @media(prefers-reduced-motion:reduce){.cinematic-overlay{background:#050914}.cinematic-frame:before{display:none}}
+
+/* Industrial district. Fixed machine pitch keeps text legible in a narrow station desk. */
+.production-floor{min-width:0;overflow-wrap:anywhere}
+.production-floor h4{margin:.75rem 0 .35rem;color:var(--accent)}
+.production-floor p{margin:.3rem 0;font-size:13px}
+.plant-scroll{overflow:auto;max-height:355px;border:1px solid #40546a;background-color:#0a1723;background-image:radial-gradient(#35464b 1px,transparent 1px);background-size:12px 12px}
+.plant-map{display:block;margin:auto;font:600 11px monospace}
+.plant-machine{cursor:pointer;color:#a8bdd2}
+.plant-machine .housing{fill:#1b3041;stroke:currentColor;stroke-width:1.5}
+.plant-machine:is(:hover,:focus) .housing{stroke:#fff4c1;stroke-width:3}
+.plant-machine[data-phase=done]{color:#9bdfc6}
+.plant-machine:is([data-phase=waiting],[data-phase=retry],[data-phase=queued]){color:#ffd282}
+.plant-machine[data-phase=running]{color:#75eeff}
+.plant-machine:is([data-phase=failed],[data-phase=cancelled]){color:#ffa397}
+.belt path:not(:last-child){fill:none}
+.belt .rail{stroke:#425870;stroke-width:10;stroke-linejoin:round}
+.belt .treads{stroke:#162533;stroke-width:6;stroke-dasharray:3 5}
+.belt.moving .treads{stroke:#80e4ce;animation:plant-feed .8s linear infinite}
+@keyframes plant-feed{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){.belt.moving .treads{animation:none}}
+.plant-inspector{padding:9px;border-left:3px solid #80c6af;background:#0e192a}

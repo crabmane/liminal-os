@@ -233,6 +233,25 @@ const TEMPLATES = Object.freeze([
       { id: 'fixes', kind: 'agent', title: 'Fix list', after: ['passed'], when: { step: 'passed', is: 'no' }, goal: 'The test check failed. Read its output and write a short list of fixes.\n{{steps.test}}' },
       { id: 'archive', kind: 'archive', title: 'Archive the run', after: ['commit', 'fixes'] },
     ] },
+  { id: 'brief-foundry', name: 'Brief foundry',
+    description: 'Manual production line. Confirm the input, extract requirements, split into scope and risk reviews, assemble a brief and inspect it before approving project storage. Five agent tasks can use provider credits. Each quoted input or report is limited to 1,500 characters.',
+    steps: [
+      { id: 'intake', kind: 'approval', title: 'Intake gate',
+        prompt: 'Check the run input and assigned agents in the run details. Authorize sending the brief to those agents for five tasks? Reject sensitive or incomplete input.' },
+      { id: 'extract', kind: 'agent', title: 'Extractor', after: ['intake'],
+        goal: 'Extract explicit requirements from the supplied text only. Flag ambiguity. No tools or external actions. Keep under 900 characters.\n{{input}}' },
+      { id: 'scope', kind: 'agent', title: 'Scope bench', after: ['extract'],
+        goal: 'Propose concrete acceptance checks for these requirements. Use only these notes, no tools. Keep under 900 characters.\n{{steps.extract}}' },
+      { id: 'risks', kind: 'agent', title: 'Risk bench', after: ['extract'],
+        goal: 'Identify missing information, constraints and delivery risks. Use only these notes, no tools. Keep under 900 characters.\n{{steps.extract}}' },
+      { id: 'assemble', kind: 'agent', title: 'Assembler', after: ['scope', 'risks'],
+        goal: 'Combine the requirements, checks and risks into a concise delivery brief. Use only the quoted data, no tools. Keep under 1,100 characters.\n{{steps.extract}}\n{{steps.scope}}\n{{steps.risks}}' },
+      { id: 'inspect', kind: 'agent', title: 'Quality control', after: ['assemble'],
+        goal: 'Compare this brief with the original input. Report unsupported claims, omissions and uncertainties. No tools. Keep under 900 characters.\nOriginal: {{input}}\nBrief: {{steps.assemble}}' },
+      { id: 'release', kind: 'approval', title: 'Storage gate', after: ['inspect'],
+        prompt: 'Review the assembler and quality control outputs in run details. Save a summary of this run to project memory?' },
+      { id: 'archive', kind: 'archive', title: 'Project warehouse', after: ['release'] },
+    ] },
 ]);
 
 class Automation {
@@ -382,6 +401,22 @@ class Automation {
       input: r.input, error: r.error, startedAt: r.started_at, finishedAt: r.finished_at, layers: layers(def.steps),
       steps: def.steps.map(s => { const x = rows.get(s.id); return { ...s, status: x.status, attempt: x.attempt, taskId: x.task_id, output: x.output, error: x.error,
         retryAt: x.retry_at, startedAt: x.started_at, finishedAt: x.finished_at }; }) };
+  }
+  // Read only the linked top-level attempts, including superseded retries. Do not
+  // pull task messages, credentials or workspace content into the floor display.
+  productionReport(id) {
+    const run = this.run(id);
+    const attempts = this.h.all(`SELECT w.step_id, t.id, t.status, t.usage
+      FROM workflow_tasks w JOIN tasks t ON t.id=w.task_id
+      WHERE w.run_id=? AND t.project_id=? ORDER BY w.rowid`, id, run.projectId);
+    const stations = new Map(run.steps.map(step => [step.id, step]));
+    for (const row of attempts) {
+      const step = stations.get(row.step_id);
+      if (step?.kind !== 'agent') continue;
+      const { tokensIn, tokensOut, estimated, steps, ms } = JSON.parse(row.usage);
+      (step.attempts ??= []).push({ id: row.id, status: row.status, tokensIn, tokensOut, estimated, steps, ms });
+    }
+    return run;
   }
   runs({ workflowId = null, limit = 30 } = {}) {
     const n = Math.min(Math.max(1, limit | 0), 200);

@@ -965,12 +965,14 @@ let app;
     const project = state.projects.find((x) => x.name === 'Moon garden');
     return { runs: (await window.mall.scopedCall(w, 'harnessWorkflowRuns', null)).map((r) => r.status),
       archived: (await window.mall.scopedCall(w, 'harnessMemories', { scope: 'project', ownerId: project?.id, q: 'Morning digest' })).memories.map((m) => m.title),
+      archiveBelt: !!document.querySelector('.production-floor [data-from="digest"][data-to="archive"]'),
+      archivedMachine: !!document.querySelector('[data-machine="archive"][data-phase="done"]'),
       stations: [...document.querySelectorAll('.wf-station')].map((x) => x.dataset.step + ':' + x.dataset.status),
       memories: (await window.mall.scopedCall(w, 'harnessMemories', {})).total };
   });
   check('The Automation Plant runs a Daily digest workflow through a real agent task and archives the run',
     made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
-    ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
+    ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
 
   // M8 engineering lab: a repository for Moon garden, a check added through the native
