@@ -6,6 +6,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from unittest import mock
@@ -649,6 +650,49 @@ class PastedPreview(unittest.TestCase):
         self.assertEqual(desk.keys, 1)
 
 
+class FixturePathSpelling(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "win32", "directory symlink fixture requires Unix semantics")
+    def test_actual_chosen_desk_resolves_same_generated_fixture_before_typing(self):
+        rule, _saves, _told, kind, _parts = mac.JOURNEYS["chosen"]
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp) / "physical"
+            real.mkdir()
+            alias = Path(tmp) / "alias"
+            alias.symlink_to(real, target_is_directory=True)
+            with contextlib.redirect_stdout(io.StringIO()) as log:
+                # Construct the actual dynamic Mac desk and exact production
+                # fixture, no app, native keys, or filesystem lookups outside it.
+                desk = kind("unused", alias, "chosen", rule, object())
+            self.assertEqual(desk.files, (real / "files").resolve(strict=True))
+            self.assertTrue(desk.files.samefile(alias / "files"))
+            file = desk.files / "long.txt"
+            self.assertTrue(file.samefile(alias / "files" / "long.txt"))
+            self.assertEqual(file.read_bytes(), (alias / "files" / "long.txt").read_bytes())
+            self.assertIn("PACKAGED_CHOOSER_FIXTURE_SPELLING "
+                          + mac.fixture_spelling(str(alias / "files")) + " -> "
+                          + mac.fixture_spelling(str(desk.files)), log.getvalue())
+            self.assertNotIn(tmp, log.getvalue())
+
+    def test_diagnostic_classifies_only_fixed_alternatives_never_returns_raw_data(self):
+        expected = b"/private/var/folders/private-fixture/files/long.txt"
+        old = b"synthetic-sentinel"
+        for data, kind in [
+            (expected, "exact"), (old, "sentinel"), (b"", "empty"),
+            (expected[len(b"/private"):], "private-prefix-alias"),
+            (expected+b"\n", "exact-plus-line-ending"),
+            (b"file://"+expected, "file-url"),
+            (b"file://"+expected[len(b"/private"):], "file-url-private-prefix-alias"),
+            (b"long.txt", "basename-only"), (b"/unknown/private-value", "different-absolute-path"),
+            (b"\xff", "other-non-ascii"), (b"confidential-clipboard-data", "other"), (None, "unavailable")
+        ]:
+            self.assertEqual(mac.copy_observation(data, expected, old), kind)
+        self.assertEqual(mac.focus_observation(None, expected.decode()), "unavailable")
+        self.assertEqual(mac.focus_observation("", expected.decode()), "not-text-field")
+        self.assertEqual(mac.focus_observation("field:"+expected.decode(), expected.decode()), "field-exact")
+        self.assertEqual(mac.focus_observation("field:/unknown/private-value", expected.decode()), "field-different-absolute-path")
+        self.assertEqual(mac.focus_observation("field:\u2603", expected.decode()), "field-other-non-ascii")
+
+
 class PathReadiness(unittest.TestCase):
     def test_long_path_confirmation_requires_focused_field_and_exact_text(self):
         path = "/tmp/files/long.txt"
@@ -893,6 +937,26 @@ class CopySettling(unittest.TestCase):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.check([wrong,self.path.encode()],"exact fixture path"),
                                  ["front","read","front"])
+
+    def test_canonical_alias_uri_and_basename_are_diagnostic_failures_not_success(self):
+        for raw, kind in [
+            (b"/private/tmp/files/long.txt", "private-prefix-alias"),
+            (b"file:///tmp/files/long.txt", "file-url"),
+            (b"long.txt", "basename-only"),
+            (self.path.encode()+b"\n", "exact-plus-line-ending"),
+            (b"confidential-clipboard-data", "other"),
+        ]:
+            with self.subTest(kind=kind), contextlib.redirect_stdout(io.StringIO()) as printed:
+                self.assertEqual(self.check([raw,self.path.encode()],"exact fixture path"),
+                                 ["front","read","front"])
+            observation=printed.getvalue()
+            self.assertIn("PACKAGED_CHOOSER_COPY_REFUSAL "+kind, observation)
+            self.assertNotIn(raw.decode(), observation)
+            self.assertNotIn(self.path, observation)
+        # Exact expected spelling still passes, with the same one read.
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(self.check([self.path.encode()]), ["front","read","front"])
+        self.assertEqual(printed.getvalue(),"")
 
     def test_foreground_pid_before_and_after_every_read(self):
         self.assertEqual(self.check([self.path.encode()],"foreground app",fronts=[8]),["front"])

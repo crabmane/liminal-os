@@ -431,9 +431,89 @@ class Desk(journeys.Desk):
             print(f"PACKAGED_WORK_PICTURE {self.word}-failed.jpg {index // 3000:04d} {text[index:index + 3000]}")
 
 
+def fixture_spelling(path):
+    """Classify only the fixed spelling of a disposable path, never print it."""
+    for prefix in ("/private/var/", "/private/tmp/", "/var/", "/tmp/"):
+        if path.startswith(prefix):
+            return {"/private/var/":"private-var", "/private/tmp/":"private-tmp",
+                    "/var/":"var", "/tmp/":"tmp"}[prefix]
+    return "other"
+
+
+def copy_observation(copied, expected, old):
+    """Diagnostic only: classify exact known alternatives, print no bytes/hash.
+
+    A different value is NOT an acceptable copy, even if it denotes the
+    same fixture through a platform path alias.
+    """
+    if not isinstance(copied, bytes):
+        return "unavailable"
+    if copied == expected:
+        return "exact"
+    if copied == old:
+        return "sentinel"
+    if not copied:
+        return "empty"
+    alias = None
+    if expected.startswith((b"/private/var/", b"/private/tmp/")):
+        alias = expected[len(b"/private"):]
+    elif expected.startswith((b"/var/", b"/tmp/")):
+        alias = b"/private" + expected
+    if alias is not None and copied == alias:
+        return "private-prefix-alias"
+    if copied in (expected+b"\n", expected+b"\r", expected+b"\r\n"):
+        return "exact-plus-line-ending"
+    if copied == b"file://" + expected:
+        return "file-url"
+    if alias is not None and copied == b"file://" + alias:
+        return "file-url-private-prefix-alias"
+    if copied == expected.rsplit(b"/", 1)[-1]:
+        return "basename-only"
+    if copied.startswith(b"/"):
+        return "different-absolute-path"
+    if not copied.isascii():
+        return "other-non-ascii"
+    return "other"
+
+
+def focus_observation(value, path):
+    if value is None:
+        return "unavailable"
+    if not isinstance(value, str) or not value.startswith("field:"):
+        return "not-text-field"
+    field = value[len("field:"):]
+    try:
+        observation = copy_observation(field.encode("ascii"), path.encode("ascii"), None)
+    except UnicodeEncodeError:
+        observation = "other-non-ascii"
+    return "field-" + observation
+
+
 class Chooser:
     """The Mac's own file chooser, for a desk whose steps ask for one."""
     alone = None  # The app's windows while no chooser is open.
+
+    def __init__(self, app, folder, word, rule, desktop):
+        super().__init__(app, folder, word, rule, desktop)
+        if self.word == "chosen":
+            # The disposable directory is already created by the fixture.
+            # macOS may present /var or /tmp as their /private aliases.
+            # Resolve the folder ONCE before any input so the typed bytes
+            # and expected copy remain one exact canonical fixture path.
+            # Do not normalize the returned clipboard text or accept aliases.
+            original = self.files
+            try:
+                resolved = original.resolve(strict=True)
+                same = resolved.is_dir() and original.samefile(resolved)
+            except (OSError, RuntimeError):
+                same = False
+            # No app is launched yet; fail the fixture without exposing the
+            # temporary path or attempting any desktop actions on failure.
+            if not same:
+                raise AssertionError("The canonical chooser fixture directory is not the original directory.")
+            self.files = resolved
+            print("PACKAGED_CHOOSER_FIXTURE_SPELLING "
+                  + fixture_spelling(str(original)) + " -> " + fixture_spelling(str(resolved)))
 
     def dialog(self):
         now = self.desktop.windows(self.window)
@@ -512,7 +592,16 @@ class Chooser:
             remaining()
             if copied == expected:
                 return
-            self.need(copied in (b"", old), "The Go To Folder field did not contain the exact fixture path.")
+            if copied not in (b"", old):
+                # Fail immediately as before. Only closed categories and
+                # relative length, never copied text, path bytes or hashes.
+                size = ("unavailable" if not isinstance(copied, bytes) else
+                        "shorter" if len(copied) < len(expected) else
+                        "longer" if len(copied) > len(expected) else "equal")
+                print("PACKAGED_CHOOSER_COPY_REFUSAL "
+                      + copy_observation(copied, expected, old)
+                      + " length=" + size + " read=" + str(attempt + 1))
+                self.need(False, "The Go To Folder field did not contain the exact fixture path.")
             if attempt < 11:
                 time.sleep(min(.25,remaining()))
         self.need(False, "The Go To Folder field did not contain the exact fixture path within the copy settlement read limit.")
@@ -570,6 +659,7 @@ class Chooser:
             self.hand([f'keystroke "{path}"'])
             value = self.desktop.focused_field(self.window)
             exact_ax = value == "field:" + path
+            print("PACKAGED_CHOOSER_FOCUS_AFTER_INPUT " + focus_observation(value, path))
             if not exact_ax:
                 # A unique sentinel is written only to the disposable
                 # clipboard, never to the chooser. Real keyboard copy must
