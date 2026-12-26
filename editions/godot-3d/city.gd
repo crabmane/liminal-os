@@ -380,8 +380,21 @@ func _build() -> void:
 		kiosk.set_meta("building_id",building.id)
 		kiosk.position = at
 		add_child(kiosk)
-		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
-		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
+		var body_visual := _box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
+		# Only the registered local Memory notebook gets the pinned passive
+		# cabinet. Keep its exact original solid and signs; failure restores
+		# the same generic body/display as all other kiosks.
+		var cabinet: Node3D
+		if service == MEMORY_SERVICE:
+			var packed := preload("res://archive_catalogue_asset.gd").load_catalogue()
+			if packed != null: cabinet = packed.instantiate() as Node3D
+		if cabinet != null:
+			cabinet.name = "MemoryCatalogue"
+			cabinet.set_meta("decorative_only",true)
+			kiosk.add_child(cabinet)
+			body_visual.hide()
+		else:
+			_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
 		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else ("LOCAL TRANSFER" if service == TRANSIT_SERVICE else ("MANUAL STATUS" if service == BROADCAST_SERVICE else "READ ONLY"))))))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:

@@ -194,6 +194,15 @@ CALCULATOR_ASSET_PINS = {
 }
 CALCULATOR_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "calculator" / "generated"
 
+CATALOGUE_ASSET_PINS = {
+    "MEMORY_CATALOGUE.glb.raw": "eb344594a98e89ea879d053fe9da209b2e4c2d7e40ab51ec8396592deaf9bbce",
+    "manifest.json": "cca282a14069bd4867f95321f04ebbd37872a36ea7fd86870f9eeb7726981912",
+}
+CATALOGUE_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "archive_catalogue" / "generated"
+
+def copy_catalogue_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, CATALOGUE_ASSET_PINS, "Catalogue")
+
 def copy_calculator_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CALCULATOR_ASSET_PINS, "Calculator")
 
@@ -277,6 +286,7 @@ def copy_project(destination):
     copy_seating_assets(PROJECT / "seating_assets", SEATING_ASSET_ORIGINALS, destination / "seating_assets")
     copy_fascia_assets(PROJECT / "retail_fascia_assets", FASCIA_ASSET_ORIGINALS, destination / "retail_fascia_assets")
     copy_calculator_assets(PROJECT / "calculator_assets", CALCULATOR_ASSET_ORIGINALS, destination / "calculator_assets")
+    copy_catalogue_assets(PROJECT / "archive_catalogue_assets", CATALOGUE_ASSET_ORIGINALS, destination / "archive_catalogue_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -324,6 +334,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_retail_fascia.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_calculator_asset.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_archive_catalogue_asset.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

@@ -298,6 +298,58 @@ class DistributionTests(unittest.TestCase):
                 copy_calculator_assets(source,originals,root/"linked")
             self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
 
+    def test_separate_catalogue_asset_metadata_and_integrity(self):
+        import importlib.util
+        from package_distribution import CATALOGUE_ASSET_ORIGINALS, CATALOGUE_ASSET_PINS, copy_catalogue_assets
+        module_path=CATALOGUE_ASSET_ORIGINALS.parent/"validate_asset.py"
+        spec=importlib.util.spec_from_file_location("validate_original_catalogue",module_path)
+        validator=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        manifest=validator.validate(CATALOGUE_ASSET_ORIGINALS)
+        self.assertEqual(CATALOGUE_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
+        self.assertEqual(json.loads(PROJECT.joinpath("archive_catalogue_assets/manifest.json").read_text()),manifest)
+        self.assertEqual(set(CATALOGUE_ASSET_PINS),{"manifest.json","MEMORY_CATALOGUE.glb.raw"})
+        self.assertEqual(len(CITY_ASSET_PINS),5)
+        self.assertEqual(set(BROADCAST_ASSET_PINS),{"manifest.json","BROADCAST_CRT.glb.raw"})
+        self.assertEqual(set(CURTAIN_ASSET_PINS),{"manifest.json","CURTAIN_DRAPE.glb.raw"})
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        self.assertEqual(len(filters),3)
+        for entry in filters:
+            self.assertEqual({part for part in entry if part.startswith("archive_catalogue_assets/")},{"archive_catalogue_assets/"+name for name in CATALOGUE_ASSET_PINS})
+        excludes=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("exclude_filter=")]
+        self.assertEqual(len(excludes),3)
+        for entry in excludes:
+            self.assertTrue({"smoke_archive_catalogue_asset.gd","smoke_archive_catalogue_asset.gd.uid"}.issubset(entry))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";originals=root/"originals"
+            shutil.copytree(PROJECT/"archive_catalogue_assets",source)
+            shutil.copytree(CATALOGUE_ASSET_ORIGINALS,originals)
+            copy_catalogue_assets(source,originals,root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()},set(CATALOGUE_ASSET_PINS))
+            for filename,pin in CATALOGUE_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            copy_project(root/"project")
+            self.assertEqual({p.name for p in (root/"project/archive_catalogue_assets").iterdir()},set(CATALOGUE_ASSET_PINS))
+            self.assertTrue((root/"project/archive_catalogue_asset.gd").is_file())
+            self.assertFalse((root/"project/smoke_archive_catalogue_asset.gd").exists())
+            target=source/"MEMORY_CATALOGUE.glb.raw";old=target.read_bytes()
+            target.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_catalogue_assets(source,originals,root/"tampered")
+            target.write_bytes(old)
+            extra=source/"unapproved.glb.raw";extra.write_bytes(b"unapproved")
+            with self.assertRaisesRegex(ValueError,"Unexpected, missing or unreviewed"):
+                copy_catalogue_assets(source,originals,root/"extra")
+            extra.unlink()
+            original=originals/"MEMORY_CATALOGUE.glb";original.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_catalogue_assets(source,originals,root/"mismatched")
+            original.write_bytes(old)
+            target.unlink();target.symlink_to(PROJECT/"archive_catalogue_assets"/target.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_catalogue_assets(source,originals,root/"linked")
+            self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
+
     def test_names(self):
         v=version()
         self.assertEqual(name("linux-x64",v),f"LIMINAL-OS-Godot-3D-{v}-linux-x64.zip")
