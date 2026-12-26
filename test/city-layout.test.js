@@ -10,10 +10,15 @@ test('canonical city spatial registry is identical in both packages; only Centra
   assert.deepEqual(copy,canonical);
   assert.deepEqual(fs.readFileSync(path.join(root,'editions/godot/data/city-layout.json')),canonical);
   const two=fs.readFileSync(path.join(root,'editions/godot/export_presets.cfg'),'utf8');
-  assert.equal([...two.matchAll(/^include_filter="data\/\*\.json"$/gm)].length,4);
+  const twoIncludes=[...two.matchAll(/^include_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
+  assert.equal(twoIncludes.length,4);
+  for(const names of twoIncludes) assert.deepEqual(names.sort(),['data/*.json','data/radio/skylight-at-887.wav.raw'].sort());
   const omitted=[...two.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(omitted.length,4);
-  for(const names of omitted) for(const suffix of ['.gd','.gd.uid','.py']) assert.ok(names.includes('tests/city_directory_smoke'+suffix));
+  for(const names of omitted) {
+    for(const suffix of ['.gd','.gd.uid','.py']) assert.ok(names.includes('tests/city_directory_smoke'+suffix));
+    for(const path of ['tests/dream_radio.gd','tests/dream_radio.gd.uid','tests/dream_radio_invalid_smoke.py']) assert.ok(names.includes(path));
+  }
   const hash=require('node:crypto').createHash('sha256').update(canonical).digest('hex');
   assert.ok(fs.readFileSync(path.join(root,'editions/godot/src/city_directory.gd'),'utf8').includes('const DIGEST := "'+hash+'"'));
   assert.ok(fs.readFileSync(path.join(root,'editions/godot-3d/city.gd'),'utf8').includes('const REGISTRY_SHA256 := "'+hash+'"'));
@@ -40,12 +45,12 @@ test('canonical city spatial registry is identical in both packages; only Centra
   assert.deepEqual(r.buildings[12],{id:'entertainment.broadcast',district:'entertainment',name:'Broadcast local status desk',service:'broadcast-status',x:28,z:70});
   const presets=fs.readFileSync(path.join(root,'editions/godot-3d/export_presets.cfg'),'utf8');
   const include=[...presets.matchAll(/^include_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
-  const exact=['city-layout.json','city_assets/manifest.json','broadcast_assets/manifest.json','broadcast_assets/BROADCAST_CRT.glb.raw','curtain_assets/manifest.json','curtain_assets/CURTAIN_DRAPE.glb.raw','seating_assets/manifest.json','seating_assets/CURTAIN_BANQUETTE.glb.raw','retail_fascia_assets/manifest.json','retail_fascia_assets/RETAIL_FASCIA.glb.raw','calculator_assets/manifest.json','calculator_assets/ATRIUM_CALCULATOR.glb.raw',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();
+  const exact=['city-layout.json','city_assets/manifest.json','broadcast_assets/manifest.json','broadcast_assets/BROADCAST_CRT.glb.raw','curtain_assets/manifest.json','curtain_assets/CURTAIN_DRAPE.glb.raw','seating_assets/manifest.json','seating_assets/CURTAIN_BANQUETTE.glb.raw','retail_fascia_assets/manifest.json','retail_fascia_assets/RETAIL_FASCIA.glb.raw','calculator_assets/manifest.json','calculator_assets/ATRIUM_CALCULATOR.glb.raw','archive_catalogue_assets/MEMORY_CATALOGUE.glb.raw','archive_catalogue_assets/manifest.json',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();
   assert.equal(include.length,3);
   for(const names of include) assert.deepEqual(names.sort(),exact);
   const excluded=[...presets.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(excluded.length,3);
-  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets','smoke_seating_assets','smoke_retail_share','smoke_retail_fascia','smoke_curtain_dream','smoke_room_ambience','smoke_notebook_recovery','smoke_calculator','smoke_time_tracker_history','smoke_calculator_asset']){
+  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets','smoke_seating_assets','smoke_retail_share','smoke_retail_fascia','smoke_curtain_dream','smoke_room_ambience','smoke_notebook_recovery','smoke_calculator','smoke_time_tracker_history','smoke_calculator_asset','smoke_device_resources','smoke_archive_catalogue_asset']){
     assert.ok(names.includes(prefix+'.gd'));
     assert.ok(names.includes(prefix+'.gd.uid'));
   }
