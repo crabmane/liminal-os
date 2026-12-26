@@ -232,7 +232,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [] });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [], finderShortcut:'standard' });
 
   // A failed newer attempt must reconcile the actual saved profile, not
   // discard an earlier accepted write whose response is still held.

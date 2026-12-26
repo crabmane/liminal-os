@@ -2,6 +2,7 @@
 // computer and every world on it. Each choice is saved in the main process as it changes and applied
 // at once; the panel is not redrawn, so focus stays on the control the user just used.
 import { applyDisplay, currentAestheticDistrict, playCue } from './comfort.mjs';
+import {FINDER_SHORTCUT_CHOICES,finderShortcutMode,finderShortcutLabel} from './finder-shortcut.mjs';
 
 import { DISTRICTS } from './colony-map.mjs';
 
@@ -29,6 +30,7 @@ const GROUPS = [
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
   ['scale', 'Size', [[100, '100%'], [125, '125%'], [150, '150%']]],
+  ['finderShortcut', 'Station Finder shortcut (this window)', FINDER_SHORTCUT_CHOICES.map(value=>[value,finderShortcutLabel(value)])],
 ];
 const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['done', 'When a task finishes'], ['failed', 'When a task fails']];
 const CINEMATIC_FLAGS = ['opening', 'closing', 'tutorial', 'shortened'];
@@ -138,16 +140,18 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     }
   };
 
+  const savedField=field=>field==='finderShortcut'?finderShortcutMode(view.prefs[field]):view.prefs[field];
   for (const [field, legend, options] of GROUPS) {
     const set = node('fieldset', null, { 'data-setting': field });
     set.append(node('legend', legend));
     for (const [value, label] of options) {
       const id = `display-${field}-${value}`;
-      const input = node('input', null, { type: 'radio', name: 'display-' + field, id, value: String(value), checked: view.prefs[field] === value });
+      const input = node('input', null, { type: 'radio', name: 'display-' + field, id, value: String(value), checked: savedField(field) === value });
       input.addEventListener('change', () => { if (input.checked) save({ [field]: value }); });
       const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
       set.append(l);
     }
+    if(field==='finderShortcut')set.append(text('Choose one fixed key combination or switch it off. It opens navigation only, outside typing fields. The Find button always works; no other shortcuts change.',true));
     out.append(set);
   }
 
@@ -366,7 +370,8 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
   out.append(gpu);
   function syncConfirmedDisplay(){
     for(const [field,,options] of GROUPS)
-      for(const [value] of options)out.querySelector('#display-'+field+'-'+value).checked=view.prefs[field]===value;
+      for(const [value] of options)out.querySelector('#display-'+field+'-'+value).checked=savedField(field)===value;
+    finderKeyHelp.textContent=finderShortcutLabel(view.prefs.finderShortcut);
     for(const key of ['on',...CUE_LABELS.map(x=>x[0])])
       out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
     volume.value=String(view.prefs.sound.volume);
@@ -438,7 +443,9 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
   out.append(discord());
 
   const keys = node('dl', null, { class: 'keys' });
-  for (const [k, what] of SHORTCUTS) keys.append(node('dt', k), node('dd', what));
+  const finderKeyHelp=node('dt',finderShortcutLabel(view.prefs.finderShortcut));
+  keys.append(finderKeyHelp,node('dd',SHORTCUTS[0][1]+' The Find button is always available.'));
+  for (const [k, what] of SHORTCUTS.slice(1)) keys.append(node('dt', k), node('dd', what));
   out.append(node('h3', 'Keyboard', { id: 'keyboard-help', tabindex: '-1' }), keys);
   return out;
 

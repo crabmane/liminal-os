@@ -46,7 +46,8 @@ import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
 import { createArrival } from './cinematic.mjs';
-import { applyDisplay, applyDistrictAesthetic, updateLighting, playCue, cueFor } from './comfort.mjs';
+import { applyDisplay, currentDisplay, applyDistrictAesthetic, updateLighting, playCue, cueFor } from './comfort.mjs';
+import {finderShortcutMatches} from './finder-shortcut.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -1401,8 +1402,8 @@ function cycleRegion(dir){
 }
 const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])');
 window.addEventListener('keydown',(e)=>{
-  if(arrival.active()||finder.active()) return;
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
+  if(arrival.active()||finder.active()||$('idle-court')?.open) return;
+  if(finderShortcutMatches(e,currentDisplay().finderShortcut)){
     e.preventDefault();finder.open();return;
   }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
