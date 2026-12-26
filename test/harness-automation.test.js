@@ -142,6 +142,7 @@ test('a failed step retries with back-off, then fails the run and cancels its ot
   run = h.automation.run(run.id);
   assert.equal(run.status, 'done');
   assert.deepEqual(run.steps.map(s => [s.status, s.attempt]), [['done', 2], ['done', 1]]);
+  assert.deepEqual(h.automation.productionReport(run.id).steps[0].attempts.map(a => a.status), ['failed', 'done']);
 
   // Out of tries with "stop": the run fails and its parallel task is cancelled mid-call.
   const broken = wf(h, project, [{ id: 'slow', kind: 'agent', agentId: b.id, goal: 'Slow job' }, { id: 'bad', kind: 'agent', agentId: a.id, goal: 'Broken job' },
@@ -271,7 +272,7 @@ test('a finished task can start a workflow; workflow tasks never set one off', a
 test('templates, export and import keep agents by name and automatic starts off', (t) => {
   const { h, project, agent } = world(t);
   const a = agent('Vesper', 'ok');
-  assert.deepEqual(h.automation.templates().map(x => x.id), ['research-reviewed-intake-v1', 'release-train', 'daily-digest', 'review-on-done', 'build-test-commit']);
+  assert.deepEqual(h.automation.templates().map(x => x.id), ['research-reviewed-intake-v1', 'release-train', 'daily-digest', 'review-on-done', 'build-test-commit', 'brief-foundry']);
   const digest = h.automation.fromTemplate({ templateId: 'daily-digest', projectId: project.id, agentId: a.id });
   assert.deepEqual([digest.enabled, digest.schedule, digest.nextRunAt], [false, { daily: '07:00' }, null]);
   const file = h.automation.export(digest.id);
@@ -321,7 +322,7 @@ test('the loopback API and the command line drive workflows', async (t) => {
     assert.ok(route, `${method} ${p}`);
     return route.run(url.pathname.match(route.path), body, url);
   };
-  assert.equal(call('GET', 'workflow-templates').length, 5);
+  assert.equal(call('GET', 'workflow-templates').length, 6);
   const w = call('POST', 'workflows', { name: 'Gate', projectId: project.id, steps: [{ id: 'ok', kind: 'approval' }, { id: 'go', kind: 'agent', agentId: a.id, after: ['ok'], goal: 'Go' }] });
   assert.equal(call('GET', 'workflows').length, 1);
   const run = call('POST', `workflows/${w.id}/run`, { input: 'now' });
@@ -356,4 +357,37 @@ test('the loopback API and the command line drive workflows', async (t) => {
   lines.length = 0;
   assert.equal(await main(['workflow', 'runs', '--dir', dir], out), 0);
   assert.match(lines[0], /Release train .*done/);
+});
+
+test('Brief foundry gates five real tasks, splits and merges reports and archives only after review', async t => {
+  const { h, r, project, agent } = world(t);
+  const a = agent('Rivet', 'scripted test report');
+  const flow = h.automation.fromTemplate({ templateId:'brief-foundry', projectId:project.id, agentId:a.id });
+  assert.equal(flow.schedule, null);
+  assert.equal(flow.trigger, null);
+  const copy = h.automation.import(h.automation.export(flow.id), { projectId:project.id });
+  assert.deepEqual(copy.steps, flow.steps);
+  r.start();
+  const denied = h.automation.start(copy.id);
+  assert.equal(h.automation.decide(denied.id, 'intake', 'denied').status, 'failed');
+  assert.equal(h.tasks().length, 0);
+  const archived = () => h.memory.list({ scope:'project', ownerId:project.id, q:'', limit:20, offset:0 }).memories
+    .filter(m => m.title.includes('Project warehouse'));
+  for (const decision of ['denied','approved']) {
+    const { id } = h.automation.start(flow.id, { input:'Customer brief' });
+    h.automation.decide(id, 'intake', 'approved');
+    await settle(r);
+    const report = h.automation.productionReport(id);
+    assert.equal(report.status, 'waiting');
+    assert.equal(report.steps.find(s=>s.id==='release').status, 'waiting');
+    const attempts = report.steps.flatMap(s=>s.attempts??[]);
+    assert.equal(attempts.length, 5);
+    assert.ok(attempts.every(x => x.steps===1 && x.status==='done' && !('goal' in x)));
+    const merge = h.task(report.steps.find(s=>s.id==='assemble').taskId);
+    assert.match(merge.goal, /Scope bench/);
+    assert.match(merge.goal, /Risk bench/);
+    assert.equal(archived().length, 0);
+    h.automation.decide(id, 'release', decision);
+    assert.equal(archived().length, decision==='approved'?1:0);
+  }
 });

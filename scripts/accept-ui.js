@@ -12,6 +12,7 @@
 // exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
+const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-arrival');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
@@ -209,6 +210,7 @@ let app;
   // firstClockMs: from just before the app was started to the first right clock, for a person
   // reading the run to see how near the 10 s limit a start came. Nothing compares it.
   check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()), { firstClockMs });
+  await completeFirstArrival(p, check);
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
@@ -965,12 +967,14 @@ let app;
     const project = state.projects.find((x) => x.name === 'Moon garden');
     return { runs: (await window.mall.scopedCall(w, 'harnessWorkflowRuns', null)).map((r) => r.status),
       archived: (await window.mall.scopedCall(w, 'harnessMemories', { scope: 'project', ownerId: project?.id, q: 'Morning digest' })).memories.map((m) => m.title),
+      archiveBelt: !!document.querySelector('.production-floor [data-from="digest"][data-to="archive"]'),
+      archivedMachine: !!document.querySelector('[data-machine="archive"][data-phase="done"]'),
       stations: [...document.querySelectorAll('.wf-station')].map((x) => x.dataset.step + ':' + x.dataset.status),
       memories: (await window.mall.scopedCall(w, 'harnessMemories', {})).total };
   });
   check('The Automation Plant runs a Daily digest workflow through a real agent task and archives the run',
     made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
-    ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
+    ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
 
   // M8 engineering lab: a repository for Moon garden, a check added through the native
@@ -1427,6 +1431,7 @@ let app;
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await confirmArrivalDoesNotReplay(p, check);
   // From the ordinary Command Mode shortcut, an accessible alternative to the physical
   // district, reopen the desk after the full process exit and verify the same assignment,
   // task identities, exact recorded ledger and archived memory identities/attribution.
@@ -1613,6 +1618,7 @@ let app;
     p = await app.firstWindow();
     p.on('pageerror', (e) => errors.push(e.message));
     await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    await confirmArrivalDoesNotReplay(p, check);
     const told = async (count) => { for (let i = 0; i < 100 && discord.activities().length < count; i++) await p.waitForTimeout(100); return discord.activities().length; };
     const stateIs = (want) => p.waitForFunction((w) => document.getElementById('discord-state')?.textContent === w, want, { timeout: 10000 }).then(() => true, () => false);
     await p.keyboard.press('?');
