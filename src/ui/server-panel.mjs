@@ -1,3 +1,4 @@
+import {graphicsCapabilitiesPanel} from './graphics-capabilities-panel.mjs';
 import {dockerInventoryPanel} from './docker-inventory-panel.mjs';
 import {homeAssistantPanel} from './home-assistant-panel.mjs';
 import {resourceMcpPanel} from './resource-mcp-panel.mjs';
@@ -59,6 +60,7 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   register(()=>{generation++;cpu.replaceChildren();cpuRead.disabled=true;});
   out.append(box(node('h3','Local CPU utilization'),
     text('Aggregate busy share of OS-reported logical CPU time, not processor frequency, load average, per-process utilization or physical hardware inventory.',true),row(cpuRead),cpu));
+  out.append(graphicsCapabilitiesPanel({call,node,button,row,text,box,registerCleanup:register,isCurrent,paused}));
   const gpu=node('div',null,{'aria-live':'polite'});
   const gpuSupported=s.platform==='linux';
   let gpuGeneration=0;

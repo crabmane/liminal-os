@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 33,
+    "verifiedCriteria": 35,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 8.25
+    "criterionCompletionPercent": 8.75
   },
   "features": [
     {
@@ -857,15 +857,27 @@
       "referencePaths": [
         "src/harness/plugins.js",
         "src/harness/classes.js",
-        "test/harness-plugins.test.js"
+        "test/harness-plugins.test.js",
+        "src/core/skill-registry.js",
+        "src/core/academy-skill-library.js",
+        "src/ui/academy-skill-library-panel.mjs",
+        "docs/frontier/ACADEMY_SKILL_LIBRARY.md",
+        "test/academy-skill-library.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Extensible profession and template contributions, not verified composable capability skill records.",
+      "evidenceScope": "Source-only: actual persisted append-only Exchange reference pack versions, exact native world-scoped selection, real Skill Registry local scan and optional pinned same-asset version diff; findings withhold text. No capability execution, authorization or model claims.",
+      "remainingWork": "Installed plain-text reference procedure review and comparison now use the existing local Skill Registry scanner/diff. Durable composable agent capability registry, explicit execution authorization and run provenance, HR assignment, certifications, cross-page review, native graphical/accessibility/performance and Godot parity remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-021-1",
-          "requirement": "Implement and exercise one bounded useful operation for agent skill library, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Review one exact saved local reference procedure (and optionally a pinned comparison version) with the actual Skill Registry scan/diff, bounded stored manifest validation and no execution or permission elevation.",
+          "verified": true,
+          "verification": {
+            "ref": "38b9420358ff7ec43878403189b80237799b9d40",
+            "tree": "b5fa3c4b5389ae3724705604fc4d2347d69bfe1f",
+            "observedAtUTC": "2026-12-26T12:16:00Z",
+            "testPath": "test/academy-skill-library.test.mjs",
+            "scope": "40/40 focused including actual installed SQLite version history/reopen, real registry scan/diff, flagged-text and selection denial, tampered/oversized manifests, Station Academy/Finder stale guards, exact main IPC/preload scope, exact native cleanup failure-isolation for new service and prior operations, existing registry/Academy/Finder tests; CORE rehearsal exit 0. Source scope only. Independent lifecycle6/6, combined15/15, original42 focused and actual SQLite probes; corrected source ef179ca744cbd2b646d02fdfac917b46be1618b0 tree3c556574. Full1382/1428 pass27 skip19 baseline EPERM."
+          }
         },
         {
           "id": "NF-021-2",
@@ -2411,15 +2423,26 @@
       "referencePaths": [
         "src/core/telemetry.js",
         "test/machine-telemetry.test.js",
-        "editions/godot-3d/device_resources_panel.gd"
+        "editions/godot-3d/device_resources_panel.gd",
+        "src/core/graphics-capabilities.js",
+        "src/ui/graphics-capabilities-panel.mjs",
+        "docs/frontier/GRAPHICS_CAPABILITIES.md",
+        "test/graphics-capabilities.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Logical threads, memory, load, OS counters only; no general reliable platform GPU/accelerator capability detection.",
+      "evidenceScope": "Source-only explicit current-world Server Room Chromium graphics feature status, using the version-pinned documented Electron native producer after GPU readiness; real mounted Station with synthetic API fixture. Known allowlisted status values, fallback/unknown/unavailable labeled, no hardware identity, poll, benchmark, settings or control. Native graphics and hardware not verified.",
+      "remainingWork": "Native GPU/accelerator capability validation, cross-edition and vendor/device hardware coverage, resource scheduling and physical performance evidence remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-060-1",
-          "requirement": "Implement and exercise one bounded useful operation for hardware capability detection, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Expose one explicit bounded current-world read of the documented native graphics feature-status producer, exercising ready/unavailable/error and actual mounted controls with a synthetic native API fixture.",
+          "verified": true,
+          "verification": {
+            "ref": "f27b72ca576b6a6729355ee8563ab9dad30fa03c",
+            "tree": "fd4f651fcde7f6468415837c205369a700d5eca3",
+            "observedAtUTC": "2026-12-26T12:11:00Z",
+            "testPath": "test/graphics-capabilities.test.mjs",
+            "scope": "Independent25/25; actual Station and synthetic Electron startup/preload/main producer, GPU readiness/loss, bounded known status descriptors, no identifiers or hardware change, strict cleanup regression extension. Author full1383/1429 with27 skip and19 existing restricted-host Discord failures, CORE0. Native graphics/physical hardware explicitly unverified."
+          }
         },
         {
           "id": "NF-060-2",

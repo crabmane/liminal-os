@@ -139,3 +139,57 @@ recognizes the tiny placeholder. The actual downsampled diagnostic was
 visually inspected only. A new exact-head native run is necessary.
 No app implementation, fixture path, AX eligibility, test threshold, native
 settings, or expected saved-profile/file evidence was relaxed.
+
+## Canonical disposable fixture spelling and refusal diagnostics (fb54309 follow-up)
+
+Actual Intel macOS PR227 job [160579646778](https://github.com/crabmane/liminal-os/actions/runs/51933865457/job/160579646778)
+checked out test head fb54309bfbaa43e803de0647bdcd473fbb4365ac under synthetic merge 1cffb5a.
+The log reached `PACKAGED_CHOOSER_READINESS actual screenshot OCR` before
+chosen/run 1/step 8 (`choose long.txt`) refused the exact fixture path.
+The 13 actual `chosen-failed.jpg` log chunks reconstruct an 800×450 JPEG,
+SHA-256 `ce4028581ed3a0048112f7765e1e177ebdbcb6cae397f00da7262a13cda1c049`.
+The screenshot shows a populated, horizontally clipped Go To Folder field
+ending in `/files/long.txt`, and a blue-highlighted autocomplete breadcrumb
+beginning with the system's private-var directory; the underlying chooser
+is still dimmed. This confirms neither the exact input nor what received
+Cmd+A/C. It could reflect focus on the suggestion, an OS path alias, or
+another cause. The old failure message did not classify the returned bytes;
+actual copied bytes and focused AX state are unknown. Other 21 CI checks
+passed; this is not a proven product failure or successful native selection.
+
+The old shared journey creates a temporary directory with
+`tempfile.mkdtemp`, passes `Path(tmp)` to the desk without resolving it,
+then creates `files` and sends the literal `str(self.files / step["file"])`.
+On macOS the original directory may use the `/var` or `/tmp` spelling,
+while a chooser suggestion displays its `/private` spelling. We know
+the suggestion's displayed prefix from the image; the prior runner's
+literal typed prefix was not recorded. For the Mac's **chosen** journey
+only, the test desk now resolves the already-created fixture directory
+strictly, checks that it is the same directory, and uses this canonical
+folder for the same generated filenames. This is a deterministic input
+preparation change, not normalization or alias acceptance of a returned
+clipboard value. It does not change fixture bytes or the requested file,
+and it may not fix a focus problem. Other journeys are unchanged.
+
+The same existing one Go To keystroke, positive readiness, one deliberate
+typed path, exact AX or clipboard comparison, process-ID checks, monotonic
+3-second/12-read settlement, no repeated key, positive transition,
+chooser-close and profile/file assertions remain. Canonical path bytes
+are the requested and only accepted bytes. A wrong nonempty value still
+fails immediately, even if it is a private-prefix alias, basename, file
+URL or exact path followed by a newline. The newly added fixed-category
+diagnostic reports original and resolved fixture spelling category,
+focused AX observation category after typing, and terminal clipboard
+mismatch category, relative length and read number. It logs no returned
+clipboard bytes, hashes, path, file content, or unknown string. It does
+not poll a mismatch or send additional keys. These observations help
+distinguish a path spelling issue from a potentially misfocused copy in
+a future exact-head authorized native run.
+
+The source regression constructs the real dynamic Mac desk and fixture
+using a disposable directory alias, verifies identical generated file
+identity and bytes, and exercises exact readback plus immediate refusal of
+alias/URL/basename/newline/wrong clipboard values. These are local source
+tests on Linux, not a hosted Mac rerun or proof that the revised path
+solves the native chooser failure. The remaining native release gate
+remains unsuccessful until directly demonstrated.
