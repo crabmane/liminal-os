@@ -17,6 +17,7 @@ const workerLink = require('./workers');
 const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView, assignmentHistory, assignmentCurrent, linkedAppointments } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
+const {departmentPerformance,reportRoster:departmentPerformanceRoster}=require('./department-performance');
 const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
 const {readSpreadsheet,saveSpreadsheet,spreadsheetSavePayload}=require('./spreadsheet');
 const {readTimeTracker,changeTimeTracker,portableTimeTracker}=require('./time-tracker');
@@ -536,6 +537,17 @@ class HarnessHub {
         if(args.length)throw Error('Choose the active workforce scope.');
         const c=crmOpen();
         return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...workforceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessDepartmentPerformanceRoster: (...args) => {
+        if(args.length)throw Error('Choose the active department scope.');
+        const c=crmOpen();
+        return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...departmentPerformanceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessDepartmentPerformance: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit department scope.');
+        const [worldId,scope,departmentId]=args,c=crmOpen();
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active department scope changed. Reopen the report.');
+        return {worldId:c.worldId,scope:c.scope,...departmentPerformance(c.h,departmentId)};
       },
       harnessWorkforceView: (...args) => {
         if(args.length!==3)throw Error('Choose an explicit workforce scope.');

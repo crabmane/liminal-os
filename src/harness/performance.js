@@ -22,17 +22,17 @@ function eventRow(row,type) {
   return {...row,data};
 }
 function scoped(h,agentId,taskId,type,predicate) {
-  for(const row of h.all('SELECT * FROM events WHERE agent_id=? AND task_id=? AND type=? ORDER BY id DESC LIMIT 1000',agentId,taskId,type)){
+  for(const row of h.all('SELECT id,at,type,agent_id,task_id,data FROM events WHERE agent_id=? AND task_id=? AND type=? ORDER BY id DESC LIMIT 1000',agentId,taskId,type)){
     const e=eventRow(row,type);if(e&&predicate(e.data))return e;
   }
   return null;
 }
 function exactEvent(h,eventId,type,agentId,taskId) {
-  return eventRow(h.get('SELECT * FROM events WHERE id=? AND agent_id=? AND task_id=? AND type=?',eventId,agentId,taskId,type),type);
+  return eventRow(h.get('SELECT id,at,type,agent_id,task_id,data FROM events WHERE id=? AND agent_id=? AND task_id=? AND type=?',eventId,agentId,taskId,type),type);
 }
 function taskRecord(h,agentId,taskId){
   if(!id(agentId)||!id(taskId))return null;
-  const t=h.get("SELECT * FROM tasks WHERE id=? AND agent_id=? AND status='done'",taskId,agentId);
+  const t=h.get("SELECT id,project_id,title,result,finished_at FROM tasks WHERE id=? AND agent_id=? AND status='done'",taskId,agentId);
   if(!t||!id(t.project_id)||!stamp(t.finished_at))return null;
   const done=scoped(h,agentId,taskId,'task.state',d=>d.status==='done');
   const created=scoped(h,agentId,taskId,'task.created',()=>true);
@@ -41,11 +41,18 @@ function taskRecord(h,agentId,taskId){
 }
 function callRecord(h,agentId,taskId,callId,checkName) {
   if(!id(callId)||typeof checkName!=='string'||!CHECK.test(checkName))return null;
-  const call=h.get(`SELECT c.*,a.id AS aid,a.digest AS approval_digest FROM tool_calls c
+  const call=h.get(`SELECT c.id,c.digest,CASE WHEN typeof(c.args)='text' AND length(CAST(c.args AS BLOB))<=32768 THEN CAST(c.args AS BLOB) END argsBytes,a.id AS aid,a.digest AS approval_digest FROM tool_calls c
     JOIN approvals a ON a.call_id=c.id AND a.task_id=c.task_id
     WHERE c.id=? AND c.task_id=? AND c.tool='run_check' AND c.state='done' AND c.risk='command' AND a.status='used'`,callId,taskId);
   if(!call||!id(call.aid)||call.digest!==call.approval_digest)return null;
-  let args;try{args=JSON.parse(call.args);}catch{return null;}
+  let args;try{
+    if(!(call.argsBytes instanceof Uint8Array))return null;
+    const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(call.argsBytes);
+    args=JSON.parse(raw);
+    // Harness stores JSON.stringify(args). Do not validate an ambiguous
+    // duplicate property or invalid UTF-8 via the semantic digest alone.
+    if(!Buffer.from(JSON.stringify(args),'utf8').equals(Buffer.from(call.argsBytes)))return null;
+  }catch{return null;}
   if(!own(args,['name'])||typeof args.name!=='string'||args.name.trim().toLowerCase()!==checkName||tools.digest('run_check',args)!==call.digest)return null;
   const approval=scoped(h,agentId,taskId,'approval.decided',d=>d.approvalId===call.aid&&d.decision==='approved');
   const finished=scoped(h,agentId,taskId,'step.tool',d=>d.callId===callId&&d.tool==='run_check'&&d.outcome==='ok');
@@ -84,7 +91,7 @@ function acceptedRecord(h,row,agentId){
     ||call.finished.id!==d.toolEventId||!(t.created.id<call.approval.id&&call.approval.id<pass.id&&pass.id<call.finished.id&&call.finished.id<t.done.id))return null;
   const scripted=t.created.data.scripted||!!scoped(h,agentId,e.task_id,'step.model',x=>x.provider==='scripted');
   if(d.scripted!==scripted)return null;
-  const run=h.get('SELECT * FROM check_runs WHERE id=?',d.checkRunId);
+  const run=h.get('SELECT id,task_id,project_id,name,command,by,status,exit_code,output,finished_at FROM check_runs WHERE id=?',d.checkRunId);
   if(run&&candidate(h,agentId,e.task_id,run)?.fingerprint!==d.fingerprint)return null;
   return {eventId:e.id,acceptedAt:e.at,agentId,taskId:e.task_id,title:excerpt(t.t.title,100),project:excerpt(t.project.name,100),
     checkName:d.checkName,checkRunId:d.checkRunId,checkEventId:pass.id,checkFinishedAt:pass.at,scripted:!!scripted,detailRetained:!!run};
@@ -93,7 +100,7 @@ function acceptedRecord(h,row,agentId){
 function performanceView(h,agentId){
   if(!id(agentId))throw Error('Select an employee.');
   const a=h.agent(agentId);
-  const accepted=[], seen=new Set(), rows=h.all("SELECT * FROM events WHERE agent_id=? AND type='performance.accepted' ORDER BY id ASC",agentId);
+  const accepted=[], seen=new Set(), rows=h.all("SELECT id,at,type,agent_id,task_id,data FROM events WHERE agent_id=? AND type='performance.accepted' ORDER BY id ASC",agentId);
   let invalidRecords=0;
   for(const row of rows){
     const r=acceptedRecord(h,row,agentId);
@@ -102,7 +109,7 @@ function performanceView(h,agentId){
   }
   accepted.sort((a,b)=>b.eventId-a.eventId);
   const candidates=[], listed=new Set();
-  if(a.firedAt==null) for(const run of h.all(`SELECT r.* FROM check_runs r JOIN tasks t ON t.id=r.task_id
+  if(a.firedAt==null) for(const run of h.all(`SELECT r.id,r.task_id,r.project_id,r.name,r.command,r.by,r.status,r.exit_code,r.output,r.finished_at FROM check_runs r JOIN tasks t ON t.id=r.task_id
     WHERE t.agent_id=? AND t.status='done' AND r.by='agent' AND r.status='passed' AND r.exit_code=0
     AND NOT EXISTS(SELECT 1 FROM events e WHERE e.task_id=t.id AND e.type='performance.accepted')
     ORDER BY r.finished_at DESC,r.rowid DESC LIMIT ?`,agentId,SCAN)){
@@ -122,7 +129,7 @@ function acceptPerformance(h,input){
   return h.events.transaction(()=>{
     h.activeAgent(input.agentId);
     if(h.get("SELECT 1 FROM events WHERE task_id=? AND type='performance.accepted'",input.taskId))throw Error('This task already has an accepted review record.');
-    const c=candidate(h,input.agentId,input.taskId,h.get('SELECT * FROM check_runs WHERE id=?',input.checkRunId));
+    const c=candidate(h,input.agentId,input.taskId,h.get('SELECT id,task_id,project_id,name,command,by,status,exit_code,output,finished_at FROM check_runs WHERE id=?',input.checkRunId));
     if(!c||c.fingerprint!==input.fingerprint)throw Error('The checked task evidence changed or is not eligible. Review it again.');
     const {projectId,checkRunId,checkName,callId,approvalId,approvalEventId,checkEventId,toolEventId,doneEventId,fingerprint,scripted}=c;
     const e=h.events.append('performance.accepted',{projectId,checkRunId,checkName,callId,approvalId,approvalEventId,checkEventId,toolEventId,doneEventId,fingerprint,scripted},
@@ -130,4 +137,4 @@ function acceptPerformance(h,input){
     return {eventId:e.id,taskId:input.taskId};
   });
 }
-module.exports={performanceView,acceptPerformance};
+module.exports={performanceView,acceptPerformance,acceptedRecord};
