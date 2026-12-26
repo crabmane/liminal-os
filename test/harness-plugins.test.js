@@ -45,10 +45,10 @@ function writePkg(dir, files) { fs.mkdirSync(dir, { recursive: true }); for (con
 test('the catalog validates, and a plugin tool runs in the sandbox with the right answer', async (t) => {
   const { h } = world(t);
   const cat = h.plugins.catalog();
-  assert.deepEqual(cat.map(c => [c.catalogId, c.change, c.compatible, c.error]), [['night-shift-pack', 'install', true, undefined], ['text-tally', 'install', true, undefined]]);
-  assert.deepEqual(cat[1].permissions.map(p => p.id), ['compute', 'workspace:read']);
-  assert.deepEqual(cat[0].permissions, [], 'a data-only plugin asks for nothing');
-  const info = h.plugins.install(h.plugins.catalogPackage('text-tally'), { digest: cat[1].digest, source: 'catalog' });
+  assert.deepEqual(cat.map(c => [c.catalogId, c.change, c.compatible, c.error]), [['afterglow-theme-library', 'install', true, undefined], ['night-shift-pack', 'install', true, undefined], ['text-tally', 'install', true, undefined]]);
+  assert.deepEqual(cat.find(c=>c.catalogId==='text-tally').permissions.map(p => p.id), ['compute', 'workspace:read']);
+  assert.deepEqual(cat.find(c=>c.catalogId==='night-shift-pack').permissions, [], 'a data-only plugin asks for nothing');
+  const info = h.plugins.install(h.plugins.catalogPackage('text-tally'), { digest: cat.find(c=>c.catalogId==='text-tally').digest, source: 'catalog' });
   assert.equal(info.enabled, true);
   const out = await h.plugins.tryTool('text-tally', 'tally', 'one two three\nfour\n');
   assert.equal(out.text, 'lines 2, words 4, bytes 19');

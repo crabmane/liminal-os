@@ -81,3 +81,20 @@ size limit. Edited text, another display change, a detached Settings panel, or
 a newer preview requires a fresh review. Validation runs in the main process
 both at preview (read-only) and apply. This is portable plain text, not a
 theme archive, package, executable plugin, custom CSS or asset importer.
+
+## Afterglow Theme Library (Electron, palette-only)
+
+Open Station Desktop → Plugin Store. Review **Afterglow Theme Library** and
+its exact catalog fingerprint, then install the data-only pack. It requests
+no permissions and contains no tools, code, network access or external assets.
+With the pack enabled, choose Vintage Hotel, Retro Computing, Dark Urban
+Fantasy, Japanese City Pop or Dreamcore in Colour theme. Use Classic station
+in Comfort and display to see the selected palette; an active fixed global or
+district aesthetic retains precedence without erasing the plugin choice.
+
+These are nine-token colour palettes, not new geometry, 3D scenes, lighting,
+assets, sound or native Godot themes. Default colours, disabling/removing the
+pack, or the existing plugin rollback controls are available through the Store.
+Text/status token contrast across the three palette surfaces is at least 4.5:1;
+border pairs at least 3:1. Primary and Stop retain the existing control styles.
+These measured token pairs are not a complete application accessibility audit.
