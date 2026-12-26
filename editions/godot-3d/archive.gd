@@ -13,6 +13,7 @@ const CityAtmosphere = preload("res://city_atmosphere.gd")
 const RoomAmbience=preload("res://room_ambience.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
+const DeviceResourcesPanel = preload("res://device_resources_panel.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
 const TimeTrackerHistoryPanel = preload("res://time_tracker_history_panel.gd")
@@ -133,6 +134,8 @@ var snapshot_panel: VBoxContainer
 var snapshot_status: Label
 var snapshot_choose: Button
 var snapshot_close: Button
+var snapshot_device: Button
+var device_resources_panel: Control
 var observer_port: LineEdit
 var observer_token: LineEdit
 var observer_read: Button
@@ -414,6 +417,9 @@ func _build_ui() -> void:
 	_build_update(hud)
 	_build_city_layout(hud)
 	_build_city_map(hud)
+	device_resources_panel=DeviceResourcesPanel.new()
+	overlay.add_child(device_resources_panel)
+	device_resources_panel.close_requested.connect(_back_device_resources)
 	time_tracker_history = TimeTrackerHistoryPanel.new()
 	overlay.add_child(time_tracker_history)
 	time_tracker_history.close_requested.connect(func(): _close_session_review(time_tracker_history))
@@ -1292,14 +1298,32 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_close = Button.new()
 	snapshot_close.text = "Close CORE report"
 	snapshot_close.pressed.connect(_close_snapshot)
-	snapshot_panel.add_child(snapshot_close)
-	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close]
+	var close_row:=HBoxContainer.new()
+	snapshot_panel.add_child(close_row)
+	close_row.add_child(snapshot_close)
+	snapshot_device=Button.new()
+	snapshot_device.text="Local device resources"
+	snapshot_device.tooltip_text="Open a separate explicit local CPU/memory snapshot. No Electron observer required."
+	snapshot_device.pressed.connect(_open_device_resources)
+	close_row.add_child(snapshot_device)
+	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close,snapshot_device]
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
 		following.focus_previous = following.get_path_to(stops[i])
 	background.hide()
 	snapshot_panel.hide()
+
+func _open_device_resources() -> void:
+	if not snapshot_panel.is_visible_in_tree() or not snapshot_device.is_visible_in_tree() or session_panel!=null: return
+	_open_session_review(device_resources_panel,snapshot_device)
+
+func _back_device_resources() -> void:
+	if session_panel!=device_resources_panel or not device_resources_panel.is_open(): return
+	_close_session_review(device_resources_panel)
+	if session_panel==null:
+		_open_snapshot()
+		snapshot_device.grab_focus()
 
 func _open_snapshot() -> void:
 	_suspend_city_overview()
@@ -1957,7 +1981,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		var technology := Button.new()
 		technology.text = "Technology (-34,119)"
 		technology.accessibility_name = "Travel to Technology CORE annex (-34, 119)"
-		technology.tooltip_text = "Visit the existing manual CORE observer. No device monitoring or automatic requests."
+		technology.tooltip_text = "Visit the manual CORE observer or explicit local resource snapshot. No automatic requests."
 		technology.pressed.connect(_travel_city_kiosk.bind("technology.core"))
 		technology.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		annex_row.add_child(technology)
