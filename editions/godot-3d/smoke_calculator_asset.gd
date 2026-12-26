@@ -133,6 +133,17 @@ func _test() -> void:
 		key(KEY_ESCAPE)
 		need(not host.calculator_panel.is_open() and host.directory_panel.visible and host.calculator_entry.has_focus(),"Calculator close/focus changed.")
 		key(KEY_ESCAPE)
+		# Fixed signed console remains usable with either validated art or
+		# original fallback shell. F semantics unchanged.
+		host.walker.rotation.y=0.0
+		key(KEY_C)
+		need(host.calculator_panel.is_open() and host.calculator_panel.source.has_focus(),"Direct calculator failed on mounted or fallback console.")
+		if host.calculator_panel.is_open():
+			host.calculator_panel.source.text="3+4"
+			key(KEY_ENTER)
+			need(host.calculator_panel.result.text.begins_with("Result: ") and float(host.calculator_panel.result.text.substr(8))==7,"Direct physical calculation failed.")
+		key(KEY_ESCAPE)
+		need(not host.calculator_panel.is_open() and not host.directory_panel.visible and host.directory_button.has_focus(),"Direct close did not restore focus.")
 		need(not host.directory_panel.visible and host.directory_button.has_focus(),"Directory close/focus changed.")
 		need(not FileAccess.file_exists(host.NOTE),"Decorative route saved notes.")
 	for fail in failures: printerr(fail)

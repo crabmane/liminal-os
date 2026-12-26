@@ -9,13 +9,16 @@ func _initialize() -> void:
 func need(ok: bool, message: String) -> void:
 	if not ok: errors.append(message)
 
-func key(code: Key, character: int = 0, shift := false) -> void:
+func key(code: Key, character: int = 0, shift := false, modifier: Key = KEY_NONE) -> void:
 	for down: bool in [true,false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
 		event.unicode = character
-		event.shift_pressed = shift
+		event.shift_pressed = shift or modifier == KEY_SHIFT
+		event.alt_pressed = modifier == KEY_ALT
+		event.ctrl_pressed = modifier == KEY_CTRL
+		event.meta_pressed = modifier == KEY_META
 		event.pressed = down
 		root.push_input(event,true)
 
@@ -135,9 +138,63 @@ func _run() -> void:
 	need(scene.directory_panel.visible and scene.calculator_entry.has_focus(),"Physical route Back focus lost.")
 	key(KEY_ESCAPE)
 	need(scene.directory_button.has_focus() and scene.walker.position==kiosk_at,"Directory Escape moved visitor or lost focus.")
+	# Direct console shortcut leaves the original F action intact. This is
+	# the same walked approach and existing arithmetic panel, not teleport.
+	need(scene.atrium.can_use_calculator(kiosk_at,-scene.walker.global_transform.basis.z),"Walked calculator approach is not recognized.")
+	for modifier: Key in [KEY_CTRL,KEY_ALT,KEY_SHIFT,KEY_META]:
+		key(KEY_C,0,false,modifier)
+		need(not panel.is_open() and scene.walker.position==kiosk_at,"Modified C opened calculator or moved visitor.")
+	key(KEY_C)
+	await process_frame
+	need(panel.is_open() and panel.source.has_focus() and scene.walker.position==kiosk_at,"Direct console calculator failed or moved visitor.")
+	panel.source.text="(8+2)/5"
+	key(KEY_ENTER)
+	need(panel.result.text.begins_with("Result: ") and float(panel.result.text.substr(8))==2,"Direct calculator did not use real parser.")
+	key(KEY_ESCAPE)
+	need(not panel.is_open() and not scene.directory_panel.visible and scene.directory_button.has_focus(),"Direct Escape did not restore normal focus.")
+	key(KEY_C)
+	need(panel.is_open() and panel.source.text=="" and panel.result.text=="No calculation yet.","Direct reopen retained results.")
+	key(KEY_ESCAPE)
+	# C while directory open must not replace the directory.
+	key(KEY_F)
+	key(KEY_C)
+	need(scene.directory_panel.visible and not panel.is_open(),"Calculator shortcut replaced open directory.")
+	key(KEY_ESCAPE)
+	# Native viewport camera ownership, modal and compact direct route.
+	var unrelated_camera:=Camera3D.new()
+	scene.add_child(unrelated_camera)
+	unrelated_camera.make_current()
+	key(KEY_C)
+	need(not panel.is_open(),"Foreign camera opened calculator.")
+	scene.first_person_camera.make_current()
+	unrelated_camera.free()
+	root.size=Vector2i(600,960)
+	await process_frame
+	key(KEY_C)
+	await process_frame
+	need(panel.is_open() and _compact(panel) and _compact(panel.source) and _compact(panel.close_button),"Direct portrait calculator unavailable or overflowing.")
+	key(KEY_ESCAPE)
+	root.size=Vector2i(960,600)
+	# A visitor facing away, or in the wrong position, cannot use the console.
+	var original_heading: Vector3=scene.walker.rotation
+	scene.walker.rotation.y += PI
+	key(KEY_C)
+	need(not panel.is_open(),"Calculator opened facing away.")
+	scene.walker.rotation=original_heading
+	need(not scene.atrium.can_use_calculator(scene.Atrium.DIRECTORY+Vector3(0,.9,-1),Vector3.FORWARD),"Rear approach accepted.")
+	need(not scene.atrium.can_use_calculator(scene.Atrium.DIRECTORY+Vector3(0,.9,3),Vector3.FORWARD),"Distant approach accepted.")
 	# Hidden directory button cannot open a new panel from a stale signal.
 	scene.calculator_entry.pressed.emit()
 	need(not panel.is_open() and scene.main_hud.visible,"Hidden directory entry reopened calculator.")
+	# New scene starts with no result, profile fixture checked by wrapper.
+	root.remove_child(scene)
+	scene.queue_free()
+	await process_frame
+	var reopened: Node=(load("res://archive.tscn") as PackedScene).instantiate()
+	root.add_child(reopened)
+	await physics_frame
+	key(KEY_C)
+	need(not reopened.calculator_panel.is_open() and reopened.active_room=="archive","Scene restart or wrong-room shortcut opened calculator.")
 	for error: String in errors: printerr(error)
 	if errors.is_empty(): print("GODOT_3D_CALCULATOR_OK:",results.size())
 	quit(0 if errors.is_empty() else 1)
