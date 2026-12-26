@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Aesthetic Engine and Bossa Nova Radio",
-  "observedAtUTC": "2026-12-26T08:19:00Z",
-  "latestStagedSource": "81211c924c29e500273ad41f1e6c36ef59bea84f (prior to district override staging)",
+  "observedAtUTC": "2026-12-26T08:21:00Z",
+  "latestStagedSource": "2223f6319776e3e76bed9f089e77a7b04f63a763 (prior to physical radio staging)",
   "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
   "criteria": [
     {
@@ -93,7 +93,7 @@
       "verified": false,
       "scope": "All",
       "evidenceCommit": null,
-      "limits": "Not yet verified."
+      "limits": "One original passive physical tabletop radio mounted in Godot 3D Atrium, explicit distance/facing/F opens same player without autoplay. Actual five source and all three mounted resource pack rehearsals, 16 distribution tests. Additional physical locations, broadcast station, spatial audio/mixer and complete parity remain open."
     },
     {
       "id": "AE-11",

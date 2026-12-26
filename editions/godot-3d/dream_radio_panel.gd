@@ -57,6 +57,10 @@ func _button(board: VBoxContainer,text: String, action: Callable) -> Button:
 			if visible: _refresh())
 	return button
 
+func set_directory_origin(from_directory: bool) -> void:
+	if not visible:
+		close_button.text = "Back to Mall Directory" if from_directory else "Back to Atrium"
+
 func is_open() -> bool:
 	return visible
 

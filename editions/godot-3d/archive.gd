@@ -52,6 +52,7 @@ var directory_room: Label
 var active_room := "archive"
 var quarters: Node3D
 var city: Node3D
+var atrium: Node3D
 var city_panel: VBoxContainer
 var city_seed: LineEdit
 var city_decor: OptionButton
@@ -198,7 +199,7 @@ func _ready() -> void:
 	dream = Dream.new()
 	dream.name="CurtainDream"
 	add_child(dream)
-	var atrium := Atrium.new()
+	atrium = Atrium.new()
 	atrium.retail_open = city.kiosks.has(City.RETAIL_SERVICE)
 	atrium.curtain_open = city.kiosks.has(City.CURTAIN_SERVICE)
 	add_child(atrium)
@@ -798,6 +799,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_directory()
 		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
 			_open_snapshot()
+		elif active_room == "atrium" and not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and atrium.can_use_radio(walker.global_position,-walker.global_transform.basis.z):
+			# One app-owned player, no playback until the panel's Play button.
+			radio_panel.set_directory_origin(false)
+			_open_session_review(radio_panel,radio_entry)
 		elif walker.position.distance_to(Quarters.DESK) < 2.1:
 			_open_roster()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
@@ -949,6 +954,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "Dream Radio here":
 			radio_entry = action
 			action.accessibility_name = "Dream Radio, optional offline music"
+			action.tooltip_text = "Open here or face the radio on the Atrium west bench and press F. Playback never starts from a visit."
 		if action.text == "Time Tracker history here":
 			time_tracker_entry = action
 			action.accessibility_name = "Review historical Time Tracker counts here"
@@ -1147,6 +1153,7 @@ func _history_from_operations() -> void:
 
 func _open_radio() -> void:
 	if not directory_panel.visible or not radio_entry.is_visible_in_tree(): return
+	radio_panel.set_directory_origin(true)
 	_open_session_review(radio_panel,radio_entry)
 
 func _open_calculator() -> void:

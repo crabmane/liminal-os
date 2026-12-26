@@ -203,6 +203,15 @@ CATALOGUE_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "archive_catalogue" 
 def copy_catalogue_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CATALOGUE_ASSET_PINS, "Catalogue")
 
+LOUNGE_RADIO_ASSET_PINS = {
+    "LOUNGE_RADIO.glb.raw": "27864e624ba0007fb900a500c17029bda104a73b69e994cad9ec8ea17e0cd0af",
+    "manifest.json": "fd34343cd54a44514d50bfc257a07d0e79eefbf97e447788f691bb121757f1cf",
+}
+LOUNGE_RADIO_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "radio" / "generated"
+
+def copy_lounge_radio_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, LOUNGE_RADIO_ASSET_PINS, "Lounge radio")
+
 def copy_calculator_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CALCULATOR_ASSET_PINS, "Calculator")
 
@@ -331,6 +340,7 @@ def copy_project(destination):
     copy_calculator_assets(PROJECT / "calculator_assets", CALCULATOR_ASSET_ORIGINALS, destination / "calculator_assets")
     copy_catalogue_assets(PROJECT / "archive_catalogue_assets", CATALOGUE_ASSET_ORIGINALS, destination / "archive_catalogue_assets")
     copy_radio_asset(PROJECT, PROJECT.parent / "godot", destination)
+    copy_lounge_radio_assets(PROJECT / "radio_assets", LOUNGE_RADIO_ASSET_ORIGINALS, destination / "radio_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -382,6 +392,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_archive_catalogue_asset.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_dream_radio.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_lounge_radio.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

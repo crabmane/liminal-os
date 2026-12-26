@@ -350,6 +350,58 @@ class DistributionTests(unittest.TestCase):
                 copy_catalogue_assets(source,originals,root/"linked")
             self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
 
+    def test_separate_lounge_radio_model_integrity(self):
+        import importlib.util
+        from package_distribution import LOUNGE_RADIO_ASSET_ORIGINALS, LOUNGE_RADIO_ASSET_PINS, copy_lounge_radio_assets
+        module_path=LOUNGE_RADIO_ASSET_ORIGINALS.parent/"validate_asset.py"
+        spec=importlib.util.spec_from_file_location("validate_original_lounge_radio",module_path)
+        validator=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        manifest=validator.validate(LOUNGE_RADIO_ASSET_ORIGINALS)
+        self.assertEqual(LOUNGE_RADIO_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
+        self.assertEqual(json.loads(PROJECT.joinpath("radio_assets/manifest.json").read_text()),manifest)
+        self.assertEqual(set(LOUNGE_RADIO_ASSET_PINS),{"manifest.json","LOUNGE_RADIO.glb.raw"})
+        self.assertEqual(len(CITY_ASSET_PINS),5)
+        self.assertEqual(set(BROADCAST_ASSET_PINS),{"manifest.json","BROADCAST_CRT.glb.raw"})
+        self.assertEqual(set(CURTAIN_ASSET_PINS),{"manifest.json","CURTAIN_DRAPE.glb.raw"})
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        self.assertEqual(len(filters),3)
+        for entry in filters:
+            self.assertEqual({part for part in entry if part.startswith("radio_assets/")},{"radio_assets/"+name for name in LOUNGE_RADIO_ASSET_PINS})
+        excludes=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("exclude_filter=")]
+        self.assertEqual(len(excludes),3)
+        for entry in excludes:
+            self.assertTrue({"smoke_lounge_radio.gd","smoke_lounge_radio.gd.uid"}.issubset(entry))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";originals=root/"originals"
+            shutil.copytree(PROJECT/"radio_assets",source)
+            shutil.copytree(LOUNGE_RADIO_ASSET_ORIGINALS,originals)
+            copy_lounge_radio_assets(source,originals,root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()},set(LOUNGE_RADIO_ASSET_PINS))
+            for filename,pin in LOUNGE_RADIO_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            copy_project(root/"project")
+            self.assertEqual({p.name for p in (root/"project/radio_assets").iterdir()},set(LOUNGE_RADIO_ASSET_PINS))
+            self.assertTrue((root/"project/lounge_radio_asset.gd").is_file())
+            self.assertFalse((root/"project/smoke_lounge_radio.gd").exists())
+            target=source/"LOUNGE_RADIO.glb.raw";old=target.read_bytes()
+            target.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_lounge_radio_assets(source,originals,root/"tampered")
+            target.write_bytes(old)
+            extra=source/"unapproved.glb.raw";extra.write_bytes(b"unapproved")
+            with self.assertRaisesRegex(ValueError,"Unexpected, missing or unreviewed"):
+                copy_lounge_radio_assets(source,originals,root/"extra")
+            extra.unlink()
+            original=originals/"LOUNGE_RADIO.glb";original.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_lounge_radio_assets(source,originals,root/"mismatched")
+            original.write_bytes(old)
+            target.unlink();target.symlink_to(PROJECT/"radio_assets"/target.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_lounge_radio_assets(source,originals,root/"linked")
+            self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
+
     def test_radio_clean_copy_and_exact_allowlist(self):
         from package_distribution import copy_radio_asset, RADIO_NAME, RADIO_SHA256, RADIO_SIZE
         raw=PROJECT/"data/radio"/RADIO_NAME

@@ -4,6 +4,8 @@ extends Node3D
 const START := Vector3(0,0.9,24.0)
 const DIRECTORY := Vector3(3.7,0,9.4)
 const OBSERVATION := Vector3(-3.7,0,9.4)
+const RADIO := Vector3(-7.55,.555,20)
+const LoungeRadio = preload("res://lounge_radio_asset.gd")
 const THRESHOLD := 5.0
 const DirectoryConsole = preload("res://calculator_asset.gd")
 # Set by the host from the same validated City registry before entering tree.
@@ -55,10 +57,19 @@ func _ready() -> void:
 	for i in range(5):
 		_mesh(Vector3(-1.65+i*0.82,0.63,15),Vector3(0.018,0.009,2.78),Color("#659b90"))
 	_mesh(Vector3(0,0.65,15),Vector3(0.45,0.12,0.45),Color("#bcc0a9"))
-	# Seating and the real directory kiosk. Only the latter opens a tool.
+	# Seating and the real directory kiosk; one passive radio on the west end.
 	for side in [-1,1]:
 		_block(Vector3(side*6.8,0.24,20),Vector3(2.2,0.48,0.64),Color("#706856"))
 		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"))
+	# The radio rests within the existing bench top. It never adds collision
+	# or creates an audio player. Invalid/missing art leaves the bench intact.
+	var radio_scene := LoungeRadio.load_radio()
+	var radio: Node3D = radio_scene.instantiate() as Node3D if radio_scene != null else null
+	if radio != null:
+		radio.name = "LoungeRadio"
+		radio.position = RADIO
+		radio.set_meta("decorative_only",true)
+		add_child(radio)
 	var directory_body := _block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
 	# Keep the exact original solid and route. Replace only its visual and
 	# the shallow display after a fresh pin check and passive scene decode.
@@ -122,3 +133,15 @@ func _block(at: Vector3, dimensions: Vector3, tint: Color) -> StaticBody3D:
 	body.add_child(hit)
 	add_child(body)
 	return body
+
+## Physical F is offered only to a real visitor on the visible front side,
+## close to the actual mounted prop and looking toward it. Not a teleport,
+## volume trigger or playback command. The bench collider remains separate.
+func can_use_radio(visitor: Vector3, heading: Vector3) -> bool:
+	var prop := get_node_or_null("LoungeRadio") as Node3D
+	if prop == null or not prop.is_visible_in_tree() or not visitor.is_finite() or not heading.is_finite(): return false
+	var delta := visitor-prop.global_position
+	if delta.y < -.1 or delta.y > 1.4 or delta.z < .36: return false
+	var toward := Vector3(-delta.x,0,-delta.z)
+	var forward := Vector3(heading.x,0,heading.z)
+	return toward.length_squared() <= 1.6*1.6 and toward.length_squared() > .001 and forward.length_squared() > .001 and forward.normalized().dot(toward.normalized()) >= .7

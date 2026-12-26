@@ -145,6 +145,7 @@ jobs:
           python3 editions/godot-3d/smoke-core-live.py "$gd"
           python3 editions/godot-3d/smoke-device-resources.py "$gd"
           python3 editions/godot-3d/smoke-dream-radio.py "$gd"
+          python3 editions/godot-3d/smoke-lounge-radio.py --godot "$gd"
           python3 editions/godot-3d/smoke-crew-quarters.py "$gd"
           python3 editions/godot-3d/smoke-city.py "$gd"
           python3 editions/godot-3d/smoke-city-navigation.py "$gd"
