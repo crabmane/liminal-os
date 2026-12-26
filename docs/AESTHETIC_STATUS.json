@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Aesthetic Engine and Bossa Nova Radio",
-  "observedAtUTC": "2026-12-26T08:13:00Z",
-  "latestStagedSource": "3843b206e5a378368999e22476e4f7ddeeb148b4 (prior to radio source staging)",
+  "observedAtUTC": "2026-12-26T08:21:00Z",
+  "latestStagedSource": "f7ae6c9ef715e406f455629c6c287b51afc6ebfa (prior to 3D radio staging)",
   "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
   "criteria": [
     {
@@ -73,9 +73,9 @@
       "phase": 4,
       "requirement": "Actual offline 88.7 single player, transport controls, no autoplay, graceful unavailable source",
       "verified": true,
-      "scope": "Godot 2D first",
+      "scope": "Godot 2D and Godot 3D source",
       "evidenceCommit": "source in this revision; fixed original asset SHA-256 e5cdc707367660a6b60f025322008d73dec1b1ae07551e0e79907eed72a68217",
-      "limits": "Independent actual headless Station valid/missing/same-size-tampered, existing mall keyboard, city directory/79 parity, 83 calculator and 25x2 Time History tests passed; external mounted resource PCK raw playback passed; physical device audio and native graphical runtime still unverified."
+      "limits": "Independent actual headless Station valid/missing/same-size-tampered, existing mall keyboard, city directory/79 parity, 83 calculator and 25x2 Time History tests passed; external mounted resource PCK raw playback passed; physical device audio and native graphical runtime still unverified. Godot 3D actual Mall Directory keyboard controls, missing/tamper, 15 clean-copy package tests and external mounted Linux PCK passed. Both clients own independent playback; not shared or native audio evidence."
     },
     {
       "id": "AE-09",

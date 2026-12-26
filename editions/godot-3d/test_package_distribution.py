@@ -350,6 +350,49 @@ class DistributionTests(unittest.TestCase):
                 copy_catalogue_assets(source,originals,root/"linked")
             self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
 
+    def test_radio_clean_copy_and_exact_allowlist(self):
+        from package_distribution import copy_radio_asset, RADIO_NAME, RADIO_SHA256, RADIO_SIZE
+        raw=PROJECT/"data/radio"/RADIO_NAME
+        source_bytes=raw.read_bytes()
+        self.assertEqual(len(source_bytes),RADIO_SIZE)
+        self.assertEqual(hashlib.sha256(source_bytes).hexdigest(),RADIO_SHA256)
+        self.assertEqual(source_bytes,(PROJECT.parent/"godot/data/radio"/RADIO_NAME).read_bytes())
+        lines=(PROJECT/"export_presets.cfg").read_text().splitlines()
+        includes=[line.split('"')[1].split(",") for line in lines if line.startswith("include_filter=")]
+        excludes=[line.split('"')[1].split(",") for line in lines if line.startswith("exclude_filter=")]
+        self.assertEqual(len(includes),3)
+        self.assertEqual(len(excludes),3)
+        for entries in includes:
+            self.assertEqual({part for part in entries if part.startswith("data/")},{"data/radio/"+RADIO_NAME})
+        for entries in excludes:
+            self.assertTrue({"smoke_dream_radio.gd","smoke_dream_radio.gd.uid"}.issubset(entries))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source,reference=root/"3d",root/"2d"
+            a,b=source/"data/radio"/RADIO_NAME,reference/"data/radio"/RADIO_NAME
+            for file in (a,b):
+                file.parent.mkdir(parents=True);file.write_bytes(source_bytes)
+            copy_radio_asset(source,reference,root/"valid")
+            self.assertEqual((root/"valid/data/radio"/RADIO_NAME).read_bytes(),source_bytes)
+            copy_project(root/"clean")
+            self.assertEqual((root/"clean/data/radio"/RADIO_NAME).read_bytes(),source_bytes)
+            self.assertEqual({p.name for p in (root/"clean/data").iterdir()},{"radio"})
+            self.assertFalse((root/"clean/smoke_dream_radio.gd").exists())
+            def refused(case):
+                with self.assertRaises(ValueError):
+                    copy_radio_asset(source,reference,root/case)
+                self.assertFalse((root/case).exists())
+            a.unlink();refused("missing");a.write_bytes(source_bytes)
+            a.write_bytes(source_bytes[:-1]+bytes([source_bytes[-1]^1]));refused("tampered");a.write_bytes(source_bytes)
+            a.write_bytes(source_bytes+b"!");refused("oversize");a.write_bytes(source_bytes)
+            a.unlink();a.symlink_to(b);refused("symlink");a.unlink();a.write_bytes(source_bytes)
+            (a.parent/"extra.raw").write_bytes(b"?");refused("extra");(a.parent/"extra.raw").unlink()
+            (source/"data/extra").mkdir();refused("extra-data");(source/"data/extra").rmdir()
+            b.write_bytes(source_bytes[:-1]+bytes([source_bytes[-1]^1]));refused("reference-mismatch");b.write_bytes(source_bytes)
+            b.unlink();b.symlink_to(a);refused("reference-link");b.unlink();b.write_bytes(source_bytes)
+            b.unlink();refused("reference-missing");b.write_bytes(source_bytes)
+            shutil.rmtree(a.parent);a.parent.symlink_to(b.parent,target_is_directory=True);refused("linked-folder")
+
     def test_names(self):
         v=version()
         self.assertEqual(name("linux-x64",v),f"LIMINAL-OS-Godot-3D-{v}-linux-x64.zip")

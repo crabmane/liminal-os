@@ -21,7 +21,7 @@ After importing the Godot project, run
 The test opens the actual Station World Directory and exercises its controls,
 one player across panel changes, and unchanged disposable profile bytes. It
 verifies Godot playback state, not physical-device audio
-or a real station or native device compatibility. Custom recordings, Electron and Godot 3D parity remain separate.
+or a real station or native device compatibility. Custom recordings and Electron parity remain separate.
 
 The fixed source is stored as `data/radio/skylight-at-887.wav.raw`, not an
 editor-imported resource. Runtime checks its exact 729,976-byte length and
@@ -33,3 +33,6 @@ sandbox against arbitrary hostile local filesystem modifications.
 
 Run `python editions/godot/tests/dream_radio_invalid_smoke.py /path/to/godot`
 for fresh source without an import cache, missing asset and same-size tampering.
+
+## Godot 3D
+The Mall Directory offers **Dream Radio here** with one app-owned offline player. The 2D and 3D raw recordings and loaders are byte-identical. Each running desktop owns its own session; this is not a shared cross-process playback service. The clean 3D distribution driver copies only the reviewed fixed raw source after exact length, digest and regular-file checks against both editions. Independent real engine fresh/missing/tamper, keyboard, city/overview/CORE, 15 packing tests and clean-copy exported PCK playback passed. Native physical output and Windows/macOS packaged playback remain unverified.

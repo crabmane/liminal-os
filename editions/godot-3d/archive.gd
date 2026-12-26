@@ -13,6 +13,8 @@ const CityAtmosphere = preload("res://city_atmosphere.gd")
 const RoomAmbience=preload("res://room_ambience.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
+const DreamRadio = preload("res://dream_radio.gd")
+const DreamRadioPanel = preload("res://dream_radio_panel.gd")
 const DeviceResourcesPanel = preload("res://device_resources_panel.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
@@ -136,6 +138,9 @@ var snapshot_status: Label
 var snapshot_choose: Button
 var snapshot_close: Button
 var snapshot_device: Button
+var dream_radio: AudioStreamPlayer
+var radio_panel: Control
+var radio_entry: Button
 var device_resources_panel: Control
 var observer_port: LineEdit
 var observer_token: LineEdit
@@ -425,6 +430,12 @@ func _build_ui() -> void:
 	_build_update(hud)
 	_build_city_layout(hud)
 	_build_city_map(hud)
+	dream_radio=DreamRadio.new()
+	add_child(dream_radio)
+	radio_panel=DreamRadioPanel.new()
+	radio_panel.bind(dream_radio)
+	overlay.add_child(radio_panel)
+	radio_panel.close_requested.connect(func(): _close_session_review(radio_panel))
 	device_resources_panel=DeviceResourcesPanel.new()
 	overlay.add_child(device_resources_panel)
 	device_resources_panel.close_requested.connect(_back_device_resources)
@@ -880,6 +891,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Explore retail aisles", _expedition_action],
 		["Calculator here", _open_calculator],
 		["Time Tracker history here", _open_time_tracker_history],
+		["Dream Radio here", _open_radio],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -892,7 +904,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if notebook_route_row.get_parent() == null: directory_panel.add_child(notebook_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			notebook_route_row.add_child(action)
-		elif action.text in ["City navigation map","Visit Memory notebook annex"]:
+		elif action.text in ["City navigation map","Visit Memory notebook annex","Dream Radio here"]:
 			if city_route_row.get_parent() == null: directory_panel.add_child(city_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			city_route_row.add_child(action)
@@ -934,6 +946,9 @@ func _build_directory(hud: VBoxContainer) -> void:
 			close_city_row.add_child(action)
 		else:
 			directory_panel.add_child(action)
+		if action.text == "Dream Radio here":
+			radio_entry = action
+			action.accessibility_name = "Dream Radio, optional offline music"
 		if action.text == "Time Tracker history here":
 			time_tracker_entry = action
 			action.accessibility_name = "Review historical Time Tracker counts here"
@@ -1129,6 +1144,10 @@ func _history_from_operations() -> void:
 	# an independent manual history panel. The physical visitor never moves.
 	_close_session_review(operations_panel)
 	if session_panel == null: _open_session_review(time_tracker_history,time_tracker_entry)
+
+func _open_radio() -> void:
+	if not directory_panel.visible or not radio_entry.is_visible_in_tree(): return
+	_open_session_review(radio_panel,radio_entry)
 
 func _open_calculator() -> void:
 	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return

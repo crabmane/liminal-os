@@ -244,6 +244,49 @@ def copy_fixed_assets(source, originals, destination, pins, label):
     for filename, data in validated.items():
         (destination / filename).write_bytes(data)
 
+RADIO_NAME = "skylight-at-887.wav.raw"
+RADIO_SIZE = 729976
+RADIO_SHA256 = "e5cdc707367660a6b60f025322008d73dec1b1ae07551e0e79907eed72a68217"
+
+
+def copy_radio_asset(source, reference, destination):
+    """Copy only the fixed 3D radio bytes that match the reviewed 2D recording."""
+    def read(edition, exact_data):
+        data_dir = edition / "data"
+        folder = data_dir / "radio"
+        try:
+            for directory in (edition, data_dir, folder):
+                if not stat.S_ISDIR(directory.lstat().st_mode):
+                    raise ValueError("Radio input directory must be ordinary")
+            if exact_data and {item.name for item in data_dir.iterdir()} != {"radio"}:
+                raise ValueError("Unexpected 3D data input")
+            if {item.name for item in folder.iterdir()} != {RADIO_NAME}:
+                raise ValueError("Unexpected, missing or unreviewed radio input")
+            file = folder / RADIO_NAME
+            if not stat.S_ISREG(file.lstat().st_mode):
+                raise ValueError("Radio input must be bounded regular")
+            # Linux release builder: reject a replaced symlink or special file.
+            fd = os.open(file, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            with os.fdopen(fd, "rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_size != RADIO_SIZE:
+                    raise ValueError("Radio input must be bounded regular")
+                content = stream.read(RADIO_SIZE + 1)
+            if len(content) != RADIO_SIZE or hashlib.sha256(content).hexdigest() != RADIO_SHA256:
+                raise ValueError("Radio input digest mismatch")
+            return content
+        except OSError as error:
+            raise ValueError("Missing or unreadable radio input") from error
+
+    content = read(source, True)
+    if read(reference, False) != content:
+        raise ValueError("Radio input differs from reviewed 2D recording")
+    folder = destination / "data" / "radio"
+    folder.mkdir(parents=True)
+    with (folder / RADIO_NAME).open("xb") as stream:
+        stream.write(content)
+
+
 def copy_sealed_export(destination):
     # The same small reviewed editor-only export plugin used by the 2D
     # edition. Copy only its exact three source files, never imported UID
@@ -287,6 +330,7 @@ def copy_project(destination):
     copy_fascia_assets(PROJECT / "retail_fascia_assets", FASCIA_ASSET_ORIGINALS, destination / "retail_fascia_assets")
     copy_calculator_assets(PROJECT / "calculator_assets", CALCULATOR_ASSET_ORIGINALS, destination / "calculator_assets")
     copy_catalogue_assets(PROJECT / "archive_catalogue_assets", CATALOGUE_ASSET_ORIGINALS, destination / "archive_catalogue_assets")
+    copy_radio_asset(PROJECT, PROJECT.parent / "godot", destination)
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -336,6 +380,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_calculator_asset.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_archive_catalogue_asset.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_dream_radio.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"
