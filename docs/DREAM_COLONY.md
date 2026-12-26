@@ -448,6 +448,10 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 - Known issues: never seen in a real Discord app. The deliberate breaks and the limits are in
   `docs/multiverse/DEVELOPMENT_STATUS.md` under "An optional Discord status, off by default".
 
+## Industrial district · blueprint recovery
+
+The [Automation Plant recovery control](INDUSTRIAL_DISTRICT.md#recover-a-saved-layout) compares the saved run with the current workflow. The scoped Harness action loads the original stations by run ID, checks workflow, project and version, and passes them through normal workflow creation. No extra database, execution permissions or automatic starts. Local Harness and DOM tests exercise stale requests, duplicate names, approval isolation, persistence and editing after recovery. The packaged UI journey also saves a copy and checks it on relaunch.
+
 ## Industrial district · production floor
 
 [Brief foundry and conveyor inspection](INDUSTRIAL_DISTRICT.md) extend M7 on the existing Harness. Linux source checks passed 13 focused automation tests with scripted agents (not AI), including both gates, archive refusal, blueprint reuse, retry accounting and revision isolation. The offline rehearsal and Linux x64 portable verification passed. The local suite had the same 19 Discord socket permission failures as the clean baseline. Local Electron startup was also denied a Unix socket. See exact-commit CI for native acceptance. No live inference, installation, other edition parity or release is claimed.

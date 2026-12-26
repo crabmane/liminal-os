@@ -402,6 +402,22 @@ class Automation {
       steps: def.steps.map(s => { const x = rows.get(s.id); return { ...s, status: x.status, attempt: x.attempt, taskId: x.task_id, output: x.output, error: x.error,
         retryAt: x.retry_at, startedAt: x.started_at, finishedAt: x.finished_at }; }) };
   }
+  // The renderer identifies a saved run. Only its validated graph can cross into
+  // the copy. Operational state, approval decisions and scheduling stay behind.
+  recoverBlueprint(request) {
+    plain(request, 'blueprint recovery');
+    only(request, ['runId', 'workflowId', 'projectId', 'version', 'name'], 'Blueprint recovery');
+    const { runId, workflowId, projectId, version, name } = request;
+    if (typeof runId !== 'string') throw Error('Choose a recorded run.');
+    const record = this.runRow(runId);
+    const source = JSON.parse(record.definition);
+    if (record.workflow_id !== workflowId || record.version !== version ||
+        source.projectId !== projectId || this.row(workflowId).project_id !== projectId) {
+      throw Error('This run no longer matches the selected project and workflow. Reopen its details.');
+    }
+    return this.create({ name, projectId, steps: source.steps, enabled: false,
+      description: `Recovered from “${source.name}” v${version} · run ${runId}. Review assignments and project checks before starting manually.` });
+  }
   // Read only the linked top-level attempts, including superseded retries. Do not
   // pull task messages, credentials or workspace content into the floor display.
   productionReport(id) {
