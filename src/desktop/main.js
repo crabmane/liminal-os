@@ -23,6 +23,7 @@ const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry, readAppMetrics } = require('../core/telemetry');
 const {createHostCpuAction}=require('../core/cpu-utilization');
 const {createAmdGpuBusyAction}=require('../core/amd-gpu-busy');
+const {createGraphicsCapabilityAction}=require('../core/graphics-capabilities');
 const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
 const {createAcademyCaseSession}=require('../core/academy-case');
@@ -132,6 +133,12 @@ const hostGpu=createAmdGpuBusyAction({current:()=>{
   const s=broadcastScope();
   return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
 }});
+const hostGraphics=createGraphicsCapabilityAction({app,current:()=>{
+  const s=broadcastScope();
+  return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
+}});
+app.on('gpu-info-update',hostGraphics.readyEvent);
+app.on('child-process-gone',(_event,details)=>{if(details?.type==='GPU')hostGraphics.lostEvent();});
 const ollamaVersion=createOllamaVersionSession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
   canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
   confirm:createOllamaVersionNativeConsent({guard:broadcastGuard,dialog})});
@@ -141,7 +148,7 @@ const lmStudioInventory=createLmStudioInventorySession({scope:()=>organizations.
 const academyCase=createAcademyCaseSession({current:()=>{
   const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?{...s,paused:mall().isPaused()}:null;
 }});
-const clearBroadcast=()=>{let failed=false;try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const clearBroadcast=()=>{let failed=false;try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -354,7 +361,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){hostCpu.clear();hostGpu.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
@@ -614,6 +621,7 @@ const api = {
   serverRoomStorage:profileStorageAction(()=>mall().root),
   serverRoomCpu:hostCpu.read,
   serverRoomGpu:hostGpu.read,
+  serverRoomGraphicsCapabilities:hostGraphics.read,
   serverRoomVram:hostGpu.readVram,
   serverRoomNetwork:hostGpu.readNetwork,
   serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
