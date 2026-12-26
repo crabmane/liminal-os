@@ -22,7 +22,7 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall}){
   const out=node('div',null,{class:'automation-plant'});
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
@@ -106,7 +106,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
     view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
       node('h4','Stations · edit v'+w.version),diagram(w,statusOf));
-    if(shown)view.append(runDetail(shown,w));
+    if(shown)view.append(runDetail(shown,w),recovery(w,shown));
     // Running it now, with optional input that every {{input}} in a goal receives as quoted data.
     if(auto.runFor!==w.id){auto.runFor=w.id;auto.input='';}
     const goBtn=button('Run now',()=>act(async()=>{const r=await call('harnessWorkflowRun',w.id,auto.input);auto.run=r.id;auto.input='';say('Started “'+w.name+'”. It is '+r.status+'.');}),true,!!live);
@@ -181,6 +181,39 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
       ul.append(li);
     }
     return ul;
+  }
+  function recovery(w,r){
+    const review=node('details',null,{class:'blueprint-review'});
+    review.append(node('summary','Compare stations and recover v'+r.version));
+    const changes=compareStations(r.steps,w.steps);
+    review.append(text('Run v'+r.version+' → current v'+w.version+' · '+w.projectName));
+    if(!changes.length)review.append(text('The same stations and connections are in use.',true));
+    for(const change of changes)review.append(text(change));
+    if(r.projectId!==w.projectId){
+      review.append(text('This workflow has moved to another project. Recovery is unavailable.'));
+      return review;
+    }
+    review.append(text('Copy the saved stations, settings and wiring into a new workflow. The original stays intact. No run data, approvals, triggers or schedules carry over.',true));
+    if(r.steps.some(s=>s.kind==='commit'||s.kind==='check')){
+      review.append(text('This layout includes repository actions. Review the current project checks and any commit stations before running it.'));
+    }
+    const unavailable=r.steps.filter(s=>s.kind==='agent'&&!state.agents.some(a=>a.id===s.agentId));
+    if(unavailable.length){
+      review.append(text('Unavailable agents at '+unavailable.map(s=>s.title).join(', ')+'. Recovery requires all assigned agents to be active.'));
+      return review;
+    }
+    const name=node('input',null,{type:'text','aria-label':'Recovered workflow name',placeholder:'New workflow name',maxlength:'60'});
+    const save=button('Save disabled copy',()=>act(async()=>{
+      if(!review.isConnected||!isCurrent()||auto.open!==w.id||auto.run!==r.id)return;
+      for(let el=review;el;el=el.parentElement)if(el.inert||el.hasAttribute('inert'))return;
+      if(workflowCompareCurrent&&!workflowCompareCurrent())return;
+      const request={runId:r.id,workflowId:w.id,projectId:w.projectId,version:r.version,name:name.value.trim()};
+      const copy=await (workflowRecoverCall?workflowRecoverCall(request):call('harnessRecoverBlueprint',worldId,request));
+      say('Saved “'+copy.name+'”. No work started.');
+    }),false,true);
+    name.addEventListener('input',()=>{save.disabled=!name.value.trim();});
+    review.append(row(name,save),text('Automatic starts are off. Run now is still a manual action.',true));
+    return review;
   }
   function runDetail(r,w){
     const d=node('section',null,{class:'automation-run','data-open-run':r.id});
@@ -329,4 +362,22 @@ function strip(s){
 function freeId(steps,kind){
   const base=kind==='approval'?'approve':kind;
   for(let i=1;;i++){const id=i===1?base:base+'-'+i;if(!steps.some((s)=>s.id===id))return id;}
+}
+
+// Compare definitions, never a run's transient output, task identifiers or status.
+export function compareStations(recorded,current){
+  const before=new Map(recorded.map(s=>[s.id,strip(s)]));
+  const after=new Map(current.map(s=>[s.id,strip(s)]));
+  const labels={kind:'type',title:'title',after:'connections',when:'branch',agentId:'agent',goal:'goal',
+    retries:'retries',timeoutMinutes:'timeout',onFailure:'failure handling',priority:'priority',prompt:'approval question',
+    step:'test source',test:'test',value:'test value',check:'project check',message:'commit message'};
+  const changes=[];
+  for(const [id,old] of before){
+    const next=after.get(id);
+    if(!next){changes.push('Removed · '+old.title+' ('+id+')');continue;}
+    const fields=Object.keys(labels).filter(k=>JSON.stringify(old[k])!==JSON.stringify(next[k]));
+    if(fields.length)changes.push('Changed · '+old.title+' ('+id+') · '+fields.map(k=>labels[k]).join(', '));
+  }
+  for(const [id,s] of after)if(!before.has(id))changes.push('Added · '+s.title+' ('+id+')');
+  return changes;
 }

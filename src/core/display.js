@@ -11,6 +11,7 @@ const CHOICES = Object.freeze({
   effects: ['full', 'balanced', 'low'],
   lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
+  idleMinutes: [0, 1, 3, 5, 10, 15, 30],
   gpu: ['on', 'off'],
   finderShortcut: ['standard', 'shifted', 'disabled'],
   aesthetic: ['classic', 'rain-archive', 'midnight-ballroom', 'bossa-nova-lounge', 'frutiger-aero', 'corporate-dystopia', 'minimalist-productivity'],
@@ -104,7 +105,7 @@ const DESKTOP_APP_IDS = Object.freeze([
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', aesthetic: 'classic',
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, aesthetic: 'classic',
   finderShortcut: 'standard',
   districtAesthetics: Object.freeze({}),
   appearanceLibrary: Object.freeze([]),

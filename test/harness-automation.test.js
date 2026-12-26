@@ -540,3 +540,45 @@ test('CLI human on uses exact freshly read policy, raw local API refuses a missi
   assert.equal(await main(['workflow','show','Routine','--dir',dir],out),0);
   assert.deepEqual([JSON.parse(lines.at(-1)).enabled,JSON.parse(lines.at(-1)).nextRunAt],[false,null]);
 });
+
+test('blueprint recovery validates the run identity and copies only the original graph with automatic starts off', t => {
+  const { h, project, agent, dir, r } = world(t);
+  const a = agent('Rivet', 'scripted (not AI)');
+  const w = wf(h,project,[
+    {id:'review',kind:'approval',prompt:'Review now?'},
+    {id:'write',kind:'agent',after:['review'],agentId:a.id,goal:'Read {{input}}',retries:1}
+  ],{schedule:{every:60},trigger:{on:'task.done'}});
+  const run = h.automation.start(w.id,{input:'private runtime value'});
+  const req = {runId:run.id,workflowId:w.id,projectId:project.id,version:run.version,name:'Recovered line'};
+  const change = h.automation.update(w.id,{steps:[{id:'review',kind:'approval',prompt:'Replacement'}]});
+  const gates = h.automation.waiting();
+  const other = h.createProject({name:'Elsewhere'});
+  for(const bad of [{enabled:true},{steps:[]},{schedule:{every:10}},{runId:'gone'},{version:change.version},
+    {workflowId:'other'},{projectId:other.id},{name:'Line'}]){
+    assert.throws(()=>h.automation.recoverBlueprint({...req,...bad}));
+  }
+  assert.equal(h.automation.list().length,1);
+  const copy=h.automation.recoverBlueprint(req);
+  assert.notEqual(copy.id,w.id);
+  assert.deepEqual(copy.steps,w.steps);
+  assert.equal(copy.enabled,false);
+  assert.equal(copy.schedule,null);
+  assert.equal(copy.trigger,null);
+  assert.equal(copy.nextRunAt,null);
+  assert.equal(copy.lastRun,null);
+  assert.ok(!JSON.stringify(copy).includes(run.input));
+  assert.deepEqual(h.automation.waiting(),gates);
+  assert.deepEqual(h.automation.get(w.id),change);
+  assert.equal(h.tasks().length,0);
+  assert.throws(()=>h.automation.recoverBlueprint(req),/already exists/);
+  h.automation.update(w.id,{projectId:other.id});
+  assert.throws(()=>h.automation.recoverBlueprint({...req,name:'Moved'}),/no longer matches/);
+  r.close();h.close();
+  const reopened=new Harness(dir);
+  try {
+    assert.deepEqual(reopened.automation.get(copy.id),copy);
+    assert.equal(reopened.automation.run(run.id).status,'waiting');
+    assert.equal(reopened.automation.start(copy.id).status,'waiting','fresh approval required');
+    assert.equal(reopened.tasks().length,0);
+  } finally {reopened.close();}
+});

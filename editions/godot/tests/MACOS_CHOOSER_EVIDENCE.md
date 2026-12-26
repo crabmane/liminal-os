@@ -193,3 +193,71 @@ alias/URL/basename/newline/wrong clipboard values. These are local source
 tests on Linux, not a hosted Mac rerun or proof that the revised path
 solves the native chooser failure. The remaining native release gate
 remains unsuccessful until directly demonstrated.
+
+## Active selected-file observation (72b194f follow-up)
+
+Actual Intel macOS PR227 job [160619762355](https://github.com/crabmane/liminal-os/actions/runs/51946770859/job/160619762355) at exact head
+`72b194f40518463c4c34c12e82e369c53d6edc5d` reached actual screenshot
+readiness, unavailable focused AX, and **verified exact copied fixture path**.
+It failed chosen/run 1/step 8, `choose long.txt`, with "Go To Folder did not
+accept the exact fixture path (no positive sheet transition)." Its 14
+`chosen-failed.jpg` log chunks reconstruct the 800×450, 29,689-byte JPEG,
+SHA-256 `ca3035cc681be6e0b26719eccf1a4ef2e33991c4402c06e1cae8901696595f0b`.
+The nested Go To Folder field is no longer visible; the actual Files
+chooser displays long.txt as a blue selected list row, its preview and a
+blue Open button. The screenshot cannot itself establish that the expected
+native path was selected, that a subsequent Return would have closed it,
+or which native/OCR transition observation was unavailable. The existing
+exact-copy log independently proves only the preceding typed path. The
+other 21 checks and subsequent native journeys passed.
+
+The original native structure transition and luminance proof paths remain
+unchanged. If both fail after the one exact typed/copied path and one first
+Return, and there is already positive modal readiness, the test may now
+observe one fresh screenshot of the same foreground PID. The existing
+test-only Vision helper's separate fixed-label mode reads the original
+baseline, modal and fresh screenshots with identical dimensions. The
+center 70% crop is enlarged at most 3× with a 2400-pixel cap, actual OCR
+boxes remapped to original coordinates. This mode recognizes only exact
+Cancel/Open, Files/files, long.txt and Go to Folder labels; minimum
+confidence remains 0.65. Exact baseline and post Cancel/Open rectangle
+positions must agree within 0.015 screen coordinates on all four bounds;
+the controls must be adjacent and horizontally aligned. The exact Files
+folder toolbar must be above the exact long.txt selected list row, which
+must be above and left of the Open button in the same chooser geometry.
+The long.txt *blue list row*, not a gray preview caption, must be unique.
+Open and that row must have strong blue backgrounds (at least 0.55
+fraction using a bounded, fixed sRGB blue definition); the same regions
+in the positively observed modal snapshot must be at most 0.25 blue and
+increase by at least 0.30. Cancel must be non-blue (at most 0.10).
+Visible Go to Folder placeholder, wrong label, missing/duplicate,
+ambiguous dimensions, unstable control geometry or gray/inactive state
+cannot establish this alternate proof. A missing modal label alone is not
+a transition. The helper never logs screen labels, raw pixels or paths.
+
+Independent manual-box sampling of the **reduced diagnostic JPEG** above
+using an analogous 16×16 bilinear RGB sample produced blue fractions
+selected row 1.0, Open 1.0, Cancel 0.0. Applying the same boxes to the
+earlier fb54309 reduced modal JPEG (`ce402858…a049`) produced 0.0 for
+all three. These are separate jobs, not a matched three-image sequence;
+manual boxes and Pillow resampling do not establish native Vision output
+or the production helper's exact pixel sampling. The only positive native
+admission will be the actual fresh screenshot triple on the runner.
+
+The alternate path also revalidates the actual canonical synthetic
+fixture (no symlink/hardlink, regular file, 8193 exact expected bytes and
+same descriptor/path identity) before and after the fresh observation,
+with native same-PID observations before/after screenshot OCR and before
+the guarded final key. Only one final Return follows the separately
+confirmed selected row; it is not replayed even if the chooser remains
+open. The existing outer chooser-close, exact profile, bytes and report
+assertions remain mandatory. Nothing modifies application behavior,
+fixture bytes, accessibility settings, test thresholds, user data or
+other journeys. Missing or uncertain native evidence fails closed.
+
+Local tests model exact active selection and refusals for wrong file/folder,
+weak/missing/duplicate/displaced labels, gray or still-blue modal regions,
+moved controls, bad file bytes/path, unavailable/changed foreground and
+stale chooser. They verify the exact key count and no final Return on an
+invalid selection. Linux cannot compile Apple Vision/CoreGraphics or test
+native chooser behavior; actual macOS verification remains required.

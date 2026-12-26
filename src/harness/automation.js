@@ -263,10 +263,7 @@ const DEFINITION_LIMIT=1024*1024;
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
 const versionNumber=x=>Number.isSafeInteger(x)&&x>0;
 const comparisonUnavailable=()=>Error('The retained workflow station comparison is unavailable.');
-function compareStations(h,workflowId,runId,currentVersion,runVersion){
-  if(!uuid(workflowId)||!uuid(runId)||!versionNumber(currentVersion)||!versionNumber(runVersion)||
-    !h?.db?.isOpen||h.db.isTransaction)throw comparisonUnavailable();
-  function decode(raw,run){
+function decodeRetainedDefinition(raw,run){
     if(!(raw instanceof Uint8Array)||raw.byteLength>DEFINITION_LIMIT)throw comparisonUnavailable();
     const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw),value=JSON.parse(text);
     const valid=plain(value,'definition');only(valid,run?['name','projectId','steps']:['description','steps'],'definition');
@@ -280,6 +277,9 @@ function compareStations(h,workflowId,runId,currentVersion,runVersion){
     if(JSON.stringify(canonical)!==text)throw comparisonUnavailable();
     return canonical;
   }
+function compareStations(h,workflowId,runId,currentVersion,runVersion){
+  if(!uuid(workflowId)||!uuid(runId)||!versionNumber(currentVersion)||!versionNumber(runVersion)||
+    !h?.db?.isOpen||h.db.isTransaction)throw comparisonUnavailable();
   h.db.exec('BEGIN');
   try{
     const r=h.get(`SELECT w.project_id,w.version,r.version run_version,
@@ -287,7 +287,7 @@ function compareStations(h,workflowId,runId,currentVersion,runVersion){
       CASE WHEN typeof(r.definition)='text' AND length(CAST(r.definition AS BLOB))<=? THEN CAST(r.definition AS BLOB) END run_definition
       FROM workflows w JOIN projects p ON p.id=w.project_id JOIN workflow_runs r ON r.workflow_id=w.id WHERE w.id=? AND r.id=?`,DEFINITION_LIMIT,DEFINITION_LIMIT,workflowId,runId);
     if(!r||r.version!==currentVersion||r.run_version!==runVersion||runVersion>currentVersion||!uuid(r.project_id))throw comparisonUnavailable();
-    const current=decode(r.current_definition,false),past=decode(r.run_definition,true);
+    const current=decodeRetainedDefinition(r.current_definition,false),past=decodeRetainedDefinition(r.run_definition,true);
     if(past.projectId!==r.project_id)throw comparisonUnavailable();
     const before=new Map(past.steps.map(s=>[s.id,s])),after=new Map(current.steps.map(s=>[s.id,s]));
     const added=current.steps.filter(s=>!before.has(s.id)).map(s=>s.id);
@@ -346,18 +346,23 @@ class Automation {
     return { name, projectId, description, steps, schedule: timing, trigger: event, enabled: input.enabled ?? !(timing || event) };
   }
   create(input) {
+    const result=this.h.events.transaction(()=>this.insertDefinition(input));
+    this.h.changed();
+    return result;
+  }
+  // Internal transaction-only helper. Recovery keeps source validation, insert
+  // and its last scope check inside the same rollback boundary.
+  insertDefinition(input) {
+    if(!this.h.db.isTransaction||!this.h.events.pending)throw Error('Workflow save needs a transaction.');
     const w = this.normalize(input);
     if (w.enabled && (w.schedule || w.trigger)) throw Error('Save automatic workflows switched off. Turn on separately after review.');
     if (this.h.get('SELECT COUNT(*) n FROM workflows').n >= MAX_WORKFLOWS) throw Error(`A colony keeps at most ${MAX_WORKFLOWS} workflows.`);
     this.unique(w.name);
     const id = randomUUID(), at = this.h.now();
-    this.h.events.transaction(() => {
-      this.h.run(`INSERT INTO workflows(id,name,project_id,definition,version,schedule,trigger,enabled,next_run_at,created_at,updated_at)
-        VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
+    this.h.run(`INSERT INTO workflows(id,name,project_id,definition,version,schedule,trigger,enabled,next_run_at,created_at,updated_at)
+      VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
       w.schedule && JSON.stringify(w.schedule), w.trigger && JSON.stringify(w.trigger), w.enabled ? 1 : 0, w.enabled ? nextRun(w.schedule, at) : null, at, at);
-      this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
-    });
-    this.h.changed();
+    this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
     return this.get(id);
   }
   unique(name, except = null) {
@@ -483,6 +488,38 @@ class Automation {
       input: r.input, error: r.error, startedAt: r.started_at, finishedAt: r.finished_at, layers: layers(def.steps),
       steps: def.steps.map(s => { const x = rows.get(s.id); return { ...s, status: x.status, attempt: x.attempt, taskId: x.task_id, output: x.output, error: x.error,
         retryAt: x.retry_at, startedAt: x.started_at, finishedAt: x.finished_at }; }) };
+  }
+  // The renderer identifies a saved run. Only its validated graph can cross into
+  // the copy. Operational state, approval decisions and scheduling stay behind.
+  recoverBlueprint(request, verifyScope=()=>{}) {
+    const changed=()=>Error('This run no longer matches the selected project and workflow. Reopen its details.');
+    if(!request||typeof request!=='object'||require('node:util').types.isProxy(request))throw changed();
+    const proto=Object.getPrototypeOf(request),names=['runId','workflowId','projectId','version','name'];
+    if(proto!==Object.prototype&&proto!==null)throw changed();
+    const keys=Reflect.ownKeys(request);
+    if(keys.length!==names.length||!names.every(k=>keys.includes(k)))throw changed();
+    const descriptors=names.map(k=>Object.getOwnPropertyDescriptor(request,k));
+    if(descriptors.some(d=>!d||d.enumerable!==true||!Object.hasOwn(d,'value')))throw changed();
+    const [runId,workflowId,projectId,version,name]=descriptors.map(d=>d.value);
+    if(!uuid(runId)||!uuid(workflowId)||!uuid(projectId)||!versionNumber(version)||typeof name!=='string'||
+      !this.h.db.isOpen||this.h.db.isTransaction||this.h.events.pending)throw changed();
+    verifyScope();
+    const result=this.h.events.transaction(()=>{
+      verifyScope();
+      const record=this.h.get(`SELECT w.project_id,w.version current_version,r.version,
+        CASE WHEN typeof(r.definition)='text' AND length(CAST(r.definition AS BLOB))<=? THEN CAST(r.definition AS BLOB) END definition
+        FROM workflows w JOIN projects p ON p.id=w.project_id JOIN workflow_runs r ON r.workflow_id=w.id WHERE w.id=? AND r.id=?`,DEFINITION_LIMIT,workflowId,runId);
+      if(!record||record.version!==version||!versionNumber(record.current_version)||version>record.current_version||record.project_id!==projectId)throw changed();
+      let source;try{source=decodeRetainedDefinition(record.definition,true);}catch{throw changed();}
+      if(source.projectId!==projectId)throw changed();
+      verifyScope();
+      const copy=this.insertDefinition({ name, projectId, steps: source.steps, enabled: false,
+        description: `Recovered from “${source.name}” v${version} · run ${runId}. Review assignments and project checks before starting manually.` });
+      verifyScope();
+      return copy;
+    });
+    this.h.changed();
+    return result;
   }
   // Read only the linked top-level attempts, including superseded retries. Do not
   // pull task messages, credentials or workspace content into the floor display.

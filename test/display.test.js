@@ -18,7 +18,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(odd, display.normalize());
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', aesthetic: 'classic',
+  assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', idleMinutes: 5, aesthetic: 'classic',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [], finderShortcut:'standard' });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -219,4 +219,15 @@ test('named appearance library is bounded, atomically persisted and does not mod
   assert.deepEqual(display.normalize({...profile,appearanceLibrary:[{label:'x',text:canonical},{label:'X',text:canonical}]}).appearanceLibrary,[]);
   assert.deepEqual(display.normalize({...profile,appearanceLibrary:[{label:'x',text:'{"schema":1}'}]}).appearanceLibrary,[]);
   assert.equal(display.load(dir).appearanceLibrary.length,32);
+});
+test('idle delay survives restart and ignores unsupported values', t => {
+  const dir = tmp(t);
+  for (const idleMinutes of [0,1,3,5,10,15,30]) {
+    display.save(dir, { idleMinutes });
+    const prefs = display.load(dir);
+    assert.equal(prefs.idleMinutes, idleMinutes);
+    for (const invalid of [-1, 2, '10', null, Infinity]) {
+      assert.equal(display.merge(prefs, { idleMinutes: invalid }).idleMinutes, idleMinutes);
+    }
+  }
 });

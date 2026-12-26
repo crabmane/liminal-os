@@ -217,6 +217,10 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   // Continue in the same comfort panel using the existing controls.
   if(!panel.querySelector('.settings')) { press('?'); await until(()=>panel.querySelector('.settings'),'settings reopened after clear'); }
   shown=panel.querySelector('.settings');
+  assert.ok(panel.querySelector('#display-idleMinutes-5').hasAttribute('checked'));
+  assert.ok(btn('Preview Palm Court'));
+  await pick('display-idleMinutes-3');
+  assert.deepEqual(sets.at(-1), { idleMinutes: 3 });
   await pick('display-effects-low');
   assert.deepEqual(sets.at(-1), { effects: 'low' });
   assert.equal(root.effects, 'low', 'the page follows the choice at once');
@@ -232,7 +236,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [], finderShortcut:'standard' });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, idleMinutes: 3, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [], finderShortcut:'standard' });
 
   // A failed newer attempt must reconcile the actual saved profile, not
   // discard an earlier accepted write whose response is still held.
@@ -450,6 +454,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   await pick('display-lighting-day');
   await pick('display-aesthetic-classic');
   shown=panel.querySelector('.settings');
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [], idleMinutes: 3, aesthetic:'classic', appearanceLibrary:[], districtAesthetics:{}, finderShortcut:'standard' });
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

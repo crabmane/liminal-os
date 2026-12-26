@@ -1,6 +1,6 @@
 // Only a fixed, reviewed inline recording can be loaded, and only on Play.
 // The factory is a test seam, not a renderer-visible file or URL API.
-export function createDreamRadio(makeAudio = () => new Audio(), loadRecording = () => import('./dream-radio-recording.mjs')) {
+export function createDreamRadio(makeAudio = () => new Audio(), loadRecording = () => import('./dream-radio-recording.mjs'), beforePlay = () => {}) {
   let player = null, level = 25, state = 'Stopped', revision = 0;
   const listeners = new Set();
   const notify = () => { for (const listener of listeners) listener(); };
@@ -37,6 +37,7 @@ export function createDreamRadio(makeAudio = () => new Audio(), loadRecording = 
     },
     async play() {
       if (state === 'Starting' || state === 'Playing offline') return;
+      beforePlay();
       const token = ++revision;
       setState('Starting');
       let audio;

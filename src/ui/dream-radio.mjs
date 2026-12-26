@@ -1,0 +1,153 @@
+// Dream Radio lives in the renderer. Only files picked in this session are held,
+// and only the current track gets a blob URL. Closing settings leaves it playing.
+export const GENRES = Object.freeze([
+  'Commercial Vaporwave', 'Mallsoft', 'Weatherwave', 'Synthwave', 'Eccojams',
+  'Broken Transmission', 'Slushwave', 'Frutiger Aero', 'Dreampunk', 'Bossa Nova',
+]);
+
+export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
+  const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
+  let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
+  const notify=refresh;
+  const queue = () => queues.get(genre);
+  function release() {
+    revision++;
+    const old = current;
+    current = null;
+    state = 'Ready';
+    if (!old) return;
+    try {old.audio.pause();old.audio.removeAttribute('src');old.audio.load();}
+    finally {URL.revokeObjectURL(old.url);}
+  }
+  function play() {
+    const { files, at } = queue();
+    if (!files.length) return;
+    beforePlay();
+    if (!current) {
+      const url = URL.createObjectURL(files[at]);
+      let audio;
+      try { audio = makeAudio(url); } catch { URL.revokeObjectURL(url); state='Playback failed. Try another file'; notify(); return; }
+      current = { url, audio };
+      audio.volume = volume / 100;
+      audio.onended = () => { if (current?.audio === audio && active()) next(true); };
+      audio.onerror = () => fail(audio);
+      audio.onplaying = () => {
+        if (current?.audio === audio && active() && !audio.paused) { state = 'Playing'; notify(); }
+        else if(current?.audio!==audio||!active())audio.pause();
+      };
+    }
+    const { audio } = current;
+    const token=++revision;
+    state = 'Loading';
+    notify();
+    let pending;
+    try { pending=audio.play(); } catch { fail(audio); return; }
+    Promise.resolve(pending).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{
+      if (token===revision && current?.audio === audio && state === 'Loading') fail(audio);
+      else if(current?.audio!==audio||!active()) audio.pause();
+    });
+  }
+  function fail(audio) {
+    if (current?.audio !== audio) return;
+    release();
+    state = 'Playback failed. Try another file';
+    notify();
+  }
+  function next(resume = active()) {
+    const q = queue();
+    if (!q.files.length) return;
+    release();
+    q.at = (q.at + 1) % q.files.length;
+    if (resume) play();
+    else notify();
+  }
+  const active = () => state === 'Playing' || state === 'Loading';
+  return {
+    stop(){release();notify();},
+    snapshot() {
+      const { files, at } = queue();
+      return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };
+    },
+    tune(name) {
+      if (!queues.has(name) || name === genre) return;
+      release();
+      genre = name;
+      notify();
+    },
+    add(files) {
+      for (const file of files) {
+        if (file instanceof File && file.size && file.type.startsWith('audio/')) queue().files.push(file);
+      }
+      notify();
+    },
+    toggle() {
+      if (!active()) return play();
+      revision++;
+      state = 'Paused';
+      current.audio.pause();
+      notify();
+    },
+    next: () => next(),
+    setVolume(value) {
+      if (!Number.isFinite(value) || value < 0 || value > 100) return;
+      volume = value;
+      if (current) current.audio.volume = value / 100;
+      notify();
+    },
+    clear() {
+      release();
+      queues.set(genre, { files: [], at: 0 });
+      notify();
+    },
+  };
+}
+
+// Settings may build a candidate panel then discard it to preserve focus.
+// Keep the mounted view and the newest candidate in sync.
+const views = new Map();
+const redrawRadioViews=()=>{for(const [panel,draw] of views){if(panel.isConnected)draw();else views.delete(panel);}};
+const standaloneRadio=createRadio(redrawRadioViews);
+export {redrawRadioViews};
+
+export function radioPanel({ node, button, row, text, localRadio=standaloneRadio, isCurrent=()=>true }) {
+  const radio=localRadio;
+  for (const panel of views.keys()) if (!panel.isConnected) views.delete(panel);
+  const panel = node('fieldset', null, { 'data-setting': 'radio' });
+  const current=()=>{if(!panel.isConnected||!isCurrent())return false;for(let el=panel;el;el=el.parentElement)if(el.inert||el.hasAttribute('inert'))return false;return true;};
+  const genre = node('select', null, { id: 'radio-genre' });
+  for (const name of GENRES) genre.append(node('option', name, { value: name }));
+  genre.addEventListener('change', () => {if(current())radio.tune(genre.value);});
+  const picker = node('input', null, { type: 'file', accept: 'audio/*', multiple: true, hidden: true });
+  const add = button('Add music', () => {if(current())picker.click();});
+  picker.addEventListener('change', () => {
+    if(!current()){picker.value='';return;}
+    const before = radio.snapshot().count;
+    radio.add(picker.files);
+    picker.value = '';
+    if (radio.snapshot().count === before) status.textContent = 'Choose a nonempty audio file.';
+  });
+  const status = node('p', null, { role: 'status', class: 'readout' });
+  const play = button('Play', ()=>{if(current())radio.toggle();}, true);
+  const next = button('Next', ()=>{if(current())radio.next();});
+  const clear = button('Clear station', ()=>{if(current())radio.clear();});
+  const volume = node('input', null, { id: 'radio-volume', type: 'range', min: 0, max: 100 });
+  volume.addEventListener('input', () => {if(current())radio.setVolume(Number(volume.value));});
+  panel.append(node('legend', 'Dream Radio'),
+    text('Choose a genre and add your local tracks. Each station loops until paused. Playlists clear when you quit.', true),
+    row(node('label', 'Genre', { for: genre.id }), genre, add, picker), status,
+    row(play, next, clear), row(node('label', 'Radio volume', { for: volume.id }), volume));
+  function draw() {
+    const s = radio.snapshot();
+    if (genre.value !== s.genre) genre.children[GENRES.indexOf(s.genre)].selected = true;
+    volume.value = String(s.volume);
+    play.textContent = s.active ? 'Pause' : 'Play';
+    play.disabled = clear.disabled = !s.count;
+    next.disabled = s.count < 2;
+    status.textContent = s.count
+      ? `${s.state} · ${s.at + 1}/${s.count} · ${s.name}`
+      : `${s.genre} · No tracks yet`;
+  }
+  views.set(panel, draw);
+  draw();
+  return panel;
+}

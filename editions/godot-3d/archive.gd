@@ -33,6 +33,10 @@ const ARCHIVE_START := Vector3(0,0.9,3.2)
 const MIN_FIRST_PERSON_FOV := 60.0
 const MAX_FIRST_PERSON_FOV := 90.0
 const FOV_STEP := 5.0
+const Freight = preload("res://freight.gd")
+var freight: Freight
+var freight_entry: Button
+var mall_hud: CanvasLayer
 var walker: CharacterBody3D
 var first_person_camera: Camera3D
 var default_first_person_fov := 75.0
@@ -311,9 +315,18 @@ func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) 
 	block.add_child(collision)
 	add_child(block)
 
+## The Roofline scene owns all input while mounted. A retained signal
+## from a hidden/disabled mall control must not dispatch a stale action,
+## including after landing while that old control remains hidden.
+func _connect_mall_button(button: Button, action: Callable) -> void:
+	button.pressed.connect(func() -> void:
+		if freight != null or not button.is_visible_in_tree() or button.disabled: return
+		action.call())
+
 func _build_ui() -> void:
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
+	mall_hud = overlay
 	var hud := VBoxContainer.new()
 	main_hud = hud
 	hud.position = Vector2(20,20)
@@ -336,28 +349,28 @@ func _build_ui() -> void:
 	guide_controls.add_child(guide_label)
 	guide_clear=Button.new()
 	guide_clear.text="Clear destination guide"
-	guide_clear.pressed.connect(_clear_city_guide)
+	_connect_mall_button(guide_clear, _clear_city_guide)
 	guide_controls.add_child(guide_clear)
 	guide_controls.hide()
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
-	archive_button.pressed.connect(_open)
+	_connect_mall_button(archive_button, _open)
 	archive_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
 	hud.add_child(row)
 	row.add_child(archive_button)
 	card_button = Button.new()
 	card_button.text = "Traveler card"
-	card_button.pressed.connect(_open_card)
+	_connect_mall_button(card_button, _open_card)
 	row.add_child(card_button)
 	directory_button = Button.new()
 	directory_button.text = "Mall directory"
-	directory_button.pressed.connect(_open_directory)
+	_connect_mall_button(directory_button, _open_directory)
 	row.add_child(directory_button)
 	overview_button = Button.new()
 	overview_button.text = "City overview"
 	overview_button.tooltip_text = "Fixed overhead city view. Walking, turning and spatial F pause; Escape returns."
-	overview_button.pressed.connect(_toggle_overview)
+	_connect_mall_button(overview_button, _toggle_overview)
 	overview_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var outdoor_row := HBoxContainer.new()
 	hud.add_child(outdoor_row)
@@ -365,13 +378,13 @@ func _build_ui() -> void:
 	atmosphere_button = Button.new()
 	atmosphere_button.text = "Local-time light: off"
 	atmosphere_button.tooltip_text = "Opt-in local clock lighting outside only. No weather, location lookup or saved setting."
-	atmosphere_button.pressed.connect(_toggle_city_atmosphere)
+	_connect_mall_button(atmosphere_button, _toggle_city_atmosphere)
 	atmosphere_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(atmosphere_button)
 	warm_palette_button = Button.new()
 	warm_palette_button.text = "City palette: Classic"
 	warm_palette_button.tooltip_text = "Optional Vintage Hotel ambient colors outdoors. Keeps clock energy, movement and controls unchanged; session only."
-	warm_palette_button.pressed.connect(_toggle_city_palette)
+	_connect_mall_button(warm_palette_button, _toggle_city_palette)
 	warm_palette_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(warm_palette_button)
 	fov_controls = HBoxContainer.new()
@@ -382,18 +395,18 @@ func _build_ui() -> void:
 	fov_narrow.text = "Narrow"
 	fov_narrow.accessibility_name = "Narrow first-person field of view by five degrees"
 	fov_narrow.tooltip_text = "Session-only first-person field of view, minimum 60 degrees."
-	fov_narrow.pressed.connect(func() -> void: _set_first_person_fov(first_person_camera.fov - FOV_STEP))
+	_connect_mall_button(fov_narrow, func() -> void: _set_first_person_fov(first_person_camera.fov - FOV_STEP))
 	fov_controls.add_child(fov_narrow)
 	fov_widen = Button.new()
 	fov_widen.text = "Widen"
 	fov_widen.accessibility_name = "Widen first-person field of view by five degrees"
 	fov_widen.tooltip_text = "Session-only first-person field of view, maximum 90 degrees."
-	fov_widen.pressed.connect(func() -> void: _set_first_person_fov(first_person_camera.fov + FOV_STEP))
+	_connect_mall_button(fov_widen, func() -> void: _set_first_person_fov(first_person_camera.fov + FOV_STEP))
 	fov_controls.add_child(fov_widen)
 	fov_reset = Button.new()
 	fov_reset.text = "Reset FOV"
 	fov_reset.accessibility_name = "Restore the original first-person field of view"
-	fov_reset.pressed.connect(func() -> void: _set_first_person_fov(default_first_person_fov))
+	_connect_mall_button(fov_reset, func() -> void: _set_first_person_fov(default_first_person_fov))
 	fov_controls.add_child(fov_reset)
 	fov_narrow.focus_next = fov_narrow.get_path_to(fov_widen)
 	fov_widen.focus_previous = fov_widen.get_path_to(fov_narrow)
@@ -409,24 +422,24 @@ func _build_ui() -> void:
 	quality_off.text = "Off"
 	quality_off.accessibility_name = "Disable 3D multisample antialiasing"
 	quality_off.tooltip_text = "Lowest sampling cost. Changes only this viewport for the session."
-	quality_off.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_DISABLED))
+	_connect_mall_button(quality_off, func() -> void: _set_city_msaa(Viewport.MSAA_DISABLED))
 	quality_controls.add_child(quality_off)
 	quality_2x = Button.new()
 	quality_2x.text = "2x"
 	quality_2x.accessibility_name = "Select 2x 3D multisample antialiasing"
 	quality_2x.tooltip_text = "Optional geometry edge smoothing. May cost rendering performance."
-	quality_2x.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_2X))
+	_connect_mall_button(quality_2x, func() -> void: _set_city_msaa(Viewport.MSAA_2X))
 	quality_controls.add_child(quality_2x)
 	quality_4x = Button.new()
 	quality_4x.text = "4x"
 	quality_4x.accessibility_name = "Select 4x 3D multisample antialiasing"
 	quality_4x.tooltip_text = "Optional higher edge sampling; use Off if rendering becomes slow."
-	quality_4x.pressed.connect(func() -> void: _set_city_msaa(Viewport.MSAA_4X))
+	_connect_mall_button(quality_4x, func() -> void: _set_city_msaa(Viewport.MSAA_4X))
 	quality_controls.add_child(quality_4x)
 	quality_reset = Button.new()
 	quality_reset.text = "Reset AA"
 	quality_reset.accessibility_name = "Restore the initial viewport antialiasing setting"
-	quality_reset.pressed.connect(_reset_city_msaa)
+	_connect_mall_button(quality_reset, _reset_city_msaa)
 	quality_controls.add_child(quality_reset)
 	var quality_stops: Array[Control] = [fov_reset, quality_off, quality_2x, quality_4x, quality_reset]
 	for i in range(quality_stops.size() - 1):
@@ -440,7 +453,7 @@ func _build_ui() -> void:
 	lift_button.text = "Station lift: upper landing"
 	lift_button.accessibility_name = "Station lift: upper landing, instant visitor transfer"
 	lift_button.tooltip_text = "Explicit instantaneous visitor-only transfer to the other station level. Either landing must be clear."
-	lift_button.pressed.connect(func() -> void:
+	_connect_mall_button(lift_button, func() -> void:
 		if lift_controls.is_visible_in_tree(): _use_station_lift())
 	lift_controls.add_child(lift_button)
 	lift_status = Label.new()
@@ -453,7 +466,7 @@ func _build_ui() -> void:
 	ambience_toggle.text="Room hum: off"
 	ambience_toggle.accessibility_name="Optional non-musical room ambience on or off"
 	ambience_toggle.tooltip_text="Original quiet HVAC and electrical room sound. Off by default; leaving or opening a tool stops it."
-	ambience_toggle.pressed.connect(_toggle_ambience)
+	_connect_mall_button(ambience_toggle, _toggle_ambience)
 	ambience_controls.add_child(ambience_toggle)
 	ambience_volume=HSlider.new()
 	ambience_volume.min_value=0
@@ -480,22 +493,22 @@ func _build_ui() -> void:
 	story_toggle=Button.new()
 	story_toggle.text="Fictional supplies: off"
 	story_toggle.tooltip_text="Optional local play only. Disable or press Escape to clear all fictional state. All tools and returns remain available."
-	story_toggle.pressed.connect(_toggle_story)
+	_connect_mall_button(story_toggle, _toggle_story)
 	story_row.add_child(story_toggle)
 	story_calm=Button.new()
 	story_calm.text="Calm visuals: off"
 	story_calm.tooltip_text="Use steady lighting and hide fictional mannequins. No flashing or animation."
-	story_calm.pressed.connect(_calm_story)
+	_connect_mall_button(story_calm, _calm_story)
 	story_row.add_child(story_calm)
 	var supply_row := HBoxContainer.new()
 	story_controls.add_child(supply_row)
 	story_collect=Button.new()
 	story_collect.text="Collect nearby fictional supply"
-	story_collect.pressed.connect(_collect_story)
+	_connect_mall_button(story_collect, _collect_story)
 	supply_row.add_child(story_collect)
 	story_use=Button.new()
 	story_use.text="Use fictional supply"
-	story_use.pressed.connect(_use_story)
+	_connect_mall_button(story_use, _use_story)
 	supply_row.add_child(story_use)
 	story_status=Label.new()
 	story_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -529,15 +542,15 @@ func _build_ui() -> void:
 	var save := Button.new()
 	save.text = "Save note locally"
 	save.tooltip_text = "Save note locally (%s+S)" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
-	save.pressed.connect(_save)
+	_connect_mall_button(save, _save)
 	panel.add_child(save)
 	var close := Button.new()
 	close.text = "Close notebook"
-	close.pressed.connect(_close)
+	_connect_mall_button(close, _close)
 	panel.add_child(close)
 	notebook_recovery_button=Button.new()
 	notebook_recovery_button.text="Notebook recovery snapshot"
-	notebook_recovery_button.pressed.connect(_recovery_from_notebook)
+	_connect_mall_button(notebook_recovery_button, _recovery_from_notebook)
 	panel.add_child(notebook_recovery_button)
 	# Keep keyboard traversal in the notebook while it is open.
 	note.focus_next = note.get_path_to(save)
@@ -626,11 +639,12 @@ func _build_card(hud: VBoxContainer) -> void:
 func _card_action(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.pressed.connect(action)
+	_connect_mall_button(button, action)
 	card_panel.add_child(button)
 	return button
 
 func _open_card() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
@@ -716,6 +730,7 @@ func _offer(shown: bool, already: bool = false) -> void:
 		next.focus_previous = next.get_path_to(stops[at])
 
 func _sign_in() -> void:
+	if freight != null: return
 	var chosen := card_list.get_selected_items()
 	if chosen.size() != 1: return
 	var entry: Dictionary = offered[chosen[0]]
@@ -728,6 +743,7 @@ func _sign_in() -> void:
 	card_close.grab_focus()
 
 func _sign_out() -> void:
+	if freight != null: return
 	if not Traveler.forget():
 		card_status.text = "Could not remove the traveler card. Nothing changed."
 		return
@@ -740,6 +756,7 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
@@ -794,6 +811,7 @@ func _rehearsal_state(state: String, visibility_ok: bool, focus_ok: bool) -> voi
 	file.close()
 
 func _save() -> void:
+	if freight != null: return
 	if not note.editable: return
 	if note.text.to_utf8_buffer().size() > MAX_BYTES:
 		status.text = "Note exceeds 8 KiB. Nothing saved."
@@ -816,12 +834,16 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _process(delta: float) -> void:
+	if freight != null:
+		_update_city_guide(delta)
+		return
 	if _quality_owned and _quality_viewport.msaa_3d != _quality_last: _quality_owned = false
 	_restore_guide_focus()
 	_update_overview_button()
 	_update_station_lift()
 	_update_story()
 	_update_ambience()
+	_update_freight_entry()
 	_update_city_guide(delta)
 	_expire_crew_observation()
 	clock_elapsed += delta
@@ -834,6 +856,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
+	if freight != null: return
 	if city_overview.active() or _session_review_open(): return
 	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
@@ -842,12 +865,14 @@ func _physics_process(delta: float) -> void:
 	_move(axis)
 
 func _move(axis: Vector3) -> void:
+	if freight != null: return
 	if city_overview.active() or _session_review_open(): return
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if freight != null: return
 	if _session_review_open():
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
@@ -916,6 +941,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if freight != null: return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_C:
 		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_calculator_available():
 			get_viewport().set_input_as_handled()
@@ -1013,6 +1039,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Visit Crew Quarters", _visit.bind("quarters")],
 		["Inspect Crew roster", _open_roster],
 		["System Update Center", _open_update],
+
 		["Close directory", _close_directory],
 		["Visit City Central", _visit.bind("city")],
 		["City district directory and layout", _open_city_layout],
@@ -1036,10 +1063,11 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Calculator here", _open_calculator],
 		["Time Tracker history here", _open_time_tracker_history],
 		["Dream Radio here", _open_radio],
+		["Roofline Express · flight simulation", _launch_freight],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
-		action.pressed.connect(entry[1])
+		_connect_mall_button(action, entry[1])
 		if action.text in ["Visit Central Atrium","Return to Archive 01","Local OBS status here"]:
 			if mall_route_row.get_parent() == null: directory_panel.add_child(mall_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1064,7 +1092,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if core_crew_row.get_parent() == null: directory_panel.add_child(core_crew_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			core_crew_row.add_child(action)
-		elif action.text in ["Visit Enterprise annex","Review ops / workforce"]:
+		elif action.text in ["Visit Enterprise annex","Review ops / workforce","Roofline Express · flight simulation"]:
 			if operations_route_row.get_parent() == null: directory_panel.add_child(operations_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			operations_route_row.add_child(action)
@@ -1102,6 +1130,11 @@ func _build_directory(hud: VBoxContainer) -> void:
 			action.accessibility_name = "Calculator · local arithmetic here"
 			action.tooltip_text = "Open here or face the Atrium directory console and press C. F still opens the directory."
 		if action.text == "System Update Center": update_entry = action
+		if action.text == "Roofline Express · flight simulation":
+			freight_entry = action
+			action.accessibility_name = action.text
+			action.tooltip_text = action.text
+			action.text = "Roofline Express"
 		if action.text == "City district directory and layout": city_entry = action
 		if action.text == "City navigation map": city_map_entry = action
 		if action.text == "Review pasted source here": research_entry = action
@@ -1125,11 +1158,14 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
-	if directory_panel.visible: return
+	if directory_panel.visible:
+		_update_freight_entry()
+		return
 	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
 	if panel.visible: _close()
@@ -1138,6 +1174,7 @@ func _open_directory() -> void:
 	expedition_entry.text = "Return to Retail" if expedition.running else "Explore retail aisles"
 	directory_panel.get_parent().show()
 	directory_panel.show()
+	_update_freight_entry()
 	directory_panel.get_child(2).get_child(0).grab_focus()
 	_rehearsal_state("directory", directory_panel.is_visible_in_tree(), directory_panel.get_child(2).get_child(0).has_focus())
 
@@ -1152,6 +1189,7 @@ func _close_directory() -> void:
 	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
 func _visit(room: String) -> void:
+	if freight != null: return
 	if room not in ["atrium","archive","quarters","city"]: return
 	city_overview.set_overview(false)
 	var destination := City.START if room == "city" else (Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START))
@@ -1388,6 +1426,7 @@ func _transit_arrive(id: String) -> bool:
 	return true
 
 func _open_session_review(tool: Control, entry: Button) -> void:
+	if freight != null: return
 	if session_panel != null: return
 	_suspend_city_overview()
 	session_return_entry = entry if directory_panel.visible else null
@@ -1489,7 +1528,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.add_child(snapshot_status)
 	snapshot_choose = Button.new()
 	snapshot_choose.text = "Choose CORE report…"
-	snapshot_choose.pressed.connect(_choose_snapshot)
+	_connect_mall_button(snapshot_choose, _choose_snapshot)
 	snapshot_panel.add_child(snapshot_choose)
 	var observer_notice := Label.new()
 	observer_notice.text = "Optional Electron observer • localhost only"
@@ -1505,18 +1544,18 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.add_child(observer_token)
 	observer_read = Button.new()
 	observer_read.text = "Read current task counts"
-	observer_read.pressed.connect(_read_observer)
+	_connect_mall_button(observer_read, _read_observer)
 	snapshot_panel.add_child(observer_read)
 	snapshot_close = Button.new()
 	snapshot_close.text = "Close CORE report"
-	snapshot_close.pressed.connect(_close_snapshot)
+	_connect_mall_button(snapshot_close, _close_snapshot)
 	var close_row:=HBoxContainer.new()
 	snapshot_panel.add_child(close_row)
 	close_row.add_child(snapshot_close)
 	snapshot_device=Button.new()
 	snapshot_device.text="Local device resources"
 	snapshot_device.tooltip_text="Open a separate explicit local CPU/memory snapshot. No Electron observer required."
-	snapshot_device.pressed.connect(_open_device_resources)
+	_connect_mall_button(snapshot_device, _open_device_resources)
 	close_row.add_child(snapshot_device)
 	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close,snapshot_device]
 	for i in stops.size():
@@ -1538,6 +1577,7 @@ func _back_device_resources() -> void:
 		snapshot_device.grab_focus()
 
 func _open_snapshot() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
@@ -1653,31 +1693,31 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_panel.add_child(roster_actions)
 	roster_choose = Button.new()
 	roster_choose.text = "Choose crew roster…"
-	roster_choose.pressed.connect(_choose_roster)
+	_connect_mall_button(roster_choose, _choose_roster)
 	roster_actions.add_child(roster_choose)
 	roster_next = Button.new()
 	roster_next.text = "Next identity"
-	roster_next.pressed.connect(func() -> void:
+	_connect_mall_button(roster_next, func() -> void:
 		if not roster.is_empty(): _inspect_roster((roster_index+1)%roster.size()))
 	roster_actions.add_child(roster_next)
 	roster_clear = Button.new()
 	roster_clear.text = "Clear imported portraits"
-	roster_clear.pressed.connect(_clear_roster)
+	_connect_mall_button(roster_clear, _clear_roster)
 	roster_actions.add_child(roster_clear)
 	roster_live = Button.new()
 	roster_live.text = "Read selected agent task counts"
-	roster_live.pressed.connect(_open_crew_live)
+	_connect_mall_button(roster_live, _open_crew_live)
 	roster_actions.add_child(roster_live)
 	var footer := HBoxContainer.new()
 	roster_actions.add_child(footer)
 	roster_close = Button.new()
 	roster_close.text = "Close crew roster"
-	roster_close.pressed.connect(_close_roster)
+	_connect_mall_button(roster_close, _close_roster)
 	footer.add_child(roster_close)
 	roster_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	census_entry = Button.new()
 	census_entry.text = "Review civilization census"
-	census_entry.pressed.connect(_open_census)
+	_connect_mall_button(census_entry, _open_census)
 	footer.add_child(census_entry)
 	census_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_crew_live()
@@ -1691,6 +1731,7 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_panel.hide()
 
 func _open_roster() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
@@ -1794,11 +1835,11 @@ func _build_crew_live() -> void:
 	crew_live_panel.add_child(crew_live_token)
 	crew_live_read = Button.new()
 	crew_live_read.text = "Read counts (loopback only)"
-	crew_live_read.pressed.connect(_read_crew_live)
+	_connect_mall_button(crew_live_read, _read_crew_live)
 	crew_live_panel.add_child(crew_live_read)
 	crew_live_back = Button.new()
 	crew_live_back.text = "Back to imported roster"
-	crew_live_back.pressed.connect(_back_crew_live)
+	_connect_mall_button(crew_live_back, _back_crew_live)
 	crew_live_panel.add_child(crew_live_back)
 	var stops: Array[Control] = [crew_live_port,crew_live_token,crew_live_read,crew_live_back]
 	for i in stops.size():
@@ -1939,27 +1980,28 @@ func _build_update(hud: VBoxContainer) -> void:
 	update_panel.add_child(actions)
 	update_check = Button.new()
 	update_check.text = "Check official release"
-	update_check.pressed.connect(func() -> void:
+	_connect_mall_button(update_check, func() -> void:
 		update_checker.check(str(ProjectSettings.get_setting("application/config/version","")),OS.get_name(),Engine.get_architecture_name(),UpdateChecker.EDITION_3D))
 	actions.add_child(update_check)
 	update_cancel = Button.new()
 	update_cancel.text = "Cancel check"
-	update_cancel.pressed.connect(func() -> void: update_checker.cancel())
+	_connect_mall_button(update_cancel, func() -> void: update_checker.cancel())
 	actions.add_child(update_cancel)
 	update_link = Button.new()
 	update_link.text = "Open official GitHub releases in browser"
-	update_link.pressed.connect(func() -> void:
+	_connect_mall_button(update_link, func() -> void:
 		var err := OS.shell_open(UpdateChecker.release_url(update_checker.outcome.get("tag")))
 		if err != OK: update_status.text += "\nUnable to open the official release page.")
 	update_panel.add_child(update_link)
 	update_back = Button.new()
 	update_back.text = "Back to mall directory"
-	update_back.pressed.connect(_close_update)
+	_connect_mall_button(update_back, _close_update)
 	update_panel.add_child(update_back)
 	background.hide()
 	update_panel.hide()
 
 func _open_update() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
@@ -2032,7 +2074,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	city_panel.add_child(city_seed)
 	var preview := Button.new()
 	preview.text = "Preview layout seed"
-	preview.pressed.connect(_preview_city_seed)
+	_connect_mall_button(preview, _preview_city_seed)
 	city_panel.add_child(preview)
 	var decor_row := HBoxContainer.new()
 	city_panel.add_child(decor_row)
@@ -2043,13 +2085,13 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	decor_row.add_child(city_decor)
 	city_decor_preview = Button.new()
 	city_decor_preview.text = "Preview props"
-	city_decor_preview.pressed.connect(func() -> void:
+	_connect_mall_button(city_decor_preview, func() -> void:
 		if city.preview_decor(City.DECOR_OPTIONS[city_decor.selected]):
 			city_status.text = "Preview: %s. Not saved." % City.DECOR_LABELS[city_decor.selected])
 	decor_row.add_child(city_decor_preview)
 	city_save = Button.new()
 	city_save.text = "Save current preview locally"
-	city_save.pressed.connect(func() -> void:
+	_connect_mall_button(city_save, func() -> void:
 		if _typed_city_seed() != city.seed:
 			city_status.text = "Save refused. Preview a valid entered seed first; existing layout unchanged."
 			return
@@ -2061,7 +2103,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	city_panel.add_child(city_status)
 	var close := Button.new()
 	close.text = "Return to mall directory"
-	close.pressed.connect(_close_city_layout)
+	_connect_mall_button(close, _close_city_layout)
 	city_panel.add_child(close)
 	var stops: Array[Control] = [listing,city_seed,preview,city_decor,city_decor_preview,city_save,close]
 	for i in stops.size():
@@ -2079,6 +2121,7 @@ func _typed_city_seed() -> int:
 	return raw.to_int()
 
 func _preview_city_seed() -> void:
+	if freight != null: return
 	if not city_panel.visible: return
 	var value := _typed_city_seed()
 	if value < 0:
@@ -2089,6 +2132,7 @@ func _preview_city_seed() -> void:
 		city_status.text = "Preview seed %d. Not saved." % city.seed
 
 func _open_city_layout() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: return
@@ -2129,7 +2173,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_search_entry.text="Search destinations"
 	city_search_entry.accessibility_name="Search built City destinations"
 	city_search_entry.disabled=city.registry.is_empty()
-	city_search_entry.pressed.connect(_open_city_search)
+	_connect_mall_button(city_search_entry, _open_city_search)
 	heading_row.add_child(city_search_entry)
 	city_map = CityMap.new()
 	city_map_panel.add_child(city_map)
@@ -2145,7 +2189,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		action.text = "%s (%d, %d)" % [building.name, int(building.x),int(building.z)+1]
 		action.accessibility_name = "Travel to " + action.text
 		action.tooltip_text = "Arrive at the signed kiosk approach. Press F there to open the existing tool."
-		action.pressed.connect(_travel_city_kiosk.bind(building.id))
+		_connect_mall_button(action, _travel_city_kiosk.bind(building.id))
 		if stops.size()%2 == 0:
 			kiosk_row = HBoxContainer.new()
 			city_map_panel.add_child(kiosk_row)
@@ -2156,14 +2200,14 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	var arrival := Button.new()
 	arrival.text = "Travel to City Central arrival"
 	arrival.accessibility_name = "Travel to City Central arrival (0, 80)"
-	arrival.pressed.connect(_travel_city_kiosk.bind("arrival"))
+	_connect_mall_button(arrival, _travel_city_kiosk.bind("arrival"))
 	var destinations := HBoxContainer.new()
 	city_map_panel.add_child(destinations)
 	destinations.add_child(arrival)
 	stops.append(arrival)
 	city_map_return = Button.new()
 	city_map_return.text = "Return to mall directory"
-	city_map_return.pressed.connect(_close_city_map)
+	_connect_mall_button(city_map_return, _close_city_map)
 	var return_row := HBoxContainer.new()
 	city_map_panel.add_child(return_row)
 	city_map_return.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2172,7 +2216,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	var courtyard := Button.new()
 	courtyard.text = "Courtyard (exploration)"
 	courtyard.accessibility_name = "Courtyard (exploration only)"
-	courtyard.pressed.connect(_travel_city_kiosk.bind("courtyard"))
+	_connect_mall_button(courtyard, _travel_city_kiosk.bind("courtyard"))
 	destinations.add_child(courtyard)
 	stops.append(courtyard)
 	# Append the annex to the existing keyboard ring. Do not shift the four
@@ -2182,7 +2226,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		memory.text = "Memory (34,119)"
 		memory.accessibility_name = "Travel to Memory annex notebook (34, 119)"
 		memory.tooltip_text = "Visit the same local traveler notebook; no AI memory or data synchronization."
-		memory.pressed.connect(_travel_city_kiosk.bind("memory.notebook"))
+		_connect_mall_button(memory, _travel_city_kiosk.bind("memory.notebook"))
 		memory.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return_row.add_child(memory)
 		city_map_buttons["memory.notebook"] = memory
@@ -2194,7 +2238,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		technology.text = "Technology (-34,119)"
 		technology.accessibility_name = "Travel to Technology CORE annex (-34, 119)"
 		technology.tooltip_text = "Visit the manual CORE observer or explicit local resource snapshot. No automatic requests."
-		technology.pressed.connect(_travel_city_kiosk.bind("technology.core"))
+		_connect_mall_button(technology, _travel_city_kiosk.bind("technology.core"))
 		technology.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		annex_row.add_child(technology)
 		city_map_buttons["technology.core"] = technology
@@ -2205,7 +2249,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		agent.text = "Agent (-4,153)"
 		agent.accessibility_name = "Travel to Agent crew annex (-4, 153)"
 		agent.tooltip_text = "Visit existing read-only crew roster. No assigned occupants or automatic requests."
-		agent.pressed.connect(_travel_city_kiosk.bind("agent.crew"))
+		_connect_mall_button(agent, _travel_city_kiosk.bind("agent.crew"))
 		agent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		annex_row.add_child(agent)
 		city_map_buttons["agent.crew"] = agent
@@ -2215,7 +2259,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		research.text = "Research (10,153)"
 		research.accessibility_name = "Travel to Research evidence annex (10, 153)"
 		research.tooltip_text = "Visit the session-only pasted source review desk. No source fetch or AI research."
-		research.pressed.connect(_travel_city_kiosk.bind("research.evidence"))
+		_connect_mall_button(research, _travel_city_kiosk.bind("research.evidence"))
 		research.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return_row.add_child(research)
 		city_map_buttons["research.evidence"] = research
@@ -2226,7 +2270,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		enterprise.text = "Enterprise (40,151)"
 		enterprise.accessibility_name = "Travel to Enterprise operations annex (40, 151)"
 		enterprise.tooltip_text = "Visit the historical pasted operations counts desk. No dispatch, approval, or network."
-		enterprise.pressed.connect(_travel_city_kiosk.bind("enterprise.operations"))
+		_connect_mall_button(enterprise, _travel_city_kiosk.bind("enterprise.operations"))
 		enterprise.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		annex_row.add_child(enterprise)
 		city_map_buttons["enterprise.operations"] = enterprise
@@ -2237,7 +2281,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		retail.text = "Retail"
 		retail.accessibility_name = "Travel to Retail sample aisle bundled asset catalogue (36, 23)"
 		retail.tooltip_text = "Visit the Atrium-connected local bundled asset catalogue. No user filesystem."
-		retail.pressed.connect(_travel_city_kiosk.bind("commercial.assets"))
+		_connect_mall_button(retail, _travel_city_kiosk.bind("commercial.assets"))
 		retail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		destinations.add_child(retail)
 		city_map_buttons["commercial.assets"] = retail
@@ -2249,7 +2293,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		curtain.text = "Curtain Archive (-36,23)"
 		curtain.accessibility_name = "Travel to Curtain Archive (-36,23)"
 		curtain.tooltip_text = "Visit the local personal reflection journal. No agent memory or task evidence."
-		curtain.pressed.connect(_travel_city_kiosk.bind("forgotten.reflection"))
+		_connect_mall_button(curtain, _travel_city_kiosk.bind("forgotten.reflection"))
 		final_routes.add_child(curtain)
 		city_map_buttons["forgotten.reflection"] = curtain
 		stops.append(curtain)
@@ -2258,7 +2302,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		var transit := Button.new()
 		transit.text = "Transit station (24,98)"
 		transit.accessibility_name = "Travel to Transit transfer station (24, 98)"
-		transit.pressed.connect(_travel_city_kiosk.bind("transit.station"))
+		_connect_mall_button(transit, _travel_city_kiosk.bind("transit.station"))
 		transit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		final_routes.add_child(transit)
 		city_map_buttons["transit.station"] = transit
@@ -2269,7 +2313,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		broadcast.text = "Broadcast (28,71)"
 		broadcast.accessibility_name = "Travel to Broadcast studio (28, 71)"
 		broadcast.tooltip_text = "Visit the manual local OBS status reader. No stream metrics."
-		broadcast.pressed.connect(_travel_city_kiosk.bind("entertainment.broadcast"))
+		_connect_mall_button(broadcast, _travel_city_kiosk.bind("entertainment.broadcast"))
 		broadcast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		final_routes.add_child(broadcast)
 		city_map_buttons["entertainment.broadcast"] = broadcast
@@ -2423,6 +2467,7 @@ func _update_city_guide(delta: float) -> void:
 	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\nStraight line only; not a walking route."%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical")]
 
 func _open_city_map() -> void:
+	if freight != null: return
 	_suspend_city_overview()
 	if city_map_panel.visible: return
 	if city_panel.visible: _close_city_layout(false)
@@ -2486,6 +2531,7 @@ func _city_approach_clear(destination: Vector3) -> bool:
 	return not walker.test_move(Transform3D(Basis.IDENTITY,destination),Vector3.ZERO,null,0.001,true)
 
 func _visit_city_approach(destination: Vector3) -> void:
+	if freight != null: return
 	walker.position = destination
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
@@ -2501,16 +2547,16 @@ func _build_census() -> void:
 	census_panel.add_child(census_status)
 	census_choose = Button.new()
 	census_choose.text = "Choose Electron civilization report…"
-	census_choose.pressed.connect(_choose_census)
+	_connect_mall_button(census_choose, _choose_census)
 	census_panel.add_child(census_choose)
 	census_read = Button.new()
 	census_read.text = "Read selected report"
-	census_read.pressed.connect(_read_census)
+	_connect_mall_button(census_read, _read_census)
 	census_read.disabled = true
 	census_panel.add_child(census_read)
 	census_back = Button.new()
 	census_back.text = "Back to imported roster"
-	census_back.pressed.connect(_back_census)
+	_connect_mall_button(census_back, _back_census)
 	census_panel.add_child(census_back)
 	var stops: Array[Control] = [census_choose,census_read,census_back]
 	for i in stops.size():
@@ -2520,6 +2566,7 @@ func _build_census() -> void:
 	census_panel.hide()
 
 func _open_census() -> void:
+	if freight != null: return
 	if not roster_panel.visible or crew_live_panel.visible or census_panel.visible or roster_chooser != null: return
 	roster_list.hide()
 	roster_actions.hide()
@@ -2803,3 +2850,38 @@ func _note_restored(text: String) -> void:
 	note.text=text
 	note.clear_undo_history()
 	_show_save_state()
+## The only valid source is the visible local directory in the ordinary
+## first-person Archive/Atrium, with no foreign camera or other modal.
+func _freight_available() -> bool:
+	return freight == null and directory_panel.is_visible_in_tree() and get_viewport().get_camera_3d() == first_person_camera and active_room in ["archive","atrium"] and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
+func _update_freight_entry() -> void:
+	if is_instance_valid(freight_entry): freight_entry.disabled = not _freight_available()
+
+func _launch_freight() -> void:
+	if not _freight_available():
+		_update_freight_entry()
+		return
+	_close_directory()
+	room_ambience.disable()
+	_restore_guide_focus()
+	mall_hud.hide()
+	freight = Freight.new()
+	freight.position = Vector3(0,200,0)
+	freight.leave.connect(_land_freight.bind(freight))
+	add_child(freight)
+	_update_city_guide(0.0)
+
+func _land_freight(expected: Freight) -> void:
+	# A late old-flight leave must not close a newer flight. If a host
+	# selected a foreign camera after launch, do not override it on exit.
+	if not is_instance_valid(expected) or freight != expected: return
+	expected.set_process_input(false)
+	expected.set_physics_process(false)
+	if get_viewport().get_camera_3d() == expected.chase:
+		first_person_camera.make_current()
+	expected.queue_free()
+	freight = null
+	mall_hud.show()
+	_process(0.0)
+	directory_button.grab_focus()

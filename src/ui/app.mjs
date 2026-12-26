@@ -23,7 +23,9 @@ import { officePanel } from './office-panel.mjs';
 import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
 import { createDreamRadio, dreamRadioPanel } from './dream-radio-panel.mjs';
-const dreamRadio=createDreamRadio();
+import { createRadio, redrawRadioViews } from './dream-radio.mjs';
+const dreamRadio=createDreamRadio(undefined,undefined,()=>localRadio.stop());
+const localRadio=createRadio(redrawRadioViews,undefined,()=>dreamRadio.stop());
 import { calculatorPanel } from './calculator-panel.mjs';
 import { spreadsheetPanel } from './spreadsheet-panel.mjs';
 import { timeTrackerPanel } from './time-tracker-panel.mjs';
@@ -45,6 +47,7 @@ import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
+import { idleCourt } from './idle-court.mjs';
 import { createArrival } from './cinematic.mjs';
 import { applyDisplay, currentDisplay, applyDistrictAesthetic, updateLighting, playCue, cueFor } from './comfort.mjs';
 import {finderShortcutMatches} from './finder-shortcut.mjs';
@@ -89,6 +92,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let screensaver;
 const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
@@ -232,6 +236,7 @@ function tick(){
     if(el.textContent!==local)el.textContent=local;
   }
   updateLighting(now);
+  screensaver?.tick();
 }
 tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
@@ -253,7 +258,7 @@ async function refresh(){
     if(worldChanged||priorPaused!==data.paused){
       clearLinkedTask();if(shown?.overlay==='automation')shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();
     }
-    const closesOnWorldChange=['layout','memory','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
+    const closesOnWorldChange=['settings','automation','layout','memory','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
          priorPaused!==data.paused&&['layout','approvalAttention','taskTriage','workerCapacity','ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
@@ -291,6 +296,7 @@ async function refresh(){
       if(overlay==='retailLayout'){overlay=null;say('World changed. Portable Retail layout review was discarded.');}
       if(overlay==='calculator'){overlay=null;say('World changed. The local calculator was closed.');}
       if(overlay==='spreadsheet'){overlay=null;say('World changed. The local spreadsheet draft was closed.');}
+      if(overlay==='settings'||overlay==='automation')overlay=null;
       if(overlay==='dreamRadio'){overlay=null;say('World changed. Reopen Dream Radio for playback controls.');}
       if(overlay==='timeTracker'){overlay=null;say('World changed. The Time Tracker view was closed; saved timers remain in their own world.');}
       if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
@@ -1045,6 +1051,12 @@ function mountSection(holder,id){
     return v;
   };
   const workflowCompareCurrent=()=>id==='automation'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
+  const workflowRecoverCall=async request=>{
+    if(!workflowCompareCurrent()||holder.inert||holder.hasAttribute('inert'))throw Error('The workflow recovery selection changed.');
+    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessRecoverBlueprint',mountedWorld,request):call('harnessRecoverBlueprint',mountedWorld,request));
+    if(!workflowCompareCurrent())throw Error('The workflow recovery selection changed.');
+    return v;
+  };
   const workflowCompareCall=async(...args)=>{
     if(!workflowCompareCurrent()||args[0]!==mountedWorld)throw Error('The workflow comparison selection changed.');
     const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessWorkflowCompareStations',...args):call('harnessWorkflowCompareStations',...args));
@@ -1053,7 +1065,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={radio:dreamRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1362,7 +1374,11 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
-  if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
+  if(message&&message.worldId===data.worldId){
+    const cue=cueFor(message.event);
+    if(cue)playCue(cue);
+    if(cue==='approval')screensaver?.wake();
+  }
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   const eventWorld=message.worldId,eventEpoch=notesWorldEpoch;
   harnessPending=setTimeout(async()=>{
@@ -1487,5 +1503,13 @@ if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
-try { if(refreshCurrent(await refresh())){render();fit();await arrival.start();} }
+try {
+  if(refreshCurrent(await refresh())) {
+  render(); fit();
+  screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
+    !!document.querySelector("dialog[open]:not(#idle-court), [aria-modal=true]:not([hidden]):not(#idle-court)") ||
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length);
+  await arrival.start();
+  }
+}
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

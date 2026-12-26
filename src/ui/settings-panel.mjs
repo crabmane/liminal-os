@@ -5,6 +5,7 @@ import { applyDisplay, currentAestheticDistrict, playCue } from './comfort.mjs';
 import {FINDER_SHORTCUT_CHOICES,finderShortcutMode,finderShortcutLabel} from './finder-shortcut.mjs';
 
 import { DISTRICTS } from './colony-map.mjs';
+import { radioPanel } from './dream-radio.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -29,6 +30,7 @@ const GROUPS = [
   ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
+  ['idleMinutes', 'Idle screensaver · Palm Court', [[0, 'Off'], [1, '1 minute'], [3, '3 minutes'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes']]],
   ['scale', 'Size', [[100, '100%'], [125, '125%'], [150, '150%']]],
   ['finderShortcut', 'Station Finder shortcut (this window)', FINDER_SHORTCUT_CHOICES.map(value=>[value,finderShortcutLabel(value)])],
 ];
@@ -70,7 +72,7 @@ function checkedJourney(value) {
 // Sequence display mutations across settings panel remounts. The app profile is
 // device-wide; stale asynchronous snapshots must not repaint a newer choice.
 let displaySequence=0, openingSequence=0;
-export async function settingsPanel({ call, say, node, button, row, text, resumeOrientation,isCurrent=()=>true }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true }) {
   const out = node('div', null, { class: 'settings' });
   const openedAt=displaySequence, opening=++openingSequence;
   const surface = cinematicSurface(call);
@@ -90,7 +92,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
   let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
   if(isCurrent()&&openedAt===displaySequence&&opening===openingSequence)applyDisplay(view.prefs);
   const current=()=>isCurrent()&&out.isConnected&&out.parentElement?.inert!==true;
-  out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
+  out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it. Dream Radio queues are session only.', true));
   let displayConfirmed=true;
   const displayStatus=node('p',null,{'role':'status','id':'display-save-status'});
   out.append(displayStatus);
@@ -152,6 +154,11 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
       set.append(l);
     }
     if(field==='finderShortcut')set.append(text('Choose one fixed key combination or switch it off. It opens navigation only, outside typing fields. The Find button always works; no other shortcuts change.',true));
+    if (field === 'idleMinutes') {
+      set.append(row(button('Preview Palm Court', () => {
+        if (!current() || !previewCourt?.()) say('Palm Court is unavailable. Close other dialogs or check pending approvals.');
+      })), text('An endless glide through the mall after closing. Move the pointer, tap or press a key to return. Less motion and Low effects show a still view.', true));
+    }
     out.append(set);
   }
 
@@ -349,7 +356,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
     return l;
   };
-  sound.append(check('display-sound-on', 'Play sounds', view.prefs.sound.on, (on) => ({ sound: { on } })));
+  sound.append(check('display-sound-on', 'Play notification sounds', view.prefs.sound.on, (on) => ({ sound: { on } })));
   const volume = node('input', null, { type: 'range', id: 'display-sound-volume', min: '0', max: '100', step: '5', value: String(view.prefs.sound.volume) });
   volume.addEventListener('change', () => save({ sound: { volume: Number(volume.value) } }));
   const vl = node('label', null, { for: 'display-sound-volume' }); vl.append(document.createTextNode('Volume'), volume);
@@ -359,8 +366,8 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     if (!(view.prefs.sound.volume > 0)) say('The volume is at 0.');
     else if (!playCue('done', { force: true })) say('This computer has no sound output the app can use.');
   })),
-    text('Short tones made by the app itself. Nothing plays unless sound is on.', true));
-  out.append(sound);
+    text('Short tones made by the app itself. Dream Radio has its own volume and play button.', true));
+  out.append(sound, radioPanel({ node, button, row, text, localRadio, isCurrent:current }));
 
   const gpu = node('fieldset', null, { 'data-setting': 'gpu' });
   gpu.append(node('legend', 'Graphics card'));

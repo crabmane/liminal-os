@@ -91,9 +91,9 @@ test('actual Station loads saved chord, changes it in Comfort, opens Finder only
   key(window,'k',{ctrlKey:true});assert.ok(!dialog.open);
   // Future idle-court integration consumes wake events in capture; this
   // direct open-dialog guard also refuses a shortcut before that handler.
-  const idle=document.createElement('dialog');idle.id='idle-court';idle.open=true;document.body.append(idle);
+  const idle=$('idle-court');idle.open=true;
   key(window,'K',{ctrlKey:true,shiftKey:true});assert.ok(!dialog.open,'no navigation while idle dialog is open');
-  idle.remove();
+  idle.open=false;
   key(window,'K',{ctrlKey:true,shiftKey:true});assert.ok(dialog.open);
   dialog.dispatchEvent(new window.Event('cancel',{cancelable:true}));assert.ok(!dialog.open);
   key(window,'K',{metaKey:true,shiftKey:true});assert.ok(dialog.open);

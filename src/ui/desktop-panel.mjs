@@ -35,7 +35,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
     ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],
     ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
-    ['settings', 'Comfort and display', 'CFG', 'Change display, accessibility and presence preferences.'],
+    ['settings', 'Comfort and display', 'CFG', 'Dream Radio, display, accessibility and presence settings.'],
     ['maintenance', 'Maintenance', 'BKP', 'Export a verified backup of the selected world.'],
     ['updates', 'System Update Center', 'UPD', 'Manually check public stable releases and verify a selected archive.'],
   ]),

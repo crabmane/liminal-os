@@ -196,3 +196,37 @@ test('native main frame and current-world binding remains required',async t=>{
  assert.match((await handler(event,'harnessWorkflowCompareStations',args(f),undefined)).error,/active world changed/);
  assert.equal((await handler({...event,senderFrame:{}},'harnessWorkflowCompareStations',args(f),f.a.id)).error,'Invalid sender.');
 });
+
+test('disabled recovery refuses ambiguous, unopened, stale and reentrant world scopes; rolls back after an inserted row', t=>{
+ const f=fixture(t),{h,hub,a,b,api,w,run,project}=f;
+ const req={runId:run.id,workflowId:w.id,projectId:project.id,version:run.version,name:'Recovered line'};
+ const recover=(id=a.id,r=req)=>api.harnessRecoverBlueprint(id,r);
+ const before=()=>[h.automation.list(),h.events.list({limit:1000}),h.tasks()];
+ const snapshot=before();
+ let traps=0;
+ const trap=()=>{traps++;throw Error('trap');};
+ const proxy=new Proxy(req,{get:trap,ownKeys:trap,getPrototypeOf:trap});
+ const accessor={...req};Object.defineProperty(accessor,'name',{get:trap,enumerable:true});
+ for(const bad of [proxy,accessor,{...req,[Symbol('extra')]:1},{...req,enabled:true},{...req,version:2},{...req,projectId:b.id}]){
+   assert.throws(()=>recover(a.id,bad));assert.deepEqual(before(),snapshot);
+ }
+ assert.equal(traps,0);
+ f.move(b);assert.throws(()=>recover());assert.throws(()=>recover(b.id));assert.equal(hub.worlds.has(b.id),false);f.move(a);
+ hub.open('alias',a.root,{paused:true});
+ assert.throws(()=>recover(),/scope/);assert.deepEqual(before(),snapshot);
+ hub.close('alias');
+ const foreign=hub.open(b.id,b.root,{paused:true}).harness;
+ let turn=0;f.setResolver(()=>turn++===0?a:b);
+ assert.throws(()=>recover(),/selection changed/);assert.deepEqual(before(),snapshot);
+ f.setResolver(()=>a);
+ // Force a real change of selected scope after the SQL INSERT (before commit).
+ const realRun=h.run.bind(h);
+ h.run=(sql,...v)=>{const result=realRun(sql,...v);if(sql.includes('INSERT INTO workflows'))f.setResolver(()=>b);return result;};
+ try{assert.throws(()=>recover(),/selection changed/);}finally{h.run=realRun;f.setResolver(()=>a);}
+ assert.deepEqual(before(),snapshot,'insert and pending event rolled back');
+ assert.equal(foreign.automation.list().length,0);
+ const copy=recover(a.id,Object.assign(Object.create(null),req));
+ assert.equal(copy.enabled,false);assert.equal(copy.schedule,null);assert.equal(copy.trigger,null);assert.equal(copy.lastRun,null);
+ assert.deepEqual(copy.steps,run.steps.map(({status,attempt,taskId,output,error,retryAt,startedAt,finishedAt,...step})=>step));
+ assert.equal(h.automation.list().length,2);assert.equal(h.tasks().length,0);
+});

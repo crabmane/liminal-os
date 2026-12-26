@@ -741,6 +741,30 @@ class HarnessHub {
           uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
         return {...result,worldId:args[0]};
       },
+      harnessRecoverBlueprint: (...args) => {
+        const changed=()=>Error('The workflow recovery selection changed.');
+        if(args.length!==2||typeof args[0]!=='string'||!args[1]||typeof args[1]!=='object'||isProxy(args[1]))throw changed();
+        const source=args[1],proto=Object.getPrototypeOf(source),names=['runId','workflowId','projectId','version','name'];
+        if(proto!==Object.prototype&&proto!==null)throw changed();
+        const keys=Reflect.ownKeys(source);
+        if(keys.length!==names.length||!names.every(k=>keys.includes(k)))throw changed();
+        const fields=names.map(k=>Object.getOwnPropertyDescriptor(source,k));
+        if(fields.some(d=>!d||d.enumerable!==true||!Object.hasOwn(d,'value')))throw changed();
+        const request=Object.fromEntries(names.map((k,i)=>[k,fields[i].value]));
+        const initial=world();
+        if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root||c.h.db.isTransaction)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const verify=()=>{
+          const now=world(),after=crmOpenFor(now);
+          if(now.id!==args[0]||path.resolve(now.root,'harness')!==root||!after||after.h!==c.h||after.scope!==c.scope||
+            uniqueReadScope(this.worlds,args[0],c.h,root)!==identity)throw changed();
+        };
+        return c.h.automation.recoverBlueprint(request,verify);
+      },
       harnessWorkflowRunDetail: (runId) => use().harness.automation.productionReport(runId),
       harnessWorkflowCancel: (runId) => use().harness.automation.cancel(runId),
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),

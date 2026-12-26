@@ -513,3 +513,13 @@ Exact combined full source 798c899: 1,467 total / 1,421 passed /
 27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
 failures (all nineteen confirmed in Discord stand-in). No additional
 failures. Native platform and stable-release gates remain open.
+
+### Newer-main integration rehearsal (26 December, future candidate)
+
+See [exact combined source preflight](INTEGRATION_PREFLIGHT.md). The
+staged 40/400 narrow criteria and prior source features are preserved
+while reconciling the newer main's Palm Court, local Dream Radio genre
+queues, Roofline Express and disabled workflow recovery. Independent
+reviews found and corrected ambiguous physical-profile recovery writes
+and hidden/foreign-camera flight actions. The source is a future
+integration candidate only, not the current merged or native release.
