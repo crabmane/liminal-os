@@ -3715,3 +3715,14 @@ restricted-host Discord socket failures, CORE0. Scope and stale view
 checks including held/failing Stop/Resume validated. NF-040-1 only,
 45/400 narrow (11.25%), zero broad criteria complete; future source
 candidate, not native-platform or release evidence.
+
+### Next Frontier retained specialization and research links
+
+Reviewed source integration f58b92d46d7b779206f4fefb956e83325faa8b02
+(tree 3a80a1887d4a8b8da1586c6a5d8213b9458e8984), not merged to main.
+Selected HR saved class history and selected retained research record
+metadata-equality map use current physical scope, exact saved records
+and fail-closed mounted lifecycles. Independent 55/55 combined, root
+13/13, full 1,507 / 1,461 pass / 27 skip / 19 unchanged sandbox-only
+Discord AF_UNIX EPERM, CORE0. Manifest 46/400 narrow, 11.5%, 0/100 full.
+See [roadmap](../frontier/ROADMAP.md); no native or stable-release claim.

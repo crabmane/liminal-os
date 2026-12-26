@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 45,
+    "verifiedCriteria": 46,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 11.25
+    "criterionCompletionPercent": 11.5
   },
   "features": [
     {
@@ -1093,15 +1093,27 @@
         "src/harness/classes.js",
         "src/harness/hr.js",
         "test/professional-classes.test.mjs",
-        "test/harness-hr.test.js"
+        "test/harness-hr.test.js",
+        "src/harness/specialization-history.js",
+        "src/ui/specialization-history-panel.mjs",
+        "src/ui/professional-class.mjs",
+        "test/specialization-history.test.mjs",
+        "docs/frontier/SPECIALIZATION_HISTORY.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing explicit professions and HR profile, no inferred authority or live fine-tuning.",
+      "evidenceScope": "Actual selected active employee saved descriptive class and bounded typed retained class transitions, exact class revision/employment binding, strict canonical chain ending in current class, unique physical native scope and mounted HR lifecycle; no permission, competency or model claims.",
+      "remainingWork": "Existing explicit professions and HR profiles plus retained class history are available. Broader specialization competency/skill evidence, native accessibility/performance, complete history/migration and cross-edition validation remain open; no inferred authority or live fine-tuning.",
       "acceptanceCriteria": [
         {
           "id": "NF-026-1",
           "requirement": "Implement and exercise one bounded useful operation for agent specialization profiles, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "16f98d90790a1f55cbf0ea673da98e50a4bb6a16",
+            "tree": "e63e291512e5c952c6a466412ac440ee01dd9814",
+            "observedAtUTC": "2026-12-26T20:32:41Z",
+            "testPath": "test/specialization-history.test.mjs",
+            "scope": "19/19 related HR/Academy regressions including actual selected class changes and no mutation, revision/employment stale denial, bounded missing history/malformed canonical bytes, physical alias zero reads and mid-read scope drift, actual mounted HR draft/class event/world and held next-model route/held Stop/Resume acknowledgement forced callbacks suppressed. Independent review reproduced stale same-route and held Resume old-control reads on the earlier source; corrected exact mounted epochs and immediate stale controls independently approved, both reproduced callbacks now make zero calls. Full frozen corrected source 1502 total / 1456 pass / 27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM failures; offline CORE exit0. Source/mounted DOM fixture only, not complete/signed history, capability, native package or cross-edition verification."
+          }
         },
         {
           "id": "NF-026-2",

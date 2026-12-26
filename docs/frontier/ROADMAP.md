@@ -798,3 +798,34 @@ restricted-host Discord AF_UNIX listen EPERM; CORE0. Actual mounted
 Stop/Resume and accepted pause clear old graph synchronously.
 NF-040-1 only: 45/400 narrow criteria (11.25%) from the exact
 44/400 base; zero broad features complete. No native platform/release claim.
+
+### Saved specialization history and combined source checkpoint
+
+[HR specialization history](SPECIALIZATION_HISTORY.md) reads only one
+selected currently employed person's retained typed class transitions,
+bound to their saved class revision and employment version. At most 32
+records within the most recent 10,000 event IDs; an over-limit result is
+unavailable, not partial. Recorded history is not a signed/comprehensive
+history, competence proof, permission grant or execution. Independent
+review reproduced two stale mounted controls on the first source (same
+route reopen and held Resume); the corrected exact source
+16f98d90790a1f55cbf0ea673da98e50a4bb6a16, tree
+e63e291512e5c952c6a466412ac440ee01dd9814, binds both route and operation
+epochs and disables stale controls synchronously. Both probes now
+make zero additional reads; fresh HR works. Related 19/19, full 1,502 /
+1,456 pass / 27 opt-in skips / 19 known restricted-host Discord socket
+failures, CORE0. Reviewed detached source+docs preserved as
+649f81109b6e09baac5d2726374bd64eb19e30c4; research links preserved as
+95e6e5c8902c735a779e8774fc5ba1fc24e2cb64.
+
+Integrated source f58b92d46d7b779206f4fefb956e83325faa8b02,
+tree 3a80a1887d4a8b8da1586c6a5d8213b9458e8984: exact nonconflicting
+shared renderer/desktop union, feature-specific runtime/test blobs
+unchanged. Root focused 13/13, independent 55/55 (including prior HR,
+Archive, Calendar, MCP and recovery), full 1,507 total / 1,461 passed /
+27 skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM
+failures (all 19 confirmed), no canceled tests, CORE0, final manifest2/2.
+NF-026-1 and NF-040-1 bring future source to **46/400 (11.5%)** narrow
+criteria and 0/100 complete broad features. Current preflight branch and
+base PR are not advanced by these detached source checkpoints; hosted
+native checks and stable release gates remain open.
