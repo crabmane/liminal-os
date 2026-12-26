@@ -1,5 +1,6 @@
+import {academyCasePanel} from './academy-case-panel.mjs';
 // All extension and receipt content goes through the text-only node factory.
-export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,section,receipts=[]}) {
+export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,section,receipts=[],isCurrent=()=>true,paused=false}) {
   const scope=section ? String(section).toLowerCase() : 'all';
   const shown=id=>scope==='all' || scope===id;
   const host=node('section',null,{class:'ecosystem','aria-label':'Local ecosystem modules'});
@@ -159,6 +160,7 @@ export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,
         }
         area.append(card);
       }
+      area.append(academyCasePanel({call,node,button,row,text,isCurrent,paused}));
       sections.push(area);
     }
     body.replaceChildren(...sections);

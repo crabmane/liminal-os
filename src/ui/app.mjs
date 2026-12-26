@@ -245,9 +245,9 @@ async function refresh(){
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
-    const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
+    const closesOnWorldChange=['ecosystem','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
-         priorPaused!==data.paused&&['server','curtainArchive','timeTracker'].includes(shown.overlay))){
+         priorPaused!==data.paused&&['ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
       if(stale.overlay==='engineeringEvidence')stale.cleanup?.();
       stale.holder.replaceChildren();stale.holder.remove();if(stale.overlay!=='engineeringEvidence')stale.cleanup?.();
@@ -268,6 +268,7 @@ async function refresh(){
       notesWorldEpoch++;
       harnessView=null;station=null;applyTheme(null);
       expansion=null; if(overlay==='expansion')overlay=null;
+      if(overlay==='ecosystem'){overlay=null;say('World changed. The unsaved Academy practice case was discarded.');}
       if(overlay==='conference')overlay=null;
       if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
       if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
@@ -928,10 +929,10 @@ function openPanel(name){
 function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
-  const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
+  const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedOperationEpoch=operationEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
   const notesCurrent=panelCurrent;
-  const panelCall=['memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
+  const panelCall=['ecosystem','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview','harnessWorkspaceMemoryReview','harnessWorkspaceMemorySave'].includes(name);
     if(id==='engineeringEvidence'&&name==='harnessWorkspacePreviewCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
@@ -943,6 +944,8 @@ function mountSection(holder,id){
     if(historyPrivate&&(!panelCurrent()||data.paused))throw Error('The Time History handoff selection changed.');
     if(trackerScoped&&!panelCurrent())throw Error('The local tool selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
+    const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
+    if(academyCaseRead&&(!panelCurrent()||mountedOperationEpoch!==operationEpoch||name==='ecosystem.academyCaseRun'&&data.paused))throw Error('The Academy practice selection changed or dispatch is stopped.');
     const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
     if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView','harnessDepartmentPerformanceRoster','harnessDepartmentPerformance'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
@@ -957,8 +960,8 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent()){
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||academyCaseRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
+      if(!notesCurrent()||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
         // ticket, never adopt or render the stale result.

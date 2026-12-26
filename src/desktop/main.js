@@ -25,6 +25,7 @@ const {createHostCpuAction}=require('../core/cpu-utilization');
 const {createAmdGpuBusyAction}=require('../core/amd-gpu-busy');
 const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
+const {createAcademyCaseSession}=require('../core/academy-case');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
@@ -137,7 +138,10 @@ const ollamaVersion=createOllamaVersionSession({scope:()=>organizations.selected
 const lmStudioInventory=createLmStudioInventorySession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
   canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
   confirm:createLmStudioNativeConsent({guard:broadcastGuard,dialog})});
-const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const academyCase=createAcademyCaseSession({current:()=>{
+  const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?{...s,paused:mall().isPaused()}:null;
+}});
+const clearBroadcast=()=>{let failed=false;try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -625,6 +629,8 @@ const api = {
   'ecosystem.link':(id,receiptId)=>tools().eco.linkReceipt(id,receiptId),
   'ecosystem.evaluate':(id,receiptId)=>tools().eco.evaluate(id,receiptId),
   'ecosystem.enroll':(id,approved)=>tools().eco.enroll(id,approved),
+  'ecosystem.academyCasePreview':academyCase.preview,
+  'ecosystem.academyCaseRun':academyCase.run,
   'ecosystem.assess':(id,evaluation,approved)=>{
     mall().assertApproved(approved);
     return tools().eco.assess(id,evaluation,approved);

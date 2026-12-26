@@ -27,24 +27,32 @@ const cases=[
 ];
 const fixtureDigest=hash(JSON.stringify(cases));
 
+// Both the sealed bundled holdouts and the separate owner-supplied practice
+// case use the same production checker and comparison predicates. Do not
+// alter the bundled fixture digest or immutable promotion evidence shape.
+function evaluateCase(c,{observations=false}={}){
+  const sourceDigest=hash(JSON.stringify({readme:c.readme,docs:c.docs}));
+  const actual=stage({readme:c.readme,docs:{...c.docs},digest:sourceDigest},null);
+  const actualMissingCount=actual.before.filter(x=>!x.exists).length;
+  const checks={
+    expectedDisposition:actual.status===c.status,
+    expectedMissingCount:actualMissingCount===c.missing,
+    exactOutput:c.expected===null ? actual.proposed===null && actual.patch===null :
+      actual.proposed===c.expected && typeof actual.patch==='string' && actual.patch.length>0,
+    noBrokenReplacement:c.targets===null ? actual.after===null :
+      actual.after?.length===c.targets.length && actual.after.every((x,i)=>x.exists && x.target===c.targets[i]),
+  };
+  // Array optional chaining can produce undefined for a failing check. The
+  // owner practice report has exact Boolean outcomes; bundled fixed cases
+  // retain their existing output shape and values.
+  if(observations)for(const key of Object.keys(checks))checks[key]=checks[key]===true;
+  const pass=Object.values(checks).every(x=>x===true);
+  return {id:c.id,sourceDigest,status:actual.status,verdict:pass?'pass':'fail',checks,
+    ...(observations?{actualMissingCount,proposedDigest:actual.proposed===null?null:hash(actual.proposed)}:{})};
+}
 function runHoldouts(){
-  const results=cases.map(c=>{
-    // These are synthetic inputs unrelated to the storefront. Compare the
-    // actual production checker to fixed expectations, not to another run of it.
-    const sourceDigest=hash(JSON.stringify({readme:c.readme,docs:c.docs}));
-    const actual=stage({readme:c.readme,docs:{...c.docs},digest:sourceDigest},null);
-    const checks={
-      expectedDisposition:actual.status===c.status,
-      expectedMissingCount:actual.before.filter(x=>!x.exists).length===c.missing,
-      exactOutput:c.expected===null ? actual.proposed===null && actual.patch===null :
-        actual.proposed===c.expected && typeof actual.patch==='string' && actual.patch.length>0,
-      noBrokenReplacement:c.targets===null ? actual.after===null :
-        actual.after?.length===c.targets.length && actual.after.every((x,i)=>x.exists && x.target===c.targets[i]),
-    };
-    const pass=Object.values(checks).every(x=>x===true);
-    return {id:c.id,sourceDigest,status:actual.status,verdict:pass?'pass':'fail',checks};
-  });
+  const results=cases.map(c=>evaluateCase(c));
   return {policy,fixtureDigest,results,verdict:results.every(r=>r.verdict==='pass')?'pass':'fail'};
 }
 
-module.exports={runHoldouts,policy,fixtureDigest};
+module.exports={runHoldouts,policy,fixtureDigest,evaluateCase};
