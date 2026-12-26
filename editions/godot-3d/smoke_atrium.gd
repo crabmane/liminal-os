@@ -23,6 +23,7 @@ func _walk(room: Node, direction: Vector3, ticks: int) -> void:
 		room._move(direction)
 
 func _test() -> void:
+	root.size = Vector2i(960,600)
 	var scene = (load("res://archive.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	await physics_frame
@@ -81,6 +82,45 @@ func _test() -> void:
 	_key(KEY_ENTER)
 	_need(scene.active_room == "archive" and scene.walker.position.is_equal_approx(scene.ARCHIVE_START),"Return shortcut failed.")
 	_need(FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Return altered the stored note.")
+	# Enter through the real directory. Test the same motion integrator at fixed ticks.
+	var start := scene.walker.position as Vector3
+	var camera := root.get_camera_3d()
+	_key(KEY_ENTER)
+	for i in 5: _key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text.begins_with("Roofline Express"),"Flight inaccessible.")
+	_key(KEY_ENTER)
+	var flight = scene.freight
+	if flight == null:
+		_need(false,"No flight scene.")
+		_finish()
+		return
+	_need(root.get_camera_3d() == flight.chase and not scene.mall_hud.visible,"Flight camera/HUD missing.")
+	_need(root.get_visible_rect().encloses(flight.radar.get_global_rect()),"Radar outside viewport.")
+	flight.fly(Vector3.FORWARD,0.1)
+	_need(not flight.airborne,"Moved before lift.")
+	for i in 60: flight.fly(Vector3.UP,1.0/60)
+	_need(flight.airborne and flight.body.position.y > 4,"No takeoff.")
+	_key(KEY_TAB)
+	var hold: Vector3 = flight.body.position
+	flight.fly(Vector3.LEFT,0.1)
+	_need(flight.body.position == hold,"Pause changed position.")
+	_key(KEY_TAB)
+	for i in 300: flight.fly(Vector3.LEFT,1.0/60)
+	for i in 120: flight.fly(Vector3.DOWN,1.0/60)
+	_need(flight.body.position.x == -flight.LIMIT and flight.stop == 1,"Off-pad landing or boundary escape.")
+	_key(KEY_R)
+	for leg in 4:
+		_key(KEY_P)
+		for i in 900:
+			flight.fly(Vector3.ZERO,1.0/60)
+			if not flight.airborne: break
+		_need(flight.stop == leg+2 and not flight.airborne,"Pilot missed pad %d." % leg)
+	_need(flight.finished and flight.elapsed > 0,"No delivery confirmation.")
+	_key(KEY_ESCAPE)
+	await process_frame
+	_need(scene.freight == null and root.get_camera_3d() == camera,"Camera or flight cleanup failed.")
+	_need(scene.directory_button.has_focus() and scene.walker.position == start,"Walker or focus lost on landing.")
+	_need(scene.note.text.ends_with("Unsaved draft.") and FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Flight changed the notebook.")
 	_finish()
 
 func _finish() -> void:
