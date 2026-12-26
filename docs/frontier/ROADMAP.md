@@ -382,3 +382,84 @@ Exact combined full source on 10b8313: 1,453 total / 1,407 passed /
 27 opt-in skips / 19 unchanged AF_UNIX listen EPERM failures, all 19
 from the restricted-host Discord stand-in. No new source failure.
 This is not a clean all-platform suite or a stable release.
+
+### Retained workspace profile restore and workflow version comparison (26 December)
+
+[Retained workspace source f07903f](https://github.com/crabmane/liminal-os/commit/f07903fbeefc18ab3d09a8975ffbd7485e3b039c)
+adds an actual selectable review of the existing twelve retained housing
+workspace layout revisions in Layout Studio. One-use current-world and
+store-specific preview binds both the prior revision and current layout;
+explicit restore reuses the existing transactional change/undo path.
+No new profile database, task dispatch, agent, permission, profile/world
+switch, external file or provider operation is introduced. Physical scope,
+stale current/history and exact restore shape are checked; independent
+review found expiry during a write could originally commit. The corrected
+lease checks through preview/transaction scope before and after SQL and
+refuses exact deadline or backward clock, rolling back the actual SQLite
+change. A fresh before-deadline restore and Undo preserve the prior history.
+Independent corrected 82/82 focused and actual under-deadline, expired
+preview, post-write rollback, duplicate physical root/hardlink and scope
+fixtures passed. Existing Harness physical guards retain their fixed
+default path; housing-specific identity is separate. NF-084-1 only, not
+general workspace profiles, multi-edition synchronization or native GUI.
+
+[Workflow comparison 9b9218c](https://github.com/crabmane/liminal-os/commit/9b9218c04a1b7b9b6bb18c7dd0a8443cadd86d5b)
+adds a read-only selected retained workflow run versus its current saved
+version comparison in Automation Plant. Actual canonical graph definitions
+are bounded and read in the same current-world physical SQLite transaction.
+Only added/removed/changed station IDs and common-order changes are shown;
+no prompt, goal, result, external access, new execution/approval or replay.
+Independent review reproduced missing underlying project and native proxy
+descriptor access in the initial source; corrected source joins the actual
+project, rejects Proxy/revoked Proxy before traps, enforces exact data
+fields and bounded UI response shape. Independent 29/29 and actual mounted
+stale route/world/Stop/Resume, orphan project and zero-SQL foreign/alias
+tests passed. Author final 24/24 and full 1,460 total / 1,414 passed /
+27 skips / 19 known restricted-host socket errors, CORE exit 0. Useful
+NF-020 extension with no additional criterion credited; NF-014 true webhook
+ingress remains unimplemented.
+
+### Standalone official Godot PCK writer experiment (non-shipping)
+
+[Experiment f54eac5](https://github.com/crabmane/liminal-os/commit/f54eac51581ecacff3b692f6bef947878aaa26a1)
+is isolated under experiments/godot3d-pck-order, not called by runtime,
+packaging, CI or update. The pinned exact prior 3D source had 109 member
+payloads with identical bytes but distinct ext-family/tmpfs enumeration
+and export byte order. A bounded strict standalone validator reads only
+the exact pinned 4.8 format-4 payloads; the official Godot PCKPacker writer
+re-emits those exact buffers in lexical path order, without modifying the
+pinned editor or rewriting an embedded executable. Author and independent
+fresh two-filesystem inputs reproduce raw hashes 1418a979…53ce and
+5d41cfe9…c89; both outputs and third idempotency pass are identical
+1,662,628 bytes, SHA256
+7c1ec1dac12bc4d64c944bd83c6bde4b576280ba2ae9ca56e7edc67f9a12075c.
+All 109 member names/flags/lengths/MD5/bytes and pinned SHA validated;
+7 negative tests plus additional malformed/overlay/embedded/encrypted/
+unsafe path/payload probes pass. Both canonical outputs mounted the actual
+City guide and ignored the five hostile adjacent runtime fixtures.
+This is reproducible **standalone resource-only** evidence for this exact
+known member set, not full native archives or cross-machine reproduction.
+Linux/Windows official embedded-PCK variants require separately reviewed
+distribution layout; macOS requires fresh signing before claiming a valid
+seal. No existing packager, native signature, preset, workflow or release
+gate modified; no experiment outputs shipped.
+
+Combined local source 04f272e tree b2945f3c9c86fe7aaa665cd29217887034fa3c6a,
+four app.mjs conflict unions preserve layout/automation scope, immediate
+same-route/Stop/accepted world/pause teardown, and prior controls. Root
+38/38 focused, independent 55/55 combined, CORE exit 0, Godot distribution
+19/19. Inventory 39/400 narrow source criteria (9.75%), zero of 100 full.
+No broad/native/stable verification inferred.
+
+Author frozen NF-084 full: 1,457 total / 1,410 pass / 27 skips / 20 fail
+(19 prior socket-denied Discord cases plus an existing Twitch assertion
+that searched a serialized response for a numeric substring). Earlier
+overlapped run also saw an existing Gemini timeout assertion. Both
+unmodified exact focused files subsequently passed 16/16. A random ID or
+timestamp collision is plausible for the Twitch assertion, not proven, and
+no test threshold was changed.
+
+Exact combined full source 04f272e: 1,464 total / 1,418 passed /
+27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
+failures, all verified in the Discord stand-in. No additional failures in
+this combined run; not a full native platform or release pass.

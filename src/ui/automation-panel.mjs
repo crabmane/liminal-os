@@ -22,7 +22,7 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall}){
   const out=node('div',null,{class:'automation-plant'});
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
@@ -106,7 +106,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
     view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
       node('h4','Stations · edit v'+w.version),diagram(w,statusOf));
-    if(shown)view.append(runDetail(shown));
+    if(shown)view.append(runDetail(shown,w));
     // Running it now, with optional input that every {{input}} in a goal receives as quoted data.
     if(auto.runFor!==w.id){auto.runFor=w.id;auto.input='';}
     const goBtn=button('Run now',()=>act(async()=>{const r=await call('harnessWorkflowRun',w.id,auto.input);auto.run=r.id;auto.input='';say('Started “'+w.name+'”. It is '+r.status+'.');}),true,!!live);
@@ -182,7 +182,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     }
     return ul;
   }
-  function runDetail(r){
+  function runDetail(r,w){
     const d=node('section',null,{class:'automation-run','data-open-run':r.id});
     d.append(node('h4','Run of '+new Date(r.startedAt).toLocaleString()+' · '+(STATUS[r.status]??r.status)));
     if(r.input)d.append(text('Input: '+r.input,true));
@@ -203,6 +203,40 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
       ul.append(li);
     }
     d.append(ul);
+    // This is a separate explicit read, not part of run loading or any
+    // approval, replay, save or dispatch action. The displayed response is
+    // scoped to the original attached selection, version and world.
+    if(typeof workflowCompareCall==='function'&&typeof workflowCompareCurrent==='function'){
+      const comparison=node('section',null,{'aria-label':'Retained station comparison'});
+      const output=node('div','Not compared yet.',{role:'status','aria-live':'polite'});
+      let busy=false;
+      const current=()=>comparison.isConnected&&d.isConnected&&workflowCompareCurrent()&&auto.open===w.id&&auto.run===r.id;
+      const compare=button('Compare retained run stations',async()=>{
+        if(busy||!current())return;
+        busy=true;compare.disabled=true;output.textContent='Reading retained stations…';
+        try{
+          const v=await workflowCompareCall(worldId,w.id,{runId:r.id,currentVersion:w.version,runVersion:r.version});
+          if(!current())return;
+          const fields=['format','worldId','workflowId','runId','currentVersion','runVersion','added','removed','changed','orderChanged'];
+          if(!v||typeof v!=='object'||Array.isArray(v)||Reflect.ownKeys(v).length!==fields.length||!fields.every(k=>Object.hasOwn(v,k))||
+            v.format!=='liminal-workflow-station-comparison/1'||v.worldId!==worldId||v.workflowId!==w.id||v.runId!==r.id||
+            v.currentVersion!==w.version||v.runVersion!==r.version||typeof v.orderChanged!=='boolean')throw Error('Invalid comparison.');
+          const lists=[v.added,v.removed,v.changed];
+          if(lists.some(xs=>!Array.isArray(xs)||xs.length>24))throw Error('Invalid comparison.');
+          const ids=[...v.added,...v.removed,...v.changed];
+          if(ids.length>48||v.added.length+v.changed.length>24||v.removed.length+v.changed.length>24||
+            ids.some(x=>typeof x!=='string'||!/^[a-z][a-z0-9-]{0,31}$/.test(x))||new Set(ids).size!==ids.length||
+            v.currentVersion===v.runVersion&&(ids.length>0||v.orderChanged))throw Error('Invalid comparison.');
+          const summary=(label,xs)=>text(label+' ('+xs.length+'): '+(xs.join(', ')||'none'));
+          output.replaceChildren(text('Retained run v'+v.runVersion+' compared with saved workflow v'+v.currentVersion+'. Snapshot only; no execution or replay.'),
+            summary('Added stations',v.added),summary('Removed stations',v.removed),summary('Changed stations',v.changed),
+            text(v.orderChanged?'Relative order of common stations differs.':'Relative order of common stations is unchanged.'));
+        }catch{if(current())output.textContent='The retained station comparison could not be read. Reopen the run and compare again.';}
+        finally{busy=false;if(current())compare.disabled=false;}
+      });
+      comparison.append(node('h4','Retained station comparison'),text('Compare the actual saved station definitions used by this run with the currently saved workflow. Identifies additions, removals and definition changes without revealing goals or prompts in the comparison. Historical schedules, enabled state, provider results and permissions are not compared. This is not a replay or authorization.',true),compare,output);
+      d.append(comparison);
+    }
     if(r.status==='running'||r.status==='waiting')d.append(row(button('Cancel this run',()=>act(async()=>{await call('harnessWorkflowCancel',r.id);say('Run cancelled with its open tasks.');}))));
     return d;
   }

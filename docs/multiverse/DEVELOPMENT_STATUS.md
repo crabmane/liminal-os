@@ -3617,3 +3617,19 @@ remain partial. The [3D distribution notes](../../editions/godot-3d/DISTRIBUTION
 record an actual cross-filesystem PCK ordering mismatch despite identical
 payloads and working mounted tests, so independent archive reproducibility
 remains open. No native graphical installation or stable release claim.
+
+### 2026-12-26 · retained profiles, workflow review, standalone pack experiment
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#retained-workspace-profile-restore-and-workflow-version-comparison-26-december).
+Layout Studio now previews/restores retained local layouts with undo and exact
+scope/deadline checks including actual rollback. Automation Plant compares
+retained run stations with the current saved workflow, no replay or task
+mutation. Exact combined 04f272e: 1,464 total, 1,418 pass, 27 opt-in skips,
+19 unchanged restricted-host Discord listener failures; 38/38 root and 55/55
+independent focused, CORE0, package tests19/19. 39/400 narrow Next Frontier
+criteria, zero full broad criteria. A [non-shipping experiment](../../experiments/godot3d-pck-order/README.md)
+uses the pinned official Godot writer and strict exact-member verification to
+reproduce known standalone PCK bytes across two filesystems, with external
+mounted tests; no distributable, embedded binary, signature, runtime or CI
+change. Full native archive reproduction, signing and public stable release
+remain unverified.

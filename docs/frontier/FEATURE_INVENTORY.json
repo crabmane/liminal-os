@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 38,
+    "verifiedCriteria": 39,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 9.5
+    "criterionCompletionPercent": 9.75
   },
   "features": [
     {
@@ -3363,15 +3363,27 @@
       "referencePaths": [
         "src/core/organizations.js",
         "test/organizations.test.js",
-        "src/core/display.js"
+        "src/core/display.js",
+        "src/core/layout.js",
+        "src/core/layout-profile-session.js",
+        "src/ui/layout-panel.mjs",
+        "test/layout-profile.test.mjs",
+        "docs/frontier/RETAINED_WORKSPACE_PROFILES.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Startup-bound organization profiles and aesthetic settings; no general reusable cross-edition workspace layout profile.",
+      "evidenceScope": "Source-only existing housing.db retained layout profile list, exact owner-selected current/retained comparison and explicit undo-preserving atomic restore with current-world physical-store identity, one-use tickets and mounted Station evidence. No shared writable workspace data or native device claim.",
+      "remainingWork": "One bounded local floor layout profile is implemented and source-tested. Named/unlimited workspace presets, application windows, reusable project settings and cross-edition profile schema, broader security/accessibility/native platform validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-084-1",
           "requirement": "Implement and exercise one bounded useful operation for workspace profiles, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "f8ecc72cade585318cb406ec5125ac26145ac425",
+            "tree": "670ef407a3e2cc80b1cfab475817cbcdbc81271d",
+            "observedAtUTC": "2026-12-26T13:46:47Z",
+            "testPath": "test/layout-profile.test.mjs",
+            "scope": "82/82 focused source tests, actual Multiverse and retained SQLite layout records, explicit mounted Station compare/restore, undo/restart and wing retention, atomic rollback, stale current or selected state/scope and alias/metadata denial, one-use expiry and consumed lease throughout preview/restore SQL including exact boundary rollback and clock reversal, main/preload scope and prior Harness/cleanup regression tests. No native packaged, performance, cross-edition or broader workspace profiles claim."
+          }
         },
         {
           "id": "NF-084-2",
