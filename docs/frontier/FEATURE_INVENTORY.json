@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "LIMINAL OS \u2014 The Next Frontier",
+  "title": "LIMINAL OS — The Next Frontier",
   "auditedAtUTC": "2026-12-26T09:24:00Z",
   "liveMain": "b3d957d2fd378474b1b9d53f646f7af0c8a5c772",
   "stagedAuditBase": "b59aeb0db2135942755a328cb275fb17ff49f2fc",
@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 33,
+    "verifiedCriteria": 34,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 8.25
+    "criterionCompletionPercent": 8.5
   },
   "features": [
     {
@@ -857,15 +857,27 @@
       "referencePaths": [
         "src/harness/plugins.js",
         "src/harness/classes.js",
-        "test/harness-plugins.test.js"
+        "test/harness-plugins.test.js",
+        "src/core/skill-registry.js",
+        "src/core/academy-skill-library.js",
+        "src/ui/academy-skill-library-panel.mjs",
+        "docs/frontier/ACADEMY_SKILL_LIBRARY.md",
+        "test/academy-skill-library.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Extensible profession and template contributions, not verified composable capability skill records.",
+      "evidenceScope": "Source-only: actual persisted append-only Exchange reference pack versions, exact native world-scoped selection, real Skill Registry local scan and optional pinned same-asset version diff; findings withhold text. No capability execution, authorization or model claims.",
+      "remainingWork": "Installed plain-text reference procedure review and comparison now use the existing local Skill Registry scanner/diff. Durable composable agent capability registry, explicit execution authorization and run provenance, HR assignment, certifications, cross-page review, native graphical/accessibility/performance and Godot parity remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-021-1",
-          "requirement": "Implement and exercise one bounded useful operation for agent skill library, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Review one exact saved local reference procedure (and optionally a pinned comparison version) with the actual Skill Registry scan/diff, bounded stored manifest validation and no execution or permission elevation.",
+          "verified": true,
+          "verification": {
+            "ref": "ef179ca744cbd2b646d02fdfac917b46be1618b0",
+            "tree": "3c556574266bab5087c8e4314e29382aee73a2f8",
+            "observedAtUTC": "2026-12-26T12:16:00Z",
+            "testPath": "test/academy-skill-library.test.mjs",
+            "scope": "40/40 focused including actual installed SQLite version history/reopen, real registry scan/diff, flagged-text and selection denial, tampered/oversized manifests, Station Academy/Finder stale guards, exact main IPC/preload scope, exact native cleanup failure-isolation for new service and prior operations, existing registry/Academy/Finder tests; CORE rehearsal exit 0. Source scope only."
+          }
         },
         {
           "id": "NF-021-2",
@@ -1351,7 +1363,7 @@
             "tree": "81afa9a00cdd760839a628fe8a03d96238afe2dc",
             "observedAtUTC": "2026-12-26T10:46:00Z",
             "testPath": "test/memory-citation-check.test.mjs",
-            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A\u2192B\u2192A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
+            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A→B→A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
           }
         },
         {

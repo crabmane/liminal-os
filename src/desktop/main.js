@@ -141,7 +141,10 @@ const lmStudioInventory=createLmStudioInventorySession({scope:()=>organizations.
 const academyCase=createAcademyCaseSession({current:()=>{
   const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?{...s,paused:mall().isPaused()}:null;
 }});
-const clearBroadcast=()=>{let failed=false;try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const academySkillLibrary=require('../core/academy-skill-library').createAcademySkillLibrary({current:()=>{
+  const s=broadcastScope(),eco=s&&modules.get(s.worldId)?.eco;return s&&eco&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?{...s,eco}:null;
+}});
+const clearBroadcast=()=>{let failed=false;try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -354,7 +357,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){hostCpu.clear();hostGpu.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
@@ -629,6 +632,8 @@ const api = {
   'ecosystem.link':(id,receiptId)=>tools().eco.linkReceipt(id,receiptId),
   'ecosystem.evaluate':(id,receiptId)=>tools().eco.evaluate(id,receiptId),
   'ecosystem.enroll':(id,approved)=>tools().eco.enroll(id,approved),
+  'ecosystem.academySkillPage':academySkillLibrary.list,
+  'ecosystem.academySkillInspect':academySkillLibrary.inspect,
   'ecosystem.academyCasePreview':academyCase.preview,
   'ecosystem.academyCaseRun':academyCase.run,
   'ecosystem.assess':(id,evaluation,approved)=>{
