@@ -930,3 +930,53 @@ City overview and station lift HUDs, fresh scene restart and
 unchanged saved profile fixtures; existing all-destination navigation and
 obstructed travel tests remain intact. This is bounded local wayfinding,
 not native graphical or physical accessibility certification.
+
+#### Optional visual target ring
+
+The original **Guide to selected approach** remains text only. The separate
+**Guide + target ring** action is optional: after the same validated search
+selection, Tab after Guide or click that button. The guide shows the same
+straight-line distance/direction with a stationary two-tone ground ring at
+the exact registered destination (thirteen kiosk approaches plus arrival and
+courtyard). The ring is not a path, visibility test or guarantee of clear
+travel; ordinary depth testing allows walls to hide it. Color-independent
+ring shape and the existing text guide remain the information cues.
+
+The original passive geometry is lazily created only on use: one unlit
+opaque mesh with 144 triangles, no shadows, collision shapes, physics body,
+lights, scripts from assets, triggers or animation. Its radial bands span
+0.40–0.62 m; placement is 0.024 m above the same floor beneath each 0.9 m
+standing approach. Switching destinations reuses the mesh, selecting the
+original text-only Guide removes it, and **Clear destination guide** releases
+it. No default scene resource is allocated. It hides immediately when a modal
+or overhead view opens and pauses under external camera, generated Dream/
+Retail or Roofline flight; ordinary first person resumes the same target.
+No automatic travel, new registry coordinates, operational state or profile
+writes occur. Invalid/changed search, hidden controls and invalid registry
+cannot activate it.
+
+Actual Godot 4.8 source rehearsal covers both compact layouts, the additional
+keyboard action, all 15 exact positions, actual mesh vertex/material bounds,
+existing collision checks, no movement or new requests, stale/invalid
+selection, original text-only mode, map/physical tool, foreign/overview/
+Dream/Retail/flight contexts, clear, and restart. Rendered contrast,
+screen-reader and native platform validation remain unverified. This is
+bounded wayfinding, not a claim of a visible path or AAA graphics.
+
+Verified source 5ddb3a55bd5690822dd569b0ef2517baee290ee6 (tree
+84f873b7394a26d727fd97274174be7836147c71): author and independent
+actual navigation/search/marker/tamper 6/6, previous atmosphere and
+overview 2/2 each, calculator83, Dream and Atrium/reopen2. Additional
+independent real downward physics rays at all 15 signed approaches hit
+the floor at y≈0, ring clearance 0.024 m; 100 updates reused one node,
+mesh and material. Invalid registry hides, restored context resumes,
+clear releases, no profile writes. Root navigation6, distribution19/19,
+manifest2/2. Author two clean runtime-only resource packs 1,682,416 B,
+byte-identical SHA256
+239611dc371a85e0c7ada95ed5fd520dda39fd14e23406a99e73f2842ec9f017;
+both mounted marker stage, prior routes and reopened profile passed.
+Independent same-size PCK SHA256
+b5817e8ec0641fd0651c8f9d94cd40a61b0bf76e5161c949a4d364dd07e3c2a2
+mounted from unrelated working directory; five hostile adjacent fixture
+files ignored. Different export procedures have different hashes;
+no cross-machine reproducibility or native graphical/FPS claim.

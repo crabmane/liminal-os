@@ -3,6 +3,7 @@ extends VBoxContainer
 ## existing city host. No arbitrary coordinates, navigation or storage.
 signal travel_requested(id: String)
 signal guide_requested(id: String)
+signal marker_guide_requested(id: String)
 signal back_requested
 const MAX_QUERY:=80
 const MAX_WORDS:=8
@@ -11,6 +12,7 @@ var matches_list: ItemList
 var detail: Label
 var travel: Button
 var guide: Button
+var marker_guide: Button
 var back: Button
 var _rows: Array[Dictionary]=[]
 var _visible_rows: Array[Dictionary]=[]
@@ -80,7 +82,17 @@ func _ready() -> void:
 	guide.accessibility_name="Show straight-line direction to selected approach without moving"
 	guide.tooltip_text="Optional live direction and distance only. No pathfinding or travel."
 	guide.pressed.connect(_request_guide)
-	add_child(guide)
+	var guide_actions:=HBoxContainer.new()
+	add_child(guide_actions)
+	guide.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	guide_actions.add_child(guide)
+	marker_guide=Button.new()
+	marker_guide.text="Guide + target ring"
+	marker_guide.accessibility_name="Show straight-line direction and an optional ground ring at the selected approach without moving"
+	marker_guide.tooltip_text="Original two-tone ground ring at the fixed destination. Walls may hide it; no path, tracking, or travel."
+	marker_guide.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	marker_guide.pressed.connect(func() -> void: _request_guide(true))
+	guide_actions.add_child(marker_guide)
 	_wire_ring()
 	hide()
 
@@ -99,7 +111,7 @@ func _make_query() -> LineEdit:
 	return field
 
 func _wire_ring() -> void:
-	var ring:Array[Control]=[query,matches_list,travel,back,guide]
+	var ring:Array[Control]=[query,matches_list,travel,back,guide,marker_guide]
 	for i in ring.size():
 		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
@@ -128,6 +140,7 @@ func close() -> void:
 	matches_list.clear()
 	travel.disabled=true
 	guide.disabled=true
+	marker_guide.disabled=true
 	detail.text=""
 	hide()
 
@@ -144,11 +157,13 @@ func _refresh() -> void:
 		detail.text="Invalid or oversized query. Enter up to 80 characters and eight words."
 		travel.disabled=true
 		guide.disabled=true
+		marker_guide.disabled=true
 		return
 	if _visible_rows.is_empty():
 		detail.text="No matching built destinations. Try another search; no travel."
 		travel.disabled=true
 		guide.disabled=true
+		marker_guide.disabled=true
 		return
 	matches_list.select(0)
 	_selection()
@@ -175,6 +190,7 @@ func _selection() -> void:
 	var indices:=matches_list.get_selected_items()
 	travel.disabled=not _query_valid or indices.size()!=1 or indices[0]>=_visible_rows.size()
 	guide.disabled=travel.disabled
+	marker_guide.disabled=travel.disabled
 	if travel.disabled: return
 	detail.text="%d matching destinations. Selected: %s. Travel or show direction to this signed approach."%[_visible_rows.size(),_visible_rows[indices[0]].label]
 
@@ -194,14 +210,17 @@ func selected_guide_id() -> String:
 	if indices.size()!=1 or indices[0]>=_visible_rows.size(): return ""
 	return _visible_rows[indices[0]].id
 
-func _request_guide() -> void:
+func _request_guide(with_marker:=false) -> void:
 	if not is_visible_in_tree(): return
 	if query.text!=_rendered_query:
 		_refresh()
 		refuse("Search changed. Review the selected result and choose Guide again.")
 		return
+	if with_marker and marker_guide.disabled: return
 	var id:=selected_guide_id()
-	if not id.is_empty(): guide_requested.emit(id)
+	if id.is_empty(): return
+	if with_marker: marker_guide_requested.emit(id)
+	else: guide_requested.emit(id)
 
 func refuse(message: String) -> void:
 	detail.text=message

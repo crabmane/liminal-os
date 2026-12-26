@@ -33,6 +33,10 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	var args:=OS.get_cmdline_user_args()
+	if "marker-guide" in args:
+		await _marker_tests(scene)
+		_finish()
+		return
 	if "all-sites" in args:
 		await _all_sites_tests(scene)
 		_finish()
@@ -356,9 +360,188 @@ func _search_invalid(scene: Node) -> void:
 	scene._travel_city_search("arrival")
 	scene._guide_city_search("arrival")
 	need(scene._guide_id.is_empty() and not scene.guide_controls.visible,"Tampered registry enabled destination guide.")
+	scene.city_search.marker_guide.pressed.emit()
+	scene._guide_city_search("arrival",true)
+	need(scene._guide_id.is_empty() and not scene._guide_marker_wanted and scene._guide_marker==null,"Tampered registry enabled marker guide.")
 	need(not scene.city_search.visible and scene.walker.position==at and scene.city_map_panel.visible,"Tampered registry search routed a visitor.")
 	key(KEY_ESCAPE)
 	need(scene.directory_panel.visible and scene.city_map_entry.has_focus(),"Old map return lost on malformed registry.")
+
+func _marker_tests(scene: Node) -> void:
+	var city=scene.city
+	var original: Transform3D=scene.walker.global_transform
+	var original_registry: Dictionary=city.registry.duplicate(true)
+	need(not scene._guide_marker_wanted and scene._guide_marker==null and scene.get_node_or_null("GuideTargetRing")==null,"Default allocated target ring.")
+	await _show_search(scene)
+	var search: Control=scene.city_search
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		for item: Control in [search.query,search.matches_list,search.detail,search.guide,search.marker_guide,search.back,search.travel]:
+			need(root.get_visible_rect().encloses(item.get_global_rect()),"Target search control clipped "+str(size)+": "+str(item.get_global_rect()))
+	await search_for(scene,"creative")
+	need(search.marker_guide.disabled,"Unmatched destination enabled marker action.")
+	search.marker_guide.pressed.emit()
+	need(scene._guide_marker==null and scene.walker.global_transform==original,"Unmatched marker moved visitor or allocated ring.")
+	await search_for(scene,"central.archive")
+	search.guide.grab_focus()
+	key(KEY_TAB)
+	need(search.marker_guide.has_focus() and search.marker_guide.accessibility_name.contains("without moving"),"Marker keyboard/accessibility route missing.")
+	search.query.text="central.core"
+	key(KEY_ENTER)
+	need(scene._guide_marker==null and search.visible and search.detail.text.contains("Search changed"),"Stale query installed marker.")
+	var ids: Array[String]=[]
+	for building: Dictionary in city.registry.buildings: ids.append(building.id)
+	ids.append_array(["arrival","courtyard"])
+	var first: MeshInstance3D
+	for id in ids:
+		if not search.visible: await _show_search(scene)
+		await search_for(scene,id)
+		var at: Vector3=scene._city_destination(id)
+		var blocked: bool=scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,.001,true)
+		var pose: Transform3D=scene.walker.global_transform
+		var velocity: Vector3=scene.walker.velocity
+		search.marker_guide.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		var ring: MeshInstance3D=scene._guide_marker
+		need(ring!=null and ring.is_visible_in_tree() and scene._guide_marker_wanted and scene._guide_id==id,"Marker not installed: "+id)
+		if ring==null: continue
+		need(ring.global_position.is_equal_approx(at-Vector3(0,.876,0)) and ring.get_child_count()==0 and ring.get_meta("decorative_only",false),"Marker not exact passive floor approach: "+id)
+		need(scene.walker.global_transform==pose and scene.walker.velocity==velocity and scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,.001,true)==blocked,"Marker changed visitor or collision: "+id)
+		need(scene.guide_label.text.contains("target ring, not a route") and scene.directory_button.has_focus(),"Marker guide not clearly labeled/focused.")
+		need(scene.get_node_or_null("GuideTargetRing")==ring,"Marker node is not singular.")
+		if first==null:
+			first=ring
+			var material:=ring.material_override as StandardMaterial3D
+			need(material!=null and material.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and material.vertex_color_use_as_albedo and not material.no_depth_test and material.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and ring.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Marker material is not passive normal-depth opaque.")
+			var points: PackedVector3Array=ring.mesh.get_faces()
+			need(points.size()==432,"Marker triangle cap changed.")
+			var min_radius:=INF
+			var max_radius:=0.0
+			var max_height:=0.0
+			for point in points:
+				min_radius=minf(min_radius,Vector2(point.x,point.z).length())
+				max_radius=maxf(max_radius,Vector2(point.x,point.z).length())
+				max_height=maxf(max_height,absf(point.y))
+			print("RING_MEASURE ",min_radius," ",max_radius," ",max_height)
+			# Godot's returned mesh positions are quantized; observed
+			# 0.3999396..0.6200334 m. Allow only 0.1 mm around bounds.
+			need(max_height<.00001 and min_radius>=.3999 and max_radius<=.6201,"Marker vertex escaped fixed floor ring.")
+			var colors: PackedColorArray=ring.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			need(colors.size()==432 and colors.has(Color("#ffe0a1")) and colors.has(Color("#263b38")),"Marker lacks original two-tone vertex pattern.")
+		else:
+			need(ring==first,"Replacing destination rebuilt or retained extra ring.")
+		search.marker_guide.pressed.emit()
+		need(scene._guide_id==id and scene._guide_marker==ring,"Retained hidden search callback changed marker.")
+	# Existing text-only action replaces the guide and releases the optional mesh.
+	await _show_search(scene)
+	await search_for(scene,"central.archive")
+	search.guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene._guide_id=="central.archive" and not scene._guide_marker_wanted and scene._guide_marker==null and scene.get_node_or_null("GuideTargetRing")==null,"Text-only guide failed to remove target ring.")
+	need(not is_instance_valid(first),"Old ring retained after text-only guide replacement.")
+	# Re-pin and use original physical approach/keyboard F; opening any modal
+	# hides the ring immediately before further process frames.
+	await _show_search(scene)
+	await search_for(scene,"central.archive")
+	search.marker_guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	var active_ring: MeshInstance3D=scene._guide_marker
+	var target: Vector3=scene._city_destination("central.archive")
+	scene._visit_city_approach(target)
+	await physics_frame
+	await process_frame
+	key(KEY_F)
+	need(scene.panel.visible and not active_ring.is_visible_in_tree(),"Physical tool did not immediately hide target ring.")
+	key(KEY_ESCAPE)
+	await process_frame
+	need(active_ring.is_visible_in_tree(),"Physical tool return did not restore ring.")
+	scene.overview_button.grab_focus()
+	key(KEY_ENTER)
+	need(scene.city_overview.active() and not active_ring.is_visible_in_tree(),"Overview retained target ring.")
+	key(KEY_ESCAPE)
+	await process_frame
+	need(active_ring.is_visible_in_tree(),"Overview return did not restore ring.")
+	var foreign:=Camera3D.new()
+	scene.add_child(foreign)
+	foreign.make_current()
+	scene._update_city_guide(.01)
+	need(not active_ring.is_visible_in_tree() and foreign.is_current(),"Foreign camera retained ring or lost camera ownership.")
+	scene.first_person_camera.make_current()
+	scene._update_city_guide(.01)
+	need(active_ring.is_visible_in_tree(),"First-person return failed to restore ring below throttle.")
+	foreign.queue_free()
+	# Obstructed destination retains original collision refusal; the visual
+	# ring does not confer a clear route, automatic movement or authority.
+	scene._open_city_map()
+	var at: Vector3=scene._city_destination("central.core")
+	scene._solid(at,Vector3(.8,1.6,.8),Color.WHITE)
+	var block: Node=scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	var old: Vector3=scene.walker.position
+	scene.city_map_buttons["central.core"].grab_focus()
+	key(KEY_ENTER)
+	need(scene.walker.position==old and scene.city_map_panel.visible and not active_ring.is_visible_in_tree(),"Ring bypassed obstructed destination or modal hide.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	# Actual optional generated scenes and Roofline flight suspend only the
+	# marker, not the selected fixed target.
+	scene._visit_city_approach(city.CURTAIN_START)
+	key(KEY_F)
+	scene._dream_enter(42)
+	for i in 5: await physics_frame
+	scene._update_city_guide(.01)
+	need(scene.dream.running and not active_ring.is_visible_in_tree() and scene._guide_marker_wanted,"Dream did not suspend target ring.")
+	key(KEY_ESCAPE)
+	await process_frame
+	scene._update_city_guide(.01)
+	need(not scene.dream.running and active_ring.is_visible_in_tree(),"Dream return lost target ring: "+str([scene.dream.running,scene.active_room,scene.guide_controls.visible,scene._guide_id,scene.directory_panel.visible]))
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	for i in 5: await physics_frame
+	scene._update_city_guide(.01)
+	need(scene.expedition.running and not active_ring.is_visible_in_tree(),"Retail expedition retained target ring.")
+	scene._open_directory()
+	scene.expedition_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	scene._update_city_guide(.01)
+	need(not scene.expedition.running and active_ring.is_visible_in_tree(),"Retail return lost target ring: "+str([scene.expedition.running,scene.active_room,scene.guide_controls.visible,scene._guide_id,scene.directory_panel.visible]))
+	scene._visit("archive")
+	scene._open_directory()
+	scene.freight_entry.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.freight!=null and not active_ring.is_visible_in_tree(),"Flight retained target ring or failed to start.")
+	search.marker_guide.pressed.emit()
+	need(scene.freight!=null and scene._guide_marker==active_ring and not active_ring.is_visible_in_tree(),"Retained marker control affected flight.")
+	key(KEY_ESCAPE)
+	await process_frame
+	need(scene.freight==null and active_ring.is_visible_in_tree(),"Flight return lost target guide.")
+	# Existing Clear still returns to the old focus successor and releases
+	# the mesh without changing a profile or any operational request.
+	scene.directory_button.grab_focus()
+	key(KEY_TAB)
+	need(scene.guide_clear.has_focus(),"Marker guide changed Clear keyboard index.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.directory_button.has_focus() and scene._guide_id.is_empty() and scene._guide_marker==null and not is_instance_valid(active_ring),"Clear did not release ring/guide or restore focus.")
+	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and city.registry==original_registry and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Marker changed profile/registry or started operational request.")
+	scene.queue_free()
+	await process_frame
+	await process_frame
+	var reopened=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	need(reopened._guide_id.is_empty() and not reopened._guide_marker_wanted and reopened._guide_marker==null,"Marker persisted across scene restart.")
 
 func _pin_guide(scene: Node) -> void:
 	await _show_search(scene)
@@ -450,6 +633,7 @@ func _search_tests(scene: Node,reopen: bool) -> void:
 		await process_frame
 		need(scene._guide_id=="central.archive" and scene.walker.global_transform==before_guide and scene.guide_controls.visible and not search.visible and not scene.city_map_panel.visible,"Guide did not open without travel.")
 		need(scene.guide_label.text.contains("Straight line only") and scene.guide_label.text.contains("Archive"),"Guide not clearly labeled.")
+		need(not scene._guide_marker_wanted and scene._guide_marker==null,"Original text-only Guide allocated a marker.")
 		var old_guide_label: String=scene.guide_label.text
 		# Actual physical movement in the original archive (no teleport).
 		for i in 30:

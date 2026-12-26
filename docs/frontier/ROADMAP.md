@@ -829,3 +829,21 @@ NF-026-1 and NF-040-1 bring future source to **46/400 (11.5%)** narrow
 criteria and 0/100 complete broad features. Current preflight branch and
 base PR are not advanced by these detached source checkpoints; hosted
 native checks and stable release gates remain open.
+
+### Optional City visual target ring
+
+Reviewed City-only source 5ddb3a55bd5690822dd569b0ef2517baee290ee6
+(tree 84f873b7394a26d727fd97274174be7836147c71) extends the existing
+text guide with explicit second action for a stationary two-tone ground
+ring at exactly one of 15 signed approaches. Original Guide default
+unchanged, no default ring allocation, 144 passive triangles, normal
+depth occlusion, no collider, shadows, route, automatic travel or
+profile writes. Hidden across modal/overhead/foreign camera/flight/
+Dream/Retail, reused for selection and released on clear or text-only.
+Actual headless source/navigation/scene, author mounted pair and
+independent mounted runtime/boundary pass; real floor ray clearance
+all 15, 100 updates reuse mesh. See [City design](../city/CITY_DESIGN.md).
+Root navigation6, distribution19/19, manifest2/2. Previous 1,461 Node
+source passes unchanged (no Node source/test alterations). No new
+criterion, 46/400 narrow (11.5%), 0/100 broad, native rendered quality
+and stable release unverified.

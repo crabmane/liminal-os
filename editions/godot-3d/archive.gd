@@ -107,6 +107,8 @@ var guide_controls: VBoxContainer
 var guide_label: Label
 var guide_clear: Button
 var _guide_id := ""
+var _guide_marker_wanted:=false
+var _guide_marker: MeshInstance3D
 var _guide_name := ""
 var _guide_elapsed := 0.0
 var _guide_live := false
@@ -547,6 +549,7 @@ func _build_ui() -> void:
 		overview_button.text = "First person (Esc)" if enabled else "City overview"
 		city_atmosphere.refresh_local_time()
 		if enabled:
+			_hide_guide_marker()
 			fov_controls.hide()
 			quality_controls.hide()
 			mist_button.hide()
@@ -2372,6 +2375,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_map_panel.add_child(city_search)
 	city_search.travel_requested.connect(_travel_city_search)
 	city_search.guide_requested.connect(_guide_city_search)
+	city_search.marker_guide_requested.connect(_guide_city_search.bind(true))
 	city_search.back_requested.connect(_close_city_search)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -2469,12 +2473,14 @@ func _travel_city_search(id: String) -> void:
 
 ## Same registered fixed approach as conventional Travel; no new route or
 ## caller coordinates. No automatic movement and no persistent state.
-func _guide_city_search(id: String) -> void:
+func _guide_city_search(id: String,with_marker:=false) -> void:
 	if not city_map_panel.is_visible_in_tree() or not city_search.is_visible_in_tree() or id!=city_search.selected_guide_id(): return
 	for row: Dictionary in _city_search_rows():
 		if row.id!=id: continue
 		if not _city_destination(id).is_finite(): return
 		_guide_id=id
+		_guide_marker_wanted=with_marker
+		if not with_marker: _release_guide_marker()
 		_guide_name=row.label
 		_guide_live=false
 		_guide_elapsed=0.0
@@ -2487,6 +2493,8 @@ func _guide_city_search(id: String) -> void:
 func _clear_city_guide() -> void:
 	if not guide_controls.is_visible_in_tree() or not _guide_visible(): return
 	_guide_id=""
+	_guide_marker_wanted=false
+	_release_guide_marker()
 	_guide_name=""
 	_guide_live=false
 	_guide_elapsed=0.0
@@ -2526,10 +2534,64 @@ func _insert_guide_focus() -> void:
 	guide_clear.focus_next=guide_clear.get_path_to(successor)
 	successor.focus_previous=successor.get_path_to(guide_clear)
 
+## Original passive, two-tone target ring. The only input is an exact
+## resolved existing approach; no navigation mesh, bodies, or collision.
+## The standard opaque material retains the normal depth test (no x-ray).
+func _make_guide_marker() -> MeshInstance3D:
+	var surface:=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RADII := [.40,.45,.57,.62]
+	const TINTS := [Color("#263b38"),Color("#ffe0a1"),Color("#263b38")]
+	for band in range(3):
+		for part in range(24):
+			var a:=TAU*part/24.0
+			var b:=TAU*(part+1)/24.0
+			var oa: Vector3=Vector3(cos(a),0,sin(a))*RADII[band+1]
+			var ob: Vector3=Vector3(cos(b),0,sin(b))*RADII[band+1]
+			var ia: Vector3=Vector3(cos(a),0,sin(a))*RADII[band]
+			var ib: Vector3=Vector3(cos(b),0,sin(b))*RADII[band]
+			for point in [oa,ia,ob,ob,ia,ib]:
+				surface.set_color(TINTS[band])
+				surface.set_normal(Vector3.UP)
+				surface.add_vertex(point)
+	var material:=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo=true
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var ring:=MeshInstance3D.new()
+	ring.name="GuideTargetRing"
+	ring.mesh=surface.commit()
+	ring.material_override=material
+	ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.set_meta("decorative_only",true)
+	ring.hide()
+	add_child(ring)
+	return ring
+
+func _hide_guide_marker() -> void:
+	if is_instance_valid(_guide_marker): _guide_marker.hide()
+
+func _release_guide_marker() -> void:
+	if is_instance_valid(_guide_marker):
+		_guide_marker.hide()
+		remove_child(_guide_marker)
+		_guide_marker.queue_free()
+	_guide_marker=null
+
+func _show_guide_marker(destination: Vector3) -> void:
+	if not _guide_marker_wanted or not destination.is_finite() or not walker.global_position.is_finite() or not walker.global_transform.basis.z.is_finite():
+		_hide_guide_marker()
+		return
+	if not is_instance_valid(_guide_marker): _guide_marker=_make_guide_marker()
+	var floor_point:=destination-Vector3(0,.9-.024,0)
+	if not _guide_marker.global_position.is_equal_approx(floor_point): _guide_marker.global_position=floor_point
+	_guide_marker.show()
+
 func _update_city_guide(delta: float) -> void:
 	_restore_guide_focus()
 	guide_controls.visible=_guide_visible()
 	if not guide_controls.visible:
+		_hide_guide_marker()
 		_guide_elapsed=0.0
 		_guide_live=false
 		guide_label.text=""
@@ -2538,16 +2600,19 @@ func _update_city_guide(delta: float) -> void:
 	# Context transitions must never leave old direction visible, even
 	# inside the normal quarter-second arithmetic update interval.
 	if dream.running or expedition.running or get_viewport().get_camera_3d()!=first_person_camera:
+		_hide_guide_marker()
 		_guide_elapsed=0.0
 		_guide_live=false
 		guide_label.text="Guide paused outside the ordinary first-person City scene."
 		return
 	var destination:=_city_destination(_guide_id) if not city.registry.is_empty() else Vector3.INF
 	if not destination.is_finite():
+		_hide_guide_marker()
 		_guide_elapsed=0.0
 		_guide_live=false
 		guide_label.text="Destination unavailable. Clear the guide."
 		return
+	_show_guide_marker(destination)
 	_guide_elapsed+=delta
 	if _guide_live and _guide_elapsed<.25: return
 	_guide_elapsed=0.0
@@ -2561,7 +2626,7 @@ func _update_city_guide(delta: float) -> void:
 		return
 	var direction: String="same horizontal position" if planar.length()<.25 else ["ahead","ahead right","right","behind right","behind","behind left","left","ahead left"][posmod(roundi(rad_to_deg(facing.angle_to(planar))/45.0),8)]
 	# In X/Z, forward -Z to +X is a positive angle (visitor right).
-	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\nStraight line only; not a walking route."%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical")]
+	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\n%s"%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical"),"Straight line only; target ring, not a route." if _guide_marker_wanted else "Straight line only; not a walking route."]
 
 func _open_city_map() -> void:
 	if freight != null: return
@@ -2725,6 +2790,7 @@ func _overview_available() -> bool:
 	return city_overview.available() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
 
 func _suspend_city_overview() -> void:
+	_hide_guide_marker()
 	_restore_guide_focus()
 	room_ambience.disable()
 	ambience_controls.hide()
