@@ -261,3 +261,142 @@ moved controls, bad file bytes/path, unavailable/changed foreground and
 stale chooser. They verify the exact key count and no final Return on an
 invalid selection. Linux cannot compile Apple Vision/CoreGraphics or test
 native chooser behavior; actual macOS verification remains required.
+
+## Second active selected-file observation (1179665 follow-up)
+
+Actual Intel Mac Godot PR 227 job
+[160790332942](https://github.com/crabmane/liminal-os/actions/runs/51999851670/job/160790332942)
+at exact head `117966526ec75b066886fb777c519de72b595d4d`
+failed the same chosen/run 1/step 8 transition after the log verified the
+exact copied fixture path. The 14 screenshot chunks reconstruct an
+800×450 29,466-byte JPEG SHA-256
+`0304ae37f562ccfcc1f7ea033353ac5b50fed4b699b71838fc0d1b6a6edf471f`.
+The actual native Files dialog again displays the selected blue long.txt
+row and preview with a blue Open button, and no visible nested Go To
+Folder sheet. This indicates the former positive observer may have
+refused a valid state, not which specific predicate failed. The
+previous diagnostic did not expose the observer's rejection category.
+Neither screenshot proves the next Return would succeed.
+
+The selected-file observer now examines the original center and narrowly
+bounded toolbar, file-list and footer crops, all independently enlarged
+at most 3× with a 2400px maximum; the baseline uses only the center and
+footer views. Only fixed exact labels (the former set plus New Folder and
+Show Options) and actual same-screen remapped bounds are emitted.
+Cross-view repeated OCR boxes may coalesce only when all four edges
+match within 0.006 and every contributing view is different; conflicting
+color observations, disjoint duplicates and same-view duplicates cannot
+become an unambiguous positive witness. Existing confidence, geometry
+and active-vs-modal blue thresholds are unchanged.
+
+The original stable Cancel/Open geometry proof still works. When the
+baseline Open is unrecognized, a separate stronger footer anchor is
+required: all THREE distinct controls New Folder, Show Options and
+Cancel must be confidently recognized exactly once in both original
+and current frames, with the same four-edge geometry within 0.015 and
+distinct ordered positions on the same horizontal footer. A confident
+moved, contradictory or duplicate baseline Open cannot use the alternate
+anchor. In both cases the exact current Files toolbar, unique blue
+long.txt list row and blue Open remain mandatory, including the prior
+modal pixel comparison, non-blue Cancel, positive modal readiness,
+actual unchanged fixture bytes/path, native dialog and foreground PID.
+The exact selected-file return is still sent once only. Categorical
+refusal reasons now identify missing/ambiguous anchors, blue state,
+frame/binding/process failures without logging coordinates, screenshot
+content, paths, clipboard text or arbitrary OCR strings.
+
+Independent manual-box sampling of the latest reduced JPEG using an
+analogous Pillow bilinear RGB 16×16 sample produced blue fractions:
+selected long.txt list row 1.0, Open 0.99609375, Cancel 0, gray
+long.txt preview 0, New Folder and Show Options 0. Approximate
+normalized centers were (.4875,.6122), (.6781,.3622),
+(.6375,.3611), (.6013,.4711), (.4000,.3611), (.4569,.3611);
+Files toolbar center (.5056,.7189). This is after-frame geometry/color
+evidence, not native Vision recognition or the matched baseline/modal
+images, which remain unverified. The local tests exercise the alternate
+anchor and original route, refuse missing/moved/ambiguous footer/Open,
+wrong filename/folder, inactive/unchanged modal, distinct and same-view
+duplicate labels, wrong exact fixture bytes, and foreground loss. These
+are Linux-hosted test driver checks, not native Apple Vision compilation
+or evidence that the native gate has passed.
+
+Independent source review of the first correction reproduced three
+fail-closed omissions: a duplicate recognized long.txt list row could
+be filtered out because it was gray/unknown, a nearly overlapping
+cross-view duplicate just outside the deduplication tolerance could do
+the same, and a confident but out-of-region baseline Open could be
+mistaken for no Open observation. The corrective verifier first validates
+credible screen-coordinate evidence; any confident baseline Open that
+does not satisfy required chooser geometry is contradictory. All credible
+long.txt observations must satisfy geometry and are deduplicated before
+selection; another same-name observation is allowed only if positively
+non-blue and clearly separated to the right and below the selected row,
+above the footer and within its rightmost boundary, as in the actual
+preview. Unknown, overlapping or wrongly positioned same-name evidence
+cannot be concealed by color filtering. Regression probes preserve the
+actual selected-row/preview geometry and also verify the end-to-end
+driver sends no final Return on either ambiguity.
+
+### Three corrections after Intel run 51999851670
+
+Exact previous head 117966526ec75b066886fb777c519de72b595d4d,
+Intel job 160790332942 step 44 failed three journeys; 19 of 22
+applicable checks passed, two Apple Silicon jobs canceled before setup.
+No canceled job counted as passed or retried on the obsolete head.
+
+* Chosen, long.txt: exact copied fixture path proved, but positive sheet
+  transition missing. Actual failed screenshot 29,466 bytes SHA256
+  0304ae37f562ccfcc1f7ea033353ac5b50fed4b699b71838fc0d1b6a6edf471f
+  visibly contains the selected row and active Open. The screenshot is
+  not itself evidence of the complete three-frame transition. Correction
+  54c8e0fec6012aff36313028f0e61743dcedf4ec tree
+  5d4d6c13051e37ae8d0811672a5a139c08752317 (reviewed preserved
+  4dccd3c8305a6c3b3d5ee1bb7568372ff5fc7a4b) uses bounded OCR views and
+  requires positive stable dialog controls, exact fixture identity and
+  active selection. Independent probes found and then verified refusal
+  of contradictory overlapping filename witnesses and out-of-region
+  affirmative baseline Open; disjoint positively gray preview allowed
+  only at checked geometry. No repeated confirmation key; 95/95
+  author and independent macOS source tests.
+* Brought, ask for a file: native accessibility observation denied
+  (-1728) before any ask key, screenshot 32,037 bytes SHA256
+  e4254404665ad1c9545becfb4df8a3d82b7528e5556c8bb32b240640c5ab814e
+  shows Crew Quarters, no native chooser. Correction
+  5d8b9b92d7eaae5e4a0fea84f013b506a80ec3eb preserved
+  69c1e7d4b8f9b15d91a42ce7a6d662955a20c422 re-observes only the
+  specific denied read, bounded to 20s/12, exact same foreground PID,
+  named main and no sheets. Persistent denial, ambiguity or different
+  window stops before the ask. No permission changes or alternative
+  unverified chooser proof. Author94, independent111/111 related mocked.
+* Work, queue task: screenshot 31,836 bytes SHA256
+  123a1d66050cc7fdae1c74bcaeb1672c22eaee23f8068a3c6375b350bb1dc060
+  actually shows Crew Quarters Local Identities, not the task form.
+  Deliberately omitting the initial F6 in the disposable actual source
+  scene reproduced that wrong route/no save, a plausible mechanism not
+  forensic proof of the specific native key loss. Correction
+  38a105772e4d5a42eee638d375386a8416b923a0 preserved
+  cc5082fd77dbe3757770677b39d99300c17d59be establishes positive
+  directory/command/form evidence, adds a true nonfocusable actual
+  keyboard focus caption, requires exact title/queue focus and the
+  typed title before submitting once. One non-saving F6 recovery
+  only in positively observed unchanged initial Nexus; no Return or
+  typing replay. Original fixture and save assertions unchanged.
+  Author68 and independent84/84 related mocked; actual fixed compact
+  viewport and lost-F6 test passed.
+
+Exact combined source de10f00e3d8686cda8135d632d539e73a862e4b9
+(tree ca065f52d253983256134d312f5df4a454c3f74f) preserves all parent
+feature-specific files and both shared driver/test AST unions. Independent
+91/91 mocked, actual Work209 keys/8 saves/day3, Chosen169/2, Brought307/5.
+Root driver75/75, macOS-related116/116; broad Python all922 tests:
+916 pass, 2 skips, 4 errors in unchanged Wayland socket creation due to
+host AF_UNIX EPERM. Initial local source rehearsals saw host Fontconfig
+write system font caches into the disposable XDG profile. Using an
+external temporary Fontconfig cache (same system font configuration,
+no source/test changes or removed profile assertions) all nine actual
+source rehearsals passed: Work (including lost-F6/compact), Chosen,
+Brought, Keys, Staff310/14, Busy287/8, Handoff261/9,
+Traveler506/16, Silent215/6. Native Swift Vision compilation and the
+actual hosted macOS result remain unverified; this evidence justifies
+fresh exact-head CI, not merge or stable release. No skipped journey,
+weakened threshold, permission bypass or mutation replay.

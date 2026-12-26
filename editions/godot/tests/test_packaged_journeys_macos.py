@@ -19,9 +19,98 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
+from packaged_work_macos_observe import evidence, work_desk, HINT, DIRECTORY, BOARD, FORM
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
+
+
+def work_rows(*labels):
+    return [{"text": label, "confidence": .98, "x": .66, "y": .78-i*.06}
+            for i,label in enumerate(labels)]
+
+
+class WorkObservationTests(unittest.TestCase):
+    directory = work_rows(DIRECTORY,HINT+"Traveler")
+    nexus = work_rows("01 The Nexus","Comfort and display","Offline sample check (not AI)")
+    command = work_rows(DIRECTORY,HINT+"Shared Command Mode","Shared Command Mode")
+    board = work_rows(HINT+"Queue a new task",BOARD,"Queue a new task")
+    title = work_rows(HINT+"Task title",FORM,"Queue task")
+    queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
+
+    def test_exact_visible_states_and_foreign_or_ambiguous_evidence(self):
+        for state,rows in (("directory",self.directory),("nexus",self.nexus),("command",self.command),
+                           ("new-task",self.board),("title",self.title),("queue",self.queue)):
+            self.assertTrue(evidence(rows,state),state)
+            self.assertFalse(evidence(rows[:-1],state),state)
+            self.assertFalse(evidence([*rows,*work_rows("Crew Quarters · Local Identities")],state),state)
+            self.assertFalse(evidence([*rows,*work_rows("Go to Folder")],state),state)
+        for fake in (self.queue+[self.queue[0]], self.queue+[self.queue[-1]],
+                     [{**r,"confidence":.64} for r in self.queue],
+                     [{**r,"x":.1} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"y":.99} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"text":"DUSK"} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"text":HINT+"Other control"} if i==0 else r for i,r in enumerate(self.queue)],
+                     [{**r,"confidence":float("nan")} if i==0 else r for i,r in enumerate(self.queue)]):
+            self.assertFalse(evidence(fake,"queue"))
+        self.assertFalse(evidence(self.nexus+self.directory,"nexus"))
+        self.assertFalse(evidence(self.directory,"queue"))
+
+    def desk(self,rows,*,starts=1,changed=False,front=4321):
+        class Base:
+            def __init__(this):
+                this.at="run 1, step 1, open the World Directory"
+                this.starts=starts
+                this.kept=None
+                this.window=4321
+                this.sent=[]
+                this.notices=[]
+                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.desktop=types.SimpleNamespace(
+                    screenshot=lambda pid,_path:pid==4321,
+                    vision=lambda _path:next(it),
+                    front=lambda:(front,"app"))
+            def alive(this): pass
+            def need(this,ok,message):
+                if not ok: raise AssertionError(message)
+            def saved(this): return b"changed" if changed else this.kept
+            def beside(this,when): this.notices.append(when)
+            def told_again(this,what): this.notices.append(what)
+            def send(this,step): this.sent.append(step["name"])
+        it=iter(rows)
+        return work_desk(Base)()
+
+    def test_one_safe_f6_after_exact_unmodified_nexus_only(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        normal=self.desk([self.directory]);normal.send(step)
+        self.assertEqual(normal.sent,[step["name"]])
+        recovered=self.desk([self.nexus,self.directory]);recovered.send(step)
+        self.assertEqual(recovered.sent,[step["name"]]*2)
+        self.assertTrue(recovered.recovered_directory)
+        self.assertEqual(len(recovered.notices),2)
+        for rows,kwargs in [([self.nexus[:-1]],{}),([self.nexus],{"changed":True}),([self.nexus],{"starts":2}),
+                            ([self.nexus],{"front":999}),([work_rows("Crew Quarters · Local Identities")],{})]:
+            d=self.desk(rows,**kwargs)
+            with self.assertRaises(AssertionError): d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+        failed=self.desk([self.nexus,self.nexus])
+        with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
+        self.assertEqual(failed.sent,[step["name"]]*2)
+
+    def test_no_return_or_typed_title_on_unverified_focus(self):
+        guarded=(("open Command Mode","Return",self.command),("open Command Mode again","Return",self.command),
+                 ("open the task form","Return",self.board),("type the title","type",self.title),
+                 ("queue the task","Return",self.queue))
+        for name,key,rows in guarded:
+            step={"name":name,"key":key,"times":1}
+            d=self.desk([rows]);d.send(step);self.assertEqual(d.sent,[name])
+            for wrong in (self.nexus,rows[:-1],work_rows("Crew Quarters · Local Identities")):
+                d=self.desk([wrong])
+                with self.assertRaisesRegex(AssertionError,"No action was sent"): d.send(step)
+                self.assertEqual(d.sent,[])
+        d=self.desk([self.queue],changed=True)
+        with self.assertRaisesRegex(AssertionError,"profile changed"):d.send({"name":"queue the task","key":"Return","times":1})
+        self.assertEqual(d.sent,[])
 
 
 class Process:
@@ -227,7 +316,8 @@ class Table(unittest.TestCase):
             order = kind.__mro__
             self.assertLess(order.index(mac.Desk), order.index(journeys.Desk), word)
             self.assertEqual((kind.system, kind.folders, kind.beside), ("MACOS", mac.Desk.folders, mac.Desk.beside), word)
-        self.assertIs(mac.JOURNEYS["work"][3], mac.Desk)
+        self.assertIs(mac.JOURNEYS["work"][3].__mro__[1], mac.Desk)
+        self.assertIsNot(mac.JOURNEYS["work"][3], mac.Desk)
         self.assertTrue(issubclass(mac.JOURNEYS["evidence"][3], mac.evidence.Archive))
 
     def test_only_the_journeys_with_a_model_get_a_stand_in(self):
@@ -477,6 +567,7 @@ class Choosing(unittest.TestCase):
                 desk.now, desk.swallows = desk.now if desk.swallows > 0 else rest, desk.swallows - 1
             return 7, len(commands), ""
         desk.desktop = mock.Mock(held=lambda: [], press=press, windows=lambda _window: desk.now, with_app=lambda _process: True, front=lambda: (7, "app"))
+        desk.desktop.baseline_windows = lambda window: desk.desktop.windows(window)
         desk.need = lambda good, message: self.assertTrue(good, message)
         return desk
 
@@ -621,6 +712,83 @@ class Choosing(unittest.TestCase):
                 with mock.patch.dict(answers, {asked: (1, "", "not allowed")}):
                     self.assertIsNone(desktop.windows(7), asked)
                 self.assertEqual(desktop.why, "not allowed", asked)
+
+    def test_baseline_reobserves_transient_ax_refusal_and_sends_original_ask_once(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        for refusal_on in ("names", "sheets"):
+            desk, desktop, trace = self.desk("brought"), mac.Mac(), []
+            press = desk.desktop.press
+            desk.desktop.baseline_windows = desktop.baseline_windows
+            def names(_window, patience):
+                trace.append("names")
+                self.assertGreater(patience, 0)
+                return (None, denied) if refusal_on == "names" and trace.count("names") == 1 else (keys.TITLE, "")
+            def sheets(_line, patience):
+                trace.append("sheets")
+                self.assertGreater(patience, 0)
+                return (1, "", denied) if refusal_on == "sheets" and trace.count("sheets") == 1 else (0, "", "")
+            def send(*args):
+                trace.append("press")
+                return press(*args)
+            desk.desktop.press = send
+            with mock.patch.object(keys, "front", lambda **_: (7, "app")), \
+                    mock.patch.object(keys, "windows_of", names), mock.patch.object(keys, "osascript", sheets), \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                self.send(desk, {"key": "Return", "asks": "file"})
+            self.assertEqual(trace.count("names"), 2)
+            self.assertEqual(trace[-2:], ["sheets", "press"])
+            self.assertEqual(desk.pressed, ["key code 36"])
+            self.assertIn("recovered native AX observation", said.getvalue())
+
+    def test_baseline_persistent_or_ambiguous_observation_never_sends(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        for mode in ("denied", "timeout", "wrong window", "two windows", "existing sheet", "sheet timeout", "foreign", "foreign-after-sheet"):
+            with self.subTest(mode=mode):
+                desk, desktop, trace = self.desk("brought"), mac.Mac(), []
+                desk.desktop.baseline_windows = desktop.baseline_windows
+                def names(_window, patience):
+                    trace.append("names")
+                    return ((None, denied) if mode in ("denied", "foreign") else
+                            (None, "osascript gave no answer") if mode == "timeout" else
+                            ("different window", "") if mode == "wrong window" else
+                            (keys.TITLE + ", " + keys.TITLE, "") if mode == "two windows" else (keys.TITLE, ""))
+                def front(**_):
+                    return (8 if (mode == "foreign" and trace or mode == "foreign-after-sheet" and "sheets" in trace) else 7, "app")
+                def sheets(_line, patience):
+                    trace.append("sheets")
+                    return (124, "", "osascript gave no answer") if mode == "sheet timeout" else (0, "AXSheet" if mode == "existing sheet" else "", "")
+                # Mirror the driver's reason onto the fixture adapter only.
+                def baseline(window):
+                    value = desktop.baseline_windows(window)
+                    desk.desktop.why = desktop.why
+                    return value
+                desk.desktop.baseline_windows = baseline
+                with mock.patch.object(keys, "front", front), mock.patch.object(keys, "windows_of", names), \
+                        mock.patch.object(keys, "osascript", sheets), \
+                        self.assertRaisesRegex(AssertionError, "did not say what windows the app has"):
+                    self.send(desk, {"key": "Return", "asks": "file"})
+                self.assertEqual(desk.pressed, [])
+                self.assertEqual(trace.count("names"), 12 if mode == "denied" else 1)
+                if mode == "denied":
+                    self.assertIn("No chooser-opening key was sent", desk.desktop.why)
+
+    def test_baseline_refusal_reads_share_one_deadline(self):
+        denied = "execution error: osascript is not allowed assistive access. (-1728)"
+        clock, reads = [0.0], []
+        desktop = mac.Mac()
+        def names(_window, patience):
+            reads.append(patience)
+            clock[0] += patience
+            return None, denied
+        def sleep(seconds):
+            clock[0] += seconds
+        with mock.patch.object(mac.time, "monotonic", lambda: clock[0]), mock.patch.object(mac.time, "sleep", sleep), \
+                mock.patch.object(keys, "front", lambda **_: (7, "app")), mock.patch.object(keys, "windows_of", names), \
+                mock.patch.object(keys, "osascript", side_effect=AssertionError("no sheet read after denied names")):
+            self.assertIsNone(desktop.baseline_windows(7))
+        self.assertLessEqual(clock[0], 20.0)
+        self.assertLess(len(reads), 12)
+        self.assertTrue(all(0 < value <= 5 for value in reads))
 
     def test_a_question_the_mac_does_not_answer_stops_the_run_with_its_reason(self):
         desk = self.desk("chosen")
@@ -929,6 +1097,101 @@ class SelectedLongFileProof(unittest.TestCase):
         for index, bad in enumerate(negatives+[None,{},{"before":[],"after":[]}]):
             with self.subTest(index=index):self.assertFalse(mac.selected_long_file(bad))
 
+    def test_missing_disabled_baseline_open_requires_two_stable_native_footer_anchors(self):
+        from copy import deepcopy
+        good=self.evidence()
+        good["before"].pop()
+        for rows in good.values():
+            # Manually measured geometry from actual Intel job160790332942
+            # screenshot, not claimed Apple Vision OCR output.
+            rows.extend([self.box("New Folder",.400,.361,w=.040),
+                         self.box("Show Options",.457,.361,w=.048)])
+        self.assertTrue(mac.selected_long_file(good))
+        self.assertIsNone(mac.selected_long_file_refusal(good))
+        def mutate(which,index, **changes):
+            bad=deepcopy(good);bad[which][index].update(changes);return bad
+        negatives=[
+            mutate("before",1,left=.45,right=.49),
+            mutate("after",-1,bottom=.50,top=.51),
+            mutate("before",2,text="Show Other"),
+            mutate("after",1,blue=.54),
+            mutate("after",1,modalBlue=.30),
+            mutate("after",3,modalBlue=.30),
+            mutate("after",3,blue=.54),
+            mutate("after",3,text="gone.txt"),
+            mutate("after",2,text="Other"),
+            mutate("before",0,left=.23,right=.25),
+        ]
+        for part in ("before","after"):
+            for i in (-1,-2):
+                bad=deepcopy(good);bad[part].pop(i);negatives.append(bad)
+        bad=deepcopy(good);bad["before"].append(self.box("Open",.75,.65));negatives.append(bad)
+        bad=deepcopy(good);bad["before"].append(self.box("New Folder",.50,.365));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(self.box("Go To Folder",.50,.55));negatives.append(bad)
+        for index,bad in enumerate(negatives):
+            with self.subTest(index=index):
+                self.assertFalse(mac.selected_long_file(bad))
+                self.assertIsInstance(mac.selected_long_file_refusal(bad),str)
+
+    def test_crop_views_dedupe_only_distinct_overlapping_observations(self):
+        from copy import deepcopy
+        good=self.evidence()
+        for rows in good.values():
+            for row in rows: row["view"]=0
+        good["after"].append(dict(good["after"][1],view=4,confidence=.99,left=.671))
+        good["after"].append(dict(good["after"][2],view=1,text="files",confidence=.99))
+        good["after"].append(dict(good["after"][3],view=2,confidence=.99))
+        self.assertTrue(mac.selected_long_file(good))
+        for row in (
+            dict(good["after"][1],view=0),  # Native duplicate in same view.
+            dict(good["after"][1],view=1,left=.73,right=.75),
+            dict(good["after"][2],view=0,text="files"),
+            dict(good["after"][3],view=0),
+            dict(good["after"][3],view=2,left=.50,right=.52),
+            dict(good["after"][3],view=9),
+            dict(good["after"][3],view=True),
+            dict(good["after"][3],view=3,blue=0.),
+            dict(good["after"][1],view=3,modalBlue=.9),
+        ):
+            bad=deepcopy(good);bad["after"].append(row)
+            self.assertFalse(mac.selected_long_file(bad), row)
+
+    def test_credible_gray_or_unknown_selected_row_duplicates_never_disappear(self):
+        from copy import deepcopy
+        good=self.evidence()
+        for rows in good.values():
+            for row in rows: row["view"]=0
+        self.assertTrue(mac.selected_long_file(good))  # actual disjoint nonblue preview
+        row=good["after"][3]
+        for other in (
+            dict(row,blue=0.),
+            {k:v for k,v in row.items() if k!="blue"},
+            dict(row,view=2,left=row["left"]+.007,right=row["right"]+.007,blue=0.),
+            dict(row,view=2,left=row["left"]+.007,right=row["right"]+.007,blue=None),
+            dict(row,left=row["left"]+.025,right=row["right"]+.025,blue=0.),
+        ):
+            bad=deepcopy(good);bad["after"].append(other)
+            self.assertEqual(mac.selected_long_file_refusal(bad),"selected-row-ambiguous")
+
+    def test_outside_geometry_credible_baseline_open_must_not_become_absent(self):
+        from copy import deepcopy
+        good=self.evidence()
+        good["before"].pop()
+        for rows in good.values():
+            rows.extend([self.box("New Folder",.400,.361,w=.040),
+                         self.box("Show Options",.457,.361,w=.048)])
+        self.assertTrue(mac.selected_long_file(good))
+        for row in (
+            self.box("Open",.90,.361),
+            self.box("Open",.10,.361),
+            self.box("Open",.678,.91),
+            self.box("Open",.678,.361,w=.16),
+        ):
+            for include_good_open in (False,True):
+                bad=deepcopy(good);bad["before"].append(row)
+                if include_good_open: bad["before"].append(self.box("Open",.678,.36))
+                self.assertEqual(mac.selected_long_file_refusal(bad),"baseline-open-moved-or-ambiguous")
+
     def test_fixture_identity_and_exact_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
             desk=object.__new__(mac.Chooser)
@@ -950,7 +1213,7 @@ class SelectedLongFileProof(unittest.TestCase):
         # Force original dimming proof to refuse; new positive state is
         # independently observed only after the exact path was typed/copied.
         after=[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]
-        for mode in ("correct","wrong-copy","bad-fixture","wrong-selection","foreground","stale-dialog"):
+        for mode in ("correct","footer-proof","wrong-copy","bad-fixture","wrong-selection","ambiguous-row","contradictory-open","foreground","stale-dialog"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
@@ -959,6 +1222,15 @@ class SelectedLongFileProof(unittest.TestCase):
                 sent=[];during=[];seen=[]
                 if mode=="bad-fixture":Path(path).write_bytes(b"b"*8193)
                 if mode=="wrong-selection":evidence["after"][3]["text"]="other.txt"
+                if mode=="ambiguous-row":
+                    evidence["after"].append(dict(evidence["after"][3],blue=0.))
+                if mode in ("footer-proof","contradictory-open"):
+                    evidence["before"].pop()
+                    for rows in evidence.values():
+                        rows.extend([self.box("New Folder",.400,.361,w=.040),
+                                     self.box("Show Options",.457,.361,w=.048)])
+                    if mode=="contradictory-open":
+                        evidence["before"].append(self.box("Open",.90,.361))
                 desk.word,desk.window,desk.again="chosen",7,4
                 def selection(*files):
                     self.assertEqual([f.name for f in files],["chooser.png","go-to.png","selected.png"])
@@ -979,7 +1251,7 @@ class SelectedLongFileProof(unittest.TestCase):
                 desk.gone=lambda:False
                 desk.dialog=lambda:not(mode=="stale-dialog" and seen)
                 desk.finish=lambda key:sent.append("finish:"+key)
-                if mode=="correct":
+                if mode in ("correct","footer-proof"):
                     desk.answer(path,"choose long.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","key code 36"])
                     self.assertEqual(seen,[True])

@@ -12,15 +12,25 @@ func _run() -> void:
 	var core := root.get_node_or_null("LiminalCore")
 	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORK))
 	var list := "" if args.size() != 2 else args[1].trim_prefix("count:")
+	var lost_f6 := list == "lost-f6"
+	var compact := list == "compact"
+	if lost_f6 or compact: list = "first"
 	if core == null or args.size() != 2 or args[0] != "--packaged-work-stage" or core.profile.read_only or not plan is Dictionary or not plan.get(list) is Array:
 		printerr("Packaged work stage needs one list name, the fixture, and must own the profile.")
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
 	root.add_child(station)
+	if compact:
+		root.size = Vector2i(960,600)
+		# Preserve the shipped fixed logical viewport/stretched canvas.
 	await process_frame
+	await process_frame
+	var index := 0
 	for step: Dictionary in plan[list]:
+		index += 1
 		var times := int(step.times)
+		if lost_f6 and index == 1: times = 0
 		if args[1].begins_with("count:") and step.key.ends_with("Tab"):
 			times = 0
 			while times == 0 or (_where(station) != step.focus and times < 90):
@@ -35,8 +45,41 @@ func _run() -> void:
 		await process_frame
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE)) if FileAccess.file_exists(PROFILE) else null
 		var folders := DirAccess.get_directories_at("user://")
-		print("PACKAGED_WORK_SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
+		if station.keyboard_hint.focus_mode != Control.FOCUS_NONE:
+			printerr("The keyboard focus caption became a Tab stop.")
+			quit(1)
+			return
+		var hint: String = station.keyboard_hint.text if station.keyboard_hint.visible else ""
+		if compact and station.keyboard_hint.visible:
+			var scroll := station.features.get_parent() as ScrollContainer
+			var frame := root.get_visible_rect().grow(0.5)
+			var caption: Rect2 = station.keyboard_hint.get_global_rect()
+			var keyboard: Control = root.gui_get_focus_owner()
+			if not frame.encloses(caption) or not frame.encloses(station.status.get_global_rect()) or caption.end.y > scroll.get_global_rect().position.y or scroll.size.y <= 0:
+				printerr("The compact work focus caption clips the desk or warning: ",frame," caption=",caption," status=",station.status.get_global_rect()," scroll=",scroll.get_global_rect()," index=",index)
+				quit(1)
+				return
+			if keyboard != null and station.features.is_ancestor_of(keyboard) and not scroll.get_global_rect().grow(0.5).encloses(keyboard.get_global_rect()):
+				printerr("The focused compact work control is outside its scroll area: ",_where(station))
+				quit(1)
+				return
+
+		print("PACKAGED_WORK_SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text, "hint":hint,
 			"status":station.status.text, "saved":saved, "reports":Array(folders).filter(func(folder: String) -> bool: return folder.begins_with("afterhours-report-")).size()}))
+		if compact and index == 8:
+			if hint != "Keyboard focus: Queue task" or saved != null:
+				printerr("Compact work focus route changed.")
+				quit(1)
+				return
+			break
+		if lost_f6 and index == 9:
+			# The real source scene reproduces the hosted photograph and
+			# unchanged profile when initial directory navigation is lost.
+			if station.title.text != "Crew Quarters · Local Identities" or station.status.text != "Godot preview · Own local profile" or saved != null or _where(station) != "nothing":
+				printerr("Lost initial F6 did not reproduce the observed wrong route.")
+				quit(1)
+				return
+			break
 	print("PACKAGED_WORK_STAGE_OK:" + args[1])
 	quit(0)
 

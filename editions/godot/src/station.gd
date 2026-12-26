@@ -65,6 +65,7 @@ var world_window: Control
 var world_button: Button
 var floor_button: Button
 var world_clock: Label
+var keyboard_hint: Label
 var showing_world := false
 var traveler := "you"
 var last_world_second := -1
@@ -291,6 +292,13 @@ func _layout() -> void:
 	info = _label("", 15)
 	info.self_modulate = Color("#c3c8e6")
 	side.add_child(info)
+	# A visible, non-interactive caption for key navigation in the world
+	# directory and the shared task board/form. Fixed controls only, never
+	# draft titles, agent names or saved records.
+	keyboard_hint = _label("Keyboard focus: Other control",15)
+	keyboard_hint.focus_mode = Control.FOCUS_NONE
+	keyboard_hint.hide()
+	side.add_child(keyboard_hint)
 	var scroll := ToldScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -373,6 +381,8 @@ func _world_panel() -> void:
 	var names := OptionButton.new()
 	names.accessibility_name = "Traveler"
 	features.add_child(names)
+	_show_keyboard_hint()
+	_name_keyboard_focus(names,"Traveler")
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
 	var rider_name := func(id: String) -> String: return multiverse.rider_label(id) + ("" if multiverse.may_board(id) else " · off staff")
@@ -415,7 +425,7 @@ func _world_panel() -> void:
 	_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
 	_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
 	_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
-	_btn("Shared Command Mode", _open_shared_tool.bind(_task_board))
+	_name_keyboard_focus(_btn("Shared Command Mode", _open_shared_tool.bind(_task_board)),"Shared Command Mode")
 	_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster))
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
@@ -2381,6 +2391,7 @@ func _usage_panel() -> void:
 
 func _task_board() -> void:
 	_clear_details()
+	_show_keyboard_hint()
 	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
 	if workbench.unreadable:
 		features.add_child(_label("The saved task board uses a format this build cannot read. It is shown empty and nothing will be saved over it."))
@@ -2390,7 +2401,7 @@ func _task_board() -> void:
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
 		_board_result(core.pause_dispatch(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
-	_btn("Queue a new task", _new_task)
+	_name_keyboard_focus(_btn("Queue a new task", _new_task),"Queue a new task")
 	for name: String in Workbench.CREW:
 		var queued := 0
 		var done := 0
@@ -2409,11 +2420,13 @@ func _task_board() -> void:
 
 func _new_task() -> void:
 	_clear_details()
+	_show_keyboard_hint()
 	features.add_child(_label("Queue a Workbench task", 18))
 	var title_input := LineEdit.new()
 	title_input.placeholder_text = "Task title"
 	title_input.max_length = 80
 	features.add_child(title_input)
+	_name_keyboard_focus(title_input,"Task title")
 	var recipe := OptionButton.new()
 	recipe.accessibility_name = "Kind of task"
 	recipe.add_item(Workbench.RECIPES.fixture)
@@ -2452,13 +2465,14 @@ func _new_task() -> void:
 			prior.add_item("After #%d · %s" % [int(item.id), item.title])
 			prerequisites.append(int(item.id))
 	features.add_child(prior)
-	_btn("Queue task", func() -> void:
+	var queue_button := _btn("Queue task", func() -> void:
 		if crew.selected < 0:
 			status.text = "No permitted crew member is available."
 			return
 		var kind: String = ["fixture","note","model","local_model"][recipe.selected]
 		var input: String = titles[note.selected - 1] if kind in ["note","model"] and note.selected > 0 else ""
 		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
+	_name_keyboard_focus(queue_button,"Queue task")
 	_btn("Back to board", _task_board)
 
 func _task_details(id: int) -> void:
@@ -2683,7 +2697,19 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
+func _show_keyboard_hint() -> void:
+	keyboard_hint.text = "Keyboard focus: Other control"
+	keyboard_hint.show()
+
+func _name_keyboard_focus(control: Control, caption: String) -> void:
+	var label := "Keyboard focus: " + caption
+	control.focus_entered.connect(func() -> void:
+		if keyboard_hint.visible and control.has_focus(): keyboard_hint.text = label)
+	control.focus_exited.connect(func() -> void:
+		if keyboard_hint.visible and keyboard_hint.text == label: keyboard_hint.text = "Keyboard focus: Other control")
+
 func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	if is_instance_valid(keyboard_hint): keyboard_hint.hide()
 	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical
 	# gutter before building either so showing/hiding its scrollbar cannot change
 	# the labels' line breaks on the first layout or a theme refresh. Other tools

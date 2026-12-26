@@ -94,6 +94,7 @@ import packaged_clipboard as clipboard
 from paste_elsewhere import ended
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
+from packaged_work_macos_observe import work_desk
 
 # The Windows desks name a key by its Windows virtual key. Each is one place on a Mac's US keyboard.
 PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
@@ -193,7 +194,45 @@ def visual_sheet_gone(before, modal, after, filename):
     return abs(a["luminance"]-b["luminance"]) >= 0.045 and abs(a["luminance"]-c["luminance"]) <= 0.025 and abs(b["luminance"]-c["luminance"]) >= 0.045
 
 
-def selected_long_file(evidence):
+def chooser_view_duplicates(rows):
+    """Coalesce geometrically identical cross-view OCR, never same-view
+    or disjoint duplicates. A row without a view is an independent witness.
+    """
+    groups = []
+    for row in rows:
+        view = row.get("view")
+        if type(view) is not int or not 0 <= view < 5:
+            groups.append([row])
+            continue
+        matches = [group for group in groups if all(
+            type(old.get("view")) is int and 0 <= old["view"] < 5
+            and old["view"] != view
+            and all(abs(old[k]-row[k]) < .006 for k in ("left","right","bottom","top"))
+            for old in group)]
+        if len(matches) == 1:
+            matches[0].append(row)
+        else:
+            groups.append([row])
+    result = []
+    for group in groups:
+        row = dict(max(group,key=lambda item:item["confidence"]))
+        # Interpreting a single strong sample must not hide contradictory
+        # colors from another observation of the same actual label.
+        for key in ("blue","modalBlue"):
+            values = [item.get(key) for item in group]
+            if len(group)>1 and any(key in item for item in group):
+                if not all(type(v) in (int,float) and math.isfinite(v) and 0<=v<=1 for v in values):
+                    row[key]=None
+                else:
+                    # Least favorable fraction across overlapping views.
+                    # Cancel and modal must be non-blue; all other active
+                    # evidence uses the minimum. This preserves every gate.
+                    row[key]=(max(values) if key=="modalBlue" or row["text"]=="Cancel" else min(values))
+        result.append(row)
+    return result
+
+
+def selected_long_file_refusal(evidence):
     """Independent positive proof of a newly active ordinary file chooser.
 
     OCR boxes are from the same real screen geometry, not a filename search
@@ -203,27 +242,32 @@ def selected_long_file(evidence):
     dimming proof paths are unchanged.
     """
     if not isinstance(evidence, dict) or set(evidence) != {"before", "after"}:
-        return False
+        return "observer-unavailable"
     before, after = evidence["before"], evidence["after"]
-    def labels(rows, text):
+    def credible(rows, text):
         if not isinstance(rows, list) or len(rows) > 500:
             return []
         result = []
         for r in rows:
-            if not isinstance(r, dict) or r.get("text") != text:
+            if not isinstance(r, dict) or r.get("text") not in text:
                 continue
-            if not all(type(r.get(k)) in (int, float) and math.isfinite(r[k]) and 0 <= r[k] <= 1
-                       for k in ("left", "right", "bottom", "top", "confidence")):
+            if not all(type(r.get(k)) in (int,float) and math.isfinite(r[k]) and 0<=r[k]<=1
+                       for k in ("left","right","bottom","top","confidence")):
                 continue
-            if (r["confidence"] < .65 or not .002 <= r["right"]-r["left"] <= .12
-                    or not .002 <= r["top"]-r["bottom"] <= .045
-                    or not all(.15 < r[k] < .85 for k in ("left", "right", "bottom", "top"))):
-                continue
-            result.append(r)
+            if r["confidence"]>=.65 and r["right"]>r["left"] and r["top"]>r["bottom"]:
+                result.append(r)
         return result
 
+    def eligible(r):
+        return (.002 <= r["right"]-r["left"] <= .12
+                and .002 <= r["top"]-r["bottom"] <= .045
+                and all(.15 < r[k] < .85 for k in ("left","right","bottom","top")))
+
+    def labels(rows, text):
+        return chooser_view_duplicates([r for r in credible(rows,text) if eligible(r)])
+
     def one(rows, text):
-        found = labels(rows, text)
+        found = labels(rows, (text,))
         return found[0] if len(found) == 1 else None
 
     def center(r):
@@ -233,38 +277,78 @@ def selected_long_file(evidence):
         value = r.get(key)
         return value if type(value) in (int,float) and math.isfinite(value) and 0 <= value <= 1 else None
 
-    controls = [one(rows, word) for rows in (before, after) for word in ("Cancel", "Open")]
-    if any(r is None for r in controls):
-        return False
-    c0,o0,c1,o1 = controls
-    for old, new in ((c0,c1),(o0,o1)):
-        if not all(abs(old[k]-new[k]) < .015 for k in ("left","right","bottom","top")):
-            return False
+    c0,c1 = one(before,"Cancel"),one(after,"Cancel")
+    o0,o1 = one(before,"Open"),one(after,"Open")
+    def same_box(old,new):
+        return old is not None and new is not None and all(
+            abs(old[k]-new[k]) < .015 for k in ("left","right","bottom","top"))
+    if not same_box(c0,c1) or o1 is None:
+        return "cancel-or-current-open-not-unique"
     cx,cy = center(c1)
     ox,oy = center(o1)
     if not .015 < ox-cx < .15 or abs(oy-cy) >= .015:
-        return False
+        return "current-controls-misaligned"
+    # The original Open label, if recognized, MUST match. A disabled gray
+    # baseline Open may not be recognized at all; the alternative proves
+    # the same chooser's footer through TWO independent stable native
+    # controls on the left as well as the matching Cancel on the right.
+    # Never allow a duplicate/moved Open to be bypassed by this alternative.
+    raw_baseline_open = credible(before,("Open",))
+    if raw_baseline_open and (any(not eligible(row) for row in raw_baseline_open)
+                              or not same_box(o0,o1)):
+        return "baseline-open-moved-or-ambiguous"
+    if not same_box(o0,o1):
+        n0,n1 = one(before,"New Folder"),one(after,"New Folder")
+        h0,h1 = one(before,"Show Options"),one(after,"Show Options")
+        if not (same_box(n0,n1) and same_box(h0,h1)):
+            return "baseline-footer-not-unique"
+        nx,ny = center(n1); hx,hy = center(h1)
+        if not (.025 < hx-nx < .15 and .08 < cx-hx < .32
+                and abs(ny-cy)<.015 and abs(hy-cy)<.015):
+            return "baseline-footer-misaligned"
     open_blue, modal_blue, cancel_blue = blue(o1,"blue"), blue(o1,"modalBlue"), blue(c1,"blue")
     if (open_blue is None or modal_blue is None or cancel_blue is None
             or open_blue < .55 or modal_blue > .25 or open_blue-modal_blue < .30 or cancel_blue > .10):
-        return False
-    if labels(after,"Go to Folder") or labels(after,"Go To Folder"):
-        return False
-    titles = labels(after, "files") + labels(after, "Files")
-    selected = [r for r in labels(after,"long.txt") if blue(r,"blue") is not None and blue(r,"blue") >= .55]
+        return "open-not-positively-active"
+    if labels(after,("Go to Folder","Go To Folder")):
+        return "modal-placeholder-remains"
+    titles = labels(after, ("files","Files"))
+    raw_long = credible(after,("long.txt",))
+    if any(not eligible(row) for row in raw_long):
+        return "long-file-observation-outside-chooser"
+    long_rows = chooser_view_duplicates(raw_long)
+    selected = [r for r in long_rows if blue(r,"blue") is not None and blue(r,"blue") >= .55]
     if len(titles) != 1 or len(selected) != 1:
-        return False
+        return "selected-row-or-folder-not-unique"
     fx,fy = center(titles[0])
     sx,sy = center(selected[0])
     # The highlighted file is above the Cancel/Open row, below the folder
     # toolbar and in its file-list column, not a right-hand preview caption.
     if not (.035 < sy-oy < .40 and .012 < fy-sy < .25
             and .08 < ox-sx < .40 and abs(fx-sx) < .15):
-        return False
+        return "selected-row-not-in-file-column"
+    # Every other credible same-name observation must be a positively
+    # gray, clearly separated right-hand preview caption. Do NOT filter
+    # uniqueness by blue alone: a gray/unknown overlapping duplicate of
+    # the chosen row is contradictory after cross-view deduplication.
+    for other in long_rows:
+        if other is selected[0]:
+            continue
+        shade = blue(other,"blue")
+        if not (shade is not None and shade<=.10
+                and other["left"] > selected[0]["right"]+.015
+                and other["top"] < selected[0]["bottom"]-.025
+                and other["bottom"] > oy+.035
+                and other["right"] < ox+.05):
+            return "selected-row-ambiguous"
     # The same pixels were not already an active selected row beneath the
     # modal. Missing or uncertain color observations never pass.
     selected_modal_blue = blue(selected[0],"modalBlue")
-    return selected_modal_blue is not None and selected_modal_blue <= .25 and blue(selected[0],"blue")-selected_modal_blue >= .30
+    return None if (selected_modal_blue is not None and selected_modal_blue <= .25 and blue(selected[0],"blue")-selected_modal_blue >= .30) else "row-not-positively-active"
+
+
+def selected_long_file(evidence):
+    return selected_long_file_refusal(evidence) is None
 
 
 class Mac:
@@ -334,6 +418,61 @@ class Mac:
         code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
         return f"{names} | {sheets}" if code == 0 else None
 
+    def baseline_windows(self, window):
+        """Observe the main window before its chooser-opening key, read-only.
+
+        An intermittent AX refusal is not a chooser baseline. Retry only that
+        explicit refusal, under one short total budget and the same foreground
+        PID. Persistent denial stops without a key or a permission change.
+        CoreGraphics cannot tell us the AX sheet structure and is not a substitute.
+        """
+        deadline = time.monotonic() + 20.0
+
+        def patience():
+            return max(0.0, min(5.0, deadline - time.monotonic()))
+
+        def foreground():
+            left = patience()
+            if not left or base.front(patience=left)[0] != window or not patience():
+                self.why = "The exact foreground app could not be confirmed during the chooser baseline observation."
+                return False
+            return True
+
+        for attempt in range(12):
+            if not foreground():
+                return None
+            names, self.why = base.windows_of(window, patience())
+            if names is not None:
+                if names != base.TITLE:
+                    self.why = "The native baseline did not show exactly the expected main window."
+                    return None
+                left = patience()
+                if not left:
+                    break
+                code, sheets, self.why = base.osascript(
+                    f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})',
+                    patience=left)
+                if code == 0:
+                    if sheets:
+                        self.why = "The native baseline already contains a sheet."
+                        return None
+                    if not foreground():
+                        return None
+                    if attempt:
+                        print(f"PACKAGED_CHOOSER_BASELINE recovered native AX observation after {attempt} refused read(s)")
+                    return f"{names} | {sheets}"
+            # Do not interpret an unavailable/ambiguous read or a different
+            # permission error as a transient refusal. No key has been sent.
+            if REFUSED not in self.why or not re.search(r"\(-1728\)\s*$", self.why):
+                return None
+            if not foreground():
+                return None
+            left = deadline - time.monotonic()
+            if attempt < 11 and left > 0:
+                time.sleep(min(1.5, left))
+        self.why = "The native chooser baseline remained unavailable; the runner must allow System Events accessibility observation. No chooser-opening key was sent."
+        return None
+
     def sheet_shape(self, window):
         # An explicit count of child sheets, including sheets on sheets. This
         # is a native observation, separate from the focused element query.
@@ -367,8 +506,13 @@ class Mac:
                                   str(before), str(modal), str(after)],
                                   capture_output=True, timeout=30, check=False)
             evidence = json.loads(seen.stdout) if seen.returncode == 0 else None
+            if seen.returncode != 0: print("PACKAGED_CHOOSER_SELECTION_OBSERVER process-refused")
             return evidence if isinstance(evidence, dict) else None
-        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
+        except subprocess.TimeoutExpired:
+            print("PACKAGED_CHOOSER_SELECTION_OBSERVER timeout")
+            return None
+        except (OSError, UnicodeDecodeError, ValueError):
+            print("PACKAGED_CHOOSER_SELECTION_OBSERVER unavailable")
             return None
 
     def screenshot(self, window, path):
@@ -725,13 +869,19 @@ class Chooser:
         # not a stale image from the failed dimming comparison.
         fresh = after.with_name("selected.png")
         if not self.dialog() or not self.desktop.screenshot(self.window, fresh):
+            print("PACKAGED_CHOOSER_SELECTION_REFUSAL fresh-dialog-or-capture-unavailable")
             return False
         evidence = self.desktop.selection_vision(baseline, modal, fresh)
         self.need(self.desktop.front(patience=5)[0] == self.window,
                   "The selected file lost foreground during visual confirmation.")
-        return bool(selected_long_file(evidence) and self.dialog()
-                    and self.exact_long_fixture(path)
-                    and self.desktop.front(patience=5)[0] == self.window)
+        refusal = selected_long_file_refusal(evidence)
+        if refusal is not None:
+            print("PACKAGED_CHOOSER_SELECTION_REFUSAL " + refusal)
+            return False
+        unchanged = bool(self.dialog() and self.exact_long_fixture(path)
+                         and self.desktop.front(patience=5)[0] == self.window)
+        if not unchanged: print("PACKAGED_CHOOSER_SELECTION_REFUSAL final-binding-changed")
+        return unchanged
 
     def confirm_long_path(self, path, name):
         # Keep the original AX positive path where supported. If focused AX
@@ -827,6 +977,10 @@ class Chooser:
                                                          modal_rows,
                                                          self.desktop.vision(after_file), Path(path).name))
                 selected = False
+                if not captured:
+                    print("PACKAGED_CHOOSER_SELECTION_REFUSAL precondition-unavailable"
+                          + " baseline=" + str(bool(baseline_captured)).lower()
+                          + " modal=" + str(bool(go_to_visible(modal_rows))).lower())
                 if captured and not visual:
                     selected = self.selected_long_transition(baseline_file, modal_file, after_file, path)
                 self.need(visual or selected, "Go To Folder did not accept the exact fixture path (no positive sheet transition).")
@@ -853,7 +1007,7 @@ class Chooser:
 
     def send(self, step):
         if "asks" in step and self.chooser is None:
-            self.alone = self.desktop.windows(self.window)
+            self.alone = self.desktop.baseline_windows(self.window)
             self.need(self.alone, f"System Events did not say what windows the app has: {self.desktop.why}")
         super().send(step)
 
@@ -872,7 +1026,8 @@ def table():
     for module in (chosen, several, folder, wide, full, sought, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs, pasted):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
-            made[word] = (rule, saves, told, on_mac(kind), parts)
+            native = on_mac(kind)
+            made[word] = (rule, saves, told, work_desk(native) if word == "work" else native, parts)
     return made
 
 
