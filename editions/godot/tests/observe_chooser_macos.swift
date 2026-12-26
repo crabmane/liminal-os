@@ -63,33 +63,53 @@ func centeredPlaceholder(_ frame: CGImage) -> [[String: Any]] {
 // three original screenshots retain the same pixel dimensions. Recognize
 // only fixed labels in a bounded enlarged center; map the actual boxes back
 // before sampling sRGB pixels. Never recognize a path or inspect app state.
-func chooserLabels(_ frame: CGImage) throws -> [[String: Any]] {
+func chooserLabels(_ frame: CGImage, baselineOnly: Bool = false) throws -> [[String: Any]] {
     let width = CGFloat(frame.width), height = CGFloat(frame.height)
-    let region = CGRect(x: width * 0.15, y: height * 0.15,
-                        width: width * 0.70, height: height * 0.70).integral
-    guard let crop = frame.cropping(to: region) else { return [] }
-    let scale = min(3.0, 2400.0 / Double(max(crop.width, crop.height)))
-    guard scale >= 1 else { return [] }
-    let w = Int((Double(crop.width) * scale).rounded()), h = Int((Double(crop.height) * scale).rounded())
-    guard w > 0, h > 0, w <= 2400, h <= 2400,
-          let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
-            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
-    context.interpolationQuality = .high
-    context.draw(crop, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
-    guard let enlarged = context.makeImage() else { return [] }
-    let allowed: Set<String> = ["Cancel", "Open", "long.txt", "files", "Files", "Go to Folder", "Go To Folder"]
-    return try recognize(enlarged).compactMap { observation in
-        guard let candidate = observation.topCandidates(1).first else { return nil }
-        let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard allowed.contains(text) else { return nil }
-        let b = observation.boundingBox
-        return ["text": text, "confidence": candidate.confidence,
-            "left": (region.minX + b.minX * region.width) / width,
-            "right": (region.minX + b.maxX * region.width) / width,
-            "bottom": 1 - (region.minY + (1 - b.minY) * region.height) / height,
-            "top": 1 - (region.minY + (1 - b.maxY) * region.height) / height]
+    let screen = CGRect(x: 0, y: 0, width: width, height: height)
+    let allowed: Set<String> = ["Cancel", "Open", "long.txt", "files", "Files", "Go to Folder", "Go To Folder", "New Folder", "Show Options"]
+    // A full-window pass can group native controls or miss small disabled
+    // text. Independent bounded crops isolate the toolbar, row and footer.
+    // Every view remaps to original pixels; no guessed positions supplied.
+    let views: [CGRect] = [
+        CGRect(x: 0.15, y: 0.15, width: 0.70, height: 0.70),
+        CGRect(x: 0.25, y: 0.20, width: 0.50, height: 0.15),
+        CGRect(x: 0.30, y: 0.27, width: 0.36, height: 0.24),
+        CGRect(x: 0.25, y: 0.53, width: 0.50, height: 0.20),
+        CGRect(x: 0.58, y: 0.53, width: 0.17, height: 0.20),
+    ]
+    var rows = [[String: Any]]()
+    for (viewIndex, view) in views.enumerated() {
+        if baselineOnly && (viewIndex == 1 || viewIndex == 2) { continue }
+        let region = CGRect(x: view.minX * width, y: view.minY * height,
+                            width: view.width * width, height: view.height * height).integral.intersection(screen)
+        guard let crop = frame.cropping(to: region), crop.width > 0, crop.height > 0 else { continue }
+        let scale = min(3.0, 2400.0 / Double(max(crop.width, crop.height)))
+        let w = Int((Double(crop.width) * scale).rounded()), h = Int((Double(crop.height) * scale).rounded())
+        guard w > 0, h > 0, w <= 2400, h <= 2400,
+              let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+        context.interpolationQuality = .high
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
+        guard let enlarged = context.makeImage() else { continue }
+        for observation in try recognize(enlarged) {
+            guard let candidate = observation.topCandidates(1).first, candidate.confidence >= 0.65 else { continue }
+            let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard allowed.contains(text) else { continue }
+            let b = observation.boundingBox
+            let left = (region.minX + b.minX * region.width) / width
+            let right = (region.minX + b.maxX * region.width) / width
+            let bottom = 1 - (region.minY + (1 - b.minY) * region.height) / height
+            let top = 1 - (region.minY + (1 - b.maxY) * region.height) / height
+            // Retain view identity so the testable Python verifier merges
+            // only overlapping observations from DISTINCT views. Native
+            // same-view duplicates are never collapsed.
+            rows.append(["text": text, "confidence": candidate.confidence,
+                         "left": left, "right": right, "bottom": bottom, "top": top,
+                         "view": viewIndex])
+        }
     }
+    return rows
 }
 
 func blueFraction(_ frame: CGImage, _ row: [String: Any]) -> Double? {
@@ -128,7 +148,7 @@ if CommandLine.arguments.count == 5 && CommandLine.arguments[1] == "--selected-l
           before.width == after.width, modal.width == after.width,
           before.height == after.height, modal.height == after.height else { exit(2) }
     do {
-        let baseline = try chooserLabels(before)
+        let baseline = try chooserLabels(before, baselineOnly: true)
         var current = try chooserLabels(after)
         for i in current.indices {
             let row = current[i]

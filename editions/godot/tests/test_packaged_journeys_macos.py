@@ -929,6 +929,101 @@ class SelectedLongFileProof(unittest.TestCase):
         for index, bad in enumerate(negatives+[None,{},{"before":[],"after":[]}]):
             with self.subTest(index=index):self.assertFalse(mac.selected_long_file(bad))
 
+    def test_missing_disabled_baseline_open_requires_two_stable_native_footer_anchors(self):
+        from copy import deepcopy
+        good=self.evidence()
+        good["before"].pop()
+        for rows in good.values():
+            # Manually measured geometry from actual Intel job160790332942
+            # screenshot, not claimed Apple Vision OCR output.
+            rows.extend([self.box("New Folder",.400,.361,w=.040),
+                         self.box("Show Options",.457,.361,w=.048)])
+        self.assertTrue(mac.selected_long_file(good))
+        self.assertIsNone(mac.selected_long_file_refusal(good))
+        def mutate(which,index, **changes):
+            bad=deepcopy(good);bad[which][index].update(changes);return bad
+        negatives=[
+            mutate("before",1,left=.45,right=.49),
+            mutate("after",-1,bottom=.50,top=.51),
+            mutate("before",2,text="Show Other"),
+            mutate("after",1,blue=.54),
+            mutate("after",1,modalBlue=.30),
+            mutate("after",3,modalBlue=.30),
+            mutate("after",3,blue=.54),
+            mutate("after",3,text="gone.txt"),
+            mutate("after",2,text="Other"),
+            mutate("before",0,left=.23,right=.25),
+        ]
+        for part in ("before","after"):
+            for i in (-1,-2):
+                bad=deepcopy(good);bad[part].pop(i);negatives.append(bad)
+        bad=deepcopy(good);bad["before"].append(self.box("Open",.75,.65));negatives.append(bad)
+        bad=deepcopy(good);bad["before"].append(self.box("New Folder",.50,.365));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(self.box("Go To Folder",.50,.55));negatives.append(bad)
+        for index,bad in enumerate(negatives):
+            with self.subTest(index=index):
+                self.assertFalse(mac.selected_long_file(bad))
+                self.assertIsInstance(mac.selected_long_file_refusal(bad),str)
+
+    def test_crop_views_dedupe_only_distinct_overlapping_observations(self):
+        from copy import deepcopy
+        good=self.evidence()
+        for rows in good.values():
+            for row in rows: row["view"]=0
+        good["after"].append(dict(good["after"][1],view=4,confidence=.99,left=.671))
+        good["after"].append(dict(good["after"][2],view=1,text="files",confidence=.99))
+        good["after"].append(dict(good["after"][3],view=2,confidence=.99))
+        self.assertTrue(mac.selected_long_file(good))
+        for row in (
+            dict(good["after"][1],view=0),  # Native duplicate in same view.
+            dict(good["after"][1],view=1,left=.73,right=.75),
+            dict(good["after"][2],view=0,text="files"),
+            dict(good["after"][3],view=0),
+            dict(good["after"][3],view=2,left=.50,right=.52),
+            dict(good["after"][3],view=9),
+            dict(good["after"][3],view=True),
+            dict(good["after"][3],view=3,blue=0.),
+            dict(good["after"][1],view=3,modalBlue=.9),
+        ):
+            bad=deepcopy(good);bad["after"].append(row)
+            self.assertFalse(mac.selected_long_file(bad), row)
+
+    def test_credible_gray_or_unknown_selected_row_duplicates_never_disappear(self):
+        from copy import deepcopy
+        good=self.evidence()
+        for rows in good.values():
+            for row in rows: row["view"]=0
+        self.assertTrue(mac.selected_long_file(good))  # actual disjoint nonblue preview
+        row=good["after"][3]
+        for other in (
+            dict(row,blue=0.),
+            {k:v for k,v in row.items() if k!="blue"},
+            dict(row,view=2,left=row["left"]+.007,right=row["right"]+.007,blue=0.),
+            dict(row,view=2,left=row["left"]+.007,right=row["right"]+.007,blue=None),
+            dict(row,left=row["left"]+.025,right=row["right"]+.025,blue=0.),
+        ):
+            bad=deepcopy(good);bad["after"].append(other)
+            self.assertEqual(mac.selected_long_file_refusal(bad),"selected-row-ambiguous")
+
+    def test_outside_geometry_credible_baseline_open_must_not_become_absent(self):
+        from copy import deepcopy
+        good=self.evidence()
+        good["before"].pop()
+        for rows in good.values():
+            rows.extend([self.box("New Folder",.400,.361,w=.040),
+                         self.box("Show Options",.457,.361,w=.048)])
+        self.assertTrue(mac.selected_long_file(good))
+        for row in (
+            self.box("Open",.90,.361),
+            self.box("Open",.10,.361),
+            self.box("Open",.678,.91),
+            self.box("Open",.678,.361,w=.16),
+        ):
+            for include_good_open in (False,True):
+                bad=deepcopy(good);bad["before"].append(row)
+                if include_good_open: bad["before"].append(self.box("Open",.678,.36))
+                self.assertEqual(mac.selected_long_file_refusal(bad),"baseline-open-moved-or-ambiguous")
+
     def test_fixture_identity_and_exact_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
             desk=object.__new__(mac.Chooser)
@@ -950,7 +1045,7 @@ class SelectedLongFileProof(unittest.TestCase):
         # Force original dimming proof to refuse; new positive state is
         # independently observed only after the exact path was typed/copied.
         after=[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]
-        for mode in ("correct","wrong-copy","bad-fixture","wrong-selection","foreground","stale-dialog"):
+        for mode in ("correct","footer-proof","wrong-copy","bad-fixture","wrong-selection","ambiguous-row","contradictory-open","foreground","stale-dialog"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
@@ -959,6 +1054,15 @@ class SelectedLongFileProof(unittest.TestCase):
                 sent=[];during=[];seen=[]
                 if mode=="bad-fixture":Path(path).write_bytes(b"b"*8193)
                 if mode=="wrong-selection":evidence["after"][3]["text"]="other.txt"
+                if mode=="ambiguous-row":
+                    evidence["after"].append(dict(evidence["after"][3],blue=0.))
+                if mode in ("footer-proof","contradictory-open"):
+                    evidence["before"].pop()
+                    for rows in evidence.values():
+                        rows.extend([self.box("New Folder",.400,.361,w=.040),
+                                     self.box("Show Options",.457,.361,w=.048)])
+                    if mode=="contradictory-open":
+                        evidence["before"].append(self.box("Open",.90,.361))
                 desk.word,desk.window,desk.again="chosen",7,4
                 def selection(*files):
                     self.assertEqual([f.name for f in files],["chooser.png","go-to.png","selected.png"])
@@ -979,7 +1083,7 @@ class SelectedLongFileProof(unittest.TestCase):
                 desk.gone=lambda:False
                 desk.dialog=lambda:not(mode=="stale-dialog" and seen)
                 desk.finish=lambda key:sent.append("finish:"+key)
-                if mode=="correct":
+                if mode in ("correct","footer-proof"):
                     desk.answer(path,"choose long.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","key code 36"])
                     self.assertEqual(seen,[True])

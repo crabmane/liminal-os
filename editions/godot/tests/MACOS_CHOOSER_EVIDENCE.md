@@ -261,3 +261,78 @@ moved controls, bad file bytes/path, unavailable/changed foreground and
 stale chooser. They verify the exact key count and no final Return on an
 invalid selection. Linux cannot compile Apple Vision/CoreGraphics or test
 native chooser behavior; actual macOS verification remains required.
+
+## Second active selected-file observation (1179665 follow-up)
+
+Actual Intel Mac Godot PR 227 job
+[160790332942](https://github.com/crabmane/liminal-os/actions/runs/51999851670/job/160790332942)
+at exact head `117966526ec75b066886fb777c519de72b595d4d`
+failed the same chosen/run 1/step 8 transition after the log verified the
+exact copied fixture path. The 14 screenshot chunks reconstruct an
+800×450 29,466-byte JPEG SHA-256
+`0304ae37f562ccfcc1f7ea033353ac5b50fed4b699b71838fc0d1b6a6edf471f`.
+The actual native Files dialog again displays the selected blue long.txt
+row and preview with a blue Open button, and no visible nested Go To
+Folder sheet. This indicates the former positive observer may have
+refused a valid state, not which specific predicate failed. The
+previous diagnostic did not expose the observer's rejection category.
+Neither screenshot proves the next Return would succeed.
+
+The selected-file observer now examines the original center and narrowly
+bounded toolbar, file-list and footer crops, all independently enlarged
+at most 3× with a 2400px maximum; the baseline uses only the center and
+footer views. Only fixed exact labels (the former set plus New Folder and
+Show Options) and actual same-screen remapped bounds are emitted.
+Cross-view repeated OCR boxes may coalesce only when all four edges
+match within 0.006 and every contributing view is different; conflicting
+color observations, disjoint duplicates and same-view duplicates cannot
+become an unambiguous positive witness. Existing confidence, geometry
+and active-vs-modal blue thresholds are unchanged.
+
+The original stable Cancel/Open geometry proof still works. When the
+baseline Open is unrecognized, a separate stronger footer anchor is
+required: all THREE distinct controls New Folder, Show Options and
+Cancel must be confidently recognized exactly once in both original
+and current frames, with the same four-edge geometry within 0.015 and
+distinct ordered positions on the same horizontal footer. A confident
+moved, contradictory or duplicate baseline Open cannot use the alternate
+anchor. In both cases the exact current Files toolbar, unique blue
+long.txt list row and blue Open remain mandatory, including the prior
+modal pixel comparison, non-blue Cancel, positive modal readiness,
+actual unchanged fixture bytes/path, native dialog and foreground PID.
+The exact selected-file return is still sent once only. Categorical
+refusal reasons now identify missing/ambiguous anchors, blue state,
+frame/binding/process failures without logging coordinates, screenshot
+content, paths, clipboard text or arbitrary OCR strings.
+
+Independent manual-box sampling of the latest reduced JPEG using an
+analogous Pillow bilinear RGB 16×16 sample produced blue fractions:
+selected long.txt list row 1.0, Open 0.99609375, Cancel 0, gray
+long.txt preview 0, New Folder and Show Options 0. Approximate
+normalized centers were (.4875,.6122), (.6781,.3622),
+(.6375,.3611), (.6013,.4711), (.4000,.3611), (.4569,.3611);
+Files toolbar center (.5056,.7189). This is after-frame geometry/color
+evidence, not native Vision recognition or the matched baseline/modal
+images, which remain unverified. The local tests exercise the alternate
+anchor and original route, refuse missing/moved/ambiguous footer/Open,
+wrong filename/folder, inactive/unchanged modal, distinct and same-view
+duplicate labels, wrong exact fixture bytes, and foreground loss. These
+are Linux-hosted test driver checks, not native Apple Vision compilation
+or evidence that the native gate has passed.
+
+Independent source review of the first correction reproduced three
+fail-closed omissions: a duplicate recognized long.txt list row could
+be filtered out because it was gray/unknown, a nearly overlapping
+cross-view duplicate just outside the deduplication tolerance could do
+the same, and a confident but out-of-region baseline Open could be
+mistaken for no Open observation. The corrective verifier first validates
+credible screen-coordinate evidence; any confident baseline Open that
+does not satisfy required chooser geometry is contradictory. All credible
+long.txt observations must satisfy geometry and are deduplicated before
+selection; another same-name observation is allowed only if positively
+non-blue and clearly separated to the right and below the selected row,
+above the footer and within its rightmost boundary, as in the actual
+preview. Unknown, overlapping or wrongly positioned same-name evidence
+cannot be concealed by color filtering. Regression probes preserve the
+actual selected-row/preview geometry and also verify the end-to-end
+driver sends no final Return on either ambiguity.
