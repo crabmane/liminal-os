@@ -10,8 +10,9 @@ control interface, or an estimate from CPU/load numbers.
 
 The [Linux kernel AMDGPU documentation](https://docs.kernel.org/gpu/amdgpu/thermal.html#busy-percent)
 describes `gpu_busy_percent` as the firmware-reported activity percentage
-across the GPU's IP cores. The application reads only that read-only
-attribute for supported visible AMDGPU devices. It exposes each measured
+across the GPU's IP cores. The utilization action reads only that read-only
+attribute for supported visible AMDGPU devices. A separate explicit VRAM
+action, described below, reuses its validated scope and resource lease. It exposes each measured
 integer 0–100 percentage independently and a UTC completion timestamp.
 Zero is a reported reading, not a fallback. It never exposes card
 numbers, PCI/device paths, GPU names, serials, firmware details, model or
@@ -88,3 +89,55 @@ scope, real response timer, pending cleanup and actual Station
 explicit-button, stale-response and Stop All behavior. No test reads
 this machine's actual GPU, and no native graphical or physical GPU
 validation is claimed.
+
+## Next Frontier / Power Grid: explicit VRAM measurement
+
+On supported Electron/Linux devices choose **Technology District → Server
+Room → Measure AMDGPU VRAM** (also accessible from the conventional desktop
+launcher). Opening the room and passive refreshes never read these counters.
+This button requests a separate, zero-argument, active-world-scoped native
+action. The existing utilization action and response are unchanged. Both
+share a single native in-flight lease, deadline and cleanup barrier; one
+cannot start while the other has unresolved kernel I/O.
+
+The [Linux kernel driver documentation](https://docs.kernel.org/gpu/amdgpu/driver-misc.html#gpu-memory-usage-information)
+defines `mem_info_vram_total` and `mem_info_vram_used` as byte counters.
+The VRAM action reads exactly those two regular read-only sysfs files
+on each supported AMDGPU device, sequentially, through the same fixed
+namespace, descriptors, exact driver and device checks as utilization.
+A different GPU driver is not authorized. Different device/card directory
+identity on either side of the reads fails closed. No GPU names, paths,
+driver details, PIDs, serials or identities are returned. The action does
+not enumerate every GPU, read memory content, alter GPU configuration,
+benchmark hardware, start inference, write files, or perform any network
+operation.
+
+Each counter must contain a canonical unsigned decimal integer followed
+by exactly one newline, fit within 64 bits, and pass the 22-byte cap then
+one-byte EOF check. The total must be positive, used cannot exceed total.
+Two absent attributes mean that this supported-device pair is unavailable;
+one missing attribute, malformed data, a denied operation or incompatible
+identity refuses the whole measurement. No missing value becomes zero.
+The result carries exact decimal byte strings, avoiding JavaScript
+floating-point loss, with a UTC completion timestamp; the UI shows
+the byte values and a truncated GiB representation. The two counter
+reads are not an atomic simultaneous sample. The list represents
+supported OS-visible devices and should not be interpreted as known
+physical inventory or correlated to another independent reading's row
+number. The same 1500 ms response deadline, per-operation scope checks,
+actual pending-cleanup retention, native Stop All/organization/world/quit
+barriers and UI detached-result refusal apply. No background polling,
+persistence, cloud request, or additional permission.
+
+Evidence: focused source tests include real disposable descriptor/alias
+fixtures (only filesystem magic is synthetic); exact u64 values beyond
+JavaScript's safe integer bound, zero, missing/malformed/overflow/denied
+counters, device replacement, scope loss, deadline, lease and cleanup
+failure; the actual registered IPC and preload source verifies trusted
+frame, active world and zero arguments; the actual Station DOM verifies
+explicit click, no passive refresh, stale detached world, Stop All and
+unsupported platform. The prior busy, storage, and shutdown tests remain
+green. These are fixture/source tests, not measurements of a physical GPU.
+Windows, macOS, other GPU drivers, hardware availability, native graphical
+behavior, power grid spatial effects, GPU memory health, and inference
+scheduling remain unverified or unimplemented.

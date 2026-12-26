@@ -1,12 +1,13 @@
 'use strict';
-// Linux kernel AMDGPU sysfs activity metric ONLY. No identity, device
+// Linux kernel AMDGPU sysfs busy and VRAM metrics ONLY. No identity, device
 // commands, arbitrary caller paths, telemetry daemon or background poll.
 const fs=require('node:fs');
 const path=require('node:path').posix;
 const {performance}=require('node:perf_hooks');
 const SYS='/sys',DRM='/sys/class/drm',DEVICES='/sys/devices/',AMD='/sys/bus/pci/drivers/amdgpu';
 const SYSFS_MAGIC=0x62656572n,MAX_ENTRIES=64,MAX_CARDS=8,MAX_PATH=2048,DEADLINE_MS=1500;
-const fail=()=>Error('Local AMDGPU activity unavailable.');
+const fail=()=>Error('Local AMDGPU measurement unavailable.');
+const MAX_BYTES=(1n<<64n)-1n;
 const unavailable=()=>({status:'unavailable'});
 const cardName=/^card(?:0|[1-9][0-9]{0,2})$/;
 const linkText=/^[A-Za-z0-9_./:-]+$/;
@@ -18,7 +19,7 @@ const validScope=s=>s&&typeof s.organizationId==='string'&&s.organizationId.leng
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organizationId&&a.worldId===b.worldId&&a.owner===b.owner&&a.instance===b.instance;
 const clock=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
 
-async function readBusy({io,check,cleanupFailure}){
+async function readMetric({io,check,cleanupFailure,kind}){
   // Every new operation is gated before AND after the await. Acquisition
   // assigns the handle before the post-await check, so cancellation cannot
   // strand it. Only required close calls remain allowed after cancellation.
@@ -87,30 +88,55 @@ async function readBusy({io,check,cleanupFailure}){
     if(driver!==AMD)continue;
     if(devices.has(device))throw fail();
     devices.add(device);
-    const attribute=device+'/gpu_busy_percent';
-    let initial;
-    try{initial=await lstat(attribute);}catch(e){if(absent(e))continue;throw e;}
-    if(!readable(initial)||await real(attribute)!==attribute)throw fail();
-    await magic(attribute);
-    let handle=null;
-    try{
-      check();handle=await io.open(attribute,flags);check();
-      const verified=await step(()=>handle.stat({bigint:true}));
-      if(!readable(verified)||!sameStat(initial,verified)||!sameStat(verified,await lstat(attribute))||await real(attribute)!==attribute)throw fail();
-      await magic(attribute);
-      // Recheck the exact device/driver association before the read.
+    const deviceIdentity=await directory(device),cardIdentity=await directory(cardReal);
+    const sameDevice=async()=>{
+      if(!sameStat(deviceIdentity,await directory(device))||!sameStat(cardIdentity,await directory(cardReal)))throw fail();
       if(await link(cardPath,p=>p===cardReal)!==cardReal||await link(deviceLink,p=>p===device)!==device||await link(driverLink,p=>p===AMD)!==AMD)throw fail();
-      const buffer=Buffer.alloc(5);
-      const r=await step(()=>handle.read(buffer,0,buffer.length,0));
-      if(!Number.isInteger(r?.bytesRead)||r.bytesRead<2||r.bytesRead>4)throw fail();
-      const b=buffer.subarray(0,r.bytesRead);
-      if(!b.every(v=>v===10||v>=48&&v<=57)||!/^(?:0|[1-9][0-9]?|100)\n$/.test(b.toString('ascii')))throw fail();
-      const eof=await step(()=>handle.read(Buffer.alloc(1),0,1,r.bytesRead));
-      if(eof?.bytesRead!==0||!sameStat(verified,await step(()=>handle.stat({bigint:true})))||!sameStat(verified,await lstat(attribute))||await real(attribute)!==attribute)throw fail();
+    };
+    // Only these fixed internal fields may reach the shared reader. The
+    // renderer selects a distinct zero-argument action, never a path.
+    const readAttribute=async(name)=>{
+      const busy=name==='gpu_busy_percent';
+      if(!busy&&name!=='mem_info_vram_total'&&name!=='mem_info_vram_used')throw fail();
+      const attribute=device+'/'+name;
+      let initial;
+      try{initial=await lstat(attribute);}catch(e){if(absent(e))return null;throw e;}
+      if(!readable(initial)||await real(attribute)!==attribute)throw fail();
       await magic(attribute);
-      if(await link(cardPath,p=>p===cardReal)!==cardReal||await link(deviceLink,p=>p===device)!==device||await link(driverLink,p=>p===AMD)!==AMD)throw fail();
-      readings.push(Number(b.toString('ascii').trim()));
-    }finally{if(handle!==null)await close(handle);}
+      let handle=null;
+      try{
+        check();handle=await io.open(attribute,flags);check();
+        const verified=await step(()=>handle.stat({bigint:true}));
+        if(!readable(verified)||!sameStat(initial,verified)||!sameStat(verified,await lstat(attribute))||await real(attribute)!==attribute)throw fail();
+        await magic(attribute);
+        // Recheck the exact device/driver association before the read.
+        await sameDevice();
+        const buffer=Buffer.alloc(busy?5:22);
+        const r=await step(()=>handle.read(buffer,0,buffer.length,0));
+        if(!Number.isInteger(r?.bytesRead)||r.bytesRead<2||r.bytesRead>(busy?4:21))throw fail();
+        const b=buffer.subarray(0,r.bytesRead);
+        const body=b.toString('ascii');
+        const format=busy?/^(?:0|[1-9][0-9]?|100)\n$/:/^(?:0|[1-9][0-9]{0,19})\n$/;
+        if(!b.every(v=>v===10||v>=48&&v<=57)||body.indexOf('\n')!==body.length-1||!format.test(body))throw fail();
+        const value=body.slice(0,-1);
+        if(!busy&&BigInt(value)>MAX_BYTES)throw fail();
+        const eof=await step(()=>handle.read(Buffer.alloc(1),0,1,r.bytesRead));
+        if(eof?.bytesRead!==0||!sameStat(verified,await step(()=>handle.stat({bigint:true})))||!sameStat(verified,await lstat(attribute))||await real(attribute)!==attribute)throw fail();
+        await magic(attribute);
+        await sameDevice();
+        return value;
+      }finally{if(handle!==null)await close(handle);}
+    };
+    if(kind==='busy'){
+      const value=await readAttribute('gpu_busy_percent');
+      if(value!==null)readings.push(Number(value));
+    }else if(kind==='vram'){
+      const totalBytes=await readAttribute('mem_info_vram_total');
+      const usedBytes=await readAttribute('mem_info_vram_used');
+      if(totalBytes===null&&usedBytes===null)continue;
+      if(totalBytes===null||usedBytes===null||BigInt(totalBytes)===0n||BigInt(usedBytes)>BigInt(totalBytes))throw fail();
+      readings.push({totalBytes,usedBytes});
+    }else throw fail();
   }
   if(JSON.stringify(await listCards())!==JSON.stringify(cards)||!sameStat(drm,await directory(DRM))||!sameStat(root,await lstat(SYS)))throw fail();
   await magic(SYS);
@@ -149,7 +175,7 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
     let result=unavailable();
     try{
       check(s);
-      const readings=await readBusy({io,check:()=>check(s),cleanupFailure:()=>{sticky=true;}});
+      const readings=await readMetric({io,check:()=>check(s),cleanupFailure:()=>{sticky=true;},kind:s.kind});
       check(s);
       const stamp=wall();
       if(!Number.isSafeInteger(stamp)||stamp<0||stamp>8640000000000000)throw fail();
@@ -163,11 +189,11 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
       }
     }
   }
-  function read(...args){
+  function measure(kind,args){
     if(args.length!==0)throw Error('GPU measurement accepts no arguments.');
     if(platform!=='linux'||slot||sticky)return Promise.resolve(unavailable());
     return new Promise(resolve=>{
-      const s={scope:null,started:null,last:null,timer:null,resolve,delivered:false,cancelled:false};slot=s;
+      const s={scope:null,started:null,last:null,timer:null,resolve,delivered:false,cancelled:false,kind};slot=s;
       try{
         // Include initial native scope resolution in the response deadline.
         // A synchronously blocked event loop cannot deliver a timer, but
@@ -185,6 +211,6 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
       }catch{cancel(s);if(slot===s)slot=null;}
     });
   }
-  return Object.freeze({read,clear:()=>cancel(),observeCleanup:()=>({active:!!slot&&!slot.cancelled,pending:!!slot&&slot.cancelled,failed:sticky})});
+  return Object.freeze({read:(...args)=>measure('busy',args),readVram:(...args)=>measure('vram',args),clear:()=>cancel(),observeCleanup:()=>({active:!!slot&&!slot.cancelled,pending:!!slot&&slot.cancelled,failed:sticky})});
 }
 module.exports={createAmdGpuBusyAction,SYSFS_MAGIC,DEADLINE_MS};

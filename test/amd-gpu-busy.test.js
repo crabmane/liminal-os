@@ -53,7 +53,7 @@ test('unsafe symlinks, hardlinks, writable files, wrong driver/path/fstype and p
   }
 });
 test('bounded enumeration, malformed samples, no supported device, duplicate device and mid-read changes refuse whole result',linuxOnly,async()=>{
-  for(const body of ['00\n','101\n','1','-1\n',' 1\n','100\nx','99\r\n',Buffer.from([0xb1,0x0a]),'x'.repeat(1000)]){
+  for(const body of ['00\n','101\n','1','1\n\n','-1\n',' 1\n','100\nx','99\r\n',Buffer.from([0xb1,0x0a]),'x'.repeat(1000)]){
     const f=fixture();f.card(0,'20\n');f.card(1,body);
     assert.deepEqual(await action(f).read(),{status:'unavailable'});
     assert(f.reads.every(x=>x.length<=5));assert.equal(f.opens.length,f.closes.length);

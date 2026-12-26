@@ -13,7 +13,7 @@ const pct=(used,total)=>Math.round(used/total*100)+'%';
 // IPC counts are exact decimal strings, formatted without a floating-point roundtrip.
 const maxBytes=(1n<<64n)-1n;
 const count=value=>{
-  if(typeof value!=='string'||!/^(0|[1-9]\d{0,19})$/.test(value))throw Error('Invalid storage reading');
+  if(typeof value!=='string'||!/^(0|[1-9]\d{0,19})(?![\s\S])/.test(value))throw Error('Invalid storage reading');
   const n=BigInt(value);if(n>maxBytes)throw Error('Invalid storage reading');
   return n;
 };
@@ -82,6 +82,34 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   register(()=>{gpuGeneration++;gpu.replaceChildren();gpuRead.disabled=true;});
   out.append(box(node('h3','Local AMDGPU utilization'),
     text('Linux-only driver-reported busy percentages from supported visible devices. No identities, GPU inventory, aggregate across devices, temperature, capacity or control actions.',true),row(gpuRead),gpu));
+  const vram=node('div',null,{'aria-live':'polite'});
+  let vramGeneration=0;
+  const vramCurrent=()=>vram.isConnected&&(typeof isCurrent!=='function'||isCurrent());
+  vram.append(text(!gpuSupported?'AMDGPU VRAM unavailable on this platform.':paused?'Dispatch stopped. VRAM sampling is paused.':'Not measured. Choose Measure for one local AMDGPU VRAM snapshot.',true));
+  const vramRead=button('Measure AMDGPU VRAM',async()=>{
+    if(!gpuSupported||paused||vramRead.disabled||!vramCurrent())return;
+    const ticket=++vramGeneration;
+    vramRead.disabled=true;vram.replaceChildren(text('Reading local AMDGPU VRAM once…'));
+    try{
+      const r=await call('serverRoomVram');
+      if(!vramCurrent()||ticket!==vramGeneration)return;
+      if(!r||Object.keys(r).length!==3||r.status!=='measured'||typeof r.measuredAt!=='string'||
+         new Date(r.measuredAt).toISOString()!==r.measuredAt||!Array.isArray(r.readings)||r.readings.length<1||r.readings.length>8)
+        throw Error('Unavailable');
+      const lines=Array.from(r.readings,(reading,index)=>{
+        if(!reading||Object.keys(reading).length!==2||!Object.hasOwn(reading,'totalBytes')||!Object.hasOwn(reading,'usedBytes'))throw Error('Unavailable');
+        const total=count(reading.totalBytes),used=count(reading.usedBytes);
+        if(total===0n||used>total)throw Error('Unavailable');
+        return text('Supported VRAM reading '+(index+1)+': '+bytes(used)+' used of '+bytes(total));
+      });
+      vram.replaceChildren(text('Measured '+new Date(r.measuredAt).toLocaleTimeString()+' on this device. Separate driver counter reads; not continuous telemetry.',true),...lines);
+    }catch{if(vramCurrent()&&ticket===vramGeneration)vram.replaceChildren(text('AMDGPU VRAM unavailable. No reading was inferred.',true));}
+    finally{if(ticket===vramGeneration)vramRead.disabled=false;}
+  },false,paused||!gpuSupported);
+  register(()=>{vramGeneration++;vram.replaceChildren();vramRead.disabled=true;});
+  out.append(box(node('h3','Local AMDGPU VRAM'),
+    text('Linux-only driver-reported total and used VRAM. Supported visible devices only; not a hardware inventory, simultaneous sample or control action.'),
+    row(vramRead),vram));
   const storage=node('div',null,{'aria-live':'polite'});
   storage.append(text('Not measured. This checks only the filesystem containing this world’s local profile.',true));
   const measure=button('Measure profile storage',async()=>{

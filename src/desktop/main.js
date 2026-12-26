@@ -608,6 +608,7 @@ const api = {
   serverRoomStorage:profileStorageAction(()=>mall().root),
   serverRoomCpu:hostCpu.read,
   serverRoomGpu:hostGpu.read,
+  serverRoomVram:hostGpu.readVram,
   serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
