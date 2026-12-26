@@ -82,14 +82,21 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
 
   let prefs = display.normalize({ motion: 'reduce', lighting: 'dusk' });
   const sets = [];
+  let holdNextSet=false, releaseHeldSet=null, failNextSet=false, failNextRead=false;
   let listener = () => {};
-  const view = () => ({ prefs, gpu: { drawing: true, byEnv: false, restart: prefs.gpu === 'off' } });
+  const view = () => ({ prefs, appearance:display.appearanceText(prefs), gpu: { drawing: true, byEnv: false, restart: prefs.gpu === 'off' } });
   window.mall = {
     call: async (name, ...args) => {
       if (name === 'summary') return { worldId: 'w1', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
-      if (name === 'displayGet') return view();
+      if (name === 'displayGet') {if(failNextRead){failNextRead=false;throw Error('display read unavailable');}return view();}
       if (name === 'presenceGet') return { prefs: { on: false, world: false }, available: false, state: 'off', code: 0, preview: { plain: ['a'], world: ['b'] } };
-      if (name === 'displaySet') { sets.push(args[0]); prefs = display.merge(prefs, args[0]); return view(); }
+      if(name==='displayAppearancePreview')return display.parseAppearance(args[0]);
+      if (name === 'displaySet') {
+        sets.push(args[0]); if(failNextSet){failNextSet=false;throw Error('display write unavailable');}prefs=display.merge(prefs,args[0]);
+        const saved=view();
+        if(holdNextSet){holdNextSet=false;return new Promise(resolve=>{releaseHeldSet=()=>resolve(saved);});}
+        return saved;
+      }
       throw Error('unexpected ' + name);
     },
     onUpdate: () => {},
@@ -132,8 +139,84 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.ok(panel.querySelector('#display-motion-reduce').hasAttribute('checked'), 'the saved choice is marked');
   assert.ok(panel.querySelector('#display-lighting-dusk').hasAttribute('checked'));
   assert.equal(panel.querySelector('#display-motion-full').hasAttribute('checked'), false);
-  const shown = panel.querySelector('.settings');
+  let shown = panel.querySelector('.settings');
+  for (const aesthetic of display.CHOICES.aesthetic.slice(1)) {
+    await pick('display-aesthetic-'+aesthetic);
+    assert.deepEqual(sets.at(-1), { aesthetic });
+    assert.equal(root.aesthetic, aesthetic);
+  }
+  await pick('display-aesthetic-classic');
+  assert.equal(root.aesthetic, 'classic');
 
+  const choose=(id,value)=>{
+    const element=panel.querySelector('#'+id);
+    for(const o of element.options)o.selected=false;
+    [...element.options].find(o=>o.value===value).selected=true;
+    element.dispatchEvent(new window.Event('change'));
+  };
+  choose('aesthetic-district','mall');
+  choose('aesthetic-district-preset','midnight-ballroom');
+  const holder=shown.parentElement;
+  const beforeInert=sets.length;
+  holder.inert=true;
+  btn('Save district aesthetic').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(sets.length,beforeInert,'superseded same-holder redraw cannot initiate write');
+  holder.inert=false;
+  btn('Save district aesthetic').click();
+  await until(()=>prefs.districtAesthetics.mall==='midnight-ballroom','saved district override');
+  assert.equal(root.aesthetic,'classic','editing another district does not change current palette');
+  const staleClear=btn('Clear district override'), staleSave=btn('Save district aesthetic');
+  const mallButton=[...document.querySelectorAll('#district-strip button')].find(b=>b.title.includes('Infinite Mall'));
+  mallButton.click();
+  await until(()=>root.aesthetic==='midnight-ballroom','directory navigation applies district override');
+  await until(()=>btn('Enter Storefront'),'mall room available');
+  btn('Enter Storefront').click();
+  await until(()=>document.body.dataset.map==='local','entered mall room');
+  assert.equal(root.aesthetic,'midnight-ballroom','mapped local storefront keeps district aesthetic');
+  const beforeStale=sets.length;
+  assert.equal(staleClear.isConnected,false,'old control detached');
+  staleClear.click();staleSave.click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(sets.length,beforeStale,'detached controls cannot initiate any display mutation');
+  assert.equal(prefs.districtAesthetics.mall,'midnight-ballroom');
+  assert.equal(root.aesthetic,'midnight-ballroom');
+  press('c');
+  await until(()=>document.body.dataset.map==='colony','returned to directory');
+  const nexusButton=[...document.querySelectorAll('#district-strip button')].find(b=>b.title.includes('The Nexus'));
+  nexusButton.click();
+  await until(()=>root.aesthetic==='classic','directory navigation inherits global preset');
+  if(!panel.querySelector('.settings')) { press('?'); await until(()=>panel.querySelector('.settings'),'settings reopened'); }
+  choose('aesthetic-district','mall');
+  holdNextSet=true;
+  btn('Clear district override').click();
+  await until(()=>releaseHeldSet!==null,'older saved response held');
+  // Open another holder and make a newer explicit choice. Delivering the old
+  // saved response must not repaint this newer choice or reset its controls.
+  press('Escape');
+  await until(()=>!panel.querySelector('.settings'),'closed pending panel');
+  press('?');
+  await until(()=>panel.querySelector('.settings'),'new settings');
+  choose('aesthetic-district','mall');
+  choose('aesthetic-district-preset','bossa-nova-lounge');
+  btn('Save district aesthetic').click();
+  await until(()=>prefs.districtAesthetics.mall==='bossa-nova-lounge','newer saved rule');
+  mallButton.click();
+  await until(()=>root.aesthetic==='bossa-nova-lounge','newer saved rule applied');
+  releaseHeldSet();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(root.aesthetic,'bossa-nova-lounge','older completed reply cannot overwrite newer palette');
+  nexusButton.click();
+  if(!panel.querySelector('.settings')){press('?');await until(()=>panel.querySelector('.settings'),'settings reopened for current clear');}
+  choose('aesthetic-district','mall');
+  btn('Clear district override').click();
+  await until(()=>!Object.hasOwn(prefs.districtAesthetics,'mall'),'clear district override');
+  mallButton.click();
+  await until(()=>root.aesthetic==='classic','cleared district inherits');
+  nexusButton.click();
+  // Continue in the same comfort panel using the existing controls.
+  if(!panel.querySelector('.settings')) { press('?'); await until(()=>panel.querySelector('.settings'),'settings reopened after clear'); }
+  shown=panel.querySelector('.settings');
   await pick('display-effects-low');
   assert.deepEqual(sets.at(-1), { effects: 'low' });
   assert.equal(root.effects, 'low', 'the page follows the choice at once');
@@ -149,7 +232,224 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [] });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [] });
+
+  // A failed newer attempt must reconcile the actual saved profile, not
+  // discard an earlier accepted write whose response is still held.
+  holdNextSet=true;releaseHeldSet=null;
+  await pick('display-aesthetic-rain-archive');
+  await until(()=>releaseHeldSet!==null,'successful earlier response held');
+  failNextSet=true;
+  await pick('display-aesthetic-midnight-ballroom');
+  await until(()=>root.aesthetic==='rain-archive','failed newer write recovered authoritative earlier value');
+  assert.equal(prefs.aesthetic,'rain-archive');
+  assert.equal(panel.querySelector('#display-aesthetic-rain-archive').checked,true);
+  releaseHeldSet();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(root.aesthetic,'rain-archive');
+  failNextSet=true;
+  await pick('display-lighting-night');
+  await until(()=>panel.querySelector('#display-lighting-day').checked===true,'lighting radio restored');
+  assert.equal(root.lighting,'day');
+  failNextSet=true;
+  await pick('display-motion-full');
+  await until(()=>panel.querySelector('#display-motion-reduce').checked===true,'motion radio restored');
+  assert.equal(root.motion,'reduce');
+  failNextSet=true;failNextRead=true;
+  await pick('display-aesthetic-frutiger-aero');
+  await until(()=>panel.querySelector('#display-save-status').textContent.includes('could not be confirmed'),'refresh failure explained');
+  assert.equal(root.aesthetic,'rain-archive');
+  assert.match(panel.querySelector('[data-setting="district-aesthetic"] [role="status"]').textContent,/unconfirmed/);
+  await pick('display-aesthetic-classic');
+  assert.doesNotMatch(panel.querySelector('[data-setting="district-aesthetic"] [role="status"]').textContent,/unconfirmed/);
+  assert.equal(root.aesthetic,'classic');
+
+  // Export, preview and apply use the existing authoritative profile. A
+  // detached or edited preview cannot issue an import mutation.
+  const previous=JSON.stringify(prefs), beforePreview=sets.length;
+  const profileText=display.appearanceText(display.normalize({aesthetic:'frutiger-aero',districtAesthetics:{mall:'classic',nexus:'midnight-ballroom'}}));
+  const paste=()=>panel.querySelector('#appearance-import');
+  const consent=()=>panel.querySelector('#appearance-profile-approved');
+  const previewStatus=()=>panel.querySelector('#appearance-profile-status').textContent;
+  btn('Export appearance text').click();
+  await until(()=>panel.querySelector('#appearance-export').value===display.appearanceText(prefs),'export copied exact representation');
+  paste().value=profileText.replace('"schema": 1','"schema": 1, "schema": 1');
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('duplicates'),'duplicate preview rejected');
+  assert.equal(JSON.stringify(prefs),previous);
+  assert.equal(sets.length,beforePreview);
+  paste().value=profileText;
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'preview accepted');
+  assert.equal(JSON.stringify(prefs),previous);
+  assert.equal(sets.length,beforePreview);
+  assert.match(panel.querySelector('#appearance-profile-preview').textContent,/Global: Frutiger Aero/);
+  assert.match(panel.querySelector('#appearance-profile-preview').textContent,/Infinite Mall: Classic station/);
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,beforePreview,'confirmation required');
+  consent().checked=true;
+  consent().dispatchEvent(new window.Event('change'));
+  paste().value=profileText.replace('frutiger-aero','rain-archive');
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,beforePreview,'changed raw text not approved');
+  paste().value=profileText;paste().dispatchEvent(new window.Event('input'));
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'fresh preview accepted');
+  consent().checked=true;
+  consent().dispatchEvent(new window.Event('change'));
+  btn('Apply reviewed appearance').click();
+  await until(()=>previewStatus().includes('profile applied'),'profile atomically applied');
+  assert.equal(sets.length,beforePreview+1);
+  assert.equal(root.aesthetic,'midnight-ballroom','selected Nexus override takes effect');
+  assert.deepEqual(prefs,{...JSON.parse(previous),aesthetic:'frutiger-aero',districtAesthetics:{nexus:'midnight-ballroom',mall:'classic'}});
+  const detachedApply=btn('Apply reviewed appearance');
+  paste().value=display.appearanceText(display.normalize());
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'reset preview accepted');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  press('Escape');
+  await until(()=>!panel.querySelector('.settings'),'old profile holder closed');
+  detachedApply.click();
+  assert.equal(sets.length,beforePreview+1,'detached import blocked');
+  press('?');await until(()=>panel.querySelector('.settings'),'new profile holder');
+  paste().value=display.appearanceText(display.normalize());
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'reset preview rechecked');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  btn('Apply reviewed appearance').click();
+  await until(()=>previewStatus().includes('profile applied'),'reset approved');
+  assert.equal(root.aesthetic,'classic');
+  assert.deepEqual(prefs,JSON.parse(previous));
+  paste().value=profileText;
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'preview before separate preference change');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  await pick('display-lighting-night');
+  const afterOtherChange=sets.length;
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,afterOtherChange,'other saved setting invalidates preview');
+  assert.equal(prefs.aesthetic,'classic');
+  await pick('display-lighting-day');
+  shown=panel.querySelector('.settings');
+
+  // Named snapshots are real local profile records. No selection or review
+  // may mutate the current palette, and all destructive actions are confirmed.
+  const labelInput=()=>panel.querySelector('#appearance-library-name');
+  const renameInput=()=>panel.querySelector('#appearance-library-rename');
+  const namedStatus=()=>panel.querySelector('#appearance-library-status').textContent;
+  const approveNamed=()=>{const box=panel.querySelector('#appearance-library-approve');box.checked=true;box.dispatchEvent(new window.Event('change'));};
+  await pick('display-aesthetic-rain-archive');
+  labelInput().value='Rain snapshot';
+  btn('Save current appearance snapshot').click();
+  await until(()=>namedStatus().includes('Snapshot saved'),'named snapshot saved');
+  assert.equal(prefs.appearanceLibrary[0].label,'Rain snapshot');
+  const savedText=prefs.appearanceLibrary[0].text;
+  await pick('display-aesthetic-frutiger-aero');
+  choose('appearance-library-select','Rain snapshot');
+  const beforeReview=sets.length;
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'named review');
+  assert.equal(root.aesthetic,'frutiger-aero');
+  assert.equal(sets.length,beforeReview);
+  btn('Apply named appearance').click();
+  assert.equal(sets.length,beforeReview,'unconfirmed apply blocked');
+  approveNamed();
+  btn('Apply named appearance').click();
+  await until(()=>namedStatus().includes('Named appearance applied'),'named apply');
+  assert.equal(root.aesthetic,'rain-archive');
+  assert.equal(prefs.appearanceLibrary[0].text,savedText);
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'review for rename');
+  renameInput().value='Archive evening';
+  approveNamed();
+  renameInput().value='Unapproved rename';
+  const beforeRename=sets.length;
+  btn('Rename reviewed appearance').click();
+  assert.equal(sets.length,beforeRename,'unapproved rename edit blocked');
+  renameInput().value='Archive evening';
+  approveNamed();
+  failNextSet=true;
+  btn('Rename reviewed appearance').click();
+  await until(()=>namedStatus().includes('not confirmed'),'failed rename reconciled');
+  assert.equal(prefs.appearanceLibrary[0].label,'Rain snapshot');
+  assert.equal(root.aesthetic,'rain-archive');
+  choose('appearance-library-select','Rain snapshot');
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'fresh review after failed rename');
+  renameInput().value='Archive evening';
+  approveNamed();
+  // The rename succeeds in storage but its reply is held. A newer ordinary
+  // lighting save carries the authoritative renamed library. The UI must
+  // reconcile it immediately and must not depend on the old callback.
+  holdNextSet=true;releaseHeldSet=null;
+  btn('Rename reviewed appearance').click();
+  await until(()=>releaseHeldSet!==null,'rename persisted, reply held');
+  await pick('display-lighting-night');
+  const names=()=>[...panel.querySelector('#appearance-library-select').options].map(o=>o.value);
+  assert.ok(names().includes('Archive evening'),'newer lighting reply reconciled renamed library');
+  assert.ok(!names().includes('Rain snapshot'),'renamed obsolete label no longer selectable');
+  assert.equal(panel.querySelector('#appearance-library-select').value,'','missing former selection falls back explicitly to none');
+  releaseHeldSet();await new Promise(resolve=>setTimeout(resolve,0));
+  assert.ok(names().includes('Archive evening'),'delayed rename cannot revert selector');
+  assert.equal(root.lighting,'night');
+  await pick('display-lighting-day');
+  assert.equal(prefs.appearanceLibrary[0].label,'Archive evening');
+  assert.equal(root.aesthetic,'rain-archive');
+  choose('appearance-library-select','Archive evening');
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'review for remove');
+  const beforeRemove=sets.length;
+  btn('Remove reviewed appearance').click();
+  assert.equal(sets.length,beforeRemove,'unconfirmed remove blocked');
+  approveNamed();
+  const detachedRemove=btn('Remove reviewed appearance');
+  press('Escape');await until(()=>!panel.querySelector('.settings'),'named panel closed');
+  detachedRemove.click();
+  assert.equal(sets.length,beforeRemove,'detached removal blocked');
+  press('?');await until(()=>panel.querySelector('.settings'),'named panel reopened');
+  choose('appearance-library-select','Archive evening');
+  btn('Review named appearance').click();await until(()=>namedStatus().includes('Review only'),'review reopened snapshot');
+  approveNamed();
+  btn('Remove reviewed appearance').click();
+  await until(()=>namedStatus().includes('Snapshot removed'),'confirmed removal');
+  assert.deepEqual(prefs.appearanceLibrary,[]);
+  assert.equal(root.aesthetic,'rain-archive','removal does not change active appearance');
+  // Exercise the same overtaking path for Save, Apply and Remove, not only Rename.
+  labelInput().value='Overtaken snapshot';
+  holdNextSet=true;releaseHeldSet=null;
+  btn('Save current appearance snapshot').click();
+  await until(()=>releaseHeldSet!==null,'save persisted, reply held');
+  await pick('display-lighting-night');
+  assert.ok(names().includes('Overtaken snapshot'),'newer lighting reply reveals persisted save');
+  releaseHeldSet();await new Promise(resolve=>setTimeout(resolve,0));
+  assert.ok(names().includes('Overtaken snapshot'));
+  await pick('display-aesthetic-frutiger-aero');
+  choose('appearance-library-select','Overtaken snapshot');
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'review overtaken snapshot for apply');
+  approveNamed();holdNextSet=true;releaseHeldSet=null;
+  btn('Apply named appearance').click();
+  await until(()=>releaseHeldSet!==null,'apply persisted, reply held');
+  await pick('display-lighting-day');
+  assert.equal(root.aesthetic,'rain-archive');
+  assert.equal(panel.querySelector('#display-aesthetic-rain-archive').checked,true,'newer lighting reply reconciled active preset controls');
+  assert.equal(panel.querySelector('#appearance-library-select').value,'Overtaken snapshot','unchanged valid selection retained');
+  releaseHeldSet();await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(root.aesthetic,'rain-archive');
+  btn('Review named appearance').click();
+  await until(()=>namedStatus().includes('Review only'),'review overtaken snapshot for remove');
+  approveNamed();holdNextSet=true;releaseHeldSet=null;
+  btn('Remove reviewed appearance').click();
+  await until(()=>releaseHeldSet!==null,'remove persisted, reply held');
+  await pick('display-lighting-night');
+  assert.ok(!names().includes('Overtaken snapshot'),'newer lighting reply drops removed snapshot');
+  assert.equal(panel.querySelector('#appearance-library-select').value,'');
+  releaseHeldSet();await new Promise(resolve=>setTimeout(resolve,0));
+  assert.ok(!names().includes('Overtaken snapshot'));
+  assert.deepEqual(prefs.appearanceLibrary,[]);
+  await pick('display-lighting-day');
+  await pick('display-aesthetic-classic');
+  shown=panel.querySelector('.settings');
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

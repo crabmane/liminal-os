@@ -3311,3 +3311,294 @@ empty-body refusal and original 103 presses/two actual saves/seven lines.
 This is diagnostic evidence, not a claim that macOS paste is fixed.
 Fresh exact-head hosted testing is required for all prior gates; the
 separately reproduced Comfort gutter defect has a validated source fix.
+
+## Infinite City M0/M1 source and first packaged Linux checkpoint (2026-12-25)
+
+The staged unified source commit
+`0377bc574b48f89237728061f682bc8a7e8cf0c6` (tree
+`d93ef08b7f821721a8e5703e7de7acb6cf2a50bf`) adds the first physically
+connected Central District plaza to the Godot 3D mall. Four real existing
+tool kiosks, the conventional directory, bounded local cosmetic seed and
+versioned fixed registry work in the source rehearsal. The 11 additional
+districts are deliberately planned rather than simulated. The independent
+audit reproduced real doorway/kiosk/seed and additional lateral boundary
+checks; legacy Crew, Atrium and all 30 updater assertions passed. Combined
+58 focused Node tests passed; full source 620 total, 600 passed, one
+designed skip and 19 unchanged local Discord AF_UNIX bind EPERM failures;
+offline rehearsal and seven 3D packaging fixtures passed.
+
+Two fresh Linux x64 3D candidate exports of that exact source tree used
+the verified Godot 4.8-stable editor and SHA-512-pinned templates. The
+actual 30,470,194-byte ZIP repeated SHA-256
+`0425e1a451c9ae01486481f4e5f23c20a34b5e622f9e33736a9a5c346d82518f`.
+The separate native Linux verifier checked the actual digest, archive and
+two headless starts; a fresh third packaged startup with the explicit
+rehearsal flag showed `city_registry true true`, with no notebook or
+city seed file created. An independent earlier checkout produced the
+same archive digest. This proves the registry loads in that Linux
+package, not native graphical city traversal, other-platform launches,
+physical devices, or measured FPS. The original Blender asset kit is
+source-ready but not loaded in the current primitive plaza. City
+acceptance manifest remains conservative (no fully complete strict gate).
+
+### Infinite City: real minimap and original kit integration
+
+Central City includes a coordinate/facing map, four collision-checked
+registered approaches and conventional keyboard routes. Independent
+headless tests cover actual obstruction refusal and corrupt registry
+handling. The four original GLBs are loaded through a fixed hash and
+length allowlist; real street/office/hotel meshes decorate the existing
+plaza without changing colliders or authority. Actual engine mesh facts,
+navigation, original city persistence, and nine Python packaging tests
+pass. Two clean integrated Linux resource packs repeat SHA-256
+`9a3af5d17ab764394c0c723dac3d08a7d0750fad9a62e6bcd939db8a4d5e7a1f`;
+mounted navigation passes from an unrelated directory. Native graphical,
+executable package and performance evidence remain open. No simulated
+productivity, new services, user-imported assets or model requests.
+
+### Cross-edition Crew census and spatial Enterprise desks
+
+The Electron Engineering District leads to the real Evidence board and
+Website Studio, retaining conventional desktop and Atrium access. Actual
+map-to-desk tests read stored check evidence, export an explicitly
+approved HTML file, preserve the draft across passive redraws and close
+it on world switch. The 3D Crew Gallery offers an explicitly selected,
+separately confirmed Electron civilization/1 aggregate report, labeled
+unsigned historical counts. Both Godot editions share a strict data-only
+validator. Independent tests rejected malformed JSON, altered encoding,
+linked and invalid paths; maximum populated roster fits 960x600 with
+keyboard focus intact. Existing Crew and City routes and persistence pass.
+Source integrated suite: four actual cross-edition/map/registry tests
+and offline rehearsal passed. Previous Enterprise source full suite
+630 total, 610 passed, intended skip 1, unchanged Discord AF_UNIX EPERM
+19 in this sandbox.
+
+Exact candidate `77a1c346de1918b4ad4c374ff2d23dc5a58dfedc` produced
+two independent 464892-byte Linux-preview resource packs, both SHA-256
+`cdc2830ee961679db341ced13d0c307a862358d0120fb93a5e519c3e0a65018e`.
+From an unrelated temporary directory, mounting the actual pack and
+reviewing an actual Electron CLI-exported disposable census passed the
+City census rehearsal. The raw report and source Harness database stayed
+byte-identical. This is mounted resource-pack and headless source
+evidence, not executable archive installation, graphical acceptance,
+live identity synchronization or release readiness.
+
+### Enterprise Phase 9 / 10 source integration gates
+
+Actual HQ passive-update draft retention and world-change closure corrected;
+CRM keyboard focus and bounded data controls improved. Independent direct
+UI review and real 100-record DOM tests pass. Native compact-window/reduced
+motion acceptance is staged, not verified. Actual selected-world recovery
+refuses stale source/cross-kind approvals and export tickets even with
+identical historical IDs; queued work remains disarmed. Actual prior-source
+SQLite upgrades and earlier Enterprise recovery preserve selected records
+and keep original data unchanged. Combined 77/77 source checks, complete
+Node suite 631/611 pass/1 skip/19 existing host AF_UNIX EPERM failures.
+See the linked [Enterprise checkpoint](ENTERPRISE_DISTRICT.md).
+
+### City M5 scoped crew observations and M2 overview camera
+
+Central Crew kiosk displays only a valid manually requested identity-scoped
+Electron observer snapshot, no identity or title on the physical sign, with
+neutral reset on close, failure or expiration after sixty seconds. Strict
+report grammar and genuine CLI observer/route tests pass, including wrong
+identity, refusal, expiry, revocation and compact controls. No automated
+network read, live presence or fabricated productive behavior. A real
+keyboard-accessible overhead Camera3D frames the fixed Central plaza and
+all kiosks at landscape and portrait viewport sizes; first-person movement
+and spatial F are paused in the overview, Escape restores safely, and
+opening other panels/travelling restores first-person. Independent review
+and existing route/persistence/portraits pass. Integrated source overview,
+crew observer, actual census/registry/map-to-desk tests passed (4/4 Node
+focused plus both Godot rehearsals). Two clean integrated resource packs
+repeat SHA-256 `70be78e49555f13623e39199dfc97ef757f5cb01b5be14014d22ec98c0ca5680`
+and mounted overview rehearsal passes. Native graphical, full living city,
+additional camera modes and final package validation remain open.
+
+### Enterprise launch and corrected dependency gate
+
+Actual synthetic offline launch through scoped owner approval, four exact
+scripted task writes, campaign and website review, actual local five-file
+check and recorded usage, final approval and reopen passed. Independent
+22/22 source tests. Fresh npm audit on the prior candidate identified a high
+dev parser chain; a scoped compatible-tested override removes the finding
+without exclusions. Clean install, current full audit zero, 29 license
+checks, independent 47/47 UI/launch and integrated 632/612/1/19 host Discord
+EPERM. Actual exact remote candidate `697db26` produced three identical
+218-file Linux Electron archives (126203796 bytes, SHA-256
+`c8eeba6eb7fe09faf7aae1b33a5ac0dcc194ae0bae34c7ed6ea5fa3fe9a16203`);
+actual extracted Run-As-Node 72/72. Native GUI and live providers, other
+platforms and later exact release commit remain separate verification.
+
+### City M7 bounded deterministic courtyard
+
+North of the Central plaza is a continuous physical corridor and enclosed
+exploration-only courtyard. Four solid generated structures keep stable
+IDs and footprints, varying bounded height/tint by the existing seed.
+Original registered functional kiosks and layout v1/v2 parsing remain
+unchanged. Accessible directory travel uses the existing collision refusal
+and a fixed arrival; actual walking, outer wall, return, seed variation and
+restart plus old route regressions pass. Central camera and map remain
+clearly bounded to their original plaza. Two exact Linux preview resource
+packs repeated SHA-256
+`36ba68e939aaafe652d3dbc9dcd445334f0b6effd0a38b3a93f4005fe27506b6`;
+mounted real navigation passed. No operational building or activity
+inference added; native graphics and unbounded streaming remain open.
+
+### City M8 fixed transfer and M9 local-time atmosphere
+
+Two real physical stop signs lead to the existing accessible city map; F
+opens the choice without moving, and an explicit destination uses the
+existing collision refusal. Both directions and blocked targets, old
+registered kiosks and original walking routes pass. These are fixed transfers,
+not simulated train rides. No terrainless subway stairs, new authority or
+profile/network change. Local-time outdoor lighting is off by default and
+uses a camera-specific environment copy, an actual local clock and bounded
+palette. Indoors, disabled state and external camera transitions restore
+prior resources; no location lookup, weather, sound or operational activity
+inference. Independent actual source atmosphere, overview, transit and
+registry tests passed; full prior M8 source632/612 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. Two clean integrated resource packs repeat SHA-256
+`93f50f7c4c4c10792a8d51b19223edeaefd09974988c411ae458023d5dca4afb`
+and mounted actual atmosphere/navigation pass. Native visuals and further
+transport/atmosphere features remain open.
+
+### City M10 cross-edition 2D directory
+
+Godot 2D World Directory now opens a real keyboard-accessible City directory
+using a byte-pinned copy of the same canonical fixed spatial registry.
+Existing local Archive/Crew/Update tools open explicitly; 3D-only physical
+features/CORE and planned districts are clearly distinguished. There is no
+new network, authority or shared writable profile. Actual 960x600 controls,
+existing F6 routes, canonical packaging and tampered registry refusal pass
+independently, old Mall hub and Update Center regressions pass. Actual
+Linux-preview 2D resource pack SHA-256
+`d30758d38a5c7c71713ee716d41d07a58452049a4507ce1e8b39cfdc5445c901`
+mounted from unrelated directory passed actual City UI rehearsal. This
+source/pack-resource compatibility evidence does not prove native GUI,
+shared persistence or complete cross-platform parity.
+
+### City M12 staged native distribution evidence
+
+Independent source release readiness audit keeps all 11 strict acceptance
+criteria partial. Exact staged `db301f` produced seven actual Godot 2D/3D
+platform archives, each repeated byte-for-byte using SHA-512-pinned official
+Godot 4.8 editor/templates. All package integrity/architecture/license checks
+passed. Actual Linux x64 2D executable passed disposable startup/restart,
+recovery and transit settlement; 3D executable launched twice and explicitly
+reported its real canonical registry, with no unintended profile writes.
+Other architecture artifacts are export evidence only. See
+[City release readiness](../city/RELEASE_READINESS.md),
+[2D package evidence](../city/M12_GODOT2D_PACKAGE_EVIDENCE.md) and
+[3D distribution](../../editions/godot-3d/DISTRIBUTION.md). Native GUI,
+Windows/macOS/ARM execution, device trust/signing, final exact-head CI and
+complete City features remain open. No stable release published.
+
+### Enterprise Phase 5 explicitly scoped local MCP census
+
+The existing stdio receipt service now supports a separately configured
+counts-only organization census mode. An absolute base profile and saved
+selected organization ID must match at launch. Only the existing original
+world's civilization report can be read; child/other organization or arbitrary
+tool arguments are denied. Real subprocess tests show selection and returned
+counts, catalogue reselection and database replacement revocation, refusal
+without a runtime or data fallback, unchanged stored queued tasks and
+existing receipt mode. No external client or AI provider is started. Source
+5/5 new, 21/21 focused regressions; full 640/620 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. [Scope and invocation](ENTERPRISE_DISTRICT.md#phase-5-follow-up-opt-in-local-mcp-organization-census).
+Enterprise strict acceptance remains partial.
+
+### City Memory District local notebook annex
+
+Canonical registry v2 adds a single fixed physical `memory.notebook`
+service at X34 / Z118, retaining the four Central registrations, their
+keyboard indices, twelve district IDs and existing local layout save
+format. Both bundled copies are byte-identical, SHA-256
+`cf3500c7844c4c7cd1382cedd50d6376ad06bb6136ef6a28881f0a59f601f593`.
+A roofed brutalist reading annex opens east of the courtyard only after
+registry validation; the shape-valid altered-coordinate fixture leaves
+the old east wall solid. Real F opens the existing isolated 3D traveler
+notebook; explicit Save, in-session draft continuity with Central, and
+actual restarted read pass. Directory/map shortcuts refuse obstruction,
+preserve existing focus/returns and fit 960×600 and 600×960 in source
+rehearsals. Compact map and layout sizing were corrected without changing
+old test thresholds. Godot 2D labels the annex 3D-only and retains its
+separate Archive. The earlier Central route/persistence, navigation,
+legacy layout migration and refusal rehearsals passed. No new AI-memory,
+database, provider/network or execution authority. This is a source
+building slice, not a complete Memory District or final native release.
+Exact runtime source gate also passed the three-process Memory rehearsal,
+original navigation, overhead camera, atmosphere, 2D directory/refusal,
+and nine distribution tests. Full Node suite 640 total / 620 pass /
+1 intended skip / 19 unchanged sandbox AF_UNIX Discord listen EPERM;
+offline rehearsal exit 0. The updated eight headless lifecycle cycles
+retained 896 scene nodes, 3742 loaded objects, 1621 after release and
+three cached models; cumulative maximum child RSS 114372 KiB, first and
+reopen wall times 4.179/3.977 s including scheduled waits. The raw
+tampered bundle likewise refused registration. These are source/headless
+measurements, not native frames per second, GPU or device measurements.
+Two fresh Linux-preview resource packs from runtime source `8a65cfb`
+repeated byte-identically: 478100 bytes, SHA-256
+`d276aa205cd2db73686ee5354fc43734a2ebd27617d3c76469642c70a3df514e`.
+The actual mounted pack from an unrelated disposable profile passed
+the Memory annex walkthrough/collision, notebook write, compact controls,
+draft continuity and route return rehearsal. Registry resource is included;
+the source rehearsal script is not shipped. No native executable launch,
+window rendering or device trust is proven by these packs.
+
+### Enterprise recurring workflow review and isolated operation
+
+The exact original source exposed a real automatic-start gap: direct
+creation with a schedule and no enabled flag returned `enabled=true`
+with a due time. A new failing regression captured it. The existing
+Harness now saves automatic routines off, disarms changed timing,
+trigger, project or executable graph, and requires a separate explicit
+arm bound to the current exact policy and profile fingerprint. Automatic
+policy revisions also prevent same-millisecond A→B→A or arm→disarm
+replay. CLI `workflow on` remains a deliberate local command; raw API
+and renderer arming compare reviewed fingerprints. Revocation does not
+require an active employee graph. Due-clock and run-row claims re-read
+under the existing SQLite writer transaction; failed start database
+writes roll back before skipping only an unchanged occurrence. No
+external rollback or expanded runtime permissions are inferred.
+
+HQ routes to the existing Automation Plant. Real source tests exercise
+the displayed schedule-off state and separate arm, two-controller
+disarm/claim interleave, unchanged policy save, stale/foreign review
+refusal, old-profile disarm, and a scripted (not AI) Alpha/Beta
+organization run: denial, a closed-profile missed interval, single
+catch-up at reopen, per-tool file approval, persisted result and
+revoke. No external provider, spending or new scheduler. Existing
+native acceptance provides the reviewed token for its explicit local
+fixture arm; the native journey itself is not newly run. Strict
+recurring-workflows and overall Enterprise acceptance remain partial.
+Runtime source `ed9fc6a`: full Node suite 645 total / 625 passed /
+one intended skip / 19 unchanged sandbox Discord AF_UNIX listen EPERM
+failures; offline rehearsal exit 0. Independent fresh archive reviewer
+passed 40/40 focused source tests. A final recovery assertion passes
+6/6 recovery tests and proves identical reviewed workflow row bytes/ID
+from another profile produce a different scope fingerprint and cannot
+arm the restored disabled workflow. No public release or native gate
+is claimed.
+
+### 2026-12-26 · staged Aesthetic Engine and local resource slices
+Godot 3D Technology Annex one-shot local OS readings: reviewed exact source tree 745f604e; actual Godot 4.8 read, reopen, historical/live CORE and four city navigation journeys passed again. No GPU, hardware device or native package claim. Electron Comfort and display now has two reversible built-in aesthetic palettes alongside the Classic default; actual seven focused display/Station tests passed. Native appearance, per-district overrides, pack import, scene/audio transformation and radio playback remain open. See docs/AESTHETIC_ENGINE.md and docs/city/LOCAL_DEVICE_RESOURCES.md.
+
+### Stable/Finder and civilization integration preflight
+
+This isolated two-parent source candidate combines stable `f12ae11` (PR 227 recovery + current Station Finder main) and staged civilization `3913020`. Twelve conflict locations were reconciled without replacing either application's functionality:
+
+- Electron retains the generation/scope/epoch-gated refresh, mounted private-panel cleanup and one-use native operations from the civilization branch, with the stable arrival controller, explicit dismissal, modal key isolation, Finder world-change history clearing and guarded orientation resume/start added.
+- Comfort retains canonical cinematic persistence and fail-closed display sequencing. The root IPC allowlist includes both cinematic preferences and organization selection operations; no general privilege is added. Territory usage aggregates all persisted task rows and retains historical ledger and per-model usage; scoped workforce, conference, spreadsheet, time and calendar routes remain intact.
+- Godot preserves source panel teardown, radio, calculator, history and city directory with the stable reserve-scrollbar layout and return-to-Comfort focus. All four presets combine fixed radio inclusion and both branches' test exclusions. Electron dependencies preserve the pinned parser override and WebSocket dependency, with the strict full dependency audit.
+- Both independent automation regression cases, native journey checks, and style rules remain. Historical evidence above remains evidence for its original commit only.
+
+Local source preflight is not hosted acceptance, native graphics, hands-on platform installation, or a stable release. Exact hosted checks and the owner's merge policy remain required; do not infer completion from this integration.
+
+### Electron Dream Radio sync preflight
+
+The follow-on staged source `def7b9c0` adds the actual Mall and desktop radio routes and its reviewed generated recording. The sole integration conflict was the mounted panel context: retain both the stable guarded orientation resume and the source's application-owned lazy player and complete panel registry. A world switch invalidates and closes the old radio panel, preventing its stale controls from operating; the same optional player remains session-local and can be deliberately controlled from the new world's Mall/desktop. No automatic playback, cross-edition synchronization, IPC write, file or network capability was introduced. The retained Content-Security-Policy permits data media only (no external media URLs); the player supplies only the fixed vetted recording. Exact original recording validation and focused Station/route/epoch tests passed. Native audible output and stable release remain unverified.
+
+### Portable appearance and editor-only export synchronization
+
+The follow-on staged source `a36a111` adds canonical text-only appearance preview/import and exclusion of the reviewed editor hook from runtime resources. This integration preserves the strict one-input display mutation and read-only preview at the device-level allowlist alongside the existing cinematic and organization operations. Settings generation, mounted consent, literal preview and canonical reconciliation remain unchanged. The four Godot presets retain the exact existing radio/civilization/contrast fixtures and the one explicit editor-addon directory exclusion; their strict unit assertion checks that exact union. The actual resource archive gate still requires the empty extension seal and fails if any editor-only source is packaged. Repeated package and native launch gates remain required. Prior private 3D preview evidence is not a stable release.

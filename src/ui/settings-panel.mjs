@@ -1,7 +1,9 @@
 // Comfort and display: motion, effects, light, size, sound cues and the graphics card, for this
 // computer and every world on it. Each choice is saved in the main process as it changes and applied
 // at once; the panel is not redrawn, so focus stays on the control the user just used.
-import { applyDisplay, playCue } from './comfort.mjs';
+import { applyDisplay, currentAestheticDistrict, playCue } from './comfort.mjs';
+
+import { DISTRICTS } from './colony-map.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -20,6 +22,9 @@ export const SHORTCUTS = Object.freeze([
 ]);
 
 const GROUPS = [
+  ['aesthetic', 'Aesthetic Engine', [['classic', 'Classic station'], ['rain-archive', 'Rain Archive'], ['midnight-ballroom', 'Midnight Ballroom'],
+    ['bossa-nova-lounge', 'Bossa Nova Lounge'], ['frutiger-aero', 'Frutiger Aero'],
+    ['corporate-dystopia', 'Corporate Dystopia'], ['minimalist-productivity', 'Minimalist Productivity']]],
   ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
@@ -60,8 +65,12 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, resumeOrientation }) {
+// Sequence display mutations across settings panel remounts. The app profile is
+// device-wide; stale asynchronous snapshots must not repaint a newer choice.
+let displaySequence=0, openingSequence=0;
+export async function settingsPanel({ call, say, node, button, row, text, resumeOrientation,isCurrent=()=>true }) {
   const out = node('div', null, { class: 'settings' });
+  const openedAt=displaySequence, opening=++openingSequence;
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
   // the existing section. Reuse its verified view without disrupting focus.
@@ -77,11 +86,56 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     });
   }
   let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
-  applyDisplay(view.prefs);
+  if(isCurrent()&&openedAt===displaySequence&&opening===openingSequence)applyDisplay(view.prefs);
+  const current=()=>isCurrent()&&out.isConnected&&out.parentElement?.inert!==true;
   out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
+  let displayConfirmed=true;
+  const displayStatus=node('p',null,{'role':'status','id':'display-save-status'});
+  out.append(displayStatus);
   const save = async (change) => {
-    try { view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText(); return true; }
-    catch (e) { say(e.message); return false; }
+    // No detached or superseded panel control is allowed to initiate a write.
+    if(!current())return false;
+    const sequence=++displaySequence;
+    if(reviewed||status.textContent==='Checking appearance JSON…'){
+      invalidate();status.textContent='Display preferences changed. Preview the text again.';
+    }
+    if(namedReviewed||namedStatus.textContent==='Checking saved appearance…'){
+      invalidateNamed();namedStatus.textContent='Display preferences changed. Review the named appearance again.';
+    }
+    displayStatus.textContent='Saving display preference…';
+    try {
+      const next=await call('displaySet',change);
+      if(sequence!==displaySequence)return false;
+      applyDisplay(next.prefs);
+      if(!current())return false;
+      view=next;
+      // Every successful authoritative view may contain changes from earlier
+      // writes whose responses are still delayed. Reconcile all active controls
+      // and the named library, even when this caller changed only lighting.
+      displayConfirmed=true;syncConfirmedDisplay();
+      displayStatus.textContent='';return true;
+    }catch(e){
+      if(sequence!==displaySequence)return false;
+      // A failed newer write may follow a successful write whose reply is
+      // delayed. Never assume the last rendered snapshot is authoritative.
+      try {
+        const actual=await call('displayGet');
+        if(sequence!==displaySequence)return false;
+        applyDisplay(actual.prefs);
+        if(current()){
+          view=actual;displayConfirmed=true;syncConfirmedDisplay();
+          displayStatus.textContent='Change failed. Showing the saved display preferences.';
+          say(e.message);
+        }
+      }catch{
+        if(sequence===displaySequence&&current()){
+          displayConfirmed=false;syncConfirmedDisplay();
+          displayStatus.textContent='Change failed and saved preferences could not be confirmed. Showing the last known controls; reopen Comfort and display to check.';
+          say('Could not confirm the saved display preferences.');
+        }
+      }
+      return false;
+    }
   };
 
   for (const [field, legend, options] of GROUPS) {
@@ -96,6 +150,192 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     }
     out.append(set);
   }
+
+  const districtSet=node('fieldset',null,{'data-setting':'district-aesthetic'});
+  districtSet.append(node('legend','District aesthetic overrides'),
+    text('These fixed directory overrides follow the selected district or its mapped local room. They apply across worlds on this device. Unknown rooms inherit the global choice.',true));
+  const district=node('select',null,{id:'aesthetic-district'});
+  for(const d of DISTRICTS)district.append(node('option',d.name,{value:d.id,selected:d.id===(currentAestheticDistrict()??'nexus')}));
+  const preset=node('select',null,{id:'aesthetic-district-preset'});
+  preset.append(node('option','Inherit global aesthetic',{value:''}));
+  for(const [id,label] of GROUPS[0][2])preset.append(node('option',label,{value:id}));
+  const note=node('p',null,{'role':'status'});
+  const sync=()=>{
+    const selected=district.value, saved=view.prefs.districtAesthetics?.[selected];
+    // Set the chosen option after clearing the previous one to avoid a transient empty selection.
+    for(const o of preset.options)o.selected=false;
+    const option=[...preset.options].find(o=>o.value===(saved??''));
+    if(option)option.selected=true;
+    note.textContent=!displayConfirmed?'Last shown district preference is unconfirmed.':saved?'Saved: '+(GROUPS[0][2].find(x=>x[0]===saved)?.[1]??saved):'Inherits the global aesthetic.';
+  };
+  district.addEventListener('change',sync);
+  let pendingRule=false;
+  const changeRule=async value=>{
+    if(!current()||pendingRule)return;
+    const selected=district.value;
+    if(!DISTRICTS.some(d=>d.id===selected))return;
+    pendingRule=true;saveRule.disabled=true;clearRule.disabled=true;
+    try{
+      if(await save({districtAesthetic:{district:selected,preset:value}}))sync();
+    }finally{
+      pendingRule=false;
+      if(current()){saveRule.disabled=false;clearRule.disabled=false;}
+    }
+  };
+  const saveRule=button('Save district aesthetic',()=>changeRule(preset.value||null));
+  const clearRule=button('Clear district override',()=>changeRule(null));
+  districtSet.append(node('label','District',{for:'aesthetic-district'}),district,
+    node('label','Preset',{for:'aesthetic-district-preset'}),preset,
+    row(saveRule,clearRule),note);
+  sync();
+  out.append(districtSet);
+  const portable=node('fieldset',null,{'data-setting':'appearance-profile'});
+  portable.append(node('legend','Portable appearance profile'),
+    text('Copy only the global palette and fixed district overrides. An imported profile replaces those choices; all omitted districts inherit the new global preset. Nothing else is imported.',true));
+  const exported=node('textarea',null,{id:'appearance-export',readonly:true,rows:5,'aria-label':'Exported appearance JSON'});
+  const pasted=node('textarea',null,{id:'appearance-import',maxlength:4096,rows:5,'aria-label':'Paste exported appearance JSON'});
+  const status=node('p',null,{role:'status',id:'appearance-profile-status'});
+  const report=node('div',null,{id:'appearance-profile-preview'});
+  const approved=node('input',null,{type:'checkbox',id:'appearance-profile-approved'});
+  const confirmation=node('label',null,{for:'appearance-profile-approved'});
+  confirmation.append(approved,document.createTextNode('Replace only the global and district appearance choices shown above.'));
+  let reviewed=null,previewTurn=0,applying=false;
+  const eligible=()=>current()&&!!reviewed&&reviewed.sequence===displaySequence&&reviewed.raw===pasted.value&&approved.checked&&!applying;
+  const invalidate=()=>{
+    reviewed=null;previewTurn++;approved.checked=false;approved.disabled=true;applyButton.disabled=true;
+    report.replaceChildren();
+  };
+  const applyButton=button('Apply reviewed appearance',async()=>{
+    if(!eligible())return;
+    const reviewedText=reviewed.canonical;
+    applying=true;applyButton.disabled=true;
+    invalidate();
+    try{
+      if(await save({appearanceImport:{text:reviewedText,approved:true}})){
+        syncConfirmedDisplay();
+        status.textContent='Appearance profile applied. Other preferences were preserved.';
+      }else if(current())status.textContent='Apply was not confirmed. See the display status and preview again before retrying.';
+    }finally{applying=false;}
+  });
+  approved.disabled=true;applyButton.disabled=true;
+  approved.addEventListener('change',()=>{applyButton.disabled=!eligible();});
+  pasted.addEventListener('input',()=>{invalidate();status.textContent='Preview the changed text before applying.';});
+  const exportButton=button('Export appearance text',async()=>{
+    if(!current())return;
+    const sequence=displaySequence;
+    try{
+      const fresh=await call('displayGet');
+      if(!current()||sequence!==displaySequence)return;
+      if(typeof fresh.appearance!=='string')throw Error('Appearance export unavailable.');
+      exported.value=fresh.appearance;status.textContent='Current saved appearance text ready to copy.';
+    }catch(e){if(current()&&sequence===displaySequence){exported.value='';status.textContent=e.message;}}
+  });
+  const previewButton=button('Preview appearance text',async()=>{
+    if(!current()||applying)return;
+    invalidate();
+    const raw=pasted.value??'', turn=previewTurn, sequence=displaySequence;
+    status.textContent='Checking appearance JSON…';
+    try{
+      if(raw.length>4096)throw Error('Appearance profile exceeds 4096 characters.');
+      const parsed=await call('displayAppearancePreview',raw);
+      if(!current()||turn!==previewTurn||sequence!==displaySequence||pasted.value!==raw)return;
+      const {profile,canonical}=parsed;
+      const friendly=id=>GROUPS[0][2].find(x=>x[0]===id)?.[1]??id;
+      const list=node('ul');
+      for(const d of DISTRICTS)list.append(node('li',d.name+': '+(Object.hasOwn(profile.districtAesthetics,d.id)?friendly(profile.districtAesthetics[d.id]):'Inherits '+friendly(profile.aesthetic))));
+      report.replaceChildren(node('p','Global: '+friendly(profile.aesthetic)),list);
+      reviewed={raw,canonical,sequence};
+      approved.disabled=false;status.textContent='Preview only. No preferences changed.';
+    }catch(e){if(current()&&turn===previewTurn&&sequence===displaySequence){status.textContent=e.message;}}
+  });
+  portable.append(exportButton,exported,node('label','Paste an exact export',{for:'appearance-import'}),pasted,previewButton,report,confirmation,applyButton,status);
+  out.append(portable);
+
+  const named=node('fieldset',null,{'data-setting':'named-appearance-library'});
+  named.append(node('legend','Named appearance library'),
+    text('Keep up to 32 local snapshots of the saved global and district palettes. Saving or renaming a snapshot does not change the active appearance. Labels are local names, not paths.',true));
+  const nameInput=node('input',null,{id:'appearance-library-name',maxlength:48,type:'text'});
+  const selector=node('select',null,{id:'appearance-library-select'});
+  const renameInput=node('input',null,{id:'appearance-library-rename',maxlength:48,type:'text'});
+  const namedReport=node('div',null,{id:'appearance-library-preview'});
+  const namedStatus=node('p',null,{id:'appearance-library-status',role:'status'});
+  const namedApprove=node('input',null,{type:'checkbox',id:'appearance-library-approve'});
+  const namedLabel=node('label',null,{for:'appearance-library-approve'});
+  namedLabel.append(namedApprove,document.createTextNode('Confirm the reviewed snapshot and the exact Apply, Rename or Remove action I select.'));
+  let namedReviewed=null,namedTurn=0,namedPending=false,namedApprovedRename=null;
+  const namedEligible=()=>current()&&displayConfirmed&&!namedPending&&!!namedReviewed&&
+    namedReviewed.sequence===displaySequence&&namedReviewed.label===selector.value&&namedApprove.checked;
+  const syncNamedButtons=()=>{
+    for(const b of [namedApply,namedRename,namedRemove])b.disabled=!namedEligible();
+    namedRename.disabled=namedRename.disabled||renameInput.value!==namedApprovedRename;
+  };
+  const invalidateNamed=()=>{
+    namedReviewed=null;namedTurn++;namedApprovedRename=null;namedApprove.checked=false;namedApprove.disabled=true;
+    namedReport.replaceChildren();syncNamedButtons();
+  };
+  const namedAction=async(op)=>{
+    if(!namedEligible()||(op==='rename'&&renameInput.value!==namedApprovedRename))return;
+    const {label,text:expectedText}=namedReviewed;
+    const request={op,label,expectedText,approved:true,...(op==='rename'?{newLabel:renameInput.value}: {})};
+    namedPending=true;invalidateNamed();
+    try{
+      if(await save({appearanceLibraryChange:request})){
+        refreshLibrary(op==='rename'?request.newLabel:op==='remove'?'':label);
+        if(op==='apply')syncConfirmedDisplay();
+        namedStatus.textContent=op==='apply'?'Named appearance applied. Other preferences were preserved.':
+          op==='rename'?'Snapshot renamed. Active appearance unchanged.':'Snapshot removed. Active appearance unchanged.';
+      }else if(current())namedStatus.textContent='Change not confirmed. Review the saved library again.';
+    }finally{namedPending=false;syncNamedButtons();}
+  };
+  const namedApply=button('Apply named appearance',()=>namedAction('apply'));
+  const namedRename=button('Rename reviewed appearance',()=>namedAction('rename'));
+  const namedRemove=button('Remove reviewed appearance',()=>namedAction('remove'));
+  const refreshLibrary=(chosen=selector.value)=>{
+    selector.replaceChildren(node('option','Choose a named snapshot',{value:'',selected:!chosen}));
+    const rows=view.prefs.appearanceLibrary??[];
+    for(const record of rows)selector.append(node('option',record.label,{value:record.label,selected:record.label===chosen}));
+    if(!rows.some(r=>r.label===chosen))selector.options[0].selected=true;
+    invalidateNamed();
+  };
+  namedApprove.addEventListener('change',()=>{namedApprovedRename=namedApprove.checked?renameInput.value:null;syncNamedButtons();});
+  selector.addEventListener('change',()=>{invalidateNamed();namedStatus.textContent='Review the selected snapshot.';});
+  renameInput.addEventListener('input',()=>{namedApprove.checked=false;syncNamedButtons();});
+  const namedSave=button('Save current appearance snapshot',async()=>{
+    if(!current()||!displayConfirmed||namedPending||typeof view.appearance!=='string')return;
+    namedPending=true;namedSave.disabled=true;
+    const label=nameInput.value;
+    try{
+      if(await save({appearanceLibraryChange:{op:'save',label,expectedText:view.appearance,approved:true}})){
+        refreshLibrary(label);nameInput.value='';namedStatus.textContent='Snapshot saved. Active appearance unchanged.';
+      }else if(current())namedStatus.textContent='Save not confirmed. Review the saved library again.';
+    }finally{namedPending=false;if(current())namedSave.disabled=false;}
+  });
+  const namedPreview=button('Review named appearance',async()=>{
+    if(!current()||!displayConfirmed||namedPending)return;
+    invalidateNamed();
+    const record=(view.prefs.appearanceLibrary??[]).find(row=>row.label===selector.value);
+    if(!record){namedStatus.textContent='Choose a named snapshot first.';return;}
+    const turn=namedTurn,sequence=displaySequence;
+    namedStatus.textContent='Checking saved appearance…';
+    try{
+      const parsed=await call('displayAppearancePreview',record.text);
+      if(!current()||turn!==namedTurn||sequence!==displaySequence||selector.value!==record.label)return;
+      const {profile,canonical}=parsed;
+      if(canonical!==record.text)throw Error('The saved snapshot is no longer canonical.');
+      const friendly=id=>GROUPS[0][2].find(x=>x[0]===id)?.[1]??id;
+      const list=node('ul');
+      for(const d of DISTRICTS)list.append(node('li',d.name+': '+(Object.hasOwn(profile.districtAesthetics,d.id)?friendly(profile.districtAesthetics[d.id]):'Inherits '+friendly(profile.aesthetic))));
+      namedReport.replaceChildren(node('p',record.label+' · Global: '+friendly(profile.aesthetic)),list);
+      namedReviewed={label:record.label,text:canonical,sequence};
+      namedApprove.disabled=false;namedStatus.textContent='Review only. No preferences changed.';
+    }catch(e){if(current()&&turn===namedTurn&&sequence===displaySequence)namedStatus.textContent=e.message;}
+  });
+  named.append(node('label','Snapshot label',{for:'appearance-library-name'}),nameInput,namedSave,
+    node('label','Saved snapshots',{for:'appearance-library-select'}),selector,namedPreview,namedReport,
+    node('label','New label for rename',{for:'appearance-library-rename'}),renameInput,namedLabel,
+    row(namedApply,namedRename,namedRemove),namedStatus);
+  refreshLibrary('');
+  out.append(named);
 
   const sound = node('fieldset', null, { 'data-setting': 'sound' });
   sound.append(node('legend', 'Sound'));
@@ -124,6 +364,15 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
   const gpuNote = text(gpuText(), true);
   gpu.append(gpuNote);
   out.append(gpu);
+  function syncConfirmedDisplay(){
+    for(const [field,,options] of GROUPS)
+      for(const [value] of options)out.querySelector('#display-'+field+'-'+value).checked=view.prefs[field]===value;
+    for(const key of ['on',...CUE_LABELS.map(x=>x[0])])
+      out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
+    volume.value=String(view.prefs.sound.volume);
+    out.querySelector('#display-gpu-off').checked=view.prefs.gpu==='off';
+    gpuNote.textContent=gpuText();sync();refreshLibrary();
+  }
 
   const cinematic = node('fieldset', null, { 'data-setting': 'cinematics' });
   cinematic.append(node('legend', 'Arrival and orientation'));
@@ -141,7 +390,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
       : surface.loading ? 'Loading arrival preferences…' : surface.notice;
   };
   const saveJourney = async (change, reset = false) => {
-    if (!out.isConnected || surface.saving || surface.loading || !surface.journey) { drawJourney(); return; }
+    if (!current() || surface.saving || surface.loading || !surface.journey) { drawJourney(); return; }
     surface.saving = true;
     refreshCinematicViews(surface);
     try {
@@ -173,7 +422,7 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
     journeyCheck('cinematic-reduced', 'Use the shortened, low-motion arrival', 'shortened'));
   const replay = button('Replay arrival', () => saveJourney({ openingSeen: false }, true));
   const resume = resumeOrientation ? button('Resume Employee Orientation', async () => {
-    if (!out.isConnected || surface.saving || surface.loading || !surface.journey) return;
+    if (!current() || surface.saving || surface.loading || !surface.journey) return;
     try { await resumeOrientation(); }
     catch { journeyNotice.textContent = 'Employee Orientation could not be opened. Try again.'; }
   }) : null;

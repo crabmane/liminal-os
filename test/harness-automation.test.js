@@ -200,11 +200,130 @@ test('an approval can be denied, and a run can be cancelled with its tasks', asy
   assert.equal(h.automation.runs({ workflowId: long.id }).length, 0);
 });
 
+test('automatic starts require a separate arm after creating or changing a workflow', (t) => {
+  const { h, r, project, clock } = world(t);
+  const hold = [{ id: 'hold', kind: 'approval', prompt: 'Owner review' }];
+  const scheduled = wf(h, project, hold, { name: 'Scheduled draft', schedule: { every: 5 } });
+  assert.deepEqual([scheduled.enabled, scheduled.nextRunAt], [false, null]);
+  const event = wf(h, project, hold, { name: 'Event draft', trigger: { on: 'task.done' } });
+  assert.equal(event.enabled, false);
+  assert.throws(() => wf(h, project, hold, { name: 'Combined arm', schedule: { every: 5 }, enabled: true }), /Turn on separately/);
+  const manual = wf(h, project, hold, { name: 'Manual draft' });
+  assert.equal(manual.enabled, true);
+  assert.throws(() => h.automation.update(manual.id, { schedule: { every: 5 }, enabled: true }), /Turn on separately/);
+  let w = h.automation.update(manual.id, { schedule: { every: 5 } });
+  assert.deepEqual([w.enabled, w.nextRunAt], [false, null]);
+  r.start();
+  clock.now += 5 * 60000;
+  r.schedule();
+  assert.equal(h.automation.runs().length, 0);
+  assert.throws(()=>h.automation.update(w.id,{enabled:true}),/review fingerprint missing or changed/);
+  const reviewed=w.reviewToken;
+  w = h.automation.update(w.id, { enabled: true, reviewToken:reviewed });
+  const due = w.nextRunAt;
+  assert.equal(due, clock.now + 5 * 60000);
+  w = h.automation.update(w.id, { schedule: { every: 5 }, steps: hold });
+  assert.deepEqual([w.enabled, w.nextRunAt], [true, due], 'identical settings retain explicit arm and due date');
+  assert.throws(() => h.automation.update(w.id, { steps: [{ ...hold[0], prompt: 'Changed' }], enabled: true }), /Turn on separately/);
+  assert.deepEqual([h.automation.get(w.id).enabled, h.automation.get(w.id).nextRunAt], [true, due], 'rejected combined arm changes nothing');
+  const priorToken=w.reviewToken;
+  w = h.automation.update(w.id, { steps: [{ ...hold[0], prompt: 'Changed' }] });
+  assert.deepEqual([w.enabled, w.nextRunAt], [false, null]);
+  assert.throws(()=>h.automation.update(w.id,{enabled:true,reviewToken:priorToken}),/review fingerprint missing or changed/);
+  assert.equal(h.automation.get(w.id).enabled,false);
+  w = h.automation.update(w.id, { enabled: true, reviewToken:h.automation.get(w.id).reviewToken });
+  w = h.automation.update(w.id, { trigger: { on: 'task.done' } });
+  assert.deepEqual([w.enabled, w.nextRunAt], [false, null]);
+  w = h.automation.update(w.id, { enabled: true, reviewToken:h.automation.get(w.id).reviewToken });
+  const oldSchedule=w.reviewToken,oldVersion=w.version;
+  w = h.automation.update(w.id, { schedule: { daily: '07:00' } });
+  assert.equal(w.version,oldVersion+1,'automatic schedule edits are a durable policy revision');
+  assert.deepEqual([w.enabled, w.nextRunAt], [false, null]);
+  assert.throws(()=>h.automation.update(w.id,{enabled:true,reviewToken:oldSchedule}),/review fingerprint missing or changed/);
+  // Schedule A→B→A and off→on→off at the exact same mocked time must not
+  // reproduce a reviewed pre-revocation fingerprint.
+  const stale=w.reviewToken;
+  w=h.automation.update(w.id,{schedule:{every:10}});
+  w=h.automation.update(w.id,{schedule:{daily:'07:00'}});
+  assert.notEqual(w.reviewToken,stale);
+  assert.throws(()=>h.automation.update(w.id,{enabled:true,reviewToken:stale}),/review fingerprint missing or changed/);
+  const beforeRevoke=w.reviewToken;
+  w=h.automation.update(w.id,{enabled:true,reviewToken:w.reviewToken});
+  w=h.automation.update(w.id,{enabled:false});
+  assert.notEqual(w.reviewToken,beforeRevoke);
+  assert.throws(()=>h.automation.update(w.id,{enabled:true,reviewToken:beforeRevoke}),/review fingerprint missing or changed/);
+  clock.now += 60 * 60000;
+  r.schedule();
+  assert.equal(h.automation.runs().length, 0, 'editing an armed routine does not grant new execution');
+  const manualRun = h.automation.start(w.id);
+  assert.equal(manualRun.trigger, 'manual', 'explicit manual launch remains available while automatic starts are off');
+  assert.equal(manualRun.status, 'waiting');
+});
+
+test('disarming remains possible with a former employee in an older persisted graph',t=>{
+  const {h,project,agent,clock}=world(t);
+  const a=agent('Former fixture','not AI');
+  const draft=wf(h,project,[{id:'task',kind:'agent',agentId:a.id,goal:'Scripted fixture'}],{schedule:{every:5}});
+  const armed=h.automation.update(draft.id,{enabled:true,reviewToken:draft.reviewToken});
+  // Defensive historical fixture: current HR normally disables dependent
+  // schedules *before* firing so this otherwise inconsistent graph is older data.
+  h.run('UPDATE agents SET fired_at=? WHERE id=?',clock.now,a.id);
+  const revoked=h.automation.update(armed.id,{enabled:false});
+  assert.deepEqual([revoked.enabled,revoked.nextRunAt],[false,null]);
+  assert.throws(()=>h.automation.update(revoked.id,{enabled:true,reviewToken:revoked.reviewToken}),/choose an agent/);
+});
+test('a controller that disarms after the due scan is respected, and failed starts roll back before skipping', t => {
+  const { h, r, dir, project, clock } = world(t);
+  const other = new Harness(dir, { now: () => clock.now });
+  t.after(() => other.close());
+  const hold = [{ id: 'hold', kind: 'approval', prompt: 'Owner review' }];
+  const w = wf(h, project,hold,{name:'Disarm race',schedule:{every:5}});
+  h.automation.update(w.id,{enabled:true,reviewToken:h.automation.get(w.id).reviewToken});
+  r.start();
+  clock.now += 5*60000;
+  const originalAll=h.all.bind(h);
+  let interleaved=false;
+  h.all=(sql,...args)=>{
+    const rows=originalAll(sql,...args);
+    if(!interleaved && sql.includes('FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?')) {
+      interleaved=true;
+      assert.equal(rows.length,1);
+      other.automation.update(w.id,{enabled:false});
+    }
+    return rows;
+  };
+  try { r.schedule(); } finally { h.all=originalAll; }
+  assert.equal(interleaved,true,'independent SQLite controller ran between candidate scan and due claim');
+  assert.deepEqual([h.automation.get(w.id).enabled,h.automation.get(w.id).nextRunAt],[false,null]);
+  assert.equal(h.automation.runs().length,0);
+  h.automation.update(w.id,{enabled:true,reviewToken:h.automation.get(w.id).reviewToken});
+  clock.now+=5*60000;
+  const originalBegin=h.automation.begin.bind(h.automation);
+  h.automation.begin=(...args)=>{
+    // Inject a failure after the real run/step writes, inside the scheduler transaction.
+    originalBegin(...args);
+    throw Error('Synthetic start failure after real database writes');
+  };
+  try { r.schedule(); } finally { h.automation.begin=originalBegin; }
+  assert.equal(h.automation.runs().length,0);
+  assert.equal(h.automation.waiting().length,0);
+  assert.equal(h.get('SELECT COUNT(*) n FROM workflow_steps').n,0);
+  assert.equal(h.automation.get(w.id).nextRunAt,clock.now+5*60000);
+  assert.equal(h.events.list({limit:1000}).filter(x=>x.type==='workflow.skipped').length,1);
+  r.schedule();
+  assert.equal(h.automation.runs().length,0);
+  clock.now+=5*60000;
+  r.schedule();
+  assert.equal(h.automation.runs().length,1);
+  assert.equal(h.automation.runs()[0].status,'waiting');
+});
+
 test('schedules fire on time, never pile up, and wait while dispatch is stopped', async (t) => {
   const { h, r, project, clock } = world(t);
   r.start();
   const hold = [{ id: 'hold', kind: 'approval', prompt: 'Keep the run open' }];
-  const every = wf(h, project, hold, { name: 'Every five', schedule: { every: 5 } });
+  const draft = wf(h, project, hold, { name: 'Every five', schedule: { every: 5 } });
+  const every = h.automation.update(draft.id, { enabled: true, reviewToken:draft.reviewToken });
   assert.equal(every.nextRunAt, T0 + 5 * 60000);
   r.schedule();
   assert.equal(h.automation.runs().length, 0);
@@ -247,7 +366,7 @@ test('a finished task can start a workflow; workflow tasks never set one off', a
   h.createTask({ projectId: project.id, agentId: a.id, title: 'Notes', goal: 'Write notes' });
   await settle(r);
   assert.equal(h.automation.runs().length, 0);
-  h.automation.update(w.id, { enabled: true });
+  h.automation.update(w.id, { enabled: true, reviewToken:h.automation.get(w.id).reviewToken });
   h.createTask({ projectId: project.id, agentId: a.id, title: 'More notes', goal: 'Write more notes' });
   await settle(r);
   const runs = h.automation.runs();
@@ -390,4 +509,34 @@ test('Brief foundry gates five real tasks, splits and merges reports and archive
     h.automation.decide(id, 'release', decision);
     assert.equal(archived().length, decision==='approved'?1:0);
   }
+});
+
+test('CLI human on uses exact freshly read policy, raw local API refuses a missing or stale review', async t=>{
+  const {dir,h,r,project}=world(t);
+  const api=routes(h,r);
+  const call=(method,p,body)=>{
+    const url=new URL('http://127.0.0.1/v1/'+p);
+    const route=api.find(x=>x.method===method&&x.path.test(url.pathname));
+    return route.run(url.pathname.match(route.path),body,url);
+  };
+  let w=call('POST','workflows',{name:'Routine',projectId:project.id,schedule:{every:5},steps:[{id:'hold',kind:'approval'}]});
+  const old=w.reviewToken;
+  assert.match(old,/^[a-f0-9]{64}$/);
+  assert.equal(w.enabled,false);
+  assert.throws(()=>call('POST',`workflows/${w.id}`,{enabled:true}),/review fingerprint missing or changed/);
+  w=call('POST',`workflows/${w.id}`,{schedule:{every:10}});
+  assert.throws(()=>call('POST',`workflows/${w.id}`,{enabled:true,reviewToken:old}),/review fingerprint missing or changed/);
+  assert.equal(call('POST',`workflows/${w.id}`,{enabled:true,reviewToken:w.reviewToken}).enabled,true);
+  call('POST',`workflows/${w.id}`,{enabled:false});
+  r.close();h.close();
+  const lines=[],out=s=>lines.push(s);
+  await assert.rejects(main(['workflow','on','Routine','--review',old,'--dir',dir],out),/review fingerprint missing or changed/);
+  assert.equal(await main(['workflow','show','Routine','--dir',dir],out),0);
+  assert.equal(JSON.parse(lines.at(-1)).enabled,false);
+  assert.equal(await main(['workflow','on','Routine','--dir',dir],out),0,'human command still supported');
+  assert.equal(await main(['workflow','show','Routine','--dir',dir],out),0);
+  assert.equal(JSON.parse(lines.at(-1)).enabled,true);
+  assert.equal(await main(['workflow','off','Routine','--dir',dir],out),0);
+  assert.equal(await main(['workflow','show','Routine','--dir',dir],out),0);
+  assert.deepEqual([JSON.parse(lines.at(-1)).enabled,JSON.parse(lines.at(-1)).nextRunAt],[false,null]);
 });

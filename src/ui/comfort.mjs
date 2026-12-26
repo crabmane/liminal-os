@@ -15,10 +15,21 @@ export function updateLighting(now = new Date()) {
   if (d && d.lighting !== phase) d.lighting = phase;
 }
 
+let districtContext=null;
+const PRESETS=['classic','rain-archive','midnight-ballroom','bossa-nova-lounge','frutiger-aero','corporate-dystopia','minimalist-productivity'];
+export function applyDistrictAesthetic(id=null){
+  districtContext=id;
+  const options=prefs.districtAesthetics;
+  const candidate=id&&options&&Object.hasOwn(options,id)?options[id]:prefs.aesthetic;
+  const d=globalThis.document?.documentElement?.dataset;
+  if(d)d.aesthetic=PRESETS.includes(candidate)?candidate:'classic';
+}
+export const currentAestheticDistrict=()=>districtContext;
 export function applyDisplay(next) {
   if (next && typeof next === 'object') prefs = next;
   const d = globalThis.document?.documentElement?.dataset;
   if (d) { d.motion = prefs.motion; d.effects = prefs.effects; }
+  applyDistrictAesthetic(districtContext);
   updateLighting();
   return prefs;
 }

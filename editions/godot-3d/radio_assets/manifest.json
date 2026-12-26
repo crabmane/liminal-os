@@ -1,0 +1,58 @@
+{
+  "asset": {
+    "bounds": {
+      "max_blender_m": [
+        0.25699999928474426,
+        0.11349999904632568,
+        0.28299999237060547
+      ],
+      "min_blender_m": [
+        -0.25699999928474426,
+        -0.1145000010728836,
+        0.0020000000949949026
+      ]
+    },
+    "bytes": 41792,
+    "file": "LOUNGE_RADIO.glb",
+    "id": "LOUNGE_RADIO",
+    "materials": [
+      "RADIO_Brass",
+      "RADIO_Cream",
+      "RADIO_DarkOlive",
+      "RADIO_Dial",
+      "RADIO_Olive",
+      "RADIO_Tick",
+      "RADIO_Wood",
+      "RADIO_WoodEdge"
+    ],
+    "palette_srgb": {
+      "Brass": "#bfaa78",
+      "Cream": "#d3c6a8",
+      "DarkOlive": "#475043",
+      "Dial": "#333833",
+      "Olive": "#78806a",
+      "Tick": "#b6ab8c",
+      "Wood": "#987d5e",
+      "WoodEdge": "#695741"
+    },
+    "sha256": "27864e624ba0007fb900a500c17029bda104a73b69e994cad9ec8ea17e0cd0af",
+    "tabletop_envelope_blender": [
+      {
+        "max": [
+          0.26,
+          0.115,
+          0.3
+        ],
+        "min": [
+          -0.26,
+          -0.115,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 682
+  },
+  "license": "MIT",
+  "schema": "liminal-lounge-radio/v1",
+  "units": "metres"
+}

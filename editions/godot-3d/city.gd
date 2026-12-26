@@ -1,0 +1,1009 @@
+extends Node3D
+## Fixed, offline spatial registry. Operational authority remains in existing
+## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
+const REGISTRY := "res://city-layout.json"
+const REGISTRY_SHA256 := "03a1321ffc397fbdc268d8ecfa24139116756efae6355f61041135eb004d6957"
+const REGISTRY_LIMIT := 8192
+const SAVE := "city-layout-v1.json"
+const START := Vector3(0,0.9,80)
+const THRESHOLD := 47.0
+const COURTYARD_START := Vector3(0,0.9,111)
+const COURTYARD_THRESHOLD := 87.0
+const MEMORY_START := Vector3(34,0.9,119)
+const MEMORY_PASSAGE_X := 10.0
+const MEMORY_SERVICE := "notebook"
+const TECHNOLOGY_START := Vector3(-34,0.9,119)
+const TECHNOLOGY_SERVICE := "core-observer"
+const AGENT_START := Vector3(-4,0.9,153)
+const AGENT_SERVICE := "crew-workplace"
+const RESEARCH_START := Vector3(10,0.9,153)
+const RESEARCH_SERVICE := "evidence-review"
+const ENTERPRISE_START := Vector3(40,0.9,151)
+const ENTERPRISE_SERVICE := "operations-report"
+const RETAIL_START := Vector3(36,0.9,23)
+const RETAIL_SERVICE := "asset-catalogue"
+const CURTAIN_START := Vector3(-36,0.9,23)
+const CURTAIN_SERVICE := "reflection-journal"
+const TRANSIT_START := Vector3(24,0.9,98)
+const TRANSIT_SERVICE := "visitor-transfer"
+const BROADCAST_START := Vector3(28,0.9,71)
+const BROADCAST_SERVICE := "broadcast-status"
+const GENERATION_VERSION := 1
+const CENTRAL_TRANSFER := Vector3(1,0.9,83)
+const COURTYARD_TRANSFER := Vector3(1,0.9,112)
+const DEFAULT_SEED := 42
+const RETAIL_LAYOUTS := ["original","display-counters","quiet-seating"]
+const RETAIL_LAYOUT_LABELS := ["Original aisle","Display counters","Quiet seating"]
+const DECOR_OPTIONS := ["original","quiet-plaza","open-skyline","minimal"]
+const DECOR_LABELS := ["Original street and skyline","Quiet plaza (no street props)","Open skyline (no backdrop props)","Minimal (no modular props)"]
+const PALETTE := ["#637574","#7b8078","#7f8e85","#898071","#536a6a"]
+const ROUTES := ["archive","core","crew","update"]
+var registry: Dictionary = {}
+var kiosks: Dictionary = {}
+var seed := DEFAULT_SEED
+var saved_seed := DEFAULT_SEED
+var decor := "original"
+var saved_decor := "original"
+var retail_layout := "original"
+var saved_retail_layout := "original"
+var retail_furniture: Dictionary = {}
+var _retail_rollback: Dictionary = {}
+var loaded_bytes := PackedByteArray()
+var had_saved_layout := false
+var layout_refused := false
+var state_message := ""
+var crew_observation_sign: Label3D
+var agent_observation_sign: Label3D
+var generated_blocks: Array[StaticBody3D] = []
+var facade_materials: Array[StandardMaterial3D] = []
+var retail_shelves: Array[MeshInstance3D] = []
+
+static func _keys(value: Variant, fields: Array) -> bool:
+	if not value is Dictionary or value.size() != fields.size(): return false
+	for field in fields:
+		if not value.has(field): return false
+	return true
+
+static func _integer(value: Variant, low: int, high: int) -> bool:
+	if not (value is int or value is float): return false
+	return is_finite(float(value)) and value == int(value) and value >= low and value <= high
+
+static func _label_ok(value: Variant) -> bool:
+	return value is String and not value.is_empty() and value.length() <= 48 and not value.contains("\n") and not value.contains("\r")
+
+static func decode_registry(text: String) -> Dictionary:
+	var bytes := text.to_utf8_buffer()
+	if bytes.is_empty() or bytes.size() > REGISTRY_LIMIT: return {}
+	var pin := HashingContext.new()
+	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
+	var value: Variant = JSON.parse_string(text)
+	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
+	if not _integer(value.version,10,10) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 13: return {}
+	var district_ids := {}
+	for d in value.districts:
+		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial","forgotten","transit","entertainment"] else "planned"): return {}
+		district_ids[d.id] = true
+	var services := {}
+	var positions := {}
+	for b in value.buildings:
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE,BROADCAST_SERVICE] or services.has(b.service): return {}
+		if not _label_ok(b.name): return {}
+		if b.service == MEMORY_SERVICE:
+			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
+		elif b.service == TECHNOLOGY_SERVICE:
+			if b.id != "technology.core" or b.district != "technology" or b.x != TECHNOLOGY_START.x or b.z != TECHNOLOGY_START.z-1: return {}
+		elif b.service == AGENT_SERVICE:
+			if b.id != "agent.crew" or b.district != "agent" or b.x != AGENT_START.x or b.z != AGENT_START.z-1: return {}
+		elif b.service == RESEARCH_SERVICE:
+			if b.id != "research.evidence" or b.district != "research" or b.x != RESEARCH_START.x or b.z != RESEARCH_START.z-1: return {}
+		elif b.service == ENTERPRISE_SERVICE:
+			if b.id != "enterprise.operations" or b.district != "enterprise" or b.x != ENTERPRISE_START.x or b.z != ENTERPRISE_START.z-1: return {}
+		elif b.service == RETAIL_SERVICE:
+			if b.id != "commercial.assets" or b.district != "commercial" or b.x != RETAIL_START.x or b.z != RETAIL_START.z-1: return {}
+		elif b.service == CURTAIN_SERVICE:
+			if b.id != "forgotten.reflection" or b.district != "forgotten" or b.x != CURTAIN_START.x or b.z != CURTAIN_START.z-1: return {}
+		elif b.service == TRANSIT_SERVICE:
+			if b.id != "transit.station" or b.district != "transit" or b.x != TRANSIT_START.x or b.z != TRANSIT_START.z-1: return {}
+		elif b.service == BROADCAST_SERVICE:
+			if b.id != "entertainment.broadcast" or b.district != "entertainment" or b.x != BROADCAST_START.x or b.z != BROADCAST_START.z-1: return {}
+		else:
+			if b.id != "central." + b.service or b.district != "central": return {}
+			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
+		var spot := Vector2(int(b.x),int(b.z))
+		if positions.has(spot): return {}
+		positions[spot] = true
+		services[b.service] = true
+	return value
+
+static func decode_layout(text: String) -> Dictionary:
+	if text.to_utf8_buffer().size() > 128: return {}
+	var value: Variant = JSON.parse_string(text)
+	if not value is Dictionary or not _integer(value.get("seed"),0,9999): return {}
+	var normalized := {"version":1,"seed":int(value.seed)}
+	if _keys(value,["version","seed"]) and _integer(value.version,1,1):
+		if text != JSON.stringify(normalized): return {}
+		return {"seed":normalized.seed,"decor":"original"}
+	if _keys(value,["version","seed","decor"]) and _integer(value.version,2,2) and value.decor is String and value.decor in DECOR_OPTIONS:
+		normalized = {"version":2,"seed":int(value.seed),"decor":value.decor}
+		if text != JSON.stringify(normalized): return {}
+		return {"seed":normalized.seed,"decor":normalized.decor}
+	if not _keys(value,["version","seed","decor","retail"]) or not _integer(value.version,3,3) or not value.decor is String or not value.decor in DECOR_OPTIONS or not value.retail is String or not value.retail in RETAIL_LAYOUTS: return {}
+	normalized = {"version":3,"seed":int(value.seed),"decor":value.decor,"retail":value.retail}
+	if text != JSON.stringify(normalized): return {}
+	return {"seed":normalized.seed,"decor":normalized.decor,"retail":normalized.retail}
+
+static func decode_seed(text: String) -> int:
+	var found := decode_layout(text)
+	return found.get("seed",-1)
+
+static func _read_layout(file: FileAccess) -> Dictionary:
+	if file == null or file.get_length() > 128: return {}
+	var length := file.get_length()
+	var bytes := file.get_buffer(length)
+	if bytes.size() != length or file.get_length() != length: return {}
+	var text := bytes.get_string_from_utf8()
+	if bytes != text.to_utf8_buffer(): return {}
+	var found := decode_layout(text)
+	if found.is_empty(): return {}
+	found.bytes = bytes
+	return found
+
+static func read_registry() -> Dictionary:
+	var file := FileAccess.open(REGISTRY,FileAccess.READ)
+	if file == null: return {}
+	var length := file.get_length()
+	if length < 1 or length > REGISTRY_LIMIT:
+		file.close()
+		return {}
+	var bytes := file.get_buffer(length)
+	var unchanged := file.get_length() == length
+	file.close()
+	if bytes.size() != length or not unchanged: return {}
+	var text := bytes.get_string_from_utf8()
+	if text.to_utf8_buffer() != bytes: return {}
+	return decode_registry(text)
+
+func _ready() -> void:
+	registry = read_registry()
+	_load_layout()
+	_build()
+
+func _load_layout() -> void:
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		layout_refused = true
+		state_message = "Local layout storage is unavailable."
+		return
+	if dir.is_link(SAVE) or dir.dir_exists(SAVE):
+		layout_refused = true
+		state_message = "Existing layout is not an ordinary file; save refused."
+		return
+	if not dir.file_exists(SAVE):
+		state_message = "Default layout. Nothing saved."
+		return
+	var file := FileAccess.open("user://" + SAVE,FileAccess.READ)
+	var found := _read_layout(file)
+	if file != null: file.close()
+	if found.is_empty():
+		layout_refused = true
+		state_message = "Existing layout invalid; kept unchanged. Save refused."
+		return
+	seed = found.seed
+	saved_seed = seed
+	decor = found.decor
+	saved_decor = decor
+	retail_layout = found.get("retail","original")
+	saved_retail_layout = retail_layout
+	loaded_bytes = found.bytes
+	had_saved_layout = true
+	state_message = "Saved local layout loaded."
+
+func preview_layout(next_seed: int) -> bool:
+	if not _integer(next_seed,0,9999): return false
+	seed = next_seed
+	_tint_facades()
+	_refresh_generated()
+	_refresh_retail_palette()
+	return true
+
+func preview_decor(next: String) -> bool:
+	if not next in DECOR_OPTIONS: return false
+	decor = next
+	_apply_decor()
+	return true
+
+func _apply_decor() -> void:
+	# Only the four reviewed render-only nodes, never registered kiosks or
+	# primitive city collision. Every transform and asset pin stays fixed.
+	var kit := get_node_or_null("CityKit")
+	if kit == null: return
+	for prop in ["StreetEast","StreetWest","OfficeBackdrop","HotelBackdrop"]:
+		var model := kit.get_node_or_null(prop) as Node3D
+		if model == null or not model.get_meta("decorative_only",false): continue
+		var street: bool = prop in ["StreetEast","StreetWest"]
+		model.visible = decor == "original" or (street and decor == "open-skyline") or (not street and decor == "quiet-plaza")
+
+func _prior_unchanged(dir: DirAccess) -> bool:
+	if layout_refused or dir == null or dir.is_link(SAVE) or dir.dir_exists(SAVE): return false
+	if dir.file_exists(SAVE) != had_saved_layout: return false
+	if not had_saved_layout: return true
+	var prior := FileAccess.open("user://" + SAVE,FileAccess.READ)
+	if prior == null: return false
+	var observed := _read_layout(prior)
+	prior.close()
+	return not observed.is_empty() and observed.bytes == loaded_bytes
+
+## A data-only export of the previously verified on-disk save, never a
+## current cosmetic preview. Normalize legacy v1/v2 to the existing v3
+## share representation without changing the file.
+func saved_layout_share() -> String:
+	if not kiosks.has(RETAIL_SERVICE) or not had_saved_layout or not _prior_unchanged(DirAccess.open("user://")): return ""
+	var source: String = loaded_bytes.get_string_from_utf8()
+	if source.to_utf8_buffer()!=loaded_bytes: return ""
+	var found := decode_layout(source)
+	if found.is_empty(): return ""
+	return JSON.stringify({"version":3,"seed":found.seed,"decor":found.decor,"retail":found.get("retail","original")})
+
+## Validate every shared field and the existing save/visitor state before
+## changing any preview. Only existing cosmetic fields and geometry apply.
+func preview_shared_layout(source: String,visitor: CharacterBody3D) -> Dictionary:
+	if source.is_empty() or source.length()>128 or source.to_utf8_buffer().size()>128:
+		return {"error":"Invalid layout text. Use at most 128 UTF-8 bytes."}
+	for i in source.length():
+		if source.unicode_at(i)<32 or source.unicode_at(i)>126:
+			return {"error":"Invalid layout text. Use exact compact canonical layout JSON."}
+	# Reject malformed syntax quietly before the existing strict decoder.
+	if JSON.new().parse(source)!=OK: return {"error":"Invalid layout text or malformed JSON."}
+	var found := decode_layout(source)
+	if found.is_empty(): return {"error":"Invalid layout text or unsupported canonical layout schema."}
+	if not kiosks.has(RETAIL_SERVICE) or not _prior_unchanged(DirAccess.open("user://")):
+		return {"error":"Preview refused: local layout unavailable, invalid or changed since load."}
+	if not retail_preview_ready(visitor):
+		return {"error":"Preview refused: move clear of furniture, then reopen the catalogue."}
+	var candidate: String=found.get("retail","original")
+	if candidate!=retail_layout and not _retail_candidate_clear(candidate,visitor.global_position):
+		return {"error":"Preview refused: candidate furniture would obstruct the visitor."}
+	# All three inputs are now strictly validated and stable in this call.
+	# Existing preview methods update only fixed local cosmetic state.
+	if candidate!=retail_layout and not preview_retail_layout(candidate,visitor.global_position):
+		return {"error":"Preview refused: furniture clearance changed."}
+	preview_layout(found.seed)
+	preview_decor(found.decor)
+	return {"seed":seed,"decor":decor,"retail":retail_layout}
+
+func save_layout() -> bool:
+	# Only an explicit menu action persists the bounded cosmetic layout.
+	# Godot's path operations are not an OS sandbox for same-user race attacks.
+	var dir := DirAccess.open("user://")
+	if not _integer(seed,0,9999) or not decor in DECOR_OPTIONS or not retail_layout in RETAIL_LAYOUTS or not _prior_unchanged(dir): return false
+	var pending := SAVE + ".tmp"
+	if dir.file_exists(pending) or dir.dir_exists(pending) or dir.is_link(pending): return false
+	var path := "user://" + pending
+	var bytes := JSON.stringify({"version":2,"seed":seed,"decor":decor}) if retail_layout == "original" else JSON.stringify({"version":3,"seed":seed,"decor":decor,"retail":retail_layout})
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(bytes)
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	if ok and _prior_unchanged(dir): ok = dir.rename(pending,SAVE) == OK
+	else: ok = false
+	if not ok:
+		dir.remove(pending)
+		return false
+	if FileAccess.get_file_as_string("user://" + SAVE) != bytes: return false
+	saved_seed = seed
+	saved_decor = decor
+	saved_retail_layout = retail_layout
+	loaded_bytes = bytes.to_utf8_buffer()
+	had_saved_layout = true
+	state_message = "Cosmetic layout saved locally. No operational state changed."
+	return true
+
+func interact_at(position: Vector3) -> String:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE,BROADCAST_SERVICE]:
+		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
+	return ""
+
+## Physical signs are a navigation affordance only, not registered services.
+func near_transfer_stop(position: Vector3) -> bool:
+	return position.is_finite() and (position.distance_to(CENTRAL_TRANSFER) < 1.65 or position.distance_to(COURTYARD_TRANSFER) < 1.65)
+
+func _build_transfer_stops() -> void:
+	var stops := Node3D.new()
+	stops.name = "FixedTransferStops"
+	add_child(stops)
+	for item in [{"id":"CentralTransfer","position":CENTRAL_TRANSFER},{"id":"CourtyardTransfer","position":COURTYARD_TRANSFER}]:
+		var marker := Node3D.new()
+		marker.name = item.id
+		marker.position = Vector3(2.5,0,item.position.z)
+		stops.add_child(marker)
+		# A real solid signpost and a fixed transfer label facing the walking lane.
+		_box(Vector3(0,0.65,0),Vector3(0.45,1.3,0.7),Color("#51696b"),true,false,marker)
+		_box(Vector3(0,1.47,0),Vector3(0.25,0.8,1.65),Color("#344a4d"),true,false,marker)
+		_sign("FIXED TRANSFER  ·  F\nCHOOSE DESTINATION",marker.position+Vector3(-0.15,1.47,0),0.005,-PI/2)
+
+func _build() -> void:
+	# A continuous outdoor plaza, closed outer collision boundary. The central
+	# road is decoration only; vehicles and transit are not implemented here.
+	_box(Vector3(0,-0.15,67),Vector3(36,0.3,40),Color("#4e595b"),true)
+	_box(Vector3(0,0.012,67),Vector3(5.5,0.024,39.5),Color("#353e42"))
+	for side in [-1,1]:
+		_box(Vector3(side*18,2.1,67),Vector3(0.4,4.2,40),Color("#536060"),true)
+		# Crew wall spans x=-9..9; close the extra width of the plaza.
+		_box(Vector3(side*13.5,2.1,47),Vector3(9,4.2,0.4),Color("#68716e"),true)
+		_box(Vector3(side*3.05,0.026,67),Vector3(0.38,0.052,39.5),Color("#a1a18e"))
+		_box(Vector3(side*9.3,0.02,67),Vector3(0.16,0.04,39.5),Color("#b2a88c"))
+		for i in range(3):
+			var z := 55.0+i*12.5
+			var height := 7.0 + float((i + (1 if side > 0 else 0))%3)*2
+			_box(Vector3(side*13.6,height*0.5,z),Vector3(7.0,height,9.5),Color("#596663"),true)
+			# Repeated façade bands/columns are original primitive geometry.
+			for row in range(3):
+				var y := 1.55 + row*2
+				var band := _box(Vector3(side*10.05,y,z),Vector3(0.09,0.62,8.6),Color("#657776"))
+				facade_materials.append(band.material_override)
+				for n in range(3):
+					_box(Vector3(side*10.00,y,z-3.1+n*3.1),Vector3(0.12,0.8,0.21),Color("#b1ada0"))
+			_box(Vector3(side*13.6,height+0.2,z),Vector3(7.4,0.4,9.8),Color("#7c837b"))
+			_box(Vector3(side*8.5,0.35,z+4.4),Vector3(1.7,0.7,0.6),Color("#555e59"),true)
+			_box(Vector3(side*7.6,2.6,z-4.6),Vector3(0.16,5.2,0.16),Color("#63716d"),true)
+			_box(Vector3(side*7.6,5.12,z-4.6),Vector3(0.56,0.18,0.72),Color("#c7caad"),false,true)
+	# Split the former north wall around one bounded walking passage.
+	for side in [-1,1]:
+		_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true)
+	_build_courtyard()
+	if not registry.is_empty():
+		_build_memory_annex()
+		_build_technology_annex()
+		_build_agent_annex()
+		_build_research_annex()
+		_build_enterprise_annex()
+		_build_retail_annex()
+		_build_curtain_annex()
+		_build_transit_annex()
+		_build_broadcast_annex()
+	_build_transfer_stops()
+	for i in range(8):
+		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
+	_sign("CITY CENTRAL / 01",Vector3(0,3.9,47.24),0.012)
+	_sign("MALL / CREW PASSAGE",Vector3(0,2.75,47.26),0.006)
+	_sign("COURTYARD PASSAGE · EXPLORATION ONLY",Vector3(0,3.15,86.76),0.009,PI)
+	for building in registry.get("buildings",[]):
+		var service: String = building.service
+		var at := Vector3(building.x,0,building.z)
+		kiosks[service] = at
+		var kiosk := Node3D.new()
+		kiosk.name = building.id.replace(".","_")
+		kiosk.set_meta("building_id",building.id)
+		kiosk.position = at
+		add_child(kiosk)
+		var body_visual := _box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
+		# Only the registered local Memory notebook gets the pinned passive
+		# cabinet. Keep its exact original solid and signs; failure restores
+		# the same generic body/display as all other kiosks.
+		var cabinet: Node3D
+		if service == MEMORY_SERVICE:
+			var packed := preload("res://archive_catalogue_asset.gd").load_catalogue()
+			if packed != null: cabinet = packed.instantiate() as Node3D
+		if cabinet != null:
+			cabinet.name = "MemoryCatalogue"
+			cabinet.set_meta("decorative_only",true)
+			kiosk.add_child(cabinet)
+			body_visual.hide()
+		else:
+			_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
+		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
+		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else ("LOCAL TRANSFER" if service == TRANSIT_SERVICE else ("MANUAL STATUS" if service == BROADCAST_SERVICE else "READ ONLY"))))))),at+Vector3(0,1.63,0.31),0.004)
+		if service in ["crew",AGENT_SERVICE]:
+			var observation := Label3D.new()
+			observation.name = "CrewObservation"
+			observation.font_size = 32
+			observation.pixel_size = 0.004
+			observation.outline_size = 4
+			observation.position = Vector3(0,2.45,0.32)
+			kiosk.add_child(observation)
+			if service == "crew": crew_observation_sign = observation
+			else: agent_observation_sign = observation
+			clear_crew_observation()
+	_tint_facades()
+	preload("res://city_assets.gd").decorate(self)
+	_apply_decor()
+
+## One fixed-generation neighborhood. IDs/footprints are independent of seed;
+## only bounded tower heights and tints change. No service or activity is assigned.
+func _build_courtyard() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "CourtyardV1"
+	add_child(chunk)
+	_box(Vector3(0,-0.15,97.5),Vector3(6,0.3,21),Color("#535d60"),true,false,chunk)
+	_box(Vector3(0,-0.15,118),Vector3(20,0.3,20),Color("#535d60"),true,false,chunk)
+	for side in [-1,1]:
+		if side == 1 and not registry.is_empty():
+			for z in [91.25,103.75]:
+				_box(Vector3(3,2.1,z),Vector3(0.4,4.2,8.5),Color("#586a67"),true,false,chunk)
+		else:
+			_box(Vector3(side*3,2.1,97.5),Vector3(0.4,4.2,21),Color("#586a67"),true,false,chunk)
+		_box(Vector3(side*6.5,2.1,108),Vector3(7,4.2,0.4),Color("#586a67"),true,false,chunk)
+		# Both side passages lead to fixed indoor annexes only on exact registry.
+		# When registry validation fails both original sealed walls remain.
+		if not registry.is_empty():
+			for z in [112.0,124.0]:
+				_box(Vector3(side*10,2.1,z),Vector3(0.4,4.2,8),Color("#586a67"),true,false,chunk)
+		else:
+			_box(Vector3(side*10,2.1,118),Vector3(0.4,4.2,20),Color("#586a67"),true,false,chunk)
+	# Keep the original central walk/outer wall intact at X=0. The north
+	# walkways open separate Agent and Research bays centered at X=-4 and +6.
+	if registry.is_empty():
+		_box(Vector3(0,2.1,128),Vector3(20,4.2,0.4),Color("#586a67"),true,false,chunk)
+	else:
+		_box(Vector3(-8,2.1,128),Vector3(4,4.2,0.4),Color("#586a67"),true,false,chunk)
+		_box(Vector3(1,2.1,128),Vector3(6,4.2,0.4),Color("#586a67"),true,false,chunk)
+		_box(Vector3(9,2.1,128),Vector3(2,4.2,0.4),Color("#586a67"),true,false,chunk)
+	for i in range(4):
+		var side := -1 if i < 2 else 1
+		var visual := _box(Vector3(side*7.25,3,114+(i%2)*8),Vector3(4,6,5),Color("#596663"),true,false,chunk)
+		var body := visual.get_parent() as StaticBody3D
+		body.name = "courtyard_v1_block_%d" % i
+		generated_blocks.append(body)
+	_sign("COURTYARD V1 · EXPLORATION ONLY",Vector3(0,3.4,127.7),0.007,PI)
+	_sign("CENTRAL PLAZA RETURN",Vector3(0,3.4,108.1),0.007)
+	_refresh_generated()
+
+## A distinct quiet reading hall, joined to the courtyard by a fixed indoor
+## corridor. Shelves and lamps are decorative; the only registered service is
+## the existing local traveler notebook. No books/AI memory are simulated.
+static func in_memory(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > MEMORY_PASSAGE_X and position.x < 24.0 and absf(position.z-118.0) < 2.0) or (position.x >= 24.0 and position.x < 40.0 and absf(position.z-118.0) < 8.0))
+
+func _build_memory_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "MemoryAnnex"
+	add_child(hall)
+	# Floor, roof, paired corridor walls, solid paneled hall boundary.
+	_box(Vector3(17,-0.15,118),Vector3(14,0.3,4),Color("#66665c"),true,false,hall)
+	_box(Vector3(17,4.1,118),Vector3(14,0.4,4),Color("#485350"),true,false,hall)
+	_box(Vector3(32,-0.15,118),Vector3(16,0.3,16),Color("#727369"),true,false,hall)
+	_box(Vector3(32,4.1,118),Vector3(16,0.4,16),Color("#485350"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(17,2.1,118+side*2),Vector3(14,4.2,0.4),Color("#727670"),true,false,hall)
+		_box(Vector3(32,2.1,118+side*8),Vector3(16,4.2,0.4),Color("#727670"),true,false,hall)
+		_box(Vector3(24,2.1,118+side*5),Vector3(0.4,4.2,6),Color("#727670"),true,false,hall)
+		# Original solid shelves against the far walls; shelves have no data.
+		for x in [27.0,32.0,37.0]:
+			_box(Vector3(x,1.0,118+side*6.7),Vector3(3.6,2.0,0.8),Color("#404c4b"),true,false,hall)
+			for level in [0.3,0.9,1.5]:
+				_box(Vector3(x,level,118+side*6.25),Vector3(3.55,0.08,0.16),Color("#9b9a89"),false,false,hall)
+	_box(Vector3(40,2.1,118),Vector3(0.4,4.2,16),Color("#727670"),true,false,hall)
+	# Subdued fluorescent fixtures and soft practical interior light.
+	for x in [15.0,21.0,28.0,34.0,38.0]:
+		_box(Vector3(x,3.83,118),Vector3(2.4,0.14,0.35),Color("#d1d2b6"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#c5d2c6")
+		lamp.light_energy = 0.9
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,118)
+		hall.add_child(lamp)
+	_sign("MEMORY DISTRICT / READING ANNEX",Vector3(10.4,3.3,118),0.006,-PI/2)
+	_sign("COURTYARD RETURN",Vector3(24.24,3.3,118),0.005,PI/2)
+	_sign("TRAVELER NOTEBOOK · LOCAL ONLY",Vector3(39.6,3.2,118),0.007,-PI/2)
+	_sign("NO SHARED OR AI MEMORY IN THIS ANNEX",Vector3(39.58,2.75,118),0.005,-PI/2)
+
+## A restrained service corridor and roofed observation room. Racks are
+## geometry only, never inventory, utilization or a network connection.
+static func in_technology(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x < -10.0 and position.x > -24.0 and absf(position.z-118.0) < 2.0) or (position.x <= -24.0 and position.x > -40.0 and absf(position.z-118.0) < 8.0))
+
+func _build_technology_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "TechnologyAnnex"
+	add_child(hall)
+	_box(Vector3(-17,-0.15,118),Vector3(14,0.3,4),Color("#525e60"),true,false,hall)
+	_box(Vector3(-17,4.1,118),Vector3(14,0.4,4),Color("#424e51"),true,false,hall)
+	_box(Vector3(-32,-0.15,118),Vector3(16,0.3,16),Color("#6d7776"),true,false,hall)
+	_box(Vector3(-32,4.1,118),Vector3(16,0.4,16),Color("#424e51"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(-17,2.1,118+side*2),Vector3(14,4.2,0.4),Color("#7b8380"),true,false,hall)
+		_box(Vector3(-32,2.1,118+side*8),Vector3(16,4.2,0.4),Color("#7b8380"),true,false,hall)
+		_box(Vector3(-24,2.1,118+side*5),Vector3(0.4,4.2,6),Color("#7b8380"),true,false,hall)
+		for x in [-27.0,-32.0,-37.0]:
+			_box(Vector3(x,1.35,118+side*6.6),Vector3(1.8,2.7,1.2),Color("#414c50"),true,false,hall)
+			for tier in range(6):
+				_box(Vector3(x,0.3+tier*0.4,118+side*5.95),Vector3(1.55,0.22,0.1),Color("#697475"),false,false,hall)
+	_box(Vector3(-40,2.1,118),Vector3(0.4,4.2,16),Color("#7b8380"),true,false,hall)
+	for x in [-15.0,-21.0,-28.0,-34.0,-38.0]:
+		_box(Vector3(x,3.83,118),Vector3(2.4,0.14,0.35),Color("#ced7d1"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#c6d0cb")
+		lamp.light_energy = 0.8
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,118)
+		hall.add_child(lamp)
+	_sign("TECHNOLOGY DISTRICT / CORE",Vector3(-10.4,3.3,118),0.006,PI/2)
+	_sign("COURTYARD RETURN",Vector3(-24.24,3.3,118),0.005,-PI/2)
+	_sign("CORE OBSERVATION · MANUAL READ ONLY",Vector3(-39.6,3.2,118),0.006,PI/2)
+	_sign("DECORATIVE RACKS · NO DEVICE TELEMETRY",Vector3(-39.58,2.75,118),0.005,PI/2)
+
+## Fixed north office wing. Empty cubicles are original architecture;
+## no desk claims, resident assignments, agent placement or fake activity.
+static func in_agent_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.z > 128.0 and position.z < 142.0 and absf(position.x+4.0) < 2.0) or (position.z >= 142.0 and position.z < 158.0 and absf(position.x+4.0) < 8.0))
+
+func _build_agent_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "AgentAnnex"
+	add_child(hall)
+	_box(Vector3(-4,-0.15,135),Vector3(4,0.3,14),Color("#716d5f"),true,false,hall)
+	_box(Vector3(-4,4.1,135),Vector3(4,0.4,14),Color("#535650"),true,false,hall)
+	_box(Vector3(-4,-0.15,150),Vector3(16,0.3,16),Color("#756f65"),true,false,hall)
+	_box(Vector3(-4,4.1,150),Vector3(16,0.4,16),Color("#535650"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(-4+side*2,2.1,135),Vector3(0.4,4.2,14),Color("#898579"),true,false,hall)
+		_box(Vector3(-4+side*8,2.1,150),Vector3(0.4,4.2,16),Color("#898579"),true,false,hall)
+		_box(Vector3(-4+side*5,2.1,142),Vector3(6,4.2,0.4),Color("#898579"),true,false,hall)
+		for z in [145.0,150.0,155.0]:
+			# Solid empty desk and partition; no assigned occupant or computer claim.
+			_box(Vector3(-4+side*6.4,0.4,z),Vector3(1.6,0.8,2.3),Color("#8c8775"),true,false,hall)
+			_box(Vector3(-4+side*5.4,0.85,z+1.25),Vector3(3.2,1.7,0.18),Color("#676e67"),true,false,hall)
+			_box(Vector3(-4+side*6.6,0.85,z),Vector3(1.6,0.15,2.3),Color("#bbb39f"),false,false,hall)
+	_box(Vector3(-4,2.1,158),Vector3(16,4.2,0.4),Color("#898579"),true,false,hall)
+	for z in [132.0,138.0,145.0,150.0,155.0]:
+		_box(Vector3(-4,3.83,z),Vector3(2.4,0.14,0.35),Color("#d3d0bb"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#dbd4c5")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(-4,3.5,z)
+		hall.add_child(lamp)
+	_sign("AGENT DISTRICT / CREW ANNEX",Vector3(-4,3.25,128.35),0.005,PI)
+	_sign("COURTYARD RETURN",Vector3(-4,3.3,142.24),0.005)
+	_sign("CREW ROSTER · MANUAL READ ONLY",Vector3(-4,3.22,157.65),0.006,PI)
+	_sign("UNASSIGNED DESKS · NO LIVE OCCUPANCY",Vector3(-4,2.77,157.65),0.005,PI)
+
+## A quiet laboratory reading room, connected to a separate north-east
+## bay. Static desks illuminate only the room, never a research activity.
+static func in_research_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.z > 128.0 and position.z < 142.0 and absf(position.x-6.0) < 2.0) or (position.z >= 142.0 and position.z < 158.0 and position.x > 4.0 and position.x < 16.0))
+
+func _build_research_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "ResearchAnnex"
+	add_child(hall)
+	_box(Vector3(6,-0.15,135),Vector3(4,0.3,14),Color("#77796e"),true,false,hall)
+	_box(Vector3(6,4.1,135),Vector3(4,0.4,14),Color("#515b58"),true,false,hall)
+	_box(Vector3(10,-0.15,150),Vector3(12,0.3,16),Color("#81877e"),true,false,hall)
+	_box(Vector3(10,4.1,150),Vector3(12,0.4,16),Color("#515b58"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(6+side*2,2.1,135),Vector3(0.4,4.2,14),Color("#8b9489"),true,false,hall)
+		# AgentAnnex and ResearchAnnex are built together only from the
+		# pinned registry. Its existing east wall at X=4 is our west wall.
+		# Keep that one solid body; avoid coincident render/collision surfaces.
+		if side == 1:
+			# Fixed east opening to Enterprise corridor. Both annexes
+			# exist only when the same exact bundled v6 contract is accepted.
+			for z in [145.0,155.0]:
+				_box(Vector3(16,2.1,z),Vector3(0.4,4.2,6),Color("#8b9489"),true,false,hall)
+	_box(Vector3(12,2.1,142),Vector3(8,4.2,0.4),Color("#8b9489"),true,false,hall)
+	_box(Vector3(10,2.1,158),Vector3(12,4.2,0.4),Color("#8b9489"),true,false,hall)
+	for z in [146.5,153.8]:
+		_box(Vector3(14.2,0.42,z),Vector3(2.2,0.84,2.8),Color("#536565"),true,false,hall)
+		_box(Vector3(14.2,0.87,z),Vector3(2.3,0.14,2.9),Color("#b0b6aa"),false,false,hall)
+		_box(Vector3(14.9,1.3,z),Vector3(0.22,0.75,2.4),Color("#798582"),true,false,hall)
+	# Keep the path from corridor around kiosk and back unobstructed.
+	for z in [132.0,138.0,145.0,150.0,155.0]:
+		var x := 6.0 if z < 142.0 else 10.0
+		_box(Vector3(x,3.83,z),Vector3(2.4,0.14,0.35),Color("#d3d9d5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#d0dcd5")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,z)
+		hall.add_child(lamp)
+	_sign("RESEARCH DISTRICT / EVIDENCE ANNEX",Vector3(6,3.25,128.35),0.0048,PI)
+	_sign("COURTYARD RETURN",Vector3(6,3.3,142.24),0.005)
+	_sign("PASTED SOURCE REVIEW · LOCAL ONLY",Vector3(10,3.22,157.65),0.006,PI)
+	_sign("NO VERIFIED FACTS OR AUTOMATIC RESEARCH",Vector3(10,2.77,157.65),0.005,PI)
+
+## The administrative reporting annex joins the Research east bay.
+## Empty furnishings do not indicate live business operations or staff.
+static func in_enterprise_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 16.0 and position.x < 30.0 and absf(position.z-150.0) < 2.0) or (position.x >= 30.0 and position.x < 46.0 and absf(position.z-150.0) < 8.0))
+
+func _build_enterprise_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "EnterpriseAnnex"
+	add_child(hall)
+	_box(Vector3(23,-0.15,150),Vector3(14,0.3,4),Color("#74736a"),true,false,hall)
+	_box(Vector3(23,4.1,150),Vector3(14,0.4,4),Color("#53524b"),true,false,hall)
+	_box(Vector3(38,-0.15,150),Vector3(16,0.3,16),Color("#827b6a"),true,false,hall)
+	_box(Vector3(38,4.1,150),Vector3(16,0.4,16),Color("#53524b"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(23,2.1,150+side*2),Vector3(14,4.2,0.4),Color("#8b8577"),true,false,hall)
+		_box(Vector3(38,2.1,150+side*8),Vector3(16,4.2,0.4),Color("#8b8577"),true,false,hall)
+		_box(Vector3(30,2.1,150+side*5),Vector3(0.4,4.2,6),Color("#8b8577"),true,false,hall)
+		for x in [33.0,43.0]:
+			_box(Vector3(x,0.4,150+side*5.8),Vector3(3.1,0.8,1.5),Color("#635f54"),true,false,hall)
+			_box(Vector3(x,0.85,150+side*5.8),Vector3(3.2,0.14,1.6),Color("#bab29e"),false,false,hall)
+	_box(Vector3(46,2.1,150),Vector3(0.4,4.2,16),Color("#8b8577"),true,false,hall)
+	for x in [20.0,26.0,33.0,39.0,44.0]:
+		_box(Vector3(x,3.83,150),Vector3(2.4,0.14,0.35),Color("#ddd2bd"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#ddd5c7")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,150)
+		hall.add_child(lamp)
+	_sign("ENTERPRISE / OPERATIONS ANNEX",Vector3(16.35,3.25,150),0.005,-PI/2)
+	_sign("RESEARCH RETURN",Vector3(30.24,3.3,150),0.005,PI/2)
+	_sign("PASTED AGGREGATE COUNTS",Vector3(45.65,3.22,150),0.006,-PI/2)
+	_sign("HISTORICAL · NOT LIVE OR VERIFIED",Vector3(45.65,2.77,150),0.005,-PI/2)
+
+## Bounded original retail aisle: fixed shelf footprints and stable IDs,
+## seeded color accents; decorative merchandise is never real inventory.
+static func in_retail_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 9.0 and position.x < 23.0 and absf(position.z-22.0) < 2.0) or (position.x >= 23.0 and position.x < 43.0 and absf(position.z-22.0) < 8.0))
+
+func _build_retail_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "RetailAnnex"
+	add_child(hall)
+	_box(Vector3(16,-0.15,22),Vector3(14,0.3,4),Color("#7b8074"),true,false,hall)
+	_box(Vector3(16,4.1,22),Vector3(14,0.4,4),Color("#555b55"),true,false,hall)
+	_box(Vector3(33,-0.15,22),Vector3(20,0.3,16),Color("#929486"),true,false,hall)
+	_box(Vector3(33,4.1,22),Vector3(20,0.4,16),Color("#555b55"),true,false,hall)
+	var fascia_model := preload("res://city_assets.gd").load_retail_fascia()
+	for side in [-1,1]:
+		_box(Vector3(16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#a5a396"),true,false,hall)
+		_box(Vector3(33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#a5a396"),true,false,hall)
+		_box(Vector3(23,2.1,22+side*5),Vector3(0.4,4.2,6),Color("#a5a396"),true,false,hall)
+		# Original solid shelving bays, all kept outside the broad center aisle.
+		for x in [27.0,33.0,39.0]:
+			var shelf := _box(Vector3(x,1.1,22+side*5.8),Vector3(3.6,2.2,1.4),Color("#6d786f"),true,false,hall)
+			var body := shelf.get_parent() as StaticBody3D
+			body.name = "retail_v1_bay_%d" % retail_shelves.size()
+			retail_shelves.append(shelf)
+			var fascia: Node3D = fascia_model.instantiate() if fascia_model != null else null
+			if fascia != null:
+				fascia.name = "RetailFascia_%d" % (retail_shelves.size()-1)
+				fascia.position = Vector3(x,0,22+side*5.04)
+				fascia.rotation.y = 0.0 if side < 0 else PI
+				fascia.set_meta("decorative_only",true)
+				hall.add_child(fascia)
+			else:
+				for y in [0.35,0.95,1.55]:
+					var trim := _box(Vector3(x,y,22+side*5.04),Vector3(3.5,0.12,0.18),Color("#bec1ac"),false,false,hall)
+					trim.name = "RetailFasciaFallback_%d_%s" % [retail_shelves.size()-1,str(y)]
+				var header := _box(Vector3(x,2.18,22+side*5.0),Vector3(3.5,0.3,0.18),Color("#8c9079"),false,false,hall)
+				header.name = "RetailFasciaFallback_%d_Header" % (retail_shelves.size()-1)
+	_box(Vector3(43,2.1,22),Vector3(0.4,4.2,16),Color("#a5a396"),true,false,hall)
+	for x in [13.0,19.0,27.0,33.0,39.0]:
+		_box(Vector3(x,3.83,22),Vector3(2.4,0.14,0.35),Color("#e3dfc5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#dddcc5")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,22)
+		hall.add_child(lamp)
+	_sign("RETAIL / SAMPLE AISLE",Vector3(9.36,3.25,22),0.005,-PI/2)
+	_sign("ATRIUM RETURN",Vector3(23.24,3.3,22),0.005,PI/2)
+	_sign("BUNDLED CITY KIT · CATALOGUE",Vector3(42.65,3.22,22),0.006,-PI/2)
+	_sign("DECORATIVE SHELVES · NO USER STORAGE",Vector3(42.65,2.77,22),0.005,-PI/2)
+	_build_retail_furniture(hall)
+	_apply_retail_furniture()
+	_refresh_retail_palette()
+
+## Fixed side-bay sets keep the center aisle, existing shelves, entrance and
+## catalogue approach open. These are fictional furnishings, not inventory.
+func _build_retail_furniture(hall: Node3D) -> void:
+	var sets := Node3D.new()
+	sets.name = "RetailFurniturePresets"
+	hall.add_child(sets)
+	for mode in RETAIL_LAYOUTS:
+		if mode == "original": continue
+		var group := Node3D.new()
+		group.name = mode.replace("-","_")
+		sets.add_child(group)
+		var counters: bool = mode == "display-counters"
+		var dimensions := Vector3(2.8,1.1,0.9) if counters else Vector3(2.6,0.55,0.9)
+		var bodies: Array[StaticBody3D] = []
+		for i in range(2):
+			var at := Vector3(30.0 if i==0 else 39.0,dimensions.y*0.5,19.0 if (i==0)==counters else 25.0)
+			var mesh := _box(at,dimensions,Color("#81776b") if counters else Color("#5d756c"),true,false,group)
+			var body := mesh.get_parent() as StaticBody3D
+			body.name = "%s_%d" % [group.name,i]
+			bodies.append(body)
+			_box(at+Vector3(0,dimensions.y*0.5,0),Vector3(dimensions.x,0.08,dimensions.z),Color("#c8b594") if counters else Color("#9aab91"),false,false,group)
+		retail_furniture[mode] = {"group":group,"bodies":bodies,"size":dimensions}
+
+func _apply_retail_furniture() -> void:
+	for mode in retail_furniture:
+		var entry: Dictionary = retail_furniture[mode]
+		var active: bool = mode == retail_layout
+		entry.group.visible = active
+		for body in entry.bodies:
+			body.collision_layer = 1 if active else 0
+
+func _retail_candidate_clear(next: String, visitor_position: Vector3) -> bool:
+	if not next in RETAIL_LAYOUTS or not visitor_position.is_finite() or not kiosks.has(RETAIL_SERVICE): return false
+	if next != "original":
+		if not retail_furniture.has(next): return false
+		var candidate: Dictionary = retail_furniture[next]
+		# Conservative capsule clearance (radius .28m plus margin); never
+		# appear inside the actual visitor while a modal is open.
+		for body in candidate.bodies:
+			var size: Vector3 = candidate.size
+			var delta: Vector3 = visitor_position-body.global_position
+			if absf(delta.x) <= size.x*0.5+0.35 and absf(delta.z) <= size.z*0.5+0.35 and absf(delta.y) <= size.y*0.5+0.9:
+				return false
+	return true
+
+func preview_retail_layout(next: String, visitor_position: Vector3) -> bool:
+	if not _retail_candidate_clear(next,visitor_position): return false
+	retail_layout = next
+	_apply_retail_furniture()
+	return true
+
+## A rollback is narrower than a new preview: at modal opening capture the
+## actual previously clear visitor position and exact active furniture mode.
+## The normal modal freezes movement. A previously clear position close to an
+## existing solid may be inside the larger conservative NEW placement margin.
+func begin_retail_preview(visitor: CharacterBody3D) -> void:
+	_retail_rollback.clear()
+	if not is_instance_valid(visitor) or not kiosks.has(RETAIL_SERVICE) or not visitor.global_position.is_finite(): return
+	_retail_rollback = {
+		"visitor":weakref(visitor),"origin":visitor.global_position,"mode":retail_layout,
+		"clear":not visitor.test_move(visitor.global_transform,Vector3.ZERO,null,0.001,true)
+	}
+
+func retail_preview_ready(visitor: CharacterBody3D) -> bool:
+	if _retail_rollback.is_empty() or not is_instance_valid(visitor) or _retail_rollback.visitor.get_ref() != visitor or visitor.global_position != _retail_rollback.origin: return false
+	# A contact with unrelated fixed geometry (e.g. catalogue kiosk) is
+	# harmless when the same conservative furniture guard independently
+	# proves the baseline safe to restore; Original only removes props.
+	return _retail_rollback.clear or _retail_candidate_clear(_retail_rollback.mode,_retail_rollback.origin)
+
+func restore_retail_preview(visitor: CharacterBody3D) -> bool:
+	if _retail_rollback.is_empty() or not is_instance_valid(visitor) or _retail_rollback.visitor.get_ref() != visitor: return false
+	var baseline: String = _retail_rollback.mode
+	if not baseline in RETAIL_LAYOUTS or not kiosks.has(RETAIL_SERVICE): return false
+	if baseline == retail_layout: return true
+	if _retail_rollback.clear and visitor.global_position == _retail_rollback.origin:
+		# Only reinstate the previously active, observed-clear geometry at
+		# the same frozen position. Never bypass a NEW candidate's margin.
+		retail_layout = baseline
+		_apply_retail_furniture()
+		return true
+	return preview_retail_layout(baseline,visitor.global_position)
+
+func end_retail_preview(visitor: CharacterBody3D) -> void:
+	if not _retail_rollback.is_empty() and _retail_rollback.visitor.get_ref() == visitor: _retail_rollback.clear()
+
+func _refresh_retail_palette() -> void:
+	const RETAIL_PALETTE := ["#80938a","#949c7a","#79928e","#aa9483","#858b77"]
+	for i in retail_shelves.size():
+		var key := ("retail-v1:%d:%d" % [seed,i]).sha256_text().substr(0,8).hex_to_int()
+		retail_shelves[i].material_override.albedo_color = Color(RETAIL_PALETTE[key%RETAIL_PALETTE.size()])
+
+func _refresh_generated() -> void:
+	for i in generated_blocks.size():
+		var body := generated_blocks[i]
+		var height := float(6 + (seed*17 + i*7 + GENERATION_VERSION*3)%8)
+		body.position.y = height*0.5
+		var visual := body.get_child(0) as MeshInstance3D
+		(visual.mesh as BoxMesh).size.y = height
+		visual.material_override.albedo_color = Color(PALETTE[(seed*17+i*13+7)%PALETTE.size()])
+		(body.get_child(1).shape as BoxShape3D).size.y = height
+
+## Readout only; never changes registry, agents, collision, or persisted state.
+func clear_crew_observation() -> void:
+	for sign in [crew_observation_sign,agent_observation_sign]:
+		if sign != null:
+			sign.text = "CREW STATUS · NO OBSERVATION"
+			sign.modulate = Color("#a9b5b1")
+
+func show_crew_observation(tasks: Dictionary, room: String) -> void:
+	# Only the local room's physical display shows the explicitly read
+	# snapshot; the other kiosk remains neutral. Never infer presence.
+	var sign: Label3D = crew_observation_sign if room == "city" else (agent_observation_sign if room == "agent" else null)
+	if sign == null: return
+	sign.text = "SELECTED CREW · MANUAL SNAPSHOT\nQueued %d · Running %d · Waiting %d\nNOT LIVE PRESENCE" % [tasks.queued,tasks.running,tasks.waiting]
+	sign.modulate = Color("#dce3d1")
+
+func _tint_facades() -> void:
+	for i in facade_materials.size():
+		facade_materials[i].albedo_color = Color(PALETTE[(seed*17+i*13+7)%PALETTE.size()])
+
+func _sign(words: String, at: Vector3, size: float, yaw: float = 0.0) -> void:
+	var label := Label3D.new()
+	label.text = words
+	label.font_size = 56
+	label.pixel_size = size
+	label.modulate = Color("#dce3d1")
+	label.outline_size = 6
+	label.position = at
+	label.rotation.y = yaw
+	add_child(label)
+
+func _box(at: Vector3, dimensions: Vector3, tint: Color, solid: bool = false, unlit: bool = false, parent: Node3D = self) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	if unlit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	visual.material_override = material
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = at
+		body.add_child(visual)
+		var hit := CollisionShape3D.new()
+		hit.shape = BoxShape3D.new()
+		hit.shape.size = dimensions
+		body.add_child(hit)
+		parent.add_child(body)
+	else:
+		visual.position = at
+		parent.add_child(visual)
+	return visual
+
+## A bounded original fictional theatre, entirely separate from operational data.
+static func in_curtain_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x < -9.0 and position.x > -23.0 and absf(position.z-22.0) < 2.0) or (position.x <= -23.0 and position.x > -43.0 and absf(position.z-22.0) < 8.0))
+
+func _build_curtain_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "CurtainAnnex"
+	add_child(hall)
+	for area in [Vector3(-16,-0.15,22),Vector3(-33,-0.15,22)]:
+		var size := Vector3(14,0.3,4) if area.x == -16 else Vector3(20,0.3,16)
+		_box(area,size,Color("#344c4f"),true,false,hall)
+		_box(Vector3(area.x,4.1,22),Vector3(size.x,0.4,size.z),Color("#46353e"),true,false,hall)
+	var drape_scene := preload("res://city_assets.gd").load_curtain_drape()
+	var bench_scene := preload("res://city_assets.gd").load_curtain_banquette()
+	for side in [-1,1]:
+		_box(Vector3(-16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#62555b"),true,false,hall)
+		_box(Vector3(-33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#5b3e54"),true,false,hall)
+		_box(Vector3(-23,2.1,22+side*5),Vector3(0.4,4.2,6),Color("#62555b"),true,false,hall)
+		# Mesh-only folded fabric from the separate fixed kit. Each mesh
+		# remains inside the previous decorative box, facing the room.
+		var wall_side := "North" if side<0 else "South"
+		for i in range(20):
+			if drape_scene!=null:
+				var drape := drape_scene.instantiate() as Node3D
+				if drape!=null:
+					drape.name="CurtainDrape_%s_%02d" % [wall_side,i]
+					drape.position=Vector3(-23.5-i,0.05,22+side*7.65)
+					drape.rotation.y=0.0 if side<0 else PI
+					drape.set_meta("curtain_kit_asset","CURTAIN_DRAPE")
+					drape.set_meta("decorative_only",true)
+					hall.add_child(drape)
+					continue
+			# Exact previous render-only fold if the reviewed asset is unavailable.
+			var fold := _box(Vector3(-23.5-i,2.05,22+side*7.65),Vector3(0.52,4.0,0.16),Color("#6b445e") if i%2==0 else Color("#4d3149"),false,false,hall)
+			fold.name="CurtainFoldFallback_%s_%02d" % [wall_side,i]
+		# Brass and teal geometric parallel floor bands, not a copied set.
+		for j in range(8):
+			var tile := _box(Vector3(-25-j*2.2,0.012,22+side*3.3),Vector3(1.4,0.018,0.58),Color("#bca77a"),false,false,hall)
+			tile.rotation.y = side*PI/6
+		# Preserve the original solid waiting-room seat and its render fallback.
+		var bench_visual := _box(Vector3(-31,0.45,22+side*5.5),Vector3(5,0.9,1.0),Color("#5c5363"),true,false,hall)
+		bench_visual.get_parent().name="CurtainBenchCollider_%s" % wall_side
+		if bench_scene!=null:
+			var bench := bench_scene.instantiate() as Node3D
+			if bench!=null:
+				bench.name="CurtainBanquette_%s" % wall_side
+				bench.position=Vector3(-31,0,22+side*5.5)
+				bench.rotation.y=0.0 if side<0 else PI
+				bench.set_meta("seating_kit_asset","CURTAIN_BANQUETTE")
+				bench.set_meta("decorative_only",true)
+				hall.add_child(bench)
+				# The old physical body, shape and layer remain exactly as before.
+				bench_visual.hide()
+	_box(Vector3(-43,2.1,22),Vector3(0.4,4.2,16),Color("#5b3e54"),true,false,hall)
+	for x in [-13.0,-19.0,-27.0,-33.0,-39.0]:
+		_box(Vector3(x,3.83,22),Vector3(1.2,0.14,0.38),Color("#d5b68b"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#d4b5a0")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,22)
+		hall.add_child(lamp)
+	_sign("CURTAIN ARCHIVE / REFLECTION",Vector3(-9.36,3.25,22),0.005,PI/2)
+	_sign("ATRIUM RETURN",Vector3(-23.24,3.3,22),0.005,-PI/2)
+	_sign("PERSONAL WRITING · FICTIONAL THEATRE",Vector3(-42.65,3.22,22),0.005,PI/2)
+
+## Original bounded station; the hall is a route terminal, no operational telemetry.
+static func in_transit_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 3.0 and position.x < 13.0 and absf(position.z-97.5) < 2.0) or (position.x >= 13.0 and position.x < 31.0 and absf(position.z-97.5) < 7.0))
+
+func _build_transit_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "TransitAnnex"
+	add_child(hall)
+	_box(Vector3(8,-0.15,97.5),Vector3(10,0.3,4),Color("#69706b"),true,false,hall)
+	_box(Vector3(8,4.1,97.5),Vector3(10,0.4,4),Color("#4b5554"),true,false,hall)
+	_box(Vector3(22,-0.15,97.5),Vector3(18,0.3,14),Color("#7c8178"),true,false,hall)
+	_box(Vector3(22,4.1,97.5),Vector3(18,0.4,14),Color("#495551"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(8,2.1,97.5+side*2),Vector3(10,4.2,0.4),Color("#818e83"),true,false,hall)
+		if side == -1:
+			# Split only the south station wall for the bounded studio door.
+			_box(Vector3(17.5,2.1,90.5),Vector3(9,4.2,0.4),Color("#818e83"),true,false,hall)
+			_box(Vector3(28.5,2.1,90.5),Vector3(5,4.2,0.4),Color("#818e83"),true,false,hall)
+		else:
+			_box(Vector3(22,2.1,97.5+side*7),Vector3(18,4.2,0.4),Color("#818e83"),true,false,hall)
+		_box(Vector3(13,2.1,97.5+side*4.5),Vector3(0.4,4.2,5),Color("#818e83"),true,false,hall)
+		_box(Vector3(22,0.016,97.5+side*4.2),Vector3(16.8,0.025,0.20),Color("#c7b47d"),false,false,hall)
+		_box(Vector3(20,0.45,97.5+side*5.4),Vector3(4.8,0.9,0.8),Color("#536b63"),true,false,hall)
+	_box(Vector3(31,2.1,97.5),Vector3(0.4,4.2,14),Color("#818e83"),true,false,hall)
+	for x in [5.0,11.0,17.0,23.0,29.0]:
+		_box(Vector3(x,3.83,97.5),Vector3(1.3,0.14,0.38),Color("#e4d9b5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#dfd8be")
+		lamp.light_energy = 0.75
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,97.5)
+		hall.add_child(lamp)
+	_sign("ETERNAL TRANSIT / LOCAL STATION",Vector3(3.36,3.25,97.5),0.005,-PI/2)
+	_sign("CENTRAL PASSAGE RETURN",Vector3(13.24,3.3,97.5),0.005,PI/2)
+	_sign("FICTIONAL TRANSFER · VISITOR ONLY",Vector3(30.65,3.22,97.5),0.005,-PI/2)
+
+## Bounded original late-night television studio. All screens are decoration;
+## the signed kiosk alone opens the explicit status reader.
+static func in_broadcast_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.z > 78.0 and position.z < 90.5 and absf(position.x-24.0) < 2.0) or (position.z >= 62.0 and position.z <= 78.0 and position.x > 20.0 and position.x < 36.0))
+
+func _build_broadcast_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "BroadcastAnnex"
+	add_child(hall)
+	_box(Vector3(24,-0.15,84.25),Vector3(4,0.3,12.5),Color("#636a68"),true,false,hall)
+	_box(Vector3(24,4.1,84.25),Vector3(4,0.4,12.5),Color("#45494a"),true,false,hall)
+	_box(Vector3(28,-0.15,70),Vector3(16,0.3,16),Color("#505554"),true,false,hall)
+	_box(Vector3(28,4.1,70),Vector3(16,0.4,16),Color("#3e4344"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(24+side*2,2.1,84.25),Vector3(0.4,4.2,12.5),Color("#85847a"),true,false,hall)
+		_box(Vector3(28+side*8,2.1,70),Vector3(0.4,4.2,16),Color("#756e68"),true,false,hall)
+	_box(Vector3(21,2.1,78),Vector3(2,4.2,0.4),Color("#756e68"),true,false,hall)
+	_box(Vector3(31,2.1,78),Vector3(10,4.2,0.4),Color("#756e68"),true,false,hall)
+	_box(Vector3(28,2.1,62),Vector3(16,4.2,0.4),Color("#756e68"),true,false,hall)
+	# Preserve the existing collision bodies and original render fallback.
+	# The separate pinned inactive CRT is mesh-only and stays within their union.
+	var crt_scene := preload("res://city_assets.gd").load_broadcast_console()
+	var cabinet_index := 0
+	for z in [65.5,69.0,74.0]:
+		var base := _box(Vector3(34.4,0.55,z),Vector3(1.6,1.1,2.4),Color("#444744"),true,false,hall)
+		var top := _box(Vector3(34.4,1.65,z),Vector3(1.3,1.1,1.4),Color("#3d413f"),true,false,hall)
+		var screen := _box(Vector3(33.71,1.68,z),Vector3(0.08,0.67,0.9),Color("#57645e"),false,false,hall)
+		base.get_parent().name="BroadcastCabinetCollider_%02d" % cabinet_index
+		top.get_parent().name="BroadcastMonitorCollider_%02d" % cabinet_index
+		screen.name="BroadcastScreenFallback_%02d" % cabinet_index
+		if crt_scene!=null:
+			var console := crt_scene.instantiate() as Node3D
+			if console!=null:
+				console.name="BroadcastCRT_%02d" % cabinet_index
+				console.position=Vector3(34.4,0,z)
+				console.rotation.y=-PI/2
+				console.set_meta("broadcast_kit_asset","BROADCAST_CRT")
+				console.set_meta("decorative_only",true)
+				hall.add_child(console)
+				# Only visibility changes, never collider geometry or layer.
+				base.hide()
+				top.hide()
+				screen.hide()
+		cabinet_index+=1
+	for z in [82.0,87.0,66.0,73.5]:
+		var x := 24.0 if z > 78.0 else 28.0
+		_box(Vector3(x,3.83,z),Vector3(1.5,0.14,0.42),Color("#d4cbb5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#d4cbb5")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,z)
+		hall.add_child(lamp)
+	_sign("LATE NIGHT / BROADCAST STUDIO",Vector3(24,3.25,90.3),0.005)
+	_sign("STATION RETURN",Vector3(24,3.25,77.8),0.005,PI)
+	_sign("LOCAL CONNECTION STATUS · MANUAL READ",Vector3(28,3.2,62.25),0.005)

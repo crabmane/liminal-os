@@ -49,3 +49,36 @@ The first 3D code PR can be independent: add an isolated Godot project and one b
 ## Living Hypernet expansion (2026-12-24)
 
 [Living Hypernet architecture, roadmap and completion criteria](LIVING_HYPERNET.md) extend the existing 14 gates without replacing them. Start with one real employee, one physical office and usable terminal tied to the same task/memory/usage records; keep fictional society and real operations separate. Consult the [feature manifest](LIVING_HYPERNET_STATUS.json) for expansion-specific evidence, not a release percentage.
+
+## Enterprise District expansion (2026-12-24)
+
+The [Enterprise District](ENTERPRISE_DISTRICT.md) is an additive organization
+management and business workflow expansion based on the existing authoritative
+Harness and Multiverse. Its separate [owner acceptance manifest](ENTERPRISE_STATUS.json)
+tracks 16 product criteria and a launch-workflow demonstration, without marking
+existing multiverse or stable-release criteria complete. Complete the
+organization storage boundary before adding training, cross-organization
+knowledge or business workflows. Preserve currently working Electron,
+Godot 2D and Godot 3D paths. No new paid service or public release is required
+to use the local core.
+
+## Infinite City expansion (2026-12-24)
+
+The [Infinite City design](../city/CITY_DESIGN.md) and
+[M0–M12 integration roadmap](../city/IMPLEMENTATION_ROADMAP.md) extend
+the existing 3D scene without replacing the Electron or Godot 2D apps.
+A first Central District source slice provides a real collision-aware
+plaza, persistent cosmetic seed, and physical plus conventional access
+to four existing tools. Eleven districts remain explicitly planned.
+See [status manifest](../city/CITY_STATUS.json); no stable city release
+or complete expansion is claimed.
+
+## Living Digital Civilization unified roadmap (2026-12-25)
+
+The owner's expanded [ten-phase integration roadmap](../civilization/ROADMAP.md)
+and [machine-readable feature inventory](../civilization/FEATURE_INVENTORY.json)
+coordinate the existing Multiverse, Living Hypernet, Enterprise and Infinite
+City workstreams and add explicit home infrastructure and creative production
+gates. These are acceptance targets, not a replacement runtime or a shipping
+claim. Continue to record narrow feature evidence in each existing manifest,
+and verify the actual integrated candidate under the release checklist.

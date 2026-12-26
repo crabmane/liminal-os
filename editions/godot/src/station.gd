@@ -1,6 +1,7 @@
 extends Control
 
 const Exact = preload("res://src/exact_text.gd")
+const Calculator = preload("res://src/calculator.gd")
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
@@ -16,6 +17,13 @@ const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
+const CivilizationReport = preload("res://src/civilization_report.gd")
+const CityDirectory = preload("res://src/city_directory.gd")
+const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
+const TimeTrackerReview = preload("res://src/time_tracker_review.gd")
+const TimeHistoryLink = preload("res://src/time_history_link.gd")
+const PortableCounts = preload("res://src/portable_counts_review.gd")
+const PortableCountsLink = preload("res://src/portable_counts_link.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -96,6 +104,22 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var time_history_link: Control
+var time_tracker_source: TextEdit
+var time_tracker_result: Label
+var time_tracker_reviewed := ""
+var time_tracker_rejected := false
+var portable_counts_link: Control
+var portable_counts_source: TextEdit
+var portable_counts_result: TextEdit
+var portable_counts_review_button: Button
+var portable_counts_rejected := false
+var calculator_source: LineEdit
+var calculator_result: Label
+var calculator_last_evaluated := ""
+var retail_layout_source: TextEdit
+var retail_layout_summary: Label
+var retail_layout_diagram: Control
 var directory: OptionButton
 var selected := "nexus"
 var ride_epoch := 0
@@ -108,10 +132,14 @@ var discord: Node
 var discord_note: Label
 var update_checker: Node
 var update_open := false
+var update_return_city := false
 var update_return_title := ""
 var update_return_info := ""
 
+var dream_radio := preload("res://src/dream_radio.gd").new()
+
 func _ready() -> void:
+	add_child(dream_radio)
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	core = get_node("/root/LiminalCore")
 	if core.worker:
@@ -369,6 +397,7 @@ func _world_panel() -> void:
 	info.text = "Travel and journals are local. Train travel never starts, stops, or resets real work."
 	if not world_registry.valid:
 		features.add_child(_label("World registry unavailable. Use the original district directory."))
+		_radio_entries()
 		return
 	var names := OptionButton.new()
 	names.accessibility_name = "Traveler"
@@ -420,9 +449,158 @@ func _world_panel() -> void:
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
+	_calculator_entry(true)
+	_time_tracker_entry(true)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+	_btn("Review Electron civilization report", _pick_civilization_report)
+	_btn("Infinite City · cross-edition directory", _city_directory)
+	_radio_entries()
 	names.grab_focus()
+
+## Read-only canonical city schematic. No 3D travel, position, identity
+## import, shared profile, live observer or automatic tool action.
+func _city_directory() -> void:
+	_clear_details()
+	title.text = "Infinite City · directory"
+	info.text = "Godot 2D · fixed spatial reference only"
+	var city := CityDirectory.read_bundled()
+	if city.is_empty():
+		features.add_child(_label("City registry unavailable or changed. No city shortcuts offered."))
+		_btn("Back to World Directory",_world_panel).grab_focus()
+		return
+	features.add_child(_label("Central District, Memory notebook, Technology CORE, Agent crew, Research evidence, Enterprise operations, Retail catalogue, Curtain reflection, Transit station and Broadcast studio annexes · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
+	for building: Dictionary in city.buildings:
+		features.add_child(_label("%s · X %d / Z %d" % [building.name,int(building.x),int(building.z)],18))
+		match building.service:
+			"archive": _btn("Open 2D local Archive",_open_shared_tool.bind(_archive))
+			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
+			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
+			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
+			"asset-catalogue":
+				features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory. Generated aisle expedition is 3D-only."))
+				_btn("Review pasted 3D Retail layout",_retail_layout_review)
+			"reflection-journal": features.add_child(_label("Forgotten District · 3D-only Curtain Archive: personal local reflection journal. No shared AI memory or task evidence."))
+			"broadcast-status": features.add_child(_label("3D-only Broadcast studio: explicit local connection snapshot, not stream metrics, no 2D reader."))
+			"visitor-transfer": features.add_child(_label("Transit District · 3D-only visitor transfer station: fictional local ride, not the 2D train journeys or shared agent travel."))
+			"operations-report":
+				features.add_child(_label("3D-only Enterprise annex space; historical operations and workforce counts can also be reviewed in 2D. Not live or verified. No shared profile, approvals, dispatch or network."))
+				_btn("Review portable operations / workforce",_portable_counts_panel.bind("city"))
+			"evidence-review": features.add_child(_label("3D-only Research annex: session-only pasted source literal search and hash. No source fetch, AI, fact verification, or data sharing."))
+			"crew-workplace": features.add_child(_label("3D-only Agent annex: existing read-only imported crew roster; no office assignment, employment controls or live presence. The 2D Crew Quarters above has its own profile."))
+			"core-observer": features.add_child(_label("3D-only Technology annex: existing manual read-only CORE report. No device inventory or telemetry."))
+			"notebook": features.add_child(_label("3D-only Memory annex: same local traveler notebook, no shared AI memory. The 2D Archive above has its own profile."))
+	var planned := PackedStringArray()
+	for district: Dictionary in city.districts:
+		if district.status == "planned": planned.append(district.name)
+	features.add_child(_label("Planned, not offered as destinations: " + ", ".join(planned)))
+	features.add_child(_label("These are the existing 2D local tools; they neither travel nor synchronize profiles. F6 returns to World Directory."))
+	_btn("Back to World Directory",_world_panel)
+	for child: Node in features.get_children():
+		if child is Button:
+			child.grab_focus()
+			break
+
+## This is an explicitly pasted, unsigned layout snapshot, never the live 3D profile.
+func _retail_layout_review() -> void:
+	_clear_details()
+	title.text = "Retail · portable layout review"
+	info.text = "Godot 2D · read-only snapshot, not live or saved"
+	if CityDirectory.read_bundled().is_empty():
+		features.add_child(_label("City registry unavailable. No layout preview offered."))
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	features.add_child(_label("Paste exact compact 3D layout JSON (v1, v2 or v3, 128 UTF-8 bytes max). No file access, save, travel or shared live state."))
+	retail_layout_source=TextEdit.new()
+	retail_layout_source.accessibility_name="Pasted portable 3D layout JSON"
+	retail_layout_source.tab_input_mode=false
+	retail_layout_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	retail_layout_source.custom_minimum_size.y=84
+	var current_source := retail_layout_source
+	retail_layout_source.text_changed.connect(func():
+		if retail_layout_source == current_source: _retail_layout_changed())
+	retail_layout_source.focus_entered.connect(func():
+		if retail_layout_source == current_source: _retail_layout_invalidate())
+	features.add_child(retail_layout_source)
+	_btn("Review layout (read-only)",_retail_layout_show)
+	retail_layout_diagram=RetailLayoutReview.new()
+	retail_layout_diagram.accessibility_name="Top-down Retail schematic; exact coordinates and colors in following text"
+	retail_layout_diagram.hide()
+	features.add_child(retail_layout_diagram)
+	retail_layout_summary=_label("")
+	retail_layout_summary.accessibility_live=AccessibilityServer.LIVE_POLITE
+	features.add_child(retail_layout_summary)
+	_btn("Clear pasted layout",func():
+		retail_layout_source.clear()
+		retail_layout_source.clear_undo_history()
+		_retail_layout_invalidate()
+		retail_layout_source.grab_focus())
+	_btn("Back to City directory",_city_directory)
+	retail_layout_source.grab_focus()
+
+func _retail_layout_invalidate() -> void:
+	if not is_instance_valid(retail_layout_summary): return
+	retail_layout_summary.text=""
+	retail_layout_diagram.review({})
+	retail_layout_diagram.hide()
+
+func _retail_layout_changed() -> void:
+	if not is_instance_valid(retail_layout_source): return
+	_retail_layout_invalidate()
+	var text:=retail_layout_source.text
+	if text.length()>RetailLayoutReview.LIMIT or text.to_utf8_buffer().size()>RetailLayoutReview.LIMIT:
+		retail_layout_source.text="!"
+		retail_layout_source.clear_undo_history()
+		retail_layout_summary.text="Input exceeds 128 UTF-8 bytes; paste the full bounded record again."
+
+func _retail_layout_show() -> void:
+	_retail_layout_invalidate()
+	if CityDirectory.read_bundled().is_empty():
+		retail_layout_summary.text="City registry unavailable. No layout preview offered."
+		return
+	var record:=RetailLayoutReview.decode(retail_layout_source.text)
+	if record.is_empty():
+		retail_layout_summary.text="Invalid or noncanonical pasted layout. No preview or save."
+		return
+	var lines:=PackedStringArray(["Unsigned pasted snapshot v%d · Seed %d · Decor %s · Furniture %s." % [record.version,record.seed,record.decor,record.retail],"Top-down Retail v1 room diagram only. Gold dot = fixed catalogue reference. Courtyard decoration is reported, not rendered. No collision or live position."])
+	for row in RetailLayoutReview.bays(record.seed):
+		lines.append("Bay %d · X %.1f / Z %.1f · %s" % [lines.size()-2,row.x,row.z,row.color])
+	for row in RetailLayoutReview.furniture(record.retail):
+		lines.append("Furniture · X %.1f / Z %.1f · %.1f × %.1f m" % [row.x,row.z,row.width,row.depth])
+	retail_layout_summary.text="\n".join(lines)
+	retail_layout_diagram.review(record)
+	retail_layout_diagram.show()
+
+# Read-only display of an explicitly selected, unsigned counts-only report.
+func _pick_civilization_report() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Civilization report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_confirm_civilization_report(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _confirm_civilization_report(path: String) -> void:
+	_clear_details()
+	title.text = "Living Hypernet · Civilization Report"
+	info.text = "Read one chosen report. This does not change your local crew, office, tasks or permissions."
+	features.add_child(_label("Read this selected file?\n" + path))
+	_btn("Read civilization report",func() -> void:
+		var report := CivilizationReport.read_selected(path)
+		if report.has("error"):
+			status.text = report.error
+			return
+		_clear_details()
+		features.add_child(_label("Electron snapshot (unsigned, not live)",18))
+		features.add_child(_label("Active: %d · Former: %d\nDepartments: %d\nActive with department: %d · Without: %d" % [report.active,report.former,report.departments,report.assigned,report.unassigned]))
+		features.add_child(_label("Employee office: " + str(report.office)))
+		_btn("Back to World Directory", _world_panel))
+	_btn("Back without reading", _world_panel)
 
 func _open_shared_tool(open_panel: Callable) -> void:
 	open_panel.call()
@@ -820,11 +998,183 @@ func _afterhours_floor() -> void:
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
 	_btn("Measured operations report", _afterhours_report)
+	_btn("Review portable operations / workforce",_portable_counts_panel.bind("operations"))
 	if not afterhours.review_clearing().get("handoffs",[]).is_empty(): _btn("Clear acknowledged handoffs", _clear_handoffs)
 	_btn("HR Department", _hr_department)
 	_btn("Typed expenses", _typed_expenses)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
+
+## Same closed historical format used in 3D; no local profile or CORE access.
+## Separate historical review and fixed Time History link. Workforce unchanged.
+func _time_tracker_entry(from_directory: bool) -> void:
+	var entry := Button.new()
+	entry.text = "Review Time Tracker history"
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.pressed.connect(func():
+		if is_instance_valid(entry) and entry.get_parent() == features: _time_tracker_panel(from_directory))
+	features.add_child(entry)
+
+func _time_tracker_panel(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Time Tracker · historical counts"
+	info.text = "Unverified historical counts as supplied; no running timer, network, or save."
+	features.add_child(_label("Manually paste the canonical Electron owner preview (256 UTF-8 bytes max). Counts can disclose activity. Nothing is saved or sent."))
+	var source := TextEdit.new()
+	time_tracker_source = source
+	source.accessibility_name = "Pasted Time Tracker history JSON"
+	source.tab_input_mode = false
+	source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	source.custom_minimum_size.y = 90
+	features.add_child(source)
+	var output := _label("No historical counts reviewed.")
+	time_tracker_result = output
+	output.accessibility_live = AccessibilityServer.LIVE_POLITE
+	var current := func() -> bool: return is_instance_valid(source) and is_instance_valid(output) and time_tracker_source == source and time_tracker_result == output and source.get_parent() == features
+	source.focus_entered.connect(func():
+		if current.call():
+			time_tracker_reviewed = ""
+			output.text = "No historical counts reviewed.")
+	source.text_changed.connect(func():
+		if not current.call(): return
+		if source.text.length() > TimeTrackerReview.BYTE_LIMIT or source.text.to_utf8_buffer().size() > TimeTrackerReview.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			time_tracker_rejected = true
+			time_tracker_reviewed = ""
+			output.text = "Report exceeds 256 bytes. Enter a smaller report."
+		elif not source.text.is_empty():
+			time_tracker_rejected = false
+			if source.text.sha256_text() != time_tracker_reviewed:
+				time_tracker_reviewed = ""
+				output.text = "No historical counts reviewed."
+		elif not time_tracker_rejected:
+			time_tracker_reviewed = ""
+			output.text = "No historical counts reviewed.")
+	var review_button := _btn("Review historical counts",func():
+		if not current.call(): return
+		if source.text.length() > TimeTrackerReview.BYTE_LIMIT or source.text.to_utf8_buffer().size() > TimeTrackerReview.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			time_tracker_rejected = true
+			time_tracker_reviewed = ""
+			output.text = "Not reviewed: malformed, inconsistent or oversized canonical Time Tracker counts."
+			return
+		var report := TimeTrackerReview.review(source.text)
+		time_tracker_reviewed = source.text.sha256_text()
+		output.text = TimeTrackerReview.format_review(report) if report.ok and not time_tracker_rejected else "Not reviewed: malformed, inconsistent or oversized canonical Time Tracker counts.")
+	features.add_child(output)
+	var clear := _btn("Clear pasted history",func():
+		if not current.call(): return
+		source.clear()
+		source.clear_undo_history()
+		time_tracker_rejected = false
+		time_tracker_reviewed = ""
+		output.text = "No historical counts reviewed."
+		source.grab_focus())
+	var back := _btn("Back to World Directory" if from_directory else "Back to district",func():
+		if not current.call(): return
+		if from_directory: _world_panel()
+		else: _select(selected))
+	var local := _btn("Read approved local Time Tracker URL",func():
+		if current.call(): _time_tracker_local(from_directory))
+	var ring: Array[Control] = [source,review_button,clear,back,local]
+	for i: int in ring.size():
+		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
+		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
+	source.grab_focus()
+
+func _time_tracker_local(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Time Tracker · one-time local receive"
+	info.text = "Owner-transferred historical counts, not live or authenticated."
+	time_history_link=TimeHistoryLink.new()
+	var link:=time_history_link
+	features.add_child(link)
+	link.close_requested.connect(func():
+		if time_history_link==link: _time_tracker_panel(from_directory))
+	link.open()
+
+func _portable_counts_panel(origin: String) -> void:
+	_clear_details()
+	title.text = "Portable operations / workforce"
+	info.text = "Unverified historical counts, not live or authenticated."
+	if origin == "city" and CityDirectory.read_bundled().is_empty():
+		features.add_child(_label("City registry unavailable. No City shortcut offered."))
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	features.add_child(_label("Paste Electron operation counts (8 KiB) or workforce counts (1 KiB). Counts can disclose activity. No save, network or shared state."))
+	portable_counts_source=TextEdit.new()
+	portable_counts_source.accessibility_name="Pasted operations or workforce JSON"
+	portable_counts_source.tab_input_mode=false
+	portable_counts_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	portable_counts_source.custom_minimum_size.y=90
+	var source := portable_counts_source
+	source.focus_entered.connect(func():
+		if portable_counts_source == source: _portable_counts_invalidate())
+	source.text_changed.connect(func():
+		if portable_counts_source != source: return
+		_portable_counts_invalidate()
+		if source.text.to_utf8_buffer().size() > PortableCounts.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			portable_counts_rejected=true
+			portable_counts_result.text="Report exceeds 8 KiB. Enter a smaller report."
+		elif not source.text.is_empty(): portable_counts_rejected=false)
+	features.add_child(source)
+	portable_counts_review_button=_btn("Review snapshot",func():
+		if portable_counts_source != source: return
+		portable_counts_review_button.grab_focus()
+		_portable_counts_invalidate()
+		var result := PortableCounts.review(source.text)
+		portable_counts_result.text=PortableCounts.format_review(result) if result.ok and not portable_counts_rejected else "Not reviewed: malformed, incompatible, inconsistent or oversized counts-only report."
+		portable_counts_result.clear_undo_history())
+	portable_counts_result=TextEdit.new()
+	portable_counts_result.accessibility_name="Historical operations or workforce report"
+	portable_counts_result.editable=false
+	portable_counts_result.tab_input_mode=false
+	portable_counts_result.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	portable_counts_result.custom_minimum_size.y=120
+	features.add_child(portable_counts_result)
+	var clear := _btn("Clear pasted counts",func():
+		if portable_counts_source != source: return
+		source.clear()
+		source.clear_undo_history()
+		portable_counts_rejected=false
+		_portable_counts_invalidate()
+		source.grab_focus())
+	var back := _btn("Back to City directory" if origin == "city" else ("Back to Crew Quarters" if origin == "crew" else "Back to Operations Floor"),func():
+		if portable_counts_source != source: return
+		if origin == "city": _city_directory()
+		elif origin == "crew": _crew_roster()
+		else: _afterhours_floor())
+	var local := _btn("Read approved local workforce URL",func():
+		if portable_counts_source==source: _portable_counts_local(origin))
+	var ring: Array[Control]=[source,portable_counts_review_button,portable_counts_result,clear,back,local]
+	for i in ring.size():
+		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
+		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
+	source.grab_focus()
+
+func _portable_counts_local(origin: String) -> void:
+	_clear_details()
+	title.text="Portable workforce · one-time local read"
+	info.text="Owner-transferred historical counts, not live or authenticated."
+	if origin=="city" and CityDirectory.read_bundled().is_empty():
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	portable_counts_link=PortableCountsLink.new()
+	var link:=portable_counts_link
+	features.add_child(link)
+	link.close_requested.connect(func():
+		if portable_counts_link==link: _portable_counts_panel(origin))
+	link.open()
+
+func _portable_counts_invalidate() -> void:
+	if not is_instance_valid(portable_counts_result): return
+	portable_counts_result.deselect()
+	portable_counts_result.clear()
+	portable_counts_result.clear_undo_history()
 
 func _afterhours_usage() -> void:
 	_clear_details()
@@ -1392,6 +1742,8 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
+			_calculator_entry(false)
+			_time_tracker_entry(false)
 			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
@@ -1504,7 +1856,8 @@ func _settings(return_to_update_center: bool = false) -> void:
 
 ## Opening the page never contacts the network. A single explicit Check press
 ## starts the one bounded metadata request, and leaving the page cancels it.
-func _open_update_center() -> void:
+func _open_update_center(return_to_city: bool = false) -> void:
+	update_return_city = return_to_city
 	update_return_title = title.text
 	update_return_info = info.text
 	_update_page()
@@ -1544,10 +1897,13 @@ func _update_page() -> void:
 		var err := OS.shell_open(UpdateChecker.release_url(result.get("tag")))
 		if err != OK: status.text = "Could not open the official releases page.")
 	features.add_child(_label("Nothing is downloaded, installed, verified, executed or restarted by this tool. Short-lived Actions preview artifacts are not release assets. Before any manual update, make a private local recovery copy; keep the old app and backup, verify the official archive's checksum and source, and install in a new empty folder. Do not bypass OS signing or security protections."))
-	_btn("Back to comfort settings",func() -> void:
-		title.text = update_return_title
-		info.text = update_return_info
-		_settings(true))
+	if update_return_city:
+		_btn("Back to City directory",_city_directory)
+	else:
+		_btn("Back to comfort settings",func() -> void:
+			title.text = update_return_title
+			info.text = update_return_info
+			_settings(true))
 	# A refresh replaces the old controls; put keyboard focus on a usable action.
 	if update_checker.waiting: cancel_check.grab_focus()
 	else: check.grab_focus()
@@ -2039,6 +2395,7 @@ func _crew_roster() -> void:
 		var state := " · replying" if crew_chat.running == id else " · local chat"
 		_btn(_memory_name(id) + state, _show_chat.bind(id,""))
 	_btn("Back to district", _select.bind(selected))
+	_btn("Review portable operations / workforce",_portable_counts_panel.bind("crew"))
 
 func _memory_name(agent: String) -> String:
 	if agent in CrewMemory.MEMBERS: return agent
@@ -2683,6 +3040,72 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
+func _calculator_entry(from_directory: bool) -> void:
+	var entry := Button.new()
+	entry.text = "Calculator · local arithmetic"
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.pressed.connect(func() -> void:
+		if is_instance_valid(entry) and entry.get_parent() == features:
+			_calculator_panel(from_directory))
+	features.add_child(entry)
+
+func _calculator_panel(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Calculator · local arithmetic"
+	info.text = "Offline personal calculator. Nothing is saved or sent."
+	features.add_child(_label("Use decimal numbers, + − * / × ÷ and parentheses, up to 256 characters and 32 levels. Ordinary binary floating-point rounding; not exact financial arithmetic. Magnitude limited to 1e100."))
+	var field := LineEdit.new()
+	field.accessibility_name = "Arithmetic expression"
+	field.placeholder_text = "Arithmetic expression"
+	# Keep one extra input character so a too-long expression is rejected,
+	# rather than accidentally evaluating a truncated valid 256-character prefix.
+	field.max_length = Calculator.MAX_CHARS + 1
+	field.keep_editing_on_text_submit = true
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	features.add_child(field)
+	calculator_source = field
+	var result := _label("No calculation yet.")
+	result.accessibility_live = AccessibilityServer.LIVE_POLITE
+	features.add_child(result)
+	calculator_result = result
+	var current := func() -> bool: return is_instance_valid(field) and is_instance_valid(result) and calculator_source == field and calculator_result == result and field.get_parent() == features
+	var run := func() -> void:
+		if not current.call(): return
+		calculator_last_evaluated = field.text
+		var answer := Calculator.calculate(calculator_last_evaluated)
+		result.text = "Result: " + JSON.stringify(answer.value,"",true,true) if answer.ok else "Error: " + answer.error
+	field.text_changed.connect(func(_changed: String) -> void:
+		if current.call() and field.text != calculator_last_evaluated:
+			calculator_last_evaluated = ""
+			result.text = "No calculation yet.")
+	field.text_submitted.connect(func(_submitted: String) -> void: run.call())
+	_btn("Calculate",run)
+	_btn("Clear",func() -> void:
+		if not current.call(): return
+		calculator_last_evaluated = ""
+		field.clear()
+		result.text = "No calculation yet."
+		field.grab_focus())
+	if from_directory:
+		_btn("Back to World Directory",func() -> void:
+			if current.call(): _world_panel())
+	else:
+		_btn("Back to district",func() -> void:
+			if current.call(): _select(selected))
+	field.grab_focus()
+
+func _radio_entries() -> void:
+	# Keep the existing traveler picker first and existing keyboard routes stable.
+	_btn("Open DREAM RADIO 88.7",_dream_radio_panel)
+	if dream_radio.playing or dream_radio.stream_paused: _btn("Stop DREAM RADIO",_stop_dream_radio)
+
+func _stop_dream_radio() -> void:
+	dream_radio.stop_listening()
+	_world_panel()
+
+func _dream_radio_panel() -> void:
+	preload("res://src/dream_radio_panel.gd").new().open(self,dream_radio)
+
 func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
 	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical
 	# gutter before building either so showing/hiding its scrollbar cannot change
@@ -2690,6 +3113,46 @@ func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> 
 	# keep their previous auto-scroll layout.
 	var scroll := features.get_parent() as ScrollContainer
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE if reserve_scroll else ScrollContainer.SCROLL_MODE_AUTO
+	if is_instance_valid(time_history_link):
+		time_history_link.close()
+		time_history_link=null
+	time_tracker_reviewed = ""
+	time_tracker_rejected = false
+	if is_instance_valid(time_tracker_source):
+		var old := time_tracker_source
+		time_tracker_source = null
+		old.clear()
+		old.clear_undo_history()
+		old.editable = false
+	if is_instance_valid(time_tracker_result):
+		time_tracker_result.text = "No historical counts reviewed."
+		time_tracker_result = null
+	calculator_last_evaluated = ""
+	if is_instance_valid(calculator_source):
+		calculator_source.clear()
+		calculator_source.editable = false
+		calculator_source = null
+	if is_instance_valid(calculator_result):
+		calculator_result.text = "No calculation yet."
+		calculator_result = null
+	if is_instance_valid(portable_counts_link):
+		portable_counts_link.close()
+		portable_counts_link=null
+	if is_instance_valid(portable_counts_source):
+		portable_counts_source.clear()
+		portable_counts_source.clear_undo_history()
+		_portable_counts_invalidate()
+		portable_counts_source=null
+		portable_counts_result=null
+		portable_counts_review_button=null
+		portable_counts_rejected=false
+	if is_instance_valid(retail_layout_source):
+		retail_layout_source.clear()
+		retail_layout_source.clear_undo_history()
+		_retail_layout_invalidate()
+		retail_layout_source=null
+		retail_layout_summary=null
+		retail_layout_diagram=null
 	if update_open and not keep_update:
 		update_open = false
 		update_checker.cancel()
@@ -3405,7 +3868,7 @@ func _smoke() -> void:
 				break
 		ok = ok and moved and Array(features.get_children()).any(func(control: Node) -> bool:
 			return control is Label and "Exit reached" in control.text)
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 	ok = ok and world_packages_panel.layouts.load_room("community-fixture").is_empty()
 
 	world_packages_panel.open(self)
@@ -3430,7 +3893,7 @@ func _smoke() -> void:
 			var room_export: Variant = JSON.parse_string(control.text)
 			ok = ok and not control.editable and room_export is Dictionary and room_export.get("schema") == 1 and room_export.manifest.id == "community-fixture"
 
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
 	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]

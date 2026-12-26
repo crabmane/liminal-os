@@ -9,8 +9,9 @@ Made by `node scripts/release-check.js licenses --write` from `package-lock.json
 | LIMINAL OS (this repository, including its pixel art, icon, sounds made at run time and catalog plugins) | MIT | `resources/app/LICENSE` |
 | Electron 45.6.1 | MIT | `LICENSE` |
 | Chromium, Node.js and the third-party code built into them, as distributed with Electron | Various (BSD-3-Clause, MIT, Apache-2.0 and others) | `LICENSES.chromium.html` |
+| ws 8.23.4 | MIT | `resources/app/node_modules/ws/LICENSE` (macOS: Contents/Resources/app/node_modules/ws/LICENSE) |
 
-No npm package is copied into a release package: every package in the lockfile is a development tool. The app uses system fonts and draws its own art, so no font, image or sound from anyone else ships.
+The exact reviewed ws package is the only npm runtime package shipped; optional native peers are not shipped. The app uses system fonts and draws its own art, so no font, image or sound from anyone else ships.
 
 ## Development tools (not shipped)
 

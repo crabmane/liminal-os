@@ -5,7 +5,7 @@
 // project finishes. Every agent step is an ordinary harness task, so budgets, approval of each
 // file write, Cancel and Stop All apply to it unchanged. A run keeps a copy of the definition it
 // started with, so editing a workflow never changes a run already under way.
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
 
@@ -263,6 +263,11 @@ class Automation {
     if (!r) throw Error('No such workflow.');
     return r;
   }
+  reviewToken(r) {
+    // Not an authorization secret: bind the operator's explicit arm to the
+    // exact reviewed policy and originating local profile, never just its id.
+    return createHash('sha256').update(JSON.stringify([this.h.folder, r.id, r.name, r.project_id, r.definition, r.version, r.schedule, r.trigger, r.enabled, r.updated_at])).digest('hex');
+  }
   view(r) {
     const def = JSON.parse(r.definition);
     const last = this.h.get('SELECT id, status, trigger, started_at, finished_at FROM workflow_runs WHERE workflow_id=? ORDER BY started_at DESC, rowid DESC LIMIT 1', r.id);
@@ -271,6 +276,7 @@ class Automation {
     return { id: r.id, name: r.name, projectId: r.project_id, projectName, description: def.description, steps: def.steps, layers: layers(def.steps),
       schedule: r.schedule ? JSON.parse(r.schedule) : null, trigger: r.trigger ? JSON.parse(r.trigger) : null, enabled: !!r.enabled,
       version: r.version, nextRunAt: r.next_run_at, createdAt: r.created_at, updatedAt: r.updated_at,
+      reviewToken: (r.schedule || r.trigger) ? this.reviewToken(r) : null,
       lastRun: last ? { id: last.id, status: last.status, trigger: last.trigger, startedAt: last.started_at, finishedAt: last.finished_at } : null };
   }
   get(id) { return this.view(this.row(id)); }
@@ -290,10 +296,12 @@ class Automation {
     if (!Array.isArray(input.steps)) throw Error(`A workflow has 1 to ${MAX_STEPS} steps.`);
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
-    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger), enabled: input.enabled ?? true };
+    const timing = schedule(input.schedule), event = trigger(input.trigger);
+    return { name, projectId, description, steps, schedule: timing, trigger: event, enabled: input.enabled ?? !(timing || event) };
   }
   create(input) {
     const w = this.normalize(input);
+    if (w.enabled && (w.schedule || w.trigger)) throw Error('Save automatic workflows switched off. Turn on separately after review.');
     if (this.h.get('SELECT COUNT(*) n FROM workflows').n >= MAX_WORKFLOWS) throw Error(`A colony keeps at most ${MAX_WORKFLOWS} workflows.`);
     this.unique(w.name);
     const id = randomUUID(), at = this.h.now();
@@ -310,18 +318,46 @@ class Automation {
     const clash = this.h.get('SELECT id FROM workflows WHERE name=? COLLATE NOCASE', name);
     if (clash && clash.id !== except) throw Error(`A workflow named “${name}” already exists.`);
   }
-  // Changes what is given and keeps the rest. A new schedule or switching back on starts the clock again.
+  // Changes what is given and keeps the rest. Any new automatic execution
+  // policy or changed executable graph requires a separate operator arm.
+  // Re-saving an identical configuration does not disturb its active clock.
   update(id, input) {
     plain(input, 'workflow change');
-    const cur = this.get(id);
-    const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
-      trigger: cur.trigger, enabled: cur.enabled, ...input });
-    this.unique(next.name, id);
-    const definition = JSON.stringify({ description: next.description, steps: next.steps });
-    const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
-    const clock = JSON.stringify(next.schedule) !== JSON.stringify(cur.schedule) || next.enabled !== cur.enabled;
-    const at = this.h.now(), version = cur.version + (changed ? 1 : 0);
+    const { reviewToken, ...change } = input;
+    if (reviewToken !== undefined && change.enabled !== true) throw Error('A review fingerprint is only for turning a workflow on.');
     this.h.events.transaction(() => {
+      const cur = this.get(id);
+      // Revocation can never require a fresh valid/active agent graph.
+      if (Object.keys(change).length === 1 && change.enabled === false) {
+        const version=cur.version+(cur.schedule||cur.trigger ? 1 : 0);
+        this.h.run('UPDATE workflows SET enabled=0,next_run_at=NULL,version=?,updated_at=? WHERE id=?', version, this.h.now(), id);
+        this.h.events.append('workflow.saved', {workflow:cur.name,version,created:false});
+        return;
+      }
+      const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
+        trigger: cur.trigger, enabled: cur.enabled, ...change });
+      this.unique(next.name, id);
+      const definition = JSON.stringify({ description: next.description, steps: next.steps });
+      const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
+      const timingChanged = JSON.stringify(next.schedule) !== JSON.stringify(cur.schedule);
+      const automaticChanged = timingChanged || JSON.stringify(next.trigger) !== JSON.stringify(cur.trigger) ||
+        JSON.stringify(next.steps) !== JSON.stringify(cur.steps) || next.projectId !== cur.projectId;
+      if ((next.schedule || next.trigger) && automaticChanged) {
+        if (change.enabled === true) throw Error('Save changed automatic workflows switched off. Turn on separately after review.');
+        next.enabled = false;
+      }
+      if ((next.schedule || next.trigger) && change.enabled === true) {
+        if (Object.keys(change).length !== 1) throw Error('Turn on separately after reviewing the saved workflow.');
+        if (typeof reviewToken !== 'string' || reviewToken !== cur.reviewToken) throw Error('Workflow review fingerprint missing or changed. Reopen the current workflow before turning it on.');
+      }
+      const clock = timingChanged || next.enabled !== cur.enabled;
+      // Use the existing durable version as a policy revision for automatic
+      // workflows too. An edit/arm/revoke/revert in one clock millisecond must
+      // not recreate a pre-revocation review fingerprint. Manual definitions
+      // retain their original graph-version semantics.
+      const policyChanged=!!(cur.schedule||cur.trigger||next.schedule||next.trigger) &&
+        (automaticChanged||cur.enabled!==next.enabled||cur.name!==next.name);
+      const at = this.h.now(), version = cur.version + (changed||policyChanged ? 1 : 0);
       this.h.run(`UPDATE workflows SET name=?, project_id=?, definition=?, version=?, schedule=?, trigger=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?`,
         next.name, next.projectId, definition, version, next.schedule && JSON.stringify(next.schedule), next.trigger && JSON.stringify(next.trigger),
         next.enabled ? 1 : 0, !next.enabled ? null : clock ? nextRun(next.schedule, at) : cur.nextRunAt, at, id);
@@ -331,9 +367,9 @@ class Automation {
     return this.get(id);
   }
   remove(id) {
-    const w = this.row(id);
-    if (this.activeRun(id)) throw Error(`“${w.name}” has a run in progress. Cancel it first.`);
     this.h.events.transaction(() => {
+      const w = this.row(id);
+      if (this.activeRun(id)) throw Error(`“${w.name}” has a run in progress. Cancel it first.`);
       this.h.run('DELETE FROM workflow_tasks WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_steps WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_runs WHERE workflow_id=?', id);
@@ -426,10 +462,12 @@ class Automation {
       error: x.error, startedAt: x.startedAt, finishedAt: x.finishedAt, steps: x.steps.map(s => ({ id: s.id, title: s.title, kind: s.kind, status: s.status })) }; });
   }
   start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
-    const w = this.row(workflowId);
-    if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
     let id;
-    this.h.events.transaction(() => { id = this.begin(w, input, how); });
+    this.h.events.transaction(() => {
+      const w = this.row(workflowId);
+      if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
+      id = this.begin(w, input, how);
+    });
     this.h.changed();
     return this.run(id);
   }
@@ -663,15 +701,34 @@ class Automation {
   tick() {
     const h = this.h, now = h.now();
     let acted = false;
-    for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
-      acted = true;
-      h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+    const due = id => h.get('SELECT * FROM workflows WHERE id=? AND enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', id, now);
+    const advanceClock = w => h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+    for (const { id } of h.all('SELECT id FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
+      let attempted;
       try {
         h.events.transaction(() => {
+          // Recheck under the writer lock: a schedule that was disarmed or
+          // changed by another local controller after the scan is not authority.
+          const w = due(id);
+          if (!w) return;
+          attempted = w;
+          acted = true;
+          advanceClock(w);
           if (this.activeRun(w.id)) h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: 'The previous run was still in progress.' });
           else this.begin(w, '', 'schedule');
         });
-      } catch (e) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) }); }
+      } catch (e) {
+        // On a failed begin the transaction rolled back all run/clock writes.
+        // Consume only the same failed occurrence; never move a newly edited
+        // schedule or revive a disarmed one while recording the failure.
+        if (!attempted) throw e;
+        h.events.transaction(() => {
+          const w = due(id);
+          if (!w || Object.keys(attempted).some(key => attempted[key] !== w[key])) return;
+          advanceClock(w);
+          h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) });
+        });
+      }
     }
     for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND s.retry_at<=? AND r.status IN ('running','waiting')", now)) {
       acted = true;

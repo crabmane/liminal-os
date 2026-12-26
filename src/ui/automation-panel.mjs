@@ -150,16 +150,17 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00'};
     const save=()=>act(async()=>{
       const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:null;
-      await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.');
+      const saved=await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.'+((saved.schedule||saved.trigger)&&!saved.enabled?' Automatic starts are off; review and Turn on separately.':''));
     });
     const wrap=node('div');
     wrap.append(text('Runs '+howItStarts(w)+'. It is '+(w.enabled?'on':'off')+(w.enabled&&w.nextRunAt?'; next scheduled run '+new Date(w.nextRunAt).toLocaleString()+'.':'.'),true),
+      text('New or changed automatic settings and changed executable graphs must be reviewed and turned on separately. Turning off does not cancel an existing run.',true),
       row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily']],sched,(v)=>{draft.how=v;}),
         input('Minutes between runs',draft.every,(v)=>{draft.every=v;},{inputmode:'numeric',maxlength:'5'}),
         input('Daily time',draft.daily,(v)=>{draft.daily=v;},{maxlength:'5',placeholder:'HH:MM'}),
         button('Save schedule',save)),
-      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.');})),
-        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
+      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{const saved=await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.'+((saved.schedule||saved.trigger)&&!saved.enabled?' Automatic starts are off; review and Turn on separately.':''));})),
+        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled,...(!w.enabled&&w.reviewToken?{reviewToken:w.reviewToken}:{})});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
     return wrap;
   }
   function runList(runs){

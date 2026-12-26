@@ -1,0 +1,44 @@
+{
+  "asset": {
+    "bounds": {
+      "max_blender_m": [
+        1.7400000095367432,
+        0.07999999821186066,
+        2.319999933242798
+      ],
+      "min_blender_m": [
+        -1.7400000095367432,
+        -0.1289999932050705,
+        0.29499998688697815
+      ]
+    },
+    "bytes": 21940,
+    "existing_visual_envelope_blender": {
+      "max": [
+        1.75,
+        0.09,
+        2.33
+      ],
+      "min": [
+        -1.75,
+        -0.13,
+        0.29
+      ]
+    },
+    "file": "RETAIL_FASCIA.glb",
+    "id": "RETAIL_FASCIA",
+    "materials": [
+      "FASCIA_Brass",
+      "FASCIA_Edge",
+      "FASCIA_Face",
+      "FASCIA_Header",
+      "FASCIA_Inset"
+    ],
+    "sha256": "01f20671bc8eadc87ca7e17d55a24457ac5287baba56ce5e360adc6a3d66f225",
+    "triangles": 248,
+    "uv_layer": "FasciaUV"
+  },
+  "license": "MIT",
+  "schema": "liminal-retail-fascia/v1",
+  "units": "metres"
+}

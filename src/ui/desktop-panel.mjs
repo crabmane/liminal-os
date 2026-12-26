@@ -10,16 +10,23 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['command', 'Command Mode', 'CMD', 'Review agents, queue tasks and approve exact writes.'],
     ['office', 'Employee Office', 'OFF', 'An assigned employee’s recorded work, budget and reports.'],
     ['automation', 'Automation Plant', 'AUT', 'Manage real agent workflows and schedules.'],
+    ['calendar', 'Calendar', 'CAL', 'Save and edit local owner appointments (no task dispatch).'],
     ['workflows', 'Workflow Stockroom', 'BOX', 'Open the existing sample workflow stockroom.'],
     ['graphs', 'Workflow Graph', 'GPH', 'Build and inspect the existing workflow graph.'],
     ['lab', 'Engineering Lab', 'LAB', 'Repositories, check evidence and local development tools.'],
   ]),
   group('Knowledge & people', [
     ['memory', 'Memory Archive', 'MEM', 'Search saved memory and inspect its source and versions.'],
+    ['notes', 'DreamNotes', 'TXT', 'Write and revise your colony or project notes in the Archive.'],
     ['research', 'Research Lab', 'RES', 'Run the existing synthetic colony experiments (simulation).'],
     ['hr', 'HR Department', 'HR', 'Recruit and manage employee records.'],
     ['staff', 'Staff Tower', 'STF', 'Manage the station’s staff and recorded sessions.'],
     ['crew', 'Crew Quarters', 'CREW', 'Manage pairings and view fictional off-duty life.'],
+  ]),
+  group('Personal', [
+    ['calculator', 'Calculator', 'NUM', 'Evaluate arithmetic locally; no task, saved history or model.'],
+    ['spreadsheet','Spreadsheet','TAB','A local plain-text table and selected decimal sum.'],
+    ['timeTracker', 'Time Tracker', 'CLK', 'Record personal elapsed wall time in this world; no task or employee inference.'],
   ]),
   group('System', [
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
@@ -76,7 +83,7 @@ export async function desktopPanel({ call, open, node, button, text, row }) {
       const card = node('div', null, { class: 'desktop-card', 'data-app': app.id });
       // An ordinary focusable button is usable by Tab/Enter/Space without an
       // imitation desktop's inaccessible click-only icons.
-      const launch = button(app.label, () => open(app.id));
+      const launch = button(app.label, () => { if (out.isConnected) open(app.id); });
       launch.setAttribute('data-launch-app', app.id);
       launch.setAttribute('aria-label', app.label);
       launch.prepend(node('span', app.code, { class: 'desktop-icon', 'aria-hidden': 'true' }));
@@ -93,6 +100,8 @@ export async function desktopPanel({ call, open, node, button, text, row }) {
     groups.push({ host, cards });
     out.append(host);
   }
+  out.append(row(button('Executive Headquarters',()=>open('enterprise')),button('Engineering Evidence',()=>open('engineeringEvidence')),button('Website Studio',()=>open('websiteStudio')),button('Broadcast District',()=>open('broadcast')),button('Review portable Retail layout',()=>open('retailLayout'))));
+  out.append(row(button('Dream Radio 88.7',()=>{if(out.isConnected)open('dreamRadio');})));
   const empty = text('No pinned applications. Show all to pin an application.', true);
   out.append(empty);
 

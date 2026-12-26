@@ -22,6 +22,8 @@ Each edition has its own local profile. The Electron desktop remains supported d
 
 The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
 
+The [Living Digital Civilization roadmap](docs/civilization/ROADMAP.md) and [feature inventory](docs/civilization/FEATURE_INVENTORY.json) track the newer expansion source separately from shipped release evidence. Scope and test results are linked for each milestone; pending broad requirements are not counted as verified.
+
 ## What you can explore
 
 - **Central mall / Nexus:** a twelve-district isometric colony, connected rooms and transit.
@@ -29,6 +31,21 @@ The Electron edition includes a skippable first-launch **Arrival** and replayabl
 - **Multiverse:** SOMNIA (colony), AFTERHOURS (organizations), DEAD SIGNAL (technical research), CROSSROADS (creative work), ABYSSAL (evidence), POOLNET (focus), ETERNAL TRANSIT (rail), and HYPERNET (community catalog). These have different levels of implementation in the Godot preview; see the [roadmap](docs/multiverse/ROADMAP.md) and [development evidence](docs/multiverse/DEVELOPMENT_STATUS.md).
 - **Personalization and simulation:** custom layouts and wings, crew portraits, fictional events, and a real-time local clock. Fictional activity is separate from actual work.
 - **Integrations:** optional local Ollama, LM Studio and Magnitude, Claude/Claude Code and OpenAI-compatible model support where documented. Discord Rich Presence is opt-in and needs a registered application ID; it has not been verified with a real Discord client.
+
+### Recent expansion source (under verification)
+
+- **Aesthetic Engine and Dream Radio:** optional six contrast-checked Electron palettes, device-wide fixed district overrides, a reversible Godot 3D outdoor Vintage Hotel palette, and one original 88.7 offline instrumental loop with explicit local controls in all three source editions. Godot 3D includes an interactive tabletop radio in the Atrium; core work remains independent of presentation. Native sound, graphical fidelity and full pack customization are still open. [Appearance status](docs/AESTHETIC_STATUS.json) · [Dream Radio](docs/multiverse/DREAM_RADIO.md).
+
+- **Workforce:** existing Electron HR and Employee Office can explicitly review a bounded actual workforce snapshot, with a short-lived one-use local read for both Godot clients. [Transport scope](docs/civilization/WORKFORCE_LOCAL_TRANSPORT.md).
+- **Employee Office and Calendar:** review actual historical desk assignments and deliberately associate local appointments with active employees. Existing owner appointments are preserved; neither feature starts work or implies attendance. [Office evidence](docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md) · [Calendar](docs/civilization/EMPLOYEE_CALENDAR.md).
+- **System resources:** the Electron Server Room can explicitly measure aggregate local CPU utilization without background polling. [CPU measurement limits](docs/civilization/LOCAL_CPU_UTILIZATION.md). A separate explicitly requested Linux AMDGPU activity read is available only when the documented sysfs interface can be validated; [scope and limits](docs/civilization/LOCAL_AMDGPU_UTILIZATION.md). No hardware test claim.
+- **Workspace shelves:** explicitly review bounded safe metadata for the selected project through Engineering Evidence and optionally preview one selected, unchanged small text file; no automatic content reads or general filesystem access. Linux only with guarded identity checks. [Workspace scope](docs/civilization/WORKSPACE_SHELVES.md). Separate explicit [owner-only Memory review](docs/civilization/WORKSPACE_MEMORY_REVIEW.md) can save eligible normalized text after exact content review; saved record is excluded from automatic agent retrieval, not a file ACL.
+- **Time Tracker:** explicit local owner Start/Stop/Interrupt with persisted optional project association; no inference of employee work. [Clock and recovery limits](docs/civilization/LOCAL_TIME_TRACKER.md). Manual historical summaries: [Godot 2D](docs/civilization/TIME_TRACKER_HISTORY_REVIEW.md) and [Godot 3D](docs/civilization/GODOT_3D_TIME_TRACKER_HISTORY.md).
+- **Local Calculator:** offline bounded arithmetic in the Electron Nexus/desktop and both Godot editions. [Electron](docs/civilization/LOCAL_CALCULATOR.md) · [Godot 2D](docs/civilization/GODOT_2D_CALCULATOR.md) · [Godot 3D](docs/civilization/GODOT_3D_CALCULATOR.md). The 3D Atrium directory has an original [Blender console asset](assets/calculator/README.md) with verified legacy visual fallback.
+- **3D City:** search fifteen currently built destinations and explicitly travel through the existing collision-checked route. [City design](docs/city/CITY_DESIGN.md).
+- **Beyond the Curtain:** follow the [Red Room, Infinite Retail and Broadcast District evidence](docs/civilization/BEYOND_THE_CURTAIN.md) for reviewed local/synthetic foundation work. Live streaming accounts, platform approvals and native interoperability still need validation.
+
+These are development-branch source/fixture results, not a new stable release or proof of native device/installer support.
 
 **Trying the HR Department?** See [the HR preview guide](HR_START_HERE.md) first. On Windows, run **Setup-Windows.cmd** with Node.js 24 installed, then **Start-HR-Preview.cmd** for a separate HR preview profile. Open **07 Residential District → HR Department**.
 
@@ -118,3 +135,21 @@ Read the [installation guide](docs/INSTALL.md) for backup and recovery and the [
 Start with [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the [development guide](docs/DEVELOPING.md), and the [roadmap](docs/multiverse/ROADMAP.md). Keep changes focused, preserve both desktop editions, use disposable profiles and actual test evidence, and keep optional services opt-in. Bugs and suggestions belong in [GitHub Issues](https://github.com/crabmane/liminal-os/issues).
 
 Licensed under the [MIT License](LICENSE).
+
+### Infinite City (Godot 3D source preview)
+
+The [Infinite City design](docs/city/CITY_DESIGN.md) adds a first
+walkable Central plaza connected to Crew Quarters, with physical kiosks
+for existing scoped tools and optional local cosmetic seed persistence.
+The rest of its districts are planned, not released. This does not
+change the existing Electron/2D workflows or certify a stable release.
+
+### Beyond the Curtain (development roadmap)
+The [Beyond the Curtain roadmap](docs/civilization/BEYOND_THE_CURTAIN.md)
+tracks original supernatural reflection rooms, deterministic retail/storage
+spaces, and opt-in Twitch, YouTube Live and Kick chat integration. These
+are planned or independently staged slices, not a claim of live connections
+or native stable release. The [Broadcast setup guide](docs/civilization/BROADCAST_SETUP.md)
+explains the current Electron source candidate and required owner setup. The
+[master civilization inventory](docs/civilization/FEATURE_INVENTORY.json)
+tracks scoped acceptance and outstanding validation.

@@ -4,22 +4,38 @@ extends Node3D
 const START := Vector3(0,0.9,24.0)
 const DIRECTORY := Vector3(3.7,0,9.4)
 const OBSERVATION := Vector3(-3.7,0,9.4)
+const RADIO := Vector3(-7.55,.555,20)
+const LoungeRadio = preload("res://lounge_radio_asset.gd")
 const THRESHOLD := 5.0
+const DirectoryConsole = preload("res://calculator_asset.gd")
+# Set by the host from the same validated City registry before entering tree.
+var retail_open := false
+var curtain_open := false
 
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
 	_block(Vector3(0,-0.15,16),Vector3(18,0.3,22),Color("#6b716c"))
-	_block(Vector3(0,2.5,27),Vector3(18,5,0.3),Color("#5e675e"))
 	for side in [-1,1]:
-		_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
+		_block(Vector3(side*5.2,2.5,27),Vector3(7.6,5,0.3),Color("#5e675e"))
+	_block(Vector3(0,4.0,27),Vector3(2.8,2.0,0.3),Color("#5e675e"))
+	for side in [-1,1]:
+		if (side == 1 and retail_open) or (side == -1 and curtain_open):
+			# Third east bay at Z=22 is a real opening only in the pinned city.
+			_block(Vector3(side*9,2.5,12.5),Vector3(0.3,5,15),Color("#69736b"))
+			_block(Vector3(side*9,2.5,25.5),Vector3(0.3,5,3),Color("#69736b"))
+		else:
+			_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
 		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"))
 		# Recessed-looking shopfronts, with closed shutters and warm sign bands.
 		for i in range(3):
 			var z := 9.0 + i*6.5
-			_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"))
+			var open_bay: bool = i == 2 and ((side == 1 and retail_open) or (side == -1 and curtain_open))
+			if not open_bay:
+				_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"))
+				for slat in range(7):
+					_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"))
 			_mesh(Vector3(side*8.60,3.36,z),Vector3(0.22,0.40,4.3),Color("#bea984"),true)
-			for slat in range(7):
-				_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"))
+			if open_bay: _sign("RETAIL CATALOGUE" if side == 1 else "CURTAIN ARCHIVE",Vector3(side*8.48,3.36,z),0.004,-side*PI/2)
 			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"))
 			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"))
 			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"))
@@ -41,12 +57,32 @@ func _ready() -> void:
 	for i in range(5):
 		_mesh(Vector3(-1.65+i*0.82,0.63,15),Vector3(0.018,0.009,2.78),Color("#659b90"))
 	_mesh(Vector3(0,0.65,15),Vector3(0.45,0.12,0.45),Color("#bcc0a9"))
-	# Seating and the real directory kiosk. Only the latter opens a tool.
+	# Seating and the real directory kiosk; one passive radio on the west end.
 	for side in [-1,1]:
 		_block(Vector3(side*6.8,0.24,20),Vector3(2.2,0.48,0.64),Color("#706856"))
 		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"))
-	_block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
-	_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
+	# The radio rests within the existing bench top. It never adds collision
+	# or creates an audio player. Invalid/missing art leaves the bench intact.
+	var radio_scene := LoungeRadio.load_radio()
+	var radio: Node3D = radio_scene.instantiate() as Node3D if radio_scene != null else null
+	if radio != null:
+		radio.name = "LoungeRadio"
+		radio.position = RADIO
+		radio.set_meta("decorative_only",true)
+		add_child(radio)
+	var directory_body := _block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
+	# Keep the exact original solid and route. Replace only its visual and
+	# the shallow display after a fresh pin check and passive scene decode.
+	var console_scene := DirectoryConsole.load_console()
+	var console: Node3D = console_scene.instantiate() as Node3D if console_scene != null else null
+	if console != null:
+		console.name = "DirectoryCalculatorConsole"
+		console.position = DIRECTORY
+		console.set_meta("decorative_only",true)
+		add_child(console)
+		(directory_body.get_child(0) as MeshInstance3D).hide()
+	else:
+		_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
 	_sign("DIRECTORY", DIRECTORY+Vector3(0,1.76,0.26),0.005)
 	# A separate physical observation desk exposes the read-only CORE import.
 	_block(OBSERVATION+Vector3(0,0.55,0),Vector3(1.25,1.1,0.55),Color("#414f4c"))
@@ -55,7 +91,7 @@ func _ready() -> void:
 	_sign("OFFLINE REPORT", OBSERVATION+Vector3(0,1.53,0.31),0.004)
 	_sign("LIMINAL OS  /  CENTRAL ATRIUM",Vector3(0,3.7,5.20),0.009)
 	_sign("ARCHIVE 01",Vector3(0,2.75,5.19),0.006)
-	_sign("CLOSED WINGS",Vector3(0,2.8,26.79),0.007,PI)
+	_sign("CREW QUARTERS",Vector3(0,3.55,26.79),0.007,PI)
 	# Door casing marks the physical passage without obstructing it.
 	for side in [-1,1]:
 		_mesh(Vector3(side*1.36,1.35,5.2),Vector3(0.20,2.7,0.16),Color("#aeab91"))
@@ -85,7 +121,7 @@ func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -
 	add_child(visual)
 	return visual
 
-func _block(at: Vector3, dimensions: Vector3, tint: Color) -> void:
+func _block(at: Vector3, dimensions: Vector3, tint: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = at
 	var visual := _mesh(Vector3.ZERO,dimensions,tint)
@@ -96,3 +132,16 @@ func _block(at: Vector3, dimensions: Vector3, tint: Color) -> void:
 	hit.shape.size = dimensions
 	body.add_child(hit)
 	add_child(body)
+	return body
+
+## Physical F is offered only to a real visitor on the visible front side,
+## close to the actual mounted prop and looking toward it. Not a teleport,
+## volume trigger or playback command. The bench collider remains separate.
+func can_use_radio(visitor: Vector3, heading: Vector3) -> bool:
+	var prop := get_node_or_null("LoungeRadio") as Node3D
+	if prop == null or not prop.is_visible_in_tree() or not visitor.is_finite() or not heading.is_finite(): return false
+	var delta := visitor-prop.global_position
+	if delta.y < -.1 or delta.y > 1.4 or delta.z < .36: return false
+	var toward := Vector3(-delta.x,0,-delta.z)
+	var forward := Vector3(heading.x,0,heading.z)
+	return toward.length_squared() <= 1.6*1.6 and toward.length_squared() > .001 and forward.length_squared() > .001 and forward.normalized().dot(toward.normalized()) >= .7

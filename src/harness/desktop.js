@@ -7,14 +7,34 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
+const { dispatchBudget } = require('./task-budget');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
-const { assignOffice, officeView } = require('./office');
+const { conferenceView, changeConference } = require('./conference');
+const { assignOffice, officeView, assignmentHistory, assignmentCurrent, linkedAppointments } = require('./office');
+const {workforceRoster,workforceView}=require('./workforce');
+const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
+const {readSpreadsheet,saveSpreadsheet,spreadsheetSavePayload}=require('./spreadsheet');
+const {readTimeTracker,changeTimeTracker,portableTimeTracker}=require('./time-tracker');
 const { assignClass, classView } = require('./classes');
+const { createFeedback, listFeedback } = require('./feedback');
+const { performanceView, acceptPerformance } = require('./performance');
+const {modelLabRoster,compareModels}=require('./model-lab');
+const {viewCRM,changeCRM}=require('./crm');
+const campaignReview=require('./campaign-review');
+const captions=require('./caption-export');
+const storyboard=require('./storyboard-export');
+const contactSheet=require('./storyboard-contact-sheet');
+const website=require('./website-draft');
+const {previewLaunch,saveLaunch}=require('./launch-plan');
+const { progressionFromView } = require('./progression');
+const {createCouncilDesktop}=require('./council-desktop');
+
+const { createKnowledge, createKnowledgeReview, reviewInput, KINDS: KNOWLEDGE_KINDS } = require('./knowledge');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -56,10 +76,18 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
     this.send = send;
+    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
+    this.confirmKnowledgeReview=confirmKnowledgeReview;
+    this.reviewOpen=false;
+    this.confirmLaunchPlan=confirmLaunchPlan;this.launchOpen=false;
+    this.confirmCaptionExport=confirmCaptionExport;this.captionOpen=false;
+    this.confirmWebsiteExport=confirmWebsiteExport;this.websiteOpen=false;
+    this.confirmStoryboardExport=confirmStoryboardExport;this.storyboardOpen=false;
+    this.confirmContactSheetExport=confirmContactSheetExport;this.contactSheetOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -94,7 +122,9 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();}
   close(worldId) {
+    this.clearAdvisory();
     const w = this.worlds.get(worldId);
     if (!w) return;
     this.worlds.delete(worldId);
@@ -111,12 +141,44 @@ class HarnessHub {
     return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
-  stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
+  stopAll() { this.clearAdvisory();for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
   resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
+    this.clearAdvisory();
+    const advisory=this.advisoryController=createCouncilDesktop({scope:()=>{
+      const selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
+      if(this.advisoryController!==advisory||!w||!owner||owner.worldId!==selected.id||owner.allowRun!==true||selected.paused||w.runner.paused||!w.runner.active||
+        w.harness.folder!==path.resolve(selected.root,'harness')||!w.harness.db.isOpen)return null;
+      return {organizationId:owner.organizationId,worldId:owner.worldId,instance:owner.instance,owner:owner.owner,harness:w.harness,allowRun:true};
+    },confirm:this.confirmAdvisory,confirmExternal:this.confirmExternalAdvisory,confirmSynthesis:this.confirmSynthesisAdvisory,readEnv:this.advisoryReadEnv});
     const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
+    // A view ticket binds even an empty pipeline to this exact open world instance.
+    // A renderer can never specify a root or use the CRM to open a runtime.
+    const crmScopes=new WeakMap();
+    let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null,councilHeld=null;
+    const crmOpen=()=>{
+      const selected=world(),h=this.worlds.get(selected.id)?.harness;
+      if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
+      if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
+      return {h,worldId:selected.id,scope:crmScopes.get(h)};
+    };
+    // Privileged local counts bridge never opens a harness or accepts a root.
+    this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
+    const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
+    const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
+    const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
+      scope:()=>{
+        const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
+        if(this.semanticController!==semantic||!c||!w||!owner||owner.worldId!==selected.id||owner.allowRun!==true||selected.paused||w.runner.paused||!w.runner.active||!c.h.db.isOpen)return null;
+        return {organizationId:owner.organizationId,worldId:c.worldId,instance:owner.instance,owner:owner.owner,harness:c.h,generation:c.scope,allowRun:true};
+      },confirm:this.confirmSemanticReview??(async()=>false),requestImpl:this.semanticRequestImpl});
+    const semanticAction=(args,n,fn)=>{
+      if(args.length!==n)throw Error('Semantic review unavailable.');
+      const c=crmOpen();if(!c||args[0]!==c.worldId||args[1]!==c.scope)throw Error('Semantic review scope changed.');
+      return fn(args[2]);
+    };
     // The held crew file, if this ticket names it and it was chosen for the world now open.
     const heldFor = (ticket) => {
       const h = this.held;
@@ -129,6 +191,7 @@ class HarnessHub {
         travelers: h.rows.map(r => ({ id: r.id, name: r.name, refusal: harness.identityRefusal(r) })) };
     };
     return {
+      ...advisory.actions,
       // A traveler from the Godot edition, taken in from the window. The person chooses the file
       // in the system's own dialog and it is read here, once. The window is told who is in it and
       // sends back only the ticket and an ID from that file: never a path, file text, or an ID or
@@ -165,6 +228,208 @@ class HarnessHub {
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
+      harnessFeedbackCreate: (input) => createFeedback(use().harness, input),
+      harnessFeedbackList: (input) => listFeedback(use().harness, input),
+      harnessPerformance: (id) => { const view=performanceView(use().harness,id); return {...view,progression:progressionFromView(view)}; },
+      harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
+
+      // The process owns the organization; the current world is resolved by
+      // the main-side closure, not by a renderer-supplied root or profile.
+      harnessWebsiteList: () => {
+        if(this.websiteOpen)throw Error('A website export confirmation is already open.');
+        websiteHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...website.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessWebsitePreview: (worldId,scope,input) => {
+        if(this.websiteOpen)throw Error('A website export confirmation is already open.');
+        websiteHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Website Studio.');
+        const p=website.preview(c.h,input);
+        websiteHeld={...p,worldId,scope,ticket:randomUUID()};
+        return {projectId:p.projectId,projectName:p.projectName,file:p.file,fields:p.fields,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:websiteHeld.ticket};
+      },
+      harnessWebsiteSave: async (worldId,scope,ticket) => {
+        if(this.contactSheetOpen||this.storyboardOpen||this.captionOpen||this.websiteOpen||typeof this.confirmWebsiteExport!=='function')throw Error('Native website confirmation is unavailable or already open.');
+        const held=websiteHeld,c=crmOpen();websiteHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected website preview is no longer held. Preview again.');
+        website.validateProject(c.h,held);
+        this.websiteOpen=true;
+        try{
+          if(await this.confirmWebsiteExport({projectName:held.projectName,file:held.file,bytes:held.bytes,sha256:held.sha256})!==true)return null;
+          const now=crmOpen();
+          if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
+          return website.save(c.h,held);
+        }finally{this.websiteOpen=false;}
+      },
+      harnessCaptionList: () => {
+        if(this.captionOpen)throw Error('A caption export confirmation is already open.');
+        captionHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...captions.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCaptionPreview: (worldId,scope,input) => {
+        if(this.captionOpen)throw Error('A caption export confirmation is already open.');
+        captionHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Media Production Studio.');
+        const p=captions.preview(c.h,input);
+        captionHeld={...p,worldId,scope,ticket:randomUUID()};
+        return {projectId:p.projectId,projectName:p.projectName,file:p.file,cues:p.cues,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:captionHeld.ticket};
+      },
+      harnessCaptionSave: async (worldId,scope,ticket) => {
+        if(this.contactSheetOpen||this.storyboardOpen||this.websiteOpen||this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
+        const held=captionHeld,c=crmOpen();captionHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected caption preview is no longer held. Preview again.');
+        captions.validateProject(c.h,held);
+        this.captionOpen=true;
+        try{
+          if(await this.confirmCaptionExport({projectName:held.projectName,file:held.file,cues:held.cues,bytes:held.bytes,sha256:held.sha256})!==true)return null;
+          const now=crmOpen();
+          if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
+          return captions.save(c.h,held);
+        }finally{this.captionOpen=false;}
+      },
+      harnessStoryboardList: () => {
+        if(this.storyboardOpen)throw Error('A storyboard export confirmation is already open.');
+        storyboardHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...storyboard.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessStoryboardPreview: (worldId,scope,input) => {
+        if(this.storyboardOpen)throw Error('A storyboard export confirmation is already open.');
+        storyboardHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Media Production Studio.');
+        const p=storyboard.preview(c.h,input);
+        storyboardHeld={...p,worldId,scope,ticket:randomUUID()};
+        return {projectId:p.projectId,projectName:p.projectName,file:p.file,scenes:p.scenes,durationMs:p.durationMs,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:storyboardHeld.ticket};
+      },
+      harnessStoryboardSave: async (worldId,scope,ticket) => {
+        if(this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
+        const held=storyboardHeld,c=crmOpen();storyboardHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected storyboard preview is no longer held. Preview again.');
+        storyboard.validateProject(c.h,held);
+        this.storyboardOpen=true;
+        try{
+          if(await this.confirmStoryboardExport({projectName:held.projectName,file:held.file,scenes:held.scenes,durationMs:held.durationMs,bytes:held.bytes,sha256:held.sha256})!==true)return null;
+          const now=crmOpen();
+          if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
+          return storyboard.save(c.h,held);
+        }finally{this.storyboardOpen=false;}
+      },
+      harnessContactSheetList: () => {
+        if(this.contactSheetOpen)throw Error('A contact sheet confirmation is already open.');
+        contactSheetHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...contactSheet.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessContactSheetPreview: (worldId,scope,input) => {
+        if(this.contactSheetOpen)throw Error('A contact sheet confirmation is already open.');
+        contactSheetHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the contact sheet desk.');
+        const p=contactSheet.preview(c.h,input);
+        contactSheetHeld={...p,worldId,scope,ticket:randomUUID()};
+        return {projectId:p.projectId,projectName:p.projectName,file:p.file,sourceSha256:p.sourceSha256,sourceBytes:p.sourceBytes,plan:p.plan,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:contactSheetHeld.ticket};
+      },
+      harnessContactSheetSave: async (worldId,scope,ticket) => {
+        if(this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmContactSheetExport!=='function')throw Error('Native contact sheet confirmation is unavailable or already open.');
+        const held=contactSheetHeld,c=crmOpen();contactSheetHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected contact sheet preview is no longer held. Preview again.');
+        contactSheet.validateProject(c.h,held);
+        this.contactSheetOpen=true;
+        try{
+          if(await this.confirmContactSheetExport({projectName:held.projectName,file:held.file,scenes:held.plan.scenes.length,sourceSha256:held.sourceSha256,sourceBytes:held.sourceBytes,bytes:held.bytes,sha256:held.sha256})!==true)return null;
+          const now=crmOpen();
+          if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
+          return contactSheet.save(c.h,held);
+        }finally{this.contactSheetOpen=false;}
+      },
+      harnessCampaignList: () => {
+        campaignHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...campaignReview.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCampaignPreview: (worldId,scope,input) => {
+        campaignHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Campaign Draft Review.');
+        const preview=campaignReview.preview(c.h,input),{text,previous,...held}=preview;
+        campaignHeld={...held,scope,worldId,ticket:randomUUID()};
+        return {...preview,ticket:campaignHeld.ticket};
+      },
+      harnessCampaignReview: (worldId,scope,input) => {
+        const c=crmOpen(),held=campaignHeld;
+        campaignHeld=null; // One preview ticket, one attempted save; retry requires preview.
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.scope!==scope||held.worldId!==worldId)throw Error('The selected draft is no longer held. Preview it again.');
+        if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==2||!Object.hasOwn(input,'ticket')||!Object.hasOwn(input,'decision')||input.ticket!==held.ticket)throw Error('The selected draft is no longer held. Preview it again.');
+        return campaignReview.save(c.h,held,input.decision);
+      },
+      harnessCRM: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...viewCRM(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCRMChange: (worldId,scope,input) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the sales pipeline.');
+        return {worldId:c.worldId,scope:c.scope,...changeCRM(c.h,input)};
+      },
+      harnessModelLab: () => {
+        const selected=world(),harness=this.worlds.get(selected.id)?.harness;
+        if(!harness||harness.folder!==path.resolve(selected.root,'harness'))return {worldId:selected.id,candidates:[],omitted:false,invalid:0,usage:null,reason:'The selected world has no open harness for read-only inspection. No runtime was started.'};
+        return {worldId:selected.id,...modelLabRoster(harness)};
+      },
+      harnessModelCompare: (worldId,input) => {
+        const selected=world();
+        if(worldId!==selected.id)throw Error('The active world changed. Reopen Executive HQ.');
+        const harness=this.worlds.get(selected.id)?.harness;
+        if(!harness||harness.folder!==path.resolve(selected.root,'harness'))throw Error('No open harness for read-only inspection.');
+        return compareModels(harness,input);
+      },
+      harnessLaunchPreview: (worldId,input) => {
+        if(worldId!==world().id)throw Error('The active world changed. Reopen Executive HQ.');
+        return previewLaunch(use().harness,input);
+      },
+      harnessLaunchSave: async (worldId,input,fingerprint) => {
+        if(typeof this.confirmLaunchPlan!=='function'||this.launchOpen)throw Error('Native launch confirmation unavailable or open.');
+        const current=world();
+        if(worldId!==current.id)throw Error('The active world changed. Reopen Executive HQ.');
+        const {harness}=use(),preview=previewLaunch(harness,input);
+        if(preview.fingerprint!==fingerprint)throw Error('Launch plan or staff changed. Preview again.');
+        this.launchOpen=true;
+        try{
+          if(await this.confirmLaunchPlan(preview)!==true)return null;
+          const selected=world();
+          if(selected.id!==current.id||selected.root!==current.root||this.worlds.get(current.id)?.harness!==harness)throw Error('The active world changed. Reopen Executive HQ.');
+          return saveLaunch(harness,input,fingerprint);
+        }finally{this.launchOpen=false;}
+      },
+      harnessKnowledgeState: () => {
+        const selected=world(), {harness}=use();
+        return {worldId:selected.id, kinds:KNOWLEDGE_KINDS, projects:harness.projects().map(({id,name})=>({id,name})),
+          departments:harness.departments().map(({id,name})=>({id,name})),agents:harness.agents().map(({id,name})=>({id,name}))};
+      },
+      harnessKnowledgeReview: async (worldId,input) => {
+        if(typeof this.confirmKnowledgeReview!=='function')throw Error('Native private review confirmation is unavailable.');
+        if(this.reviewOpen)throw Error('A private review confirmation is already open.');
+        const current=world();
+        if (typeof worldId!=='string'||worldId!==current.id) throw Error('The active world changed. Reopen Executive HQ.');
+        const {harness}=use(),review=reviewInput(harness,input);
+        this.reviewOpen=true;
+        try{
+          const approved=await this.confirmKnowledgeReview(review);
+          if(approved!==true)return null;
+          const selected=world();
+          if(selected.id!==current.id||selected.root!==current.root||this.worlds.get(current.id)?.harness!==harness)throw Error('The active world changed. Reopen Executive HQ.');
+          return createKnowledgeReview(harness,input,review);
+        }finally{this.reviewOpen=false;}
+      },
+      harnessKnowledgeCreate: (worldId,input) => {
+        if (typeof worldId!=='string'||worldId!==world().id) throw Error('The active world changed. Reopen Executive HQ.');
+        return createKnowledge(use().harness,input);
+      },
       harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
@@ -197,7 +462,7 @@ class HarnessHub {
         const { harness } = use();
         const task = harness.task(id);
         const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
-        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+        return { task, dispatchBudget: dispatchBudget(harness,task), messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
       },
       // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
       harnessEvents: (query = {}) => {
@@ -221,13 +486,108 @@ class HarnessHub {
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
       harnessUsage: () => use().harness.usage({ territories: true }),
-      harnessOffice: () => officeView(use().harness),
+      harnessConference: (query) => conferenceView(use().harness,query),
+      harnessConferenceChange: (input) => changeConference(use().harness,input),
+      harnessSpreadsheet: (...args) => {
+        if(args.length)throw Error('Choose active spreadsheet scope.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)throw Error('No open spreadsheet harness.');
+        return {worldId:c.worldId,scope:c.scope,...readSpreadsheet(c.h)};
+      },
+      harnessSpreadsheetSave: (...args) => {
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(args.length!==3||!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('Spreadsheet scope changed.');
+        const {revision,cells}=spreadsheetSavePayload(input);
+        return {worldId:c.worldId,scope:c.scope,...saveSpreadsheet(c.h,revision,cells)};
+      },
+      harnessTimeTracker: (...args) => {
+        if(args.length)throw Error('Choose the active Time Tracker scope.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)throw Error('The selected Time Tracker has no open harness.');
+        return {worldId:c.worldId,scope:c.scope,...readTimeTracker(c.h)};
+      },
+      harnessTimeTrackerPortable: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit Time Tracker scope and revision.');
+        const c=crmOpen(),[worldId,scope,revision]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active Time Tracker scope changed.');
+        return {worldId:c.worldId,scope:c.scope,revision,body:portableTimeTracker(c.h,revision)};
+      },
+      harnessTimeTrackerChange: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit Time Tracker scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active Time Tracker scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...changeTimeTracker(c.h,input)};
+      },
+      harnessCalendar: () => readCalendar(use().harness),
+      harnessCalendarChange: (input) => changeCalendar(use().harness,input),
+      harnessCalendarEmployeeRoster: (...args) => {
+        if(args.length)throw Error('Choose the active calendar scope.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)throw Error('The selected calendar has no open harness.');
+        return {worldId:c.worldId,scope:c.scope,...calendarEmployees(c.h)};
+      },
+      harnessCalendarEmployeeChange: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit calendar employee scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active calendar scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...changeCalendar(c.h,input,{employeeLinks:true})};
+      },
+      harnessWorkforceRoster: (...args) => {
+        if(args.length)throw Error('Choose the active workforce scope.');
+        const c=crmOpen();
+        return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...workforceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessWorkforceView: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit workforce scope.');
+        const [worldId,scope,query]=args;
+        const c=crmOpen();
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active workforce scope changed. Reopen the review.');
+        return {worldId:c.worldId,scope:c.scope,...workforceView(c.h,query)};
+      },
+      harnessOffice: () => {
+        const selected=world(),h=this.open(selected.id,selected.root,{paused:selected.paused}).harness;
+        // The original office read may open its runtime; the new evidence
+        // action can only use the exact already-opened selected instance.
+        if(h.folder!==path.resolve(selected.root,'harness'))throw Error('The active office changed.');
+        if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
+        return {...officeView(h),worldId:selected.id,scope:crmScopes.get(h)};
+      },
+      harnessOfficeAssignmentHistory: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office assignment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...assignmentHistory(c.h,input)};
+      },
+      harnessOfficeAssignmentCurrent: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office assignment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...assignmentCurrent(c.h,input)};
+      },
+      harnessOfficeLinkedAppointments: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office appointment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...linkedAppointments(c.h,input)};
+      },
+      harnessOfficeLinkedAppointmentsCurrent: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office appointment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...linkedAppointments(c.h,input,{verify:true})};
+      },
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
       harnessMemories: (query = {}) => {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
         return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
       },
+      harnessKnowledgeGraph: (input) => use().harness.memory.knowledgeGraph(input),
+      harnessNotes: (query) => use().harness.memory.notes(query),
+      harnessNoteExportData: (input) => use().harness.memory.noteExport(input),
+      harnessNote: (id) => use().harness.memory.note(id),
+      harnessNoteCreate: (input) => use().harness.memory.createNote(input),
+      harnessNoteUpdate: (id, input) => use().harness.memory.updateNote(id, input),
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
@@ -273,6 +633,107 @@ class HarnessHub {
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
       harnessWorkflowExportData: (id) => use().harness.automation.export(id),
       harnessWorkflowImportData: (data, projectId) => use().harness.automation.import(data, { projectId }),
+      // Read-only owner summary of the existing project/check records. The panel
+      // is not an execution gate; never initialize a runner to inspect evidence.
+      harnessEngineeringEvidenceList: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./engineering-evidence').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessEngineeringEvidence: (worldId,scope,projectId) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Engineering Evidence.');
+        return require('./engineering-evidence').review(c.h,projectId);
+      },
+      // Explicit owner metadata-only selected project inventory, no runner.
+      harnessWorkspaceInventory: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit project inventory scope.');
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.inventory(...args);
+      },
+      harnessWorkspacePreview: (...args) => {
+        if(args.length!==3)throw Error('Choose one explicit inventory row.');
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.preview(...args);
+      },
+      harnessWorkspaceMemoryReview: (...args) => {
+        if(args.length!==3||this.workspacePreview!==workspacePreview)throw Error('Workspace memory review scope changed.');
+        return workspacePreview.reviewSave(...args);
+      },
+      harnessWorkspaceMemorySave: (...args) => {
+        if(args.length!==3||this.workspacePreview!==workspacePreview)throw Error('Workspace memory save scope changed.');
+        return workspacePreview.save(...args);
+      },
+      harnessWorkspacePreviewCancel: (...args) => {
+        if(args.length!==3)throw Error('Choose an exact inventory ticket.');
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.cancel(...args);
+      },
+      // A separate minimal retrospective projection, on an already-open world only.
+      harnessRetrospectiveList: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./retrospective').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessRetrospectiveEvents: (worldId,scope,taskId) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return require('./retrospective').review(c.h,taskId);
+      },
+      // An explicitly requested, bounded owner report for the opened world only.
+      harnessArchivistScope: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessArchivistReport: (worldId,scope) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return {worldId:c.worldId,scope:c.scope,...require('./curtain-archivist').report(c.h)};
+      },
+      harnessCoreReplayBegin: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.begin(...a);},
+      harnessCoreReplayDayBegin: (...a) => {if(a.length!==3)throw Error('Invalid daily replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.dayBegin(...a);},
+      harnessCoreReplayNext: (...a) => {if(a.length!==3)throw Error('Invalid replay request.');if(this.projectStateReplay!==projectStateReplay)throw Error('Replay scope changed.');return projectStateReplay.next(...a);},
+      harnessArchivistStateReceipts: (worldId,scope,projectId) => {
+        const c=crmOpen();
+        if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        const result=require('./archivist-state-receipts').report(c.h,projectId),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==c.worldId||after.scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return {worldId:c.worldId,scope:c.scope,...result};
+      },
+      harnessArchivistMemoryScopes: () => {
+        const c=crmOpen();
+        return c&&c.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      // Literal reads carry no cancellation authority. The owning panel
+      // explicitly cancels its exact semantic ticket on selection change.
+      harnessArchivistMemorySearch: (worldId,scope,input) => {
+        const c=crmOpen();
+        if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return {worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').search(c.h,input)};
+      },
+      harnessArchivistSemanticPrepare:(...args)=>semanticAction(args,3,x=>semantic.prepare(x)),
+      harnessArchivistSemanticConsent:(...args)=>semanticAction(args,3,x=>semantic.consent(x)),
+      harnessArchivistSemanticDispatch:(...args)=>semanticAction(args,3,x=>semantic.dispatch(x)),
+      harnessArchivistSemanticCancel:(...args)=>semanticAction(args,3,x=>({ticket:x,cancelled:semantic.cancel(x)})),
+      // Owner-authored council draft, scoped to an already-open Harness. No run here.
+      harnessCouncilList: () => {
+        councilHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./curtain-council').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCouncilPreview: (worldId,scope,input) => {
+        councilHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Dream Council.');
+        const draft=require('./curtain-council').preview(c.h,input);
+        const ticket=randomUUID();
+        councilHeld={worldId,scope,ticket,draft,reviewedAt:Date.now()};
+        return {ticket,...draft.view};
+      },
+      harnessCouncilSave: (worldId,scope,ticket) => {
+        const c=crmOpen(),held=councilHeld;
+        councilHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||held.ticket!==ticket||Date.now()<held.reviewedAt||Date.now()-held.reviewedAt>300000)throw Error('Review a fresh Council draft in this world.');
+        return require('./curtain-council').save(c.h,held.draft);
+      },
       // Engineering Lab. Defining a check and importing a folder are not here: the main process
       // adds them behind a native confirmation and a folder dialog (see main.js).
       harnessLab: (projectId) => {

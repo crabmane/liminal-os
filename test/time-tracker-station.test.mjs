@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {parseHTML} from 'linkedom';
+import {keepGlobals} from './dom.mjs';
+const require=createRequire(import.meta.url);
+const {HarnessHub}=require('../src/harness/desktop');
+const display=require('../src/core/display');
+const {tempDir}=require('./tempdir');
+const until=async(ok,msg)=>{for(let i=0;i<400;i++){const v=ok();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(msg);};
+
+test('actual Station Nexus and launcher Time Tracker scoped owner timer, elapsed/revision, stale held reply and world isolation',async t=>{
+  keepGlobals(t,'window','document');
+  const worldA={id:'timer-a',root:tempDir('timer-a-'),paused:true},worldB={id:'timer-b',root:tempDir('timer-b-'),paused:true};
+  let active=worldA,now=Date.UTC(2026,11,25,12),holdRead=null,holdHarness=null,enteredHarness;
+  const hub=new HarnessHub(),api=hub.actions(()=>active);t.after(()=>hub.closeAll());
+  const h=hub.open(active.id,active.root,{paused:true}).harness;h.now=()=>now;
+  const p=api.harnessProjectCreate({name:'Actual local project'});
+  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
+  Object.assign(globalThis,{window,document:window.document});
+  let passive,mutations=0;
+  const call=async(name,...args)=>{
+    if(name==='summary')return {worldId:active.id,worldLabel:active.id,projects:[],receipts:[],jobs:[],paused:true,events:[]};
+    if(name==='displayGet')return {prefs:display.normalize(),gpu:{drawing:true}};
+    if(name==='harnessState'&&holdHarness){enteredHarness();await holdHarness;}
+    if(name==='harnessTimeTrackerChange')mutations++;
+    if(name==='harnessTimeTracker'&&holdRead){const real=api[name](...args),held=holdRead;holdRead=null;held.enter();await held.promise;return real;}
+    if(Object.hasOwn(api,name))return api[name](...args);
+    throw Error('unexpected '+name);
+  };
+  window.mall={call,scopedCall:async(scope,name,...args)=>{if(scope!==active.id)throw Error('World changed.');return call(name,...args);},onUpdate:fn=>{passive=fn;},onHarness:()=>{}};
+  await import('../src/ui/app.mjs?time-tracker-station');
+  const panel=document.getElementById('panel'),btn=s=>[...panel.querySelectorAll('button')].find(b=>b.textContent===s);
+  const view=()=>panel.querySelector('.local-time-tracker');
+  const current=()=>api.harnessTimeTracker();
+  const reading=()=>panel.querySelector('[data-time-tracker-reading]');
+  btn('Time Tracker').click();
+  await until(view,'direct Nexus timer');
+  assert.match(reading().textContent,/No active timer/);
+  const project=panel.querySelector('[aria-label="Optional existing project"]');
+  assert.match(project.textContent,/Actual local project/);
+  for(const o of project.querySelectorAll('option'))o.selected=o.value===p.id;
+  project.dispatchEvent(new window.Event('change',{bubbles:true}));
+  btn('Start timer').click();
+  await until(()=>current().active&&reading()?.textContent.includes('Running'),'timer start');
+  assert.equal(current().active.projectId,p.id);
+  now+=12345;btn('Refresh elapsed / reload').click();
+  await until(()=>reading().textContent.includes('00:00:12'),'wall time refreshed');
+  btn('Stop timer').click();
+  await until(()=>current().history.length===1&&reading().textContent.includes('No active timer'),'timer stop');
+  assert.equal(current().history[0].elapsedMs,12345);
+  assert.match(view().textContent,/Recorded wall time 00:00:12/);
+  btn('Back to colony map').click();
+  document.getElementById('desktop-open').click();
+  await until(()=>panel.querySelector('[data-launch-app="timeTracker"]'),'conventional launcher');
+  panel.querySelector('[data-launch-app="timeTracker"]').click();
+  await until(view,'conventional Time Tracker opens');
+  assert.match(view().textContent,/Recorded wall time 00:00:12/);
+  // Exact stale revision from another accepted owner-local operation.
+  const old=current();api.harnessTimeTrackerChange(old.worldId,old.scope,{op:'start',expectedRevision:old.revision,projectId:null});
+  btn('Start timer').click();
+  await until(()=>view().textContent.includes('changed. Reload'),'stale revision refused');
+  assert.equal(current().history.length,1);
+  btn('Refresh elapsed / reload').click();
+  await until(()=>reading().textContent.includes('Running'),'reload current timer');
+  const startAt=current().active.startedAt;
+  now=startAt-1;
+  btn('Refresh elapsed / reload').click();
+  await until(()=>reading().textContent.includes('Clock refused'),'rollback visible');
+  assert.equal(btn('Stop timer').disabled,true);
+  btn('Interrupt without duration').click();
+  assert.equal(current().active.startedAt,startAt);
+  btn('Confirm interruption').click();
+  await until(()=>current().active===null&&view().textContent.includes('Timer interrupted; duration unknown.'),'interrupt confirmed');
+  assert.equal(current().history.at(-1).elapsedMs,null);
+  now=startAt+5000;
+  btn('Refresh elapsed / reload').click();await until(()=>!btn('Start timer').disabled,'corrected clock available for new timer');
+  btn('Start timer').click();await until(()=>current().active&&reading().textContent.includes('Running'),'new timer');
+  // Hold a genuine original-world read and a later-world harness refresh.
+  let releaseRead,readEntered,releaseHarness;const enteredRead=new Promise(r=>readEntered=r);
+  holdRead={enter:readEntered,promise:new Promise(r=>releaseRead=r)};
+  const oldPanel=view(),oldStart=btn('Start timer');
+  btn('Refresh elapsed / reload').click();await enteredRead;
+  holdHarness=new Promise(r=>releaseHarness=r);const harnessEntered=new Promise(r=>enteredHarness=r);
+  active=worldB;
+  const updating=passive();await harnessEntered;
+  try{
+    assert.equal(view(),null,'old timer and history removed before later world refresh');
+    assert.equal(oldPanel.textContent,'','old detached snapshot scrubbed');
+    const before=mutations;oldStart.click();assert.equal(mutations,before,'old callback cannot mutate new scope');
+    releaseRead();await new Promise(r=>setImmediate(r));
+    assert.equal(oldPanel.textContent,'','late old read cannot repaint detached pane');
+  }finally{releaseHarness();await updating;holdHarness=null;}
+  assert.equal(current().active,null);
+  assert.equal(current().history.length,0);
+  active=worldA;await passive();
+  assert.equal(current().active.startedAt,startAt+5000,'personal timer remains in its original world');
+  assert.equal(api.harnessState().tasks.length,0);assert.deepEqual(api.harnessState().approvals,[]);
+});

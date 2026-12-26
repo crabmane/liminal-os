@@ -5,8 +5,10 @@
 //
 // Internal message: { role: 'system'|'user'|'assistant'|'tool', content,
 //   toolCalls?: [{ id, name, arguments }], toolCallId?, toolName? }
+const {performance}=require('node:perf_hooks');
 const { localTag } = require('../core/ollama');
 const { claudeConverse, CLAUDE_MODEL } = require('../core/crew-chat');
+const {redact}=require('./tools');
 
 const KINDS = Object.freeze({
   ollama: 'Ollama (local)',
@@ -25,6 +27,11 @@ const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 const KEY_ENV = /^[A-Z][A-Z0-9_]{1,63}$/;
 const MAX_RESPONSE = 1024 * 1024;
 const MAX_SCRIPT = 50;
+const ADVISORY=Object.freeze({endpoint:'http://127.0.0.1:11434',maxOutputTokens:256,maxInputTokens:4096,maxTextBytes:1024,maxResponseBytes:64*1024,maxChunks:1024,maxTimeoutMs:30000});
+const BYTE_VIEW=Object.getPrototypeOf(Uint8Array.prototype);
+const BYTE_LENGTH=Object.getOwnPropertyDescriptor(BYTE_VIEW,'byteLength').get;
+const BYTE_BUFFER=Object.getOwnPropertyDescriptor(BYTE_VIEW,'buffer').get;
+const BYTE_OFFSET=Object.getOwnPropertyDescriptor(BYTE_VIEW,'byteOffset').get;
 const MAGNITUDE_ENDPOINT = 'http://127.0.0.1:10100/inference/v1';
 
 function endpointUrl(raw, { remote = false } = {}) {
@@ -105,11 +112,13 @@ const base = (c) => c.kind === 'worker' ? c.provider : c;
 const isScripted = (c) => base(c).kind === 'scripted';
 const estimate = (s) => Math.ceil(Buffer.byteLength(typeof s === 'string' ? s : JSON.stringify(s)) / 4);
 
-async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, privateError = false }) {
+async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, privateError = false,maxResponse=MAX_RESPONSE,strictUTF8=false,advisoryCheck }) {
   const controller = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
   let res;
   try {
+    advisoryCheck?.();
     res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'error' });
+    advisoryCheck?.();
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
     if (e?.name === 'TimeoutError') throw Error(`${name} did not answer within ${Math.round(timeoutMs / 1000)} s.`);
@@ -119,25 +128,46 @@ async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, priv
   const chunks = []; let size = 0;
   try {
     for (;;) {
+      advisoryCheck?.();
       const { done, value } = reader ? await reader.read() : { done: true };
+      advisoryCheck?.();
+      if(advisoryCheck){
+        if(typeof done!=='boolean'||(done&&value!==undefined))throw advisoryError();
+        if(!done){
+          // Real Fetch streams yield byte arrays. Refuse malformed/empty
+          // values and cap fragment count independently of byte count.
+          if(!(value instanceof Uint8Array)||Object.hasOwn(value,'length')||Object.hasOwn(value,'byteLength'))throw advisoryError();
+          const n=BYTE_LENGTH.call(value);
+          if(!Number.isSafeInteger(n)||n<=0||chunks.length>=ADVISORY.maxChunks||n>maxResponse-size)throw advisoryError();
+          // Copy only the proven bounded byte view, not an untrusted length
+          // or iterator. A later read cannot mutate an earlier retained chunk.
+          chunks.push(Buffer.from(Buffer.from(BYTE_BUFFER.call(value),BYTE_OFFSET.call(value),n)));size+=n;
+          advisoryCheck();continue;
+        }
+      }
       if (done) break;
       size += value.length;
-      if (size > MAX_RESPONSE) { await reader.cancel(); throw Error(`${name}'s reply was larger than ${MAX_RESPONSE / 1024} KB.`); }
+      if (size > maxResponse) { await reader.cancel(); throw Error(`${name}'s reply was larger than ${maxResponse / 1024} KB.`); }
       chunks.push(value);
     }
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
     throw e;
   }
-  const text = Buffer.concat(chunks).toString('utf8');
+  advisoryCheck?.();
+  const bytes=Buffer.concat(chunks);
+  const text = strictUTF8?new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes):bytes.toString('utf8');
+  advisoryCheck?.();
   let json = null;
-  try { json = JSON.parse(text); } catch {}
+  try { json = strictUTF8?strictAdvisoryJSON(text):JSON.parse(text); } catch {}
+  advisoryCheck?.();
   if (!res.ok) {
     if (privateError) throw Error(`${name} answered ${res.status}.`);
     const why = json?.error?.message || json?.error || text.slice(0, 200);
     throw Error(`${name} answered ${res.status}: ${String(why).slice(0, 300)}`);
   }
   if (!json || typeof json !== 'object') throw Error(`${name} did not answer with JSON.`);
+  advisoryCheck?.();
   return json;
 }
 
@@ -147,14 +177,26 @@ function parseArgs(raw) {
   return null; // the runner reports bad arguments back to the model as a tool error
 }
 
-async function ollamaChat(c, { messages, tools, signal, timeoutMs }) {
+async function ollamaChat(c, { messages, tools, signal, timeoutMs,advisoryMaxOutputTokens,advisoryCheck }) {
   const body = {
     model: c.model, stream: false, tools,
     messages: messages.map((m) => m.role === 'assistant'
       ? { role: 'assistant', content: m.content || '', ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ function: { name: t.name, arguments: t.arguments || {} } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_name: m.toolName, content: m.content } : { role: m.role, content: m.content }),
   };
-  const j = await postJSON(c.endpoint + '/api/chat', body, { signal, timeoutMs, name: 'Ollama' });
+  const advisory=advisoryMaxOutputTokens!==undefined;
+  if(advisory){
+    // This branch is reachable only after the explicit advisory validator.
+    // No tool definitions or hidden thinking request, no streaming.
+    delete body.tools;body.think=false;body.keep_alive=0;body.options={num_ctx:ADVISORY.maxInputTokens,num_predict:advisoryMaxOutputTokens};
+  }
+  advisoryCheck?.();
+  const j = await postJSON(c.endpoint + '/api/chat', body, { signal, timeoutMs, name: 'Ollama',...(advisory?{privateError:true,maxResponse:ADVISORY.maxResponseBytes,strictUTF8:true,advisoryCheck}:{}) });
+  if(advisory){
+    advisoryCheck();
+    const result=advisoryOllamaReply(c,j,body.messages,advisoryMaxOutputTokens);
+    advisoryCheck();return result;
+  }
   const msg = j.message;
   if (!msg || typeof msg !== 'object') throw Error('Ollama answered without a message.');
   const toolCalls = (Array.isArray(msg.tool_calls) ? msg.tool_calls : []).map((t, i) => ({ id: 'call_' + i, name: String(t?.function?.name || ''), arguments: parseArgs(t?.function?.arguments) }));
@@ -246,10 +288,89 @@ async function magnitudeChat(config, request) {
   return openaiChat({ ...c, endpoint: MAGNITUDE_ENDPOINT, keyEnv }, { ...request, privateError: true });
 }
 
+// Advisory calls are intentionally narrower than ordinary harness tasks.
+// They never offer tools, other providers, arbitrary routes or hidden traces.
+const advisoryError=()=>Error('Local advisory response unavailable or refused.');
+const ownExact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(x,k),'value'));
+const plainArray=(a,min,max)=>Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length>=min&&a.length<=max&&Reflect.ownKeys(a).length===a.length+1&&Array.from({length:a.length},(_,i)=>Object.getOwnPropertyDescriptor(a,String(i))).every(d=>d&&Object.hasOwn(d,'value'));
+const visible=(text,limit)=>typeof text==='string'&&text.length<=limit&&Buffer.byteLength(text,'utf8')<=limit&&text.trim().length>0&&redact(text)===text&&!/[\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(text)&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/u.test(text)&&!/<\/?(?:think|thinking|analysis|reasoning)(?:[\s>]|$)/i.test(text);
+const count=(value,max)=>Number.isSafeInteger(value)&&value>=0&&value<=max;
+function advisoryConfig(config){
+  if(ownExact(config,['kind','model','endpoint'])&&config.kind==='ollama'&&config.endpoint===ADVISORY.endpoint&&localTag(config.model)&&config.model.trim()===config.model&&redact(config.model)===config.model)return validate(config);
+  if(ownExact(config,['kind','script'])&&config.kind==='scripted'&&plainArray(config.script,1,MAX_SCRIPT)&&config.script.every(t=>ownExact(t,['say'])&&visible(t.say,ADVISORY.maxTextBytes)))return validate(config);
+  throw advisoryError();
+}
+// Match existing provider-wire strict duplicate/escape/depth discipline;
+// parse bounded JSON only, no ambiguous overwritten tool/usage fields.
+function strictAdvisoryJSON(text){
+  if(!text||text.charCodeAt(0)===0xfeff)throw advisoryError();
+  const value=JSON.parse(text),stack=[],scan=/"(?:[^"\\]|\\[\s\S])*"|[\[\]{}:,]/g,colon=/\s*:/y;let token;
+  while((token=scan.exec(text))){
+    const s=token[0];
+    if(s==='{'||s==='['){stack.push(s==='{'?new Set():null);if(stack.length>32)throw advisoryError();}
+    else if(s==='}'||s===']')stack.pop();
+    else if(s[0]==='"'&&stack.at(-1) instanceof Set){colon.lastIndex=scan.lastIndex;if(colon.test(text)){const k=JSON.parse(s),keys=stack.at(-1);if(keys.has(k))throw advisoryError();keys.add(k);}}
+  }
+  return value;
+}
+function advisoryOllamaReply(c,j,messages,max){
+  const msg=j?.message,rootFields=['model','created_at','message','done','done_reason','total_duration','load_duration','prompt_eval_count','prompt_eval_cached_count','prompt_eval_duration','eval_count','eval_duration','logprobs'];
+  if(!j||Array.isArray(j)||Object.keys(j).some(k=>!rootFields.includes(k))||j.done!==true||j.model!==c.model||!msg||Array.isArray(msg)||Object.keys(msg).some(k=>!['role','content','tool_calls','thinking'].includes(k))||(Object.hasOwn(msg,'thinking')&&typeof msg.thinking!=='string'&&msg.thinking!==null)||msg.role!=='assistant'||!visible(msg.content,Math.min(ADVISORY.maxTextBytes,max*4))||
+    (Object.hasOwn(msg,'tool_calls')&&(!Array.isArray(msg.tool_calls)||msg.tool_calls.length!==0))||Object.hasOwn(msg,'function_call')||
+    Object.hasOwn(j,'tool_calls')||Object.hasOwn(j,'function_call')||Object.hasOwn(j,'error'))throw advisoryError();
+  for(const key of ['thinking','reasoning','analysis','reasoning_content']){const trace=msg[key];if(typeof trace==='string'&&trace.trim()&&msg.content.includes(trace.trim()))throw advisoryError();}
+  // Only public final content. Never preserve/project msg.thinking, raw reply,
+  // model tool metadata or diagnostic text. Usage estimates exclude traces.
+  const hasIn=Object.hasOwn(j,'prompt_eval_count'),hasOut=Object.hasOwn(j,'eval_count');
+  if((hasIn&&!count(j.prompt_eval_count,ADVISORY.maxInputTokens))||(hasOut&&!count(j.eval_count,max)))throw advisoryError();
+  let usage={kind:'unknown',input:null,output:null};
+  if(hasIn&&hasOut)usage={kind:'reported',input:j.prompt_eval_count,output:j.eval_count};
+  else if(!hasIn&&!hasOut){
+    const input=estimate(messages),output=estimate(msg.content);
+    if(count(input,ADVISORY.maxInputTokens)&&count(output,max))usage={kind:'estimated-visible',input,output};
+  }
+  return {text:msg.content,toolCalls:[],model:c.model,usage,finish:j.done_reason==='length'?'length':j.done_reason==='stop'?'stop':'unknown'};
+}
+async function advisoryChat(config,request){
+  const c=advisoryConfig(config);
+  if(!ownExact(request,['messages','maxOutputTokens','signal','timeoutMs'])||!plainArray(request.messages,2,2)||
+    request.messages.some((m,i)=>!ownExact(m,['role','content'])||m.role!==(i===0?'system':'user')||!visible(m.content,4096))||
+    Buffer.byteLength(JSON.stringify(request.messages),'utf8')>8192||!count(request.maxOutputTokens,ADVISORY.maxOutputTokens)||request.maxOutputTokens<1||
+    !count(request.timeoutMs,ADVISORY.maxTimeoutMs)||request.timeoutMs<1||!(request.signal instanceof AbortSignal))throw advisoryError();
+  if(request.signal.aborted)throw Object.assign(advisoryError(),{aborted:true});
+  const {messages,maxOutputTokens,signal:ownerSignal,timeoutMs}=request;
+  // Timers can be starved by a long chain of immediately resolved reads.
+  // Every advisory boundary checks an independent elapsed deadline too.
+  const stop=new AbortController(),signal=AbortSignal.any([ownerSignal,stop.signal]);
+  let started,hrStarted;try{started=performance.now();hrStarted=process.hrtime.bigint();}catch{stop.abort();throw advisoryError();}
+  let previous=started,hrPrevious=hrStarted;const hrLimit=BigInt(timeoutMs)*1000000n;
+  const advisoryCheck=()=>{
+    const at=performance.now(),hrAt=process.hrtime.bigint();
+    if(signal.aborted||!Number.isFinite(started)||started<0||!Number.isFinite(at)||at<previous||at-started>=timeoutMs||
+      typeof hrStarted!=='bigint'||hrStarted<0n||typeof hrAt!=='bigint'||hrAt<hrPrevious||hrAt-hrStarted>=hrLimit){stop.abort();throw advisoryError();}
+    previous=at;hrPrevious=hrAt;
+  };
+  try{
+    advisoryCheck();
+    if(c.kind==='scripted'){
+      const r=await scriptedChat(c,{messages,signal});
+      advisoryCheck();
+      if(signal.aborted||r.toolCalls.length||!visible(r.text,Math.min(ADVISORY.maxTextBytes,maxOutputTokens*4)))throw advisoryError();
+      const result={text:r.text,toolCalls:[],model:'script',usage:{kind:'scripted',input:0,output:0},finish:'scripted'};advisoryCheck();return result;
+    }
+    const r=await ollamaChat(c,{messages,tools:[],signal,timeoutMs,advisoryMaxOutputTokens:maxOutputTokens,advisoryCheck});
+    advisoryCheck();
+    if(signal.aborted)throw Object.assign(advisoryError(),{aborted:true});
+    return r;
+  }catch{stop.abort();throw Object.assign(advisoryError(),ownerSignal.aborted?{aborted:true}:{});}
+}
+
 const ADAPTERS = { magnitude: magnitudeChat, ollama: ollamaChat, 'openai-compatible': openaiChat, 'claude-code': claudeChat, scripted: scriptedChat };
 function chat(config, request) {
   if (!Object.hasOwn(ADAPTERS, config.kind)) return Promise.reject(Error('A worker provider is run through the Relay Tower, not on this computer.'));
-  return ADAPTERS[config.kind](config, { env: process.env, ...request });
+  // The ordinary API cannot opt into the privileged advisory branch.
+  const {advisoryMaxOutputTokens,advisoryCheck,...ordinary}=request;
+  return ADAPTERS[config.kind](config, { env: process.env, ...ordinary });
 }
 
-module.exports = { KINDS, ON_WORKER, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate };
+module.exports = { KINDS, ON_WORKER, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate,ADVISORY,advisoryConfig,advisoryChat };

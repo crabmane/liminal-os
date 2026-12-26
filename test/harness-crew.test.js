@@ -46,7 +46,7 @@ test('a review that follows a finished task is a completed review between the tw
   assert.throws(() => h.crew.savePairing({ a: june.id, b: moss.id }), /after one of the two has completed a review/);
 
   const w = h.automation.fromTemplate({ templateId: 'review-on-done', projectId: project.id, agentId: moss.id });
-  h.automation.update(w.id, { enabled: true });
+  h.automation.update(w.id, { enabled: true, reviewToken:h.automation.get(w.id).reviewToken });
   const work = h.createTask({ projectId: project.id, agentId: june.id, title: 'File the directories', goal: 'File them' });
   await settle(r);
   const run = h.automation.run(h.automation.runs()[0].id);
@@ -75,7 +75,7 @@ test('a saved pairing is a suggestion kept with the harness: it changes no task 
   const june = agent('June', 'Archivist', 'Report: filed'), moss = agent('Moss', 'Sentinel', 'Read it.');
   r.start();
   const w = h.automation.fromTemplate({ templateId: 'review-on-done', projectId: project.id, agentId: moss.id });
-  h.automation.update(w.id, { enabled: true });
+  h.automation.update(w.id, { enabled: true, reviewToken:h.automation.get(w.id).reviewToken });
   h.createTask({ projectId: project.id, agentId: june.id, title: 'File it', goal: 'File it' });
   await settle(r);
   h.automation.update(w.id, { enabled: false });

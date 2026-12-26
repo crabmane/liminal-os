@@ -4,6 +4,9 @@ import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { openCommand } from './command-panel.mjs';
 import { classControls } from './professional-class.mjs';
+import { feedbackPanel } from './feedback-panel.mjs';
+import { performanceControls } from './performance-review.mjs';
+import { workforcePanel } from './workforce-panel.mjs';
 
 export async function hrPanel(ctx) {
   const {call,act,say,open,node,button,row,text,box}=ctx;
@@ -16,7 +19,7 @@ export async function hrPanel(ctx) {
   const plaque=node('div');
   plaque.append(node('strong','PERSONNEL  /  07'),node('span',staff.length+' on staff · '+former.length+' former'));
   desk.append(clerk,plaque);
-  out.append(desk,text('Hire a sub-agent here. Any agent in this world can delegate work to them by name.',true));
+  out.append(desk,text('Hire a sub-agent here. Any agent in this world can delegate work to them by name.',true),workforcePanel(ctx));
   if(!leads.length){
     out.append(box(node('h3','Choose a lead first'),text('Create an agent or starter crew in Command Mode, then return here to hire sub-agents.'),
       button('Set up a lead',()=>open('command'),true)));
@@ -50,7 +53,7 @@ export async function hrPanel(ctx) {
     text('Uses the lead’s model. No private memories, approvals or department access transfer. Hiring starts no work.',true),row(hire)));
   out.append(application);
   out.append(node('h3','Lead professional classes'));
-  for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true)));
+  for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),performanceControls(ctx,a,true)));
   const actionsFor=(a,card)=>{
     const manage=button('Assign task',()=>{openCommand(a.id);open('command');});
     const actions=row(manage);
@@ -95,7 +98,7 @@ export async function hrPanel(ctx) {
         text((active?'Reports to ':'Worked with ')+leadName+' · '+a.providerLabel),
         text((active?a.state+' · ':'')+(usage?.open??0)+' open · '+(usage?.done??0)+' done · '+tokens.toLocaleString()+' recorded tokens'+(usage?.estimated?' (estimated)':''),true));
       card.setAttribute('data-hr-agent',a.id);
-      card.append(classControls(ctx,registry,a,active));
+      card.append(classControls(ctx,registry,a,active),performanceControls(ctx,a,active));
       if(active)actionsFor(a,card);
       else card.append(row(button('Rehire '+a.name,()=>act(async()=>{
         await call('harnessRehire',a.id,a.employmentVersion);
@@ -104,6 +107,7 @@ export async function hrPanel(ctx) {
       out.append(card);
     }
   }
+  out.append(feedbackPanel(ctx,state));
   out.append(row(button('Command Mode',()=>open('command')),button('Automation Plant',()=>open('automation'))));
   return out;
 }

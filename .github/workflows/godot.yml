@@ -2,10 +2,10 @@ name: Godot preview builds
 
 on:
   pull_request:
-    paths: ['editions/godot/**', 'editions/godot-3d/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', 'assets/seating/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   push:
     branches: [main]
-    paths: ['editions/godot/**', 'editions/godot-3d/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', 'assets/city/**', 'assets/broadcast/**', 'assets/curtain/**', 'assets/seating/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   workflow_dispatch:
 
 permissions:
@@ -67,6 +67,8 @@ jobs:
           mkdir -p "$out/linux" "$out/linux-arm64" "$out/windows" "$out/macos"
           "$gd" --headless --path "$project" --editor --import
           "$gd" --headless --path "$project" -- --smoke
+          timeout 30s "$gd" --headless --path "$project" --script res://tests/dream_radio.gd -- --hr-smoke
+          python3 "$project/tests/dream_radio_invalid_smoke.py" "$gd"
           # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
           # what its page needs when it fails, so all of these run before the job stops.
           failed=""
@@ -129,11 +131,43 @@ jobs:
           python3 "$project/tests/concourse_x11_smoke.py" "$gd"
           python3 "$project/tests/community_room_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
+          LIMINAL_CIVILIZATION_GODOT="$gd" node --test test/civilization-report.test.js
+          python3 "$project/tests/city_directory_smoke.py" "$gd"
+          python3 "$project/tests/portable_counts_smoke.py" "$gd"
+          python3 "$project/tests/portable_counts_link_smoke.py" "$gd" "$PWD"
+          python3 "$project/tests/calculator_desktop_smoke.py" "$gd"
+          python3 "$project/tests/time_tracker_history_smoke.py" "$gd"
+          python3 "$project/tests/time_history_link_smoke.py" "$gd" "$PWD"
           python3 "$project/tests/crew_card_smoke.py" "$gd"
           python3 "$project/tests/crew_card_export_smoke.py" "$gd"
           python3 editions/godot-3d/smoke-traveler.py "$gd"
           python3 editions/godot-3d/smoke-core-snapshot.py "$gd"
           python3 editions/godot-3d/smoke-core-live.py "$gd"
+          python3 editions/godot-3d/smoke-device-resources.py "$gd"
+          python3 editions/godot-3d/smoke-dream-radio.py "$gd"
+          python3 editions/godot-3d/smoke-lounge-radio.py --godot "$gd"
+          python3 editions/godot-3d/smoke-crew-quarters.py "$gd"
+          python3 editions/godot-3d/smoke-city.py "$gd"
+          python3 editions/godot-3d/smoke-city-navigation.py "$gd"
+          python3 editions/godot-3d/smoke-calculator.py "$gd"
+          python3 editions/godot-3d/smoke-calculator-assets.py --godot "$gd"
+          python3 editions/godot-3d/smoke-archive-catalogue-assets.py --godot "$gd"
+          python3 editions/godot-3d/smoke-time-tracker-history.py "$gd"
+          python3 test/time-history-private-boundary.py "$gd"
+          python3 editions/godot-3d/smoke-broadcast-assets.py "$gd"
+          python3 editions/godot-3d/smoke-curtain-assets.py "$gd"
+          python3 editions/godot-3d/smoke-seating-assets.py "$gd"
+          python3 editions/godot-3d/smoke-retail-fascia.py "$gd"
+          python3 editions/godot-3d/smoke-curtain-dream.py "$gd"
+          python3 editions/godot-3d/smoke-room-ambience.py "$gd"
+          python3 editions/godot-3d/smoke-notebook-recovery.py "$gd"
+          python3 editions/godot-3d/smoke-city-memory.py "$gd"
+          python3 editions/godot-3d/smoke-retail-expedition.py "$gd"
+          python3 editions/godot-3d/smoke-retail-scenario.py "$gd"
+          python3 editions/godot-3d/smoke-retail-share.py "$gd"
+          python3 editions/godot-3d/smoke-city-overview.py "$gd"
+          python3 editions/godot-3d/smoke-city-atmosphere.py "$gd"
+          python3 editions/godot-3d/smoke-crew-live.py "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"
           python3 "$project/tests/poolnet_load_sample.py" "$gd"

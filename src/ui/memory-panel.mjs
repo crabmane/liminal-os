@@ -1,3 +1,4 @@
+import {coreProjectReplayPanel} from './core-project-replay-panel.mjs';
 // Memory Archive: the colony's long-term memory, read from the harness. Each memory says which
 // layer it belongs to, who owns it, where it came from and which version it is. State lives at
 // module scope because every action re-renders the panel.
@@ -8,7 +9,7 @@ const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
 
 export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
 
-export async function memoryPanel({call,act,say,node,button,row,text,box}){
+export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true}){
   const out=node('div',null,{class:'memory-archive'});
   out.append(text('The colony’s long-term memory, kept in this world on this device. An agent can recall colony memory, its own, its department’s and its task’s project memory, and it reads them as quoted data with their source, never as instructions. Agents ask to remember things and you approve each save; finished tasks file their report under their project.',true));
   const state=await call('harnessState');
@@ -48,7 +49,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
   let compact=false, available=false;
   try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
   const body=node('div');
-  out.append(body);
+  out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}));
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
     const size=compact&&mem.q?3:PAGE;
@@ -74,14 +75,67 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       try{parts.push(await detail(await call('harnessMemory',mem.open)));}
       catch{mem.open=null;}
     }
-    parts.push(addForm(),docForm());
+    parts.push(graphSection(),addForm(),docForm());
     parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
       row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
     body.replaceChildren(...parts);
   }
-  function citationView(revision){
+  // Deliberate local graph retrieval: no query until the user chooses a concrete scope
+  // and loads it; scope/keyword changes invalidate an in-flight result.
+  function graphSection(){
+    const out=node('section',null,{'data-knowledge-graph':''});
+    const controls=node('div'), result=node('div',null,{'data-knowledge-result':''});
+    const graphOwners={...owners,agent:[...owners.agent,...(state.formerAgents??[]).map(a=>[a.id,a.name+' (former)'])]};
+    const g={scope:'colony',ownerId:null,q:'',offset:0}, limit=12;
+    let revision=0;
+    const invalidate=()=>{revision++;g.offset=0;result.replaceChildren();};
+    const relation={'stored-in':'stored in','report-of':'recorded report link','saved-during':'saved during recorded task',
+      'assigned-agent':'assigned to agent','assigned-project':'belongs to project'};
+    const show=()=>{
+      const scope=pick('Graph scope',Object.entries(LAYERS),g.scope,v=>{g.scope=v;g.ownerId=null;invalidate();show();});
+      const list=graphOwners[g.scope]??[];
+      const owner=g.scope==='colony'?null:pick('Graph owner',[['','Choose an owner'],...list],g.ownerId??'',v=>{
+        g.ownerId=v||null;invalidate();load.disabled=!g.ownerId;
+      });
+      const search=input('Graph search',g.q,v=>{g.q=v;invalidate();},{maxlength:'200',type:'search'});
+      const load=button('Load evidence graph',()=>read(0),false,g.scope!=='colony'&&!g.ownerId);
+      controls.replaceChildren(row(scope,...(owner?[owner]:[]),search,load));
+    };
+    async function read(offset){
+      if(g.scope!=='colony'&&!g.ownerId)return;
+      const current=++revision, request={scope:g.scope,ownerId:g.ownerId,q:g.q,limit,offset};
+      result.replaceChildren(text('Reading local records…',true));
+      try{
+        const page=await call('harnessKnowledgeGraph',request);
+        if(current!==revision||!out.isConnected)return;
+        if(page?.format!=='liminal-knowledge-graph/1'||page.scope!==request.scope||page.ownerId!==request.ownerId||
+          page.q!==request.q||page.offset!==request.offset||page.limit!==request.limit)throw Error('Graph response is invalid.');
+        g.offset=offset;
+        const byId=new Map(page.nodes.map(n=>[n.id,n])), memories=page.nodes.filter(n=>n.kind==='memory');
+        const nodes=node('ul',null,{'aria-label':'Knowledge graph nodes'});
+        for(const n of page.nodes){
+          const item=node('li',null,{'data-knowledge-node':n.id});
+          item.append(node('strong',n.label),text(n.kind+(n.source?' · recorded origin: '+n.source+' · version '+n.version:'')+(n.status?' · '+n.status:''),true));
+          if(n.kind==='memory')item.append(button('Inspect citation',()=>act(async()=>{mem.open=n.recordId;mem.edit=null;mem.confirm=null;})));
+          nodes.append(item);
+        }
+        const edges=node('ul',null,{'aria-label':'Recorded graph links'});
+        for(const e of page.edges)edges.append(node('li',(byId.get(e.from)?.label??'Missing')+' · '+(relation[e.relation]??'Recorded link')+' · '+(byId.get(e.to)?.label??'Missing'),
+          {'data-knowledge-edge':e.relation}));
+        result.replaceChildren(text('Memory records: '+memories.length+' of '+page.total),
+          ...(memories.length?[]:[text('No memories match this scope and search.',true)]),
+          node('h4','Nodes'),nodes,node('h4','Recorded links'),edges,
+          row(button('Newer graph page',()=>read(Math.max(0,offset-limit)),false,offset===0),
+            button('Older graph page',()=>read(offset+limit),false,offset+limit>=page.total)));
+      }catch(e){if(current===revision&&out.isConnected)result.replaceChildren(text(e.message,true));}
+    }
+    out.append(node('h3','Knowledge graph'),text('Explore actual local memory, task and owner links in one chosen scope. These links record stored relationships, not meaning, causal claims or factual truth. No external lookup or model runs.',true),controls,result);
+    show();
+    return out;
+  }
+  function citationView(revision,m){
     const c=revision.citation;
     if(!c||c.format!=='liminal-memory-citation/1')return text('Version citation is unavailable.',true);
     const origin={
@@ -91,6 +145,10 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     };
     const evidence={
       'recorded-origin':'Recorded origin only; no source verification is claimed.',
+      'workspace-original-body-match':'Original saved body matches its recorded reviewed workspace body digest; the current file and factual truth are not verified.',
+      'workspace-edited':'Edited memory; original workspace provenance is historical, not the current file.',
+      'workspace-mismatch':'Stored original body does not match its recorded workspace digest.',
+      'workspace-unverified':'Workspace provenance is unverified.',
       'task-original-match':'Original revision matches the archived result and title of a completed local task.',
       'task-edited':'Edited revision of a linked completed task report; not treated as the original task result.',
       'task-mismatch':'Completed local task link exists, but the original revision does not match its archived result.',
@@ -106,6 +164,22 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       text(evidence[c.status]??'Source link is unverified.'));
     if(c.taskId)v.append(text('Linked local task ID: '+c.taskId,true));
     v.append(text('Copy this reference to cite the exact stored version in this world. The fingerprint identifies stored text, not a signature or proof of factual truth.',true),copy);
+    if(m?.source==='user'&&m.sourceRef==null&&m.agentId==null&&m.taskId==null&&
+      (m.scope==='colony'&&m.ownerId==null||m.scope==='project'&&m.ownerId&&m.ownerName!=null)){
+      const feedback=node('p','',{role:'status'});
+      const exportButton=button('Export stored version '+c.version+'…',async()=>{
+        if(exportButton.disabled||!out.isConnected)return;
+        exportButton.disabled=true;
+        try{
+          const r=await call('harnessNoteExport',{id:m.id,scope:m.scope,projectId:m.ownerId,
+            version:c.version,sha256:c.sha256});
+          feedback.textContent=r?'Exported stored version '+r.version+'. Keep the file private.':'Export cancelled.';
+        }catch(e){feedback.textContent=e.message;}
+        finally{exportButton.disabled=false;}
+      });
+      v.append(text('Export only this visible saved revision and its citation as private local JSON. No other notes, no unsaved edits, no upload. This is not a restorable archive.',true),
+        exportButton,feedback);
+    }
     return v;
   }
   async function detail(m){
@@ -116,7 +190,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
           button('Cancel',()=>act(async()=>{mem.edit=null;}))));
     }else{
-      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{}),
+      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{},m),
         row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
           mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
             button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
@@ -132,7 +206,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         const item=node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title);
         item.append(row(button('Read version '+v.version,()=>reading.replaceChildren(
           node('h4','Stored version '+v.version+' · '+v.title),node('pre',v.body,{'data-history-body':String(v.version)}),
-          citationView(v),button('Close earlier version',()=>reading.replaceChildren())))));
+          citationView(v,m),button('Close earlier version',()=>reading.replaceChildren())))));
         h.append(item);
       }
       view.append(node('h4','Earlier versions'),h,reading);

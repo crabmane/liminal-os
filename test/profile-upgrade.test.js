@@ -20,6 +20,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { tempDir } = require('./tempdir');
 const core = (name) => require('../src/core/' + name);
 const { Multiverse } = core('multiverse');
+const { OrganizationRegistry } = core('organizations');
 const { LayoutStore } = core('layout');
 const { StaffDesk } = core('staff');
 const { Ecosystem } = core('ecosystem');
@@ -136,7 +137,14 @@ function stores(world, now = Date.now) {
 }
 // A profile open in this build, closed again when the test ends or before it is read from outside.
 function open(t, root, now = Date.now) {
-  const worlds = new Multiverse(root, { now });
+  const registry = new OrganizationRegistry(root);
+  // Older captures predate organizations. Running the real startup selector
+  // must mount precisely the original profile without writing a catalogue or
+  // moving any files into a new organization.
+  assert.equal(registry.selectedId, 'legacy');
+  assert.equal(registry.profileFor('legacy'), path.resolve(root));
+  assert.equal(fs.existsSync(path.join(root, '.enterprise')), false);
+  const worlds = new Multiverse(registry.profileFor(registry.selectedId), { now });
   const made = new Map();
   let closed = false;
   const app = { worlds,
@@ -176,7 +184,8 @@ test('the newest capture has the layout this build gives a new profile, in every
   const built = [...new Set([...main.matchAll(/new ([A-Z]\w+)\(/g)].map((m) => m[1]))].filter((name) => kept.includes(name));
   // PrivateWorker keeps nothing on disk; Multiverse is opened by open() above; Presence keeps no database, only
   // two switches in a file no older version wrote (test/presence.test.js opens a missing and a damaged one).
-  assert.deepEqual(built.filter((name) => !['Multiverse', 'PrivateWorker', 'Presence'].includes(name)).sort(), [...MADE].sort(), 'a store the window opens is not rehearsed here');
+  // OrganizationRegistry is the startup profile selector exercised by open() above; it writes no database.
+  assert.deepEqual(built.filter((name) => !['Multiverse', 'PrivateWorker', 'Presence', 'OrganizationRegistry'].includes(name)).sort(), [...MADE].sort(), 'a store the window opens is not rehearsed here');
 
   const root = path.join(tempDir('profile-new-'), 'profile');
   const app = open(t, root);

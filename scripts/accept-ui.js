@@ -1163,7 +1163,7 @@ let app;
     const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
     const project = s.projects.find((x) => x.name === 'Moon garden');
     const flow = await call('harnessWorkflowFromTemplate', { templateId: 'review-on-done', projectId: project.id, agentId: id('Moss') });
-    await call('harnessWorkflowSave', flow.id, { enabled: true });
+    await call('harnessWorkflowSave', flow.id, { enabled: true, reviewToken:flow.reviewToken });
     await call('harnessTaskCreate', { agentId: id('June'), projectId: project.id, title: 'File the directories', goal: 'File the old shop directories in the colony log.' });
     return { june: id('June'), moss: id('Moss'), flow: flow.id, tasks: s.tasks.length };
   }).catch((e) => ({ error: String(e) }));
@@ -1716,6 +1716,416 @@ let app;
       cleared?.body?.cmd === 'SET_ACTIVITY' && !('activity' in cleared.body.args) && gone?.gone === true, { cleared, gone, quitMs: Date.now() - quitAt });
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
+
+  // Enterprise HQ: actual native process/IPC, separate scratch base profile.
+  // Only the system confirmation dialog is stood in; no live agent inference or
+  // operating system approval click is claimed. Normal process exit separates
+  // the two profiles; no automatic relaunch or database copying.
+  const enterpriseProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-enterprise-accept-'));
+  scratch.enterprise = enterpriseProfile;
+  const openHQ = async () => {
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    await p.locator('#desktop-open').click();
+    await click(p, 'Executive Headquarters');
+    await p.waitForSelector('.enterprise-headquarters', { timeout: 10000 });
+  };
+  const startEnterprise = async () => {
+    app = await launch({ LIMINAL_2D_PROFILE: enterpriseProfile });
+    const started = await app.evaluate(({ app: a }) => a.getAppPath());
+    if (PACKAGE && !samePath(started, TARGET.app)) throw Error('Enterprise test did not start the packaged app');
+    p = await app.firstWindow();
+    p.on('pageerror', e => errors.push(e.message));
+    await openHQ();
+  };
+  const enterpriseView = () => p.evaluate(() => window.mall.call('organizationsList'));
+  const enterpriseSummary = () => p.evaluate(() => window.mall.call('summary'));
+  const standInOrganizationDialog = async response => app.evaluate(({ dialog }, value) => {
+    globalThis.__enterpriseConfirm = null;
+    dialog.showMessageBox = async (_window, options) => {
+      globalThis.__enterpriseConfirm = { buttons: options.buttons, defaultId: options.defaultId,
+        cancelId: options.cancelId, title: options.title, detail: options.detail };
+      return { response: value };
+    };
+  }, response);
+  const chooseEnterprise = async (id, response) => {
+    await standInOrganizationDialog(response);
+    await p.locator('[aria-label="Organization for next launch"]').selectOption(id);
+    await click(p, 'Choose for next launch…');
+    await p.waitForFunction(() => /Next-launch choice saved|Organization choice cancelled/.test(document.getElementById('notice')?.textContent ?? ''), undefined, { timeout: 10000 });
+    return app.evaluate(() => globalThis.__enterpriseConfirm);
+  };
+
+  await startEnterprise();
+  const beforeEnterprise = await enterpriseView();
+  const oldProject = await p.evaluate(async () => {
+    const { worldId } = await window.mall.call('summary');
+    return window.mall.scopedCall(worldId, 'claim', 'single');
+  });
+  await p.locator('#enterprise-edit-name').fill('Original Works');
+  await p.locator('#enterprise-edit-mission').fill('Original private mission');
+  await click(p, 'Save business profile');
+  await p.waitForFunction(() => document.querySelector('.enterprise-headquarters')?.textContent.includes('Original Works'));
+  await p.locator('#enterprise-create-name').fill('Second Works');
+  await p.locator('#enterprise-create-objectives').fill('Isolated objective');
+  await click(p, 'Create organization');
+  await p.waitForFunction(() => [...document.querySelectorAll('[aria-label="Organization for next launch"] option')].some(el => el.textContent.includes('Second Works')));
+  const afterEnterprise = await enterpriseView();
+  const secondOrg = afterEnterprise.organizations.find(org => !org.legacy);
+  if (!secondOrg) throw Error('New organization not recorded');
+  check('Actual Executive HQ created an independent directory entry without exposing inactive business notes',
+    beforeEnterprise.activeId === 'legacy' && afterEnterprise.activeId === 'legacy' &&
+    afterEnterprise.selectedId === 'legacy' && Object.keys(secondOrg).sort().join(',') === 'id,legacy,name' &&
+    !JSON.stringify(afterEnterprise).includes('Isolated objective'));
+  await shot(p, 'accept-enterprise-hq');
+
+  // Model Lab and Sales pipeline use the existing selected-world native bridge.
+  // Configure a local endpoint label only; no inference, model probe or task.
+  const labFixture=await p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const before=await call('harnessState');
+    const agent=await call('harnessAgentCreate',{name:'Model Lab fixture',profession:'Researcher',provider:{kind:'ollama',model:'qwen3:8b'}});
+    return {id:agent.id,worldId,tasks:before.tasks.length,approvals:before.approvals.length};
+  });
+  const enterpriseLabRegion=p.getByRole('region',{name:'Model Research Laboratory',exact:true});
+  await click(p,'Open Model Research Laboratory');
+  await enterpriseLabRegion.getByLabel('Compare Model Lab fixture',{exact:true}).check();
+  await enterpriseLabRegion.getByLabel('Requested input tokens',{exact:true}).fill('1000');
+  await enterpriseLabRegion.getByLabel('Requested output tokens',{exact:true}).fill('500');
+  await enterpriseLabRegion.getByLabel('Input USD per million for Model Lab fixture',{exact:true}).fill('2');
+  await enterpriseLabRegion.getByLabel('Output USD per million for Model Lab fixture',{exact:true}).fill('4');
+  await click(p,'Compare selected models');
+  await enterpriseLabRegion.getByText('What-if request cost: $0.004 at your entered rates.',{exact:true}).waitFor();
+  const labState=await p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    return {roster:await call('harnessModelLab'),state:await call('harnessState')};
+  });
+  const labCandidate=labState.roster.candidates.find(x=>x.id===labFixture.id);
+  check('Model Lab native UI compares entered rates without dispatch or exposing endpoint settings',
+    labCandidate?.route==='loopback'&&labCandidate?.availability==='unknown'&&labCandidate?.capability==='unknown'&&
+    !Object.hasOwn(labCandidate,'endpoint')&&!Object.hasOwn(labCandidate,'keyEnv')&&
+    labState.state.tasks.length===labFixture.tasks&&labState.state.approvals.length===labFixture.approvals);
+
+  const crmView=()=>p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    return window.mall.scopedCall(worldId,'harnessCRM');
+  });
+  const openCRM=async()=>{
+    await click(p,'Open sales pipeline');
+    const area=p.getByRole('region',{name:'Sales pipeline',exact:true});
+    await area.getByText(/Stored records:/).waitFor();
+    return area;
+  };
+  const enterpriseCRMRegion=await openCRM();
+  await enterpriseCRMRegion.getByLabel('Company label',{exact:true}).fill('Local fixture company');
+  await enterpriseCRMRegion.getByLabel('Pipeline stage',{exact:true}).selectOption('proposal');
+  await enterpriseCRMRegion.getByLabel('Private contact note',{exact:true}).fill('Fictional contact');
+  await enterpriseCRMRegion.getByLabel('Follow-up date (optional)',{exact:true}).fill('2027-01-05');
+  await enterpriseCRMRegion.getByLabel('Owner notes',{exact:true}).fill('Private CRM fixture only');
+  await click(p,'Create local lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Archive lead',exact:true}).waitFor();
+  const originalCRM=await crmView();
+  const enterpriseLead=originalCRM.leads.find(x=>x.company==='Local fixture company');
+  check('Sales pipeline native UI stores one real typed private lead and follow-up date',
+    !!enterpriseLead&&enterpriseLead.stage==='proposal'&&enterpriseLead.followup==='2027-01-05'&&enterpriseLead.notes==='Private CRM fixture only'&&originalCRM.counts.proposal===1);
+  await click(p,'Archive lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Reopen archived lead',exact:true}).waitFor();
+  check('Archiving is reversible and excludes the lead from active counts',
+    (await crmView()).counts.archived===1&&(await crmView()).counts.proposal===0);
+  await click(p,'Reopen archived lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Archive lead',exact:true}).waitFor();
+  check('Reopening restores the same saved lead and active stage count',
+    (await crmView()).leads[0]?.id===enterpriseLead?.id&&(await crmView()).counts.proposal===1);
+  await shot(p,'accept-enterprise-sales-and-models');
+
+  // Verify the existing real CRM keyboard and layout at a compact window.
+  // Restore size and media preference before the independent recovery journeys.
+  const priorBounds=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].getBounds());
+  try {
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(960,600));
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const viewLead=enterpriseCRMRegion.getByRole('button',{name:'View Local fixture company',exact:true});
+    await viewLead.focus();await p.keyboard.press('Enter');
+    const compact=await enterpriseCRMRegion.evaluate(el=>{
+      const desk=document.getElementById('desk'),box=desk.getBoundingClientRect();
+      const left=box.left+desk.clientLeft,right=left+desk.clientWidth;
+      const inputs=[...el.querySelectorAll('button,input,textarea,select')].filter(x=>x.getClientRects().length);
+      return { width:innerWidth,height:innerHeight,
+        visible:inputs.length, allFit:inputs.every(x=>{const r=x.getBoundingClientRect();return r.left>=left-1&&r.right<=right+1;}),
+        scrollable:desk.scrollHeight>desk.clientHeight, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+        headingFocused:document.activeElement?.tagName==='H4'&&document.activeElement?.textContent==='Edit lead' };
+    });
+    check('Compact Enterprise CRM preserves scrollable controls and keyboard selection under reduced motion',
+      compact.width<=960+1&&compact.height<=600+1&&compact.visible>=8&&compact.allFit&&compact.scrollable&&compact.reduced&&compact.headingFocused,compact);
+  } finally {
+    await p.emulateMedia({reducedMotion:null});
+    await app.evaluate(({BrowserWindow},bounds)=>BrowserWindow.getAllWindows()[0].setBounds(bounds),priorBounds);
+  }
+
+  const cancelledChoice = await chooseEnterprise(secondOrg.id, 0);
+  check('Main-process organization choice is cancel-default and cancellation preserves selection',
+    cancelledChoice?.defaultId === 0 && cancelledChoice?.cancelId === 0 &&
+    cancelledChoice?.buttons?.join(',') === 'Cancel,Select for next launch' &&
+    (await enterpriseView()).selectedId === 'legacy');
+  await chooseEnterprise(secondOrg.id, 1);
+  const pendingEnterprise = await enterpriseView();
+  check('Selecting a new organization does not switch the running native app or its projects',
+    pendingEnterprise.activeId === 'legacy' && pendingEnterprise.selectedId === secondOrg.id &&
+    (await enterpriseSummary()).projects.some(project => project.id === oldProject.id));
+  await closeForRelaunch(app);
+
+  await startEnterprise();
+  const newEnterprise = await enterpriseView();
+  const newSummary = await enterpriseSummary();
+  check('A new organization opens on a real process restart with its own notes and paused empty projects',
+    newEnterprise.activeId === secondOrg.id && newEnterprise.selectedId === secondOrg.id &&
+    newSummary.paused === true && newSummary.projects.length === 0 &&
+    newEnterprise.organizations.find(org => org.id === secondOrg.id)?.objectives === 'Isolated objective' &&
+    !JSON.stringify(newEnterprise).includes('Original private mission'));
+  await shot(p, 'accept-enterprise-isolated');
+  // Real HR coaching in the newly isolated (paused) profile. Create only
+  // explicit local fixture employees/projects; no provider requests.
+  const coached = await p.evaluate(async () => {
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const employee=await call('harnessAgentCreate',{name:'Coaching employee',profession:'Architect',provider:{kind:'scripted'}});
+    const project=await call('harnessProjectCreate',{name:'Coaching project'});
+    const other=await call('harnessProjectCreate',{name:'Other project'});
+    return {employee,project,other};
+  });
+  await openCRM();
+  const isolatedCRM=await crmView();
+  check('Second organization starts without the original CRM records',
+    isolatedCRM.leads.length===0&&isolatedCRM.scope!==originalCRM.scope);
+  await click(p,'Open Model Research Laboratory');
+  await p.getByRole('region',{name:'Model Research Laboratory',exact:true}).getByLabel('Compare Coaching employee',{exact:true}).waitFor();
+  check('Second organization does not expose the original employee model configuration',
+    await p.getByLabel('Compare Model Lab fixture',{exact:true}).count()===0);
+  // Real local fixture from the scratch project only; no market claims, model
+  // work or external content. The owner sees literal bytes, not rendered HTML.
+  const draftWorkspace=fs.realpathSync(coached.project.workspace);
+  const draftRelative=path.relative(fs.realpathSync(enterpriseProfile),draftWorkspace);
+  if(!draftRelative||draftRelative.startsWith('..')||path.isAbsolute(draftRelative))throw Error('Marketing fixture is outside enterprise scratch');
+  const draftPath=path.join(draftWorkspace,'campaign.md');
+  const draftText='# Local fixture campaign\n<em>literal draft only</em>\n';
+  const draftSha=require('node:crypto').createHash('sha256').update(draftText).digest('hex');
+  fs.writeFileSync(draftPath,draftText,{flag:'wx'});
+  await click(p,'Open Campaign Draft Review');
+  const campaignRegion=p.getByRole('region',{name:'Campaign Draft Review',exact:true});
+  await campaignRegion.getByLabel('Draft project',{exact:true}).selectOption(coached.project.id);
+  await campaignRegion.getByLabel('Draft filename',{exact:true}).selectOption('campaign.md');
+  await click(p,'Inspect selected draft');
+  const campaignLiteral=campaignRegion.getByLabel('Draft file contents',{exact:true});
+  await campaignLiteral.waitFor();
+  check('Native campaign reviewer shows exact actual local bytes as literal text and hash',
+    await campaignLiteral.textContent()===draftText&&
+    await campaignLiteral.locator('em').count()===0&&
+    (await campaignRegion.textContent()).includes(draftSha));
+  await click(p,'Accept these bytes for draft only');
+  await campaignRegion.getByText(new RegExp('Saved accepted-for-draft for SHA-256 '+draftSha)).waitFor();
+  await click(p,'Inspect selected draft');
+  await campaignRegion.getByText('Saved draft-only decision for these bytes: accepted-for-draft',{exact:true}).waitFor();
+  fs.writeFileSync(draftPath,draftText+'changed');
+  await click(p,'Request revisions to these bytes');
+  await campaignRegion.getByText('Draft bytes changed. Preview the file again.',{exact:true}).waitFor();
+  await click(p,'Inspect selected draft');
+  await campaignRegion.getByText('Previous review is stale: the file has different bytes.',{exact:true}).waitFor();
+  check('Changed local marketing draft cannot reuse an earlier review and retains no current approval',
+    (await campaignRegion.textContent()).includes('Previous review is stale'));
+  await click(p,'Open Media Production Studio');
+  const captionRegion=p.getByRole('region',{name:'Media Production Studio',exact:true});
+  await captionRegion.getByLabel('Caption project',{exact:true}).selectOption(coached.project.id);
+  await captionRegion.getByLabel('Cue 1 start ms',{exact:true}).fill('0');
+  await captionRegion.getByLabel('Cue 1 end ms',{exact:true}).fill('1500');
+  await captionRegion.getByLabel('Cue 1 caption text',{exact:true}).fill('Local caption fixture.');
+  const expectedSrt='1\n00:00:00,000 --> 00:00:01,500\nLocal caption fixture.\n\n';
+  const expectedSrtSha=require('node:crypto').createHash('sha256').update(expectedSrt).digest('hex');
+  const captionFile=path.join(draftWorkspace,'captions.srt');
+  await click(p,'Preview exact SRT');
+  const captionPreview=captionRegion.getByLabel('Exact SRT preview',{exact:true});
+  await captionPreview.waitFor();
+  check('Native Media Studio previews exact owner-entered timed caption bytes',
+    await captionPreview.textContent()===expectedSrt&&(await captionRegion.textContent()).includes(expectedSrtSha));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText('Caption export cancelled. No file created.',{exact:true}).waitFor();
+  const captionConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native caption approval is cancel-default and binds exact bytes without creating a file',
+    captionConfirm?.title==='Export new local caption file'&&captionConfirm?.defaultId===0&&captionConfirm?.cancelId===0&&
+    captionConfirm?.detail?.includes(expectedSrtSha)&&!fs.existsSync(captionFile));
+  await click(p,'Preview exact SRT');
+  await captionPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText(new RegExp('Saved verified captions.srt.*'+expectedSrtSha)).waitFor();
+  check('Native approved caption export writes the exact real SRT file in the scratch project',
+    fs.readFileSync(captionFile,'utf8')===expectedSrt);
+  await click(p,'Preview exact SRT');
+  await captionPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText('Cannot create captions.srt. Existing names and unsafe or unavailable workspaces are refused.',{exact:true}).waitFor();
+  check('Native repeat export refuses an existing file and preserves the original bytes',
+    fs.readFileSync(captionFile,'utf8')===expectedSrt);
+  await click(p,'Open Storyboard Studio');
+  const storyboardRegion=p.getByRole('region',{name:'Media storyboard studio',exact:true});
+  await storyboardRegion.getByLabel('Storyboard project',{exact:true}).selectOption(coached.project.id);
+  await storyboardRegion.getByLabel('Episode title',{exact:true}).fill('Local episode fixture');
+  await storyboardRegion.getByLabel('Scene 1 duration ms',{exact:true}).fill('1500');
+  await storyboardRegion.getByLabel('Scene 1 shot',{exact:true}).fill('Wide');
+  await storyboardRegion.getByLabel('Scene 1 action',{exact:true}).fill('Empty station');
+  await storyboardRegion.getByLabel('Scene 1 sound note',{exact:true}).fill('Rain');
+  const expectedStoryboard=JSON.stringify({schema:'liminal-storyboard/1',kind:'owner-authored-planning-draft',title:'Local episode fixture',durationMs:1500,scenes:[{number:1,startMs:0,endMs:1500,durationMs:1500,shot:'Wide',action:'Empty station',sound:'Rain'}]},null,2)+'\n';
+  const storyboardSha=require('node:crypto').createHash('sha256').update(expectedStoryboard).digest('hex');
+  const storyboardFile=path.join(draftWorkspace,'storyboard.json');
+  await click(p,'Preview exact storyboard');
+  const storyboardPreview=storyboardRegion.getByLabel('Exact storyboard preview',{exact:true});
+  await storyboardPreview.waitFor();
+  check('Native storyboard preview displays exact timed planning bytes and hash',
+    await storyboardPreview.textContent()===expectedStoryboard&&(await storyboardRegion.textContent()).includes(storyboardSha));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new storyboard file…');
+  await storyboardRegion.getByText('Storyboard export cancelled. No file created.',{exact:true}).waitFor();
+  const storyboardConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native storyboard confirmation defaults to cancel and binds exact preview',
+    storyboardConfirm?.title==='Export new local storyboard'&&storyboardConfirm?.defaultId===0&&storyboardConfirm?.cancelId===0&&
+    storyboardConfirm?.detail?.includes(storyboardSha)&&!fs.existsSync(storyboardFile));
+  await click(p,'Preview exact storyboard');
+  await storyboardPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new storyboard file…');
+  await storyboardRegion.getByText(new RegExp('Saved verified storyboard.json.*'+storyboardSha)).waitFor();
+  check('Native storyboard approved export writes exact local scratch project file',fs.readFileSync(storyboardFile,'utf8')===expectedStoryboard);
+  await click(p,'Open Contact Sheet Desk');
+  const sheetRegion=p.getByRole('region',{name:'Storyboard contact sheet',exact:true});
+  await sheetRegion.getByLabel('Contact sheet project',{exact:true}).selectOption(coached.project.id);
+  await click(p,'Preview contact sheet');
+  const sheetPreview=sheetRegion.getByLabel('Exact contact sheet HTML',{exact:true});
+  await sheetRegion.getByText('Inspect exact HTML source',{exact:true}).click();
+  const expectedSheet=await sheetPreview.textContent(),sheetSha=require('node:crypto').createHash('sha256').update(expectedSheet).digest('hex');
+  const sheetFile=path.join(draftWorkspace,'storyboard-contact-sheet.html');
+  check('Native contact sheet displays selected source hash and actual derived shot card',
+    (await sheetRegion.textContent()).includes(storyboardSha)&&(await sheetRegion.textContent()).includes(sheetSha)&&
+    (await sheetRegion.getByLabel('Contact sheet visual preview',{exact:true}).textContent()).includes('Empty station'));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new contact sheet…');
+  await sheetRegion.getByText('Contact sheet export cancelled. No file created.',{exact:true}).waitFor();
+  const sheetConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native contact sheet uses cancel default and binds source and output digests',
+    sheetConfirm?.title==='Export new local storyboard contact sheet'&&sheetConfirm?.defaultId===0&&sheetConfirm?.cancelId===0&&
+    sheetConfirm?.detail?.includes(storyboardSha)&&sheetConfirm?.detail?.includes(sheetSha)&&!fs.existsSync(sheetFile));
+  await click(p,'Preview contact sheet');
+  await sheetRegion.getByText('Inspect exact HTML source',{exact:true}).waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new contact sheet…');
+  await sheetRegion.getByText(new RegExp('Saved verified storyboard-contact-sheet.html.*'+sheetSha)).waitFor();
+  check('Native contact sheet export writes exact static planning HTML without replacing its source',
+    fs.readFileSync(sheetFile,'utf8')===expectedSheet&&fs.readFileSync(storyboardFile,'utf8')===expectedStoryboard);
+  await click(p, 'Human Resources');
+  await click(p, 'Open Training Academy');
+  await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);
+  await p.getByLabel('Feedback title',{exact:true}).fill('Use factual headings');
+  await p.getByLabel('Feedback text',{exact:true}).fill('Factual headings: coaching-private-copper');
+  await p.getByLabel('Approve storing this feedback',{exact:true}).check();
+  check('Academy requires explicit scope before saving coaching', await p.getByRole('button',{name:'Approve and save feedback',exact:true}).isDisabled());
+  await p.getByLabel('Training scope',{exact:true}).selectOption(coached.project.id);
+  check('Changing scope resets local feedback approval', !(await p.getByLabel('Approve storing this feedback',{exact:true}).isChecked()));
+  await p.getByLabel('Approve storing this feedback',{exact:true}).check();
+  await click(p, 'Approve and save feedback');
+  await p.waitForFunction(()=>document.querySelector('.training-academy')?.textContent.includes('Saved feedback (1)'), undefined, {timeout:10000});
+  const coachingEvidence=await p.evaluate(async ({employee,project,other})=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const notes=await call('harnessFeedbackList',{agentId:employee.id});
+    const before=await call('harnessState');
+    const same=await call('harnessTaskCreate',{agentId:employee.id,projectId:project.id,title:'Factual headings',goal:'Review factual headings'});
+    const different=await call('harnessTaskCreate',{agentId:employee.id,projectId:other.id,title:'Factual headings',goal:'Review factual headings'});
+    return {notes,beforeTaskCount:before.tasks.length,approvals:before.approvals.length,
+      same:await call('harnessTask',same.id),different:await call('harnessTask',different.id)};
+  },coached);
+  check('Real saved project coaching is quoted only in matching future task; no previous task or approval was created',
+    coachingEvidence.notes.total===1 && coachingEvidence.notes.memories[0].projectId===coached.project.id &&
+    coachingEvidence.beforeTaskCount===0 && coachingEvidence.approvals===0 &&
+    JSON.stringify(coachingEvidence.same.messages).includes('coaching-private-copper') &&
+    !JSON.stringify(coachingEvidence.different.messages).includes('coaching-private-copper'));
+  await shot(p, 'accept-enterprise-training');
+  await p.locator('#desktop-open').click();
+  await click(p, 'Executive Headquarters');
+  await chooseEnterprise('legacy', 1);
+  await closeForRelaunch(app);
+
+  await startEnterprise();
+  const restoredEnterprise = await enterpriseView();
+  check('Returning to the original organization reopens existing task workspace without importing another organization',
+    restoredEnterprise.activeId === 'legacy' &&
+    (await enterpriseSummary()).projects.some(project => project.id === oldProject.id) &&
+    restoredEnterprise.organizations.find(org => org.id === 'legacy')?.mission === 'Original private mission' &&
+    !JSON.stringify(restoredEnterprise).includes('Isolated objective'));
+  // Explicit fixture harness view; the read-only panels do not initialize a runtime.
+  await p.evaluate(async()=>{const {worldId}=await window.mall.call('summary');await window.mall.scopedCall(worldId,'harnessState');});
+  await openCRM();
+  const legacyCRM=await crmView();
+  check('Normal process restart retains the legacy lead with a new view ticket',
+    legacyCRM.leads[0]?.id===enterpriseLead?.id&&legacyCRM.counts.proposal===1&&legacyCRM.scope!==originalCRM.scope);
+  // Actual main-owned recovery API + Electron UI; stand in only for native
+  // dialogs to exercise both decisions without writing outside scratch.
+  const recoveryParent=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-enterprise-archive-')));
+  scratch.enterpriseRecovery=recoveryParent;
+  const standInRecoveryFolder=async folder=>app.evaluate(({dialog},value)=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[value]});
+  },folder);
+  await standInRecoveryFolder(recoveryParent);
+  await standInOrganizationDialog(0);
+  await click(p,'Export selected-world backup…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Organization backup cancelled'));
+  check('Cancelled native organization export writes nothing', fs.readdirSync(recoveryParent).length===0 &&
+    (await app.evaluate(()=>globalThis.__enterpriseConfirm))?.cancelId===0);
+  await standInOrganizationDialog(1);
+  await click(p,'Export selected-world backup…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Verified selected-world backup saved'));
+  const archiveFolders=fs.readdirSync(recoveryParent);
+  if(archiveFolders.length!==1)throw Error('Expected exactly one local selected-world backup');
+  const recoveryFolder=path.join(recoveryParent,archiveFolders[0]);
+  await standInRecoveryFolder(recoveryFolder);
+  await standInOrganizationDialog(0);
+  await p.locator('#enterprise-recovery-name').fill('Recovered Works');
+  await click(p,'Recover into new organization…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Organization recovery cancelled'));
+  check('Cancelled native organization recovery leaves directory unchanged',
+    (await enterpriseView()).organizations.length===restoredEnterprise.organizations.length);
+  await standInOrganizationDialog(1);
+  await p.locator('#enterprise-recovery-name').fill('Recovered Works');
+  await click(p,'Recover into new organization…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Recovered Recovered Works.'));
+  const recoveredView=await enterpriseView();
+  const recoveredOrganization=recoveredView.organizations.find(item=>item.name==='Recovered Works');
+  if(!recoveredOrganization)throw Error('Recovered organization missing');
+  check('Approved recovery creates new organization without switching or copying inactive notes',
+    recoveredView.activeId==='legacy'&&recoveredView.selectedId==='legacy'&&
+    recoveredView.organizations.length===restoredEnterprise.organizations.length+1&&
+    (await enterpriseSummary()).projects.some(project=>project.id===oldProject.id));
+  await shot(p,'accept-enterprise-recovery');
+  await chooseEnterprise(recoveredOrganization.id,1);
+  await closeForRelaunch(app);
+  await startEnterprise();
+  const recoveredOnce=await enterpriseView(),recoveredSummary=await enterpriseSummary();
+  check('Recovered selected world survives real process restart paused with original business metadata',
+    recoveredOnce.activeId===recoveredOrganization.id && recoveredSummary.paused===true &&
+    recoveredSummary.projects.length===1&&recoveredSummary.projects[0].id===oldProject.id&&
+    recoveredOnce.organizations.find(org=>org.id===recoveredOrganization.id)?.mission==='Original private mission');
+  await p.evaluate(async()=>{const {worldId}=await window.mall.call('summary');await window.mall.scopedCall(worldId,'harnessState');});
+  await openCRM();
+  const restoredCRM=await crmView();
+  const refusedStaleCRM=await p.evaluate(async ({old,lead})=>{
+    const {worldId}=await window.mall.call('summary');
+    try{await window.mall.scopedCall(worldId,'harnessCRMChange',old.worldId,old.scope,{op:'archive',id:lead,expectedRevision:old.revision});return false;}
+    catch{return true;}
+  },{old:legacyCRM,lead:enterpriseLead?.id});
+  check('Native CRM recovery retains typed saved records but rejects pre-restore view tickets',
+    restoredCRM.leads[0]?.id===enterpriseLead?.id&&restoredCRM.counts.proposal===1&&
+    restoredCRM.revision!==legacyCRM.revision&&restoredCRM.scope!==legacyCRM.scope&&refusedStaleCRM);
+  await closeForRelaunch(app);
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);

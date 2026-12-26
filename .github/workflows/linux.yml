@@ -65,6 +65,12 @@ jobs:
           node scripts/package-linux.js --verify "$package"
           xvfb-run -a npm run accept:ui -- --package "$package"
           node scripts/release-check.js archive "$package"
+          opened=$(mktemp -d "$RUNNER_TEMP/liminal-runtime-extract.XXXXXX")
+          trap 'rm -rf "$opened"' EXIT
+          tar -xzf "$package.tar.gz" -C "$opened"
+          extracted="$opened/$(basename "$package")"
+          node scripts/package-linux.js --verify "$extracted"
+          ELECTRON_RUN_AS_NODE=1 NODE_PATH= NODE_OPTIONS= WS_NO_BUFFER_UTIL=1 WS_NO_UTF_8_VALIDATE=1 "$extracted/electron" "$PWD/scripts/probe-wss-runtime.js" "$extracted/resources/app"
       - name: Release checks (versions, licences, the package made twice gives the same bytes)
         run: npm run release:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

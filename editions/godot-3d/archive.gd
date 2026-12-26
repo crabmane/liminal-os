@@ -4,10 +4,43 @@ const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
+const Quarters = preload("res://quarters.gd")
+const City = preload("res://city.gd")
+const CityMap = preload("res://city_map.gd")
+const CitySearch = preload("res://city_destination_search.gd")
+const CityOverview = preload("res://city_overview.gd")
+const CityAtmosphere = preload("res://city_atmosphere.gd")
+const RoomAmbience=preload("res://room_ambience.gd")
+const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
+const DreamRadio = preload("res://dream_radio.gd")
+const DreamRadioPanel = preload("res://dream_radio_panel.gd")
+const DeviceResourcesPanel = preload("res://device_resources_panel.gd")
+const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
+const TimeTrackerHistoryPanel = preload("res://time_tracker_history_panel.gd")
+const CalculatorPanel = preload("res://calculator_panel.gd")
+const ResearchPanel = preload("res://research_panel.gd")
+const OperationsPanel = preload("res://operations_panel.gd")
+const RetailPanel = preload("res://retail_panel.gd")
+const Expedition = preload("res://retail_expedition.gd")
+const CurtainPanel = preload("res://curtain_panel.gd")
+const NotebookRecovery=preload("res://notebook_recovery.gd")
+const Dream = preload("res://curtain_dream.gd")
+const TransitPanel = preload("res://transit_panel.gd")
+const BroadcastPanel = preload("res://broadcast_panel.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
+var city_overview: Node3D
+var overview_button: Button
+var city_atmosphere: Node
+var atmosphere_button: Button
+var warm_palette_button: Button
+var room_ambience: Node
+var ambience_controls: HBoxContainer
+var ambience_toggle: Button
+var ambience_volume: HSlider
+var ambience_level: Label
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
 var location_label: Label
@@ -17,10 +50,99 @@ var clock_elapsed := 0.0
 var directory_panel: VBoxContainer
 var directory_room: Label
 var active_room := "archive"
+var quarters: Node3D
+var city: Node3D
+var atrium: Node3D
+var city_panel: VBoxContainer
+var city_seed: LineEdit
+var city_decor: OptionButton
+var city_decor_preview: Button
+var city_status: Label
+var city_entry: Button
+var city_save: Button
+var city_map_panel: VBoxContainer
+var city_map_entry: Button
+var city_map: Control
+var city_map_text: Label
+var city_map_buttons: Dictionary = {}
+var city_map_return: Button
+var city_search: Control
+var city_search_entry: Button
+var main_hud: VBoxContainer
+var time_tracker_history: Control
+var time_tracker_entry: Button
+var calculator_panel: Control
+var calculator_entry: Button
+var research_panel: Control
+var research_entry: Button
+var operations_panel: Control
+var operations_entry: Button
+var retail_panel: Control
+var retail_entry: Button
+var expedition: Node3D
+var expedition_entry: Button
+var expedition_pending := false
+var expedition_epoch := 0
+var expedition_last := -1
+var story_controls: VBoxContainer
+var story_toggle: Button
+var story_calm: Button
+var story_collect: Button
+var story_use: Button
+var story_status: Label
+var curtain_panel: Control
+var recovery_panel: Control
+var notebook_recovery_button: Button
+var dream: Node3D
+var dream_pending := false
+var dream_epoch := 0
+var curtain_entry: Button
+var transit_panel: Control
+var transit_entry: Button
+var broadcast_panel: Control
+var broadcast_entry: Button
+var broadcast_visit_entry: Button
+var session_panel: Control
+var session_return_entry: Button
+var roster_panel: VBoxContainer
+var roster_status: Label
+var roster_list: ItemList
+var roster_choose: Button
+var roster_next: Button
+var roster_clear: Button
+var roster_index := 0
+var roster_close: Button
+var roster_actions: VBoxContainer
+var roster_live: Button
+var crew_live_panel: VBoxContainer
+var crew_live_status: Label
+var crew_live_port: LineEdit
+var crew_live_token: LineEdit
+var crew_live_read: Button
+var crew_live_back: Button
+var crew_live_request: HTTPRequest
+var crew_live_id := ""
+const CREW_OBSERVATION_MS := 60000
+var crew_observation_until := 0
+var roster_chooser: FileDialog
+var census_panel: VBoxContainer
+var census_entry: Button
+var census_status: Label
+var census_choose: Button
+var census_read: Button
+var census_back: Button
+var census_path := ""
+var census_chooser: FileDialog
+var roster: Array = []
 var snapshot_panel: VBoxContainer
 var snapshot_status: Label
 var snapshot_choose: Button
 var snapshot_close: Button
+var snapshot_device: Button
+var dream_radio: AudioStreamPlayer
+var radio_panel: Control
+var radio_entry: Button
+var device_resources_panel: Control
 var observer_port: LineEdit
 var observer_token: LineEdit
 var observer_read: Button
@@ -67,7 +189,22 @@ func _ready() -> void:
 	for side in [-1,1]:
 		_solid(Vector3(side*3.2,1.5,5),Vector3(3.6,3,0.3),Color("#667168"))
 	_solid(Vector3(0,2.85,5),Vector3(2.8,0.3,0.3),Color("#667168"))
-	add_child(Atrium.new())
+	# Build the authoritative pinned registry once before constructing the
+	# Atrium. A failed registry keeps the original retail shutter solid.
+	city = City.new()
+	add_child(city)
+	expedition = Expedition.new()
+	expedition.name = "RetailExpedition"
+	add_child(expedition)
+	dream = Dream.new()
+	dream.name="CurtainDream"
+	add_child(dream)
+	atrium = Atrium.new()
+	atrium.retail_open = city.kiosks.has(City.RETAIL_SERVICE)
+	atrium.curtain_open = city.kiosks.has(City.CURTAIN_SERVICE)
+	add_child(atrium)
+	quarters = Quarters.new()
+	add_child(quarters)
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -103,9 +240,20 @@ func _ready() -> void:
 	camera.rotation_degrees.x = -8.0
 	walker.add_child(camera)
 	add_child(walker)
+	city_overview = CityOverview.new()
+	add_child(city_overview)
+	city_overview.bind(walker, camera)
+	city_atmosphere = CityAtmosphere.new()
+	add_child(city_atmosphere)
+	city_atmosphere.bind(walker,camera,city_overview.get_node("CentralOverviewCamera"),env.environment)
+	room_ambience=RoomAmbience.new()
+	room_ambience.name="RoomAmbience"
+	add_child(room_ambience)
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
+	# Test-only packaged startup proves the bundled registry and actual kiosk mesh routes loaded.
+	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 13)
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -129,12 +277,13 @@ func _build_ui() -> void:
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	var hud := VBoxContainer.new()
+	main_hud = hud
 	hud.position = Vector2(20,20)
 	hud.size.x = 440
 	overlay.add_child(hud)
 	location_label = Label.new()
 	var heading := location_label
-	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
+	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab/Enter · Esc close"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
 	clock_label = Label.new()
@@ -155,6 +304,84 @@ func _build_ui() -> void:
 	directory_button.text = "Mall directory"
 	directory_button.pressed.connect(_open_directory)
 	row.add_child(directory_button)
+	overview_button = Button.new()
+	overview_button.text = "City overview"
+	overview_button.tooltip_text = "Fixed overhead city view. Walking, turning and spatial F pause; Escape returns."
+	overview_button.pressed.connect(_toggle_overview)
+	overview_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var outdoor_row := HBoxContainer.new()
+	hud.add_child(outdoor_row)
+	outdoor_row.add_child(overview_button)
+	atmosphere_button = Button.new()
+	atmosphere_button.text = "Local-time light: off"
+	atmosphere_button.tooltip_text = "Opt-in local clock lighting outside only. No weather, location lookup or saved setting."
+	atmosphere_button.pressed.connect(_toggle_city_atmosphere)
+	atmosphere_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outdoor_row.add_child(atmosphere_button)
+	warm_palette_button = Button.new()
+	warm_palette_button.text = "City palette: Classic"
+	warm_palette_button.tooltip_text = "Optional Vintage Hotel ambient colors outdoors. Keeps clock energy, movement and controls unchanged; session only."
+	warm_palette_button.pressed.connect(_toggle_city_palette)
+	warm_palette_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outdoor_row.add_child(warm_palette_button)
+	ambience_controls=HBoxContainer.new()
+	hud.add_child(ambience_controls)
+	ambience_toggle=Button.new()
+	ambience_toggle.text="Room hum: off"
+	ambience_toggle.accessibility_name="Optional non-musical room ambience on or off"
+	ambience_toggle.tooltip_text="Original quiet HVAC and electrical room sound. Off by default; leaving or opening a tool stops it."
+	ambience_toggle.pressed.connect(_toggle_ambience)
+	ambience_controls.add_child(ambience_toggle)
+	ambience_volume=HSlider.new()
+	ambience_volume.min_value=0
+	ambience_volume.max_value=100
+	ambience_volume.step=5
+	ambience_volume.value=25
+	ambience_volume.custom_minimum_size.x=100
+	ambience_volume.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	ambience_volume.focus_mode=Control.FOCUS_ALL
+	ambience_volume.accessibility_name="Room ambience volume, zero is mute"
+	ambience_volume.value_changed.connect(_ambience_volume_changed)
+	ambience_controls.add_child(ambience_volume)
+	ambience_level=Label.new()
+	ambience_level.text="25%"
+	ambience_controls.add_child(ambience_level)
+	ambience_controls.hide()
+	atmosphere_button.hide()
+	warm_palette_button.hide()
+	overview_button.hide()
+	story_controls=VBoxContainer.new()
+	hud.add_child(story_controls)
+	var story_row := HBoxContainer.new()
+	story_controls.add_child(story_row)
+	story_toggle=Button.new()
+	story_toggle.text="Fictional supplies: off"
+	story_toggle.tooltip_text="Optional local play only. Disable or press Escape to clear all fictional state. All tools and returns remain available."
+	story_toggle.pressed.connect(_toggle_story)
+	story_row.add_child(story_toggle)
+	story_calm=Button.new()
+	story_calm.text="Calm visuals: off"
+	story_calm.tooltip_text="Use steady lighting and hide fictional mannequins. No flashing or animation."
+	story_calm.pressed.connect(_calm_story)
+	story_row.add_child(story_calm)
+	var supply_row := HBoxContainer.new()
+	story_controls.add_child(supply_row)
+	story_collect=Button.new()
+	story_collect.text="Collect nearby fictional supply"
+	story_collect.pressed.connect(_collect_story)
+	supply_row.add_child(story_collect)
+	story_use=Button.new()
+	story_use.text="Use fictional supply"
+	story_use.pressed.connect(_use_story)
+	supply_row.add_child(story_use)
+	story_status=Label.new()
+	story_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story_status.custom_minimum_size.x=400
+	story_controls.add_child(story_status)
+	story_controls.hide()
+	city_overview.mode_changed.connect(func(enabled: bool) -> void:
+		overview_button.text = "First person (Esc)" if enabled else "City overview"
+		city_atmosphere.refresh_local_time())
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -182,19 +409,72 @@ func _build_ui() -> void:
 	close.text = "Close notebook"
 	close.pressed.connect(_close)
 	panel.add_child(close)
+	notebook_recovery_button=Button.new()
+	notebook_recovery_button.text="Notebook recovery snapshot"
+	notebook_recovery_button.pressed.connect(_recovery_from_notebook)
+	panel.add_child(notebook_recovery_button)
 	# Keep keyboard traversal in the notebook while it is open.
 	note.focus_next = note.get_path_to(save)
 	save.focus_previous = save.get_path_to(note)
 	save.focus_next = save.get_path_to(close)
 	close.focus_previous = close.get_path_to(save)
-	close.focus_next = close.get_path_to(note)
-	note.focus_previous = note.get_path_to(close)
+	close.focus_next = close.get_path_to(notebook_recovery_button)
+	notebook_recovery_button.focus_previous=notebook_recovery_button.get_path_to(close)
+	notebook_recovery_button.focus_next=notebook_recovery_button.get_path_to(note)
+	note.focus_previous = note.get_path_to(notebook_recovery_button)
 	panel.hide()
 	background.hide()
 	_build_card(hud)
 	_build_directory(hud)
 	_build_snapshot(hud)
+	_build_roster(hud)
 	_build_update(hud)
+	_build_city_layout(hud)
+	_build_city_map(hud)
+	dream_radio=DreamRadio.new()
+	add_child(dream_radio)
+	radio_panel=DreamRadioPanel.new()
+	radio_panel.bind(dream_radio)
+	overlay.add_child(radio_panel)
+	radio_panel.close_requested.connect(func(): _close_session_review(radio_panel))
+	device_resources_panel=DeviceResourcesPanel.new()
+	overlay.add_child(device_resources_panel)
+	device_resources_panel.close_requested.connect(_back_device_resources)
+	time_tracker_history = TimeTrackerHistoryPanel.new()
+	overlay.add_child(time_tracker_history)
+	time_tracker_history.close_requested.connect(func(): _close_session_review(time_tracker_history))
+	calculator_panel = CalculatorPanel.new()
+	overlay.add_child(calculator_panel)
+	calculator_panel.close_requested.connect(func(): _close_session_review(calculator_panel))
+	research_panel = ResearchPanel.new()
+	overlay.add_child(research_panel)
+	research_panel.close_requested.connect(_close_research)
+	operations_panel = OperationsPanel.new()
+	overlay.add_child(operations_panel)
+	operations_panel.close_requested.connect(_close_operations)
+	operations_panel.time_tracker_requested.connect(_history_from_operations)
+	retail_panel = RetailPanel.new()
+	retail_panel.bind(city,walker)
+	overlay.add_child(retail_panel)
+	retail_panel.close_requested.connect(_close_retail)
+	retail_panel.expedition_requested.connect(_expedition_from_catalogue)
+	retail_panel.recovery_requested.connect(_recovery_from_retail)
+	recovery_panel=NotebookRecovery.new()
+	recovery_panel.bind(func(): return not _has_draft(),_note_restored)
+	overlay.add_child(recovery_panel)
+	recovery_panel.close_requested.connect(func(): _close_session_review(recovery_panel))
+	curtain_panel = CurtainPanel.new()
+	overlay.add_child(curtain_panel)
+	curtain_panel.close_requested.connect(_close_curtain)
+	curtain_panel.dream_requested.connect(_dream_enter)
+	curtain_panel.dream_return_requested.connect(_dream_exit)
+	transit_panel = TransitPanel.new()
+	transit_panel.bind(_transit_check,_transit_arrive)
+	overlay.add_child(transit_panel)
+	transit_panel.close_requested.connect(_close_transit)
+	broadcast_panel = BroadcastPanel.new()
+	overlay.add_child(broadcast_panel)
+	broadcast_panel.close_requested.connect(_close_broadcast)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -225,6 +505,10 @@ func _card_action(text: String, action: Callable) -> Button:
 	return button
 
 func _open_card() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
 	if card_panel.visible: return
 	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
@@ -330,6 +614,10 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
 	if panel.visible: return
 	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
@@ -402,6 +690,10 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _process(delta: float) -> void:
+	_update_overview_button()
+	_update_story()
+	_update_ambience()
+	_expire_crew_observation()
 	clock_elapsed += delta
 	if clock_elapsed >= 1.0:
 		clock_elapsed = 0.0
@@ -412,18 +704,49 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or update_panel.visible: return
+	if city_overview.active() or _session_review_open(): return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	_move(axis)
 
 func _move(axis: Vector3) -> void:
+	if city_overview.active() or _session_review_open(): return
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if _session_review_open():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if session_panel==retail_panel and retail_panel.share_is_open(): retail_panel.close_share()
+			elif session_panel==retail_panel and retail_panel.document_is_open(): retail_panel.close_document()
+			else: _close_session_review(session_panel)
+		return
+	if city_overview.active() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		city_overview.set_overview(false)
+		overview_button.grab_focus()
+		return
+	if city_map_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		if city_search.visible: _close_city_search()
+		else: _close_city_map()
+		return
+	if city_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_city_layout()
+		return
+	if census_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and census_chooser == null:
+		get_viewport().set_input_as_handled()
+		_back_census()
+		return
+	if roster_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and roster_chooser == null:
+		get_viewport().set_input_as_handled()
+		_close_roster()
+		return
 	if update_panel != null and update_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_update()
@@ -435,10 +758,21 @@ func _input(event: InputEvent) -> void:
 	if directory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_directory()
+		_update_story()
 		return
 	if card_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_card()
+		return
+	if dream.running and not panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_dream_exit()
+		return
+	if expedition.running and expedition.story.enabled and not panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		expedition.story_disable()
+		_update_story()
+		story_toggle.grab_focus()
 		return
 	if not panel.visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -452,51 +786,196 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not update_panel.visible:
-		if walker.position.distance_to(desk) < 2.0:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not city_overview.active() and not _session_review_open() and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible and not city_map_panel.visible:
+		if dream.running:
+			_open_directory()
+			curtain_entry.grab_focus()
+		elif expedition.running:
+			_open_directory()
+			expedition_entry.grab_focus()
+		elif walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
 			_open_directory()
 		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
 			_open_snapshot()
+		elif active_room == "atrium" and not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and atrium.can_use_radio(walker.global_position,-walker.global_transform.basis.z):
+			# One app-owned player, no playback until the panel's Play button.
+			radio_panel.set_directory_origin(false)
+			_open_session_review(radio_panel,radio_entry)
+		elif walker.position.distance_to(Quarters.DESK) < 2.1:
+			_open_roster()
+		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
+			_open_city_map()
+		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain","transit","broadcast"]:
+			match city.interact_at(walker.position):
+				"archive", "notebook": _open()
+				"core", "core-observer": _open_snapshot()
+				"crew", "crew-workplace": _open_roster()
+				"update": _open_update()
+				"evidence-review": _open_research()
+				"operations-report": _open_operations()
+				"asset-catalogue": _open_retail()
+				"reflection-journal": _open_curtain()
+				"visitor-transfer": _open_transit()
+				"broadcast-status": _open_broadcast()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "atrium" if walker.position.z > Atrium.THRESHOLD else "archive"
-	if next == active_room: return
+	if dream.running and not dream.contains(walker.position): dream.clear()
+	if expedition.running and not expedition.track(walker.position):
+		expedition.clear()
+		expedition_last=-1
+	var next := "dream" if dream.running else ("expedition" if expedition.running else ("broadcast" if not city.registry.is_empty() and City.in_broadcast_annex(walker.position) else ("transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))))))))
+	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
-	var first := "CENTRAL ATRIUM  /  3D PREVIEW" if next == "atrium" else "ARCHIVE 01  /  3D PREVIEW"
-	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks · Tab / Enter use controls · Esc closes panel"
+	_update_ambience()
+	expedition_last = expedition.current if next=="expedition" else -1
+	city_atmosphere.refresh_local_time()
+	var first := _room_name().to_upper() + "  /  3D PREVIEW"
+	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+	if next=="dream": location_label.text = "CURTAIN · FICTIONAL DREAM CORRIDOR\nSeed %d · two bounded waiting rooms\nWASD · Q/E · F directory · Esc return" % dream.spec.seed
+	if next=="expedition": location_label.text = "RETAIL · GENERATED AISLES / 3D PREVIEW\nAisle %02d/%02d · seed %d · %d resident\nWASD · Q/E · F directory / return" % [expedition.current+1,expedition.sector_count,expedition.seed,expedition.chunks.size()]
 
 func _build_directory(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	directory_panel = VBoxContainer.new()
+	directory_panel.add_theme_constant_override("separation",1)
 	background.add_child(directory_panel)
 	directory_room = Label.new()
 	directory_panel.add_child(directory_room)
 	var notice := Label.new()
-	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed. CORE reports are read-only snapshots; no agents run here."
+	notice.text = "Walk or use shortcuts; CORE and crew are read-only."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
 	var stops: Array[Control] = []
+	var city_route_row := HBoxContainer.new()
+	var notebook_route_row := HBoxContainer.new()
+	var annex_route_row := HBoxContainer.new()
+	var research_route_row := HBoxContainer.new()
+	var core_crew_row := HBoxContainer.new()
+	var operations_route_row := HBoxContainer.new()
+	var crew_update_row := HBoxContainer.new()
+	var retail_route_row := HBoxContainer.new()
+	var close_city_row := HBoxContainer.new()
+	var curtain_route_row := HBoxContainer.new()
+	var mall_route_row := HBoxContainer.new()
+	var layout_station_row := HBoxContainer.new()
 	for entry: Array in [
 		["Visit Central Atrium", _visit.bind("atrium")],
 		["Return to Archive 01", _visit.bind("archive")],
 		["Open notebook here", _open],
 		["Open traveler card here", _open_card],
 		["Inspect CORE report", _open_snapshot],
+		["Visit Crew Quarters", _visit.bind("quarters")],
+		["Inspect Crew roster", _open_roster],
 		["System Update Center", _open_update],
 		["Close directory", _close_directory],
+		["Visit City Central", _visit.bind("city")],
+		["City district directory and layout", _open_city_layout],
+		["City navigation map", _open_city_map],
+		["Visit Memory notebook annex", _visit_memory],
+		["Visit Technology CORE annex", _visit_technology],
+		["Visit Agent crew annex", _visit_agent],
+		["Visit Research annex", _visit_research],
+		["Review pasted source here", _open_research],
+		["Visit Enterprise annex", _visit_enterprise],
+		["Review ops / workforce", _open_operations],
+		["Visit retail sample aisle", _visit_retail],
+		["Open bundled asset catalogue", _open_retail],
+		["Visit Curtain Archive", _visit_curtain],
+		["Open reflection journal", _open_curtain],
+		["Visit Transit station", _visit_transit],
+		["Transit desk here", _open_transit],
+		["Visit Broadcast studio", _visit_broadcast],
+		["Local OBS status here", _open_broadcast],
+		["Explore retail aisles", _expedition_action],
+		["Calculator here", _open_calculator],
+		["Time Tracker history here", _open_time_tracker_history],
+		["Dream Radio here", _open_radio],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
 		action.pressed.connect(entry[1])
-		directory_panel.add_child(action)
+		if action.text in ["Visit Central Atrium","Return to Archive 01","Local OBS status here"]:
+			if mall_route_row.get_parent() == null: directory_panel.add_child(mall_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mall_route_row.add_child(action)
+		elif action.text in ["Open notebook here","Open traveler card here","Explore retail aisles"]:
+			if notebook_route_row.get_parent() == null: directory_panel.add_child(notebook_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			notebook_route_row.add_child(action)
+		elif action.text in ["City navigation map","Visit Memory notebook annex","Dream Radio here"]:
+			if city_route_row.get_parent() == null: directory_panel.add_child(city_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			city_route_row.add_child(action)
+		elif action.text in ["Visit Technology CORE annex","Visit Agent crew annex"]:
+			if annex_route_row.get_parent() == null: directory_panel.add_child(annex_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			annex_route_row.add_child(action)
+		elif action.text in ["Visit Research annex","Review pasted source here"]:
+			if research_route_row.get_parent() == null: directory_panel.add_child(research_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			research_route_row.add_child(action)
+		elif action.text in ["Inspect CORE report","Visit Crew Quarters","Calculator here"]:
+			if core_crew_row.get_parent() == null: directory_panel.add_child(core_crew_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			core_crew_row.add_child(action)
+		elif action.text in ["Visit Enterprise annex","Review ops / workforce"]:
+			if operations_route_row.get_parent() == null: directory_panel.add_child(operations_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			operations_route_row.add_child(action)
+		elif action.text in ["Inspect Crew roster","System Update Center","Time Tracker history here"]:
+			if crew_update_row.get_parent() == null: directory_panel.add_child(crew_update_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			crew_update_row.add_child(action)
+		elif action.text in ["Visit retail sample aisle","Open bundled asset catalogue"]:
+			if retail_route_row.get_parent() == null: directory_panel.add_child(retail_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			retail_route_row.add_child(action)
+		elif action.text in ["City district directory and layout","Visit Transit station"]:
+			if layout_station_row.get_parent() == null: directory_panel.add_child(layout_station_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			layout_station_row.add_child(action)
+		elif action.text in ["Visit Curtain Archive","Open reflection journal","Transit desk here"]:
+			if curtain_route_row.get_parent() == null: directory_panel.add_child(curtain_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			curtain_route_row.add_child(action)
+		elif action.text in ["Close directory","Visit City Central","Visit Broadcast studio"]:
+			if close_city_row.get_parent() == null: directory_panel.add_child(close_city_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			close_city_row.add_child(action)
+		else:
+			directory_panel.add_child(action)
+		if action.text == "Dream Radio here":
+			radio_entry = action
+			action.accessibility_name = "Dream Radio, optional offline music"
+			action.tooltip_text = "Open here or face the radio on the Atrium west bench and press F. Playback never starts from a visit."
+		if action.text == "Time Tracker history here":
+			time_tracker_entry = action
+			action.accessibility_name = "Review historical Time Tracker counts here"
+		if action.text == "Calculator here":
+			calculator_entry = action
+			action.accessibility_name = "Calculator · local arithmetic here"
 		if action.text == "System Update Center": update_entry = action
+		if action.text == "City district directory and layout": city_entry = action
+		if action.text == "City navigation map": city_map_entry = action
+		if action.text == "Review pasted source here": research_entry = action
+		if action.text == "Review ops / workforce":
+			operations_entry = action
+			action.accessibility_name = "Review operations or workforce counts here"
+			action.tooltip_text = "Review pasted operations or workforce counts from Electron"
+		if action.text == "Open bundled asset catalogue": retail_entry = action
+		if action.text == "Open reflection journal": curtain_entry = action
+		if action.text == "Transit desk here": transit_entry = action
+		if action.text == "Local OBS status here": broadcast_entry = action
+		if action.text == "Explore retail aisles": expedition_entry = action
+		if action.text == "Visit Broadcast studio": broadcast_visit_entry = action
+		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review ops / workforce","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here","Visit Broadcast studio","Local OBS status here","Explore retail aisles"]: action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -506,32 +985,319 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
 	if directory_panel.visible: return
 	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
-	directory_room.text = "You are in: " + ("Central Atrium" if active_room == "atrium" else "Archive 01")
+	directory_room.text = "You are in: " + _room_name()
+	expedition_entry.text = "Return to Retail" if expedition.running else "Explore retail aisles"
 	directory_panel.get_parent().show()
 	directory_panel.show()
-	directory_panel.get_child(2).grab_focus()
-	_rehearsal_state("directory", directory_panel.is_visible_in_tree(), directory_panel.get_child(2).has_focus())
+	directory_panel.get_child(2).get_child(0).grab_focus()
+	_rehearsal_state("directory", directory_panel.is_visible_in_tree(), directory_panel.get_child(2).get_child(0).has_focus())
 
 func _close_directory() -> void:
+	if expedition_pending:
+		expedition_epoch+=1
+		expedition_pending=false
+		expedition.clear()
 	directory_panel.hide()
 	directory_panel.get_parent().hide()
 	directory_button.grab_focus()
 	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
 func _visit(room: String) -> void:
-	if room not in ["atrium","archive"]: return
-	walker.position = Atrium.START if room == "atrium" else ARCHIVE_START
+	if room not in ["atrium","archive","quarters","city"]: return
+	city_overview.set_overview(false)
+	var destination := City.START if room == "city" else (Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START))
+	if (expedition.running or dream.running) and not _city_approach_clear(destination):
+		directory_room.text = "Return refused: chosen approach obstructed. Choose another route."
+		return
+	walker.position = destination
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
 	_update_room()
 	_close_directory()
 	_rehearsal_state(active_room, not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
+
+## A bounded, collision-checked directory shortcut to the same physical
+## notebook desk used by the map. No note is read or opened automatically.
+func _visit_memory() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.MEMORY_SERVICE): return
+	if not _city_approach_clear(City.MEMORY_START):
+		directory_room.text = "Memory annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.MEMORY_START)
+	_close_directory()
+
+## No observer token or request is created by a move. The physical F opens
+## the same existing explicit read-only CORE panel as the Central kiosk.
+func _visit_technology() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.TECHNOLOGY_SERVICE): return
+	if not _city_approach_clear(City.TECHNOLOGY_START):
+		directory_room.text = "Technology annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.TECHNOLOGY_START)
+	_close_directory()
+
+## Same collision and menu gate as all other physical annexes.
+func _visit_agent() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.AGENT_SERVICE): return
+	if not _city_approach_clear(City.AGENT_START):
+		directory_room.text = "Agent annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.AGENT_START)
+	_close_directory()
+
+func _visit_research() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.RESEARCH_SERVICE): return
+	if not _city_approach_clear(City.RESEARCH_START):
+		directory_room.text = "Research annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.RESEARCH_START)
+	_close_directory()
+
+func _visit_enterprise() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.ENTERPRISE_SERVICE): return
+	if not _city_approach_clear(City.ENTERPRISE_START):
+		directory_room.text = "Enterprise annex approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.ENTERPRISE_START)
+	_close_directory()
+
+func _expedition_from_catalogue(total: int=Expedition.COUNT) -> void:
+	if session_panel != retail_panel or not retail_panel.is_open(): return
+	_close_retail()
+	if retail_panel.is_open(): return # failed furniture rollback remains visible
+	if not directory_panel.visible: _open_directory()
+	expedition_entry.grab_focus()
+	_expedition_action(total)
+
+func _expedition_action(total: int=Expedition.COUNT) -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.RETAIL_SERVICE) or expedition_pending: return
+	if expedition.running:
+		_visit_retail()
+		return
+	if not expedition.prepare(city.seed,total): return
+	expedition_pending=true
+	expedition_epoch+=1
+	var ticket := expedition_epoch
+	var origin := walker.position
+	directory_room.text = "Preparing %d finite aisles (three resident)…"%total
+	# Allow collision bodies to enter the real physics space before moving.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if ticket != expedition_epoch or not expedition_pending: return
+	expedition_pending=false
+	if not directory_panel.visible or walker.position != origin or not city.kiosks.has(City.RETAIL_SERVICE) or not _city_approach_clear(Expedition.START) or not expedition.begin():
+		expedition.clear()
+		directory_room.text = "Expedition refused: approach unavailable or obstructed."
+		return
+	_visit_city_approach(Expedition.START)
+	_close_directory()
+	_update_story()
+
+func _visit_retail() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.RETAIL_SERVICE): return
+	if not _city_approach_clear(City.RETAIL_START):
+		directory_room.text = "Retail aisle approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.RETAIL_START)
+	_close_directory()
+
+func _visit_curtain() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.CURTAIN_SERVICE): return
+	if not _city_approach_clear(City.CURTAIN_START):
+		directory_room.text = "Curtain Archive approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.CURTAIN_START)
+	_close_directory()
+
+func _visit_transit() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.TRANSIT_SERVICE): return
+	if not _city_approach_clear(City.TRANSIT_START):
+		directory_room.text = "Transit station approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.TRANSIT_START)
+	_close_directory()
+
+## Session panels use one modal lifecycle and focus return.
+## Evidence/operations/retail do not retrieve external data; reflection opens only its fixed local journal.
+func _visit_broadcast() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.BROADCAST_SERVICE): return
+	if not _city_approach_clear(City.BROADCAST_START):
+		directory_room.text = "Broadcast studio approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.BROADCAST_START)
+	_close_directory()
+
+func _session_review_open() -> bool:
+	return session_panel != null and session_panel.is_open()
+
+func _open_time_tracker_history() -> void:
+	if not directory_panel.visible or not time_tracker_entry.is_visible_in_tree(): return
+	_open_session_review(time_tracker_history,time_tracker_entry)
+
+func _history_from_operations() -> void:
+	if session_panel != operations_panel or not operations_panel.is_open() or not operations_panel._history_entry.is_visible_in_tree(): return
+	# Explicitly leave (and scrub) operations/URL review before switching to
+	# an independent manual history panel. The physical visitor never moves.
+	_close_session_review(operations_panel)
+	if session_panel == null: _open_session_review(time_tracker_history,time_tracker_entry)
+
+func _open_radio() -> void:
+	if not directory_panel.visible or not radio_entry.is_visible_in_tree(): return
+	radio_panel.set_directory_origin(true)
+	_open_session_review(radio_panel,radio_entry)
+
+func _open_calculator() -> void:
+	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return
+	_open_session_review(calculator_panel,calculator_entry)
+
+func _open_research() -> void:
+	if not city.kiosks.has(City.RESEARCH_SERVICE): return
+	_open_session_review(research_panel,research_entry)
+
+func _open_operations() -> void:
+	if not city.kiosks.has(City.ENTERPRISE_SERVICE): return
+	_open_session_review(operations_panel,operations_entry)
+
+func _open_retail() -> void:
+	if not city.kiosks.has(City.RETAIL_SERVICE): return
+	retail_panel.configure_expedition(expedition.running,expedition.sector_count)
+	_open_session_review(retail_panel,retail_entry)
+
+func _open_curtain() -> void:
+	if not city.kiosks.has(City.CURTAIN_SERVICE): return
+	curtain_panel.configure_dream(dream.running)
+	_open_session_review(curtain_panel,curtain_entry)
+
+func _open_transit() -> void:
+	if not city.kiosks.has(City.TRANSIT_SERVICE): return
+	_open_session_review(transit_panel,transit_entry)
+
+func _open_broadcast() -> void:
+	if not city.kiosks.has(City.BROADCAST_SERVICE): return
+	_open_session_review(broadcast_panel,broadcast_entry)
+
+func _close_broadcast() -> void:
+	_close_session_review(broadcast_panel)
+
+func _transit_destination(id: String) -> Vector3:
+	if not city.kiosks.has(City.TRANSIT_SERVICE) or not id in TransitPanel.ROUTES: return Vector3.INF
+	if id == "arrival": return City.START
+	if id == "courtyard": return City.COURTYARD_START
+	for building in city.registry.get("buildings",[]):
+		if building.id == id and city.kiosks.has(building.service):
+			return city.kiosks[building.service]+Vector3(0,0.9,1)
+	return Vector3.INF
+
+func _transit_check(id: String) -> bool:
+	var destination := _transit_destination(id)
+	return session_panel == transit_panel and transit_panel.is_open() and destination.is_finite() and _city_approach_clear(destination)
+
+func _transit_arrive(id: String) -> bool:
+	if not _transit_check(id): return false
+	_visit_city_approach(_transit_destination(id))
+	session_return_entry = null
+	_close_session_review(transit_panel)
+	return true
+
+func _open_session_review(tool: Control, entry: Button) -> void:
+	if session_panel != null: return
+	_suspend_city_overview()
+	session_return_entry = entry if directory_panel.visible else null
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
+	if update_panel.visible: _close_update(false)
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	main_hud.hide()
+	session_panel = tool
+	tool.open()
+
+func _close_research() -> void:
+	_close_session_review(research_panel)
+
+func _close_operations() -> void:
+	_close_session_review(operations_panel)
+
+func _close_retail() -> void:
+	_close_session_review(retail_panel)
+
+func _close_curtain() -> void:
+	_cancel_dream_pending()
+	_close_session_review(curtain_panel)
+
+func _cancel_dream_pending() -> void:
+	if dream_pending:
+		dream_pending=false
+		dream_epoch+=1
+		dream.clear()
+
+func _dream_enter(seed: int) -> void:
+	if session_panel!=curtain_panel or not curtain_panel.is_open() or dream_pending or dream.running or not city.kiosks.has(City.CURTAIN_SERVICE): return
+	if not dream.prepare(seed): return
+	dream_pending=true
+	dream_epoch+=1
+	var ticket:=dream_epoch
+	var origin:=walker.position
+	curtain_panel.dream_status.text="Preparing bounded fictional rooms…"
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not dream_pending or ticket!=dream_epoch: return
+	dream_pending=false
+	if session_panel!=curtain_panel or not curtain_panel.is_open() or walker.position!=origin or not _city_approach_clear(Dream.START) or not dream.begin():
+		dream.clear()
+		curtain_panel.dream_status.text="Entry refused: approach obstructed or session changed."
+		return
+	# Close without saving the journal. Unsaved draft stays in its existing control.
+	session_return_entry=null
+	_close_session_review(curtain_panel)
+	_visit_city_approach(Dream.START)
+
+func _dream_exit() -> void:
+	if not dream.running: return
+	for target in [City.CURTAIN_START,City.START,ARCHIVE_START]:
+		if not _city_approach_clear(target): continue
+		if session_panel==curtain_panel:
+			session_return_entry=null
+			_close_session_review(curtain_panel)
+		_visit_city_approach(target)
+		directory_button.grab_focus()
+		return
+	if session_panel==curtain_panel:
+		curtain_panel.dream_status.text="Exit approaches obstructed. No teleport; use directory or retry."
+	else:
+		location_label.text="Dream return obstructed. Press F for directory or retry Esc."
+
+func _close_transit() -> void:
+	_close_session_review(transit_panel)
+
+func _close_session_review(tool: Control) -> void:
+	if tool == null or session_panel != tool: return
+	if tool==curtain_panel: _cancel_dream_pending()
+	if tool.is_open(): tool.close()
+	# A panel with transactional preview must not disappear if rollback refused.
+	if tool.is_open(): return
+	session_panel = null
+	main_hud.show()
+	var entry := session_return_entry
+	session_return_entry = null
+	if entry != null:
+		_open_directory()
+		entry.grab_focus()
+	else:
+		directory_button.grab_focus()
 
 ## A local report is an observed historical snapshot, never a live task.
 func _build_snapshot(hud: VBoxContainer) -> void:
@@ -566,8 +1332,15 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_close = Button.new()
 	snapshot_close.text = "Close CORE report"
 	snapshot_close.pressed.connect(_close_snapshot)
-	snapshot_panel.add_child(snapshot_close)
-	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close]
+	var close_row:=HBoxContainer.new()
+	snapshot_panel.add_child(close_row)
+	close_row.add_child(snapshot_close)
+	snapshot_device=Button.new()
+	snapshot_device.text="Local device resources"
+	snapshot_device.tooltip_text="Open a separate explicit local CPU/memory snapshot. No Electron observer required."
+	snapshot_device.pressed.connect(_open_device_resources)
+	close_row.add_child(snapshot_device)
+	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close,snapshot_device]
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
@@ -575,7 +1348,22 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	background.hide()
 	snapshot_panel.hide()
 
+func _open_device_resources() -> void:
+	if not snapshot_panel.is_visible_in_tree() or not snapshot_device.is_visible_in_tree() or session_panel!=null: return
+	_open_session_review(device_resources_panel,snapshot_device)
+
+func _back_device_resources() -> void:
+	if session_panel!=device_resources_panel or not device_resources_panel.is_open(): return
+	_close_session_review(device_resources_panel)
+	if session_panel==null:
+		_open_snapshot()
+		snapshot_device.grab_focus()
+
 func _open_snapshot() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
 	if snapshot_panel.visible: return
 	if update_panel.visible: _close_update(false)
 	if panel.visible: _close()
@@ -617,7 +1405,7 @@ func _read_snapshot(path: String) -> void:
 	snapshot_choose.grab_focus()
 
 
-## The only network action in 3D is an explicit, read-only loopback GET.
+## CORE and the separate crew observer use explicit, read-only loopback GETs.
 ## No redirects, model requests, account tokens or stored credentials.
 func _read_observer() -> void:
 	if not snapshot_panel.visible or observer_request != null: return
@@ -662,6 +1450,279 @@ func _cancel_observer() -> void:
 		pending.queue_free()
 	observer_read.disabled = false
 
+
+func _room_name() -> String:
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station","broadcast":"LATE NIGHT · Broadcast studio","expedition":"Retail · generated aisles","dream":"Curtain · finite dream corridor"}[active_room]
+
+func _build_roster(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	roster_panel = VBoxContainer.new()
+	roster_panel.add_theme_constant_override("separation",1)
+	background.add_child(roster_panel)
+	roster_status = Label.new()
+	roster_status.custom_minimum_size.x = 400
+	roster_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_panel.add_child(roster_status)
+	roster_list = ItemList.new()
+	roster_list.custom_minimum_size = Vector2(400,60)
+	# The ItemList scrolls rather than enlarging the panel for long rosters.
+	roster_list.focus_mode = Control.FOCUS_NONE
+	roster_list.item_selected.connect(_inspect_roster)
+	roster_panel.add_child(roster_list)
+	roster_actions = VBoxContainer.new()
+	roster_actions.add_theme_constant_override("separation",1)
+	roster_panel.add_child(roster_actions)
+	roster_choose = Button.new()
+	roster_choose.text = "Choose crew roster…"
+	roster_choose.pressed.connect(_choose_roster)
+	roster_actions.add_child(roster_choose)
+	roster_next = Button.new()
+	roster_next.text = "Next identity"
+	roster_next.pressed.connect(func() -> void:
+		if not roster.is_empty(): _inspect_roster((roster_index+1)%roster.size()))
+	roster_actions.add_child(roster_next)
+	roster_clear = Button.new()
+	roster_clear.text = "Clear imported portraits"
+	roster_clear.pressed.connect(_clear_roster)
+	roster_actions.add_child(roster_clear)
+	roster_live = Button.new()
+	roster_live.text = "Read selected agent task counts"
+	roster_live.pressed.connect(_open_crew_live)
+	roster_actions.add_child(roster_live)
+	var footer := HBoxContainer.new()
+	roster_actions.add_child(footer)
+	roster_close = Button.new()
+	roster_close.text = "Close crew roster"
+	roster_close.pressed.connect(_close_roster)
+	footer.add_child(roster_close)
+	roster_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	census_entry = Button.new()
+	census_entry.text = "Review civilization census"
+	census_entry.pressed.connect(_open_census)
+	footer.add_child(census_entry)
+	census_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_crew_live()
+	_build_census()
+	var stops: Array[Control] = [roster_choose,roster_next,roster_clear,roster_live,roster_close,census_entry]
+	for i in stops.size():
+		var next := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(next)
+		next.focus_previous = next.get_path_to(stops[i])
+	background.hide()
+	roster_panel.hide()
+
+func _open_roster() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: return
+	if update_panel.visible: _close_update(false)
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	if snapshot_panel.visible: _close_snapshot()
+	roster_panel.get_parent().show()
+	roster_panel.show()
+	_show_roster()
+	roster_choose.grab_focus()
+	_rehearsal_state("roster_empty" if roster.is_empty() else "roster_open", roster_panel.is_visible_in_tree(), roster_choose.has_focus())
+
+func _close_roster() -> void:
+	_reset_census()
+	_reset_crew_live()
+	if roster_chooser != null:
+		roster_chooser.queue_free()
+		roster_chooser = null
+	roster_status.text = ""
+	roster_panel.hide()
+	roster_panel.get_parent().hide()
+	directory_button.grab_focus()
+	_rehearsal_state("roster_closed", not roster_panel.is_visible_in_tree(), directory_button.has_focus())
+
+func _show_roster(message: String = "") -> void:
+	roster_list.clear()
+	for entry: Dictionary in roster:
+		roster_list.add_item(entry.name)
+	roster_index = 0
+	roster_live.disabled = roster.is_empty()
+	roster_status.text = message + ("%d imported identity portrait(s). Not live presence or task activity. Kept only until quit." % roster.size() if not roster.is_empty() else "No imported portraits. Choose a crew identity file from Electron or Godot 2D.")
+	if signed_in.has("name"):
+		roster_status.text += "\nSigned-in traveler: " + signed_in.name
+	if not roster.is_empty(): _inspect_roster(0)
+
+func _choose_roster() -> void:
+	if roster_chooser != null: return
+	var chooser := FileDialog.new()
+	roster_chooser = chooser
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Crew identity file"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		if roster_chooser != chooser: return
+		roster_chooser = null
+		chooser.queue_free()
+		_read_roster(path))
+	chooser.canceled.connect(func() -> void:
+		if roster_chooser != chooser: return
+		roster_chooser = null
+		chooser.queue_free()
+		roster_choose.grab_focus())
+	chooser.popup_centered_ratio(.8)
+
+func _read_roster(path: String) -> void:
+	if not roster_panel.visible: return
+	var card := Traveler.read_file(path)
+	if card.has("error"):
+		roster_status.text = card.error + "\nExisting portraits were not changed."
+	else:
+		roster = card.entries
+		quarters.show_roster(roster)
+		_show_roster()
+	roster_choose.grab_focus()
+
+func _inspect_roster(index: int) -> void:
+	if index < 0 or index >= roster.size(): return
+	roster_index = index
+	roster_list.select(index)
+	roster_list.ensure_current_is_visible()
+	var entry: Dictionary = roster[index]
+	roster_status.text = "%d imported portrait(s). Not live presence or task activity. Kept only until quit.\n%s\nID %s\n%s\nImported identity only; actual task status unknown." % [roster.size(),entry.name,entry.id,entry.profession if not entry.profession.is_empty() else "Profession not supplied"]
+
+func _clear_roster() -> void:
+	roster = []
+	quarters.show_roster(roster)
+	_show_roster()
+	roster_choose.grab_focus()
+
+
+func _build_crew_live() -> void:
+	crew_live_panel = VBoxContainer.new()
+	roster_panel.add_child(crew_live_panel)
+	crew_live_status = Label.new()
+	crew_live_status.custom_minimum_size.x = 400
+	crew_live_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	crew_live_panel.add_child(crew_live_status)
+	crew_live_port = LineEdit.new()
+	crew_live_port.placeholder_text = "Identity observer port"
+	crew_live_port.max_length = 5
+	crew_live_panel.add_child(crew_live_port)
+	crew_live_token = LineEdit.new()
+	crew_live_token.placeholder_text = "Identity-specific read-only token"
+	crew_live_token.secret = true
+	crew_live_token.max_length = 64
+	crew_live_panel.add_child(crew_live_token)
+	crew_live_read = Button.new()
+	crew_live_read.text = "Read counts (loopback only)"
+	crew_live_read.pressed.connect(_read_crew_live)
+	crew_live_panel.add_child(crew_live_read)
+	crew_live_back = Button.new()
+	crew_live_back.text = "Back to imported roster"
+	crew_live_back.pressed.connect(_back_crew_live)
+	crew_live_panel.add_child(crew_live_back)
+	var stops: Array[Control] = [crew_live_port,crew_live_token,crew_live_read,crew_live_back]
+	for i in stops.size():
+		var next := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(next)
+		next.focus_previous = next.get_path_to(stops[i])
+	crew_live_panel.hide()
+
+func _open_crew_live() -> void:
+	if not roster_panel.visible or roster.is_empty() or crew_live_panel.visible or census_panel.visible: return
+	crew_live_id = roster[roster_index].id
+	# Keep the selected identity visible while reserving enough space for
+	# the largest valid count report and its close/back control.
+	# The display name can be 64 UTF-8 bytes (including wide glyphs).
+	# Two nonwrapping lines preserve viewport fit; retain the complete
+	# name and ID for assistive technology and pointer inspection.
+	roster_status.autowrap_mode = TextServer.AUTOWRAP_OFF
+	roster_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	roster_status.text = "Selected imported identity: %s\nID %s" % [roster[roster_index].name,crew_live_id]
+	roster_status.tooltip_text = roster_status.text
+	roster_status.accessibility_name = roster_status.text
+	roster_list.hide()
+	roster_actions.hide()
+	crew_live_panel.show()
+	crew_live_status.text = "Read-only task counts for this exact imported ID. Use only its distinct observer port and token. No writes or automatic requests."
+	crew_live_port.grab_focus()
+
+func _back_crew_live() -> void:
+	_reset_crew_live()
+	_inspect_roster(roster_index)
+	roster_live.grab_focus()
+
+func _reset_crew_live() -> void:
+	_cancel_crew_live()
+	_clear_crew_observation()
+	crew_live_id = ""
+	roster_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_status.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	roster_status.tooltip_text = ""
+	roster_status.accessibility_name = ""
+	crew_live_status.text = ""
+	crew_live_port.clear()
+	crew_live_token.clear()
+	crew_live_panel.hide()
+	roster_list.show()
+	roster_actions.show()
+
+func _cancel_crew_live() -> void:
+	if crew_live_request != null:
+		var request := crew_live_request
+		crew_live_request = null
+		request.cancel_request()
+		request.queue_free()
+	crew_live_read.disabled = false
+
+func _clear_crew_observation() -> void:
+	crew_observation_until = 0
+	city.clear_crew_observation()
+
+func _expire_crew_observation() -> void:
+	if crew_observation_until == 0: return
+	if Time.get_ticks_msec() >= crew_observation_until:
+		_clear_crew_observation()
+		crew_live_status.text = "Manual observation expired. Read again to inspect counts; no current activity inferred."
+
+func _read_crew_live() -> void:
+	if not roster_panel.visible or not crew_live_panel.visible or crew_live_request != null: return
+	_clear_crew_observation()
+	var token := crew_live_token.text
+	crew_live_token.clear()
+	var port_text := crew_live_port.text
+	var port := int(port_text)
+	if str(port) != port_text or port < 1 or port > 65535 or RegEx.create_from_string("^[a-f0-9]{64}$").search(token) == null:
+		crew_live_status.text = "Enter the identity's local observer port and its 64-character token."
+		return
+	var expected := crew_live_id
+	var pending := HTTPRequest.new()
+	pending.timeout = 5.0
+	pending.body_size_limit = Snapshot.LIMIT
+	pending.max_redirects = 0
+	pending.accept_gzip = false
+	add_child(pending)
+	crew_live_request = pending
+	crew_live_read.disabled = true
+	crew_live_status.text = "Reading the selected identity…"
+	pending.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		if crew_live_request != pending: return
+		_cancel_crew_live()
+		if not roster_panel.visible or not crew_live_panel.visible or crew_live_id != expected: return
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			crew_live_status.text = "Local crew observer unavailable or refused. No counts inferred."
+			return
+		var report := CrewReport.parse(body,expected)
+		crew_live_status.text = report.error if report.has("error") else CrewReport.describe(report)
+		if not report.has("error") and report.available:
+			crew_observation_until = Time.get_ticks_msec() + CREW_OBSERVATION_MS
+			crew_live_status.text += "\nManual snapshot, not live presence. Clears after 60 seconds or on close."
+			if active_room in ["city","agent"]: city.show_crew_observation(report.tasks,active_room))
+	var error := pending.request("http://127.0.0.1:%d/v1/crew-summary" % port,PackedStringArray(["Authorization: Bearer " + token,"Accept: application/json"]),HTTPClient.METHOD_GET)
+	if error != OK:
+		_cancel_crew_live()
+		crew_live_status.text = "Could not start local observer request. No counts inferred."
 
 ## A conventional Mall Directory shortcut, not a new simulated world or installer.
 func _build_update(hud: VBoxContainer) -> void:
@@ -721,7 +1782,11 @@ func _build_update(hud: VBoxContainer) -> void:
 	update_panel.hide()
 
 func _open_update() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: _close_city_layout(false)
 	if update_panel.visible: return
+	if roster_panel.visible: _close_roster()
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if snapshot_panel.visible: _close_snapshot()
@@ -757,3 +1822,629 @@ func _update_changed() -> void:
 		following.focus_previous = following.get_path_to(stops[i])
 	update_scroll.scroll_vertical = 0
 	stops[0].grab_focus()
+
+## Spatial layout settings are deliberately separate from operational state.
+func _build_city_layout(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	city_panel = VBoxContainer.new()
+	city_panel.add_theme_constant_override("separation",1)
+	background.add_child(city_panel)
+	var heading := Label.new()
+	heading.text = "INFINITE CITY · DISTRICT DIRECTORY"
+	city_panel.add_child(heading)
+	var listing := ItemList.new()
+	listing.custom_minimum_size = Vector2(400,104)
+	for district in city.registry.get("districts",[]):
+		listing.add_item(district.name + (" · local notebook annex" if district.id == "memory" else (" · manual CORE annex" if district.id == "technology" else (" · read-only crew annex" if district.id == "agent" else (" · local evidence review" if district.id == "research" else (" · historical operations annex" if district.id == "enterprise" else (" · bundled catalogue annex" if district.id == "commercial" else (" · playable" if district.status == "playable-source" else " · planned; not built"))))))))
+	if listing.item_count == 0: listing.add_item("City registry unavailable.")
+	city_panel.add_child(listing)
+	var guidance := Label.new()
+	guidance.custom_minimum_size.x = 400
+	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central and eight annexes built. No shared profiles, live presence or device telemetry."
+	city_panel.add_child(guidance)
+	city_seed = LineEdit.new()
+	city_seed.keep_editing_on_text_submit = true
+	# Five characters retain an invalid sentinel rather than truncating oversized input to a valid seed.
+	city_seed.max_length = 5
+	city_seed.placeholder_text = "Layout seed (0 to 9999)"
+	city_seed.accessibility_name = "City cosmetic layout seed (0 to 9999)"
+	city_seed.text_submitted.connect(func(_text: String) -> void: _preview_city_seed())
+	city_panel.add_child(city_seed)
+	var preview := Button.new()
+	preview.text = "Preview layout seed"
+	preview.pressed.connect(_preview_city_seed)
+	city_panel.add_child(preview)
+	var decor_row := HBoxContainer.new()
+	city_panel.add_child(decor_row)
+	city_decor = OptionButton.new()
+	city_decor.accessibility_name = "City decorative layout choice"
+	for description in City.DECOR_LABELS: city_decor.add_item(description)
+	city_decor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decor_row.add_child(city_decor)
+	city_decor_preview = Button.new()
+	city_decor_preview.text = "Preview props"
+	city_decor_preview.pressed.connect(func() -> void:
+		if city.preview_decor(City.DECOR_OPTIONS[city_decor.selected]):
+			city_status.text = "Preview: %s. Not saved." % City.DECOR_LABELS[city_decor.selected])
+	decor_row.add_child(city_decor_preview)
+	city_save = Button.new()
+	city_save.text = "Save current preview locally"
+	city_save.pressed.connect(func() -> void:
+		if _typed_city_seed() != city.seed:
+			city_status.text = "Save refused. Preview a valid entered seed first; existing layout unchanged."
+			return
+		if city.save_layout(): city_status.text = city.state_message
+		else: city_status.text = "Save refused. Prior layout and project data left alone.")
+	city_panel.add_child(city_save)
+	city_status = Label.new()
+	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	city_panel.add_child(city_status)
+	var close := Button.new()
+	close.text = "Return to mall directory"
+	close.pressed.connect(_close_city_layout)
+	city_panel.add_child(close)
+	var stops: Array[Control] = [listing,city_seed,preview,city_decor,city_decor_preview,city_save,close]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	city_panel.hide()
+
+func _typed_city_seed() -> int:
+	var raw := city_seed.text
+	if raw.is_empty() or raw.length() > 4: return -1
+	for i in raw.length():
+		if raw.unicode_at(i) < 48 or raw.unicode_at(i) > 57: return -1
+	return raw.to_int()
+
+func _preview_city_seed() -> void:
+	if not city_panel.visible: return
+	var value := _typed_city_seed()
+	if value < 0:
+		city_status.text = "Invalid seed. Enter 0 to 9999 using digits only; previous preview unchanged."
+		return
+	if city.preview_layout(value):
+		city_seed.text = str(city.seed)
+		city_status.text = "Preview seed %d. Not saved." % city.seed
+
+func _open_city_layout() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: _close_city_map(false)
+	if city_panel.visible: return
+	if roster_panel.visible: _close_roster()
+	if update_panel.visible: _close_update(false)
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	city_seed.text = str(city.seed)
+	city_decor.select(City.DECOR_OPTIONS.find(city.decor))
+	city_status.text = "%s Seed %d · %s." % [city.state_message,city.seed,City.DECOR_LABELS[city_decor.selected]]
+	city_panel.get_parent().show()
+	city_panel.show()
+	city_seed.grab_focus()
+
+func _close_city_layout(to_directory: bool = true) -> void:
+	city_panel.hide()
+	city_panel.get_parent().hide()
+	if to_directory:
+		_open_directory()
+		city_entry.grab_focus()
+
+## A single read-only view of the current character and registered kiosks.
+func _build_city_map(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	city_map_panel = VBoxContainer.new()
+	city_map_panel.add_theme_constant_override("separation",1)
+	background.add_child(city_map_panel)
+	var heading_row := HBoxContainer.new()
+	city_map_panel.add_child(heading_row)
+	var heading := Label.new()
+	heading.text = "CITY CENTRAL · DESTINATIONS"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading_row.add_child(heading)
+	city_search_entry=Button.new()
+	city_search_entry.text="Search destinations"
+	city_search_entry.accessibility_name="Search built City destinations"
+	city_search_entry.disabled=city.registry.is_empty()
+	city_search_entry.pressed.connect(_open_city_search)
+	heading_row.add_child(city_search_entry)
+	city_map = CityMap.new()
+	city_map_panel.add_child(city_map)
+	city_map_text = Label.new()
+	city_map_text.custom_minimum_size.x = 400
+	city_map_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	city_map_panel.add_child(city_map_text)
+	var stops: Array[Control] = []
+	var kiosk_row: HBoxContainer
+	for building in city.registry.get("buildings",[]):
+		if building.district != "central": continue
+		var action := Button.new()
+		action.text = "%s (%d, %d)" % [building.name, int(building.x),int(building.z)+1]
+		action.accessibility_name = "Travel to " + action.text
+		action.tooltip_text = "Arrive at the signed kiosk approach. Press F there to open the existing tool."
+		action.pressed.connect(_travel_city_kiosk.bind(building.id))
+		if stops.size()%2 == 0:
+			kiosk_row = HBoxContainer.new()
+			city_map_panel.add_child(kiosk_row)
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		kiosk_row.add_child(action)
+		city_map_buttons[building.id] = action
+		stops.append(action)
+	var arrival := Button.new()
+	arrival.text = "Travel to City Central arrival"
+	arrival.accessibility_name = "Travel to City Central arrival (0, 80)"
+	arrival.pressed.connect(_travel_city_kiosk.bind("arrival"))
+	var destinations := HBoxContainer.new()
+	city_map_panel.add_child(destinations)
+	destinations.add_child(arrival)
+	stops.append(arrival)
+	city_map_return = Button.new()
+	city_map_return.text = "Return to mall directory"
+	city_map_return.pressed.connect(_close_city_map)
+	var return_row := HBoxContainer.new()
+	city_map_panel.add_child(return_row)
+	city_map_return.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return_row.add_child(city_map_return)
+	stops.append(city_map_return)
+	var courtyard := Button.new()
+	courtyard.text = "Courtyard (exploration)"
+	courtyard.accessibility_name = "Courtyard (exploration only)"
+	courtyard.pressed.connect(_travel_city_kiosk.bind("courtyard"))
+	destinations.add_child(courtyard)
+	stops.append(courtyard)
+	# Append the annex to the existing keyboard ring. Do not shift the four
+	# Central kiosks, arrival, return or courtyard indices.
+	if city.kiosks.has(City.MEMORY_SERVICE):
+		var memory := Button.new()
+		memory.text = "Memory (34,119)"
+		memory.accessibility_name = "Travel to Memory annex notebook (34, 119)"
+		memory.tooltip_text = "Visit the same local traveler notebook; no AI memory or data synchronization."
+		memory.pressed.connect(_travel_city_kiosk.bind("memory.notebook"))
+		memory.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return_row.add_child(memory)
+		city_map_buttons["memory.notebook"] = memory
+		stops.append(memory)
+	var annex_row := HBoxContainer.new()
+	if city.kiosks.has(City.TECHNOLOGY_SERVICE):
+		city_map_panel.add_child(annex_row)
+		var technology := Button.new()
+		technology.text = "Technology (-34,119)"
+		technology.accessibility_name = "Travel to Technology CORE annex (-34, 119)"
+		technology.tooltip_text = "Visit the manual CORE observer or explicit local resource snapshot. No automatic requests."
+		technology.pressed.connect(_travel_city_kiosk.bind("technology.core"))
+		technology.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		annex_row.add_child(technology)
+		city_map_buttons["technology.core"] = technology
+		stops.append(technology)
+	if city.kiosks.has(City.AGENT_SERVICE):
+		if annex_row.get_parent() == null: city_map_panel.add_child(annex_row)
+		var agent := Button.new()
+		agent.text = "Agent (-4,153)"
+		agent.accessibility_name = "Travel to Agent crew annex (-4, 153)"
+		agent.tooltip_text = "Visit existing read-only crew roster. No assigned occupants or automatic requests."
+		agent.pressed.connect(_travel_city_kiosk.bind("agent.crew"))
+		agent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		annex_row.add_child(agent)
+		city_map_buttons["agent.crew"] = agent
+		stops.append(agent)
+	if city.kiosks.has(City.RESEARCH_SERVICE):
+		var research := Button.new()
+		research.text = "Research (10,153)"
+		research.accessibility_name = "Travel to Research evidence annex (10, 153)"
+		research.tooltip_text = "Visit the session-only pasted source review desk. No source fetch or AI research."
+		research.pressed.connect(_travel_city_kiosk.bind("research.evidence"))
+		research.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return_row.add_child(research)
+		city_map_buttons["research.evidence"] = research
+		stops.append(research)
+	if city.kiosks.has(City.ENTERPRISE_SERVICE):
+		if annex_row.get_parent() == null: city_map_panel.add_child(annex_row)
+		var enterprise := Button.new()
+		enterprise.text = "Enterprise (40,151)"
+		enterprise.accessibility_name = "Travel to Enterprise operations annex (40, 151)"
+		enterprise.tooltip_text = "Visit the historical pasted operations counts desk. No dispatch, approval, or network."
+		enterprise.pressed.connect(_travel_city_kiosk.bind("enterprise.operations"))
+		enterprise.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		annex_row.add_child(enterprise)
+		city_map_buttons["enterprise.operations"] = enterprise
+		stops.append(enterprise)
+	if annex_row.get_parent() == null: annex_row.free()
+	if city.kiosks.has(City.RETAIL_SERVICE):
+		var retail := Button.new()
+		retail.text = "Retail"
+		retail.accessibility_name = "Travel to Retail sample aisle bundled asset catalogue (36, 23)"
+		retail.tooltip_text = "Visit the Atrium-connected local bundled asset catalogue. No user filesystem."
+		retail.pressed.connect(_travel_city_kiosk.bind("commercial.assets"))
+		retail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		destinations.add_child(retail)
+		city_map_buttons["commercial.assets"] = retail
+		stops.append(retail)
+	var final_routes := HBoxContainer.new()
+	if city.kiosks.has(City.CURTAIN_SERVICE):
+		city_map_panel.add_child(final_routes)
+		var curtain := Button.new()
+		curtain.text = "Curtain Archive (-36,23)"
+		curtain.accessibility_name = "Travel to Curtain Archive (-36,23)"
+		curtain.tooltip_text = "Visit the local personal reflection journal. No agent memory or task evidence."
+		curtain.pressed.connect(_travel_city_kiosk.bind("forgotten.reflection"))
+		final_routes.add_child(curtain)
+		city_map_buttons["forgotten.reflection"] = curtain
+		stops.append(curtain)
+	if city.kiosks.has(City.TRANSIT_SERVICE):
+		if final_routes.get_parent() == null: city_map_panel.add_child(final_routes)
+		var transit := Button.new()
+		transit.text = "Transit station (24,98)"
+		transit.accessibility_name = "Travel to Transit transfer station (24, 98)"
+		transit.pressed.connect(_travel_city_kiosk.bind("transit.station"))
+		transit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		final_routes.add_child(transit)
+		city_map_buttons["transit.station"] = transit
+		stops.append(transit)
+	if city.kiosks.has(City.BROADCAST_SERVICE):
+		if final_routes.get_parent() == null: city_map_panel.add_child(final_routes)
+		var broadcast := Button.new()
+		broadcast.text = "Broadcast (28,71)"
+		broadcast.accessibility_name = "Travel to Broadcast studio (28, 71)"
+		broadcast.tooltip_text = "Visit the manual local OBS status reader. No stream metrics."
+		broadcast.pressed.connect(_travel_city_kiosk.bind("entertainment.broadcast"))
+		broadcast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		final_routes.add_child(broadcast)
+		city_map_buttons["entertainment.broadcast"] = broadcast
+		stops.append(broadcast)
+	if final_routes.get_parent() == null: final_routes.free()
+	# Existing map stops retain every original forward focus index.
+	if not city_search_entry.disabled: stops.append(city_search_entry)
+	city_search=CitySearch.new()
+	city_map_panel.add_child(city_search)
+	city_search.travel_requested.connect(_travel_city_search)
+	city_search.back_requested.connect(_close_city_search)
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	city_map_panel.hide()
+
+## Search only actual pinned registry kiosks and existing fixed arrival points.
+func _city_search_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary]=[]
+	if city.registry.is_empty(): return rows
+	for building: Dictionary in city.registry.buildings:
+		if not city.kiosks.has(building.service): continue
+		var district_name:=str(building.district)
+		for d: Dictionary in city.registry.districts:
+			if d.id==building.district: district_name=d.name
+		var approach: Vector3=city.kiosks[building.service]+Vector3(0,0.9,1)
+		var label: String="%s · %s (%d, %d)"%[district_name,building.name,int(approach.x),int(approach.z)]
+		rows.append({"id":building.id,"label":label,"keywords":(label+" "+building.id+" "+building.service).to_lower()})
+	for item in [{"id":"arrival","name":"City Central arrival","at":City.START},{"id":"courtyard","name":"Courtyard exploration only","at":City.COURTYARD_START}]:
+		var label: String="%s (%d, %d)"%[item.name,int(item.at.x),int(item.at.z)]
+		rows.append({"id":item.id,"label":label,"keywords":(label+" "+item.id).to_lower()})
+	return rows
+
+func _open_city_search() -> void:
+	if not city_map_panel.visible or city.registry.is_empty() or city_search.visible: return
+	for child: Control in city_map_panel.get_children():
+		if child!=city_search: child.hide()
+	city_search.open(_city_search_rows())
+
+func _close_city_search() -> void:
+	city_search.close()
+	for child: Control in city_map_panel.get_children():
+		if child!=city_search: child.show()
+	city_search_entry.grab_focus()
+
+func _travel_city_search(id: String) -> void:
+	if not city_map_panel.visible or not city_search.visible: return
+	for row: Dictionary in _city_search_rows():
+		if row.id==id:
+			_travel_city_kiosk(id)
+			return
+	city_search.refuse("Travel refused: selected registered destination is unavailable.")
+
+func _open_city_map() -> void:
+	_suspend_city_overview()
+	if city_map_panel.visible: return
+	if city_panel.visible: _close_city_layout(false)
+	if roster_panel.visible: _close_roster()
+	if update_panel.visible: _close_update(false)
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	var forward := -walker.basis.z.normalized()
+	var position := walker.position
+	city_map.observe(city.registry,position,forward,active_room == "city")
+	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
+	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; Retail and Curtain via Atrium." % [district, position.x,position.z,forward.x,forward.z]
+	if city.near_transfer_stop(position):
+		city_map_text.text = city_map_text.text.replace("Central map only; Retail and Curtain via Atrium.","Fixed transfer: choose a destination (no train ride).")
+	if city.registry.is_empty():
+		city_map_text.text = city_map_text.text.replace("Central map only; Retail and Curtain via Atrium.","Central map only; each annex closed.")
+		city_map_text.text += "\nRegistry unavailable; each annex closed; kiosk routing disabled."
+	city_map_panel.get_parent().show()
+	city_map_panel.show()
+	if city_map_buttons.has("central.archive"): city_map_buttons["central.archive"].grab_focus()
+	else: city_map_return.grab_focus()
+
+func _close_city_map(to_directory: bool = true) -> void:
+	if city_search.visible: _close_city_search()
+	city_map_panel.hide()
+	city_map_panel.get_parent().hide()
+	if to_directory:
+		_open_directory()
+		city_map_entry.grab_focus()
+
+func _travel_city_kiosk(id: String) -> void:
+	city_overview.set_overview(false)
+	if not city_map_panel.visible: return
+	var destination := City.START
+	if id == "courtyard":
+		destination = City.COURTYARD_START
+	elif id != "arrival":
+		var match_building: Dictionary = {}
+		for building in city.registry.get("buildings",[]):
+			if building.id == id: match_building = building
+		if match_building.is_empty() or not city.kiosks.has(match_building.service): return
+		destination = city.kiosks[match_building.service]+Vector3(0,0.9,1.0)
+	# The renderer accepts only exact fixed approaches. Check real physics
+	# before moving; an obstructed approach never clips through geometry.
+	if not _city_approach_clear(destination):
+		city_map_text.text = "Travel refused: the selected approach is obstructed. Use the normal directory or walk."
+		if city_search.visible: city_search.refuse(city_map_text.text)
+		return
+	_visit_city_approach(destination)
+	_close_city_map(false)
+	directory_button.grab_focus()
+
+func _city_approach_clear(destination: Vector3) -> bool:
+	return not walker.test_move(Transform3D(Basis.IDENTITY,destination),Vector3.ZERO,null,0.001,true)
+
+func _visit_city_approach(destination: Vector3) -> void:
+	walker.position = destination
+	walker.rotation = Vector3.ZERO
+	walker.velocity = Vector3.ZERO
+	_update_room()
+
+## Counts-only owner-selected census at the existing physical Crew gallery.
+func _build_census() -> void:
+	census_panel = VBoxContainer.new()
+	roster_panel.add_child(census_panel)
+	census_status = Label.new()
+	census_status.custom_minimum_size.x = 400
+	census_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	census_panel.add_child(census_status)
+	census_choose = Button.new()
+	census_choose.text = "Choose Electron civilization report…"
+	census_choose.pressed.connect(_choose_census)
+	census_panel.add_child(census_choose)
+	census_read = Button.new()
+	census_read.text = "Read selected report"
+	census_read.pressed.connect(_read_census)
+	census_read.disabled = true
+	census_panel.add_child(census_read)
+	census_back = Button.new()
+	census_back.text = "Back to imported roster"
+	census_back.pressed.connect(_back_census)
+	census_panel.add_child(census_back)
+	var stops: Array[Control] = [census_choose,census_read,census_back]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	census_panel.hide()
+
+func _open_census() -> void:
+	if not roster_panel.visible or crew_live_panel.visible or census_panel.visible or roster_chooser != null: return
+	roster_list.hide()
+	roster_actions.hide()
+	roster_status.hide()
+	census_panel.show()
+	census_status.text = "Civilization census · choose an explicitly exported Electron report. No data read until you confirm; no live access, identities or task activity."
+	census_choose.grab_focus()
+
+func _reset_census() -> void:
+	if census_chooser != null:
+		census_chooser.queue_free()
+		census_chooser = null
+	census_path = ""
+	census_read.disabled = true
+	census_status.text = ""
+	census_panel.hide()
+	roster_status.show()
+	roster_list.show()
+	roster_actions.show()
+
+func _back_census() -> void:
+	_reset_census()
+	census_entry.grab_focus()
+
+func _choose_census() -> void:
+	if not census_panel.visible or census_chooser != null: return
+	# Drop any old report before choosing a new file.
+	census_path = ""
+	census_read.disabled = true
+	census_status.text = "Choose one local civilization JSON file. No report is being displayed."
+	var chooser := FileDialog.new()
+	census_chooser = chooser
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Civilization report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		if census_chooser != chooser: return
+		census_chooser = null
+		chooser.queue_free()
+		if not census_panel.visible: return
+		census_path = path
+		census_status.text = "A report file is selected. Press Read selected report to inspect its aggregate counts."
+		census_read.disabled = false
+		census_read.grab_focus())
+	chooser.canceled.connect(func() -> void:
+		if census_chooser != chooser: return
+		census_chooser = null
+		chooser.queue_free()
+		census_choose.grab_focus())
+	chooser.popup_centered_ratio(.8)
+
+func _read_census() -> void:
+	if not census_panel.visible or census_path.is_empty() or census_read.disabled: return
+	var path := census_path
+	census_path = ""
+	census_read.disabled = true
+	var report := Census.read_selected(path)
+	census_status.text = report.error if report.has("error") else Census.describe(report)
+	census_choose.grab_focus()
+
+## Independent accessible view control; never changes the visitor or grants
+## kiosk interactions. Hide it in rooms and while another panel owns input.
+func _overview_available() -> bool:
+	return city_overview.available() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _suspend_city_overview() -> void:
+	room_ambience.disable()
+	ambience_controls.hide()
+	city_overview.set_overview(false)
+	story_controls.hide()
+	overview_button.hide()
+	atmosphere_button.hide()
+	warm_palette_button.hide()
+	directory_button.focus_next = NodePath()
+
+func _update_overview_button() -> void:
+	var camera_available := _overview_available()
+	var light_available: bool = city_atmosphere.outside() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+	if not camera_available:
+		city_overview.set_overview(false)
+		overview_button.hide()
+		directory_button.focus_next = NodePath()
+	else:
+		overview_button.show()
+		directory_button.focus_next = directory_button.get_path_to(overview_button)
+		overview_button.focus_previous = overview_button.get_path_to(directory_button)
+	atmosphere_button.visible = light_available
+	warm_palette_button.visible = light_available
+	warm_palette_button.text = "City palette: Hotel" if city_atmosphere.warm() else "City palette: Classic"
+	atmosphere_button.text = "Local-time light: on" if city_atmosphere.enabled() else "Local-time light: off"
+	if light_available:
+		var prior := overview_button if camera_available else directory_button
+		prior.focus_next = prior.get_path_to(atmosphere_button)
+		atmosphere_button.focus_previous = atmosphere_button.get_path_to(prior)
+		atmosphere_button.focus_next = atmosphere_button.get_path_to(warm_palette_button)
+		warm_palette_button.focus_previous = warm_palette_button.get_path_to(atmosphere_button)
+	else:
+		overview_button.focus_next = NodePath()
+
+func _toggle_city_atmosphere() -> void:
+	if not atmosphere_button.visible: return
+	city_atmosphere.set_enabled(not city_atmosphere.enabled())
+	_update_overview_button()
+
+func _toggle_city_palette() -> void:
+	if not warm_palette_button.visible: return
+	city_atmosphere.set_warm(not city_atmosphere.warm())
+	_update_overview_button()
+
+func _toggle_overview() -> void:
+	if not _overview_available(): return
+	city_overview.toggle()
+
+
+func _story_available() -> bool:
+	return expedition.running and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _update_story() -> void:
+	var available := _story_available()
+	expedition.story_tick(Time.get_ticks_msec(),walker.position,not available)
+	story_controls.visible=available
+	if not available: return
+	var active: bool=expedition.story.enabled
+	story_toggle.text="Fictional supplies: on" if active else "Fictional supplies: off"
+	story_calm.visible=active
+	story_calm.text="Calm visuals: on" if expedition.story.calm else "Calm visuals: off"
+	story_collect.visible=active
+	story_use.visible=active
+	var description: String=expedition.story.text()
+	if story_status.text!=description: story_status.text=description
+	var ring: Array[Control]=[directory_button,story_toggle]
+	if active: ring.append_array([story_calm,story_collect,story_use])
+	for i in ring.size():
+		var next := ring[(i+1)%ring.size()]
+		ring[i].focus_next=ring[i].get_path_to(next)
+		if next!=directory_button: next.focus_previous=next.get_path_to(ring[i])
+
+func _toggle_story() -> void:
+	if not _story_available(): return
+	if expedition.story.enabled: expedition.story_disable()
+	else: expedition.story_enable(Time.get_ticks_msec())
+	_update_story()
+
+func _calm_story() -> void:
+	if not _story_available(): return
+	expedition.story_calm()
+	_update_story()
+
+func _collect_story() -> void:
+	if not _story_available(): return
+	expedition.story_collect(walker.position)
+	_update_story()
+
+func _use_story() -> void:
+	if not _story_available(): return
+	expedition.story.use_supply()
+	_update_story()
+
+## Quiet original non-musical environmental sound, explicitly opt-in.
+func _ambience_available() -> bool:
+	return active_room in ["curtain","retail"] and main_hud.is_visible_in_tree() and get_window().visible and (DisplayServer.get_name()=="headless" or get_window().mode != Window.MODE_MINIMIZED) and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _update_ambience() -> void:
+	if not is_instance_valid(ambience_controls): return
+	var available:=_ambience_available()
+	room_ambience.update_context(active_room,available)
+	ambience_controls.visible=available
+	if not available: return
+	ambience_toggle.text="Room hum: on" if room_ambience.enabled else "Room hum: off"
+	ambience_level.text="%d%% (mute)"%room_ambience.volume_percent if room_ambience.volume_percent==0 else "%d%%"%room_ambience.volume_percent
+	directory_button.focus_next=directory_button.get_path_to(ambience_toggle)
+	ambience_toggle.focus_previous=ambience_toggle.get_path_to(directory_button)
+	ambience_toggle.focus_next=ambience_toggle.get_path_to(ambience_volume)
+	ambience_volume.focus_previous=ambience_volume.get_path_to(ambience_toggle)
+	ambience_volume.focus_next=ambience_volume.get_path_to(directory_button)
+
+func _toggle_ambience() -> void:
+	if not _ambience_available(): return
+	room_ambience.update_context(active_room,true)
+	room_ambience.set_enabled(not room_ambience.enabled)
+	_update_ambience()
+
+func _ambience_volume_changed(value: float) -> void:
+	if not _ambience_available(): return
+	room_ambience.set_volume(int(value))
+	_update_ambience()
+
+func _recovery_from_notebook() -> void:
+	if not panel.visible: return
+	_close()
+	_open_session_review(recovery_panel,null)
+
+func _recovery_from_retail() -> void:
+	if session_panel!=retail_panel or not retail_panel.is_open(): return
+	_close_retail()
+	if retail_panel.is_open(): return
+	_open_session_review(recovery_panel,retail_entry)
+
+func _note_restored(text: String) -> void:
+	# The recovery modal checks that no unsaved notebook draft exists.
+	# Keep the existing local notebook editor synchronized after readback.
+	saved_text=text
+	note.editable=true
+	note.text=text
+	note.clear_undo_history()
+	_show_save_state()

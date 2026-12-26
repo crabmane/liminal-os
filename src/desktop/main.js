@@ -1,9 +1,11 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, shell, clipboard } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { Multiverse, DEFAULT: DEFAULT_WORLD } = require('../core/multiverse');
+const { OrganizationRegistry } = require('../core/organizations');
+const { organizationRecoveryApi } = require('./organization-recovery-api');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
@@ -18,7 +20,10 @@ const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
-const { machineTelemetry } = require('../core/telemetry');
+const { machineTelemetry, readAppMetrics } = require('../core/telemetry');
+const {createHostCpuAction}=require('../core/cpu-utilization');
+const {createAmdGpuBusyAction}=require('../core/amd-gpu-busy');
+const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
@@ -31,6 +36,22 @@ const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
+const {createBroadcastSession}=require('./broadcast-session');
+const {createCommunityNativeConsent}=require('./community-native-consent');
+const {createYouTubeSession}=require('./youtube-session');
+const {createKickSession}=require('./kick-session');
+const {createObsSession}=require('./obs-session');
+const {createObsNativeConsent}=require('./obs-native-consent');
+const {createKickNativeConsent}=require('./kick-native-consent');
+const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
+const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
+const {createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynthesisConsent}=require('./council-native-consent');
+const {createArchivistNativeConsent}=require('./archivist-native-consent');
+const {createDockerInventorySession,createDockerNativeConsent}=require('./docker-inventory-session');
+const {createHomeAssistantSession,createHomeAssistantNativeConsent}=require('./home-assistant-session');
+const {createWorkforcePrivateNative}=require('./workforce-private-native');
+const {createResourceMcpSession,createResourceMcpNativeConsent}=require('./resource-mcp-session');
+const {createOllamaVersionSession,createOllamaVersionNativeConsent,createLmStudioInventorySession,createLmStudioNativeConsent}=require('./ollama-version-session');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -43,6 +64,90 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
+// Other-provider observations never invoke renderer Status/reconcile/cleanup.
+const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='advisory'?false:provider==='obs'?false:provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
+  kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
+const broadcast=createBroadcastSession({
+  scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
+  privateGuard:{dialog:broadcastGuard.dialog,canProceed:provider=>broadcastGuard.canProceed(provider)&&!mall().isPaused()},privateDialog:dialog,
+  confirmCommunity:createCommunityNativeConsent({guard:broadcastGuard,dialog}),
+  confirmBroadcaster:async selected=>{
+    const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Enable local Twitch sample review',
+      message:'Collect only future manually drained Twitch messages into a temporary local review sample?',
+      detail:'Selected broadcaster ID: '+selected.broadcasterId+'. Read-as user ID: '+selected.readAsUserId+'. Up to 50 literal messages and UTC receipt times, no viewer identifiers. You manually choose rows to prepare extractive questions and repeated suggestions. No model, tools, provider requests, clipboard, publication or persistent storage. Clear or stop at any time; disconnect or handoff clears the sample.',
+      buttons:['Cancel','Enable local review'],defaultId:0,cancelId:0,noLink:true}));
+    return choice?.response===1;
+  },
+  confirm:async selected=>{
+    const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
+      message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',
+      detail:'Public client ID: '+selected.clientId+'\nBroadcaster ID: '+selected.broadcasterId+'\nRead-as user ID: '+selected.readAsUserId+'\nTwitch receives the public client ID at device authorization; you must manually open its official activation page and enter the public code. After you authorize, the app validates the selected user/client and read-only chat scope before connection. Chat exists only in this local workspace while connected. No writing, moderation, publishing, models, tools, automatic browser opening or credential storage. Stop or leaving this world disconnects the session.',
+      buttons:['Cancel','Request read-only authorization'],defaultId:0,cancelId:0,noLink:true}));
+    return choice?.response===1;
+  }
+});
+const youtube=createYouTubeSession({
+  scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('youtube'),
+  confirm:async selected=>{
+    const choice=await broadcastGuard.dialog('youtube',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only YouTube chat',
+      message:'Choose a registered Google Desktop OAuth configuration and prepare a local authorization listener?',
+      detail:'Selected live chat ID: '+selected.liveChatId+'\nGoogle authorization requests the YouTube read-only account scope. Only this selected chat is queried by LIMINAL OS. You choose a local Desktop OAuth JSON, then separately choose to open the official Google page in your system browser. Chat is temporary in this workspace, manually read only. No posting, moderation, publishing, models, tools, background polling or saved credentials. Stop or leaving this world disconnects.',
+      buttons:['Cancel','Choose local Desktop OAuth configuration'],defaultId:0,cancelId:0,noLink:true}));
+    return choice?.response===1;
+  },
+  selectConfig:async()=>{
+    const selected=await broadcastGuard.dialog('youtube',owner=>dialog.showOpenDialog(owner,{title:'Choose your registered Google Desktop OAuth JSON',properties:['openFile'],filters:[{name:'Desktop OAuth configuration',extensions:['json']}]}));
+    return !selected||selected.canceled||selected.filePaths.length!==1?null:selected.filePaths[0];
+  },
+  openBrowser:url=>broadcastGuard.open('youtube',()=>shell.openExternal(url))
+});
+const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('kick'),...createKickNativeConsent({guard:broadcastGuard,dialog})});
+const obs=createObsSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('obs'),...createObsNativeConsent({guard:broadcastGuard,dialog,clipboard}),
+  observe:provider=>({twitch:broadcast,youtube,kick})[provider]?.observeConnection()??'unknown'});
+const dockerInventory=createDockerInventorySession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('advisory')&&!mall().isPaused(),confirm:createDockerNativeConsent({guard:broadcastGuard,dialog})});
+const homeAssistant=createHomeAssistantSession({
+  scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createHomeAssistantNativeConsent({guard:broadcastGuard,dialog})
+});
+const resourceMcp=createResourceMcpSession({
+  scope:()=>{const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION?{...s,base:organizations.base}:null;},
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createResourceMcpNativeConsent({guard:broadcastGuard,dialog})
+});
+const workforcePrivate=createWorkforcePrivateNative({
+  current:()=>{const s=broadcastScope(),c=hub.workforceScope?.();
+    return s&&c&&s.worldId===c.worldId&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused()?{...s,scope:c.scope,harness:c.h}:null;},
+  confirm:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private historical counts'}):null))?.response===1,
+  reveal:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private one-time local URL'}):null))?.response===1,
+  copy:url=>clipboard.writeText(url)
+});
+const hostCpu=createHostCpuAction({os,current:()=>{
+  const s=broadcastScope();
+  return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
+}});
+const hostGpu=createAmdGpuBusyAction({current:()=>{
+  const s=broadcastScope();
+  return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
+}});
+const ollamaVersion=createOllamaVersionSession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createOllamaVersionNativeConsent({guard:broadcastGuard,dialog})});
+const lmStudioInventory=createLmStudioInventorySession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createLmStudioNativeConsent({guard:broadcastGuard,dialog})});
+const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
+  warn:async()=>{
+    const owner=win&&!win.isDestroyed()?win:null;
+    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, local GPU read, listener or remote Kick subscription may still need review.',
+      detail:'Local intake, HTTP cancellation, local GPU read cancellation and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
+      buttons:owner?['Keep app open','Quit with cleanup unverified']:['Quit with cleanup unverified'],defaultId:0,cancelId:0,noLink:true};
+    try{const choice=owner?await dialog.showMessageBox(owner,options):await dialog.showMessageBox(options);return choice.response===(owner?1:0);}
+    catch{if(owner)return false;try{dialog.showErrorBox(options.title,options.detail);}catch{console.warn('Broadcast cleanup could not be verified; manual review required.');}return true;}
+  }
+});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -85,8 +190,59 @@ async function pickStaffTranscript(provider){
 }
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
+  advisoryScope:()=>{const s=broadcastScope();return s?{...s,allowRun:broadcastShutdown.canBegin()}:null;},
+  confirmAdvisory:createCouncilNativeConsent({guard:broadcastGuard,dialog}),
+  confirmExternalAdvisory:createCouncilExternalConsent({guard:broadcastGuard,dialog}),
+  confirmSynthesisAdvisory:createCouncilSynthesisConsent({guard:broadcastGuard,dialog}),
+  confirmSemanticReview:createArchivistNativeConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  confirmWebsiteExport:async preview=>{
+    const result=await dialog.showMessageBox(win,{type:'question',title:'Export new local website draft',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.bytes+' bytes\nSHA-256: '+preview.sha256+'\nNo existing file will be overwritten. This creates only a static local HTML file; no network access, form submission, inference, task approval or publication.',
+      buttons:['Cancel','Create new website draft'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1;
+  },
+  confirmCaptionExport:async preview=>{
+    const result=await dialog.showMessageBox(win,{type:'question',title:'Export new local caption file',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.cues+' owner-authored cues · '+preview.bytes+' bytes\nSHA-256: '+preview.sha256+'\nNo existing file will be overwritten. This creates only a local text subtitle file; no audio, video, inference, task approval or publication.',
+      buttons:['Cancel','Create new caption file'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1;
+  },
+  confirmStoryboardExport:async preview=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const result=await dialog.showMessageBox(owner,{type:'question',title:'Export new local storyboard',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.scenes+' owner-authored scenes · '+preview.durationMs+' ms · '+preview.bytes+' bytes\nSHA-256: '+preview.sha256+'\nNo existing file will be overwritten. Planning JSON only; no canon change, rendering, inference, task approval or publication.',
+      buttons:['Cancel','Create new storyboard'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed();
+  },
+  confirmContactSheetExport:async preview=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const result=await dialog.showMessageBox(owner,{type:'question',title:'Export new local storyboard contact sheet',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.scenes+' planning frames · source '+preview.sourceBytes+' bytes\nSource storyboard.json SHA-256: '+preview.sourceSha256+'\nOutput '+preview.bytes+' bytes · SHA-256: '+preview.sha256+'\nNo existing file will be overwritten. Static planning HTML only; no rendered media, canon approval, inference, task approval or publication.',
+      buttons:['Cancel','Create new contact sheet'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed();
+  },
+  confirmLaunchPlan:async preview=>{
+    const response=await dialog.showMessageBox(win,{type:'question',title:'Save local launch plan',
+      message:'Save '+preview.definition.name+' as a disabled workflow?',
+      detail:'Project: '+preview.projectName+'\nObjective: '+preview.objective+'\n'+preview.assigned.map(a=>a.title+': '+a.name+' ('+a.provider+')').join('\n')+'\nIntake approval → research → campaign → local website → review → owner acceptance. Saving starts no work. Manual Run will require intake approval; existing permissions still apply.',
+      buttons:['Cancel','Save disabled workflow'],defaultId:0,cancelId:0,noLink:true});
+    return response.response===1;
+  },
+  confirmKnowledgeReview:async review=>{
+    const choice=await dialog.showMessageBox(win,{type:'question',title:'Private business knowledge review',
+      message:'Queue a read-only reference review for '+review.agentName+' in '+review.projectName+'?',
+      detail:'Provider: '+review.providerLabel+'\nQuestion: '+review.goal+'\nMatching business data goes to the configured local provider (a local server can still relay data elsewhere). Private reviews refuse external providers and workers. No tools, delegation, project report, or workflow trigger. The owner-visible task response is retained. Stop All and normal task budgets still apply.',
+      buttons:['Cancel','Approve private review'],defaultId:0,cancelId:0,noLink:true});
+    return choice.response===1;
+  },
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
@@ -95,6 +251,15 @@ const hub=new HarnessHub({
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
 const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);
+let organizationPickerOpen=false;
+const organizationView=()=>{
+  const view=organizations.list();
+  // Directory membership and labels are installation-level navigation; do not
+  // expose another organization's business notes to the running renderer.
+  return {activeId:ACTIVE_ORGANIZATION,selectedId:view.selectedId,
+    organizations:view.organizations.map(record=>record.id===ACTIVE_ORGANIZATION?record:
+      {id:record.id,name:record.name,legacy:record.legacy})};
+};
 // Owner-initiated, application-wide check. The picker is the only way to
 // choose a file for checksum verification; no paths or hashes come from IPC.
 const updates=createUpdateCenter({
@@ -120,10 +285,33 @@ const api = {
   updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...broadcast.actions,
+  ...youtube.actions,
+  ...kick.actions,
+  ...obs.actions,
+  ...dockerInventory.actions,
+  ...homeAssistant.actions,
+  ...resourceMcp.actions,
+  ...ollamaVersion.actions,
+  ...lmStudioInventory.actions,
+  timeHistoryPrivateReview:(...args)=>{if(args.length!==3)throw Error('Private Time History unavailable.');return workforcePrivate.reviewTimeHistory(...args);},
+  timeHistoryPrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.dispatchTimeHistory(args[0]);},
+  timeHistoryPrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.copyTimeHistoryUrl(args[0]);},
+  timeHistoryPrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.statusTimeHistory(args[0]);},
+  timeHistoryPrivateStop:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.stopTimeHistory(args[0]);},
+  workforcePrivateReview:(...args)=>{if(args.length!==3)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.review(...args);},
+  workforcePrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.dispatch(args[0]);},
+  workforcePrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.copyUrl(args[0]);},
+  workforcePrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.statusFor(args[0]);},
+  workforcePrivateStop:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.stop(args[0]);},
   displayGet: () => displayView(),
+  displayAppearancePreview: (...args) => {
+    if(args.length!==1)throw Error('Preview exactly one appearance profile.');
+    return display.parseAppearance(args[0]);
+  },
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
-  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
+  displaySet: (...args) => { if(args.length!==1)throw Error('Apply exactly one display change.'); shown = display.save(PROFILE, display.merge(shown, args[0])); applyScale(); return displayView(); },
   cinematicGet: () => cinematicPrefs,
   cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
@@ -138,16 +326,39 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();clearBroadcast();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
+  organizationsList:()=>organizationView(),
+  organizationsCreate:(input)=>{organizations.create(input);return organizationView();},
+  organizationsUpdate:(id,input)=>{
+    if(id!==ACTIVE_ORGANIZATION)throw Error('Open this organization before editing its business profile.');
+    organizations.update(id,input);return organizationView();
+  },
+  organizationsSelect:async(id)=>{
+    const target=organizations.list().organizations.find(record=>record.id===id);
+    if(!target)throw Error('Unknown organization.');
+    if(id===organizations.selectedId)return organizationView();
+    if(organizationPickerOpen)throw Error('An organization choice is already open.');
+    organizationPickerOpen=true;
+    try{
+      const choice=await dialog.showMessageBox(win,{
+        type:'question',title:'Select next organization',
+        message:'Open '+target.name+' on the next normal launch?',
+        detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
+        buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
+      });
+      if(choice.response===1){hostCpu.clear();hostGpu.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      return organizationView();
+    }finally{organizationPickerOpen=false;}
+  },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();clearBroadcast();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();clearBroadcast();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -289,6 +500,10 @@ const api = {
     try{return hub.worlds.get(worlds.activeId)?.harness.department(id).id===id;}catch{return false;}
   }}),
   // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
+  harnessNoteExport:(input)=>require('./note-export').exportNoteRevision(input,{
+    world:()=>worlds.activeId, read:selection=>api.harnessNoteExportData(selection),
+    pick:options=>dialog.showSaveDialog(win,options)
+  }),
   harnessMemoryExport:async()=>{
     const data=api.harnessMemoryExportData();
     const selected=await dialog.showSaveDialog(win,{title:'Export the colony memory archive',defaultPath:`colony-memory-${new Date().toISOString().slice(0,10)}.json`,
@@ -392,7 +607,11 @@ const api = {
     catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not write the patch.');}
     return {commits:data.commits,uncommitted:data.uncommitted};
   },
-  serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
+  serverRoomStorage:profileStorageAction(()=>mall().root),
+  serverRoomCpu:hostCpu.read,
+  serverRoomGpu:hostGpu.read,
+  serverRoomVram:hostGpu.readVram,
+  serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),
@@ -465,7 +684,34 @@ const api = {
   },
 };
 // The profile folder holds the worlds and this computer's comfort and display choices.
-const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+// Resolve the operational profile exactly once. Selecting a different organization
+// affects only a later process; this process's worlds, hubs, worker capabilities,
+// timers, display settings and receipts continue to use its original profile.
+const BASE_PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+const organizations = new OrganizationRegistry(BASE_PROFILE);
+const ACTIVE_ORGANIZATION = organizations.selectedId;
+const PROFILE = organizations.profileFor(ACTIVE_ORGANIZATION);
+Object.assign(api,organizationRecoveryApi({
+  registry:organizations,activeId:ACTIVE_ORGANIZATION,worlds:()=>worlds,
+  chooseExport:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Choose a private folder for the selected-world organization backup',properties:['openDirectory']});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+  chooseImport:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Choose a trusted organization selected-world backup',properties:['openDirectory']});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+  confirm:async review=>{
+    const recovering=review.kind==='recover';
+    const choice=await dialog.showMessageBox(win,{
+      type:'question',title:recovering?'Recover to a new organization':'Export a private selected-world backup',
+      message:recovering?'Recover '+review.sourceName+' / '+review.sourceWorld+' into '+review.name+'?':'Save current business profile and selected world data?',
+      detail:recovering?'Verified snapshot: '+review.files+' files, '+review.bytes+' bytes. Only restore a backup you trust. Checksums detect changed bytes, not the author. The selected world becomes the new organization’s first world, paused with live execution permissions disarmed. Existing organizations, running work and next-launch choice stay unchanged. Other worlds, workspace files and credential files are excluded.':'This local folder contains unencrypted business records, task history and memory; do not share it. Other worlds, arbitrary workspace files and credential files are excluded. Your current work stays open.',
+      buttons:['Cancel',recovering?'Recover new organization':'Export backup'],defaultId:0,cancelId:0,noLink:true,
+    });
+    return choice.response===1;
+  }
+}));
 let shown = display.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
@@ -476,10 +722,12 @@ const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
 const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
 if (gpuOff) app.disableHardwareAcceleration();
 const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
-const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
+const displayView = () => ({ prefs: shown, appearance:display.appearanceText(shown), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
+  const firstOrgLaunch=ACTIVE_ORGANIZATION!=='legacy' && !fs.existsSync(path.join(PROFILE,'mall.db'));
   worlds = new Multiverse(PROFILE);
+  if(firstOrgLaunch)worlds.active.pause(true);
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
@@ -490,12 +738,16 @@ else app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  win.on('close',event=>broadcastShutdown.windowClose(event));
+  win.on('closed',()=>{clearBroadcast();});
+  win.webContents.on('render-process-gone',()=>{clearBroadcast();});
+  win.webContents.on('did-start-navigation',()=>{clearBroadcast();});
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','displayAppearancePreview','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
@@ -518,8 +770,10 @@ else app.whenReady().then(() => {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => {clearBroadcast();app.quit();});
+app.on('before-quit',event=>broadcastShutdown.beforeQuit(event));
 app.on('will-quit', (event) => {
+  if(!broadcastShutdown.beforeQuit(event))return;
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();

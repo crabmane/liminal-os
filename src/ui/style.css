@@ -272,8 +272,8 @@ main.station>.collapsed{display:none}
 .relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
-html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button,html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
-html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}
+html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .desk,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .mast{background:var(--panel)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) button:where(:not(.primary,.stop)),html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .readout,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .desk pre,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .plugin-try textarea{background:var(--bg)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .mark{color:var(--cyan)}
 /* Comfort and display (src/ui/settings-panel.mjs). Motion: "reduce" stops it all whatever the system says,
    "full" keeps it even when the system asks for less. Effects: "balanced" holds the ambient scenery still,
    "low" also hides the light pools and dust and stops every animation. Light brightens the night palette. */
@@ -398,6 +398,19 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .station-desktop .desktop-status{min-height:2.5em}
 @media(max-width:750px){.tabbar .tabs{max-width:65%;overflow-x:auto;padding:4px;scrollbar-width:thin}.tabbar .tabs button{flex:0 0 auto}}
 
+/* DreamNotes is a quick, explicit note editor backed by the Archive. */
+.dream-notes{display:grid;gap:.5rem}
+.dream-notes .row{margin:0;align-items:center}
+.dream-notes :is(input,textarea,select){width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--edge);font:inherit;padding:.5rem}
+.dream-notes textarea{resize:vertical;min-height:10rem;line-height:1.45}
+.dream-notes :is(input,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dream-notes .dream-notes-list{display:grid;gap:.3rem;min-width:0}
+.dream-notes .dream-note-row{border:1px solid var(--edge);padding:5px;display:grid;gap:2px}
+.dream-notes .dream-note-row button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.dream-notes .dream-note-row button[aria-current="true"]{border-color:var(--cyan)}
+.dream-notes .dream-note-row p{margin:0;font-size:12px}
+.dream-notes .dream-notes-selection{color:var(--accent);overflow-wrap:anywhere;word-break:break-word}
+
 /* System Update Center displays bounded public metadata, not rendered web content. */
 .update-center .update-details{display:grid;gap:.35rem;min-width:0}
 .update-center .update-details p{overflow-wrap:anywhere;margin:.2rem 0}
@@ -459,3 +472,97 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 [data-signal=review] .territory-signal{background:#f7c172}
 [data-signal=active] .territory-signal{background:#88dfbd}
 [data-signal=pending] .territory-signal{background:#9ec7f7}
+
+
+/* Enterprise desks share the resizable, scrolling operator console. Long
+   owner-entered names must not force the compact desk wider than its viewport. */
+.enterprise-headquarters, :is(section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]){
+  min-width:0;overflow-wrap:anywhere
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(.readout,.row,label){
+  min-width:0;max-width:100%
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) label{
+  display:grid;gap:.25rem;margin:.35rem 0
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(input,select,textarea){
+  min-width:0;width:100%;max-width:100%
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) button{
+  min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+:is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(input,textarea,summary):focus-visible{
+  outline:3px solid var(--accent);outline-offset:2px
+}
+
+/* Dual Broadcast keeps independent, clearly attributed provider controls. */
+.broadcast-dual-streams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;align-items:start}
+.broadcast-provider-stream{min-width:0;overflow-wrap:anywhere}
+/* Contained static owner-approved community preview, never global scenery. */
+.community-preview{border:1px solid #708285;padding:12px;margin-top:8px;min-height:3em;background:#182124;color:#f4f8f8}
+.community-preview-lights-accent{border:3px solid #f7d79a;background:#343029;color:#fff8e8}
+.community-preview-weather-mist{border:3px double #acd2d0;background:#344b50;color:#fff}
+.community-preview-dance-gesture{border:3px dotted #b6d9c0;background:#263c36;color:#fff}
+.community-proposal{border-bottom:1px solid #657476;padding:4px 0}
+
+/* Transient viewer cosmetics: map-only, behind all essential Station controls.
+   Static in every graphics mode; never animated, never a cursor or hit target. */
+.viewer-map-preview{position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden}
+.viewer-map-light{box-shadow:inset 0 0 55px 7px rgba(247,215,154,.23)}
+.viewer-map-mist{background:linear-gradient(180deg,rgba(172,210,208,.19),transparent 26%,transparent 75%,rgba(172,210,208,.16))}
+.viewer-map-gesture::before{content:"◇  ◇  ◇";position:absolute;left:50%;top:20%;transform:translateX(-50%);font-size:20px;color:#d6f2dc;text-shadow:0 1px 3px #092218}
+.viewer-map-preview-label{position:absolute;top:48px;left:12px;max-width:calc(100% - 24px);padding:4px 8px;background:#172331;color:#fff;border:1px solid #9fb2c2;font-size:11px;line-height:1.3}
+@media(prefers-reduced-motion:reduce){.viewer-map-preview,.viewer-map-preview::before{animation:none;transition:none}}
+
+/* Private local operator-only CRT snapshot; separate from cosmetic effects/OBS. */
+.twitch-map-crt{position:absolute;inset:auto 1rem 1rem auto;z-index:5;width:min(30rem,90%);max-height:55%;overflow:auto;background:#172321;color:#d5ebd9;border:3px solid #77887f;border-radius:.6rem;padding:.75rem;font-family:monospace;box-shadow:0 0 0 4px #303b38,0 5px 14px #0f1816}
+.twitch-map-crt h3{margin:0 0 .3rem;color:#b4d4b5;font-size:.95rem}.twitch-map-crt p{font-size:.75rem;margin:.3rem 0;color:#bdcdc5}.twitch-map-crt ol{margin:.5rem 0;padding-left:1.4rem;overflow-wrap:anywhere}.twitch-map-crt li{margin:.3rem 0;font-size:.8rem}
+
+/* Built-in station art directions. Classic leaves existing/approved plugin colors alone.
+   This is presentation only: never tint map labels, status badges or safety controls. */
+:root[data-aesthetic="rain-archive"] {
+  --bg:#10171e!important; --fg:#ecf0f3!important; --muted:#b5c6d3!important;
+  --edge:#758795!important; --accent:#c9def7!important; --green:#c3e1d7!important;
+  --aesthetic-mast:#1a2733; --aesthetic-desk:#17242e; --aesthetic-halo:#293e4a;
+}
+:root[data-aesthetic="midnight-ballroom"] {
+  --bg:#1a1618!important; --fg:#f7eee3!important; --muted:#d4c2b9!important;
+  --edge:#9a857d!important; --accent:#f2d3a6!important; --green:#e8d7be!important;
+  --aesthetic-mast:#2d2122; --aesthetic-desk:#251d20; --aesthetic-halo:#493331;
+}
+/* Fixed surfaces are dark to preserve compatibility with the station's existing
+   panels, controls and state indicators. These choices do not recolor world assets. */
+:root[data-aesthetic="bossa-nova-lounge"] {
+  --bg:#19221a!important; --fg:#f4f0df!important; --muted:#d1c7aa!important;
+  --edge:#97a183!important; --accent:#f3d8a3!important; --green:#bfe0b7!important;
+  --aesthetic-mast:#28312a; --aesthetic-desk:#253027; --aesthetic-halo:#3a4435;
+}
+:root[data-aesthetic="frutiger-aero"] {
+  --bg:#10242e!important; --fg:#effaff!important; --muted:#bcdeea!important;
+  --edge:#85b8c7!important; --accent:#b5eaff!important; --green:#c4f1be!important;
+  --aesthetic-mast:#163b47; --aesthetic-desk:#12323f; --aesthetic-halo:#1c4a55;
+}
+:root[data-aesthetic="corporate-dystopia"] {
+  --bg:#171c1b!important; --fg:#edf3eb!important; --muted:#bdcbc0!important;
+  --edge:#92a79e!important; --accent:#d9e5d3!important; --green:#c4e2bc!important;
+  --aesthetic-mast:#27322f; --aesthetic-desk:#222b29; --aesthetic-halo:#35443d;
+}
+:root[data-aesthetic="minimalist-productivity"] {
+  --bg:#161a20!important; --fg:#f1f3f7!important; --muted:#c4cbd4!important;
+  --edge:#929cab!important; --accent:#d5e4fd!important; --green:#bfe2c7!important;
+  --aesthetic-mast:#222730; --aesthetic-desk:#1d2229; --aesthetic-halo:#2b333f;
+}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) {
+  --panel:var(--aesthetic-desk)!important;
+  --panel2:var(--aesthetic-halo)!important;
+  --cyan:#5ff0e6!important;
+}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .mast {background:var(--aesthetic-mast)}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .desk {background:var(--aesthetic-desk)}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .world {
+  background:radial-gradient(ellipse at 43% 45%,var(--aesthetic-halo),var(--bg) 72%);
+}
+@media (forced-colors:active) {
+  :root[data-aesthetic]:not([data-aesthetic="classic"]) :is(.mast,.desk,.world) {background:Canvas;color:CanvasText}
+}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) :is(.eyebrow,.brand small,.dock-note) {color:var(--muted)}

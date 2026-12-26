@@ -189,7 +189,9 @@ class Rehearsal:
             matches = [window for window, text in seen if TITLE in text]
             if matches:
                 self.window = matches[0]
-                return self.focus()
+                self.focus()
+                self.await_state("city_registry true true")
+                return
             time.sleep(0.2)
         raise Failure(f"The preview window did not appear; its windows: {[text for _, text in seen]}")
 

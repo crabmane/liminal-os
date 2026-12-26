@@ -1,0 +1,7 @@
+# Server Room: measured, unavailable and not inferred
+
+The Electron Server Room samples local OS memory, CPU thread count, uptime and supported load average, plus the app's reported process CPU and working set. An unavailable process list is not an observed empty list. A missing/malformed per-process reading is not zero; reported zero remains a numeric reading. The displayed total working set is the sum of the rounded process readings only when every entry is usable and the sum is safe. This is not unique physical RAM because process working sets may overlap. Invalid system counters and unsupported load average are shown as unavailable.
+
+The panel independently rejects invalid numeric IPC readings, unsafe sums and inconsistent totals. No device or network inventory, background process scan, new dependency or remote action is introduced. Profile storage is still an explicit separate local-volume measurement; passive updates and opening the panel do not trigger storage reads.
+
+Local regression: `node --test test/machine-telemetry.test.js test/construction.test.js test/profile-storage-ui.test.mjs` exercises actual Node OS counters and the Station's renderer path, plus deterministic malformed/absent and zero Electron metric fixtures. `node src/core/rehearse.js` covers the existing core flow. These tests do not establish actual graphical Electron process sampling on a particular operating system.

@@ -9,10 +9,12 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { Harness, PRIORITIES, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
+const { dispatchBudget } = require('./task-budget');
+const { exportCivilization } = require('./civilization-report');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes, observerRoutes } = require('./api');
+const { routes, observerRoutes, crewObserverScope } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workers = require('./workers');
@@ -36,7 +38,9 @@ Commands
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
+  task budget <full task ID>        inspect saved dispatch attempts (not a token or cost cap)
   priority <task id> low|normal|high   move a queued task in the queue
+  civilization export --out F      counts-only offline report, no identifiers or authority
   department add --name N | department list
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
@@ -53,7 +57,8 @@ Commands
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
-  workflow on|off <name> | workflow delete <name>
+  workflow on <name> [--review TOKEN] | workflow off <name>
+  workflow delete <name>
   workflow schedule <name> --every MIN | --daily HH:MM | --none
                                   schedules and the task.done trigger fire while
                                   'run --watch' or 'serve' keeps the world running
@@ -82,9 +87,10 @@ Commands
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
-  serve [--port n] [--observer-port n]
+  serve [--port n] [--observer-port n] [--crew-observer-port n --crew-observer-agent UUID]
                                   runner plus the loopback API; optional separate read-only
                                   summary listener (token in observer-token; 0 chooses a free port)
+                                  optional distinct crew summary listener bound to one active UUID
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
 
@@ -95,10 +101,10 @@ const OPTIONS = {
   model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
-  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, 'crew-observer-port': { type: 'string' }, 'crew-observer-agent': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
-  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, review: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
 };
@@ -310,7 +316,7 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'new': {
       if (!o.template) throw Error('Use: workflow new --template T --project N --agent N [--name N]');
       const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
-      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until you turn it on: workflow on'}).`);
+      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until review: workflow show, then workflow on'}).`);
       return 0;
     }
     case 'import': {
@@ -342,7 +348,7 @@ function workflowCommand(h, sub, rest, o, out) {
       return 0;
     }
     case 'cancel': { a.cancel(run(rest[0])); out('Cancelled the run and its open tasks.'); return 0; }
-    case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
+    case 'on': case 'off': { const current=named(rest[0]); const w = a.update(current.id, { enabled: sub === 'on', ...(sub==='on' && current.reviewToken ? {reviewToken:o.review??current.reviewToken} : {}) }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
       const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
@@ -371,9 +377,14 @@ function line(h, e) {
     'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
     'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
     'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
-    'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
+    'task.budget': () => `hit the ${d.limit === 'dispatch_attempts' ? 'dispatch attempt' : d.limit} limit (${d.used} of ${d.max})`,
+    'task.budget_unavailable': () => `budget unavailable: ${d.reason}`,
+    'step.dispatch': () => `reserved dispatch attempt ${d.ordinal} (${d.provider === 'scripted' ? 'scripted, not AI' : d.provider}; timeout request ${d.timeoutMs} ms)`,
     'provider.error': () => `provider error: ${d.message}`,
     'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
+    'memory.private-review-refused': () => 'private reference review refused a tool request or invalid response',
+    'memory.private-review': () => 'owner-approved private reference review queued (no tools or automatic report)',
+    'memory.business-context': () => `${d.count} business reference(s) prepared${d.privateReview?' for private review':' for project-wide task'}`,
     'memory.created': () => `saved "${d.title}" to ${d.scope} memory (${d.source})${d.redacted ? ', secrets masked' : ''}`,
     'memory.updated': () => `memory "${d.title}" is now version ${d.version}`,
     'memory.deleted': () => `deleted ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
@@ -606,12 +617,22 @@ async function smoke(o, out) {
 
 async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (o.review !== undefined && !(cmd==='workflow'&&sub==='on')) throw Error('--review is available only with workflow on.');
   if (o['observer-port'] !== undefined && cmd !== 'serve') throw Error('--observer-port is available only with serve.');
+  if ((o['crew-observer-port'] !== undefined || o['crew-observer-agent'] !== undefined) && cmd !== 'serve') throw Error('Crew observer is available only with serve.');
+  if ((o['crew-observer-port'] === undefined) !== (o['crew-observer-agent'] === undefined)) throw Error('Provide both --crew-observer-port and --crew-observer-agent.');
   if (!cmd || cmd === 'help') { out(HELP); return 0; }
   if (cmd === 'smoke') return smoke(o, out);
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  if (cmd === 'civilization') {
+    if (sub !== 'export' || !o.out || rest.length || Object.keys(o).some(k => !['dir','out'].includes(k)))
+      throw Error('Use: civilization export --dir WORLD --out NEW.json');
+    exportCivilization(dir, o.out);
+    out('Saved a counts-only civilization report. No identities, names or execution authority included.');
+    return 0;
+  }
   const h = new Harness(dir);
   try {
     switch (cmd) {
@@ -659,6 +680,14 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'task': {
+        if (sub === 'budget') {
+          if (!rest[0]) throw Error('Use: task budget <full task ID>');
+          const view = dispatchBudget(h,h.task(rest[0]));
+          if (!view.available) { out(view.reason); return 1; }
+          out(`${view.attemptsUsed}/${view.attemptLimit} dispatch attempts reserved (${view.attemptsRemaining} remaining); ${view.recordedReplies} recorded replies, ${view.unreturnedReservations} reservations without a recorded reply, ${view.legacyRecordedSteps} legacy recorded steps.`);
+          out(`Next timeout request: ${view.attemptsRemaining ? view.nextTimeoutMs : 0} ms. Per-task coordinator attempts only; no hard token, elapsed-time or financial cap. API cost unknown.`);
+          return 0;
+        }
         if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G');
         const budget = {};
         if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');
@@ -749,24 +778,38 @@ async function main(argv, out = console.log) {
         if (port > 65535 || (observerPort !== undefined && observerPort > 65535))
           throw Error('Ports must be between 0 and 65535.');
         if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
+        const crewPort = whole(o['crew-observer-port'], 'crew-observer-port');
+        if (crewPort !== undefined && crewPort > 65535) throw Error('Ports must be between 0 and 65535.');
+        const fixedPorts = [port, observerPort, crewPort].filter(p => p !== undefined && p !== 0);
+        if (new Set(fixedPorts).size !== fixedPorts.length) throw Error('Choose separate observer ports.');
+        const crewScope = crewPort === undefined ? null : crewObserverScope(h, o['crew-observer-agent']);
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
-        let api, observer, off;
+        let api, observer, observerToken, crewObserver, off;
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);
           api = await serve({ token, routes: routes(h, runner), port });
           if (observerPort !== undefined) {
             const scope = ensureToken(h.folder, 'observer-token');
+            observerToken = scope.token;
             if (scope.token === token) throw Error('Observer and control tokens must be different.');
             observer = await serve({ token: scope.token, routes: observerRoutes(h, runner), port: observerPort });
             out(`Read-only CORE observer on http://127.0.0.1:${observer.port}/v1/core-summary; token in ${scope.file}`);
+          }
+          if (crewScope) {
+            // A token for one identity never grants access to another, even on a later restart.
+            const scope = ensureToken(h.folder, crewScope.tokenName);
+            if (scope.token === token || scope.token === observerToken)
+              throw Error('Crew, aggregate and control tokens must be different.');
+            crewObserver = await serve({ token: scope.token, routes: crewScope.routes, port: crewPort });
+            out(`Read-only crew observer on http://127.0.0.1:${crewObserver.port}/v1/crew-summary; token in ${scope.file}`);
           }
           linkUp(h, out, await h.workers.resume());
           out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
           off = h.events.on(e => out(line(h, e)));
           await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
         } finally {
-          off?.(); runner.close(); await observer?.close(); await api?.close();
+          off?.(); runner.close(); await crewObserver?.close(); await observer?.close(); await api?.close();
         }
         return 0;
       }

@@ -55,7 +55,7 @@ test('the Server Room reports measured numbers and says what the platform does n
   const v = machineTelemetry({ os: fakeOs('linux'), now: 0, harness: { tasks: 1 },
     metrics: [{ type: 'Browser', cpu: { percentCPUUsage: 1.26 }, memory: { workingSetSize: 102400 } }, { type: 'GPU', memory: { workingSetSize: 51200 } }] });
   assert.deepEqual(v.system, { platform: 'linux', arch: 'x64', cpus: 16, totalMB: 32768, freeMB: 8192, load: [1.23, 0.5, 0.25], uptimeHours: 2 });
-  assert.deepEqual(v.app, { processes: [{ type: 'Browser', cpu: 1.3, memoryMB: 100 }, { type: 'GPU', cpu: 0, memoryMB: 50 }], memoryMB: 150 });
+  assert.deepEqual(v.app, { processes: [{ type: 'Browser', cpu: 1.3, memoryMB: 100 }, { type: 'GPU', cpu: null, memoryMB: 50 }], memoryMB: 150 });
   assert.equal(v.measuredAt, '1970-01-01T00:00:00.000Z');
   assert.deepEqual(v.harness, { tasks: 1 });
   assert.equal(machineTelemetry({ os: fakeOs('win32') }).system.load, null, 'Windows has no load average');

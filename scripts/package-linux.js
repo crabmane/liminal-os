@@ -4,6 +4,7 @@
    files must keep their executable bit, since a zip or a copy across file systems can drop it. */
 const fs=require('node:fs');
 const path=require('node:path');
+const {stageRuntime,verifyRuntime}=require('./runtime-dependencies');
 const {MANIFEST,APP_DIRS,EXT,SKIP_RUNTIME,SKIP_DIST,cleanPath,join,json,realDirectory,files,shaFile,write,copy}=require('./package-win').shared;
 
 // ELF e_machine values: EM_X86_64 and EM_AARCH64.
@@ -75,6 +76,8 @@ function verifyPortable(input){
     if(calculated.executable&&!runnable(join(root,relative)))
       throw Error(relative+' lost its executable bit. Unpack the .tar.gz release with tar, not a zip tool.');
   }
+  const runtime=verifyRuntime(path.join(root,'resources','app'));
+  if(runtime.packages&&!expected.has('resources/app/THIRD_PARTY_LICENSES.md'))throw Error('Portable release has missing runtime dependency notice.');
   checkELF(path.join(root,'electron'),manifest.arch);
   return {platform:'linux',arch:manifest.arch,files:actual.length,electronVersion:manifest.electronVersion,appVersion:manifest.appVersion};
 }
@@ -101,8 +104,9 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
         if(!SKIP_RUNTIME.has(logical)) copy(join(source,rel),staged,'resources/app/'+logical);
       }
     }
+    const runtime=stageRuntime(root,path.join(staged,'resources','app'),pkg,lock);
     write(staged,'resources/app/package.json',JSON.stringify({
-      name:pkg.name,version:pkg.version,private:true,description:pkg.description,main:pkg.main
+      name:pkg.name,version:pkg.version,private:true,description:pkg.description,main:pkg.main,...runtime
     },null,2)+'\n');
     write(staged,LAUNCH,LAUNCHER);
     fs.chmodSync(join(staged,LAUNCH),0o755);
@@ -113,6 +117,7 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
     if(fs.existsSync(path.join(root,'LICENSE')))copy(path.join(root,'LICENSE'),staged,'resources/app/LICENSE');
     for(const name of MUST_RUN) if(fs.existsSync(join(staged,name))&&!runnable(join(staged,name)))
       throw Error('Installed Electron file '+name+' is not executable. Run npm ci again.');
+    if(runtime.dependencies)copy(path.join(root,'docs','THIRD_PARTY_LICENSES.md'),staged,'resources/app/THIRD_PARTY_LICENSES.md');
     const manifest={format:1,platform:'linux',arch,appVersion:pkg.version,electronVersion,
       files:files(staged).map(file=>({file,...shaFile(join(staged,file)),executable:runnable(join(staged,file))}))};
     write(staged,MANIFEST,JSON.stringify(manifest,null,2)+'\n');

@@ -28,13 +28,13 @@ const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,a
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
   D('nexus','01','The Nexus','THE NEXUS',[0,8],6,'#7fe9ff','#4b447f','Colony administration: AI agents, projects, tasks, approvals and settings.',
-    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Comfort and display','settings'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
+    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Calculator','calculator']),freeze(['Spreadsheet','spreadsheet']),freeze(['Time Tracker','timeTracker']),freeze(['Conference planning board','conference']),freeze(['Calendar','calendar']),freeze(['Comfort and display','settings']),freeze(['Executive Headquarters','enterprise']),freeze(['Curtain Archive','curtainArchive']),freeze(['Dream Council','curtainCouncil']),freeze(['Advisory-only Council','curtainAdvisory']),freeze(['Broadcast District','broadcast'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
-    {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
+    {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem']),freeze(['Review portable Retail layout','retailLayout']),freeze(['Dream Radio 88.7','dreamRadio'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
-    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
+    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office']),freeze(['Engineering Evidence','engineeringEvidence']),freeze(['Website Studio','websiteStudio'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
-    {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
+    {tool:freeze(['Memory Archive','memory']),more:freeze([freeze(['DreamNotes','notes'])]),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
     {tool:freeze(['Server Room','server']),more:freeze([freeze(['Research Lab','research'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',

@@ -42,8 +42,26 @@ jobs:
       - run: npm run rehearse
       - name: Install the pinned Electron runtime
         run: node scripts/install-electron.js
-      - name: Build the ad-hoc-signed app and validate the archive
-        run: node scripts/package-macos.js
+      - name: Test the container normalizer
+        run: python3 -m unittest discover -s scripts/tests -p test_normalize_electron_macos.py
+      - name: Build the ad-hoc-signed app twice and compare actual archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          first="$(mktemp -d)"
+          trap 'rm -rf -- "$first"' EXIT
+          node scripts/package-macos.js
+          base="LIMINAL-OS-$(node -p 'require("./package.json").version')-macos-${{ matrix.arch }}"
+          mv "release/$base" "$first/"
+          node scripts/package-macos.js
+          one="$first/$base/$base.zip"
+          two="release/$base/$base.zip"
+          shasum -a 256 "$one" "$two"
+          # A changed signed member, extended attribute or compressed archive
+          # is a real reproducibility failure, even if the app launches.
+          cmp "$one" "$two"
+          cmp "$first/$base/$base.zip.sha256" "release/$base/$base.zip.sha256"
+          printf 'Two independently staged native packages matched: %s\n' "$base.zip" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the extracted macOS app through its window
         run: |
           package=$(find release -mindepth 2 -maxdepth 2 -type f -name '*-macos-${{ matrix.arch }}.zip')
