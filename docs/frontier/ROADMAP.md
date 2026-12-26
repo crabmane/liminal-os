@@ -1045,3 +1045,22 @@ pass / 27 skip / 19 unchanged restricted-host AF_UNIX Discord listen
 EPERM, CORE0. This standalone future candidate credits 51/400 narrow
 (12.75%), 0/100 broad; polling, consent, notification, native installed
 GUI, Godot and platform validation remain open.
+
+### Independent RSS and physical Technology console validation
+
+Corrected RSS source 066edc5/tree209a26c independently passed 29/29
+actual Chromium and mounted Archive lifecycle tests, plus 13 parser
+probes (original padded identities, unknown active elements, inert standard
+metadata, decoded entity equivalence). Zero external requests observed,
+no comparison IPC/database changes. Root exact staged RSS 8/8 including
+actual pinned Electron hidden Chromium. Source preserved c583d0257d806f7a9ce5abeabac7602f29bc202d.
+
+The existing [Technology local resource panel](../city/LOCAL_DEVICE_RESOURCES.md)
+now has a real physical close-facing wall console. It is the same explicit
+one-shot OS read, no new data service, authority, automatic measurement or
+profile writes. Original physical CORE and conventional routes remain.
+Corrected exact source bbc8f070/treeea9f6f8c passed authored source and
+repeated mounted runtime; independent actual walking, physical route
+ownership, stale callback and mounted pack passed. No new broad or narrow
+Frontier credit for this spatial route alone; 51/400 narrow (12.75%),
+0/100 full. Native graphical/hardware and stable release remain open.

@@ -115,6 +115,18 @@ account authorization is granted by this checklist.
   and Retail scenes, ambience off/on and reduced motion. Follow the existing
   [hands-on 2D](multiverse/HANDS_ON.md) and [3D](city/RELEASE_READINESS.md)
   checklists; source headless and package start tests do not replace these.
+- [ ] Radio audibility and shared controls, on exact packages that actually
+  include the requested modes: use only original or user-owned audio fixtures.
+  Electron Dream Radio local genre queue: select Mallsoft, add two local
+  tracks, hear a track, close settings and confirm continued playback,
+  switch station and confirm silence until explicit Play. If the separate
+  fictional 88.7 mode is present, switch modes and verify no overlapping
+  sound. Godot 3D: explicitly Play at the Atrium receiver, walk to Enterprise
+  reception and confirm its existing shared player is still audible; Stop
+  from that receiver and verify silence. Test offline; record actual output
+  device, edition, package and platform. A -80 dB slider position is
+  attenuation, not a guaranteed hard mute. Headless playback states do
+  not establish audibility.
 - [ ] Verify each platform/architecture independently; for any Pi claim,
   test on a physical Pi with low effects and record performance. Use
   [staged integrity](STAGED_RELEASE_CHECK.md) for all twelve exact-head

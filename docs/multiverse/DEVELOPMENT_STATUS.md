@@ -3800,3 +3800,23 @@ Exact source 066edc555dce9fcd70ed45e078f200c0a880f6f5 tree
 AF_UNIX listen EPERM, CORE0. Standalone future candidate 51/400 narrow,
 12.75%, zero full criteria. No live publication monitoring, native
 installer or stable download claim.
+
+### Existing local resource read, physical Technology console
+
+Corrected bbc8f070/treeea9f6f8c, preserved ea2256f9; the separate original
+wall console opens the unchanged manual CPU/RAM snapshot via plain R only
+when nearby, facing, and present as the exact visible anchored object.
+No new measurement on open, sensor control, file access or profile
+mutation. Initial hidden/moved physical route defect corrected and actual
+independent source, walking and mounted refusal/re-entry tests passed.
+Author 2 clean byte-identical runtime PCKs, 1,690,112 bytes, both mounted,
+five hostile adjacent resources ignored. Independent different packaging
+procedure also passed mounted tests. RSS independently 29/29 plus 13 actual
+Chromium probes; root 8/8 including real hidden Electron. 51/400 narrow,
+0/100 full. No graphical, audible, hardware or stable release claim.
+
+Actual combined RSS + physical Technology source rerun: device read/reopen,
+all six City navigation cases, and 8/8 focused Electron including actual
+pinned hidden Chromium parser and mounted Archive passed. Existing signed
+City registry and CORE service unchanged; independent native-platform
+validation is pending.

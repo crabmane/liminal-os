@@ -1,7 +1,9 @@
 # Technology District · one-shot local device resources
 
 The existing Godot 3D Technology District CORE kiosk and conventional
-**Inspect CORE report** tool now offer **Local device resources**. This is
+**Inspect CORE report** tool offer **Local device resources**. The original
+wall terminal beside the Technology racks also opens this same session
+with plain **R** while close, facing the visible installed console. This is
 a separate read-only session; opening it does not sample the device. Only
 **Measure local resources** takes one snapshot. The existing historical
 CORE file and explicit Electron observer remain unchanged; no Electron
@@ -28,11 +30,16 @@ temperature, storage or other device inventory is inferred. The OS-visible
 counters may describe a VM/container rather than the actual physical host.
 
 The one-shot read timestamp and values remain in the open session only.
-Repeat Measure replaces them; Back scrubs and returns to the blank CORE
-panel; Escape scrubs and returns to the existing HUD. No polling, network,
+Repeat Measure replaces them. Back from the physical console scrubs and
+returns to the Technology HUD; Back after entering through CORE scrubs and
+returns to the blank CORE panel. Escape scrubs and returns to the existing
+HUD. No polling, network,
 filesystem access, external commands, privileges or profile changes are
-introduced. The physical district registration and geometry remain
-unchanged. Essential conventional access requires no travel.
+introduced. The signed district registration, existing route and colliders
+remain unchanged. The three-box console and signs are original render-only
+geometry, grouped under one exact mounted visible node at the fixed
+transform. Hidden, relocated, rotated, renamed or substituted nodes cannot
+open the physical route. Essential conventional access requires no travel.
 
 The Godot 4.8 headless source smoke exercises actual OS counter calls,
 invalid/unknown exact integer projection, original CORE keyboard focus,
@@ -41,3 +48,23 @@ explicit refresh/no spontaneous update, stale detached controls, Back and
 Escape, and restart with byte- and mtime-identical existing profile files.
 This is source/runtime evidence on the test host, not physical device
 support, cross-platform native installer, GPU or graphical validation.
+
+## Physical console source and mounted evidence
+
+Corrected exact source `bbc8f0705e21c9ceb5bf6be971ba6d4f78043481`,
+tree `ea9f6f8cc57701290d372389edab8782db5015c8` (preserved as
+`ea2256f927df396207c67e9fd7fcff200df75b6a`). The initial reviewer found
+visible geometry could become detached from its static interaction point;
+this correction binds the route to the exact visible anchored object.
+Author passed device read/reopen, City navigation (6), overview (2),
+atmosphere (3), calculator (83); two clean runtime PCKs were identical
+(1,690,112 bytes, SHA-256
+`44b191f2a52e6b52deb9703c3d28be684a0ef27287798480d33c554746bc973f`),
+both mounted from unrelated directories, all five adjacent hostile fixtures
+ignored. Independently: device/navigation/Atrium source pass, clean mounted
+PCK same size but a different build procedure/hash
+`f538b8174d309b53c9f947bb9e3419035caaa67973b923d48fc6b859247fe8d1`;
+actual walking, shifted/hidden/substituted console refusal and retained
+physical controls unable to affect later CORE verified. This is actual
+headless source/mounted runtime, not graphical-device, FPS, audible or
+platform acceptance.
