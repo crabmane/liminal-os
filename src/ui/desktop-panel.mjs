@@ -25,6 +25,7 @@ export const DESKTOP_GROUPS = Object.freeze([
   ]),
   group('Personal', [
     ['calculator', 'Calculator', 'NUM', 'Evaluate arithmetic locally; no task, saved history or model.'],
+    ['spreadsheet','Spreadsheet','TAB','A local plain-text table and selected decimal sum.'],
     ['timeTracker', 'Time Tracker', 'CLK', 'Record personal elapsed wall time in this world; no task or employee inference.'],
   ]),
   group('System', [

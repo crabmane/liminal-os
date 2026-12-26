@@ -5,6 +5,7 @@ const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
 const {calendarBackupRecord}=require('../harness/calendar');
+const {spreadsheetBackupRecord}=require('../harness/spreadsheet');
 const {timeTrackerBackupRecord}=require('../harness/time-tracker');
 const {crmBackupRecord}=require('../harness/crm');
 const {conferenceBackupRecords}=require('../harness/conference');
@@ -160,12 +161,14 @@ function disarmHarness(file,now=Date.now()){
     if(has('plugins')){
       const office=employment?officeBackupRecord(db):null;
       const calendar=schema>=10?calendarBackupRecord(db):null;
+      const spreadsheet=schema>=10?spreadsheetBackupRecord(db):null;
       const timeTracker=schema>=10?timeTrackerBackupRecord(db):null;
       const conference=schema>=10?conferenceBackupRecords(db):[];
       const crm=schema>=10?crmBackupRecord(db):null;
       counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');
       if(office)run('INSERT INTO settings(key,value) VALUES(?,?)',office.key,office.value);
       if(calendar)run('INSERT INTO settings(key,value) VALUES(?,?)',calendar.key,calendar.value);
+      if(spreadsheet)run('INSERT INTO settings(key,value) VALUES(?,?)',spreadsheet.key,spreadsheet.value);
       if(timeTracker)run('INSERT INTO settings(key,value) VALUES(?,?)',timeTracker.key,timeTracker.value);
       if(crm)run('INSERT INTO settings(key,value) VALUES(?,?)',crm.key,crm.value);
       for(const record of conference)run('INSERT INTO settings(key,value) VALUES(?,?)',record.key,record.value);

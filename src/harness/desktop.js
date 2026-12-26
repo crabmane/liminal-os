@@ -18,6 +18,7 @@ const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView, assignmentHistory, assignmentCurrent, linkedAppointments } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
 const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
+const {readSpreadsheet,saveSpreadsheet,spreadsheetSavePayload}=require('./spreadsheet');
 const {readTimeTracker,changeTimeTracker,portableTimeTracker}=require('./time-tracker');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
@@ -487,6 +488,18 @@ class HarnessHub {
       harnessUsage: () => use().harness.usage(),
       harnessConference: (query) => conferenceView(use().harness,query),
       harnessConferenceChange: (input) => changeConference(use().harness,input),
+      harnessSpreadsheet: (...args) => {
+        if(args.length)throw Error('Choose active spreadsheet scope.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)throw Error('No open spreadsheet harness.');
+        return {worldId:c.worldId,scope:c.scope,...readSpreadsheet(c.h)};
+      },
+      harnessSpreadsheetSave: (...args) => {
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(args.length!==3||!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('Spreadsheet scope changed.');
+        const {revision,cells}=spreadsheetSavePayload(input);
+        return {worldId:c.worldId,scope:c.scope,...saveSpreadsheet(c.h,revision,cells)};
+      },
       harnessTimeTracker: (...args) => {
         if(args.length)throw Error('Choose the active Time Tracker scope.');
         const c=crmOpen();
