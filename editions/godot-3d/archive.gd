@@ -68,6 +68,7 @@ var overview_button: Button
 var city_atmosphere: Node
 var atmosphere_button: Button
 var warm_palette_button: Button
+var mist_button: Button
 var room_ambience: Node
 var ambience_controls: HBoxContainer
 var ambience_toggle: Button
@@ -396,6 +397,12 @@ func _build_ui() -> void:
 	_connect_mall_button(warm_palette_button, _toggle_city_palette)
 	warm_palette_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(warm_palette_button)
+	mist_button=Button.new()
+	mist_button.text="Mist: off"
+	mist_button.accessibility_name="Outdoor cosmetic depth mist off"
+	mist_button.tooltip_text="Optional static distant outdoor haze, no weather lookup. Near view stays clear."
+	_connect_mall_button(mist_button,_toggle_city_mist)
+	outdoor_row.add_child(mist_button)
 	fov_controls = HBoxContainer.new()
 	hud.add_child(fov_controls)
 	fov_label = Label.new()
@@ -505,6 +512,7 @@ func _build_ui() -> void:
 	ambience_controls.hide()
 	atmosphere_button.hide()
 	warm_palette_button.hide()
+	mist_button.hide()
 	overview_button.hide()
 	story_controls=VBoxContainer.new()
 	hud.add_child(story_controls)
@@ -540,7 +548,10 @@ func _build_ui() -> void:
 		city_atmosphere.refresh_local_time()
 		if enabled:
 			fov_controls.hide()
-			quality_controls.hide())
+			quality_controls.hide()
+			mist_button.hide()
+			_clear_mist_focus()
+			city_atmosphere.set_mist_context(false))
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -2722,6 +2733,9 @@ func _suspend_city_overview() -> void:
 	overview_button.hide()
 	atmosphere_button.hide()
 	warm_palette_button.hide()
+	mist_button.hide()
+	_clear_mist_focus()
+	city_atmosphere.set_mist_context(false)
 	fov_controls.hide()
 	quality_controls.hide()
 	lift_controls.hide()
@@ -2761,6 +2775,28 @@ func _update_overview_button() -> void:
 		fov_narrow.focus_previous = fov_narrow.get_path_to(warm_palette_button)
 	else:
 		warm_palette_button.focus_next = NodePath()
+	mist_button.visible=_mist_available()
+	city_atmosphere.set_mist_context(mist_button.visible)
+	var caption := "Mist: soft" if city_atmosphere.mist() else "Mist: off"
+	if mist_button.text!=caption:
+		mist_button.text=caption
+		mist_button.accessibility_name="Outdoor cosmetic depth mist "+("soft, on" if city_atmosphere.mist() else "off")
+	_clear_mist_focus()
+	if mist_button.visible:
+		var previous: Control=turn_reset if fov_controls.visible else warm_palette_button
+		previous.focus_next=previous.get_path_to(mist_button)
+		mist_button.focus_previous=mist_button.get_path_to(previous)
+		# The visual control sits in the outdoor row, but must not wrap
+		# into the FOV/AA/turn chain again. Explicitly close the HUD ring.
+		mist_button.focus_next=mist_button.get_path_to(archive_button)
+		archive_button.focus_previous=archive_button.get_path_to(mist_button)
+
+func _clear_mist_focus() -> void:
+	if turn_reset.focus_next==turn_reset.get_path_to(mist_button): turn_reset.focus_next=NodePath()
+	if warm_palette_button.focus_next==warm_palette_button.get_path_to(mist_button): warm_palette_button.focus_next=NodePath()
+	if archive_button.focus_previous==archive_button.get_path_to(mist_button): archive_button.focus_previous=NodePath()
+	mist_button.focus_previous=NodePath()
+	mist_button.focus_next=NodePath()
 
 func _update_fov_label() -> void:
 	fov_label.text = "FOV %d°" % roundi(first_person_camera.fov)
@@ -2837,6 +2873,14 @@ func _update_quality_label() -> void:
 func _exit_tree() -> void:
 	if _quality_owned and is_instance_valid(_quality_viewport) and _quality_viewport.msaa_3d == _quality_last:
 		_quality_viewport.msaa_3d = _quality_restore
+
+func _mist_available() -> bool:
+	return freight==null and main_hud.is_visible_in_tree() and city_atmosphere.outside() and not (dream.running or expedition.running or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible) and get_viewport().get_camera_3d()==first_person_camera
+
+func _toggle_city_mist() -> void:
+	if not mist_button.is_visible_in_tree() or not _mist_available(): return
+	city_atmosphere.set_mist(not city_atmosphere.mist())
+	_update_overview_button()
 
 func _toggle_city_atmosphere() -> void:
 	if not atmosphere_button.visible: return

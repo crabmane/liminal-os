@@ -21,6 +21,11 @@ var _applied: Camera3D
 var _prior: Environment
 var _enabled := false
 var _warm := false
+var _mist := false
+var _mist_context := false
+# The original camera-local Environment remains the sole owner. Depth fog
+# is non-volumetric and bounded; restore every changed field from baseline.
+const FOG_FIELDS := ["fog_enabled","fog_mode","fog_density","fog_depth_begin","fog_depth_end","fog_depth_curve","fog_light_color","fog_light_energy","fog_height_density","fog_aerial_perspective","fog_sky_affect","fog_sun_scatter"]
 var _elapsed := 0.0
 
 func bind(viewer: Node3D, first_person: Camera3D, overview: Camera3D, baseline: Environment) -> bool:
@@ -55,6 +60,41 @@ func set_warm(value: bool) -> void:
 	_elapsed = 0.0
 	refresh_local_time()
 
+func mist() -> bool:
+	return _mist
+
+func set_mist(value: bool) -> void:
+	_mist=value and is_instance_valid(_viewer)
+	_elapsed=0.0
+	refresh_local_time()
+
+## The host suspends only mist while a tool or non-visitor view owns input.
+## The existing clock and hotel palette retain their original behavior.
+func set_mist_context(value: bool) -> void:
+	if _mist_context==value: return
+	_mist_context=value
+	if _mist: refresh_local_time()
+
+func _mist_active(camera: Camera3D) -> bool:
+	return _mist and _mist_context and camera==_first_person
+
+func _update_mist(active: bool, ambient: Color) -> void:
+	if not active:
+		for field in FOG_FIELDS: _outdoor.set(field,_base.get(field))
+		return
+	_outdoor.fog_mode=Environment.FOG_MODE_DEPTH
+	_outdoor.fog_density=.28
+	_outdoor.fog_depth_begin=8.0
+	_outdoor.fog_depth_end=70.0
+	_outdoor.fog_depth_curve=1.0
+	_outdoor.fog_light_color=ambient.lerp(Color("#71858a"),.52)
+	_outdoor.fog_light_energy=1.0
+	_outdoor.fog_height_density=0.0
+	_outdoor.fog_aerial_perspective=0.0
+	_outdoor.fog_sky_affect=0.0
+	_outdoor.fog_sun_scatter=0.0
+	_outdoor.fog_enabled=true
+
 static func palette(hour: float) -> Dictionary:
 	if not is_finite(hour) or hour < 0.0 or hour >= 24.0:
 		return {}
@@ -83,9 +123,19 @@ func _restore() -> void:
 	_applied = null
 	_prior = null
 
+func _relinquish_if_changed() -> bool:
+	if not is_instance_valid(_applied) or _applied.environment==_outdoor: return false
+	# A later host assignment always wins, even during a context transition.
+	_enabled=false
+	_warm=false
+	_mist=false
+	_restore()
+	return true
+
 func refresh_hour(hour: float) -> bool:
+	if _relinquish_if_changed(): return false
 	var camera := get_viewport().get_camera_3d()
-	if not (_enabled or _warm) or not outside() or (camera != _first_person and camera != _overview):
+	if not (_enabled or _warm or _mist_active(camera)) or not outside() or (camera != _first_person and camera != _overview):
 		_restore()
 		return false
 	var colors := palette(hour)
@@ -106,15 +156,10 @@ func refresh_hour(hour: float) -> bool:
 		_prior = camera.environment
 		_applied = camera
 		camera.environment = _outdoor
-	elif camera.environment != _outdoor:
-		# Do not seize an external environment later assigned by the host.
-		_enabled = false
-		_warm = false
-		_restore()
-		return false
 	_outdoor.background_color = colors.background
 	_outdoor.ambient_light_color = colors.ambient
 	_outdoor.ambient_light_energy = colors.energy
+	_update_mist(_mist_active(camera),colors.ambient)
 	return true
 
 func refresh_local_time() -> bool:
@@ -122,6 +167,7 @@ func refresh_local_time() -> bool:
 	return refresh_hour(float(now.hour) + float(now.minute)/60.0 + float(now.second)/3600.0)
 
 func _process(delta: float) -> void:
+	if _relinquish_if_changed(): return
 	# Restore immediately on leaving outdoors or changing to an unrelated camera.
 	var camera := get_viewport().get_camera_3d()
 	if _applied != null and (not outside() or camera != _applied):
@@ -130,7 +176,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed >= 1.0:
 		_elapsed = 0.0
-		if _enabled or _warm:
+		if _enabled or _warm or _mist:
 			refresh_local_time()
 
 func _exit_tree() -> void:

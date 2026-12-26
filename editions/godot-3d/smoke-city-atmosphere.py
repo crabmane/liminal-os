@@ -17,3 +17,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-atmosphere-") as temp:
                             env=env, text=True, capture_output=True, timeout=100)
     print(result.stdout, result.stderr)
     assert result.returncode == 0 and "GODOT_3D_CITY_ATMOSPHERE_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+    result = subprocess.run([sys.argv[1], "--headless", "--path", str(project),
+                             "--script", "res://smoke_city_atmosphere.gd", "--", "mist"],
+                            env=env, text=True, capture_output=True, timeout=100)
+    print(result.stdout, result.stderr)
+    assert result.returncode == 0 and "GODOT_3D_CITY_ATMOSPHERE_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
