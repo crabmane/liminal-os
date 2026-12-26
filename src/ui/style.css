@@ -454,3 +454,6 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 [data-signal=review] .territory-signal{background:#f7c172}
 [data-signal=active] .territory-signal{background:#88dfbd}
 [data-signal=pending] .territory-signal{background:#9ec7f7}
+
+.settings [data-setting="radio"]{min-width:0}
+.settings [data-setting="radio"] .readout{overflow-wrap:anywhere}
