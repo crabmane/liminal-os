@@ -3750,3 +3750,18 @@ Independent 66/66 combined, root30/30, full 1,516 / 1,470 pass / 27 skip /
 19 unchanged restricted-host Discord socket EPERM, CORE0.
 Manifest 48/400 narrow (12%), 0/100 broad; see
 [roadmap](../frontier/ROADMAP.md). Native/release gates remain open.
+
+### 2026-12-26 · agent database logical allocation (future integration)
+
+[Agent database allocation](../frontier/AGENT_DATABASE_ALLOCATION.md)
+measures actual logical SQLite pages and reusable freelist bytes in
+current open Harness from Server Room, with separate existing volume
+totals preserved. No physical storage, WAL size or drive-health
+inference, content fetch, mutation or tool dispatch. Exact9805433
+(tree4dde870), related24/24, independent74/74, CORE0. Full1,520
+total /1,473 pass /27 opt-in skips /20 failures: 19 known
+restricted-host Discord AF_UNIX errors and one unchanged
+local-embedding-review timing assertion, reproduced early fail-closed
+deadline in a disposable fixture; no source/test correction in this
+slice. NF-054-1 49/400 narrow (12.25%), zero broad verified gates.
+Future candidate only, not native platform or stable release.

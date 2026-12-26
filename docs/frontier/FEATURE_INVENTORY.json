@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 48,
+    "verifiedCriteria": 49,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 12.0
+    "criterionCompletionPercent": 12.25
   },
   "features": [
     {
@@ -2272,15 +2272,26 @@
       "referencePaths": [
         "src/core/profile-storage.js",
         "test/profile-storage.test.js",
-        "docs/home/PROFILE_STORAGE.md"
+        "docs/home/PROFILE_STORAGE.md",
+        "src/harness/database-allocation.js",
+        "src/ui/database-allocation-panel.mjs",
+        "test/database-allocation.test.mjs",
+        "docs/frontier/AGENT_DATABASE_ALLOCATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Explicit active profile volume capacity/free; not disk SMART, full storage health or remote device inventory.",
+      "evidenceScope": "Explicit actual containing-volume allocation and selected already-open Harness logical SQLite main page/freelist counters, exact arithmetic, bounded unique physical scope and mounted Server Room lifetime. Logical bytes not physical filesystem size, WAL size, fragmentation or health.",
+      "remainingWork": "Physical storage health and SMART, allocated disk/file/WAL usage, continuous storage measurement, native GUI/device/resource/accessibility and Godot parity remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-054-1",
           "requirement": "Implement and exercise one bounded useful operation for storage capacity and health monitoring, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "98054339d4af09be719a6b38dd0ee1a0bf1d4520",
+            "tree": "4dde870385b1002f8d8770ddfd1336ce9344fbd0",
+            "observedAtUTC": "2026-12-26T21:34:24Z",
+            "testPath": "test/database-allocation.test.mjs",
+            "scope": "Related24/24, independent74/74. Actual SQLite page growth/freelist, exact three PRAGMAs in read transaction, DB/WAL bytes and rows/events unchanged, scope/frame/refusal/mounted stale and Stop/Resume, old volume measurement intact. Full1520 total/1473 pass/27 existing opt-in skips/20 fail: 19 unchanged restricted-host Discord AF_UNIX listen EPERM plus unchanged local-embedding-review timing assertion expected 2 calls actual1. Legitimate early total deadline expiry reproduced in disposable fixture; unchanged isolated test passed. Not a fully clean baseline; separate reliability workstream. CORE0. No physical health/native claim."
+          }
         },
         {
           "id": "NF-054-2",

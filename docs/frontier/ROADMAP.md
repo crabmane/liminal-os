@@ -926,3 +926,24 @@ Root combined atmosphere3/3, distribution19/19, manifest2/2.
 Previous Node source/test files unchanged; 1,470 passes as above.
 Future 48/400 narrow (12%), 0/100 broad, no native rendered visual
 quality, FPS or stable release claim.
+
+### Logical agent database allocation (future integration)
+
+[Agent database allocation](AGENT_DATABASE_ALLOCATION.md) adds an
+explicit Server Room read of exact logical SQLite main-database
+page size, page count and reusable freelist pages, existing volume
+capacity read preserved. One read transaction, unique physical
+already-open Harness, fixed three read-only PRAGMAs, no data rows,
+mutation, checkpoint, repair, physical disk/WAL size or health claim.
+Exact 98054339d4af09be719a6b38dd0ee1a0bf1d4520
+tree 4dde870385b1002f8d8770ddfd1336ce9344fbd0; related24/24,
+independent74/74. Real SQLite allocation growth/reuse and no changes,
+actual mounted route/late/modal/held failed Stop/Resume/world tests.
+Full1,520 total /1,473 passed /27 opt-in skips /20 failures:
+19 existing restricted-host Discord socket errors plus unchanged
+local-embedding-review 10ms assertion (actual one call vs expected
+two; legitimate early deadline expiry reproduced with a disposable
+synthetic tags stall, unchanged isolated original passed). No
+embedding correction in this slice, full suite not clean. CORE0.
+NF-054-1 only: 49/400 narrow (12.25%) from exact 48/400 base,
+zero broad features complete. No native/device or release claim.

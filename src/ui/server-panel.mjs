@@ -1,3 +1,4 @@
+import {databaseAllocationPanel} from './database-allocation-panel.mjs';
 import {graphicsCapabilitiesPanel} from './graphics-capabilities-panel.mjs';
 import {dockerInventoryPanel} from './docker-inventory-panel.mjs';
 import {homeAssistantPanel} from './home-assistant-panel.mjs';
@@ -22,7 +23,7 @@ const bytes=n=>{
   const unit=1073741824n,tenths=n*10n/unit;
   return `${tenths/10n}.${tenths%10n} GiB (${n.toLocaleString()} bytes)`;
 };
-export async function serverPanel({call,act,node,button,row,text,box,registerCleanup,isCurrent,paused,say}){
+export async function serverPanel({call,act,node,button,row,text,box,registerCleanup,isCurrent,paused,say,worldId,allocationCurrent,allocationCall}){
   const v=await call('serverRoom');
   const s=v?.system??{}, out=node('div',null,{class:'server-room'});
   const stamp=typeof v?.measuredAt==='string'&&Number.isFinite(Date.parse(v.measuredAt));
@@ -161,6 +162,7 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
     finally{measure.disabled=false;}
   });
   out.append(box(node('h3','Local profile storage'),text('Volume totals, not the size of the profile or a physical disk inventory. Free and available space may differ due to reservations.',true),row(measure),storage));
+  if(typeof allocationCall==='function')out.append(databaseAllocationPanel({node,button,row,text,box,worldId,allocationCurrent,allocationCall,registerCleanup:register}));
   const list=node('ul');
   const processes=Array.isArray(v?.app?.processes)&&v.app.processes.length<=10000?v.app.processes:null;
   let sum=processes===null?null:0;
