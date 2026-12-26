@@ -284,3 +284,26 @@ From any location, open **Mall directory → Dream Radio here** to play or resum
 Godot 4.8 headless tests covered actual keyboard directory access, play/pause/resume/stop/volume, panel focus return and hidden-control refusal, fixed asset integrity and missing/tampered source copies. A fresh Linux PCK was mounted in a separate directory, verifying the raw asset, absence of the test script and actual player play/stop. These are engine-state tests, not physical audibility or native release evidence.
 
 The distribution driver's clean-copy stage independently requires the one allowlisted radio filename, exact 729,976-byte length and SHA-256, and equality to the reviewed Godot 2D raw recording. It refuses extra inputs, altered/missing files and links. The driver runs the source radio smoke from outside the clean shipping project before export. An actual clean-copy Linux PCK export and external mount passed the same player and exclusion checks; this is still not a native installer or audio-device test.
+
+### Central first-person field of view (session only)
+
+While walking in Central City, the conventional HUD exposes **Narrow**,
+**Widen** and **Reset FOV** after the City palette button in the keyboard
+focus order. Each press adjusts the existing perspective camera by five
+degrees between 60° and 90°. The live angle is shown as text, and Reset
+restores the original 75° default. Bounds are refused without changing the
+camera; no movement, camera tween, or new collision or permission is involved.
+
+The chosen angle follows the same first-person camera during this session,
+including indoor visits, and resets when a new scene/app starts. Adjustments
+are available only in Central when the actual first-person camera is current,
+not while the overhead view, a modal tool, or an unrelated camera is active.
+The fixed orthographic City overview retains its own projection and framing.
+No preference file, city layout, traveler, notebook or operational data is
+written. Existing local lighting/palette selections remain separate.
+
+The existing source `smoke-city-overview.py` now checks actual keyboard
+controls, compact portrait viewport bounds, invalid and limit values, overview
+and first-person restoration, and a new scene returning to the default. This
+is headless scene evidence, not a native graphics/performance or physical
+accessibility certification.
