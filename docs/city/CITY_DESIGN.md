@@ -823,3 +823,42 @@ approaches, including obstruction and malformed-route refusal, compact
 960×600 and 600×960, prior saved layout and note bytes, process restart,
 tampered registry, and the original physical transfer/tool routes.
 Native graphical/accessibility/controller certification is still separate.
+
+### Bounded station lift / upper observation landing
+
+The existing source-playable Transit station has one local visitor-only lift
+shortcut. Its original `transit.station` registry ID and lower approach
+(24, 0.9, 98) are unchanged. Use the usual **Visit Transit station** directory
+route, then Tab after Mall directory to **Station lift: upper landing**, or
+walk to the signed brass-colored dock at (28, 0.9, 101.5) and press plain F (no modifiers). Both
+actions use the same collision-checked visitor position transfer to the fixed
+upper dock at (28, 5.2, 101.5). Facing is retained and movement velocity is
+cleared. This is an explicit instant local lift, not an animated elevator
+shaft, actual train ride, or agent travel.
+
+The upper landing is a small open-air observation deck on the original solid
+station roof. Four newly authored guard walls bound its walkable space; no
+old wall or route is cut. Walk around the deck using the existing controls
+and return to the signed dock (F), or use the same HUD button now labelled
+**Station lift: lower hall**. The conventional control is available inside
+the station hall or upper landing, while F is scoped to the dock. Either
+occupied target refuses the move without changing the visitor pose. Modal
+tools, an unrelated camera, a missing station, and other rooms cannot activate
+the lift. The existing lower station map routes and separately timed local
+transfer remain independent and available.
+
+This is a bounded vertical connection within the existing station, not a
+general elevator SDK or expanded district registry. No agents, tasks, provider
+calls, network, unlocks, travel history or persistence are involved. It adds
+only a small original render-only deck/trim/marker/sign arrangement plus four
+solid guard walls. FOV, MSAA, local lighting and state ownership are unchanged.
+
+Godot 4.8 headless scene evidence extends the existing Transit rehearsal:
+actual lower dock walk, F in both directions, collision refusal on both
+destinations, upper guard/floor collision and walking, keyboard HUD action
+and 600×960 portrait bounds, facing preservation, hidden/stale modal and
+foreign-camera refusal, modified-F rejection at both docks, and return to Archive. The existing timed transfers,
+direct/map routes, City navigation/search, overview/FOV/MSAA, atmosphere and
+mesh/path checks passed; a disposable corrupted-registry copy also refused
+the lift. This is source scene evidence, not native GUI, physics performance,
+a moving elevator animation or a physical accessibility certification.

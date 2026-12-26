@@ -120,6 +120,9 @@ var dream_epoch := 0
 var curtain_entry: Button
 var transit_panel: Control
 var transit_entry: Button
+var lift_controls: HBoxContainer
+var lift_button: Button
+var lift_status: Label
 var broadcast_panel: Control
 var broadcast_entry: Button
 var broadcast_visit_entry: Button
@@ -409,6 +412,19 @@ func _build_ui() -> void:
 		quality_stops[i + 1].focus_previous = quality_stops[i + 1].get_path_to(quality_stops[i])
 	_update_quality_label()
 	quality_controls.hide()
+	lift_controls = HBoxContainer.new()
+	hud.add_child(lift_controls)
+	lift_button = Button.new()
+	lift_button.text = "Station lift: upper landing"
+	lift_button.accessibility_name = "Station lift: upper landing, instant visitor transfer"
+	lift_button.tooltip_text = "Explicit instantaneous visitor-only transfer to the other station level. Either landing must be clear."
+	lift_button.pressed.connect(func() -> void:
+		if lift_controls.is_visible_in_tree(): _use_station_lift())
+	lift_controls.add_child(lift_button)
+	lift_status = Label.new()
+	lift_status.text = "Instant local lift"
+	lift_controls.add_child(lift_status)
+	lift_controls.hide()
 	ambience_controls=HBoxContainer.new()
 	hud.add_child(ambience_controls)
 	ambience_toggle=Button.new()
@@ -780,6 +796,7 @@ func _save() -> void:
 func _process(delta: float) -> void:
 	if _quality_owned and _quality_viewport.msaa_3d != _quality_last: _quality_owned = false
 	_update_overview_button()
+	_update_station_lift()
 	_update_story()
 	_update_ambience()
 	_expire_crew_observation()
@@ -894,6 +911,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_session_review(radio_panel,radio_entry)
 		elif walker.position.distance_to(Quarters.DESK) < 2.1:
 			_open_roster()
+		elif city.near_station_lift(walker.position):
+			# Modified F belongs to keyboard shortcuts, not instant travel.
+			if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed): _use_station_lift()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
 			_open_city_map()
 		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain","transit","broadcast"]:
@@ -917,6 +937,7 @@ func _update_room() -> void:
 		expedition.clear()
 		expedition_last=-1
 	var next := "dream" if dream.running else ("expedition" if expedition.running else ("broadcast" if not city.registry.is_empty() and City.in_broadcast_annex(walker.position) else ("transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))))))))
+	if not dream.running and not expedition.running and city.kiosks.has(City.TRANSIT_SERVICE) and City.in_transit_landing(walker.position): next = "transit_upper"
 	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
 	_update_ambience()
@@ -1278,6 +1299,39 @@ func _open_broadcast() -> void:
 func _close_broadcast() -> void:
 	_close_session_review(broadcast_panel)
 
+## Same fixed visitor and collision probe as the existing local transit.
+## Conventional HUD access is available inside the station hall and upper
+## landing. The physical F action is limited to the signed dock approaches.
+func _station_lift_available() -> bool:
+	return city.kiosks.has(City.TRANSIT_SERVICE) and city.has_node("TransitAnnex/StationLiftLanding") and not dream.running and not expedition.running and main_hud.is_visible_in_tree() and (City.in_transit_lift_hall(walker.position) or City.in_transit_landing(walker.position)) and get_viewport().get_camera_3d() == first_person_camera and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _update_station_lift() -> void:
+	lift_controls.visible = _station_lift_available()
+	if not lift_controls.visible: return
+	var above := City.in_transit_landing(walker.position)
+	var caption := "Station lift: lower hall" if above else "Station lift: upper landing"
+	if lift_button.text != caption:
+		lift_button.text = caption
+		lift_button.accessibility_name = caption + ", instant visitor transfer"
+		lift_status.text = "Instant local lift"
+	directory_button.focus_next = directory_button.get_path_to(lift_button)
+	lift_button.focus_previous = lift_button.get_path_to(directory_button)
+
+func _use_station_lift() -> bool:
+	if not _station_lift_available(): return false
+	var destination := City.LIFT_LOWER if City.in_transit_landing(walker.position) else City.LIFT_UPPER
+	if not _city_approach_clear(destination):
+		lift_status.text = "Landing blocked"
+		return false
+	# Only visitor position changes. Preserve facing; clear movement as for
+	# existing travel. No pending ride, automatic boarding or profile write.
+	walker.position = destination
+	walker.velocity = Vector3.ZERO
+	_update_room()
+	_update_station_lift()
+	lift_status.text = "Arrived"
+	return true
+
 func _transit_destination(id: String) -> Vector3:
 	if not city.kiosks.has(City.TRANSIT_SERVICE) or not id in TransitPanel.ROUTES: return Vector3.INF
 	if id == "arrival": return City.START
@@ -1541,7 +1595,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station","broadcast":"LATE NIGHT · Broadcast studio","expedition":"Retail · generated aisles","dream":"Curtain · finite dream corridor"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station","transit_upper":"ETERNAL TRANSIT · upper observation landing","broadcast":"LATE NIGHT · Broadcast studio","expedition":"Retail · generated aisles","dream":"Curtain · finite dream corridor"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -2406,6 +2460,7 @@ func _suspend_city_overview() -> void:
 	warm_palette_button.hide()
 	fov_controls.hide()
 	quality_controls.hide()
+	lift_controls.hide()
 	warm_palette_button.focus_next = NodePath()
 	directory_button.focus_next = NodePath()
 

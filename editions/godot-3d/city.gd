@@ -26,6 +26,9 @@ const CURTAIN_START := Vector3(-36,0.9,23)
 const CURTAIN_SERVICE := "reflection-journal"
 const TRANSIT_START := Vector3(24,0.9,98)
 const TRANSIT_SERVICE := "visitor-transfer"
+# One bounded local station lift; registry lower service coordinate stays fixed.
+const LIFT_LOWER := Vector3(28,0.9,101.5)
+const LIFT_UPPER := Vector3(28,5.2,101.5)
 const BROADCAST_START := Vector3(28,0.9,71)
 const BROADCAST_SERVICE := "broadcast-status"
 const GENERATION_VERSION := 1
@@ -922,6 +925,16 @@ func _build_curtain_annex() -> void:
 static func in_transit_annex(position: Vector3) -> bool:
 	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 3.0 and position.x < 13.0 and absf(position.z-97.5) < 2.0) or (position.x >= 13.0 and position.x < 31.0 and absf(position.z-97.5) < 7.0))
 
+static func in_transit_lift_hall(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and position.x >= 13.0 and position.x < 31.0 and absf(position.z-97.5) < 7.0
+
+static func in_transit_landing(position: Vector3) -> bool:
+	# Walkable rooftop deck uses the actual station roof's collision at y=4.3.
+	return position.is_finite() and position.y >= 5.0 and position.y <= 5.4 and position.x > 24.0 and position.x < 30.0 and position.z > 99.0 and position.z < 104.0
+
+func near_station_lift(position: Vector3) -> bool:
+	return kiosks.has(TRANSIT_SERVICE) and ((in_transit_lift_hall(position) and position.distance_to(LIFT_LOWER) < 1.7) or (in_transit_landing(position) and position.distance_to(LIFT_UPPER) < 1.7))
+
 func _build_transit_annex() -> void:
 	var hall := Node3D.new()
 	hall.name = "TransitAnnex"
@@ -953,6 +966,27 @@ func _build_transit_annex() -> void:
 	_sign("ETERNAL TRANSIT / LOCAL STATION",Vector3(3.36,3.25,97.5),0.005,-PI/2)
 	_sign("CENTRAL PASSAGE RETURN",Vector3(13.24,3.3,97.5),0.005,PI/2)
 	_sign("FICTIONAL TRANSFER · VISITOR ONLY",Vector3(30.65,3.22,97.5),0.005,-PI/2)
+	_build_station_lift(hall)
+
+## Roof observation landing. The original solid station roof is its floor;
+## four solid guard walls bound the upper visitor. No shaft cut, moving
+## platform, gravity change, train or new registry service is introduced.
+func _build_station_lift(hall: Node3D) -> void:
+	var deck := Node3D.new()
+	deck.name = "StationLiftLanding"
+	hall.add_child(deck)
+	_box(Vector3(27,4.316,101.5),Vector3(5.8,0.032,4.8),Color("#6b7975"),false,false,deck)
+	for x: float in [24.0,30.0]:
+		_box(Vector3(x,4.9,101.5),Vector3(0.24,1.2,5.24),Color("#65736e"),true,false,deck)
+		_box(Vector3(x,5.52,101.5),Vector3(0.30,0.08,5.3),Color("#b4a888"),false,false,deck)
+	for z: float in [99.0,104.0]:
+		_box(Vector3(27,4.9,z),Vector3(6.24,1.2,0.24),Color("#65736e"),true,false,deck)
+		_box(Vector3(27,5.52,z),Vector3(6.3,0.08,0.30),Color("#b4a888"),false,false,deck)
+	# Flush render-only dock markers; lower station paths keep their collision.
+	for y: float in [0.028,4.345]:
+		_box(Vector3(28,y,101.5),Vector3(1.6,0.024,1.6),Color("#b5a684"),false,false,deck)
+	_sign("LOCAL STATION LIFT  ·  F\nUPPER LANDING / INSTANT",Vector3(30.65,2.25,101.5),0.005,-PI/2)
+	_sign("UPPER LANDING  ·  F AT LIFT\nLOWER STATION / INSTANT",Vector3(29.79,5.34,101.5),0.004,-PI/2)
 
 ## Bounded original late-night television studio. All screens are decoration;
 ## the signed kiosk alone opens the explicit status reader.
