@@ -3702,3 +3702,16 @@ CORE0. City-only fe5af97 adds optional default-off camera-local mist with
 source/mounted Environment and profile safeguards; root atmosphere2/2,
 distribution19/19, manifest2/2. 44/400 narrow criteria (11%), zero full
 feature gates. Future candidate only; no native graphical/stable release.
+
+### 2026-12-26 · selected retained research links (future integration)
+
+[Research Institute retained links](../frontier/RETAINED_RESEARCH_LINKS.md)
+maps two to six selected current retained revisions into a bounded
+node/edge list from matching recorded metadata only; no raw metadata,
+verified identity/source truth, inferred contradiction, network/model
+or mutation. Exact source 9f91a26 (tree 1a4f5e2), related 14/14,
+full 1,503 total / 1,457 pass / 27 opt-in skips / 19 existing
+restricted-host Discord socket failures, CORE0. Scope and stale view
+checks including held/failing Stop/Resume validated. NF-040-1 only,
+45/400 narrow (11.25%), zero broad criteria complete; future source
+candidate, not native-platform or release evidence.

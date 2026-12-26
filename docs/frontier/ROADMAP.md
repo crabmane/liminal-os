@@ -780,3 +780,21 @@ source; root actual old/new atmosphere both exit0, distribution19/19,
 manifest2/2. No new City criterion; future combined 44/400 narrow,
 11.0%, zero fully verified broad feature gates. No production merge,
 native or stable publication claim.
+
+### Selected retained research graph (future integration)
+
+[Research Institute retained links](RETAINED_RESEARCH_LINKS.md) adds a
+separate local metadata-only graph for 2–6 explicitly reviewed current
+project memory revisions, with at most 45 pair edges from exact bounded
+recorded source-reference or agent/task-identifier byte equality. No
+raw metadata, source fetch, inferred identity, factual/contradiction
+relationship, model, write or task action. Accessible node/edge list,
+isolated node context, unique physical scope and one-use page expiry;
+existing general knowledge graph, provenance and collection preserved.
+Exact source 9f91a2605543b0d4d6b7d55c1f59327a9291abe8
+tree 1a4f5e26eb17f497a8bfa94748379a188a142f45: related 14/14,
+full 1,503 total / 1,457 passed / 27 opt-in skips / 19 unchanged
+restricted-host Discord AF_UNIX listen EPERM; CORE0. Actual mounted
+Stop/Resume and accepted pause clear old graph synchronously.
+NF-040-1 only: 45/400 narrow criteria (11.25%) from the exact
+44/400 base; zero broad features complete. No native platform/release claim.

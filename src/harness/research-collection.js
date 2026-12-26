@@ -5,7 +5,7 @@ const {createHash,randomUUID}=require('node:crypto');
 const {types:{isProxy}}=require('node:util');
 const {redact}=require('./tools');
 const {revisionFingerprint}=require('./memory-citation');
-const LIST='liminal-research-collection-page/1',FORMAT='liminal-research-collection/1',PROVENANCE='liminal-research-provenance/1';
+const LIST='liminal-research-collection-page/1',FORMAT='liminal-research-collection/1',PROVENANCE='liminal-research-provenance/1',GRAPH='liminal-research-links/1';
 const PAGE=12,MAX_ITEMS=6,MAX_BYTES=128*1024,MAX_OFFSET=10000,LEASE=60000000000n;
 const origins=['user','agent','document','task','import'];
 const validId=v=>typeof v==='string'&&v.length===36&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
@@ -95,13 +95,13 @@ function createResearchCollection({current}){
   const after=current(),done=process.hrtime.bigint();if(s.generation!==epoch||!match(s.binding,after)||done<now||done>=s.deadline)throw bad();
   return {worldId,scope,packet};
  }
- function assess(worldId,scope,input){
+ function review(worldId,scope,input,graph=false){
   const v=fields(input,['projectId','ticket','memoryIds']),s=selected;
   if(!s||!validId(v.ticket)||s.ticket!==v.ticket)throw bad();selected=null;
   const ids=items(v.memoryIds),c=current(),now=process.hrtime.bigint();
-  if(v.projectId!==s.projectId||s.generation!==epoch||!match(s.binding,c)||c.worldId!==worldId||c.scope!==scope||
+  if(graph&&ids.length<2||v.projectId!==s.projectId||s.generation!==epoch||!match(s.binding,c)||c.worldId!==worldId||c.scope!==scope||
     now<s.started||now>=s.deadline||ids.some(id=>!s.entries.some(e=>e.memoryId===id)))throw bad();
-  const records=snapshot(c.h,()=>ids.map(id=>{
+  const records=snapshot(c.h,()=>{const checked=ids.map(id=>{
    const entry=s.entries.find(e=>e.memoryId===id);
    const row=c.h.get(`SELECT ${projection},${metadataProjection} FROM memories m JOIN projects p ON p.id=m.owner_id
       WHERE m.scope='project' COLLATE BINARY AND m.owner_id=? AND m.id=? AND typeof(m.version)='integer' AND m.version=?`,s.projectId,id,entry.version);
@@ -109,14 +109,27 @@ function createResearchCollection({current}){
    if(hash(r)!==entry.recordDigest||m.tag!==entry.metadataTag)throw unavailable();
    // Correspondence only: exact retained fingerprint matches the page.
    // Links are recorded identifiers, not proof of identity or truth.
-   return {memoryId:r.memoryId,version:r.version,origin:r.origin,sha256:r.sha256,retained:'match-current',
+   const publicRecord={memoryId:r.memoryId,version:r.version,origin:r.origin,sha256:r.sha256,retained:'match-current',
     revision:r.version===1?'initial':'revised',sourceReference:m.sourceReference,agentLink:m.agentLink,taskLink:m.taskLink,
     externalAuthor:'not-verified',credibility:'not-assessed'};
-  }));
+   if(!graph)return publicRecord;
+   // Only recorded safe bounded values can establish byte equality.
+   // Absent, unavailable or unsafe values never form an edge.
+   return {node:{memoryId:r.memoryId,version:r.version,sha256:r.sha256},
+    refs:[m.sourceReference==='recorded'?row.sourceRef:null,m.agentLink==='recorded'?row.agentLink:null,m.taskLink==='recorded'?row.taskLink:null]};
+  });
+  if(!graph)return checked;
+  const edges=[],types=['same-recorded-source-reference','same-recorded-agent-identifier','same-recorded-task-identifier'];
+  for(let i=0;i<checked.length;i++)for(let j=i+1;j<checked.length;j++)for(let k=0;k<types.length;k++){
+   const a=checked[i].refs[k],b=checked[j].refs[k];
+   if(a&&b&&Buffer.compare(a,b)===0)edges.push({from:checked[i].node.memoryId,to:checked[j].node.memoryId,relation:types[k]});
+  }
+  return {nodes:checked.map(x=>x.node),edges};
+  });
   const after=current(),done=process.hrtime.bigint();
   if(s.generation!==epoch||!match(s.binding,after)||done<now||done>=s.deadline)throw bad();
-  return {format:PROVENANCE,worldId,scope,projectId:s.projectId,records};
+  return graph?{format:GRAPH,worldId,scope,projectId:s.projectId,...records}:{format:PROVENANCE,worldId,scope,projectId:s.projectId,records};
  }
- return Object.freeze({list,build,assess,clear});
+ return Object.freeze({list,build,assess:(...args)=>review(...args),graph:(worldId,scope,input)=>review(worldId,scope,input,true),clear});
 }
-module.exports={createResearchCollection,LIST,FORMAT,PROVENANCE,PAGE,MAX_ITEMS,MAX_BYTES};
+module.exports={createResearchCollection,LIST,FORMAT,PROVENANCE,GRAPH,PAGE,MAX_ITEMS,MAX_BYTES};

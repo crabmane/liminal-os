@@ -1002,7 +1002,7 @@ function mountSection(holder,id){
     if(skillRead&&!skillCurrent())throw Error('The Skill Library selection changed. Reopen the Academy.');
     const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
     if(academyCaseRead&&(!panelCurrent()||mountedOperationEpoch!==operationEpoch||name==='ecosystem.academyCaseRun'&&data.paused))throw Error('The Academy practice selection changed or dispatch is stopped.');
-    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess'].includes(name);
+    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks'].includes(name);
     if(researchRead&&!researchCurrent())throw Error('The offline research collection selection changed. Reopen the Memory Archive.');
     const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
     if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
@@ -1050,7 +1050,7 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const researchCall=async(name,...args)=>{
-    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess'].includes(name))throw Error('The offline research collection selection changed.');
+    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks'].includes(name))throw Error('The offline research collection selection changed.');
     const v=await panelCall(name,...args);
     if(!researchCurrent()||v?.worldId!==mountedWorld)throw Error('The offline research collection selection changed.');
     return v;

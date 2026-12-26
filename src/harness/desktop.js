@@ -718,6 +718,10 @@ class HarnessHub {
         if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
         return researchCollection.assess(...args);
       },
+      harnessResearchLinks: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.graph(...args);
+      },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
         return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });

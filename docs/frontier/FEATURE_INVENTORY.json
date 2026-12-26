@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 44,
+    "verifiedCriteria": 45,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 11.0
+    "criterionCompletionPercent": 11.25
   },
   "features": [
     {
@@ -1669,15 +1669,26 @@
       "status": "Partially implemented",
       "referencePaths": [
         "src/harness/memory.js",
-        "test/knowledge-graph.test.mjs"
+        "test/knowledge-graph.test.mjs",
+        "src/harness/research-collection.js",
+        "src/ui/research-collection-panel.mjs",
+        "test/research-links.test.mjs",
+        "docs/frontier/RETAINED_RESEARCH_LINKS.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing project-scoped memory graph; archival evidence/citations and contradiction edges not integrated.",
+      "evidenceScope": "Actual selected retained project revision graph maps exact bounded current recorded source-reference, agent-identifier and task-identifier equality; no raw values, identity verification, inferred links or contradiction claims. One-use unique physical scope, actual mounted Archive and stale result invalidation validated.",
+      "remainingWork": "Full cross-collection evidence/citation graph, verified source identity and contradiction edges, native GUI, measured resource and platform/Godot validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-040-1",
           "requirement": "Implement and exercise one bounded useful operation for research project knowledge graphs, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "9f91a2605543b0d4d6b7d55c1f59327a9291abe8",
+            "tree": "1a4f5e26eb17f497a8bfa94748379a188a142f45",
+            "observedAtUTC": "2026-12-26T20:26:12Z",
+            "testPath": "test/research-links.test.mjs",
+            "scope": "14/14 related source. Five actual SQLite/mounted Station tests: exact safe recorded metadata equality, bounded 6 nodes/45 edges, no raw private values or mutation, unchanged prior graph/collection/provenance, invalid/changed/foreign/deleted/alias/deadline/drift refusal, mounted stale/inert/Finder/world held response, forged graph refusal, exact native handler frame/scope, held/failing Stop/Resume and accepted pause clearing. Full 1503 total / 1457 pass / 27 existing opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No external identity, source truth, contradiction, native or broad feature gate."
+          }
         },
         {
           "id": "NF-040-2",
