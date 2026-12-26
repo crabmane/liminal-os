@@ -866,3 +866,45 @@ final modal4/4, full1,511 total /1,465 pass /27 existing opt-in skips
 NF-085-1 only: 47/400 narrow criteria (11.75%) from exact 46/400
 base, zero broad features verified. No arbitrary macro, native or
 stable release claim.
+
+### Workday quick review and direct delegation evidence
+
+The [Workday review](WORKDAY_REVIEW.md) is an explicit read-only quick action
+from the Station desktop, Nexus/Atrium and Finder. One current-world
+transaction counts separately bounded retained task statuses (queued,
+running, approval, waiting, failed), existing pending tool/workflow
+approval queues, and saved intersecting appointments on one selected civil
+day. No titles/IDs/raw bodies, no sum across heterogeneous records, no
+availability/urgency/inference or macro execution, no automatic dispatch.
+Exact independently reviewed source 75c9071dfdb1648477eb3f64fe608caf28d9f6c6,
+tree a805991ce2c339121b9bb155fee70f24ecbda011: related21/21, final modal4/4,
+full 1,511 / 1,465 pass / 27 skip / 19 unchanged restricted-host Discord
+AF_UNIX EPERM, CORE0. Independent 82/82 including fourteen malformed
+mounted reply variants, two physical aliases refused before any SQL,
+mid-calendar timezone drift and invalid clock denied. Detached preservation
+3b1a9eb38a63211fecc0b13f3b883d163ca41e7f.
+
+[Delegation evidence](DELEGATION_EVALUATION.md) reviews the highest retained
+eligible settled direct handoff for one selected active employee using
+fixed pass/not-met/unknown criteria, real parent/child/task/event lineage,
+exact canonical delegate argument digest, current project and employee
+scope, actual terminal states, and explicit scripted labeling. No skill
+score, certification, authority, live inference or new dispatch; direct
+handoff only, no ancestry verification or deliverable quality claim.
+Source 80a5b7ea8a67a70dead91c59a1baa6562e00446f tree
+6b9c893a2975cf48b3979d87c40e0a87b3de1ddd related45/45, independent19/19
+plus actual corrupted newest handoff refused without fallback to older
+success, restored report unchanged/no mutations. Full 1,512 / 1,466 pass /
+27 skip / 19 unchanged restricted-host failures, CORE0. Detached
+preservation 781ab5c893d3f53a9aafb9ec45de3996a175876f.
+
+Exact combined source 0ab3318d2dfb9f47c50fa8f2f0f355c5b9eea1f9 tree
+65046cbe6ef067006106efe2922925485d6e3888 reconciles three app.mjs conflicts:
+mounted workday/delegation context/modules, render cleanup, synchronous
+Stop/Resume cleanup. Feature-specific source/test blobs preserved exactly;
+independent combined66/66, root30/30, full 1,516 total / 1,470 passed /
+27 opt-in skips / 19 unchanged Discord socket EPERM failures, all 19
+confirmed, zero canceled, CORE0, final manifest2/2. NF-085-1 and NF-023-1
+bring future source to **48/400 narrow criteria (12%)**, zero fully
+verified broad feature gates. Detached only; no base PR ref change, native
+validation, stable package or release claimed.

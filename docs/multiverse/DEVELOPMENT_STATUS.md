@@ -3739,3 +3739,14 @@ Discord socket errors; CORE0. Actual scoped native handler and mounted
 route/modal/stale/pause evidence only. NF-085-1: 47/400 narrow
 (11.75%), zero broad criteria fully verified. Future candidate only,
 no arbitrary macro, native platform or release claim.
+
+### Next Frontier Workday quick review and direct delegation evidence
+
+Source integration 0ab3318d2dfb9f47c50fa8f2f0f355c5b9eea1f9
+(tree 65046cbe6ef067006106efe2922925485d6e3888), not merged to main.
+Real scoped task/approval/appointment counts and retained direct handoff
+evidence; no automatic action, skill certification or authority change.
+Independent 66/66 combined, root30/30, full 1,516 / 1,470 pass / 27 skip /
+19 unchanged restricted-host Discord socket EPERM, CORE0.
+Manifest 48/400 narrow (12%), 0/100 broad; see
+[roadmap](../frontier/ROADMAP.md). Native/release gates remain open.

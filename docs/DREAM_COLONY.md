@@ -480,3 +480,5 @@ connection operations remain independent.
 - Daily planning: [saved Calendar daily agenda](frontier/DAILY_AGENDA.md) reviews actual intersecting appointments, covered/overlap and unbooked minutes for one local civil day without scheduling or reminders.
 
 - AI University: [retained specialization history in HR](frontier/SPECIALIZATION_HISTORY.md) reviews the current saved descriptive class and its actual bounded class transitions without changing work, capability or authority.
+
+- AI University: [retained delegation practice evidence evaluation](frontier/DELEGATION_EVALUATION.md) compares one actual linked handoff against four fixed recorded-evidence criteria, including unsuccessful outcomes; no skill score, task, promotion or authority change.

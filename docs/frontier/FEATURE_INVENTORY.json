@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 47,
+    "verifiedCriteria": 48,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 11.75
+    "criterionCompletionPercent": 12.0
   },
   "features": [
     {
@@ -961,15 +961,27 @@
       "referencePaths": [
         "src/harness/performance.js",
         "src/core/academy.js",
-        "test/performance-review.test.mjs"
+        "test/performance-review.test.mjs",
+        "src/harness/delegation-evaluation.js",
+        "src/ui/delegation-evaluation-panel.mjs",
+        "src/ui/hr-panel.mjs",
+        "test/delegation-evaluation.test.mjs",
+        "docs/frontier/DELEGATION_EVALUATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Explicit checked acceptance and known documentation holdout, no general standardized competency evaluations.",
+      "evidenceScope": "One fixed objective evidence rubric on a selected active employee’s highest retained eligible settled direct delegation call. Exact bounded real stored parent/child task rows, canonical delegate arguments and digest, same-project child references and ordered typed create/wait/terminal/return receipts; actual terminal states distinguish pass/not-met/unknown, scripted clearly marked. Scoped native/physical read and mounted HR lifecycle. No skill score, inference, certification, task or authority mutation.",
+      "remainingWork": "General standardized competency evaluations, broader skill evidence, provider-independent actual benchmarking, native desktop accessibility/performance, cross-edition and package validation remain open. Direct linked handoff only; no ancestry verification or model competence inference.",
       "acceptanceCriteria": [
         {
           "id": "NF-023-1",
           "requirement": "Implement and exercise one bounded useful operation for agent competency evaluations, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "80a5b7ea8a67a70dead91c59a1baa6562e00446f",
+            "tree": "6b9c893a2975cf48b3979d87c40e0a87b3de1ddd",
+            "observedAtUTC": "2026-12-26T21:09:01Z",
+            "testPath": "test/delegation-evaluation.test.mjs",
+            "scope": "45/45 related regression source tests including actual scripted successful collaboration, cancelled child, failed child, failed parent, retained linkage/argument digest/terminal metadata, malformed/foreign/duplicate/overlimit and window absence, employment and unique physical alias zero-read/mid-read drift, actual mounted HR pass/unknown and stale same-route held model/Stop/Resume forced callbacks and world/route denial. Independent 19/19 exact-source approval plus newest handoff corruption refuses without falling back to older favorable record. Full frozen source 1512 total / 1466 pass / 27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM failures; offline CORE exit0. Source/mounted DOM fixture only, direct handoff not full ancestry/correct output/live skills, no release validation."
+          }
         },
         {
           "id": "NF-023-2",
