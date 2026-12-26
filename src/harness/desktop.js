@@ -947,6 +947,10 @@ class HarnessHub {
         if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
         return researchCollection.build(...args);
       },
+      harnessResearchBriefing: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research briefing scope.');
+        return researchCollection.report(...args);
+      },
       harnessResearchProvenanceAssess: (...args) => {
         if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
         return researchCollection.assess(...args);

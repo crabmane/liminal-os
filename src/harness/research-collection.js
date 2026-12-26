@@ -5,6 +5,7 @@ const {createHash,randomUUID}=require('node:crypto');
 const {types:{isProxy}}=require('node:util');
 const {redact}=require('./tools');
 const {revisionFingerprint}=require('./memory-citation');
+const {REPORT,renderResearchBriefing}=require('../core/retained-research-briefing.mjs');
 const LIST='liminal-research-collection-page/1',FORMAT='liminal-research-collection/1',PROVENANCE='liminal-research-provenance/1',GRAPH='liminal-research-links/1';
 const PAGE=12,MAX_ITEMS=6,MAX_BYTES=128*1024,MAX_OFFSET=10000,LEASE=60000000000n;
 const origins=['user','agent','document','task','import'];
@@ -95,6 +96,27 @@ function createResearchCollection({current}){
   const after=current(),done=process.hrtime.bigint();if(s.generation!==epoch||!match(s.binding,after)||done<now||done>=s.deadline)throw bad();
   return {worldId,scope,packet};
  }
+ function report(worldId,scope,input){
+  const v=fields(input,['projectId','ticket','memoryIds','approved']),s=selected;
+  if(!s||!validId(v.ticket)||s.ticket!==v.ticket)throw bad();selected=null;
+  const ids=items(v.memoryIds),c=current(),now=process.hrtime.bigint();
+  if(v.approved!==true||v.projectId!==s.projectId||s.generation!==epoch||!match(s.binding,c)||c.worldId!==worldId||c.scope!==scope||
+    now<s.started||now>=s.deadline||ids.some(id=>!s.entries.some(e=>e.memoryId===id)))throw bad();
+  const packet=snapshot(c.h,()=>{
+   const records=ids.map(id=>{
+    const entry=s.entries.find(e=>e.memoryId===id),row=c.h.get(`SELECT ${projection},${metadataProjection} FROM memories m JOIN projects p ON p.id=m.owner_id
+      WHERE m.scope='project' COLLATE BINARY AND m.owner_id=? AND m.id=? AND typeof(m.version)='integer' AND m.version=?`,s.projectId,id,entry.version);
+    const r=record(row),m=metadata(row);
+    if(hash(r)!==entry.recordDigest||m.tag!==entry.metadataTag)throw unavailable();
+    return {...r,retained:'match-current',revision:r.version===1?'initial':'revised',sourceReference:m.sourceReference,agentLink:m.agentLink,taskLink:m.taskLink,externalAuthor:'not-verified',credibility:'not-assessed'};
+   });
+   const body={format:REPORT,projectId:s.projectId,records},packet={...body,sha256:hash(body)};
+   if(Buffer.byteLength(JSON.stringify(packet,null,2),'utf8')>MAX_BYTES||Buffer.byteLength(renderResearchBriefing(packet),'utf8')>MAX_BYTES)throw unavailable();
+   return packet;
+  });
+  const after=current(),done=process.hrtime.bigint();if(s.generation!==epoch||!match(s.binding,after)||done<now||done>=s.deadline)throw bad();
+  return {worldId,scope,packet};
+ }
  function review(worldId,scope,input,graph=false){
   const v=fields(input,['projectId','ticket','memoryIds']),s=selected;
   if(!s||!validId(v.ticket)||s.ticket!==v.ticket)throw bad();selected=null;
@@ -130,6 +152,6 @@ function createResearchCollection({current}){
   if(s.generation!==epoch||!match(s.binding,after)||done<now||done>=s.deadline)throw bad();
   return graph?{format:GRAPH,worldId,scope,projectId:s.projectId,...records}:{format:PROVENANCE,worldId,scope,projectId:s.projectId,records};
  }
- return Object.freeze({list,build,assess:(...args)=>review(...args),graph:(worldId,scope,input)=>review(worldId,scope,input,true),clear});
+ return Object.freeze({list,build,report,assess:(...args)=>review(...args),graph:(worldId,scope,input)=>review(worldId,scope,input,true),clear});
 }
-module.exports={createResearchCollection,LIST,FORMAT,PROVENANCE,GRAPH,PAGE,MAX_ITEMS,MAX_BYTES};
+module.exports={createResearchCollection,LIST,FORMAT,PROVENANCE,GRAPH,REPORT,PAGE,MAX_ITEMS,MAX_BYTES};
