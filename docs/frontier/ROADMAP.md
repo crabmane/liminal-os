@@ -1277,3 +1277,21 @@ probe; root13/13 OpenAI. Exact corrected full1,575 total / 1,528 pass /
 (all confirmed), no cancellations, CORE0. No production or timeout
 change; no extra feature credit. 56/400 narrow (14%), 0/100 full;
 native release validation remains pending.
+
+### Private offline research briefing (NF-039-1)
+
+[Private research briefing](PRIVATE_RESEARCH_BRIEFING.md) produces a
+readable, owner-approved local report from exact selected current
+retained project revisions. Numbered citations, exact fingerprints,
+literal title/body quotations and actual provenance gap categories;
+recorded origin is not verified author or fact, no credibility or
+contradiction inference. One-use unique physical current scope,
+renderer exact revision/packet verification, synchronous old text scrub
+on map-only, mode/route, selection, Finder, pending/failed Stop/Resume
+and accepted world transitions. No automatic copy/write/model/network.
+Exact source 6c75c15d6dfbd6b5a78ef0558b554efad685d065 tree
+82da04d0a4243629148074e8dd9d87c5366e1ada; author27/27, independent
+52 pass/1 opt-in native RSS skip/0 fail; full1,579/1,532 pass/28 skip/
+19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0.
+Standalone57/400 narrow (14.25%), 0/100 broad. Full source verification,
+report persistence, live integrations and native/Godot checks open.

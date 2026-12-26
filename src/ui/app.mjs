@@ -310,7 +310,7 @@ async function refresh(){
     }
     if(!data.projects.some((p)=>p.id===selected)){
       const replacement=data.projects[0]?.id??null;
-      if(overlay==='graphs'&&selected!==replacement)routeEpoch++;
+      if(overlay==='graphs'&&selected!==replacement)advanceRoute();
       selected=replacement;
     }
     const d=data,project=selected;
@@ -417,7 +417,7 @@ async function act(fn,{worldChange=false}={}){
   finally{busy=false;}
 }
 function go(id,arrival=ROOMS[id].at,invalidate=true){
-  if(invalidate)routeEpoch++;
+  if(invalidate)advanceRoute();
   overlay=null;mode='local';
   moving++; room=id; pos=[...arrival]; picked=null; say('');
   showDesk();
@@ -704,7 +704,7 @@ function transitSection(d){
 }
 function chooseDistrict(id,show=false){
   if(!findDistrict(id))return;
-  if(id!==chosen||show){routeEpoch++;if(overlay==='auditCheckpoint')overlay=null;}
+  if(id!==chosen||show){advanceRoute();if(overlay==='auditCheckpoint')overlay=null;}
   if(overlay==='retailLayout'&&id!==chosen)overlay=null;
   const dropped=ride&&id!==chosen?ride.plan.to:null;
   if(dropped)endRide();
@@ -715,7 +715,7 @@ function chooseDistrict(id,show=false){
 // Stand the cursor on a tile of the local floor that is not a room, such as the Crew Neighborhood.
 function visit(to){
   if(!world().walkable(...to))return;
-  routeEpoch++;
+  advanceRoute();
   mode='local';overlay=null;moving++;pos=[...to];picked=null;say('');
   room=locate(...pos)?'passage':'atrium';
   view={focus:[to[0]+.5,to[1]+.5],zoom:view.zoom};
@@ -730,7 +730,7 @@ function enterDistrict(id=chosen){
 }
 function setMode(next){
   if(mode===next)return;
-  routeEpoch++;
+  advanceRoute();
   if(overlay==='retailLayout'||overlay==='auditCheckpoint')overlay=null;
   mode=next;
   if(next!=='colony')endRide();
@@ -909,7 +909,7 @@ function checklist(items){
 function projectOptions(){
   const list=node('select',null,{id:'project-select','aria-label':'Current rehearsal project'});
   for(const p of data.projects) list.append(node('option',p.label+' · '+p.id.slice(0,6),{value:p.id,selected:p.id===selected}));
-  list.addEventListener('change',()=>{if(selected!==list.value)routeEpoch++;selected=list.value; render(); $('project-select')?.focus();});
+  list.addEventListener('change',()=>{if(selected!==list.value)advanceRoute();selected=list.value; render(); $('project-select')?.focus();});
   return list;
 }
 function receiptOptions(){
@@ -942,7 +942,7 @@ function openBuilding(b){
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
 function closeOverlay(){
-  routeEpoch++;
+  advanceRoute();
   if(mode==='colony'){overlay=null;say('');render();focusTitle();return;}
   if(locate(...pos)){overlay=null;room='passage';say('');render();focusTitle();}
   else go('atrium');
@@ -961,19 +961,21 @@ function clearLinkedTask(){linkedTask=null;if(shown?.overlay==='curtainArchive')
 // Remove the research subtree before a pause acknowledgement or refresh
 // can await; the general Archive remains mounted, including on failure.
 function clearAgentAllocation(){if(shown?.overlay==='server')shown.holder.querySelector('[aria-label="Agent database allocation"]')?.remove();}
-function clearPublicationFrom(holder){const section=holder.querySelector('[aria-label="Offline publication snapshot comparison"]');section?.dispatchEvent(new window.Event('liminal-rss-snapshot-reset'));section?.remove();}
+function advanceRoute(){routeEpoch++;scrubResearchBriefing();}
+function scrubResearchBriefing(holder=shown?.overlay==='memory'?shown.holder:null){holder?.querySelector('[aria-label="Offline research collection"]')?.dispatchEvent(new window.Event('liminal-research-briefing-clear'));}
+function clearPublicationFrom(holder){scrubResearchBriefing(holder);const section=holder.querySelector('[aria-label="Offline publication snapshot comparison"]');section?.dispatchEvent(new window.Event('liminal-rss-snapshot-reset'));section?.remove();}
 function clearPublicationComparison(){if(shown?.overlay==='memory')clearPublicationFrom(shown.holder);}
-function scrubPublicationComparison(){if(shown?.overlay==='enterprise')shown.holder.querySelector('[aria-label="Local screenplay treatment"]')?.dispatchEvent(new window.Event('liminal-screenplay-clear'));if(shown?.overlay==='enterprise')shown.holder.querySelector('[aria-label="Saved storyboard draft comparison"]')?.dispatchEvent(new window.Event('liminal-storyboard-comparison-clear'));if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline publication snapshot comparison"]')?.dispatchEvent(new window.Event('liminal-rss-snapshot-clear'));scrubAuditCheckpoint();}
+function scrubPublicationComparison(){scrubResearchBriefing();if(shown?.overlay==='enterprise')shown.holder.querySelector('[aria-label="Local screenplay treatment"]')?.dispatchEvent(new window.Event('liminal-screenplay-clear'));if(shown?.overlay==='enterprise')shown.holder.querySelector('[aria-label="Saved storyboard draft comparison"]')?.dispatchEvent(new window.Event('liminal-storyboard-comparison-clear'));if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline publication snapshot comparison"]')?.dispatchEvent(new window.Event('liminal-rss-snapshot-clear'));scrubAuditCheckpoint();}
 function scrubAuditCheckpoint(){if(shown?.overlay==='auditCheckpoint')shown.holder.querySelector('[aria-label="Security Bureau audit checkpoint"]')?.dispatchEvent(new window.Event('liminal-audit-checkpoint-clear'));}
 function closeAuditDesk(){if(shown?.overlay==='auditCheckpoint'){shown.holder.querySelector('[aria-label="Security Bureau audit checkpoint"]')?.dispatchEvent(new window.Event('liminal-audit-checkpoint-close'));shown.holder.replaceChildren();shown.holder.remove();shown=null;}}
 function resetStoryboardComparison(holder=shown?.overlay==='enterprise'?shown.holder:null){holder?.querySelector('[aria-label="Local screenplay treatment"]')?.dispatchEvent(new window.Event('liminal-screenplay-reset'));holder?.querySelector('[aria-label="Saved storyboard draft comparison"]')?.dispatchEvent(new window.Event('liminal-storyboard-comparison-reset'));}
-function clearResearchSelection(){resetStoryboardComparison();if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();clearPublicationComparison();}
+function clearResearchSelection(){scrubResearchBriefing();resetStoryboardComparison();if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();clearPublicationComparison();}
 function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&linkedTask.worldId===data.worldId&&linkedTask.worldEpoch===notesWorldEpoch&&linkedTask.route===routeEpoch&&linkedTask.operation===operationEpoch;}
 const stablePanels=new Set(['auditCheckpoint','retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name,linkedReport=null){
   closeAuditDesk();
   if(name==='server'&&shown?.overlay==='server'){shown.cleanup?.();shown.holder.replaceChildren();shown.holder.remove();shown=null;}
-  routeEpoch++;resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();
+  advanceRoute();resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();
   if(name==='curtainArchive'&&linkedReport)linkedTask={report:Object.freeze({...linkedReport,task:Object.freeze({...linkedReport.task}),events:Object.freeze(linkedReport.events.map(e=>Object.freeze({...e})))}),worldId:data.worldId,worldEpoch:notesWorldEpoch,route:routeEpoch,operation:operationEpoch};
   // A same-route explicit reopen keeps the general Archive holder mounted
   // while its next model loads. Remove the private packet/controls now,
@@ -997,6 +999,7 @@ function mountSection(holder,id){
   const coachingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const skillCurrent=()=>id==='ecosystem'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const publicationCurrent=()=>researchCurrent()&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open;
+  const briefingCurrent=()=>publicationCurrent()&&!calendarTaskTransition;
   const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch&&!holder.inert&&!holder.hasAttribute('inert');
   const panelCall=['layout','workdayReview','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
@@ -1022,7 +1025,7 @@ function mountSection(holder,id){
     if(skillRead&&!skillCurrent())throw Error('The Skill Library selection changed. Reopen the Academy.');
     const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
     if(academyCaseRead&&(!panelCurrent()||mountedOperationEpoch!==operationEpoch||name==='ecosystem.academyCaseRun'&&data.paused))throw Error('The Academy practice selection changed or dispatch is stopped.');
-    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks'].includes(name);
+    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks','harnessResearchBriefing'].includes(name);
     if(researchRead&&!researchCurrent())throw Error('The offline research collection selection changed. Reopen the Memory Archive.');
     const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
     if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
@@ -1070,9 +1073,9 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const researchCall=async(name,...args)=>{
-    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks'].includes(name))throw Error('The offline research collection selection changed.');
+    if(!researchCurrent()||name==='harnessResearchBriefing'&&!briefingCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess','harnessResearchLinks','harnessResearchBriefing'].includes(name))throw Error('The offline research collection selection changed.');
     const v=await panelCall(name,...args);
-    if(!researchCurrent()||v?.worldId!==mountedWorld)throw Error('The offline research collection selection changed.');
+    if(!researchCurrent()||name==='harnessResearchBriefing'&&!briefingCurrent()||v?.worldId!==mountedWorld)throw Error('The offline research collection selection changed.');
     return v;
   };
   const workflowCompareCurrent=()=>id==='automation'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
@@ -1191,7 +1194,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:panelCall,auditCurrent,auditCall,securityConditionsCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:panelCall,auditCurrent,auditCall,securityConditionsCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={auditCheckpoint:auditCheckpointPanel,workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');

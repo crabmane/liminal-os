@@ -3985,3 +3985,17 @@ independent18/18, root13/13. Exact corrected full1,575/1,528 pass/
 28 skip/19 known restricted-host Discord AF_UNIX listen EPERM
 (all confirmed), CORE0. Combined56/400 narrow (14%) remains,
 0/100 full. No production changes, native package or stable release.
+
+### Private offline research briefing (Next Frontier NF-039-1)
+
+Actual selected owner-approved current project saved revisions become
+literal cited statements, current retained record metadata and evidence
+gap counts. Exact source/packet hashes; no factual truth, authorship,
+credibility or contradiction claim. Map-only/mode/Finder/selection/
+held Stop/Resume/world stale results synchronously scrub old text;
+no auto-copy, writes or network/model. Source6c75c15d6dfbd6b5a78ef0558b554efad685d065
+tree82da04d0a4243629148074e8dd9d87c5366e1ada, author27/27,
+independent52 pass/1 RSS opt-in skip/0 fail, full1,579/1,532 pass/
+28 skip/19 unchanged restricted-host Discord AF_UNIX EPERM, CORE0.
+Standalone57/400 narrow (14.25%), zero broad. Research verification,
+saved reports and native/platform acceptance remain open.

@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 56,
+    "verifiedCriteria": 57,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 14.0
+    "criterionCompletionPercent": 14.25
   },
   "features": [
     {
@@ -1682,15 +1682,27 @@
       "referencePaths": [
         "src/harness/runner.js",
         "src/harness/council-synthesis.js",
-        "test/council-synthesis.test.js"
+        "test/council-synthesis.test.js",
+        "src/harness/research-collection.js",
+        "src/core/retained-research-briefing.mjs",
+        "src/ui/research-collection-panel.mjs",
+        "test/research-briefing.test.mjs",
+        "docs/frontier/PRIVATE_RESEARCH_BRIEFING.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Saved work reports and bounded synthesis drafts; no automatically source-verified research report.",
+      "evidenceScope": "Actual owner-approved private offline briefing from exact selected current retained project revisions, numbered record/version/fingerprint citations, literal quoted stored titles/bodies, recorded origin/metadata gap counts, no inferred credibility, contradiction or verified factual conclusions. Exact current physical Harness scope, one-use page ticket, revision/packet hashes and synchronous stale report scrubbing.",
+      "remainingWork": "Comprehensive research reports, source verification, corroboration/contradiction assessment, persistent report organization, live authorized source retrieval, native installed GUI/Godot/performance and platform acceptance remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-039-1",
           "requirement": "Implement and exercise one bounded useful operation for research report generation, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "6c75c15d6dfbd6b5a78ef0558b554efad685d065",
+            "tree": "82da04d0a4243629148074e8dd9d87c5366e1ada",
+            "observedAtUTC": "2026-12-26T23:46:25Z",
+            "testPath": "test/research-briefing.test.mjs",
+            "scope": "Author27/27 related, independent52 pass/1 opt-in RSS skip/0 fail. Actual SQLite exact record and packet hashes, selected quoted title/body/citations and metadata gap categories, strict scope/approval/deadline/alias/foreign/changed source/native frame, quote expansion cap and no writes/network. Actual mounted briefing and malformed projection, stale selection/Finder/map-only/mode/pending and failed Stop/Resume/world held response, old textarea immediately blank and zero stale dispatch. Full1579/1532 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No factual/source verification, automatic report saving, native or platform claim."
+          }
         },
         {
           "id": "NF-039-2",

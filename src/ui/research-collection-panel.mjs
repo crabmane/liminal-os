@@ -1,3 +1,4 @@
+import {REPORT,renderResearchBriefing} from '../core/retained-research-briefing.mjs';
 // Manual curation from one opened project; no saved selection, live sources,
 // clipboard access, provider, archive import or automatic filing.
 const LIST='liminal-research-collection-page/1',FORMAT='liminal-research-collection/1',PROVENANCE='liminal-research-provenance/1',GRAPH='liminal-research-links/1',PAGE=12,MAX=6,LIMIT=128*1024;
@@ -36,6 +37,21 @@ function checkProvenance(v,s,p,entries){
   return r;
  });
 }
+async function checkBriefing(v,s,p,entries){
+ const packet=v?.packet;
+ if(!exact(v,['worldId','scope','packet'])||v.worldId!==s.worldId||v.scope!==s.scope||!exact(packet,['format','projectId','records','sha256'])||packet.format!==REPORT||packet.projectId!==p||!digest(packet.sha256)||!denseArray(packet.records,MAX)||packet.records.length!==entries.length)throw Error();
+ for(let i=0;i<entries.length;i++){
+  const e=entries[i],r=packet.records[i];
+  if(!exact(r,['memoryId','version','origin','storedAt','title','body','sha256','retained','revision','sourceReference','agentLink','taskLink','externalAuthor','credibility'])||
+   r.memoryId!==e.memoryId||r.version!==e.version||r.origin!==e.origin||r.title!==e.title||r.sha256!==e.sha256||!plain(r.body,8000,true)||!Number.isSafeInteger(r.storedAt)||r.storedAt<0||r.storedAt>8640000000000000||
+   r.retained!=='match-current'||r.revision!==(e.version===1?'initial':'revised')||!['sourceReference','agentLink','taskLink'].every(k=>coverageStates.includes(r[k]))||r.externalAuthor!=='not-verified'||r.credibility!=='not-assessed')throw Error();
+  const record={memoryId:r.memoryId,version:r.version,origin:r.origin,storedAt:r.storedAt,title:r.title,body:r.body,sha256:r.sha256};
+  if(await sha([r.memoryId,r.version,r.title,r.body])!==r.sha256||await sha(record)!==e.recordDigest)throw Error();
+ }
+ if(await sha({format:packet.format,projectId:packet.projectId,records:packet.records})!==packet.sha256||new TextEncoder().encode(JSON.stringify(packet,null,2)).byteLength>LIMIT)throw Error();
+ const report=renderResearchBriefing(packet);
+ if(new TextEncoder().encode(report).byteLength>LIMIT)throw Error();return report;
+}
 const relations=['same-recorded-source-reference','same-recorded-agent-identifier','same-recorded-task-identifier'];
 const relationLabels=['Same recorded source reference','Same recorded agent identifier','Same recorded task identifier'];
 const denseArray=(v,max)=>Array.isArray(v)&&Object.getPrototypeOf(v)===Array.prototype&&v.length<=max&&Reflect.ownKeys(v).length===v.length+1&&Array.from({length:v.length},(_,i)=>Object.getOwnPropertyDescriptor(v,String(i))).every(d=>d?.enumerable&&Object.hasOwn(d,'value'));
@@ -55,19 +71,21 @@ function checkGraph(v,s,p,entries){
  }
  return v.edges;
 }
-export function researchCollectionPanel({call,node,button,row,text,isCurrent}){
+export function researchCollectionPanel({call,node,button,row,text,isCurrent,reportCurrent=()=>false}){
  const root=node('section',null,{'aria-label':'Offline research collection'}),controls=node('div'),result=node('div',null,{role:'status','aria-live':'polite'});
- let generation=0,turn=0,busy=false;
+ let generation=0,turn=0,busy=false,scrubReport=()=>{};
+ const clearResult=()=>{const field=result.querySelector('[aria-label="Private offline research briefing text"]');if(field)field.value='';result.replaceChildren();};
+ root.addEventListener('liminal-research-briefing-clear',()=>scrubReport());
  const active=()=>{if(!root.isConnected||!isCurrent())return false;for(let el=root;el;el=el.parentElement)if(el.inert||el.hasAttribute('inert'))return false;return true;};
  const begin=button('Choose research project',async()=>{
-  if(!active()||busy)return;const g=++generation,n=++turn;busy=true;begin.disabled=true;controls.replaceChildren();result.replaceChildren();
+  if(!active()||busy)return;const g=++generation,n=++turn;busy=true;begin.disabled=true;scrubReport();controls.replaceChildren();clearResult();
   try{
    const scope=await call('harnessArchivistMemoryScopes');if(!active()||g!==generation||n!==turn)return;
    if(typeof scope?.worldId!=='string'||!id(scope.scope)||!Array.isArray(scope.projects)||scope.projects.length>100||scope.projects.some(p=>!exact(p,['id','name'])||!id(p.id)||!plain(p.name,120)))throw Error();
    const pick=node('select',null,{'aria-label':'Project for offline research collection'}),pageHost=node('div');pick.append(node('option','Choose an existing project',{value:''}));for(const p of scope.projects)pick.append(node('option',p.name,{value:p.id}));
    let page=null;
    const owns=()=>active()&&g===generation&&controls.contains(pick)&&controls.contains(pageHost)&&controls.contains(load)&&controls.contains(next);
-   const invalidate=()=>{page=null;pageHost.replaceChildren();result.replaceChildren();};
+   const invalidate=()=>{scrubReport();page=null;pageHost.replaceChildren();clearResult();};
    function sync(){if(!owns())return;const valid=scope.projects.some(p=>p.id===pick.value);load.disabled=busy||!valid;next.disabled=busy||!page?.more||page.projectId!==pick.value;begin.disabled=busy;}
    async function read(offset){
     if(!owns()||busy||!scope.projects.some(p=>p.id===pick.value)||offset!==0&&(!page?.more||page.projectId!==pick.value||offset!==page.offset+PAGE))return;
@@ -77,10 +95,12 @@ export function researchCollectionPanel({call,node,button,row,text,isCurrent}){
      const v=await call('harnessResearchCollectionPage',scope.worldId,scope.scope,{projectId:p,offset});if(!matches())return;
      if(!pageValid(v,scope,p,offset))throw Error();page=v;
      const list=node('div'),approval=node('input',null,{type:'checkbox','aria-label':'Approve exact private research collection'}),label=node('label');label.append(approval,node('span','I approve copying only these selected saved versions into a private, plain JSON collection.'));
+     const reportApproval=node('input',null,{type:'checkbox','aria-label':'Approve selected private research briefing'}),reportLabel=node('label');
+     reportLabel.append(reportApproval,node('span','I approve viewing these selected saved titles and bodies in a private local plain-text research briefing.'));
      const checks=v.entries.map(e=>{const input=node('input',null,{type:'checkbox','aria-label':'Include '+e.title+' · version '+e.version});const line=node('label');line.append(input,node('span',`${e.title} · record ${e.memoryId} · version ${e.version} · ${e.origin} · SHA-256 ${e.sha256}`));list.append(node('div',null));list.lastChild.append(line);return {input,e};});
-     const chosen=()=>checks.filter(c=>c.input.checked).map(c=>c.e),mounted=()=>matches()&&page===v&&pageHost.contains(approval)&&pageHost.contains(build)&&pageHost.contains(assess)&&pageHost.contains(graph)&&pageHost.contains(list)&&checks.every(c=>list.contains(c.input));let used=false,building=false,selectionEpoch=0;
+     const chosen=()=>checks.filter(c=>c.input.checked).map(c=>c.e),mounted=()=>matches()&&page===v&&pageHost.contains(approval)&&pageHost.contains(build)&&pageHost.contains(assess)&&pageHost.contains(graph)&&pageHost.contains(report)&&pageHost.contains(reportApproval)&&pageHost.contains(list)&&checks.every(c=>list.contains(c.input));let used=false,building=false,selectionEpoch=0,briefingActive=false;
      const controlsChanged=()=>{if(!mounted())return;const count=chosen().length,unavailable=used||building||count<1||count>MAX;
-      build.disabled=unavailable||!approval.checked;assess.disabled=unavailable;graph.disabled=unavailable||count<2;};
+      build.disabled=unavailable||!approval.checked;assess.disabled=unavailable;graph.disabled=unavailable||count<2;report.disabled=unavailable||!reportApproval.checked||!reportCurrent();};
      const build=button('Build private offline collection',async()=>{
       if(!mounted()||used||building||!approval.checked)return;const entries=chosen();if(entries.length<1||entries.length>MAX)return;
       const ids=entries.map(e=>e.memoryId),selectedEpoch=selectionEpoch,same=()=>mounted()&&selectedEpoch===selectionEpoch&&approval.checked&&JSON.stringify(chosen().map(e=>e.memoryId))===JSON.stringify(ids);
@@ -142,9 +162,29 @@ export function researchCollectionPanel({call,node,button,row,text,isCurrent}){
       }catch{if(same())result.replaceChildren(text('Research links unavailable or changed. Reload the project records and select again.',true));}
       finally{building=false;controlsChanged();}
      },false,true);
-     for(const c of checks)c.input.addEventListener('change',()=>{if(mounted()){selectionEpoch++;approval.checked=false;result.replaceChildren();controlsChanged();}});
-     approval.addEventListener('change',()=>{if(mounted()){selectionEpoch++;result.replaceChildren();controlsChanged();}});
-     pageHost.replaceChildren(text('Saved project revisions on this page: '+v.entries.length+' · select up to '+MAX+' and review exact fingerprints. Choose a metadata-only provenance assessment, map two or more retained research links, or approve the separate private collection. Reload the page before another operation.',true),list,assess,graph,label,build);controlsChanged();
+     const report=button('Prepare private research briefing',async()=>{
+      if(!mounted()||used||building||!reportApproval.checked||!reportCurrent())return;
+      const entries=chosen();if(entries.length<1||entries.length>MAX)return;
+      const ids=entries.map(e=>e.memoryId),chosenEpoch=selectionEpoch,same=()=>mounted()&&reportCurrent()&&chosenEpoch===selectionEpoch&&reportApproval.checked&&JSON.stringify(chosen().map(e=>e.memoryId))===JSON.stringify(ids);
+      used=true;building=true;briefingActive=true;controlsChanged();clearResult();result.append(text('Preparing a private briefing from the explicitly selected saved revisions only…',true));
+      try{
+       const response=await call('harnessResearchBriefing',scope.worldId,scope.scope,{projectId:p,ticket:v.ticket,memoryIds:ids,approved:true});if(!same())return;
+       const reportText=await checkBriefing(response,scope,p,entries);if(!same())return;
+       const section=node('section',null,{'aria-label':'Private offline research briefing'}),out=node('textarea',null,{rows:'18',readonly:'','aria-label':'Private offline research briefing text'});out.value=reportText;
+       section.append(node('h4','Private offline evidence briefing · '+entries.length+' selected revision(s)'),text('Numbered citations identify exact retained text. Quoted statements and recorded user notes are not verified facts. Review the listed provenance gaps; credibility, authorship and contradictions remain unassessed. Keep the report private and copy it only deliberately.',true),out);
+       result.replaceChildren(section);
+      }catch{if(same())result.replaceChildren(text('Research briefing unavailable or changed. Reload the project records and select again.',true));}
+      finally{building=false;controlsChanged();}
+     },false,true);
+     scrubReport=()=>{
+      reportApproval.checked=false;report.disabled=true;
+      if(briefingActive){selectionEpoch++;briefingActive=false;clearResult();}
+      controlsChanged();
+     };
+     for(const c of checks)c.input.addEventListener('change',()=>{if(mounted()){selectionEpoch++;approval.checked=false;reportApproval.checked=false;briefingActive=false;clearResult();controlsChanged();}});
+     approval.addEventListener('change',()=>{if(mounted()){selectionEpoch++;reportApproval.checked=false;briefingActive=false;clearResult();controlsChanged();}});
+     reportApproval.addEventListener('change',()=>{if(mounted()){selectionEpoch++;approval.checked=false;briefingActive=false;clearResult();controlsChanged();}});
+     pageHost.replaceChildren(text('Saved project revisions on this page: '+v.entries.length+' · select up to '+MAX+' and review exact fingerprints. Choose a metadata-only provenance assessment, map two or more retained research links, or separately approve the private JSON collection or private readable evidence briefing. Reload the page before another operation.',true),list,assess,graph,label,build,reportLabel,report);controlsChanged();
     }catch{if(matches()){invalidate();result.append(text('Project records unavailable. No collection was prepared.',true));}}
     finally{if(owns()){busy=false;sync();}else if(g===generation)busy=false;}
    }
@@ -154,5 +194,5 @@ export function researchCollectionPanel({call,node,button,row,text,isCurrent}){
   }catch{if(active()&&g===generation&&n===turn)result.append(text('Research project selection unavailable.',true));}
   finally{if(g===generation){busy=false;if(active())begin.disabled=false;}}
  });
- root.append(node('h3','Research Institute · offline collection'),text('Curate up to six current saved revisions from one project page. Assess recorded provenance or map matching recorded relationships without copying bodies, or explicitly approve a bounded local JSON snapshot. Recorded origins and title/body fingerprints identify retained text, not verified truth. Nothing reads a website, current file, agent task or model.',true),row(begin),controls,result);return root;
+ root.append(node('h3','Research Institute · offline collection'),text('Curate up to six current saved revisions from one project page. Assess recorded provenance or map matching recorded relationships without copying bodies, or explicitly approve a bounded local JSON snapshot or readable private evidence briefing. Recorded origins and title/body fingerprints identify retained text, not verified truth. Nothing reads a website, current file, agent task or model.',true),row(begin),controls,result);return root;
 }
