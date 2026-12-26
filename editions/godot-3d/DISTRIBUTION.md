@@ -163,3 +163,87 @@ without publishing a release. No native graphical FPS, Windows/macOS install,
 signing, notarization or final release claim is made. Main has a separate
 in-progress native acceptance matrix; this local preview evidence does not
 replace those required checks.
+
+## Open gate: PCK physical order varies across staging filesystems
+
+Exact corrected destination-guide source `74e91bc21c986b1b2d143b8728eed304bb7e6a07`,
+tree `f783f0469481327d1b238aee63f17d8e30e97c4e`, has independently observed
+same-host repeat PCK equality but **not** cross-filesystem byte reproducibility.
+A controlled investigation reproduced each of the two independently reported
+resource-pack hashes exactly, using official Godot 4.8.stable.official.6b1d9928d
+and the same Linux x64 Preview preset with unchanged source/runtime files:
+
+| Staging filesystem | PCK bytes | SHA-256 |
+| --- | ---: | --- |
+| Linux ext-family workspace | 1,662,628 | `1418a9790f0430270ba68e9612f8b652607323c96fc3cf2f43cc7019a60653ce` |
+| Linux tmpfs | 1,662,628 | `5d41cfe957bbcb92052709f01c875633ddbfad16bfd3497f57b3922a8f7fcc89` |
+
+Read-only verification of both Godot format-4 PCK directories found exactly
+109 matching unique member paths. Every member's size, MD5 (also recomputed
+from its actual payload), flags and raw payload bytes matched; all were
+uncompressed/unencrypted entries with flags zero in these two packs. The
+member directory ended at EOF and every payload was within the data region.
+63 members had different physical offsets. For example, relative to the
+PCK data base, `CITY_StreetModule.glb.raw` was at offset 16 on ext-family
+and 1,626,736 on tmpfs; `CITY_OfficeTower.glb.raw` was at 24,096 and 16
+respectively. The bytes are not interchangeable as signed/checksummed
+artifacts even though their compared resource payloads match.
+
+Reproduction recipe (disposable source copies only; no repository writes):
+
+1. Check out the exact source above and run `copy_project` from
+   `package_distribution.py` to make a runtime-only seed. Recreate that
+   seed recursively in two independent input trees, one creating entries
+   in ascending filename order and one descending. Use separate ext-family
+   and tmpfs parents; verify actual `os.listdir` output differs (filesystem
+   type and physical enumeration, not simply a requested sort direction).
+   Supply ordinary sibling 2D `addons` and `data` copies so the normal
+   reviewed sealed plugin/audio parity checks still run. The fixed original
+   Blender-pin paths continue to use the exact checkout.
+2. For each input, set `package_distribution.PROJECT` to the corresponding
+   input `godot-3d` folder in an isolated Python test. Temporarily wrap
+   `Path.iterdir` to return `iter(sorted(original_iterdir(path),
+   key=lambda item: item.name))` during `copy_project` only. This orders
+   source traversal without changing any production exporter. Use a new
+   destination on the associated filesystem. Compare actual directory
+   enumeration: both staging calls created fixed assets in identical
+   pin order, yet ext-family enumerated manifest/Subway/Hotel/Street/Office;
+   tmpfs enumerated manifest/Subway/Street/Office/Hotel. Sorting Python
+   staging alone does not control the underlying directory iterator.
+3. With separate empty `HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and
+   `XDG_CACHE_HOME` per procedure, run the pinned editor:
+   `godot --headless --path <staged> --editor --import --quit`, followed by
+   `godot --headless --path <staged> --export-pack 'Linux x64 Preview' <pack.pck>`.
+   Compare whole PCK SHA-256 and verify actual member paths, data bounds,
+   flags, payload digests/bytes and offsets. The hashes above were reproduced;
+   a sorted staging copy alone did not solve the problem.
+
+The relevant upstream implementation is the official 4.8-stable
+[editor export platform](https://github.com/godotengine/godot/blob/4.8-stable/editor/export/editor_export_platform.cpp):
+`_edit_files_with_filter` walks the underlying directory iterator and
+inserts matching included files into a `HashSet`; `export_project_files`
+iterates that set when streaming member data. `save_pack` sorts the member
+directory records after payload writing, not the payload placement itself.
+This explains the observed order sensitivity of the fixed non-resource
+assets, without alleging corrupted content or changing the official engine.
+
+Both actual differing PCKs were independently mounted by the official Linux
+editor runtime with the external full `smoke_city_navigation.gd -- search`
+journey, using separate fresh profile fixtures; both passed the corrected
+keyboard focus/guide/navigation rehearsal. The existing defensive package
+boundary rehearsal passed for each PCK and ignored all five adjacent
+fixture files/directories. These are mounted-resource runtime tests, not
+native exported launcher or installer evidence.
+
+No PCK bytes were rewritten, no exporter/preset/template was modified, and
+no cross-filesystem normalized native ZIP comparison was run in this
+investigation. The existing two-export archive digest refusal remains intact;
+its matching hashes validate that one build procedure, not independent
+filesystem or machine reproduction. A future correction must establish
+stable physical ordering from the official exporter or a strictly reviewed
+canonical staging contract (with no new executable payload or broad asset
+include), prove equal complete PCKs and normalized ZIPs on distinct clean
+source creation histories and Linux staging filesystems, rerun real mounted
+runtime and package-boundary tests, and preserve all native/signing gates.
+Until then, independent reproducibility and the stable release gate remain
+open even if functional source or same-filesystem repeat tests pass.

@@ -892,3 +892,41 @@ oracle and byte-identical Godot 2D/3D parser. Disposable valid, missing,
 tampered and cached-tampered asset source fixtures exercise the same fixed
 console. This is source-scene behavior, not native GUI/graphics validation
 or physical accessibility certification.
+
+
+### Optional live destination guide (M6 wayfinding)
+
+Use **Mall directory → City navigation map → Search destinations**, select
+an existing built approach, then choose **Guide to selected approach**.
+Unlike Travel, this returns to ordinary first-person exploration without
+changing visitor position, orientation or velocity. The optional HUD shows
+straight-line horizontal distance, relative direction (ahead, left, right,
+behind or diagonal) and vertical separation from that visitor to the exact
+same signed approach used by conventional Travel. These are world-relative
+coordinates, not geographic compass directions, walking instructions,
+visibility tests, collision-free paths or a request to teleport. Walls,
+levels and detours may separate the visitor from the selected approach.
+
+The guide is off by default; one session-only destination at a time, with
+an explicit keyboard-accessible **Clear destination guide** control. It
+updates at most four times per second during ordinary interaction, hides
+with modal tools or overview, and pauses while the viewer uses an unrelated
+camera or explores procedural Curtain/Retail scenes. Returning to ordinary
+first-person exploration resumes; selecting a new guide replaces the old
+one. Selection alone never activates a guide. Hidden controls and changed
+queries cannot install a stale guide. Missing/invalid registry data offers
+no guide, and unavailable destinations show an explicit unavailable state.
+Existing Travel still uses its own collision gate. No arbitrary target
+coordinates, pathfinding, tracking data on agents, background tasks, files,
+network, model requests or user-profile changes are involved.
+
+Godot 4.8 source scene tests exercise actual search selection and keyboard
+activation, guide no-travel pose, live physical walking and known relative
+turns, foreign camera pause/resume, compact portrait and desktop bounds,
+modal/hidden-control refusal, immediate context pause/resume below the
+quarter-second arithmetic interval, actual bidirectional Tab reachability
+and old focus restoration in Curtain, Retail, generated expedition/story,
+City overview and station lift HUDs, fresh scene restart and
+unchanged saved profile fixtures; existing all-destination navigation and
+obstructed travel tests remain intact. This is bounded local wayfinding,
+not native graphical or physical accessibility certification.
