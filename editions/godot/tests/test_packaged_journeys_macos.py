@@ -19,9 +19,98 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
+from packaged_work_macos_observe import evidence, work_desk, HINT, DIRECTORY, BOARD, FORM
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
+
+
+def work_rows(*labels):
+    return [{"text": label, "confidence": .98, "x": .66, "y": .78-i*.06}
+            for i,label in enumerate(labels)]
+
+
+class WorkObservationTests(unittest.TestCase):
+    directory = work_rows(DIRECTORY,HINT+"Traveler")
+    nexus = work_rows("01 The Nexus","Comfort and display","Offline sample check (not AI)")
+    command = work_rows(DIRECTORY,HINT+"Shared Command Mode","Shared Command Mode")
+    board = work_rows(HINT+"Queue a new task",BOARD,"Queue a new task")
+    title = work_rows(HINT+"Task title",FORM,"Queue task")
+    queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
+
+    def test_exact_visible_states_and_foreign_or_ambiguous_evidence(self):
+        for state,rows in (("directory",self.directory),("nexus",self.nexus),("command",self.command),
+                           ("new-task",self.board),("title",self.title),("queue",self.queue)):
+            self.assertTrue(evidence(rows,state),state)
+            self.assertFalse(evidence(rows[:-1],state),state)
+            self.assertFalse(evidence([*rows,*work_rows("Crew Quarters · Local Identities")],state),state)
+            self.assertFalse(evidence([*rows,*work_rows("Go to Folder")],state),state)
+        for fake in (self.queue+[self.queue[0]], self.queue+[self.queue[-1]],
+                     [{**r,"confidence":.64} for r in self.queue],
+                     [{**r,"x":.1} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"y":.99} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"text":"DUSK"} if i==2 else r for i,r in enumerate(self.queue)],
+                     [{**r,"text":HINT+"Other control"} if i==0 else r for i,r in enumerate(self.queue)],
+                     [{**r,"confidence":float("nan")} if i==0 else r for i,r in enumerate(self.queue)]):
+            self.assertFalse(evidence(fake,"queue"))
+        self.assertFalse(evidence(self.nexus+self.directory,"nexus"))
+        self.assertFalse(evidence(self.directory,"queue"))
+
+    def desk(self,rows,*,starts=1,changed=False,front=4321):
+        class Base:
+            def __init__(this):
+                this.at="run 1, step 1, open the World Directory"
+                this.starts=starts
+                this.kept=None
+                this.window=4321
+                this.sent=[]
+                this.notices=[]
+                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.desktop=types.SimpleNamespace(
+                    screenshot=lambda pid,_path:pid==4321,
+                    vision=lambda _path:next(it),
+                    front=lambda:(front,"app"))
+            def alive(this): pass
+            def need(this,ok,message):
+                if not ok: raise AssertionError(message)
+            def saved(this): return b"changed" if changed else this.kept
+            def beside(this,when): this.notices.append(when)
+            def told_again(this,what): this.notices.append(what)
+            def send(this,step): this.sent.append(step["name"])
+        it=iter(rows)
+        return work_desk(Base)()
+
+    def test_one_safe_f6_after_exact_unmodified_nexus_only(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        normal=self.desk([self.directory]);normal.send(step)
+        self.assertEqual(normal.sent,[step["name"]])
+        recovered=self.desk([self.nexus,self.directory]);recovered.send(step)
+        self.assertEqual(recovered.sent,[step["name"]]*2)
+        self.assertTrue(recovered.recovered_directory)
+        self.assertEqual(len(recovered.notices),2)
+        for rows,kwargs in [([self.nexus[:-1]],{}),([self.nexus],{"changed":True}),([self.nexus],{"starts":2}),
+                            ([self.nexus],{"front":999}),([work_rows("Crew Quarters · Local Identities")],{})]:
+            d=self.desk(rows,**kwargs)
+            with self.assertRaises(AssertionError): d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+        failed=self.desk([self.nexus,self.nexus])
+        with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
+        self.assertEqual(failed.sent,[step["name"]]*2)
+
+    def test_no_return_or_typed_title_on_unverified_focus(self):
+        guarded=(("open Command Mode","Return",self.command),("open Command Mode again","Return",self.command),
+                 ("open the task form","Return",self.board),("type the title","type",self.title),
+                 ("queue the task","Return",self.queue))
+        for name,key,rows in guarded:
+            step={"name":name,"key":key,"times":1}
+            d=self.desk([rows]);d.send(step);self.assertEqual(d.sent,[name])
+            for wrong in (self.nexus,rows[:-1],work_rows("Crew Quarters · Local Identities")):
+                d=self.desk([wrong])
+                with self.assertRaisesRegex(AssertionError,"No action was sent"): d.send(step)
+                self.assertEqual(d.sent,[])
+        d=self.desk([self.queue],changed=True)
+        with self.assertRaisesRegex(AssertionError,"profile changed"):d.send({"name":"queue the task","key":"Return","times":1})
+        self.assertEqual(d.sent,[])
 
 
 class Process:
@@ -227,7 +316,8 @@ class Table(unittest.TestCase):
             order = kind.__mro__
             self.assertLess(order.index(mac.Desk), order.index(journeys.Desk), word)
             self.assertEqual((kind.system, kind.folders, kind.beside), ("MACOS", mac.Desk.folders, mac.Desk.beside), word)
-        self.assertIs(mac.JOURNEYS["work"][3], mac.Desk)
+        self.assertIs(mac.JOURNEYS["work"][3].__mro__[1], mac.Desk)
+        self.assertIsNot(mac.JOURNEYS["work"][3], mac.Desk)
         self.assertTrue(issubclass(mac.JOURNEYS["evidence"][3], mac.evidence.Archive))
 
     def test_only_the_journeys_with_a_model_get_a_stand_in(self):

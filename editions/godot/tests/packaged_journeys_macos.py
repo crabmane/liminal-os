@@ -94,6 +94,7 @@ import packaged_clipboard as clipboard
 from paste_elsewhere import ended
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
+from packaged_work_macos_observe import work_desk
 
 # The Windows desks name a key by its Windows virtual key. Each is one place on a Mac's US keyboard.
 PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
@@ -872,7 +873,8 @@ def table():
     for module in (chosen, several, folder, wide, full, sought, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs, pasted):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
-            made[word] = (rule, saves, told, on_mac(kind), parts)
+            native = on_mac(kind)
+            made[word] = (rule, saves, told, work_desk(native) if word == "work" else native, parts)
     return made
 
 
