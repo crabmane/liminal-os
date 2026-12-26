@@ -134,6 +134,10 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.equal(panel.querySelector('#display-motion-full').hasAttribute('checked'), false);
   const shown = panel.querySelector('.settings');
 
+  assert.ok(panel.querySelector('#display-idleMinutes-5').hasAttribute('checked'));
+  assert.ok(btn('Preview Palm Court'));
+  await pick('display-idleMinutes-3');
+  assert.deepEqual(sets.at(-1), { idleMinutes: 3 });
   await pick('display-effects-low');
   assert.deepEqual(sets.at(-1), { effects: 'low' });
   assert.equal(root.effects, 'low', 'the page follows the choice at once');
@@ -149,7 +153,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [] });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [], idleMinutes: 3 });
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

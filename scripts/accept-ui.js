@@ -995,6 +995,22 @@ let app;
     ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
 
+  // Recover through the UI. The original selection and its finished run must survive.
+  await p.click('.blueprint-review summary', { timeout: 10000 });
+  await p.fill('[aria-label="Recovered workflow name"]', 'Spare digest', { timeout: 5000 });
+  await click(p, 'Save disabled copy');
+  await p.waitForFunction(() => document.querySelectorAll('[data-workflow]').length === 2, null, { timeout: 10000 });
+  const savedLayout = await p.evaluate(async () => {
+    const world = (await window.mall.call('summary')).worldId;
+    const flows = await window.mall.scopedCall(world, 'harnessWorkflows');
+    const original = flows.find(w => w.name === 'Morning digest'), copy = flows.find(w => w.name === 'Spare digest');
+    return { originalOpen: document.querySelector('[data-open-workflow]')?.dataset.openWorkflow === original.id,
+      sameStations: JSON.stringify(original.steps) === JSON.stringify(copy.steps),
+      disabled: !copy.enabled && !copy.schedule && !copy.trigger && !copy.nextRunAt,
+      untouched: original.lastRun?.status === 'done' && copy.lastRun === null };
+  });
+  check('Saving a disabled production line copies the stations without running them', Object.values(savedLayout).every(Boolean), savedLayout);
+
   // M8 engineering lab: a repository for Moon garden, a check added through the native
   // confirmation (stubbed here, and it must show the exact command), run by hand, and the file
   // it wrote committed. Nothing is pushed anywhere.
@@ -1412,6 +1428,27 @@ let app;
   const dprBefore = await p.evaluate(() => window.devicePixelRatio);
   await click(p, 'Comfort and display').catch(() => {});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
+  // Exercise the same modal and camera used by the idle timer. Enter opens
+  // the preview and the first Escape must leave the settings panel intact.
+  await p.bringToFront();
+  const preview = p.getByRole('button', { name: 'Preview Palm Court', exact: true });
+  await preview.press('Enter', { timeout: 10000 });
+  const court = p.locator('#idle-court[open] canvas');
+  await court.waitFor({ state: 'visible', timeout: 5000 });
+  const courtSample = () => court.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.getImageData(0, Math.floor(canvas.height * .35), canvas.width, 1).data;
+    return { width: canvas.width, colors: new Set(pixels).size, row: pixels.join(',') };
+  });
+  const startCourt = await courtSample();
+  await p.waitForTimeout(750);
+  const endCourt = await courtSample();
+  const stillCourt = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await p.keyboard.press('Escape');
+  const returned = await preview.evaluate(el => document.activeElement === el && !document.getElementById('idle-court').open);
+  check('Palm Court draws the mall, respects motion and consumes the wake key before the desk',
+    returned && startCourt.colors > 10 && (startCourt.row === endCourt.row) === stillCourt,
+    { returned, stillCourt, width: startCourt.width, moved: startCourt.row !== endCourt.row });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
@@ -1529,8 +1566,9 @@ let app;
     return { all: (await window.mall.scopedCall(w, 'harnessMemories', {})).total, hit: (await window.mall.scopedCall(w, 'harnessMemories', { q: 'midnight' })).memories.map((m) => m.title) };
   });
   check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
-  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
-  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done']]), kept7);
+  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows'))
+    .map(w => w.name === 'Spare digest' ? [w.name, w.lastRun, w.enabled, w.schedule, w.trigger] : [w.name, w.lastRun?.status]));
+  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done'], ['Spare digest', null, false, null, null]]), kept7);
   const kept9 = await p.evaluate(async () => {
     const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
     return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
