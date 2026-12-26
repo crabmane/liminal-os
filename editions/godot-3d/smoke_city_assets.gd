@@ -50,10 +50,49 @@ func _visible_path_clear(kit: Node3D, from: Vector3, to: Vector3) -> bool:
 				return false
 	return true
 
+func _check_facade_inlays(city: Node3D) -> void:
+	var detail := city.get_node("FacadeDetail") as Node3D
+	_need(detail != null and detail.get_meta("decorative_only") and detail.get_child_count()==2,"Two render-only facade batches required.")
+	_need(detail == preload("res://city_facade_detail.gd").decorate(city),"Facade detail must be idempotent.")
+	_need(detail.find_children("*","CollisionObject3D",true,false).is_empty() and detail.find_children("*","Light3D",true,false).is_empty(),"Inlays introduced collisions or lights.")
+	var footprints := PackedVector3Array()
+	for spec in [{"name":"InsetGlazing","count":72},{"name":"SillTrim","count":18}]:
+		var instance := detail.get_node(spec.name) as MeshInstance3D
+		_need(instance != null and instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Invalid facade render batch.")
+		var mesh := instance.mesh
+		var faces := mesh.get_faces()
+		_need(mesh is ArrayMesh and mesh.get_surface_count() == 1 and faces.size()==36*spec.count,"Unexpected surface or triangle count.")
+		_need(instance.material_override is StandardMaterial3D and instance.material_override.albedo_texture == null and not instance.material_override.emission_enabled,"Unsafe or heavy material.")
+		_need(instance.material_override.vertex_color_use_as_albedo == (spec.name == "InsetGlazing"),"Unexpected inlay color contract.")
+		if faces.size() != 36*spec.count: continue
+		for index in range(spec.count):
+			# Every module contributes 12 actual triangles in stable order.
+			var bounds := AABB(instance.global_transform * faces[index*36],Vector3.ZERO)
+			for vertex in range(index*36+1,(index+1)*36):
+				bounds = bounds.expand(instance.global_transform * faces[vertex])
+			var inner_edge := minf(absf(bounds.position.x),absf(bounds.end.x))
+			_need(inner_edge >= 9.94 and inner_edge < 10.1 and maxf(absf(bounds.position.x),absf(bounds.end.x)) <= 10.1,"Inlay protrudes beyond original facade mullions: "+str(bounds))
+			# Original buildings' three bands are centered at these fixed z addresses.
+			var band_found := false
+			for z: float in [55.0,67.5,80.0]:
+				if bounds.position.z >= z-4.3 and bounds.end.z <= z+4.3: band_found = true
+			_need(band_found and bounds.position.y >= 1.19 and bounds.end.y < 6.0,"Inlay outside fixed band envelope: "+str(bounds))
+			footprints.append(bounds.get_center())
+	_need(footprints.size()==90,"Actual bounded 90-inlay instance count absent.")
+	_need(city.preview_decor("minimal") and not detail.visible,"Minimal must hide all modular inlays.")
+	_need(city.preview_decor("quiet-plaza") and detail.visible,"Quiet plaza must keep building facade detail.")
+	_need(city.preview_decor("open-skyline") and detail.visible,"Open skyline must keep building facade detail.")
+	_need(city.preview_decor("original") and detail.visible,"Original restores inlays.")
+	var previous_seed: int = city.seed
+	_need(city.preview_layout((previous_seed+1)%10000) and detail.visible and detail.get_child_count()==2,"Seed preview rebuilt or hid reviewed inlay geometry.")
+	_need(city.preview_layout(previous_seed),"Original seed preview could not be restored.")
+
 func _check_all_city_paths() -> void:
 	var city := preload("res://city.gd").new()
 	root.add_child(city)
 	var kit := city.get_node("CityKit") as Node3D
+	var detail := city.get_node("FacadeDetail") as Node3D
+	_check_facade_inlays(city)
 	_need(not city.registry.is_empty() and kit.get_child_count()==4,"Actual city and four reviewed props required.")
 	# Fixed visitor centerlines from all existing built spaces. Test three
 	# heights and side offsets along each straight segment for actual triangles.
@@ -89,6 +128,11 @@ func _check_all_city_paths() -> void:
 	hotel.position = Vector3(12,0,97)
 	_need(not _visible_path_clear(kit,Vector3(2.7,1.6,97.5),Vector3(24,1.6,97.5)),"Former HotelBackdrop crossing was not detected by actual mesh test.")
 	hotel.position = relocated
+	# Deliberately move one actual inlay into the center road: the same
+	# triangle rehearsal must detect the render-only obstruction.
+	detail.position.x = -9.99
+	_need(not _visible_path_clear(detail,Vector3(-0.5,1.55,51.28),Vector3(0.5,1.55,51.28)),"Misplaced facade triangle was not detected.")
+	detail.position = Vector3.ZERO
 	for mesh_node in hotel.find_children("*","MeshInstance3D",true,false):
 		var actual_bounds: AABB = mesh_node.global_transform * mesh_node.mesh.get_aabb()
 		for footprint in footprints:
@@ -102,6 +146,7 @@ func _check_all_city_paths() -> void:
 					var a2: Vector2 = segment[0]+perpendicular*lateral
 					var b2: Vector2 = segment[1]+perpendicular*lateral
 					_need(_visible_path_clear(kit,Vector3(a2.x,height,a2.y),Vector3(b2.x,height,b2.y)),"Rendered triangle blocks fixed route in "+mode+": "+str(segment))
+					_need(_visible_path_clear(detail,Vector3(a2.x,height,a2.y),Vector3(b2.x,height,b2.y)),"Facade detail blocks fixed route in "+mode+": "+str(segment))
 	city.free()
 
 func _test() -> void:
@@ -145,7 +190,7 @@ func _test() -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("City kit tamper refusal passed." if OS.get_cmdline_user_args().has("reject-street") else "City asset smoke passed: four imported GLBs, actual meshes/materials/bounds/triangles, four idempotent decorative placements, collision rejection.")
+		print("City kit tamper refusal passed." if OS.get_cmdline_user_args().has("reject-street") else "City asset smoke passed: four imported GLBs, actual meshes/materials/bounds/triangles, four idempotent decorative placements, 90 batched facade inlays, collision rejection.")
 	else:
 		for failure in failures: printerr(failure)
 	quit(0 if failures.is_empty() else 1)
