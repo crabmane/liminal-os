@@ -478,3 +478,5 @@ connection operations remain independent.
 - AI University: [checked-work follow-up practice in HR](frontier/ACADEMY_PRACTICE_RECOMMENDATION.md) links a bounded existing validated acceptance to the documented QA practice; no score, certification or grant.
 
 - Daily planning: [saved Calendar daily agenda](frontier/DAILY_AGENDA.md) reviews actual intersecting appointments, covered/overlap and unbooked minutes for one local civil day without scheduling or reminders.
+
+- AI University: [retained specialization history in HR](frontier/SPECIALIZATION_HISTORY.md) reviews the current saved descriptive class and its actual bounded class transitions without changing work, capability or authority.

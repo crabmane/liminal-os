@@ -1,7 +1,9 @@
 // HR class selections are independent from execution, permissions and existing professions.
 import { openClassDraft } from './command-panel.mjs';
+import { specializationHistoryPanel } from './specialization-history-panel.mjs';
 
-export function classControls({call,act,say,open,node,button,row,text,box},registry,a,active){
+export function classControls(ctx,registry,a,active){
+  const {call,act,say,open,node,button,row,text,box}=ctx;
   const saved=registry.members.find(m=>m.agentId===a.id);
   const chosen=registry.catalog.find(c=>c.id===saved?.classId);
   const area=box(node('strong','Professional class: '+(chosen?.name??'Not selected')),
@@ -21,12 +23,13 @@ export function classControls({call,act,say,open,node,button,row,text,box},regis
   const pick=node('select',null,{'aria-label':'Professional class for '+a.name});
   pick.append(node('option','No class selected',{value:'',selected:!chosen}));
   for(const c of registry.catalog)pick.append(node('option',c.name,{value:c.id,selected:c.id===saved.classId}));
+  const history=specializationHistoryPanel(ctx,a,saved,registry,()=> (pick.value||null)===saved.classId);
   const preview=node('div');
   preview.append(recommendation(chosen));
-  const save=button('Save class',()=>act(async()=>{
+  const save=button('Save class',()=>{history.reset(true);return act(async()=>{
     await call('harnessClassAssign',{agentId:a.id,classId:pick.value||null,expectedRevision:saved.revision});
     say(a.name+'’s professional class saved. No work started.');
-  }),false,true);
+  });},false,true);
   save.setAttribute('aria-label','Save class for '+a.name);
   const prepare=button('Prepare class task',()=>{
     openClassDraft(a.id,chosen);open('command');
@@ -36,8 +39,8 @@ export function classControls({call,act,say,open,node,button,row,text,box},regis
     const current=registry.catalog.find(c=>c.id===pick.value);
     save.disabled=(pick.value||null)===saved.classId;
     prepare.disabled=!chosen||!save.disabled;
-    preview.replaceChildren(recommendation(current));
+    preview.replaceChildren(recommendation(current));history.reset();
   });
-  area.append(row(pick,save),preview,text('Prepare class task replaces the current task draft, not any queued task.',true),row(prepare));
+  area.append(row(pick,save),preview,text('Prepare class task replaces the current task draft, not any queued task.',true),row(prepare),history.section);
   return area;
 }
