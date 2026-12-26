@@ -171,6 +171,24 @@ class HarnessHub {
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
     const crmOpen=()=>crmOpenFor(world());
+    const calendarTaskScoped=(kind,args)=>{
+      const changed=()=>Error('The current calendar task association changed. Reopen Calendar.');
+      const [worldId]=args;if(typeof worldId!=='string'||args.length!==({projects:2,list:4,current:3,change:3})[kind])throw changed();
+      const initial=world();if(initial.id!==worldId)throw changed();
+      const root=path.resolve(initial.root,'harness'),selected=world();
+      if(selected.id!==worldId||path.resolve(selected.root,'harness')!==root)throw changed();
+      const c=crmOpenFor(selected);if(!c?.h.db.isOpen||c.worldId!==worldId||c.h.folder!==root)throw changed();
+      if(['list','change'].includes(kind)&&args[1]!==c.scope)throw changed();
+      const identity=uniqueReadScope(this.worlds,worldId,c.h,root);
+      const current=()=>{const after=crmOpen();if(!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw changed();};
+      const task=require('./calendar-tasks');let result;
+      current();
+      if(kind==='projects')result=task.projects(c.h,args[1]);
+      else if(kind==='list')result=task.list(c.h,args[2],args[3]);
+      else if(kind==='current')result=task.current(c.h,args[1],args[2]);
+      else result=changeCalendar(c.h,args[2],{taskLinks:true,validateScope:current});
+      current();return {...result,worldId,scope:c.scope};
+    };
     // Privileged local counts bridge never opens a harness or accepts a root.
     this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
@@ -647,6 +665,10 @@ class HarnessHub {
           uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
         return {...result,worldId:args[0]};
       },
+      harnessCalendarTaskProjects: (...args) => calendarTaskScoped('projects',args),
+      harnessCalendarTaskChoices: (...args) => calendarTaskScoped('list',args),
+      harnessCalendarTaskCurrent: (...args) => calendarTaskScoped('current',args),
+      harnessCalendarTaskChange: (...args) => calendarTaskScoped('change',args),
       harnessCalendarEmployeeRoster: (...args) => {
         if(args.length)throw Error('Choose the active calendar scope.');
         const c=crmOpen();

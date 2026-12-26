@@ -1,3 +1,4 @@
+import {calendarTaskPanel} from './calendar-task-panel.mjs';
 // Owner appointments are inert local records; this UI has no dispatch hook.
 import {dailyAgendaPanel} from './daily-agenda-panel.mjs';
 const pad=n=>String(n).padStart(2,'0');
@@ -31,7 +32,8 @@ export async function calendarPanel(ctx){
     if(new Set(all.map(e=>e?.id)).size!==all.length||all.some(e=>!e||Object.keys(e).length!==2||!uuid(e.id)||typeof e.name!=='string'||!e.name.trim()||e.name.length>240||/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(e.name)))throw Error('Employee choices unavailable.');
     return r;
   };
-  const clear=()=>{selected=null;confirmRemove=null;linkChoice='keep';title.value='';start.value='';end.value='';draw();};
+  const taskLink=calendarTaskPanel({...ctx,getCalendar:()=>saved,getSelected:()=>selected,calendarBusy:()=>busy,onChoice:()=>{linkChoice='keep';draw();}});
+  const clear=()=>{taskLink.reset();selected=null;confirmRemove=null;linkChoice='keep';title.value='';start.value='';end.value='';draw();};
   async function run(fn){if(busy||!current())return;busy=true;agenda.reset();draw();try{await fn();}catch(e){if(current())status.textContent=e.message;}finally{busy=false;if(current()){agenda.reset();draw();}}}
   const add=button('New appointment',()=>{if(!busy)clear();});
   const reload=button('Reload calendar (discard draft)',()=>run(async()=>{const next=await call('harnessCalendar');if(!current())return;saved=next;roster=null;clear();status.textContent='Calendar reloaded.';}));
@@ -39,7 +41,7 @@ export async function calendarPanel(ctx){
     const value=await call('harnessCalendarEmployeeRoster');if(!current())return;
     roster=validateRoster(value);linkChoice='keep';status.textContent='Choose an optional association, then save deliberately. No agent work is assigned.';
   }));
-  employeeSelect.addEventListener('change',()=>{if(!busy&&current()&&roster)linkChoice=employeeSelect.value;});
+  employeeSelect.addEventListener('change',()=>{if(!busy&&current()&&roster){taskLink.reset();linkChoice=employeeSelect.value;}});
   const save=button('Save appointment',()=>run(async()=>{
     const original=saved.events.find(e=>e.id===selected);
     // If the wall clock repeats at a fall-back transition, editing only a title
@@ -47,13 +49,14 @@ export async function calendarPanel(ctx){
     const instant=(field,key)=>original&&localField(original[key])===field.value?original[key]:localMinute(field.value);
     const input={op:selected?'update':'create',expectedRevision:saved.revision,title:title.value,start:instant(start,'start'),end:instant(end,'end')};
     if(selected)input.id=selected;
-    let next;
-    if(linkChoice!=='keep'){
+    let next=await taskLink.save(input);if(!current())return;
+    if(next){/* Exact selected task association saved by the existing Calendar writer. */}
+    else if(linkChoice!=='keep'){
       if(!roster||roster.revision!==saved.revision||linkChoice!=='none'&&!roster.choices.some(e=>e.id===linkChoice))throw Error('Reload calendar and choose a current employee.');
       input.employeeId=linkChoice==='none'?null:linkChoice;
       next=await call('harnessCalendarEmployeeChange',roster.worldId,roster.scope,input);
       if(!current())return;
-      if(next?.worldId!==roster.worldId||next.scope!==roster.scope||![1,2].includes(next.version)||!uuid(next.revision)||!Array.isArray(next.events))throw Error('Calendar save outcome unavailable. Reload before editing.');
+      if(next?.worldId!==roster.worldId||next.scope!==roster.scope||![1,2,3].includes(next.version)||!uuid(next.revision)||!Array.isArray(next.events))throw Error('Calendar save outcome unavailable. Reload before editing.');
     }else{
       next=await call('harnessCalendarChange',input);if(!current())return;
     }
@@ -67,11 +70,11 @@ export async function calendarPanel(ctx){
   function draw(){
     list.replaceChildren();
     for(const e of saved.events){
-      const b=button(e.title,()=>{if(busy)return;selected=e.id;confirmRemove=null;linkChoice='keep';title.value=e.title;start.value=localField(e.start);end.value=localField(e.end);draw();title.focus();});
+      const b=button(e.title,()=>{if(busy)return;selected=e.id;taskLink.reset();confirmRemove=null;linkChoice='keep';title.value=e.title;start.value=localField(e.start);end.value=localField(e.end);draw();title.focus();});
       b.setAttribute('data-appointment-id',e.id);
       b.disabled=busy;
       const association=e.employeeId?roster?.historical.find(x=>x.id===e.employeeId)?' · Former employee: '+roster.historical.find(x=>x.id===e.employeeId).name:roster?.choices.find(x=>x.id===e.employeeId)?' · Employee: '+roster.choices.find(x=>x.id===e.employeeId).name:' · Employee-linked historical/local appointment':' · Owner appointment (unlinked)';
-      list.append(row(b,text(label(e.start)+' – '+label(e.end)+association,true)));
+      list.append(row(b,text(label(e.start)+' – '+label(e.end)+association+(e.taskId?' · Task-linked appointment':''),true)));
     }
     if(!saved.events.length)list.append(text('No appointments saved.',true));
     employeeSelect.replaceChildren(node('option',selected?'Keep existing association':'Owner appointment (no new link)',{value:'keep',selected:linkChoice==='keep'}));
@@ -82,8 +85,8 @@ export async function calendarPanel(ctx){
     employeeSelect.disabled=busy||!roster;loadEmployees.disabled=busy;
     employeeHint.textContent=roster?'Only current employees can receive new links. Former employee associations remain historical unless explicitly removed.':'Load current employee choices only if you want to link or unlink an appointment.';
     add.disabled=reload.disabled=save.disabled=busy;remove.disabled=busy||!selected;
-    remove.textContent=confirmRemove?'Confirm removal':'Remove appointment';
+    remove.textContent=confirmRemove?'Confirm removal':'Remove appointment';taskLink.draw();
   }
-  out.append(status,agenda.section,list,row(add,reload),node('p','Appointment title'),title,node('p','Starts (local)'),start,node('p','Ends (local)'),end,node('h3','Optional employee association'),text('A calendar link records an owner-selected appointment only. It does not assign work, establish availability, working hours, attendance or staffing capacity.',true),loadEmployees,employeeSelect,employeeHint,row(save,remove));
+  out.append(status,agenda.section,list,row(add,reload),node('p','Appointment title'),title,node('p','Starts (local)'),start,node('p','Ends (local)'),end,node('h3','Optional employee association'),text('A calendar link records an owner-selected appointment only. It does not assign work, establish availability, working hours, attendance or staffing capacity.',true),loadEmployees,employeeSelect,employeeHint,taskLink.section,row(save,remove));
   draw();return out;
 }

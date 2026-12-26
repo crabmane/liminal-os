@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 49,
+    "verifiedCriteria": 50,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 12.25
+    "criterionCompletionPercent": 12.5
   },
   "features": [
     {
@@ -2714,15 +2714,26 @@
       "referencePaths": [
         "src/harness/calendar.js",
         "test/employee-calendar.test.js",
-        "docs/civilization/OFFICE_LINKED_APPOINTMENTS.md"
+        "docs/civilization/OFFICE_LINKED_APPOINTMENTS.md",
+        "src/harness/calendar-tasks.js",
+        "src/ui/calendar-task-panel.mjs",
+        "test/calendar-task-link.test.mjs",
+        "docs/frontier/CALENDAR_TASK_ASSOCIATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Local employee/project-linked records; no authorized external calendar/task connector or parity.",
+      "evidenceScope": "Actual explicit local task association saved in the existing Calendar setting as backward-compatible v3; exact current project/task/employee and calendar revision checks, retained historical unavailable links, deliberate unlink, actual local SQLite/backup and mounted Electron source tests. No native package or external calendar evidence.",
+      "remainingWork": "Authorized external calendar/task connectors, cross-edition parity, native accessibility/performance and platform validation remain open. Current reader supports v1/v2/v3; older readers cannot read or reliably restore v3 and require a separate pre-migration backup for downgrade.",
       "acceptanceCriteria": [
         {
           "id": "NF-064-1",
           "requirement": "Implement and exercise one bounded useful operation for calendar and task integrations, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "8a88742f19b967e030b3c7a24bf15fbab5ecb8b7",
+            "tree": "990778f1a70cf59f88a04a64df39da77185d95bf",
+            "observedAtUTC": "2026-12-26T22:09:35Z",
+            "testPath": "test/calendar-task-link.test.mjs",
+            "scope": "23/23 related actual Calendar, employee and office tests; independent34/34 plus exact mounted stale selection save refused (zero additional write/IPC), repeated project list refresh and explicit new task confirm, held Stop/Resume and detached controls, exact project/task/employee query refuses mismatched employee metadata before projection; scoped actual SQLite v1/v2 bytes retained until explicit v3 save, moved/deleted/former historical unavailable, explicit unlink preserves employee, v1/v2/v3 actual checksummed restore and revision rotation, backup disarm and older-binary v3 downgrade warning. Full1,537 total / 1,491 pass / 27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM; CORE exit0. No external connector, native platform, accessibility or production migration/rollback guarantee."
+          }
         },
         {
           "id": "NF-064-2",

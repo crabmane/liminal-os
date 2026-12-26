@@ -949,7 +949,9 @@ let keysWanted=false;
 let shown=null,linkedTask=null,layoutMount=0;
 function revokeDelegationEvaluation(agentId=null){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Retained delegation practice evaluation"]'))if(agentId===null||section.getAttribute('data-delegation-evaluation-agent')===agentId)section.dispatchEvent(new window.Event('liminal-delegation-evaluation-stale'));}
 function resetSpecializationHistory(agentId=null,stale=false){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Saved specialization history"]'))if(agentId===null||section.getAttribute('data-specialization-agent')===agentId)section.dispatchEvent(new window.Event(stale?'liminal-specialization-history-stale':'liminal-specialization-history-reset'));}
-function resetDailyAgenda(){if(shown?.overlay==='calendar')shown.holder.querySelector('[aria-label="Saved daily agenda"]')?.dispatchEvent(new window.Event('liminal-daily-agenda-reset'));}
+let calendarTaskTransition=false;
+function resetCalendarTask(){if(shown?.overlay==='calendar')shown.holder.querySelector('[aria-label="Appointment task association"]')?.dispatchEvent(new window.Event('liminal-calendar-task-reset'));}
+function resetDailyAgenda(){if(shown?.overlay==='calendar')shown.holder.querySelector('[aria-label="Saved daily agenda"]')?.dispatchEvent(new window.Event('liminal-daily-agenda-reset'));resetCalendarTask();}
 function clearLinkedTask(){linkedTask=null;if(shown?.overlay==='curtainArchive')shown.holder.querySelector('[aria-label="Linked task retrospective"]')?.remove();}
 // Private packets and provenance views belong to an exact operation epoch.
 // Remove the research subtree before a pause acknowledgement or refresh
@@ -1084,6 +1086,14 @@ function mountSection(holder,id){
     if(!dailyAgendaCurrent()||route!==routeEpoch||operation!==operationEpoch||v?.worldId!==mountedWorld)throw Error('The daily agenda selection changed.');
     return v;
   };
+  const calendarTaskCurrent=()=>dailyAgendaCurrent()&&!calendarTaskTransition;
+  const calendarTaskCall=async(name,...args)=>{
+    if(!calendarTaskCurrent()||!['harnessCalendarTaskProjects','harnessCalendarTaskChoices','harnessCalendarTaskCurrent','harnessCalendarTaskChange'].includes(name))throw Error('The calendar task selection changed.');
+    const route=routeEpoch,operation=operationEpoch;
+    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,name,mountedWorld,...args):call(name,mountedWorld,...args));
+    if(!calendarTaskCurrent()||route!==routeEpoch||operation!==operationEpoch||v?.worldId!==mountedWorld)throw Error('The calendar task selection changed.');
+    return v;
+  };
   const classHistoryBindingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const classHistoryCurrent=()=>classHistoryBindingCurrent()&&!holder.inert&&!holder.hasAttribute('inert');
   const classHistoryCall=async scope=>{
@@ -1128,7 +1138,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1363,7 +1373,7 @@ const finder=stationFinder({
 $('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  operationEpoch++;clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  calendarTaskTransition=true;operationEpoch++;clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}
@@ -1371,6 +1381,7 @@ stop.addEventListener('click',async()=>{
     await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){if(current())say(error.message);}
+  finally{if(sequence===pauseSequence){calendarTaskTransition=false;resetCalendarTask();}}
 });
 function modelControls(){
   const items=[node('h3','Local model · optional'),text('Only the missing filename, nearby sample guide filenames, and their first lines go to Ollama at 127.0.0.1. No project shell, cloud-model fallback, or file writes.',true)];

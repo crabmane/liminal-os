@@ -9,3 +9,7 @@ No automatic notification, schedule, available hours, attendance, capacity, time
 
 ## Station Calendar
 Open the Calendar normally. The employee chooser is disabled by default and makes no automatic roster read. Choose **Choose employee association** explicitly, then select a current employee or **Explicitly leave unlinked / remove link**, and save. The default is owner/no new association or **Keep existing association** when editing. Ordinary saves use the original owner action; only a deliberate changed association uses the exact world-ticket employee action. Reloading/saving discards the previous roster so the next optional association requires a fresh read. Linked appointments are marked even before loading the roster; loaded current/former names are literal display only, and former employees never appear as selectable new associations. The roster is a snapshot; the backend rechecks revision and current employment at save. Detached or changed-world roster/change responses cannot repaint newer panels, and no automatic task/workflow is initiated. Actual Station DOM tests verify linked creation beside legacy records, former historical display, ordinary title edit preserving link, deliberate unlink, and held roster reply after navigation. Native graphical platform validation is still open.
+
+## Optional task association (v3)
+
+See [Calendar task associations](../frontier/CALENDAR_TASK_ASSOCIATION.md) for the backward-compatible v3 payload, exact task review and explicit unlink behavior.

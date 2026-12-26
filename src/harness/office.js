@@ -192,7 +192,7 @@ function linkedAppointments(h,input,{verify=false}={}){
   const calendar=require('./calendar').readCalendar(h);
   if(verify&&calendar.revision!==binding.calendarRevision)throw fail();
   const base={version:1,employeeId:binding.employeeId,revision:binding.revision,calendarRevision:calendar.revision};
-  const result=verify?{...base,current:true}:{...base,appointments:calendar.version===2?calendar.events.filter(e=>e.employeeId===binding.employeeId).map(({id,title,start,end})=>({id,title,start,end})):[],schedule:null,availability:null};
+  const result=verify?{...base,current:true}:{...base,appointments:calendar.version>=2?calendar.events.filter(e=>e.employeeId===binding.employeeId).map(({id,title,start,end})=>({id,title,start,end})):[],schedule:null,availability:null};
   h.db.exec('COMMIT');return result;
  }catch{h.db.exec('ROLLBACK');throw fail();}
 }
