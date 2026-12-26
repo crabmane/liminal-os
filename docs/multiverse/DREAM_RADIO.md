@@ -60,3 +60,44 @@ audibility, actual browser media decoding, and physical Windows/macOS audio
 remain unverified.
 
 The existing Infinite Mall district console also opens the same Electron player, without autoplay. A legacy map completeness test caught the initial launcher-only route; the actual district route and old navigation tests now pass without changing their gate. This is a source route, not a new physical Electron radio model.
+
+### Second shared physical radio: Enterprise lounge
+
+The existing Godot 3D Enterprise operations annex now has a second physical
+radio on its original north table. It reuses the exact checked original
+`LOUNGE_RADIO.glb.raw` packed scene already used by the Atrium (682 triangles),
+with another instance sharing the immutable mesh resources; the original
+table geometry, collider, operations kiosk, navigation and radio recording
+remain unchanged. No new recording, internet stream, audio node, station
+identity, credential or autoplay has been added. The 88.7 branding remains
+fictional. The conventional **Mall directory → Dream Radio here** route
+continues to work from any location.
+
+Visit the existing Enterprise operations approach through the City map or
+walk there, then approach the visible radio on the front of the north table
+and face it. Press plain **F** to open the *same* local player panel; **Back
+to Enterprise lounge** returns to the same physical position. The original
+Atrium F interaction and its Back label remain intact. The existing explicit
+Play/resume, Pause, Stop and volume actions control the single app-owned
+player, which can continue while exploring, independently of which radio
+opens its panel. Repeated F never starts sound. No new physical interaction
+is offered if the pinned prop or signed Enterprise registry is invalid; the
+conventional panel remains accessible. Missing/altered recording disables
+the existing Play controls in both physical and conventional routes.
+
+A small original passive status label above the Enterprise mount shows only
+the real shared player's state (STOPPED, PAUSED, PLAYING OFFLINE or
+UNAVAILABLE), refreshed from the actual player through the scene. No
+invented metadata, listening statistics or arbitrary source content are
+displayed. The label itself does not trigger playback. Foreign camera,
+modified F, wrong facing/height/distance, other modal and generated scene
+contexts cannot activate the physical routes.
+
+Godot 4.8 source rehearsal checks original tabletop/real collider, exact
+mesh bounds and shared mesh resource identity, actual walk from the
+existing signed kiosk, unchanged operations F, both physical routes and
+conventional controls, actual shared-player/status transitions, hidden and
+foreign camera guards, no duplicate radio player, and unchanged note,
+layout and traveler storage. Missing or changed asset/audio and registry
+fixtures remain explicit checks. Engine-state testing does not establish
+hardware audibility or native graphical/device validation.

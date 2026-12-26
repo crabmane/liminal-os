@@ -8,7 +8,7 @@ from package_distribution import PROJECT, copy_project, run
 def exercise(editor):
     with tempfile.TemporaryDirectory(prefix="liminal-lounge-radio-") as work:
         root=Path(work)
-        for mode in ("valid","cache-tamper","missing","invalid","audio-missing"):
+        for mode in ("valid","cache-tamper","missing","invalid","audio-missing","registry-invalid"):
             project=root/mode
             copy_project(project)
             raw=project/"radio_assets"/"LOUNGE_RADIO.glb.raw"
@@ -18,6 +18,12 @@ def exercise(editor):
                 data=raw.read_bytes()
                 raw.write_bytes(data[:-1]+bytes([data[-1]^1]))
             elif mode=="audio-missing": (project/"data"/"radio"/"skylight-at-887.wav.raw").unlink()
+            elif mode=="registry-invalid":
+                registry=project/"city-layout.json"
+                previous=registry.read_bytes()
+                altered=previous.replace(b'"x": 40, "z": 150',b'"x": 41, "z": 150')
+                if previous==altered: raise ValueError("Enterprise registry fixture not found")
+                registry.write_bytes(altered)
             profile=root/(mode+"-profile")
             profile.mkdir()
             env=dict(os.environ,HOME=str(profile),XDG_DATA_HOME=str(profile/"data"),
