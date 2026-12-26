@@ -3661,3 +3661,16 @@ cross-procedure reproducibility claims. 41/400 narrow Next Frontier
 criteria (10.25%), zero fully verified broad features. This is a future
 integration candidate based on the not-yet-accepted newer-main sync;
 no stable release or merge verified.
+
+### 2026-12-26 · evidence-linked Academy practice and privacy test
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#evidence-linked-academy-practice-and-deterministic-privacy-regression-26-december).
+HR now offers one documented QA follow-up practice from verified retained
+checked-task/owner-acceptance evidence, without granting skills, scores,
+permissions, dispatch or live inference. A separate test-only correction
+reproduced the Broadcast privacy assertion's legitimate timestamp collision
+and enforces the exact public response while retaining actual leak refusal.
+Exact combined6a0883b: 1,490 total /1,444 pass /27 opt-in skips /19 unchanged
+restricted-host Discord listener failures; root13/13, CORE0, distribution19/19.
+42/400 narrow source criteria; zero broad feature gates fully verified.
+Future integration only; no current native-platform, merge or release claim.

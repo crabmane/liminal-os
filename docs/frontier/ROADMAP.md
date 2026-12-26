@@ -583,3 +583,54 @@ Exact combined full source b520346: 1,486 total / 1,440 passed /
 27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
 failures (all nineteen confirmed in the existing Discord stand-in).
 No additional failures. Native/platform release gates remain open.
+
+### Evidence-linked Academy practice and deterministic privacy regression (26 December)
+
+[Academy recommendation 03fef62](https://github.com/crabmane/liminal-os/commit/03fef6216015224f8e7ae854cf18feaf6bdf61)
+adds an explicit current-employee HR/Training Academy recommendation:
+the existing documented QA `Prepare acceptance checks` follow-up
+practice, linked to one actual retained, owner-accepted, checked task.
+Revalidates exact task/project/check/acceptance evidence with bounded
+canonical checks and unique already-open physical profile/world
+identity; returns selected IDs and fixed guidance, not raw task result,
+prompt or private project prose. Unchecked, revoked, malformed,
+inconsistent, oversize and foreign/aliased records are refused or
+excluded. Scripted-not-AI evidence is clearly distinguished. No
+inferred skill deficit, competency, score, certification, permission,
+execution, provider, new data store or mutation. Author35/35 focused,
+full1,489 total/1,443 pass27 skip19 existing restricted-host socket
+errors, CORE0. Independent33/33 including actual wrong project/check/
+event/revoked/forged scripted/failed check, alias denied before SQL,
+mid-read world drift and restore, plus actual mounted stale and Stop
+controls. Narrow NF-030-1 only, native/live validation open.
+
+[Privacy regression dd739bc](https://github.com/crabmane/liminal-os/commit/dd739bcdcc8a51ff097e0e70aec99ceda6160175)
+changes only the existing Broadcast end-to-end test. The previous
+raw `JSON.stringify(result).includes('444')` assertion falsely rejected
+a legitimate actual projected expiry timestamp 1798200040444; the
+independent reproducer failed even with a UUID that did not contain
+444. This proves one false-positive mechanism, not forensic
+attribution of a prior intermittent CI result. The corrected test
+retains the deterministic legitimate collision, checks exact public
+root/proposal data fields, UUIDv4 and exact safe-integer expiry,
+checks distinct long private author/message IDs, command text and
+credential sentinel absence, preserves same-author cooldown, and
+refuses actual injected author/message data plus synthetic additional/
+hidden fields and values. No production behavior, permission,
+threshold, test skip or other provider timing test changed. Author
+8/8 exact targeted, related115 pass5 existing opt-in skips, full1,487
+total/1,441 pass27 skip19 unchanged Discord socket EPERM, CORE0.
+Independent actual original failure reproduction and related57
+pass5 skips0 fail. No additional acceptance criterion credited.
+
+Combined exact local 6a0883b tree51e7f44edc2a02ebe100c234ecd8b275b0aad339:
+all ten independently reviewed Academy files and one test-only file
+byte-exact, disjoint. Root13/13 focused including manifest, CORE0
+and Godot distribution19/19. Future candidate 42/400 narrow criteria
+(10.5%), zero fully verified broad features. The current main, base
+PR and native release remain separate and unverified.
+
+Exact combined full source 6a0883b: 1,490 total / 1,444 passed /
+27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
+failures (all nineteen confirmed from the existing Discord stand-in).
+No additional failure; this is not native or release verification.

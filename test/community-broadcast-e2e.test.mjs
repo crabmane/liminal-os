@@ -11,6 +11,62 @@ const require=createRequire(import.meta.url);
 const {createBroadcastConsentGuard}=require('../src/desktop/broadcast-consent-guard');
 const {createCommunityNativeConsent}=require('../src/desktop/community-native-consent');
 const {HarnessHub}=require('../src/harness/desktop');
+// Provider identifiers are opaque private data, not public proposal IDs. Use
+// valid, distinct sentinels that cannot be mistaken for an allowed UUID or
+// a safe integer deadline. Preserve the same-author cooldown fixture.
+const PRIVATE_AUTHOR='9876543210123456789012444';
+const PRIVATE_LIGHT_MESSAGE='private-fixture-light-8f36e6c57d';
+const PRIVATE_COOLDOWN_MESSAGE='private-fixture-cooldown-4d38a7be19';
+const PRIVATE_DANCE_AUTHOR='8765432101234567890123666';
+const PRIVATE_DANCE_MESSAGE='private-fixture-dance-6d30fe9c81';
+const PRIVATE_REVIEW_FIELDS=[PRIVATE_AUTHOR,PRIVATE_LIGHT_MESSAGE,PRIVATE_COOLDOWN_MESSAGE,PRIVATE_DANCE_AUTHOR,PRIVATE_DANCE_MESSAGE,'!lights','!dance'];
+const UUID_V4=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function exactPublicFields(value,keys){
+ assert.ok(value&&typeof value==='object'&&!Array.isArray(value));
+ assert.equal(Object.getPrototypeOf(value),Object.prototype);
+ assert.deepEqual(new Set(Reflect.ownKeys(value)),new Set(keys));
+ for(const key of keys){
+  const d=Object.getOwnPropertyDescriptor(value,key);
+  assert.ok(d?.enumerable&&Object.hasOwn(d,'value'),'public projection contains only plain enumerable own data');
+ }
+}
+function assertPublicLightingReview(result,expiresAtMs){
+ exactPublicFields(result,['enabled','proposals','cosmetic']);
+ assert.ok(Array.isArray(result.proposals));
+ assert.deepEqual(Reflect.ownKeys(result.proposals),['0','length'],'exactly one plain proposal collection element');
+ const proposal=result.proposals[0];
+ exactPublicFields(proposal,['id','effect','expiresAtMs']);
+ assert.match(proposal.id,UUID_V4);
+ // Only approved public capability fields and exact local expiry may cross
+ // this IPC seam. Never scan a short digit fragment across an opaque ID or
+ // legitimate timestamp: it can occur there by chance.
+ assert.deepEqual(result,{enabled:true,proposals:[{id:proposal.id,effect:'lights-accent',expiresAtMs}],cosmetic:null});
+ assert.ok(Number.isSafeInteger(proposal.expiresAtMs));
+ const publicJson=JSON.stringify(result);
+ for(const sentinel of PRIVATE_REVIEW_FIELDS)assert.equal(publicJson.includes(sentinel),false,'private viewer identifier or command escaped the projection');
+ safe(result);
+}
+test('projection assertion allows legitimate public 444 collisions and refuses injected viewer data',()=>{
+ const expiry=1798200040444;
+ const allowed={enabled:true,proposals:[{id:'44444444-4444-4444-8444-444444444444',effect:'lights-accent',expiresAtMs:expiry}],cosmetic:null};
+ assert.equal(JSON.stringify(allowed).includes('444'),true,'both public fields can legitimately collide with the former substring');
+ assert.doesNotThrow(()=>assertPublicLightingReview(allowed,expiry));
+ const proposal=allowed.proposals[0];
+ for(const leak of [
+  {...allowed,authorId:PRIVATE_AUTHOR},
+  {...allowed,proposals:[{...proposal,authorId:PRIVATE_AUTHOR}]},
+  {...allowed,proposals:[{...proposal,messageId:PRIVATE_LIGHT_MESSAGE}]},
+  {...allowed,proposals:[{...proposal,text:'!lights'}]},
+  {...allowed,proposals:[{...proposal,id:PRIVATE_AUTHOR}]},
+  {...allowed,proposals:[{...proposal,effect:PRIVATE_COOLDOWN_MESSAGE}]},
+  {...allowed,proposals:[{...proposal,expiresAtMs:Number(PRIVATE_DANCE_AUTHOR)}]},
+  {...allowed,cosmetic:{effect:'lights-accent',expiresAtMs:expiry,viewer:PRIVATE_DANCE_MESSAGE}},
+ ]){
+  assert.throws(()=>assertPublicLightingReview(leak,expiry),assert.AssertionError);
+ }
+ const hidden={...proposal};Object.defineProperty(hidden,'authorId',{value:PRIVATE_AUTHOR});
+ assert.throws(()=>assertPublicLightingReview({...allowed,proposals:[hidden]},expiry),assert.AssertionError);
+});
 test('actual Station DOM to Twitch normalized reader to native scoped review; only explicit approved static preview, stale lease never revives',async t=>{
  keepGlobals(t,'window','document');
  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
@@ -58,11 +114,13 @@ test('actual Station DOM to Twitch normalized reader to native scoped review; on
  assert.match(native[0].options.detail,/Selected commands: !lights, !dance/);assert.match(native[0].options.detail,/Broadcaster ID: 12345/);assert.match(native[0].options.detail,/Read-as user ID: 67890/);
  allowNative=true;btn('Enable local cosmetic review').click();await until(()=>panel.textContent.includes('Review enabled')||panel.textContent.includes('Local review enabled'));
  assert.equal(native.length,2);
- f.advance(1);f.sockets[0].emit('message',f.event('<img src=x onerror=alert(1)> !lights','malicious','222'),false);
+ // Deliberately choose a valid receipt clock whose public proposal deadline
+ // contains the old three-digit privacy substring.
+ f.advance(444);f.sockets[0].emit('message',f.event('<img src=x onerror=alert(1)> !lights','malicious','222'),false);
  f.sockets[0].emit('message',f.event('!weather','not-allowed','333'),false);
- f.sockets[0].emit('message',f.event('!lights','fresh','444'),false);
- f.sockets[0].emit('message',f.event('!dance','same-author','444'),false);
- f.sockets[0].emit('message',f.event('!dance','fresh-dance','666'),false);
+ f.sockets[0].emit('message',f.event('!lights',PRIVATE_LIGHT_MESSAGE,PRIVATE_AUTHOR),false);
+ f.sockets[0].emit('message',f.event('!dance',PRIVATE_COOLDOWN_MESSAGE,PRIVATE_AUTHOR),false);
+ f.sockets[0].emit('message',f.event('!dance',PRIVATE_DANCE_MESSAGE,PRIVATE_DANCE_AUTHOR),false);
  assert.equal(f.a.broadcastTwitchStatus().queuedEvents,6);assert.equal(btn('Approve Lighting accent'),undefined);
  btn('Read buffered Twitch messages').click();await until(()=>f.a.broadcastTwitchStatus().queuedEvents===0);
  assert.equal(btn('Approve Lighting accent'),undefined,'Read alone is not explicit review');
@@ -75,7 +133,13 @@ test('actual Station DOM to Twitch normalized reader to native scoped review; on
  assert.equal(btn('Approve Gesture cue'),undefined);
  assert.equal(preview().textContent,'No approved local preview.');
  assert.equal(field('Twitch received text').querySelector('img'),null);
- const result=f.a.broadcastCommunityView(ticket);assert.equal(result.proposals.length,1);assert.equal(JSON.stringify(result).includes('444'),false);
+ const result=f.a.broadcastCommunityView(ticket);
+ assert.equal(f.wallNow()+30000,1798200040444,'legitimate clock collision remains deterministic');
+ assertPublicLightingReview(result,1798200040444);
+ // Mutate a copy of the actual IPC projection to prove this precise
+ // assertion still fails if a real private fixture field enters the output.
+ assert.throws(()=>assertPublicLightingReview({...result,proposals:[{...result.proposals[0],authorId:PRIVATE_AUTHOR}]},1798200040444),assert.AssertionError);
+ assert.throws(()=>assertPublicLightingReview({...result,proposals:[{...result.proposals[0],messageId:PRIVATE_LIGHT_MESSAGE}]},1798200040444),assert.AssertionError);
  assert.throws(()=>f.a.broadcastCommunityDecide('foreign',{id:result.proposals[0].id,decision:'approve'}));
  assert.throws(()=>f.a.broadcastCommunityDecide(ticket,{id:result.proposals[0].id,decision:'approve',effect:'shell'}));
  btn('Approve Lighting accent').click();await until(()=>preview().classList.contains('community-preview-lights-accent'));
