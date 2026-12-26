@@ -123,7 +123,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -169,6 +169,7 @@ class HarnessHub {
     this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
+    const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
         const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
@@ -601,6 +602,15 @@ class HarnessHub {
       harnessNoteCreate: (input) => use().harness.memory.createNote(input),
       harnessNoteUpdate: (id, input) => use().harness.memory.updateNote(id, input),
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
+      // Retained project citation: scoped read only, never opens a world.
+      harnessMemoryCitationScope: (...args) => {
+        if(args.length!==1||this.citationReview!==citationReview)throw Error('Choose the active citation scope.');
+        return citationReview.begin(args[0]);
+      },
+      harnessVerifyMemoryCitation: (...args) => {
+        if(args.length!==3||this.citationReview!==citationReview)throw Error('Choose an exact stored project citation.');
+        return citationReview.check(...args);
+      },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
         return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });
