@@ -254,6 +254,52 @@ const TEMPLATES = Object.freeze([
     ] },
 ]);
 
+// Compare retained run stations with the current saved definition, without
+// reading run inputs, outputs, task messages or granting replay authority.
+// Both records are read in one bounded SQLite snapshot. Only step IDs and
+// change categories leave this reader; historic agent IDs may be dismissed.
+const COMPARISON_FORMAT='liminal-workflow-station-comparison/1';
+const DEFINITION_LIMIT=1024*1024;
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+const versionNumber=x=>Number.isSafeInteger(x)&&x>0;
+const comparisonUnavailable=()=>Error('The retained workflow station comparison is unavailable.');
+function compareStations(h,workflowId,runId,currentVersion,runVersion){
+  if(!uuid(workflowId)||!uuid(runId)||!versionNumber(currentVersion)||!versionNumber(runVersion)||
+    !h?.db?.isOpen||h.db.isTransaction)throw comparisonUnavailable();
+  function decode(raw,run){
+    if(!(raw instanceof Uint8Array)||raw.byteLength>DEFINITION_LIMIT)throw comparisonUnavailable();
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw),value=JSON.parse(text);
+    const valid=plain(value,'definition');only(valid,run?['name','projectId','steps']:['description','steps'],'definition');
+    if(run){if(!uuid(valid.projectId)||line(valid.name,'name',60)!==valid.name)throw comparisonUnavailable();}
+    else if(typeof valid.description!=='string'||(valid.description&&words(valid.description,'description',500)!==valid.description))throw comparisonUnavailable();
+    if(!Array.isArray(valid.steps)||valid.steps.length<1||valid.steps.length>MAX_STEPS)throw comparisonUnavailable();
+    const steps=graph(valid.steps.map((s,i)=>step(s,i,uuid)));
+    const canonical=run?{name:valid.name,projectId:valid.projectId,steps}:{description:valid.description,steps};
+    // Exact canonical writer shape also refuses duplicate keys and unknown
+    // fields, noncanonical malformed data, and silent default reconstruction.
+    if(JSON.stringify(canonical)!==text)throw comparisonUnavailable();
+    return canonical;
+  }
+  h.db.exec('BEGIN');
+  try{
+    const r=h.get(`SELECT w.project_id,w.version,r.version run_version,
+      CASE WHEN typeof(w.definition)='text' AND length(CAST(w.definition AS BLOB))<=? THEN CAST(w.definition AS BLOB) END current_definition,
+      CASE WHEN typeof(r.definition)='text' AND length(CAST(r.definition AS BLOB))<=? THEN CAST(r.definition AS BLOB) END run_definition
+      FROM workflows w JOIN projects p ON p.id=w.project_id JOIN workflow_runs r ON r.workflow_id=w.id WHERE w.id=? AND r.id=?`,DEFINITION_LIMIT,DEFINITION_LIMIT,workflowId,runId);
+    if(!r||r.version!==currentVersion||r.run_version!==runVersion||runVersion>currentVersion||!uuid(r.project_id))throw comparisonUnavailable();
+    const current=decode(r.current_definition,false),past=decode(r.run_definition,true);
+    if(past.projectId!==r.project_id)throw comparisonUnavailable();
+    const before=new Map(past.steps.map(s=>[s.id,s])),after=new Map(current.steps.map(s=>[s.id,s]));
+    const added=current.steps.filter(s=>!before.has(s.id)).map(s=>s.id);
+    const removed=past.steps.filter(s=>!after.has(s.id)).map(s=>s.id);
+    const changed=current.steps.filter(s=>before.has(s.id)&&JSON.stringify(before.get(s.id))!==JSON.stringify(s)).map(s=>s.id);
+    const orderChanged=JSON.stringify(past.steps.filter(s=>after.has(s.id)).map(s=>s.id))!==JSON.stringify(current.steps.filter(s=>before.has(s.id)).map(s=>s.id));
+    if(currentVersion===runVersion&&(added.length||removed.length||changed.length||orderChanged))throw comparisonUnavailable();
+    h.db.exec('COMMIT');
+    return {format:COMPARISON_FORMAT,workflowId,runId,currentVersion,runVersion,added,removed,changed,orderChanged};
+  }catch{try{h.db.exec('ROLLBACK');}catch{}throw comparisonUnavailable();}
+}
+
 class Automation {
   constructor(h) { this.h = h; }
 
@@ -785,4 +831,4 @@ class Automation {
   }
 }
 
-module.exports = { Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };
+module.exports = { compareStations, COMPARISON_FORMAT, Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };

@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const {types:{isProxy}}=require('node:util');
 const {captureReadScope,uniqueReadScope}=require('./read-scope');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
@@ -718,6 +719,28 @@ class HarnessHub {
       harnessWorkflowDelete: (id) => use().harness.automation.remove(id),
       harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
       harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
+      harnessWorkflowCompareStations: (...args) => {
+        const changed=()=>Error('The workflow station comparison selection changed.');
+        if(args.length!==3||typeof args[0]!=='string'||typeof args[1]!=='string'||!args[2]||typeof args[2]!=='object'||isProxy(args[2]))throw changed();
+        const source=args[2],proto=Object.getPrototypeOf(source);
+        if(proto!==Object.prototype&&proto!==null)throw changed();
+        const names=['runId','currentVersion','runVersion'],keys=Reflect.ownKeys(source);
+        if(keys.length!==names.length||!names.every(k=>keys.includes(k)))throw changed();
+        // Only passive own data fields; no getter/proxy traps or coercion.
+        const values=names.map(k=>Object.getOwnPropertyDescriptor(source,k));
+        if(values.some(d=>!d||d.enumerable!==true||!Object.hasOwn(d,'value')))throw changed();
+        const [runId,currentVersion,runVersion]=values.map(d=>d.value);
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const result=require('./automation').compareStations(c.h,args[1],runId,currentVersion,runVersion),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==args[0]||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
+        return {...result,worldId:args[0]};
+      },
       harnessWorkflowRunDetail: (runId) => use().harness.automation.productionReport(runId),
       harnessWorkflowCancel: (runId) => use().harness.automation.cancel(runId),
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
