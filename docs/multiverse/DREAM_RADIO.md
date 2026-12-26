@@ -58,3 +58,5 @@ verified after archive extraction against the exact decoded Godot SHA.
 The Station DOM regression uses an injected browser media player; native-device
 audibility, actual browser media decoding, and physical Windows/macOS audio
 remain unverified.
+
+The existing Infinite Mall district console also opens the same Electron player, without autoplay. A legacy map completeness test caught the initial launcher-only route; the actual district route and old navigation tests now pass without changing their gate. This is a source route, not a new physical Electron radio model.

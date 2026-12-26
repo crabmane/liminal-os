@@ -60,7 +60,13 @@ test('real Station Desktop route controls one player; detached controls inert, n
   const btn=label=>[...panel.querySelectorAll('button')].find(b=>b.textContent===label);
   const desktop=async()=>{document.getElementById('desktop-open').click();await until(()=>btn('Dream Radio 88.7'),'desktop button');};
   const radio=async()=>{btn('Dream Radio 88.7').click();await until(()=>btn('Play / resume'),'radio opened');};
-  await desktop();await radio();
+  const mall=[...document.querySelectorAll('#district-strip button')].find(b=>b.title.includes('Infinite Mall'));
+  assert.ok(mall,'mall district route');mall.click();
+  await until(()=>btn('Dream Radio 88.7'),'mall radio entry');
+  await radio();
+  assert.equal(players.length,0,'opening radio in mall does not autoplay');
+  btn('Back to Station desktop').click();await until(()=>btn('Dream Radio 88.7'),'desktop launcher after mall route');
+  await radio();
   assert.equal(players.length,0,'no playback on route');
   btn('Play / resume').click();
   await until(()=>players[0]?.count===1&&panel.textContent.includes('Playing offline'),'actual player');
