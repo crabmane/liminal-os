@@ -8,6 +8,12 @@ const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for 
 const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
   make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
 
+export function focusPlant(projectId){
+  auto.territory=projectId;
+  auto.make.projectId=projectId;
+  auto.open=null;auto.run=null;auto.step=null;auto.draft=null;auto.confirm=null;
+}
+
 export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.step=null;auto.draft=null;auto.run=null;auto.confirm=null;} }
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
@@ -56,7 +62,12 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     }
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
   }
-  const workflows=await call('harnessWorkflows');
+  const all=await call('harnessWorkflows');
+  const territory=projects.find(([id])=>id===auto.territory);
+  if(!territory||all.some(w=>w.id===auto.open&&w.projectId!==auto.territory))auto.territory=null;
+  const workflows=auto.territory?all.filter(w=>w.projectId===auto.territory):all;
+  if(auto.territory)out.append(row(text('Production lines · '+territory[1]+'. Approval notices cover all projects.'),
+    button('Show all production lines',()=>act(async()=>{auto.territory=null;}))));
   out.append(node('h3','Workflows ('+workflows.length+')'));
   if(!workflows.length)out.append(text('No workflows yet. Start from a template below.',true));
   const list=node('ul',null,{class:'automation-list'});

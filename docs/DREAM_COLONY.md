@@ -4,6 +4,14 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Station Finder · Electron
+
+Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
+
+The renderer reuses the desktop catalog, roster, district map and existing display preferences. No new permissions, IPC actions, database or Godot profile changes. The shared first-arrival fix from f29a984 keeps the station shortcuts inactive during orientation. Local checks cover the three Finder cases in `test/station-finder.test.mjs` and the existing launcher and comfort tests. Native keyboard, focus return and boarding are checked in `scripts/accept-ui.js` on hosted runners. Local Unix sockets are unavailable in the development container, which prevents local Electron and Discord socket checks.
+
+Design references include [Raycast favorites](https://manual.raycast.com/search-bar), [VS Code Quick Open](https://code.visualstudio.com/docs/editing/getting-started/userinterface), [transit directions](https://support.google.com/maps/answer/144339?hl=en) and the [W3C combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). Search and route planning work offline.
+
 ## HR Department · private update
 
 The Residential District and a buildable wing office use the current world's Command Mode roster. An existing independent agent can lead a new hire. A hire inherits a desktop-compatible provider and starts with a new identity. It starts no work. A lead is a reporting relationship. Other agents in the same world can also delegate to that hire.
@@ -443,3 +451,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 ## Industrial district · production floor
 
 [Brief foundry and conveyor inspection](INDUSTRIAL_DISTRICT.md) extend M7 on the existing Harness. Linux source checks passed 13 focused automation tests with scripted agents (not AI), including both gates, archive refusal, blueprint reuse, retry accounting and revision isolation. The offline rehearsal and Linux x64 portable verification passed. The local suite had the same 19 Discord socket permission failures as the clean baseline. Local Electron startup was also denied a Unix socket. See exact-commit CI for native acceptance. No live inference, installation, other edition parity or release is claimed.
+
+## Project territories · Command Mode
+
+The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territories) connects existing project records to the board and production lines. Focused Node tests cover draft preservation, filters, unchanged task counts, 54 tasks across two projects and ledger equality on reopen. The public usage API and database schema are unchanged. Native acceptance remains a separate check.

@@ -4,6 +4,7 @@
 import { applyDisplay, playCue } from './comfort.mjs';
 
 export const SHORTCUTS = Object.freeze([
+  ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
   ['C', 'Switch between the colony map and the local view'],
   ['W A S D', 'Pan the camera (hold Shift for a bigger step)'],
   ['Arrow keys', 'Colony map: move to the district in that direction. Local view: move the gold cursor one tile'],

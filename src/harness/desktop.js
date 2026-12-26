@@ -220,7 +220,7 @@ class HarnessHub {
         if (!query || typeof query !== 'object') throw Error('Invalid board query.');
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
-      harnessUsage: () => use().harness.usage(),
+      harnessUsage: () => use().harness.usage({ territories: true }),
       harnessOffice: () => officeView(use().harness),
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
