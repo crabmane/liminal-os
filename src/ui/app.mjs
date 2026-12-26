@@ -250,9 +250,9 @@ async function refresh(){
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
     if(worldChanged||priorPaused!==data.paused)clearLinkedTask();
-    const closesOnWorldChange=['memory','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
+    const closesOnWorldChange=['layout','memory','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
-         priorPaused!==data.paused&&['approvalAttention','taskTriage','workerCapacity','ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
+         priorPaused!==data.paused&&['layout','approvalAttention','taskTriage','workerCapacity','ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
       if(stale.overlay==='engineeringEvidence')stale.cleanup?.();
       stale.holder.replaceChildren();stale.holder.remove();if(stale.overlay!=='engineeringEvidence')stale.cleanup?.();
@@ -284,6 +284,7 @@ async function refresh(){
       if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
       if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
       if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
+      if(overlay==='layout'){overlay=null;say('World changed. Reopen Layout Studio.');}
       if(overlay==='retailLayout'){overlay=null;say('World changed. Portable Retail layout review was discarded.');}
       if(overlay==='calculator'){overlay=null;say('World changed. The local calculator was closed.');}
       if(overlay==='spreadsheet'){overlay=null;say('World changed. The local spreadsheet draft was closed.');}
@@ -934,7 +935,7 @@ function closeOverlay(){
 }
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
-let shown=null,linkedTask=null;
+let shown=null,linkedTask=null,layoutMount=0;
 function clearLinkedTask(){linkedTask=null;if(shown?.overlay==='curtainArchive')shown.holder.querySelector('[aria-label="Linked task retrospective"]')?.remove();}
 function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&linkedTask.worldId===data.worldId&&linkedTask.worldEpoch===notesWorldEpoch&&linkedTask.route===routeEpoch&&linkedTask.operation===operationEpoch;}
 const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
@@ -944,6 +945,7 @@ function openPanel(name,linkedReport=null){
   // A same-route explicit reopen keeps the general Archive holder mounted
   // while its next model loads. Remove the private packet/controls now,
   // never after awaiting a new harness snapshot.
+  if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();
   if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();
   if(shown?.overlay==='ecosystem')shown.holder.querySelector('[aria-label="Academy skill reference library"]')?.remove();
   if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Coaching revision comparison"]'))old.remove();
@@ -953,15 +955,19 @@ function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedOperationEpoch=operationEpoch,mountedProject=selected,mountedRoute=routeEpoch;
+  const mountedLayout=id==='layout'?++layoutMount:0;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected&&(id!=='graphs'||selected===mountedProject&&routeEpoch===mountedRoute)&&(!['approvalAttention','taskTriage','workerCapacity'].includes(id)||routeEpoch===mountedRoute);
   const notesCurrent=panelCurrent;
+  const layoutCurrent=()=>id==='layout'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch&&mountedLayout===layoutMount;
   const triageCurrent=()=>id==='taskTriage'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const coachingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const skillCurrent=()=>id==='ecosystem'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
-  const panelCall=['approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
+  const panelCall=['layout','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='workerCapacity'&&!panelCurrent())throw Error('The worker capacity preview changed. Reopen it.');
+    const layoutProfileRead=id==='layout'&&['layoutProfilesList','layoutProfilePreview','layoutProfileRestore'].includes(name);
+    if(id==='layout'&&!layoutCurrent())throw Error('The Layout Studio selection changed. Reopen it.');
     if(id==='taskTriage'&&!triageCurrent())throw Error('The task triage inbox changed. Reopen it.');
     if(id==='approvalAttention'&&!panelCurrent())throw Error('The approval attention inbox changed. Reopen it.');
     if(id==='graphs'&&!panelCurrent())throw Error('The workflow selection changed. Reopen it.');
@@ -997,8 +1003,8 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||coachingRead||skillRead||academyCaseRead||['approvalAttention','taskTriage','workerCapacity','graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent()||id==='taskTriage'&&(!triageCurrent()||value?.worldId!==mountedWorld)||coachingRead&&(!coachingCurrent()||value?.worldId!==mountedWorld)||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
+    if(layoutProfileRead||workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||coachingRead||skillRead||academyCaseRead||['approvalAttention','taskTriage','workerCapacity','graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
+      if(!notesCurrent()||layoutProfileRead&&(!layoutCurrent()||value?.worldId!==mountedWorld)||id==='taskTriage'&&(!triageCurrent()||value?.worldId!==mountedWorld)||coachingRead&&(!coachingCurrent()||value?.worldId!==mountedWorld)||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
         // ticket, never adopt or render the stale result.
@@ -1036,7 +1042,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={radio:dreamRadio,call:panelCall,isCurrent:id==='taskTriage'?triageCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1270,7 +1276,7 @@ const finder=stationFinder({
 $('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  operationEpoch++;clearLinkedTask();const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  operationEpoch++;clearLinkedTask();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}

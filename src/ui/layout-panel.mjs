@@ -25,11 +25,11 @@ const WINGS = {
   },
 };
 
-export function layoutPanel({call,act,say,node,button,row,text,box,room}) {
+export function layoutPanel({call,act,say,node,button,row,text,box,room,isCurrent=()=>true,worldId}) {
   const wing = WINGS[room];
   if (wing) {
     return box(node('h2',wing.title,{tabindex:-1}), node('h3',wing.subtitle),
-      text(wing.copy), text(wing.note,true));
+      text(wing.copy), text(wing.note,true),...(typeof worldId==='string'?[retainedProfiles({call,act,say,node,button,row,text,box,isCurrent,worldId})]:[]));
   }
   const panel=box(node('h2','Residences',{tabindex:-1}),
     text('Four local housing alcoves. Furniture appears on the mall map; it never blocks the hallway.',
@@ -37,6 +37,7 @@ export function layoutPanel({call,act,say,node,button,row,text,box,room}) {
   const stateBlock=node('div',null,{'aria-live':'polite'});
   stateBlock.append(text('Loading local housing layout…',true));
   panel.append(stateBlock);
+  if(typeof worldId==='string')panel.append(retainedProfiles({call,act,say,node,button,row,text,box,isCurrent,worldId}));
 
   function render(state) {
     const label=node('p',null);
@@ -75,8 +76,48 @@ export function layoutPanel({call,act,say,node,button,row,text,box,room}) {
       }),button('Import and replace layout',()=>act(async()=>{await call('layoutImport',field.value);}))));
     stateBlock.replaceChildren(label,list,generation,transfer);
   }
-  Promise.resolve().then(()=>call('layoutState')).then(render).catch((err)=>{
-    stateBlock.replaceChildren(text(err?.message||'The local housing layout could not load.'));
+  Promise.resolve().then(()=>isCurrent()?call('layoutState'):null).then(state=>{if(state&&isCurrent())render(state);}).catch((err)=>{
+    if(isCurrent())stateBlock.replaceChildren(text(err?.message||'The local housing layout could not load.'));
   });
   return panel;
+}
+
+const PROFILE_FORMAT='liminal-layout-profile/1',keys=(v,k)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+const seedValid=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/.test(v)&&v.trim()===v;
+const validLayout=v=>keys(v,['version','seed','rooms'])&&v.version===1&&seedValid(v.seed)&&keys(v.rooms,['a','b','c','d'])&&Object.values(v.rooms).every(x=>typeof x==='string'&&Object.hasOwn(FURNITURE,x));
+const validTicket=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+const idValid=v=>Number.isSafeInteger(v)&&v>0;
+const sameLayout=(a,b)=>validLayout(a)&&validLayout(b)&&a.seed===b.seed&&Object.keys(SLOT_NAMES).every(k=>a.rooms[k]===b.rooms[k]);
+function retainedProfiles({call,act,say,node,button,row,text,box,isCurrent,worldId}){
+ const host=node('section',null,{'aria-label':'Retained workspace profiles'}),out=node('div',null,{'aria-live':'polite'});let generation=0;
+ const live=()=>isCurrent()&&host.isConnected,active=g=>live()&&generation===g,unavailable=()=>text('Workspace profiles unavailable or changed. Read again.');
+ const summary=(label,layout)=>box(node('h4',label),text('Passage seed: '+layout.seed),...Object.keys(SLOT_NAMES).map(k=>text(SLOT_NAMES[k]+': '+FURNITURE[layout.rooms[k]])));
+ const read=button('Read retained workspace profiles',async()=>{
+  if(!live())return;const g=++generation;out.replaceChildren(text('Reading existing retained housing layouts…'));
+  try{
+   const page=await call('layoutProfilesList',worldId);if(!active(g))return;
+   if(!keys(page,['format','worldId','current','rows','ticket'])||page.format!==PROFILE_FORMAT||page.worldId!==worldId||!validLayout(page.current)||!validTicket(page.ticket)||!Array.isArray(page.rows)||page.rows.length>12||page.rows.some((r,i)=>!keys(r,['id','seed'])||!idValid(r.id)||!seedValid(r.seed)||i>0&&r.id>=page.rows[i-1].id))throw Error();
+   if(!page.rows.length){out.replaceChildren(text('No retained layouts yet. Make a housing change to retain its previous profile.'));return;}
+   out.replaceChildren(summary('Current workspace layout',page.current),text('Select a retained profile to compare. No change has been made.'));
+   for(const item of page.rows){const pickButton=button('Preview retained profile #'+item.id+' · '+item.seed,async()=>{
+    if(!active(g))return;const p=++generation;out.replaceChildren(text('Reviewing selected profile…'));
+    try{
+     const v=await call('layoutProfilePreview',worldId,{ticket:page.ticket,id:item.id});if(!active(p))return;
+     if(!keys(v,['format','worldId','id','current','selected','ticket'])||v.format!==PROFILE_FORMAT||v.worldId!==worldId||v.id!==item.id||!sameLayout(v.current,page.current)||!validLayout(v.selected)||v.selected.seed!==item.seed||sameLayout(v.current,v.selected)||!validTicket(v.ticket))throw Error();
+     const apply=button('Restore this workspace layout',()=>{
+      if(!active(p))return;const r=++generation;out.replaceChildren(text('Applying reviewed local housing layout…'));
+      void act(async()=>{
+       if(!active(r))return;
+       try{const result=await call('layoutProfileRestore',worldId,{ticket:v.ticket,id:item.id});if(!active(r))return;
+        if(!keys(result,['format','worldId','id','layout'])||result.format!==PROFILE_FORMAT||result.worldId!==worldId||result.id!==item.id||!keys(result.layout,['version','seed','rooms','canUndo'])||result.layout.canUndo!==true||!sameLayout({version:result.layout.version,seed:result.layout.seed,rooms:result.layout.rooms},v.selected))throw Error();
+        say('Reviewed workspace layout restored. Undo layout change returns the previous layout.');out.replaceChildren(text('Restored. Read again to review retained profiles.'));
+       }catch{if(active(r))out.replaceChildren(unavailable());}
+      });
+     });
+     out.replaceChildren(summary('Current workspace layout',v.current),summary('Selected retained workspace profile',v.selected),text('Restoring replaces the four housing alcoves and passage seed. Other wing furnishings, projects, files, tasks and permissions are not changed. A changed seed may return you to the Passage Gate. The previous layout remains undoable.'),row(apply));
+    }catch{if(active(p))out.replaceChildren(unavailable());}
+   });out.append(row(pickButton));}
+  }catch{if(active(g))out.replaceChildren(unavailable());}
+ });
+ host.append(node('h3','Retained workspace profiles'),text('Review and restore up to twelve prior housing layouts in this world. This is a local floor profile, not an organization or agent profile. Selections expire after one minute and never apply automatically.',true),read,out);return host;
 }

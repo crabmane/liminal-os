@@ -19,6 +19,7 @@ const { HarnessHub } = require('../harness/desktop');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
+const {createLayoutProfileSession,layoutProfileScope}=require('../core/layout-profile-session');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry, readAppMetrics } = require('../core/telemetry');
 const {createHostCpuAction}=require('../core/cpu-utilization');
@@ -151,7 +152,10 @@ const academyCase=createAcademyCaseSession({current:()=>{
 const academySkillLibrary=require('../core/academy-skill-library').createAcademySkillLibrary({current:()=>{
   const s=broadcastScope(),eco=s&&modules.get(s.worldId)?.eco;return s&&eco&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?{...s,eco}:null;
 }});
-const clearBroadcast=()=>{let failed=false;try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const layoutProfiles=createLayoutProfileSession({current:()=>{
+  const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?layoutProfileScope(modules,{...s,paused:s.instance.isPaused()}):null;
+}});
+const clearBroadcast=()=>{let failed=false;try{layoutProfiles.clear();}catch{failed=true;}try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -341,7 +345,7 @@ const api = {
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
     if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();clearBroadcast();hub.stopAll();return worlds.stopAll();}
-    const resumed=mall().pause(false);
+    layoutProfiles.clear();const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
@@ -364,7 +368,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){layoutProfiles.clear();hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
@@ -491,11 +495,14 @@ const api = {
     return desk.attachTrace(project,target,{pickedPath:chosen,approved:true,provider});
   },
   layoutState:()=>tools().layout.state(),
-  layoutSet:(slot,value)=>tools().layout.set(slot,value),
-  layoutSeed:(value)=>tools().layout.seed(value),
+  layoutSet:(slot,value)=>{layoutProfiles.clear();return tools().layout.set(slot,value);},
+  layoutSeed:(value)=>{layoutProfiles.clear();return tools().layout.seed(value);},
   layoutExport:()=>tools().layout.export(),
-  layoutImport:(serialized)=>tools().layout.import(serialized),
-  layoutUndo:()=>tools().layout.undo(),
+  layoutImport:(serialized)=>{layoutProfiles.clear();return tools().layout.import(serialized);},
+  layoutUndo:()=>{layoutProfiles.clear();return tools().layout.undo();},
+  layoutProfilesList:layoutProfiles.list,
+  layoutProfilePreview:layoutProfiles.preview,
+  layoutProfileRestore:layoutProfiles.restore,
   wingFurnishing:(seed,coords)=>tools().layout.wingState(seed,coords),
   furnishWing:(seed,coords,furnishing)=>tools().layout.wingSet(seed,coords,furnishing),
   wingsOverview:(seed)=>tools().layout.wingOverview(seed),
