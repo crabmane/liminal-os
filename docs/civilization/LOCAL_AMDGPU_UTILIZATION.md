@@ -97,7 +97,8 @@ Room → Measure AMDGPU VRAM** (also accessible from the conventional desktop
 launcher). Opening the room and passive refreshes never read these counters.
 This button requests a separate, zero-argument, active-world-scoped native
 action. The existing utilization action and response are unchanged. Both
-share a single native in-flight lease, deadline and cleanup barrier; one
+share a single native in-flight lease, deadline and cleanup barrier with
+the separate [local network counter action](LOCAL_NETWORK_COUNTERS.md); one
 cannot start while the other has unresolved kernel I/O.
 
 The [Linux kernel driver documentation](https://docs.kernel.org/gpu/amdgpu/driver-misc.html#gpu-memory-usage-information)

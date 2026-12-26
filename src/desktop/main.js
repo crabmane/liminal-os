@@ -141,8 +141,8 @@ const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=tru
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
-    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, local GPU read, listener or remote Kick subscription may still need review.',
-      detail:'Local intake, HTTP cancellation, local GPU read cancellation and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
+    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, local GPU or network-counter read, listener or remote Kick subscription may still need review.',
+      detail:'Local intake, HTTP cancellation, local device read cancellation and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
       buttons:owner?['Keep app open','Quit with cleanup unverified']:['Quit with cleanup unverified'],defaultId:0,cancelId:0,noLink:true};
     try{const choice=owner?await dialog.showMessageBox(owner,options):await dialog.showMessageBox(options);return choice.response===(owner?1:0);}
     catch{if(owner)return false;try{dialog.showErrorBox(options.title,options.detail);}catch{console.warn('Broadcast cleanup could not be verified; manual review required.');}return true;}
@@ -611,6 +611,7 @@ const api = {
   serverRoomCpu:hostCpu.read,
   serverRoomGpu:hostGpu.read,
   serverRoomVram:hostGpu.readVram,
+  serverRoomNetwork:hostGpu.readNetwork,
   serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
