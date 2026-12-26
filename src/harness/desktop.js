@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const {captureReadScope,uniqueReadScope}=require('./read-scope');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const { dispatchBudget } = require('./task-budget');
@@ -99,6 +100,7 @@ class HarnessHub {
     let w = this.worlds.get(worldId);
     if (w) return w;
     const harness = new Harness(path.join(root, 'harness'));
+    captureReadScope(harness);
     const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
@@ -123,8 +125,9 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
+  clearTaskTriageLink(){this.taskTriageLink?.clear();}
   clearCoachingHistory(){this.coachingRevisionReview?.clear();}
-  clearAdvisory(){let failed=false;try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
+  clearAdvisory(){let failed=false;try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -160,8 +163,8 @@ class HarnessHub {
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
     let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null,councilHeld=null;
-    const crmOpen=()=>{
-      const selected=world(),h=this.worlds.get(selected.id)?.harness;
+    const crmOpen=(selected=world())=>{
+      const h=this.worlds.get(selected.id)?.harness;
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
       if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
@@ -172,6 +175,9 @@ class HarnessHub {
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
     const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:crmOpen});
+    const triageRoot=selected=>{if(!selected||typeof selected.id!=='string'||typeof selected.root!=='string')throw Error('The task triage selection changed.');return path.resolve(selected.root,'harness');};
+    const triageCurrent=()=>{const selected=world(),root=triageRoot(selected),c=crmOpen(selected);const identity=c?.h?.db?.isOpen?uniqueReadScope(this.worlds,selected.id,c.h,root):null;return {worldId:selected.id,root,h:c?.h??null,scope:c?.scope??null,identity};};
+    const taskTriageLink=this.taskTriageLink=require('./task-triage-link').createTaskTriageLink({current:triageCurrent});
     const coachingRevisionReview=this.coachingRevisionReview=require('./coaching-revision-review').createCoachingRevisionReview({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
@@ -232,13 +238,15 @@ class HarnessHub {
         return {...result,worldId:c.worldId,status:'recorded'};
       },
       harnessTaskTriage: (...args) => {
-        const {taskTriage,FORMAT,FILTERS}=require('./task-triage');
-        if(args.length!==2||typeof args[0]!=='string'||world().id!==args[0]||!FILTERS.includes(args[1]))throw Error('The task triage selection changed. Reopen the inbox.');
-        const c=crmOpen();
-        if(!c?.h.db.isOpen)return {format:FORMAT,filter:args[1],worldId:args[0],status:'unavailable',reason:'not-open',count:null,rows:[]};
-        const result=taskTriage(c.h,args[1]),after=crmOpen();
-        if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The task triage world changed. Reopen the inbox.');
-        return {...result,worldId:c.worldId};
+        const {FILTERS}=require('./task-triage');
+        const initial=world(),root=triageRoot(initial);
+        if(args.length!==2||typeof args[0]!=='string'||initial.id!==args[0]||!FILTERS.includes(args[1])||this.taskTriageLink!==taskTriageLink)throw Error('The task triage selection changed. Reopen the inbox.');
+        return taskTriageLink.list(...args,root);
+      },
+      harnessTaskTriageRetrospective: (...args) => {
+        const initial=world(),root=triageRoot(initial);
+        if(args.length!==3||this.taskTriageLink!==taskTriageLink||initial.id!==args[0])throw Error('The retained task link changed. Reopen the inbox.');
+        return taskTriageLink.resolve(...args,root);
       },
       harnessState: () => {
         const { harness, runner } = use();

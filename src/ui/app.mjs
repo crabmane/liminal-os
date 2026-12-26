@@ -1,3 +1,4 @@
+import {validTriageRetrospective} from './triage-retrospective-panel.mjs';
 import {taskTriagePanel} from './task-triage-panel.mjs';
 import {approvalAttentionPanel} from './approval-attention-panel.mjs';
 import { researchPanel } from './research-panel.mjs';
@@ -247,6 +248,7 @@ async function refresh(){
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
+    if(worldChanged||priorPaused!==data.paused)clearLinkedTask();
     const closesOnWorldChange=['memory','approvalAttention','taskTriage','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
          priorPaused!==data.paused&&['approvalAttention','taskTriage','ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
@@ -930,10 +932,13 @@ function closeOverlay(){
 }
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
-let shown=null;
+let shown=null,linkedTask=null;
+function clearLinkedTask(){linkedTask=null;if(shown?.overlay==='curtainArchive')shown.holder.querySelector('[aria-label="Linked task retrospective"]')?.remove();}
+function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&linkedTask.worldId===data.worldId&&linkedTask.worldEpoch===notesWorldEpoch&&linkedTask.route===routeEpoch&&linkedTask.operation===operationEpoch;}
 const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
-function openPanel(name){
-  routeEpoch++;
+function openPanel(name,linkedReport=null){
+  routeEpoch++;clearLinkedTask();
+  if(name==='curtainArchive'&&linkedReport)linkedTask={report:Object.freeze({...linkedReport,task:Object.freeze({...linkedReport.task}),events:Object.freeze(linkedReport.events.map(e=>Object.freeze({...e})))}),worldId:data.worldId,worldEpoch:notesWorldEpoch,route:routeEpoch,operation:operationEpoch};
   // A same-route explicit reopen keeps the general Archive holder mounted
   // while its next model loads. Remove the private packet/controls now,
   // never after awaiting a new harness snapshot.
@@ -948,12 +953,13 @@ function mountSection(holder,id){
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedOperationEpoch=operationEpoch,mountedProject=selected,mountedRoute=routeEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected&&(id!=='graphs'||selected===mountedProject&&routeEpoch===mountedRoute)&&(!['approvalAttention','taskTriage'].includes(id)||routeEpoch===mountedRoute);
   const notesCurrent=panelCurrent;
+  const triageCurrent=()=>id==='taskTriage'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const coachingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const skillCurrent=()=>id==='ecosystem'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const panelCall=['approvalAttention','taskTriage','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    if(id==='taskTriage'&&!panelCurrent())throw Error('The task triage inbox changed. Reopen it.');
+    if(id==='taskTriage'&&!triageCurrent())throw Error('The task triage inbox changed. Reopen it.');
     if(id==='approvalAttention'&&!panelCurrent())throw Error('The approval attention inbox changed. Reopen it.');
     if(id==='graphs'&&!panelCurrent())throw Error('The workflow selection changed. Reopen it.');
     const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview','harnessWorkspaceMemoryReview','harnessWorkspaceMemorySave'].includes(name);
@@ -989,7 +995,7 @@ function mountSection(holder,id){
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||coachingRead||skillRead||academyCaseRead||['approvalAttention','taskTriage','graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent()||coachingRead&&(!coachingCurrent()||value?.worldId!==mountedWorld)||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
+      if(!notesCurrent()||id==='taskTriage'&&(!triageCurrent()||value?.worldId!==mountedWorld)||coachingRead&&(!coachingCurrent()||value?.worldId!==mountedWorld)||skillRead&&(!skillCurrent()||value?.worldId!==mountedWorld)||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
         // ticket, never adopt or render the stale result.
@@ -1026,7 +1032,8 @@ function mountSection(holder,id){
     return v;
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:id==='taskTriage'?triageCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1105,6 +1112,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
+  if(linkedTask&&!linkedTaskCurrent())clearLinkedTask();
   // Scrub owner-selected literal file text and release the exact shelf lease
   // synchronously before the ordinary same-world route replaces its holder.
   if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
@@ -1259,7 +1267,7 @@ const finder=stationFinder({
 $('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  operationEpoch++;const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  operationEpoch++;clearLinkedTask();const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}

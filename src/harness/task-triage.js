@@ -16,11 +16,12 @@ function label(v,max){
   if(s.length<1||s.length>max||s.trim()!==s||BAD.test(s))throw Error('Invalid task metadata.');
   return s;
 }
-function taskTriage(h,filter){
+// Internal projection runs inside the caller's read transaction. Keep the
+// exact project/employee IDs private for a selected local deep link.
+function triageSnapshot(h,filter){
   if(!FILTERS.includes(filter))throw Error('Choose one task triage filter.');
-  if(!h?.db?.isOpen||h.db.isTransaction)throw Error('The task triage snapshot is unavailable.');
-  h.db.exec('BEGIN');
-  try{
+  if(!h?.db?.isOpen||!h.db.isTransaction)throw Error('The task triage snapshot is unavailable.');
+  {
     // LIMIT before sorting: do not allocate or parse unbounded task bodies.
     // SELECT CASE prevents oversized/malformed SQLite affinity values from
     // crossing into JS. Joined names come from this same local Harness only.
@@ -39,7 +40,7 @@ function taskTriage(h,filter){
       CASE WHEN t.rowid BETWEEN 1 AND 9007199254740991 THEN t.rowid END orderKey
       FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN agents a ON a.id=t.agent_id
       WHERE t.status=? LIMIT ?`,filter,LIMIT+1);
-    let result;
+    let result,bindings=[];
     if(records.length>LIMIT)result=unavailable(filter,'record-limit');
     else try{
       const seen=new Set();
@@ -49,7 +50,7 @@ function taskTriage(h,filter){
           !Number.isInteger(r.priority)||r.priority<0||r.priority>2||!time(r.createdAt)||!time(r.updatedAt)||
           (filter==='failed'?r.unfinished!==0||!time(r.finishedAt):r.unfinished!==1||r.finishedAt!==null))throw Error('Invalid task metadata.');
         seen.add(id);
-        return {id,title:label(r.title,80),project:label(r.project,60),employee:label(r.employee,64),
+        return {id,projectId:label(r.projectId,36),employeeId:label(r.employeeId,36),title:label(r.title,80),project:label(r.project,60),employee:label(r.employee,64),
           priority:PRIORITIES[r.priority],priorityRank:r.priority,createdAt:r.createdAt,updatedAt:r.updatedAt,
           finishedAt:r.finishedAt,orderKey:r.orderKey};
       });
@@ -58,10 +59,16 @@ function taskTriage(h,filter){
       mapped.sort((a,b)=>filter==='queued'?b.priorityRank-a.priorityRank||a.createdAt-b.createdAt||a.orderKey-b.orderKey:
         filter==='waiting'?a.updatedAt-b.updatedAt||a.orderKey-b.orderKey:b.finishedAt-a.finishedAt||b.orderKey-a.orderKey);
       const takenAt=Date.now();if(!time(takenAt))throw Error('Invalid local clock.');
+      bindings=mapped.slice(0,PAGE).map(({priorityRank,...r})=>r);
       result={format:FORMAT,filter,status:'recorded',reason:null,takenAt,count:mapped.length,
-        rows:mapped.slice(0,PAGE).map(({orderKey,priorityRank,...r})=>r)};
+        rows:bindings.map(({projectId,employeeId,orderKey,...r})=>r)};
     }catch{result=unavailable(filter,'invalid-metadata');}
-    h.db.exec('COMMIT');return result;
-  }catch(e){try{h.db.exec('ROLLBACK');}catch{}throw e;}
+    return {result,bindings};
+  }
 }
-module.exports={taskTriage,FORMAT,FILTERS,LIMIT,PAGE};
+function taskTriage(h,filter){
+  if(!h?.db?.isOpen||h.db.isTransaction)throw Error('The task triage snapshot is unavailable.');
+  h.db.exec('BEGIN');
+  try{const {result}=triageSnapshot(h,filter);h.db.exec('COMMIT');return result;}catch(e){try{h.db.exec('ROLLBACK');}catch{}throw e;}
+}
+module.exports={taskTriage,triageSnapshot,FORMAT,FILTERS,LIMIT,PAGE};

@@ -43,6 +43,11 @@ or approves an operation. No additional task execution or editing action
 is added here. The triage list and its references are useful even when
 the older record is not in the Command board's short visible list.
 
+Each row also offers **Open exact task in Curtain Archive**, a separate
+read-only, one-use local deep link to that exact retained task's event
+receipts. See [the deep-link contract](TASK_TRIAGE_DEEP_LINK.md) for its
+selection, scope and limits. It does not open a generic Command board.
+
 ## Boundary and limits
 
 - Native action requires exactly the active world ID and a fixed filter
