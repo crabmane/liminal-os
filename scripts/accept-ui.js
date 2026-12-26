@@ -1412,6 +1412,27 @@ let app;
   const dprBefore = await p.evaluate(() => window.devicePixelRatio);
   await click(p, 'Comfort and display').catch(() => {});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
+  // Exercise the same modal and camera used by the idle timer. Enter opens
+  // the preview and the first Escape must leave the settings panel intact.
+  await p.bringToFront();
+  const preview = p.getByRole('button', { name: 'Preview Palm Court', exact: true });
+  await preview.press('Enter', { timeout: 10000 });
+  const court = p.locator('#idle-court[open] canvas');
+  await court.waitFor({ state: 'visible', timeout: 5000 });
+  const courtSample = () => court.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.getImageData(0, Math.floor(canvas.height * .35), canvas.width, 1).data;
+    return { width: canvas.width, colors: new Set(pixels).size, row: pixels.join(',') };
+  });
+  const startCourt = await courtSample();
+  await p.waitForTimeout(750);
+  const endCourt = await courtSample();
+  const stillCourt = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await p.keyboard.press('Escape');
+  const returned = await preview.evaluate(el => document.activeElement === el && !document.getElementById('idle-court').open);
+  check('Palm Court draws the mall, respects motion and consumes the wake key before the desk',
+    returned && startCourt.colors > 10 && (startCourt.row === endCourt.row) === stillCourt,
+    { returned, stillCourt, width: startCourt.width, moved: startCourt.row !== endCourt.row });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});

@@ -40,6 +40,8 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 
 The station clock shows this device’s local time, including seconds. In **Comfort and display → Light**, **Follow local time** changes the map lighting at 6 a.m. (dawn), 7 a.m. (day), 6 p.m. (dusk), and 8 p.m. (night). No network or location access is needed. Previously saved fixed lighting modes still work, and the live clock stays on in every mode.
 
+**Palm Court screensaver** (Electron) starts after five minutes of inactivity in the focused app. Open **Comfort and display → Idle screensaver → Preview Palm Court** for a continuous walk past shuttered shops, palms and lanterns. Choose Off or a delay from 1 to 30 minutes. Less motion and Low effects hold one frame. Move the pointer, tap, scroll or press a key to return. Approval requests wake the view. It draws offline inside the app window and leaves the computer’s lock and sleep settings alone.
+
 ## Windows quick start
 
 1. Install **Node.js 24** (includes npm). Git is recommended so the test suite can verify that the exported patch is accepted by Git.

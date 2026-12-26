@@ -23,6 +23,7 @@ const GROUPS = [
   ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
+  ['idleMinutes', 'Idle screensaver · Palm Court', [[0, 'Off'], [1, '1 minute'], [3, '3 minutes'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes']]],
   ['scale', 'Size', [[100, '100%'], [125, '125%'], [150, '150%']]],
 ];
 const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['done', 'When a task finishes'], ['failed', 'When a task fails']];
@@ -60,7 +61,7 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, resumeOrientation }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation }) {
   const out = node('div', null, { class: 'settings' });
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
@@ -93,6 +94,11 @@ export async function settingsPanel({ call, say, node, button, row, text, resume
       input.addEventListener('change', () => { if (input.checked) save({ [field]: value }); });
       const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
       set.append(l);
+    }
+    if (field === 'idleMinutes') {
+      set.append(row(button('Preview Palm Court', () => {
+        if (!previewCourt?.()) say('Palm Court is unavailable. Close other dialogs or check pending approvals.');
+      })), text('An endless glide through the mall after closing. Move the pointer, tap or press a key to return. Less motion and Low effects show a still view.', true));
     }
     out.append(set);
   }
