@@ -3862,3 +3862,36 @@ AF_UNIX listen EPERM, CORE0. Standalone future candidate53/400 narrow
 (13.25%), zero broad. Existing prior source persisted after reopen;
 new revision persistence, full creative versioning and native/Godot
 validation still open.
+
+### Independently retained Harness audit checkpoint (Next Frontier NF-045-1)
+
+Actual bounded read-only Security Bureau desk: the owner explicitly
+generates a private token for event prefix #1–N and manually retains it
+outside this app; paste the external reference later to compare one
+consistent current-scope SQLite snapshot. SHA-256 uses canonical typed
+event fields/data, unique current world/profile location and exact end
+ID. Refuse incomplete, unfamiliar, oversized or foreign scope rather
+than infer a match. A valid modified prefix differs; later events are
+not reviewed. No raw payload output, automatic storage, copy, network,
+dispatch, repair, or new permission. No signature, independent time,
+portable recovery or tamper-proof history claim.
+
+Exact corrected source c1d2af7/tree76287a3a, author6/6 actual SQLite,
+oracle, malformed/missing/order/append bounds, unique scope and
+restart/copy/refusal, unchanged main DB/WAL, actual Station routes and
+held Stop/Resume/map/world/tokens. Independent44/44 plus augmented
+held different-map route cleared stale Match/controls. Full1,559 total /
+1,512 pass / 28 skips / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM; CORE0. Standalone 53/400 narrow (13.25%), zero full
+gates; no native/Godot, trusted time, broader audit, or release claim.
+
+Combined source cc96993/tree3f4f0aed independently 76/76 focused, zero
+fail/skip, both existing read-only features' actual scope and mounted
+lifecycle protections preserved, including prior policy/RSS/exports.
+Combined manifest54/400 narrow (13.5%), zero full. No native package,
+trusted time or full version-history claim.
+
+Root exact source run 1,563 / 1,516 pass / 28 skip / 19 unchanged
+restricted-host Discord AF_UNIX listen EPERM (all confirmed), CORE0,
+separate root30/30 actual mounted audit/storyboard/policy/Chromium,
+manifest2/2. Native release and full roadmap acceptance remain open.

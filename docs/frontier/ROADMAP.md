@@ -1117,3 +1117,47 @@ publishing claim. Source 26258db074e5d2f84d9e79a0a4fdcc75673aadd3 tree
 full 1,557 / 1,510 pass / 28 skip / 19 unchanged restricted-host AF_UNIX
 Discord listen EPERM, CORE0. Standalone future candidate 53/400 narrow
 (13.25%), 0/100 broad. Full revision persistence/native/Godot gates open.
+
+### Independently retained Harness audit checkpoint (NF-045-1)
+
+The [Security Bureau audit checkpoint](AUDIT_CHECKPOINT.md) can be reached
+from the actual Midnight District, Atrium, Station launcher or Finder.
+The owner explicitly creates a private token and copies it into a separately
+trusted record; later they paste that token to compare the exact canonical
+existing typed event prefix. Read-only current unique physical Harness;
+strict contiguous #1–N, 4,096 events and 8 MiB field-byte limits, typed
+payloads, stable same-world/location scope, one transaction. Valid changed
+records differ; malformed/missing/foreign records fail unavailable. Later
+events are excluded. No raw event data, automatic store, clipboard action,
+network, permission expansion, repair or re-execution. Restart tested;
+a copied/restored-to-new-location profile is a different scope. No signed
+or independently trusted timestamp, total ledger, hostile-process proof,
+or automatic tamper monitoring claim.
+
+Exact corrected source c1d2af7dde2ad51318759b391d8165ab929b3acb,
+tree 76287a3a0fd26c9385fcbda72d5cd6e0ada26ceb. Author 6/6 actual
+SQLite/IPC/mounted tests including exact digest oracle, data/order
+mismatch and missing evidence refusal, unchanged DB/WAL, bounds, append,
+restart, moved/aliased/foreign and changed handle refusal. Independent
+44/44 related plus augmented actual held different-map navigation,
+cleared fields and no stale Match/callback. Exact full1,559 / 1,512
+pass / 28 skips / 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM, CORE0. Standalone manifest 53/400 narrow (13.25%), 0/100 full
+features. Native package, Godot, resource measurement and broader
+trusted audit logging remain open.
+
+Integrated storyboard and audit source cc96993c23e5a097f5bc51c569b9faf462ca603f,
+tree 3f4f0aed933caeec384bd9e26f1e3548ae6e83b0, independently passed
+76/76 focused tests including actual SQLite and mounted lifecycle guards,
+prior provider permission, RSS/Chromium and export regressions. The
+shared desktop action list and renderer bindings preserve both independently
+reviewed source actions; all other supplying paths are byte-identical.
+Reviewed future manifest credits 54/400 narrow (13.5%), 0/100 fully
+verified. Native and stable release gates remain outstanding.
+
+Root exact combined source suite: 1,563 total / 1,516 passed / 28 skips /
+19 unchanged restricted-host Discord AF_UNIX listen EPERM (all 19
+confirmed); zero canceled, CORE0. Root separate 30/30 focused includes
+actual mounted audit and storyboard, employee restrictions, idle lifecycle
+and pinned hidden Electron Chromium. Manifest2/2. Restricted-host full
+suite is not green, and native release gates are not satisfied.

@@ -381,6 +381,21 @@ class HarnessHub {
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
+      harnessAuditCheckpoint: (...args) => {
+        const changed=()=>Error('Audit checkpoint selection changed. Reopen the current Security Bureau.');
+        if(args.length!==2||typeof args[0]!=='string')throw changed();
+        const {auditCheckpoint,parse}=require('./audit-checkpoint');
+        if(args[1]!==null)parse(args[1]); // strict owner-selected token or explicit request to create
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const current=()=>{const after=crmOpen();if(!after||after.worldId!==args[0]||after.h!==c.h||after.scope!==c.scope||
+          after.h.folder!==root||uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();};
+        current();const result=auditCheckpoint(c.h,args[0],root,args[1]);current();return result;
+      },
       harnessSpecializationHistory: (...args) => {
         const changed=()=>Error('The specialization selection changed. Reopen HR.');
         if(args.length!==2||typeof args[0]!=='string')throw changed();

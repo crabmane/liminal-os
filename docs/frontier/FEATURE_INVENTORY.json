@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 53,
+    "verifiedCriteria": 54,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 13.25
+    "criterionCompletionPercent": 13.5
   },
   "features": [
     {
@@ -1942,15 +1942,26 @@
       "referencePaths": [
         "src/harness/events.js",
         "src/core/sealed-receipt.js",
-        "test/sealed-receipt.test.mjs"
+        "test/sealed-receipt.test.mjs",
+        "src/harness/audit-checkpoint.js",
+        "src/ui/audit-checkpoint-panel.mjs",
+        "test/audit-checkpoint.test.mjs",
+        "docs/frontier/AUDIT_CHECKPOINT.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Typed persisted events and selected sealed receipts, no independently anchored total ledger or offline tamper-proof guarantee.",
+      "evidenceScope": "Explicit owner-created private checkpoint and comparison to independently retained token against actual bounded canonical contiguous Harness event prefix, current unique physical world/profile scope, no persisted or exported raw data. Actual SQLite, read-only source IPC and mounted Station evidence only.",
+      "remainingWork": "Trusted independent anchoring/append-only retention, coverage of other operational stores, portable profile scope, authenticated records, comprehensive tamper-evident logging, native packaged/Godot/security/performance validation remain open. This local prefix digest is not a signature, time proof or hostile same-user forensic guarantee.",
       "acceptanceCriteria": [
         {
           "id": "NF-045-1",
           "requirement": "Implement and exercise one bounded useful operation for tamper-evident audit logging, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "c1d2af7dde2ad51318759b391d8165ab929b3acb",
+            "tree": "76287a3a0fd26c9385fcbda72d5cd6e0ada26ceb",
+            "observedAtUTC": "2026-12-26T23:06:33Z",
+            "testPath": "test/audit-checkpoint.test.mjs",
+            "scope": "6/6 author actual SQLite/current persisted events, independent canonical SHA-256 oracle, valid metadata/body/order mismatch, missing and malformed/gap/tail/limit refusal, append excluded, restart and copied/foreign scope refusal before DB read, two-handle physical guard, mid-read drift and byte-for-byte main DB/WAL unchanged. Actual native main/preload sender guard, mounted physical Midnight/direct Station/Finder, selected-token edits, malformed responses, held direct map/mode/reopen/Stop/Resume/world transitions. Independent44/44 plus augmented mounted held different-map route, stale Match/callback refused. Exact full1559 total/1512 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No native GUI/Godot, signed history, trusted timestamp, portable restore, automatic monitor or full ledger claim."
+          }
         },
         {
           "id": "NF-045-2",
