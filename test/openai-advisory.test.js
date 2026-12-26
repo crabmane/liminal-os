@@ -77,13 +77,50 @@ test('scope changes during key lookup or fragmented response cannot egress or pu
  let f;const raw=Buffer.from(JSON.stringify(reply()));f=make({},async()=>new Response(new ReadableStream({start(c){c.enqueue(raw.subarray(0,5));},pull(c){f.change();c.enqueue(raw.subarray(5));c.close();}}),{headers:{'content-type':'application/json'}}));await assert.rejects(f.run());
 });
 test('frozen performance clock cannot defeat native monotonic deadline during endless fragments',async()=>{
- const {performance}=require('node:perf_hooks');
- const original=Object.getOwnPropertyDescriptor(performance,'now');
+ const {performance}=require('node:perf_hooks'),{hrtime}=require('node:process');
+ const original=Object.getOwnPropertyDescriptor(performance,'now'),originalHr=Object.getOwnPropertyDescriptor(hrtime,'bigint');
+ let clock=1000000000n;
  Object.defineProperty(performance,'now',{configurable:true,value:()=>10});
+ Object.defineProperty(hrtime,'bigint',{...originalHr,value:()=>clock});
  try{
-  let cancelled=0;const f=make({timeoutMs:20},async()=>({status:200,url:ENDPOINT,redirected:false,headers:new Headers({'content-type':'application/json'}),body:{getReader:()=>({read:async()=>{const end=process.hrtime.bigint()+5000000n;while(process.hrtime.bigint()<end){};return{done:false,value:new Uint8Array([32])};},cancel:()=>{cancelled++;}})}}));
-  await assert.rejects(f.run(),/timed out/);assert.equal(cancelled,1);assert.equal(f.calls(),1);
- }finally{if(original)Object.defineProperty(performance,'now',original);else delete performance.now;}
+  // A real 20 ms total budget can legitimately expire before fetch. Drive
+  // the independent monotonic clock at explicit fixture stages, not across
+  // a wall-time busy wait, so this fragment test cannot accidentally expire
+  // in credential validation under a loaded scheduler.
+  const positive=make({timeoutMs:20});
+  assert.equal((await positive.run()).text,'Advisory only.');assert.equal(positive.calls(),1);
+  let cancelled=0,reads=0,transportSignal;const start=clock;
+  const f=make({timeoutMs:20},async(_url,init)=>{
+   transportSignal=init.signal;
+   return {status:200,url:ENDPOINT,redirected:false,headers:new Headers({'content-type':'application/json'}),body:{getReader:()=>({
+    read:async()=>{reads++;clock+=5000000n;return {done:false,value:new Uint8Array([32])};},
+    cancel:()=>{cancelled++;}
+   })}};
+  });
+  await assert.rejects(f.run(),/timed out/);
+  assert.equal(clock-start,20000000n);assert.equal(reads,4);
+  assert.equal(cancelled,1);assert.equal(f.calls(),1);assert.equal(f.reads(),1);assert.equal(transportSignal.aborted,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  await assert.rejects(f.run(),/Approval/);
+  assert.equal(reads,4);assert.equal(cancelled,1);assert.equal(f.calls(),1);
+
+  // The same exact budget expiring after the approved named key read
+  // legitimately performs zero fetches and has no response body to cancel.
+  let keyReads=0,calls=0,earlyCancel=0;const before=clock,scope={organizationId:'org',worldId:'world',instance:{},owner:{}};
+  const early=prepareOpenAI(config,{scope,messages,maxOutputTokens:128,timeoutMs:20},{
+   currentScope:()=>scope,readEnv:n=>{assert.equal(n,config.keyEnv);keyReads++;clock+=20000000n;return key;},
+   fetchImpl:async()=>{calls++;return {status:200,url:ENDPOINT,redirected:false,headers:new Headers({'content-type':'application/json'}),body:{getReader:()=>({read:async()=>({done:true}),cancel:()=>{earlyCancel++;}})}};}
+  });
+  const signal=new AbortController().signal;
+  await assert.rejects(early.run(approve(early),{signal}),/timed out/);
+  assert.equal(clock-before,20000000n);assert.equal(keyReads,1);assert.equal(calls,0);assert.equal(earlyCancel,0);
+  await new Promise(resolve=>setImmediate(resolve));
+  await assert.rejects(early.run(approve(early),{signal}),/Approval/);
+  assert.equal(keyReads,1);assert.equal(calls,0);assert.equal(earlyCancel,0);
+ }finally{
+  Object.defineProperty(hrtime,'bigint',originalHr);
+  if(original)Object.defineProperty(performance,'now',original);else delete performance.now;
+ }
 });
 test('intrinsic typed-array bounds reject spoofed view properties and malformed terminal read records',async()=>{
  const good=Buffer.from(JSON.stringify(reply()));

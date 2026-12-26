@@ -1250,3 +1250,30 @@ yet established). Root separate 41/41 related tests passed, plus
 actual pinned Chromium1/1, CORE0, manifest2/2. Investigate the actual
 deadline/fixture behavior before integrating into a branch or claiming
 a clean source gate. Do not change production timeout or weaken tests.
+
+### Corrected deterministic OpenAI advisory deadline test
+
+Root previous combined restricted-host run recorded an additional
+unchanged OpenAI advisory deadline assertion. Separate actual unchanged
+production fixture froze performance.now and deliberately spent 25ms
+in the credential callback against the existing total 20ms deadline.
+It correctly rejected with one key read, zero requests, zero response
+cancellations (no response existed). This establishes a legitimate
+possible early-expiry path, not the precise cause of the prior run.
+
+Test-only exact5591ed68feafef38aede2cb0990ff84ecf4c6392,
+tree22ebe3649717d003ddfc33813906732216e71fcc changes only
+test/openai-advisory.test.js. Same production 20ms deadline and real
+late ignored-abort response cleanup test remain unchanged. Independent
+monotonic fixture advances 5ms per fragment, requires exactly four
+reads, one key read/request/cancel, real transport AbortSignal aborted,
+no late reads or replay. Positive one-call case and early 20ms key
+stage zero-request/zero-cancel case separately verified. Both altered
+clock descriptors restored. Disposable removal of actual independent
+hrtime deadline guard fails as intended (fragment-cap failure rather
+than timeout). Author106/106 related, independent18/18 exact and negative
+probe; root13/13 OpenAI. Exact corrected full1,575 total / 1,528 pass /
+28 skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM
+(all confirmed), no cancellations, CORE0. No production or timeout
+change; no extra feature credit. 56/400 narrow (14%), 0/100 full;
+native release validation remains pending.

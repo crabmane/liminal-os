@@ -3969,3 +3969,19 @@ OpenAI advisory frozen-performance-clock assertion at line85 (expected1,
 actual0; exact prior cause unestablished). Root related41/41, actual
 Chromium1/1 and CORE0, manifest2/2. Combined gate held pending real
 deadline diagnosis; no branch advancement or stable claim.
+
+### Deadline fixture correction; no production behavior changed
+
+Observed legitimate actual pre-dispatch expiry in unchanged OpenAI
+provider after a 25ms credential callback against the original 20ms
+total deadline (one key read, zero requests/cancels); not forensic
+proof of previous test failure's precise cause. Test-only5591ed6/
+tree22ebe364 replaces nondeterministic fragment timing with explicit
+independent monotonic clock progression, preserves exact20ms, original
+real late response cleanup and independent deadline guard. Positive,
+early refusal, four-fragment cancellation and no replay checks.
+Disposable actual hrtime guard removal fails the test. Author106/106,
+independent18/18, root13/13. Exact corrected full1,575/1,528 pass/
+28 skip/19 known restricted-host Discord AF_UNIX listen EPERM
+(all confirmed), CORE0. Combined56/400 narrow (14%) remains,
+0/100 full. No production changes, native package or stable release.
