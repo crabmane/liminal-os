@@ -463,3 +463,53 @@ Exact combined full source 04f272e: 1,464 total / 1,418 passed /
 27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
 failures, all verified in the Discord stand-in. No additional failures in
 this combined run; not a full native platform or release pass.
+
+### Configurable Station Finder shortcut and Linux sidecar prototype (26 December)
+
+[Station Finder shortcut 40cb399](https://github.com/crabmane/liminal-os/commit/40cb3996647bcd749ea873a38e8d2276db480581)
+adds an explicitly chosen default Ctrl/Cmd+K, alternate Ctrl/Cmd+Shift+K,
+or keyboard-off mode in the existing device-wide display preferences. The
+actual window-local dispatcher, visible Find button/hint and help reflect
+the saved preference. Arbitrary chords, editing/IME/repeat/mixed modifiers,
+arrival or idle modal ownership, and stale detached settings are refused.
+It does not dispatch tasks or add a native/global keyboard hook or IPC.
+Author 17/17 focused; frozen full 1,467 total / 1,421 pass / 27 opt-in
+skips / 19 known restricted-host Discord AF_UNIX listen EPERM; CORE0.
+Independent 19/19 focused plus actual mounted arrival, stopped local-only
+navigation, world/reset/typing/modal and existing cinematic probes 12/12.
+Native OS shortcut availability and integration with the newer main's
+Palm Court idle screen remain separate. NF-083-1 only; inventory 40/400
+narrow (10%), zero fully verified broad features.
+
+[Linux sidecar experiment 0f82095](https://github.com/crabmane/liminal-os/commit/0f8209545264b80821b5a34903fc8363225afb31)
+adds only `experiments/godot3d-pck-order/linux_sidecar.py` and its companion
+notes. Exact pinned official Godot4.8 templates independently verified.
+Two disposable official nonembedded exports on different filesystems
+produced byte-identical normalized Linux x64 ZIPs, 31,447,838 bytes SHA256
+3d52a7807bec2f2ab96a730e6054af84239be89c967183f019b9cd5e3aba02a6.
+The exact official ELF is 75,827,976 bytes with SHA256
+b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535.
+The adjacent known standalone PCK is 1,662,628 bytes with canonical
+SHA256 7c1ec1dac12bc4d64c944bd83c6bde4b576280ba2ae9ca56e7edc67f9a12075c,
+plus three original license notices. Independent fresh same-host
+two-filesystem archive, exact five names/CRC/modes/times and all 109
+payloads verified; both moved native headless launcher starts and fresh
+profile reopens pass, all five pre-existing hostile adjacent fixtures
+ignored. Wrong sibling name and malformed PCK refuse; an actual benign
+valid replacement PCK succeeds under the plain official launcher. This
+is an explicit integrity blocker, not a secure sidecar distribution
+claim. Restoring the exact known PCK succeeds. Keep production embedded
+format intact; no host instructions, signature, native GUI, macOS/Windows
+archive, cross-machine or public stable release proof. No existing
+packager/preset/runtime/update/CI path changed.
+
+Combined local source 798c899 tree 7edd3339678f5776580be986138d1c06dc901236
+has all eleven reviewed shortcut files and both isolated experiment
+files byte-identical to their respective approved source trees, with no
+overlap/other tracked change. Root 21/21 focused including manifest,
+CORE0, existing Godot distribution19/19. No production release claim.
+
+Exact combined full source 798c899: 1,467 total / 1,421 passed /
+27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
+failures (all nineteen confirmed in Discord stand-in). No additional
+failures. Native platform and stable-release gates remain open.

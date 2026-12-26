@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 39,
+    "verifiedCriteria": 40,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 9.75
+    "criterionCompletionPercent": 10.0
   },
   "features": [
     {
@@ -3326,15 +3326,26 @@
       "referencePaths": [
         "src/core/display.js",
         "src/ui/comfort.mjs",
-        "test/comfort-ui.test.mjs"
+        "test/comfort-ui.test.mjs",
+        "src/ui/finder-shortcut.mjs",
+        "src/ui/settings-panel.mjs",
+        "test/finder-shortcut.test.mjs",
+        "docs/frontier/FINDER_SHORTCUT.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing keyboard navigation and comfort preferences; no user-defined conflict-checked shortcut registry across editions.",
+      "evidenceScope": "One fixed navigation-only Finder shortcut preference, alternate or off, in existing persisted Electron display profile; actual mounted Station dispatcher, Comfort controls, accessible hint and stale/malformed/denied input tests. Source only; no new IPC or authority.",
+      "remainingWork": "One bounded Finder binding selection implemented; general remappable conflict-checked shortcut registry, arbitrary supported actions, cross-edition settings, native OS/keyboard/IME accessibility and performance validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-083-1",
           "requirement": "Implement and exercise one bounded useful operation for customizable keyboard shortcuts, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "14dd29a77e799e6d536eff15a66d9d8b1a154831",
+            "tree": "2caaf3582ac0c3b99df98be3bd6569669ca6f902",
+            "observedAtUTC": "2026-12-26T18:36:50Z",
+            "testPath": "test/finder-shortcut.test.mjs",
+            "scope": "17/17 focused source including actual persisted display file, mounted Station saved/default/alternate/disabled chord and Find button, live title/aria/help, typed target and idle modal denial, malformed values, disallowed modifier/repeat/composition, stale detached callbacks, out-of-order responses, failed-write reconciliation and unchanged rest of display profile. Full frozen source 1467 total / 1421 pass / 27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM failures, offline CORE exit0. Source and DOM fixture only, not native packaged OS or cross-edition claims."
+          }
         },
         {
           "id": "NF-083-2",

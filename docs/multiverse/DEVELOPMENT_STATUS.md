@@ -3633,3 +3633,17 @@ reproduce known standalone PCK bytes across two filesystems, with external
 mounted tests; no distributable, embedded binary, signature, runtime or CI
 change. Full native archive reproduction, signing and public stable release
 remain unverified.
+
+### 2026-12-26 · configurable Finder and Linux resource-archive experiment
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#configurable-station-finder-shortcut-and-linux-sidecar-prototype-26-december).
+Station Finder now supports a bounded persistent alternate shortcut or
+keyboard-off while the actual Find control remains accessible. Exact
+combined 798c899: 1,467 total, 1,421 passed, 27 opt-in skips, 19 unchanged
+restricted-host Discord listener failures; root21/21, author and independent
+source regressions, CORE0, Godot distribution19/19. 40/400 narrow Next Frontier
+criteria, zero fully verified broad features. A Linux-only non-shipping
+[official sidecar experiment](../../experiments/godot3d-pck-order/LINUX_SIDECAR.md)
+reproduces two native-headless archives; actual valid replacement sibling
+acceptance is an explicit integrity blocker. No production package, native
+GUI, cross-machine archive, stable release, or newer-main sync claim.
