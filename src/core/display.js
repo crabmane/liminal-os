@@ -12,7 +12,7 @@ const CHOICES = Object.freeze({
   lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
   gpu: ['on', 'off'],
-  aesthetic: ['classic', 'rain-archive', 'midnight-ballroom'],
+  aesthetic: ['classic', 'rain-archive', 'midnight-ballroom', 'bossa-nova-lounge', 'frutiger-aero', 'corporate-dystopia', 'minimalist-productivity'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,

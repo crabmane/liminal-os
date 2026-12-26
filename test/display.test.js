@@ -65,7 +65,7 @@ test('built-in aesthetics persist, reject arbitrary values and restore Classic',
     const { applyDisplay } = await import('../src/ui/comfort.mjs');
     const prefs = display.load(dir);
     assert.equal(prefs.aesthetic, 'classic');
-    for (const aesthetic of ['rain-archive', 'midnight-ballroom', 'classic']) {
+    for (const aesthetic of [...display.CHOICES.aesthetic.slice(1), 'classic']) {
       const selected = display.merge({ ...prefs, motion: 'reduce', effects: 'low' }, { aesthetic });
       display.save(dir, selected);
       assert.deepEqual(display.load(dir), selected);
@@ -77,4 +77,35 @@ test('built-in aesthetics persist, reject arbitrary values and restore Classic',
       assert.equal(selected.sound.on, false);
     }
   } finally { if (old === undefined) delete globalThis.document; else globalThis.document = old; }
+});
+
+test('all six built-in CSS palettes meet key foreground and edge contrast ratios', () => {
+  const css=fs.readFileSync(path.join(__dirname,'../src/ui/style.css'),'utf8');
+  const luminance=hex=>{
+    const channels=hex.match(/\w{2}/g).map(x=>parseInt(x,16)/255)
+      .map(x=>x<=0.04045 ? x/12.92 : ((x+0.055)/1.055)**2.4);
+    return 0.2126*channels[0]+0.7152*channels[1]+0.0722*channels[2];
+  };
+  const ratio=(a,b)=>{
+    const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);
+    return (values[0]+0.05)/(values[1]+0.05);
+  };
+  const common=css.split(':root[data-aesthetic]:not([data-aesthetic="classic"]) {')[1]?.split('}')[0];
+  const cyan=common?.match(/--cyan:#([0-9a-f]{6})!important/)?.[1];
+  assert.equal(cyan,'5ff0e6','fixed station queue/running cyan');
+  assert.ok(css.includes('html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"])'));
+  assert.ok(css.includes(':is(.eyebrow,.brand small,.dock-note) {color:var(--muted)}'));
+  for(const id of display.CHOICES.aesthetic.slice(1)){
+    const block=css.split(':root[data-aesthetic="'+id+'"] {')[1]?.split('}')[0];
+    assert.ok(block,id+' CSS palette missing');
+    const values=Object.fromEntries([...block.matchAll(/--([a-z-]+):#([0-9a-f]{6})/g)].map(x=>[x[1],x[2]]));
+    values.cyan=cyan;
+    for(const backdrop of ['bg','aesthetic-mast','aesthetic-desk','aesthetic-halo']){
+      for(const ink of ['fg','muted','accent','green','cyan','edge']){
+        assert.ok(values[backdrop]&&values[ink],id+' missing '+ink+'/'+backdrop);
+        const contrast=ratio(values[backdrop],values[ink]);
+        assert.ok(contrast >= (ink==='edge'?3:4.5),id+' '+ink+'/'+backdrop+' '+contrast);
+      }
+    }
+  }
 });

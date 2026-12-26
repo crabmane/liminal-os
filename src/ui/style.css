@@ -272,8 +272,8 @@ main.station>.collapsed{display:none}
 .relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
-html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button,html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
-html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}
+html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .desk,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .mast{background:var(--panel)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) button,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .readout,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .desk pre,html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .plugin-try textarea{background:var(--bg)}html.plugin-theme:where(:not([data-aesthetic]),[data-aesthetic="classic"]) .mark{color:var(--cyan)}
 /* Comfort and display (src/ui/settings-panel.mjs). Motion: "reduce" stops it all whatever the system says,
    "full" keeps it even when the system asks for less. Effects: "balanced" holds the ambient scenery still,
    "low" also hides the light pools and dust and stops every animation. Light brightens the night palette. */
@@ -470,14 +470,42 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 }
 :root[data-aesthetic="midnight-ballroom"] {
   --bg:#1a1618!important; --fg:#f7eee3!important; --muted:#d4c2b9!important;
-  --edge:#917c75!important; --accent:#f2d3a6!important; --green:#e8d7be!important;
+  --edge:#9a857d!important; --accent:#f2d3a6!important; --green:#e8d7be!important;
   --aesthetic-mast:#2d2122; --aesthetic-desk:#251d20; --aesthetic-halo:#493331;
 }
-:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .mast {background:var(--aesthetic-mast)}
-:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .desk {background:var(--aesthetic-desk)}
-:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .world {
+/* Fixed surfaces are dark to preserve compatibility with the station's existing
+   panels, controls and state indicators. These choices do not recolor world assets. */
+:root[data-aesthetic="bossa-nova-lounge"] {
+  --bg:#19221a!important; --fg:#f4f0df!important; --muted:#d1c7aa!important;
+  --edge:#97a183!important; --accent:#f3d8a3!important; --green:#bfe0b7!important;
+  --aesthetic-mast:#28312a; --aesthetic-desk:#253027; --aesthetic-halo:#3a4435;
+}
+:root[data-aesthetic="frutiger-aero"] {
+  --bg:#10242e!important; --fg:#effaff!important; --muted:#bcdeea!important;
+  --edge:#85b8c7!important; --accent:#b5eaff!important; --green:#c4f1be!important;
+  --aesthetic-mast:#163b47; --aesthetic-desk:#12323f; --aesthetic-halo:#1c4a55;
+}
+:root[data-aesthetic="corporate-dystopia"] {
+  --bg:#171c1b!important; --fg:#edf3eb!important; --muted:#bdcbc0!important;
+  --edge:#92a79e!important; --accent:#d9e5d3!important; --green:#c4e2bc!important;
+  --aesthetic-mast:#27322f; --aesthetic-desk:#222b29; --aesthetic-halo:#35443d;
+}
+:root[data-aesthetic="minimalist-productivity"] {
+  --bg:#161a20!important; --fg:#f1f3f7!important; --muted:#c4cbd4!important;
+  --edge:#929cab!important; --accent:#d5e4fd!important; --green:#bfe2c7!important;
+  --aesthetic-mast:#222730; --aesthetic-desk:#1d2229; --aesthetic-halo:#2b333f;
+}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) {
+  --panel:var(--aesthetic-desk)!important;
+  --panel2:var(--aesthetic-halo)!important;
+  --cyan:#5ff0e6!important;
+}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .mast {background:var(--aesthetic-mast)}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .desk {background:var(--aesthetic-desk)}
+:root[data-aesthetic]:not([data-aesthetic="classic"]) .world {
   background:radial-gradient(ellipse at 43% 45%,var(--aesthetic-halo),var(--bg) 72%);
 }
 @media (forced-colors:active) {
-  :root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) :is(.mast,.desk,.world) {background:Canvas;color:CanvasText}
+  :root[data-aesthetic]:not([data-aesthetic="classic"]) :is(.mast,.desk,.world) {background:Canvas;color:CanvasText}
 }
+:root[data-aesthetic]:not([data-aesthetic="classic"]) :is(.eyebrow,.brand small,.dock-note) {color:var(--muted)}
