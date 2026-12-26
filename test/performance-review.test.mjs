@@ -164,9 +164,17 @@ test('a completed check with no per-call approval and old unlinked evidence cann
   await wait(()=>h.task(task.id).status==='done','actual unapproved configured check finished');
   const run=h.dev.checkRuns({checkId:check.id})[0];assert.equal(run.status,'passed');
   assert.equal(performanceView(h,a.id).candidates.length,0);
-  // A real but unlinked check from an older runtime (no exact agent callId) cannot be accepted.
-  const unlinked=await h.dev.startCheck(check.id,{by:'agent',taskId:task.id}).done;
-  assert.equal(unlinked.status,'passed');
+  // A current agent-labeled invocation without the exact call identity now
+  // refuses before spawn. Preserve the old unlinked-evidence negative case
+  // using a genuinely completed owner check and the historical unlinked
+  // agent metadata shape in this disposable fixture (not a current dispatch).
+  const priorRunCount=h.dev.checkRuns({checkId:check.id}).length;assert.throws(()=>h.dev.startCheck(check.id,{by:'agent',taskId:task.id}),/employee tool policy/);
+  assert.equal(h.dev.checkRuns({checkId:check.id}).length,priorRunCount);
+  const historical=await h.dev.startCheck(check.id,{by:'user'}).done;assert.equal(historical.status,'passed');
+  h.run("UPDATE check_runs SET by='agent',task_id=? WHERE id=?",task.id,historical.id);
+  const receipts=h.events.list({limit:1000}).filter(e=>e.type==='check.run'&&e.data.runId===historical.id);assert.equal(receipts.length,2);
+  for(const e of receipts){assert.equal(e.data.by,'user');assert.equal(e.taskId,null);assert.equal(e.data.callId,undefined);h.run('UPDATE events SET data=? WHERE id=?',JSON.stringify({...e.data,by:'agent'}),e.id);}
+  const unlinked=h.dev.checkRun(historical.id);assert.equal(unlinked.by,'agent');assert.equal(unlinked.taskId,task.id);assert.equal(unlinked.status,'passed');
   assert.equal(performanceView(h,a.id).candidates.length,0);
   assert.equal(performanceView(h,a.id).acceptedTotal,0);
 });

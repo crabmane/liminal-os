@@ -1064,3 +1064,40 @@ repeated mounted runtime; independent actual walking, physical route
 ownership, stale callback and mounted pack passed. No new broad or narrow
 Frontier credit for this spatial route alone; 51/400 narrow (12.75%),
 0/100 full. Native graphical/hardware and stable release remain open.
+
+### Individual employee text-only restriction (NF-041-1)
+
+[Employee tool policy](EMPLOYEE_TOOL_POLICY.md) implements a durable
+owner-selected individual restriction enforced in the actual Harness:
+an explicitly reviewed currently employed employee in the current
+paused world can become text-only, with revision-bound unused approvals
+revoked and all newly attempted tools refused before invocation. Restoring
+the prior approval-gated baseline requires a separate scoped,
+Cancel-default native confirmation; stale proposals cannot revive and
+new tasks still need ordinary authorization. No broad permission grant,
+OS sandbox, fine-tuning, or reversal of already begun effects.
+Schema 11 migration and current compatible backup/restore tested; previous
+readers cannot read the new profile, retain the untouched prior backup.
+
+Exact source a9e176825a14036b8aa05ee9d6807a4970a72009,
+tree 1504931ab3f6a8513baf29d3e7683986afade1a4, preserved
+4cc575ac26e5b714e1687b48d13e263a2d258419. Author 96/96, independent
+68/68 after two corrections: actual kill-9 recovery voids unused approval,
+new unlinked check refuses before a receipt, and held provider request
+cannot be misreported idle while another pending task's authorization
+is revoked. No extra provider dispatch or file mutation from denied
+tools. Actual full standalone 1,550 / 1,504 pass / 27 skip / 19 unchanged
+restricted-host Discord AF_UNIX listen EPERM, CORE0. Combined exact source
+8b1e02c60f2fc97377d0996eb6ee9d65350fcb0c tree cbcd4aea466f517d4624d2b26acf2d5a451100d2
+independent 119/119, zero skips/fails, verifies byte-exact supplying
+reviewed feature paths and union of RSS/HR renderer lifecycle bindings.
+Combined manifest 52/400 narrow (13%), 0/100 full; native package,
+generalized policy and all release acceptance remain open.
+
+Root combined source run: 1,553 tests, 1,506 pass, 28 opt-in skips
+(including the separately run Chromium test), 19 unchanged
+restricted-host Discord AF_UNIX listen EPERM (all 19 confirmed), no
+cancellations; CORE exit0. Root 20/20 focused including actual pinned
+Electron Chromium and mounted Archive plus 12 actual policy tests;
+manifest2/2. The full restricted-host suite is not reported as green,
+and these are not native release checks.

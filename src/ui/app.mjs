@@ -258,7 +258,7 @@ async function refresh(){
     const worldChanged=!!prior&&prior!==data.worldId;
     if(worldChanged)clearPublicationComparison();
     if(worldChanged||priorPaused!==data.paused){
-      resetDailyAgenda();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}
+      resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}
     }
     const closesOnWorldChange=['settings','automation','layout','memory','workdayReview','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
@@ -949,6 +949,7 @@ let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null,linkedTask=null,layoutMount=0;
 function revokeDelegationEvaluation(agentId=null){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Retained delegation practice evaluation"]'))if(agentId===null||section.getAttribute('data-delegation-evaluation-agent')===agentId)section.dispatchEvent(new window.Event('liminal-delegation-evaluation-stale'));}
+function resetToolPolicy(){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Employee tool execution policy"]'))section.dispatchEvent(new window.Event('liminal-tool-policy-stale'));}
 function resetSpecializationHistory(agentId=null,stale=false){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Saved specialization history"]'))if(agentId===null||section.getAttribute('data-specialization-agent')===agentId)section.dispatchEvent(new window.Event(stale?'liminal-specialization-history-stale':'liminal-specialization-history-reset'));}
 let calendarTaskTransition=false;
 function resetCalendarTask(){if(shown?.overlay==='calendar')shown.holder.querySelector('[aria-label="Appointment task association"]')?.dispatchEvent(new window.Event('liminal-calendar-task-reset'));}
@@ -966,7 +967,7 @@ function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&li
 const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name,linkedReport=null){
   if(name==='server'&&shown?.overlay==='server'){shown.cleanup?.();shown.holder.replaceChildren();shown.holder.remove();shown=null;}
-  routeEpoch++;resetDailyAgenda();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();
+  routeEpoch++;resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();
   if(name==='curtainArchive'&&linkedReport)linkedTask={report:Object.freeze({...linkedReport,task:Object.freeze({...linkedReport.task}),events:Object.freeze(linkedReport.events.map(e=>Object.freeze({...e})))}),worldId:data.worldId,worldEpoch:notesWorldEpoch,route:routeEpoch,operation:operationEpoch};
   // A same-route explicit reopen keeps the general Archive holder mounted
   // while its next model loads. Remove the private packet/controls now,
@@ -1099,6 +1100,13 @@ function mountSection(holder,id){
     if(!calendarTaskCurrent()||route!==routeEpoch||operation!==operationEpoch||v?.worldId!==mountedWorld)throw Error('The calendar task selection changed.');
     return v;
   };
+  const toolPolicyCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch&&!holder.inert&&!holder.hasAttribute('inert');
+  const toolPolicyCall=async(name,...args)=>{
+    if(!toolPolicyCurrent()||!['harnessToolPolicyReview','harnessToolPolicyRestrict','harnessToolPolicyRestore'].includes(name))throw Error('Employee policy selection changed.');
+    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,name,mountedWorld,...args):call(name,mountedWorld,...args));
+    if(!toolPolicyCurrent()||v?.worldId!==mountedWorld)throw Error('Employee policy selection changed.');
+    return v;
+  };
   const classHistoryBindingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const classHistoryCurrent=()=>classHistoryBindingCurrent()&&!holder.inert&&!holder.hasAttribute('inert');
   const classHistoryCall=async scope=>{
@@ -1143,7 +1151,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1228,7 +1236,7 @@ function render(live=false){
   // Scrub owner-selected literal file text and release the exact shelf lease
   // synchronously before the ordinary same-world route replaces its holder.
   if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
-  if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){resetSpecializationHistory();revokeDelegationEvaluation();shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){resetToolPolicy();resetSpecializationHistory();revokeDelegationEvaluation();shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['workdayReview','approvalAttention','taskTriage','workerCapacity','graphs','retailLayout','calculator','spreadsheet','timeTracker','dreamRadio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
@@ -1379,7 +1387,7 @@ const finder=stationFinder({
 $('finder-open').addEventListener('click',()=>{if(!arrival.active()){scrubPublicationComparison();finder.open();}});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  calendarTaskTransition=true;operationEpoch++;clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  calendarTaskTransition=true;operationEpoch++;clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}

@@ -3820,3 +3820,32 @@ all six City navigation cases, and 8/8 focused Electron including actual
 pinned hidden Chromium parser and mounted Archive passed. Existing signed
 City registry and CORE service unchanged; independent native-platform
 validation is pending.
+
+### Employee text-only execution policy (Next Frontier NF-041-1)
+
+Actual owner-selected current paused employee restriction in Harness,
+schema 11 policy and proposal revision, unused approval revocation,
+provider tools omitted and actual tool invocation (file/check/plugin/
+delegate and other tools) refused independently of prompts. Restore
+requires exact current scope and separate Cancel-default native consent
+to the existing approval-gated baseline; old proposals cannot revive.
+No new broad privileges, live inference, or undo of already-started work.
+Actual forced-kill recovery and interrupted unused approval void, new
+unlinked actual agent check refused before a receipt, current compatible
+backup/restore, stale HR/Stop/Resume and held actual provider transport
+status tested. Independent held transport stays working until it settles,
+not inaccurately idle when another pending task is revoked.
+
+Exact source a9e1768/tree1504931, preserved 4cc575ac, author 96/96,
+independent 68/68; standalone 1,550 total / 1,504 pass / 27 skip /
+19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0.
+Combined 8b1e02c/treecbcd4aea independently 119/119 actual scoped and
+mounted lifecycle tests, preserving RSS and HR bindings and exact supplying
+source paths. Combined 52/400 narrow (13%), zero full gates. Schema 11
+is not downgrade-readable by old builds; retain untouched prior profile
+and backup. No native platform or release claim.
+
+Root exact combined run: 1,553 / 1,506 pass / 28 skip / 19 known
+restricted-host AF_UNIX listen EPERM (all confirmed), zero canceled,
+CORE0; separate actual Chromium plus policy/idle focused20/20,
+manifest2/2. Source evidence only, no native release or publication.

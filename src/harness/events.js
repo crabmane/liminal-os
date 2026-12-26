@@ -15,6 +15,8 @@ const TYPES = Object.freeze({
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },
   'agent.updated': { fields: 'o' },
+  'agent.tool-policy': { mode: ['standard','text-only'], revision: 's', revoked: 'i' },
+  'agent.tool-refused': { reason: ['restricted-or-stale'], toolCalls: 'i' },
   'agent.class': { previousId: 's?', classId: 's?' },
   'performance.accepted': { projectId: 's', checkRunId: 's', checkName: 's', callId: 's', approvalId: 's',
     approvalEventId: 'i', checkEventId: 'i', toolEventId: 'i', doneEventId: 'i', fingerprint: 's', scripted: 'b' },

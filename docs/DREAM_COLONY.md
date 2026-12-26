@@ -85,6 +85,10 @@ See [HR setup and checks](../HR_START_HERE.md) for how to try it with separate d
 - Known issues: as M5. `harness.db`, and so the memory archive, is still not in world backups; the archive's own export covers memories until it is. Self-reviewed; an independent review is still owed before merge.
 - Next: M7 (automation: runnable workflow graph, schedules, retries, approval and failure paths).
 
+### Owner employee tool restriction (schema 11)
+
+See [Employee tool execution restriction](frontier/EMPLOYEE_TOOL_POLICY.md) for the actual paused, scoped HR restriction, pending-approval revocation, and separate native review to restore existing rules.
+
 ### M7 · Automation — verified
 
 See [Automatic workflow retry safety](frontier/WORKFLOW_RETRY_SAFETY.md) for the fail-closed retry policy.
