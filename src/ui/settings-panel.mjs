@@ -19,6 +19,7 @@ export const SHORTCUTS = Object.freeze([
 ]);
 
 const GROUPS = [
+  ['aesthetic', 'Aesthetic Engine', [['classic', 'Classic station'], ['rain-archive', 'Rain Archive'], ['midnight-ballroom', 'Midnight Ballroom']]],
   ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],

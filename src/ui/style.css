@@ -460,3 +460,24 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 /* Private local operator-only CRT snapshot; separate from cosmetic effects/OBS. */
 .twitch-map-crt{position:absolute;inset:auto 1rem 1rem auto;z-index:5;width:min(30rem,90%);max-height:55%;overflow:auto;background:#172321;color:#d5ebd9;border:3px solid #77887f;border-radius:.6rem;padding:.75rem;font-family:monospace;box-shadow:0 0 0 4px #303b38,0 5px 14px #0f1816}
 .twitch-map-crt h3{margin:0 0 .3rem;color:#b4d4b5;font-size:.95rem}.twitch-map-crt p{font-size:.75rem;margin:.3rem 0;color:#bdcdc5}.twitch-map-crt ol{margin:.5rem 0;padding-left:1.4rem;overflow-wrap:anywhere}.twitch-map-crt li{margin:.3rem 0;font-size:.8rem}
+
+/* Built-in station art directions. Classic leaves existing/approved plugin colors alone.
+   This is presentation only: never tint map labels, status badges or safety controls. */
+:root[data-aesthetic="rain-archive"] {
+  --bg:#10171e!important; --fg:#ecf0f3!important; --muted:#b5c6d3!important;
+  --edge:#758795!important; --accent:#c9def7!important; --green:#c3e1d7!important;
+  --aesthetic-mast:#1a2733; --aesthetic-desk:#17242e; --aesthetic-halo:#293e4a;
+}
+:root[data-aesthetic="midnight-ballroom"] {
+  --bg:#1a1618!important; --fg:#f7eee3!important; --muted:#d4c2b9!important;
+  --edge:#917c75!important; --accent:#f2d3a6!important; --green:#e8d7be!important;
+  --aesthetic-mast:#2d2122; --aesthetic-desk:#251d20; --aesthetic-halo:#493331;
+}
+:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .mast {background:var(--aesthetic-mast)}
+:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .desk {background:var(--aesthetic-desk)}
+:root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) .world {
+  background:radial-gradient(ellipse at 43% 45%,var(--aesthetic-halo),var(--bg) 72%);
+}
+@media (forced-colors:active) {
+  :root:is([data-aesthetic="rain-archive"],[data-aesthetic="midnight-ballroom"]) :is(.mast,.desk,.world) {background:Canvas;color:CanvasText}
+}

@@ -3432,3 +3432,6 @@ passed 40/40 focused source tests. A final recovery assertion passes
 from another profile produce a different scope fingerprint and cannot
 arm the restored disabled workflow. No public release or native gate
 is claimed.
+
+### 2026-12-26 · staged Aesthetic Engine and local resource slices
+Godot 3D Technology Annex one-shot local OS readings: reviewed exact source tree 745f604e; actual Godot 4.8 read, reopen, historical/live CORE and four city navigation journeys passed again. No GPU, hardware device or native package claim. Electron Comfort and display now has two reversible built-in aesthetic palettes alongside the Classic default; actual seven focused display/Station tests passed. Native appearance, per-district overrides, pack import, scene/audio transformation and radio playback remain open. See docs/AESTHETIC_ENGINE.md and docs/city/LOCAL_DEVICE_RESOURCES.md.

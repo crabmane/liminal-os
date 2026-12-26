@@ -18,7 +18,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(odd, display.normalize());
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', aesthetic: 'classic',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -54,4 +54,27 @@ test('display choices are saved whole beside the worlds and read back', (t) => {
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   fs.writeFileSync(file, '{ not json');
   assert.deepEqual(display.load(dir), display.normalize(), 'a broken file: defaults');
+});
+
+test('built-in aesthetics persist, reject arbitrary values and restore Classic', async (t) => {
+  const dir = tmp(t);
+  const document = { documentElement: { dataset: {} } };
+  const old = globalThis.document;
+  globalThis.document = document;
+  try {
+    const { applyDisplay } = await import('../src/ui/comfort.mjs');
+    const prefs = display.load(dir);
+    assert.equal(prefs.aesthetic, 'classic');
+    for (const aesthetic of ['rain-archive', 'midnight-ballroom', 'classic']) {
+      const selected = display.merge({ ...prefs, motion: 'reduce', effects: 'low' }, { aesthetic });
+      display.save(dir, selected);
+      assert.deepEqual(display.load(dir), selected);
+      applyDisplay(display.load(dir));
+      assert.equal(document.documentElement.dataset.aesthetic, aesthetic);
+      assert.equal(document.documentElement.dataset.motion, 'reduce');
+      assert.equal(document.documentElement.dataset.effects, 'low');
+      assert.equal(display.merge(selected, { aesthetic: 'url(https://invalid)' }).aesthetic, aesthetic);
+      assert.equal(selected.sound.on, false);
+    }
+  } finally { if (old === undefined) delete globalThis.document; else globalThis.document = old; }
 });

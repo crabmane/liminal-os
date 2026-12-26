@@ -12,6 +12,7 @@ const CHOICES = Object.freeze({
   lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
   gpu: ['on', 'off'],
+  aesthetic: ['classic', 'rain-archive', 'midnight-ballroom'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
@@ -26,7 +27,7 @@ const DESKTOP_APP_IDS = Object.freeze([
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on',
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', aesthetic: 'classic',
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
