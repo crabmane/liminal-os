@@ -82,14 +82,20 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
 
   let prefs = display.normalize({ motion: 'reduce', lighting: 'dusk' });
   const sets = [];
+  let holdNextSet=false, releaseHeldSet=null, failNextSet=false, failNextRead=false;
   let listener = () => {};
   const view = () => ({ prefs, gpu: { drawing: true, byEnv: false, restart: prefs.gpu === 'off' } });
   window.mall = {
     call: async (name, ...args) => {
       if (name === 'summary') return { worldId: 'w1', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
-      if (name === 'displayGet') return view();
+      if (name === 'displayGet') {if(failNextRead){failNextRead=false;throw Error('display read unavailable');}return view();}
       if (name === 'presenceGet') return { prefs: { on: false, world: false }, available: false, state: 'off', code: 0, preview: { plain: ['a'], world: ['b'] } };
-      if (name === 'displaySet') { sets.push(args[0]); prefs = display.merge(prefs, args[0]); return view(); }
+      if (name === 'displaySet') {
+        sets.push(args[0]); if(failNextSet){failNextSet=false;throw Error('display write unavailable');}prefs=display.merge(prefs,args[0]);
+        const saved=view();
+        if(holdNextSet){holdNextSet=false;return new Promise(resolve=>{releaseHeldSet=()=>resolve(saved);});}
+        return saved;
+      }
       throw Error('unexpected ' + name);
     },
     onUpdate: () => {},
@@ -132,7 +138,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.ok(panel.querySelector('#display-motion-reduce').hasAttribute('checked'), 'the saved choice is marked');
   assert.ok(panel.querySelector('#display-lighting-dusk').hasAttribute('checked'));
   assert.equal(panel.querySelector('#display-motion-full').hasAttribute('checked'), false);
-  const shown = panel.querySelector('.settings');
+  let shown = panel.querySelector('.settings');
   for (const aesthetic of display.CHOICES.aesthetic.slice(1)) {
     await pick('display-aesthetic-'+aesthetic);
     assert.deepEqual(sets.at(-1), { aesthetic });
@@ -141,6 +147,75 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   await pick('display-aesthetic-classic');
   assert.equal(root.aesthetic, 'classic');
 
+  const choose=(id,value)=>{
+    const element=panel.querySelector('#'+id);
+    for(const o of element.options)o.selected=false;
+    [...element.options].find(o=>o.value===value).selected=true;
+    element.dispatchEvent(new window.Event('change'));
+  };
+  choose('aesthetic-district','mall');
+  choose('aesthetic-district-preset','midnight-ballroom');
+  const holder=shown.parentElement;
+  const beforeInert=sets.length;
+  holder.inert=true;
+  btn('Save district aesthetic').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(sets.length,beforeInert,'superseded same-holder redraw cannot initiate write');
+  holder.inert=false;
+  btn('Save district aesthetic').click();
+  await until(()=>prefs.districtAesthetics.mall==='midnight-ballroom','saved district override');
+  assert.equal(root.aesthetic,'classic','editing another district does not change current palette');
+  const staleClear=btn('Clear district override'), staleSave=btn('Save district aesthetic');
+  const mallButton=[...document.querySelectorAll('#district-strip button')].find(b=>b.title.includes('Infinite Mall'));
+  mallButton.click();
+  await until(()=>root.aesthetic==='midnight-ballroom','directory navigation applies district override');
+  await until(()=>btn('Enter Storefront'),'mall room available');
+  btn('Enter Storefront').click();
+  await until(()=>document.body.dataset.map==='local','entered mall room');
+  assert.equal(root.aesthetic,'midnight-ballroom','mapped local storefront keeps district aesthetic');
+  const beforeStale=sets.length;
+  assert.equal(staleClear.isConnected,false,'old control detached');
+  staleClear.click();staleSave.click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(sets.length,beforeStale,'detached controls cannot initiate any display mutation');
+  assert.equal(prefs.districtAesthetics.mall,'midnight-ballroom');
+  assert.equal(root.aesthetic,'midnight-ballroom');
+  press('c');
+  await until(()=>document.body.dataset.map==='colony','returned to directory');
+  const nexusButton=[...document.querySelectorAll('#district-strip button')].find(b=>b.title.includes('The Nexus'));
+  nexusButton.click();
+  await until(()=>root.aesthetic==='classic','directory navigation inherits global preset');
+  if(!panel.querySelector('.settings')) { press('?'); await until(()=>panel.querySelector('.settings'),'settings reopened'); }
+  choose('aesthetic-district','mall');
+  holdNextSet=true;
+  btn('Clear district override').click();
+  await until(()=>releaseHeldSet!==null,'older saved response held');
+  // Open another holder and make a newer explicit choice. Delivering the old
+  // saved response must not repaint this newer choice or reset its controls.
+  press('Escape');
+  await until(()=>!panel.querySelector('.settings'),'closed pending panel');
+  press('?');
+  await until(()=>panel.querySelector('.settings'),'new settings');
+  choose('aesthetic-district','mall');
+  choose('aesthetic-district-preset','bossa-nova-lounge');
+  btn('Save district aesthetic').click();
+  await until(()=>prefs.districtAesthetics.mall==='bossa-nova-lounge','newer saved rule');
+  mallButton.click();
+  await until(()=>root.aesthetic==='bossa-nova-lounge','newer saved rule applied');
+  releaseHeldSet();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(root.aesthetic,'bossa-nova-lounge','older completed reply cannot overwrite newer palette');
+  nexusButton.click();
+  if(!panel.querySelector('.settings')){press('?');await until(()=>panel.querySelector('.settings'),'settings reopened for current clear');}
+  choose('aesthetic-district','mall');
+  btn('Clear district override').click();
+  await until(()=>!Object.hasOwn(prefs.districtAesthetics,'mall'),'clear district override');
+  mallButton.click();
+  await until(()=>root.aesthetic==='classic','cleared district inherits');
+  nexusButton.click();
+  // Continue in the same comfort panel using the existing controls.
+  if(!panel.querySelector('.settings')) { press('?'); await until(()=>panel.querySelector('.settings'),'settings reopened after clear'); }
+  shown=panel.querySelector('.settings');
   await pick('display-effects-low');
   assert.deepEqual(sets.at(-1), { effects: 'low' });
   assert.equal(root.effects, 'low', 'the page follows the choice at once');
@@ -156,7 +231,37 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, desktopPins: [] });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', aesthetic: 'classic', sound: undefined, districtAesthetics: {}, desktopPins: [] });
+
+  // A failed newer attempt must reconcile the actual saved profile, not
+  // discard an earlier accepted write whose response is still held.
+  holdNextSet=true;releaseHeldSet=null;
+  await pick('display-aesthetic-rain-archive');
+  await until(()=>releaseHeldSet!==null,'successful earlier response held');
+  failNextSet=true;
+  await pick('display-aesthetic-midnight-ballroom');
+  await until(()=>root.aesthetic==='rain-archive','failed newer write recovered authoritative earlier value');
+  assert.equal(prefs.aesthetic,'rain-archive');
+  assert.equal(panel.querySelector('#display-aesthetic-rain-archive').checked,true);
+  releaseHeldSet();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(root.aesthetic,'rain-archive');
+  failNextSet=true;
+  await pick('display-lighting-night');
+  await until(()=>panel.querySelector('#display-lighting-day').checked===true,'lighting radio restored');
+  assert.equal(root.lighting,'day');
+  failNextSet=true;
+  await pick('display-motion-full');
+  await until(()=>panel.querySelector('#display-motion-reduce').checked===true,'motion radio restored');
+  assert.equal(root.motion,'reduce');
+  failNextSet=true;failNextRead=true;
+  await pick('display-aesthetic-frutiger-aero');
+  await until(()=>panel.querySelector('#display-save-status').textContent.includes('could not be confirmed'),'refresh failure explained');
+  assert.equal(root.aesthetic,'rain-archive');
+  assert.match(panel.querySelector('[data-setting="district-aesthetic"] [role="status"]').textContent,/unconfirmed/);
+  await pick('display-aesthetic-classic');
+  assert.doesNotMatch(panel.querySelector('[data-setting="district-aesthetic"] [role="status"]').textContent,/unconfirmed/);
+  assert.equal(root.aesthetic,'classic');
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

@@ -1,7 +1,9 @@
 // Comfort and display: motion, effects, light, size, sound cues and the graphics card, for this
 // computer and every world on it. Each choice is saved in the main process as it changes and applied
 // at once; the panel is not redrawn, so focus stays on the control the user just used.
-import { applyDisplay, playCue } from './comfort.mjs';
+import { applyDisplay, currentAestheticDistrict, playCue } from './comfort.mjs';
+
+import { DISTRICTS } from './colony-map.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['C', 'Switch between the colony map and the local view'],
@@ -29,14 +31,54 @@ const GROUPS = [
 ];
 const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['done', 'When a task finishes'], ['failed', 'When a task fails']];
 
-export async function settingsPanel({ call, say, node, button, row, text }) {
+// Sequence display mutations across settings panel remounts. The app profile is
+// device-wide; stale asynchronous snapshots must not repaint a newer choice.
+let displaySequence=0, openingSequence=0;
+export async function settingsPanel({ call, say, node, button, row, text, isCurrent=()=>true }) {
   const out = node('div', null, { class: 'settings' });
+  const openedAt=displaySequence, opening=++openingSequence;
   let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
-  applyDisplay(view.prefs);
+  if(isCurrent()&&openedAt===displaySequence&&opening===openingSequence)applyDisplay(view.prefs);
+  const current=()=>isCurrent()&&out.isConnected&&out.parentElement?.inert!==true;
   out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
+  let displayConfirmed=true;
+  const displayStatus=node('p',null,{'role':'status','id':'display-save-status'});
+  out.append(displayStatus);
   const save = async (change) => {
-    try { view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText(); return true; }
-    catch (e) { say(e.message); return false; }
+    // No detached or superseded panel control is allowed to initiate a write.
+    if(!current())return false;
+    const sequence=++displaySequence;
+    displayStatus.textContent='Saving display preference…';
+    try {
+      const next=await call('displaySet',change);
+      if(sequence!==displaySequence)return false;
+      applyDisplay(next.prefs);
+      if(!current())return false;
+      view=next;
+      if(!displayConfirmed){displayConfirmed=true;syncConfirmedDisplay();}
+      gpuNote.textContent=gpuText();displayStatus.textContent='';return true;
+    }catch(e){
+      if(sequence!==displaySequence)return false;
+      // A failed newer write may follow a successful write whose reply is
+      // delayed. Never assume the last rendered snapshot is authoritative.
+      try {
+        const actual=await call('displayGet');
+        if(sequence!==displaySequence)return false;
+        applyDisplay(actual.prefs);
+        if(current()){
+          view=actual;displayConfirmed=true;syncConfirmedDisplay();
+          displayStatus.textContent='Change failed. Showing the saved display preferences.';
+          say(e.message);
+        }
+      }catch{
+        if(sequence===displaySequence&&current()){
+          displayConfirmed=false;syncConfirmedDisplay();
+          displayStatus.textContent='Change failed and saved preferences could not be confirmed. Showing the last known controls; reopen Comfort and display to check.';
+          say('Could not confirm the saved display preferences.');
+        }
+      }
+      return false;
+    }
   };
 
   for (const [field, legend, options] of GROUPS) {
@@ -51,6 +93,45 @@ export async function settingsPanel({ call, say, node, button, row, text }) {
     }
     out.append(set);
   }
+
+  const districtSet=node('fieldset',null,{'data-setting':'district-aesthetic'});
+  districtSet.append(node('legend','District aesthetic overrides'),
+    text('These fixed directory overrides follow the selected district or its mapped local room. They apply across worlds on this device. Unknown rooms inherit the global choice.',true));
+  const district=node('select',null,{id:'aesthetic-district'});
+  for(const d of DISTRICTS)district.append(node('option',d.name,{value:d.id,selected:d.id===(currentAestheticDistrict()??'nexus')}));
+  const preset=node('select',null,{id:'aesthetic-district-preset'});
+  preset.append(node('option','Inherit global aesthetic',{value:''}));
+  for(const [id,label] of GROUPS[0][2])preset.append(node('option',label,{value:id}));
+  const note=node('p',null,{'role':'status'});
+  const sync=()=>{
+    const selected=district.value, saved=view.prefs.districtAesthetics?.[selected];
+    // Set the chosen option after clearing the previous one to avoid a transient empty selection.
+    for(const o of preset.options)o.selected=false;
+    const option=[...preset.options].find(o=>o.value===(saved??''));
+    if(option)option.selected=true;
+    note.textContent=!displayConfirmed?'Last shown district preference is unconfirmed.':saved?'Saved: '+(GROUPS[0][2].find(x=>x[0]===saved)?.[1]??saved):'Inherits the global aesthetic.';
+  };
+  district.addEventListener('change',sync);
+  let pendingRule=false;
+  const changeRule=async value=>{
+    if(!current()||pendingRule)return;
+    const selected=district.value;
+    if(!DISTRICTS.some(d=>d.id===selected))return;
+    pendingRule=true;saveRule.disabled=true;clearRule.disabled=true;
+    try{
+      if(await save({districtAesthetic:{district:selected,preset:value}}))sync();
+    }finally{
+      pendingRule=false;
+      if(current()){saveRule.disabled=false;clearRule.disabled=false;}
+    }
+  };
+  const saveRule=button('Save district aesthetic',()=>changeRule(preset.value||null));
+  const clearRule=button('Clear district override',()=>changeRule(null));
+  districtSet.append(node('label','District',{for:'aesthetic-district'}),district,
+    node('label','Preset',{for:'aesthetic-district-preset'}),preset,
+    row(saveRule,clearRule),note);
+  sync();
+  out.append(districtSet);
 
   const sound = node('fieldset', null, { 'data-setting': 'sound' });
   sound.append(node('legend', 'Sound'));
@@ -79,6 +160,15 @@ export async function settingsPanel({ call, say, node, button, row, text }) {
   const gpuNote = text(gpuText(), true);
   gpu.append(gpuNote);
   out.append(gpu);
+  function syncConfirmedDisplay(){
+    for(const [field,,options] of GROUPS)
+      for(const [value] of options)out.querySelector('#display-'+field+'-'+value).checked=view.prefs[field]===value;
+    for(const key of ['on',...CUE_LABELS.map(x=>x[0])])
+      out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
+    volume.value=String(view.prefs.sound.volume);
+    out.querySelector('#display-gpu-off').checked=view.prefs.gpu==='off';
+    gpuNote.textContent=gpuText();sync();
+  }
 
   out.append(discord());
 

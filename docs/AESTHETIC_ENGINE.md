@@ -29,3 +29,36 @@ See [Aesthetic expansion status](AESTHETIC_STATUS.json) for explicit narrow acce
 
 ### Offline 88.7
 [Dream Radio](multiverse/DREAM_RADIO.md) plays only the fixed original authored instrumental loop, with explicit play/pause/stop and volume, one station-owned player and no autoplay. Validation includes no-import copies, unavailable and same-size-altered recording refusal, actual Station controls, unchanged mall/city/calculator/time history regressions and external mounted Linux PCK playback state. It adds no authorized user file intake, remote stream, account, or physical-device audio claim.
+
+### District overrides (device-wide)
+Under **Comfort and display → District aesthetic overrides**, choose one of the
+twelve built-in districts, choose a fixed preset, and select **Save district
+aesthetic**. Select **Clear district override** (or save *Inherit global aesthetic*)
+to remove that single rule. An explicit Classic override is distinct from
+inheritance: Classic restores the existing approved plugin palette even when a
+different global preset is set. No effect on agent work, permissions or world data.
+
+The selected colony directory district determines the visible chrome; navigating
+into a mapped local room follows its directory district. The generated passage
+uses Backrooms and Crew Neighborhood uses Residential; an unmapped room inherits
+the global display choice. Overrides persist in the existing device display
+profile and apply across this computer's worlds, not independently saved worlds.
+There is no wildcard district, user path, arbitrary CSS or custom script. The
+scope is UI palette only, not world materials. Source tests exercise actual
+directory selection, storefront entry, clearing a rule, and persisted profile
+reload. Native per-world appearance, screenshot and performance checks remain open.
+
+District changes require a current mounted Settings panel. Detached controls
+and temporarily inert redraws cannot send a change; duplicate pending rule
+changes are blocked, and an older asynchronous save response cannot repaint a
+newer explicitly saved palette. Tests exercise these guards through the Station
+DOM bridge, before verifying that the current Clear button still works.
+
+If a display write fails, the latest request reads the actual saved display
+profile again and restores confirmed controls. An earlier successful write is
+therefore not lost because a newer attempted change failed. If that read also
+fails, the panel explicitly marks its last-known controls and district rule as
+unconfirmed; reopening Settings or making a successful change confirms them.
+Older write replies and superseded reads cannot replace a newer confirmed choice.
+
+Known control display limitation: a late failure for an older global comfort input may leave that old input visually selected after a different newer success; the applied and saved preferences remain correct. Reopening Comfort restores the indicators. Native control rendering and complete accessibility tests remain open.

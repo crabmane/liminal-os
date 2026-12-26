@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Aesthetic Engine and Bossa Nova Radio",
-  "observedAtUTC": "2026-12-26T08:21:00Z",
-  "latestStagedSource": "f7ae6c9ef715e406f455629c6c287b51afc6ebfa (prior to 3D radio staging)",
+  "observedAtUTC": "2026-12-26T08:19:00Z",
+  "latestStagedSource": "81211c924c29e500273ad41f1e6c36ef59bea84f (prior to district override staging)",
   "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
   "criteria": [
     {
@@ -39,7 +39,7 @@
       "verified": false,
       "scope": "All",
       "evidenceCommit": null,
-      "limits": "Not delivered by fixed device-wide palettes."
+      "limits": "Device-wide fixed per-district UI overrides implemented with explicit Classic/inherit/clear, actual Station navigation and restart persistence checks; custom profiles, preview, undo/redo, per-agent scope and full studio remain open. Independent stale detached write + newer failed-save reconciliation verified; native GUI unverified."
     },
     {
       "id": "AE-05",

@@ -19,7 +19,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
   assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', aesthetic: 'classic',
-    sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
+    sound: { on: true, volume: 35, approval: false, done: true, failed: false }, districtAesthetics: {}, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
 });
@@ -108,4 +108,36 @@ test('all six built-in CSS palettes meet key foreground and edge contrast ratios
       }
     }
   }
+});
+
+test('district aesthetic rules persist across restarts and can only modify known IDs', async t=>{
+  const dir=tmp(t);
+  const {DISTRICTS}=await import('../src/ui/colony-map.mjs');
+  assert.deepEqual(display.AESTHETIC_DISTRICTS,DISTRICTS.map(d=>d.id));
+  const initial=display.normalize({aesthetic:'rain-archive',effects:'low'});
+  const add=(p,district,preset)=>display.merge(p,{districtAesthetic:{district,preset}});
+  let p=add(initial,'mall','midnight-ballroom');
+  p=add(p,'nexus','classic');
+  assert.deepEqual(p.districtAesthetics,{nexus:'classic',mall:'midnight-ballroom'});
+  for(const id of ['../outside','constructor','__proto__','unknown'])assert.deepEqual(add(p,id,'classic'),p);
+  assert.deepEqual(add(p,'mall','url(http://bad)'),p);
+  assert.deepEqual(display.merge(p,{districtAesthetics:{}}),p,'whole-map replacements not allowed');
+  display.save(dir,p);
+  assert.deepEqual(display.load(dir),p);
+  const {applyDisplay,applyDistrictAesthetic}=await import('../src/ui/comfort.mjs');
+  const old=globalThis.document;globalThis.document={documentElement:{dataset:{}}};
+  try{
+    applyDisplay(display.load(dir));
+    const theme=id=>{applyDistrictAesthetic(id);return globalThis.document.documentElement.dataset.aesthetic;};
+    assert.equal(theme('mall'),'midnight-ballroom');
+    assert.equal(theme('nexus'),'classic');
+    assert.equal(theme('industrial'),'rain-archive');
+    assert.equal(theme(null),'rain-archive');
+    p=add(display.load(dir),'mall',null);
+    display.save(dir,p);applyDisplay(display.load(dir));
+    assert.equal(theme('mall'),'rain-archive');
+    assert.equal(theme('nexus'),'classic');
+    assert.equal(display.load(dir).effects,'low');
+  }finally{applyDistrictAesthetic(null);if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+  assert.deepEqual(display.normalize({districtAesthetics:JSON.parse('{"__proto__":"classic","bogus":"classic","mall":"bogus","nexus":"classic"}')}).districtAesthetics,{nexus:'classic'});
 });

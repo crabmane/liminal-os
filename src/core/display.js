@@ -14,6 +14,11 @@ const CHOICES = Object.freeze({
   gpu: ['on', 'off'],
   aesthetic: ['classic', 'rain-archive', 'midnight-ballroom', 'bossa-nova-lounge', 'frutiger-aero', 'corporate-dystopia', 'minimalist-productivity'],
 });
+// Fixed built-in directory keys only; never paths or user-created world IDs.
+const AESTHETIC_DISTRICTS = Object.freeze(['nexus','mall','engineering','archive','observatory','industrial',
+  'residential','botanical','midnight','dreamscape','backrooms','hypernet']);
+const districtMap=value=>Object.fromEntries(AESTHETIC_DISTRICTS.filter(id=>
+  value&&Object.hasOwn(value,id)&&CHOICES.aesthetic.includes(value[id])).map(id=>[id,value[id]]));
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
 // project ID or script. An older client's display file still loads with no pins.
@@ -28,6 +33,7 @@ const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_I
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
   motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', aesthetic: 'classic',
+  districtAesthetics: Object.freeze({}),
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
@@ -42,6 +48,7 @@ function normalize(input = {}, base = DEFAULTS) {
   const src = input && typeof input === 'object' ? input : {};
   const out = {};
   for (const field of Object.keys(CHOICES)) out[field] = pick(field in src ? src[field] : base[field], field, base);
+  out.districtAesthetics=districtMap(Object.hasOwn(src,'districtAesthetics')?src.districtAesthetics:base.districtAesthetics);
   const s = src.sound && typeof src.sound === 'object' ? src.sound : {};
   const was = base.sound || DEFAULTS.sound;
   const volume = 'volume' in s ? Number(s.volume) : was.volume;
@@ -60,7 +67,13 @@ function normalize(input = {}, base = DEFAULTS) {
 // Change some choices and keep the rest.
 function merge(current, change) {
   const c = change && typeof change === 'object' ? change : {};
-  return normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  const districtAesthetics=districtMap(current.districtAesthetics);
+  const rule=c.districtAesthetic;
+  if(rule&&Object.hasOwn(rule,'district')&&Object.hasOwn(rule,'preset')&&AESTHETIC_DISTRICTS.includes(rule.district)){
+    if(rule.preset===null)delete districtAesthetics[rule.district];
+    else if(CHOICES.aesthetic.includes(rule.preset))districtAesthetics[rule.district]=rule.preset;
+  }
+  return normalize({ ...current, ...c, districtAesthetics, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
 }
 
 function load(dir) {
@@ -78,4 +91,4 @@ function save(dir, prefs) {
   return value;
 }
 
-module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, AESTHETIC_DISTRICTS, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };
