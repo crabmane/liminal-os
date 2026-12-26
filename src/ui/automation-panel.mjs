@@ -22,7 +22,7 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true}){
   const out=node('div',null,{class:'automation-plant'});
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
@@ -43,24 +43,32 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     el.value=value??''; el.addEventListener('input',()=>onInput(el.value));
     return el;
   };
-  if(!projects.length||!agents.length){
-    out.append(box(text('A workflow needs a project and at least one agent. Make them in Command Mode first.')));
-    return out;
-  }
+  // Retained review gates do not require an active agent roster. The
+  // creation/editing UI below still requires both a project and an agent.
+  const canEdit=!!(projects.length&&agents.length);
   const gates=state.automation?.approvals??[];
   if(gates.length){
     const list=node('ul',null,{class:'automation-gates'});
     for(const g of gates){
       const li=node('li',null,{'data-gate':g.runId+':'+g.step});
-      li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
-        row(button('Inspect run',()=>act(async()=>{
-          const run=await call('harnessWorkflowRunDetail',g.runId);
-          openWorkflow(run.workflowId);auto.run=run.id;
-        })),button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
-          button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
+      const active=()=>li.isConnected&&isCurrent();
+      const actions=[];
+      if(canEdit)actions.push(button('Inspect run',()=>{if(active())act(async()=>{
+        const run=await call('harnessWorkflowRunDetail',g.runId);
+        if(active()){openWorkflow(run.workflowId);auto.run=run.id;}
+      });}));
+      // Navigation into this desk never decides a request. Only the attached
+      // original gate button may ask the established engine to decide it.
+      actions.push(button('Approve',()=>{if(active())act(async()=>{if(!active())return;const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');});},true),
+        button('Deny',()=>{if(active())act(async()=>{if(!active())return;const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');});}));
+      li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),row(...actions));
       list.append(li);
     }
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
+  }
+  if(!canEdit){
+    out.append(box(text('Creating or editing workflows needs a project and at least one agent. Make them in Command Mode first. Existing review gates are available above.')));
+    return out;
   }
   const all=await call('harnessWorkflows');
   const territory=projects.find(([id])=>id===auto.territory);

@@ -220,6 +220,14 @@ class HarnessHub {
         return use().harness.adoptIdentity(row, { profession: input.profession, provider: desktopProvider(input.provider) });
       },
       harnessIdentityClose: (ticket) => { const h = heldFor(ticket); if (h) this.held = null; return !!h; },
+      harnessApprovalAttention: (...args) => {
+        if(args.length!==1||typeof args[0]!=='string'||world().id!==args[0])throw Error('The approval attention world changed. Reopen the inbox.');
+        const c=crmOpen();
+        if(!c?.h.db.isOpen)return {format:'liminal-approval-attention/1',worldId:args[0],status:'unavailable',reason:'not-open'};
+        const result=require('./approval-attention').approvalAttention(c.h),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==c.worldId)throw Error('The approval attention world changed. Reopen the inbox.');
+        return {...result,worldId:c.worldId,status:'recorded'};
+      },
       harnessState: () => {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
