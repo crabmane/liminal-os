@@ -123,7 +123,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();this.citationReview?.clear();this.researchCollection?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -170,6 +170,7 @@ class HarnessHub {
     const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const citationReview=this.citationReview=require('./memory-citation').createCitationReview({current:crmOpen});
+    const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
         const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
@@ -610,6 +611,14 @@ class HarnessHub {
       harnessVerifyMemoryCitation: (...args) => {
         if(args.length!==3||this.citationReview!==citationReview)throw Error('Choose an exact stored project citation.');
         return citationReview.check(...args);
+      },
+      harnessResearchCollectionPage: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.list(...args);
+      },
+      harnessResearchCollectionBuild: (...args) => {
+        if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');
+        return researchCollection.build(...args);
       },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');

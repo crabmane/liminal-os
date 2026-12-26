@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 31,
+    "verifiedCriteria": 32,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 7.75
+    "criterionCompletionPercent": 8.0
   },
   "features": [
     {
@@ -1453,15 +1453,26 @@
       "referencePaths": [
         "src/harness/memory.js",
         "editions/godot-3d/research_panel.gd",
-        "test/harness-memory.test.js"
+        "test/harness-memory.test.js",
+        "src/harness/research-collection.js",
+        "src/ui/research-collection-panel.mjs",
+        "docs/frontier/OFFLINE_RESEARCH_COLLECTION.md",
+        "test/research-collection.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Local stored memory and session text reader exist; no curated research-specific portable archival collection.",
+      "evidenceScope": "Source-only, actual scoped SQLite and Station Archive/IPC tests: current project page, explicit selected stored revision packet (up to six), SHA-256 and manual JSON copying; stale/deleted/cross-scope/malformed/oversized refusal. No native GUI or live provider claim. Explicit same-route Finder reopen invalidates held project roster/build and retained old controls before the replacement Archive snapshot resolves.",
+      "remainingWork": "Current saved project revisions can form a session-only portable JSON collection. Persistent named collections, multi-page and historical curation, native save/reopen/import controls, archive provenance expansion, Godot parity and platform/accessibility/resource measurement remain unverified.",
       "acceptanceCriteria": [
         {
           "id": "NF-036-1",
-          "requirement": "Implement and exercise one bounded useful operation for offline research collections, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Curate and copy a bounded project-only collection of explicitly selected current saved memory revisions and their recorded origins/fingerprints, using existing authoritative local storage and exact scoped approval.",
+          "verified": true,
+          "verification": {
+            "ref": "2f7d9b151ca083007cc429f6a6968342b323f811",
+            "tree": "895dac57f94d24390eeccdd570e0f85dbcbd0e0f",
+            "observedAtUTC": "2026-12-26T11:49:00Z",
+            "testPath": "test/research-collection.test.mjs",
+            "scope": "25/25 focused tests including actual SQLite, Station Archive and Finder same-route reopen with held replacement snapshot, main IPC/preload, exact selection/digest, reopen, no writes, denial and stale controls, oversized/hostile data; CORE rehearsal exit 0. Source only; no live or native GUI."
+          }
         },
         {
           "id": "NF-036-2",

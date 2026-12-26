@@ -245,7 +245,7 @@ async function refresh(){
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
-    const closesOnWorldChange=['ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
+    const closesOnWorldChange=['memory','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
          priorPaused!==data.paused&&['ecosystem','server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
@@ -268,6 +268,7 @@ async function refresh(){
       notesWorldEpoch++;
       harnessView=null;station=null;applyTheme(null);
       expansion=null; if(overlay==='expansion')overlay=null;
+      if(overlay==='memory'){overlay=null;say('World changed. Reopen Memory Archive; unsaved research collection was discarded.');}
       if(overlay==='ecosystem'){overlay=null;say('World changed. The unsaved Academy practice case was discarded.');}
       if(overlay==='conference')overlay=null;
       if(overlay==='graphs'){overlay=null;say('World changed. Reopen Workflow Graph in the new world.');}
@@ -929,6 +930,10 @@ let shown=null;
 const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name){
   routeEpoch++;
+  // A same-route explicit reopen keeps the general Archive holder mounted
+  // while its next model loads. Remove the private packet/controls now,
+  // never after awaiting a new harness snapshot.
+  if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
@@ -937,6 +942,7 @@ function mountSection(holder,id){
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch,mountedOperationEpoch=operationEpoch,mountedProject=selected,mountedRoute=routeEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected&&(id!=='graphs'||selected===mountedProject&&routeEpoch===mountedRoute);
   const notesCurrent=panelCurrent;
+  const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const panelCall=['ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='graphs'&&!panelCurrent())throw Error('The workflow selection changed. Reopen it.');
@@ -952,6 +958,8 @@ function mountSection(holder,id){
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
     const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
     if(academyCaseRead&&(!panelCurrent()||mountedOperationEpoch!==operationEpoch||name==='ecosystem.academyCaseRun'&&data.paused))throw Error('The Academy practice selection changed or dispatch is stopped.');
+    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild'].includes(name);
+    if(researchRead&&!researchCurrent())throw Error('The offline research collection selection changed. Reopen the Memory Archive.');
     const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
     if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView','harnessDepartmentPerformanceRoster','harnessDepartmentPerformance'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
@@ -966,8 +974,8 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||academyCaseRead||['graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent()||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||researchRead||academyCaseRead||['graphs','notes','curtainArchive'].includes(id))return result.then(value=>{
+      if(!notesCurrent()||researchRead&&(!researchCurrent()||value?.worldId!==mountedWorld)||academyCaseRead&&(mountedOperationEpoch!==operationEpoch||value?.worldId!==mountedWorld)){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped
         // ticket, never adopt or render the stale result.
@@ -997,8 +1005,14 @@ function mountSection(holder,id){
       return value;
     }):result;
   }:call;
+  const researchCall=async(name,...args)=>{
+    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild'].includes(name))throw Error('The offline research collection selection changed.');
+    const v=await panelCall(name,...args);
+    if(!researchCurrent()||v?.worldId!==mountedWorld)throw Error('The offline research collection selection changed.');
+    return v;
+  };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,call:panelCall,isCurrent:notesCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');

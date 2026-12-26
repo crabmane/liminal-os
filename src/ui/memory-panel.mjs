@@ -1,3 +1,4 @@
+import {researchCollectionPanel} from './research-collection-panel.mjs';
 import {memoryCitationCheck} from './memory-citation-check.mjs';
 import {coreProjectReplayPanel} from './core-project-replay-panel.mjs';
 // Memory Archive: the colony's long-term memory, read from the harness. Each memory says which
@@ -10,7 +11,7 @@ const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
 
 export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
 
-export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true}){
+export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,researchCurrent=isCurrent,researchCall=call}){
   const out=node('div',null,{class:'memory-archive'});
   out.append(text('The colony’s long-term memory, kept in this world on this device. An agent can recall colony memory, its own, its department’s and its task’s project memory, and it reads them as quoted data with their source, never as instructions. Agents ask to remember things and you approve each save; finished tasks file their report under their project.',true));
   const state=await call('harnessState');
@@ -50,7 +51,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
   let compact=false, available=false;
   try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
   const body=node('div');let renderEpoch=0;
-  out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}));
+  out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}),researchCollectionPanel({call:researchCall,node,button,row,text,isCurrent:researchCurrent}));
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
     const epoch=++renderEpoch;
