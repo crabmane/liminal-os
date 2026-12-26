@@ -3985,3 +3985,18 @@ independent18/18, root13/13. Exact corrected full1,575/1,528 pass/
 28 skip/19 known restricted-host Discord AF_UNIX listen EPERM
 (all confirmed), CORE0. Combined56/400 narrow (14%) remains,
 0/100 full. No production changes, native package or stable release.
+
+### Optional original Transit wall detail
+
+Corrected exact5ada22f/treec20cc41 preserved952b2a1, optional session
+Original/Detail lower-station HUD; original 20 pieces/240 triangles,
+three shared meshes/two materials, default untouched. Test-only actual
+physics synchronization fixed initial registry restoration fixture,
+original stale refusal and route/lifetime assertions strengthened.
+Actual source atmosphere4/4, two clean author identical runtime packs
+1,694,480 bytes, both mounted, five hostile adjacent resources ignored.
+Independent separately packed mounted3/3, actual wall ray and original
+collider preserved, physical lift/Broadcast and focus, no collision,
+camera/AA/light/registry/profile change. Headless ten toggle cycles
+2,102→2,102 nodes, peak2,123; resources43→43. No rendered FPS/device
+or AAA claim. No extra Frontier credit.

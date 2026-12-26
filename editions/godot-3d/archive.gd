@@ -53,6 +53,9 @@ var atrium_light_controls: HBoxContainer
 var atrium_light_cycle: Button
 var atrium_light_reset: Button
 var _atrium_light_mode:=0
+var transit_detail_controls: HBoxContainer
+var transit_detail_toggle: Button
+var _transit_detail_enabled:=false
 const ATRIUM_LIGHT_LABELS := ["Original","Warm","Detail shadows"]
 var quality_controls: HBoxContainer
 var quality_label: Label
@@ -495,6 +498,14 @@ func _build_ui() -> void:
 	atrium_light_controls.add_child(atrium_light_reset)
 	_update_atrium_light_label()
 	atrium_light_controls.hide()
+	transit_detail_controls=HBoxContainer.new()
+	hud.add_child(transit_detail_controls)
+	transit_detail_toggle=Button.new()
+	transit_detail_toggle.tooltip_text="Optional original enamel and bronze wall detail. Session only, no new light or collision. Original is the default."
+	_connect_mall_button(transit_detail_toggle,func()->void: _set_transit_detail(not _transit_detail_enabled))
+	transit_detail_controls.add_child(transit_detail_toggle)
+	_update_transit_detail_label()
+	transit_detail_controls.hide()
 	lift_controls = HBoxContainer.new()
 	hud.add_child(lift_controls)
 	lift_button = Button.new()
@@ -899,6 +910,7 @@ func _process(delta: float) -> void:
 	_update_story()
 	_update_ambience()
 	_update_atrium_lighting()
+	_update_transit_detail()
 	_update_freight_entry()
 	_update_city_guide(delta)
 	_expire_crew_observation()
@@ -1063,6 +1075,7 @@ func _update_room() -> void:
 	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
 	if next!="atrium": _suspend_atrium_lighting()
+	if next!="transit": _suspend_transit_detail()
 	_update_ambience()
 	expedition_last = expedition.current if next=="expedition" else -1
 	city_atmosphere.refresh_local_time()
@@ -2868,6 +2881,7 @@ func _suspend_city_overview() -> void:
 	_hide_guide_marker()
 	_restore_guide_focus()
 	_suspend_atrium_lighting()
+	_suspend_transit_detail()
 	room_ambience.disable()
 	ambience_controls.hide()
 	city_overview.set_overview(false)
@@ -3128,6 +3142,47 @@ func _update_atrium_lighting() -> void:
 	atrium_light_reset.focus_previous=atrium_light_reset.get_path_to(atrium_light_cycle)
 	atrium_light_reset.focus_next=atrium_light_reset.get_path_to(archive_button)
 	archive_button.focus_previous=archive_button.get_path_to(atrium_light_reset)
+
+## Session-only original station wall detail, independent of AA and
+## other world settings. Never displace the existing lift control.
+func _transit_detail_available() -> bool:
+	var at:Vector3=walker.position
+	return freight==null and active_room=="transit" and City.in_transit_lift_hall(at) and at.y>=.55 and at.y<=1.25 and not city.registry.is_empty() and city.kiosks.has(City.TRANSIT_SERVICE) and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
+func _update_transit_detail_label() -> void:
+	transit_detail_toggle.text="Station walls: Detail" if _transit_detail_enabled else "Station walls: Original"
+	transit_detail_toggle.accessibility_name="Station wall detail: "+("enamel and bronze, on" if _transit_detail_enabled else "original, off")+". Session only. Select to toggle."
+
+func _set_transit_detail(value: Variant) -> bool:
+	if not value is bool or not transit_detail_controls.is_visible_in_tree() or not _transit_detail_available() or not city.apply_transit_detail(value,true): return false
+	_transit_detail_enabled=value
+	_update_transit_detail_label()
+	return true
+
+func _suspend_transit_detail() -> void:
+	if not is_instance_valid(transit_detail_controls): return
+	transit_detail_controls.hide()
+	if directory_button.focus_next==directory_button.get_path_to(transit_detail_toggle): directory_button.focus_next=NodePath()
+	if archive_button.focus_previous==archive_button.get_path_to(transit_detail_toggle): archive_button.focus_previous=NodePath()
+	if lift_button.focus_next==lift_button.get_path_to(transit_detail_toggle): lift_button.focus_next=NodePath()
+	transit_detail_toggle.focus_previous=NodePath()
+	transit_detail_toggle.focus_next=NodePath()
+	city.apply_transit_detail(_transit_detail_enabled,false)
+
+func _update_transit_detail() -> void:
+	if not is_instance_valid(transit_detail_controls): return
+	if not _transit_detail_available():
+		_suspend_transit_detail()
+		return
+	city.apply_transit_detail(_transit_detail_enabled,true)
+	# Preserve Directory -> Lift as the first station control. The
+	# independent quality toggle follows it without replacing the route.
+	transit_detail_controls.show()
+	var previous:Control=lift_button if lift_controls.is_visible_in_tree() else directory_button
+	previous.focus_next=previous.get_path_to(transit_detail_toggle)
+	transit_detail_toggle.focus_previous=transit_detail_toggle.get_path_to(previous)
+	transit_detail_toggle.focus_next=transit_detail_toggle.get_path_to(archive_button)
+	archive_button.focus_previous=archive_button.get_path_to(transit_detail_toggle)
 
 ## Quiet original non-musical environmental sound, explicitly opt-in.
 func _ambience_available() -> bool:

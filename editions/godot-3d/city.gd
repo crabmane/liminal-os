@@ -34,6 +34,8 @@ const CURTAIN_START := Vector3(-36,0.9,23)
 const CURTAIN_SERVICE := "reflection-journal"
 const TRANSIT_START := Vector3(24,0.9,98)
 const TRANSIT_SERVICE := "visitor-transfer"
+# Optional original station wall kit: passive procedural resources, MIT.
+var _transit_detail: Node3D
 # One bounded local station lift; registry lower service coordinate stays fixed.
 const LIFT_LOWER := Vector3(28,0.9,101.5)
 const LIFT_UPPER := Vector3(28,5.2,101.5)
@@ -1064,6 +1066,64 @@ func _build_transit_annex() -> void:
 	_sign("CENTRAL PASSAGE RETURN",Vector3(13.24,3.3,97.5),0.005,PI/2)
 	_sign("FICTIONAL TRANSFER · VISITOR ONLY",Vector3(30.65,3.22,97.5),0.005,-PI/2)
 	_build_station_lift(hall)
+
+## Optional original north-wall enamel and bronze kit. Geometry is
+## entirely render-only, just inside the wall and above the existing bench.
+## Three shared box meshes and two materials, no textures or external assets.
+func _transit_detail_piece(group: Node3D,mesh: BoxMesh,material: StandardMaterial3D,at: Vector3) -> void:
+	var visual:=MeshInstance3D.new()
+	visual.mesh=mesh
+	visual.material_override=material
+	visual.position=at
+	group.add_child(visual)
+
+func apply_transit_detail(detail: bool,context: bool) -> bool:
+	if not detail:
+		if is_instance_valid(_transit_detail):
+			_transit_detail.hide()
+			if _transit_detail.get_parent()!=null: _transit_detail.get_parent().remove_child(_transit_detail)
+			_transit_detail.queue_free()
+		_transit_detail=null
+		return true
+	if not context:
+		if is_instance_valid(_transit_detail): _transit_detail.hide()
+		return true
+	var hall:=get_node_or_null("TransitAnnex") as Node3D
+	if registry.is_empty() or not kiosks.has(TRANSIT_SERVICE) or hall==null or not hall.is_visible_in_tree():
+		if is_instance_valid(_transit_detail): _transit_detail.hide()
+		return false
+	if is_instance_valid(_transit_detail):
+		if _transit_detail.get_parent()!=hall or _transit_detail.transform!=Transform3D.IDENTITY:
+			_transit_detail.hide()
+			return false
+		_transit_detail.show()
+		return true
+	var group:=Node3D.new()
+	group.name="OptionalTransitWallDetail"
+	hall.add_child(group)
+	_transit_detail=group
+	var enamel:=StandardMaterial3D.new()
+	enamel.albedo_color=Color("#c6c9b5")
+	enamel.roughness=.34
+	enamel.metallic=.08
+	var bronze:=StandardMaterial3D.new()
+	bronze.albedo_color=Color("#9b8862")
+	bronze.roughness=.47
+	bronze.metallic=.55
+	var tile:=BoxMesh.new()
+	tile.size=Vector3(1.24,.54,.06)
+	var horizontal:=BoxMesh.new()
+	horizontal.size=Vector3(10.52,.08,.08)
+	var vertical:=BoxMesh.new()
+	vertical.size=Vector3(.08,1.30,.08)
+	for row:int in 2:
+		for column:int in 8:
+			_transit_detail_piece(group,tile,enamel,Vector3(16.15+column*1.3,1.48+row*.6,104.25))
+	for y:float in [1.14,2.42]:
+		_transit_detail_piece(group,horizontal,bronze,Vector3(20.70,y,104.24))
+	for x:float in [15.44,25.96]:
+		_transit_detail_piece(group,vertical,bronze,Vector3(x,1.78,104.24))
+	return true
 
 ## Roof observation landing. The original solid station roof is its floor;
 ## four solid guard walls bound the upper visitor. No shaft cut, moving

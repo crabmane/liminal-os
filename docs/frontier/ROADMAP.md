@@ -1277,3 +1277,18 @@ probe; root13/13 OpenAI. Exact corrected full1,575 total / 1,528 pass /
 (all confirmed), no cancellations, CORE0. No production or timeout
 change; no extra feature credit. 56/400 narrow (14%), 0/100 full;
 native release validation remains pending.
+
+### Optional original Transit wall architecture
+
+[Transit wall detail](../city/CITY_ATMOSPHERE.md) is an independent,
+optional original material and architectural kit (20 mesh instances,
+240 triangles) with low-power Original default, bounded lower-station
+context and no route, collision, camera, lighting, registry or data
+authority changes. Corrected 5ada22fc/treec20cc41 source actual
+atmosphere4/4 and two identical clean author runtime PCKs mounted; a
+separate actual independent export and collision/lift/Broadcast test
+passed. Restoring the registry now awaits actual physics in the test,
+no weakened assertion or production adjustment. Ten headless toggles
+2,102→2,102 nodes and 43→43 resources. Not a rendered benchmark, native
+platform or AAA proof. No extra narrow Frontier credit: 56/400 (14%),
+0/100 broad.

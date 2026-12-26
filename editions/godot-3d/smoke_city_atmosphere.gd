@@ -37,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "transit-detail" in OS.get_cmdline_user_args():
+		await _transit_detail_tests(archive,camera,base)
+		_finish()
+		return
 	if "atrium-light" in OS.get_cmdline_user_args():
 		await _atrium_light_tests(archive,camera,base)
 		_finish()
@@ -526,3 +530,134 @@ func _atrium_light_tests(archive: Node,camera: Camera3D,base: Environment) -> vo
 	root.add_child(reopened)
 	await process_frame
 	check(reopened._atrium_light_mode==0 and reopened.atrium._accent_lights==null and not reopened.atrium_light_controls.is_visible_in_tree(),"Light preference persisted across restart.")
+
+func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
+	root.size=Vector2i(960,600)
+	var prior_env:=camera.environment
+	var prior_fov:=camera.fov
+	var prior_aa:=root.msaa_3d
+	var prior_background:=base.background_color
+	var prior_registry:Dictionary=archive.city.registry.duplicate(true)
+	var prior_kiosks:Dictionary=archive.city.kiosks.duplicate(true)
+	var hall:Node3D=archive.city.get_node("TransitAnnex")
+	var originals:=hall.get_children()
+	check(archive.city._transit_detail==null and not archive._transit_detail_enabled,"Detail allocated by default.")
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	await process_frame
+	var at:Vector3=archive.walker.position
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.lift_button.has_focus(),"Existing lift focus displaced.")
+	key(KEY_TAB)
+	check(archive.transit_detail_toggle.has_focus() and archive.transit_detail_toggle.text=="Station walls: Original","Detail keyboard route missing.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(archive.transit_detail_toggle.get_global_rect()) and root.get_visible_rect().encloses(archive.lift_button.get_global_rect()),"Station quality/lift overflow.")
+	var nodes_before:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_before:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	key(KEY_ENTER)
+	var group:Node3D=archive.city._transit_detail
+	check(group!=null and group.is_visible_in_tree() and group.get_parent()==hall and archive._transit_detail_enabled,"Detail not mounted by explicit keyboard toggle.")
+	var meshes:Dictionary={}
+	var mats:Dictionary={}
+	var triangles:=0
+	for child:Node in group.get_children():
+		check(child is MeshInstance3D and child.is_visible_in_tree(),"Non-passive optional geometry.")
+		if not child is MeshInstance3D: continue
+		triangles+=child.mesh.get_faces().size()/3
+		meshes[child.mesh.get_instance_id()]=child.mesh
+		mats[child.material_override.get_instance_id()]=child.material_override
+		var bounds:AABB=child.global_transform*child.mesh.get_aabb()
+		check(bounds.position.x>=15.39 and bounds.end.x<=26.01 and bounds.position.y>=1.09 and bounds.end.y<=2.47 and bounds.position.z>=104.19 and bounds.end.z<=104.29,"Optional wall detail outside measured wall envelope.")
+	check(group.get_child_count()==20 and meshes.size()==3 and mats.size()==2 and triangles==240,"Unexpected original kit geometry/resource count.")
+	var material_values:=[]
+	for mat:StandardMaterial3D in mats.values(): material_values.append([mat.albedo_color,mat.roughness,mat.metallic])
+	check(material_values.any(func(v):return v[0]==Color("#c6c9b5") and is_equal_approx(v[1],.34) and is_equal_approx(v[2],.08)) and material_values.any(func(v):return v[0]==Color("#9b8862") and is_equal_approx(v[1],.47) and is_equal_approx(v[2],.55)),"Actual enamel/bronze material properties missing.")
+	check(archive.city.registry==prior_registry and archive.city.kiosks==prior_kiosks and hall.get_children().filter(func(n):return n!=group)==originals,"Original nodes/registry altered.")
+	check(archive._city_approach_clear(archive.City.TRANSIT_START) and archive._city_approach_clear(archive.City.LIFT_LOWER) and archive._city_approach_clear(archive.City.LIFT_UPPER),"Original signed route/landing blocked.")
+	archive._open_directory()
+	check(not group.visible and not archive.transit_detail_controls.visible,"Modal did not suspend detail immediately.")
+	archive.transit_detail_toggle.pressed.emit()
+	check(archive._transit_detail_enabled and not archive._set_transit_detail(false),"Hidden modal control accepted.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(group.visible and archive.city._transit_detail==group,"Modal return did not restore same detail.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	archive.transit_detail_toggle.pressed.emit()
+	check(archive._transit_detail_enabled and not archive._set_transit_detail(false),"Foreign camera accepted stale control.")
+	await process_frame
+	await process_frame
+	check(not group.visible and foreign.is_current(),"Foreign camera owned view retained optional detail.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(group.visible,"Original camera did not restore detail.")
+	# Existing lower-to-upper physical F and upper return. No new collision.
+	archive._visit_city_approach(archive.City.LIFT_LOWER)
+	key(KEY_F)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="transit_upper" and not group.visible and not archive.transit_detail_controls.visible,"Upper lift inherited wall detail.")
+	key(KEY_F)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="transit" and group.visible and archive.city._transit_detail==group,"Lower return did not restore detail.")
+	archive._visit_city_approach(archive.City.BROADCAST_START)
+	await process_frame
+	check(not group.visible and not archive.transit_detail_controls.visible,"Broadcast inherited optional station detail.")
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	check(group.visible,"Station return missing detail.")
+	var saved_registry:Dictionary=archive.city.registry
+	archive.city.registry={}
+	archive.transit_detail_toggle.pressed.emit()
+	check(not archive._set_transit_detail(false),"Invalid registry accepted direct stale choice.")
+	await physics_frame
+	await physics_frame
+	await process_frame
+	check(archive.active_room!="transit" and not group.visible and not archive.transit_detail_controls.visible and archive._transit_detail_enabled,"Invalid registry retained detail or permitted stale toggle.")
+	archive.city.registry=saved_registry
+	# Room classification is updated by actual physics, not render frames.
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	check(archive.active_room=="transit" and group.visible and not archive._set_transit_detail(1),"Registry restoration failed or integer coerced to bool.")
+	# Explicit toggle off must free all optional objects after deferred disposal.
+	archive.transit_detail_toggle.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(not archive._transit_detail_enabled and archive.city._transit_detail==null and not is_instance_valid(group),"Original reset did not release detail.")
+	meshes.clear()
+	mats.clear()
+	await process_frame
+	await process_frame
+	var nodes_after:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_after:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	check(nodes_after==nodes_before and resources_after==resources_before,"Reset retained extra node/resource objects.")
+	var peak:=nodes_after
+	for i:int in 10:
+		key(KEY_ENTER)
+		peak=maxi(peak,int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		key(KEY_ENTER)
+		await process_frame
+		await process_frame
+	check(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))==nodes_after and int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))==resources_after,"Repeated detail toggle leaked nodes/resources.")
+	print("TRANSIT_DETAIL_LIFETIME triangles=",triangles," nodes=",nodes_before,"->",nodes_after," peak=",peak," resources=",resources_before,"->",resources_after)
+	check(camera.environment==prior_env and camera.fov==prior_fov and root.msaa_3d==prior_aa and base.background_color==prior_background and hall.get_children()==originals and archive.city.registry==prior_registry and archive.city.kiosks==prior_kiosks,"Original scene/camera settings altered.")
+	check(not FileAccess.file_exists("user://"+archive.city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"Detail wrote profile.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened:Node=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(reopened.city._transit_detail==null and not reopened._transit_detail_enabled,"Detail preference persisted.")

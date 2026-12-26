@@ -137,3 +137,51 @@ static allocation +9824 bytes; elapsed 2.076s including 300 headless
 frames. This is resource-lifecycle evidence, not rendered performance
 or GPU shadow cost. Root exact combined atmosphere3/3, distribution19/19,
 manifest2/2, feature-specific source blobs unchanged.
+
+## Optional Transit station enamel and bronze wall detail
+
+In the normal lower Transit hall HUD, the keyboard order remains
+Directory → Lift, then **Station walls: Original/Detail**. Original is
+the default, creates no optional mesh, and is the lower-power choice.
+Detail is session-only and creates a passive original north wall kit
+above the existing bench: sixteen pale enamel tiles and four bronze
+edge pieces, 20 mesh instances / 240 triangles, three shared BoxMesh
+resources and two shared original materials. Enamel #c6c9b5 roughness
+0.34 / metallic 0.08; bronze #9b8862 roughness 0.47 / metallic 0.55.
+No texture download, new collision, light, camera/AA setting, telemetry
+label, path, registry destination, permission or persistent setting.
+All geometry is original code-native MIT work.
+
+The exact lower-station first-person view, unchanged registry and no
+modal/overview/flight/upper landing are required. Leaving context hides
+only the optional kit; returning to the valid hall resumes the explicit
+setting. Switching back to Original releases the owned resources.
+Keyboard focus, previous lift/transfer routes, original wall and bench,
+collisions and profile are preserved. Independent actual wall ray retains
+original collider hit z104.3; original wall AABB position (13,0,104.3),
+size (18,4.2,0.399994); all optional mesh AABBs end strictly inside the
+actual wall's interior face. No new collision object.
+
+Corrected exact source 5ada22fc3a0b584afc9bee65a7bccf1c20beca97,
+tree c20cc41a500c49c55f6db67efd5035356bfa5c1a, preserved
+952b2a1c7b535d1932f55faad3d4fca810dcb5b5. Initial source/mounted fixture
+sometimes restored an emptied registry without waiting for physics;
+corrected test waits for actual physics then process, asserts wrong
+active room and immediate stale refusal while invalid, exact normal
+room on restoration, no weakened geometry/lifetime checks or production
+changes. Author and independent full source atmosphere4/4, author prior
+navigation6, overview2, calculator83, device read/reopen, history25
+review/reopen. Author two clean runtime PCKs identical 1,694,480 bytes
+SHA-256 ad1c2975c43b5f894cb0d4b72ec5a3c859a5a167a50fe3195dbe298d56f9e567,
+both mounted from unrelated directories and five adjacent hostile
+fixtures ignored. Independently exported same-size PCK hash
+5017121c25283a56dc66b47b76c02671b6552697d0f0c75ee0982d935d3727bf,
+mounted Transit/Atrium/mist 3/3 and actual lift/Broadcast routes, original
+settings/focus and collision checks. Actual headless 10 toggle cycles
+2,102→2,102 nodes (peak 2,123), 43→43 resources; no retained optional
+resources on reset. Separate export procedures have different hashes.
+This is structural and actual mounted headless runtime evidence, not a
+rendered screenshot, native visual-quality/FPS or AAA graphics claim.
+
+Root exact combined actual source atmosphere4/4, navigation6/6 and
+distribution/asset tests19/19 passed; Transit lifetime numbers reproduced.
