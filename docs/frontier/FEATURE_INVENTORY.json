@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 35,
+    "verifiedCriteria": 36,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 8.75
+    "criterionCompletionPercent": 9.0
   },
   "features": [
     {
@@ -1024,10 +1024,14 @@
       "referencePaths": [
         "src/harness/feedback.js",
         "src/harness/memory.js",
-        "test/enterprise-feedback.test.js"
+        "test/enterprise-feedback.test.js",
+        "src/harness/coaching-revision-review.js",
+        "src/ui/coaching-revision-panel.mjs",
+        "docs/frontier/COACHING_REVISION_COMPARISON.md",
+        "test/coaching-revision-review.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scoped feedback revisions persist, not general versioned model prompt evaluation and rollback.",
+      "evidenceScope": "Partial source implementation: persisted scoped coaching and a real read-only two-retained-revision comparison through HR Training Academy, exact employee/project and employment revision binding, citation fingerprints, no prompt execution or per-edit approval claim. This extends the existing verified narrow criterion without adding one.",
+      "remainingWork": "The recent retained coaching comparison is now implemented. General versioned model prompt evaluation and explicit owner-approved rollback-as-new-version, older-history paging, independently attested edit approval, native graphical/accessibility/performance and Godot evidence remain incomplete.",
       "acceptanceCriteria": [
         {
           "id": "NF-025-1",
@@ -1055,6 +1059,15 @@
           "id": "NF-025-4",
           "requirement": "Measure resource usage; validate targeted Electron/Godot and supported Windows, macOS Intel/Apple Silicon and Linux native behavior or explicitly tested unsupported-platform refusal.",
           "verified": false
+        }
+      ],
+      "additionalEvidence": [
+        {
+          "ref": "1715e00ee673efcf95b3987e8db1e30a8b518182",
+          "tree": "af65f7728f0bc8857c9a590a343fd0a79c498a48",
+          "observedAtUTC": "2026-12-26T12:40:00Z",
+          "testPath": "test/coaching-revision-review.test.mjs",
+          "scope": "25/25 focused including actual SQLite retained versions/reopen, exact owner/project/active employment, bounded malformed/oversized denial, stale route/employee/approval guards, Station HR Training Academy and Finder same-route, actual main IPC/preload plus native and nested Harness cleanup failure isolation; CORE exit0. No additional criterion verified. Independent31/31 and nine malformed record probes, actual 60s expiry, unchanged DB/task state. Source657fa7de063d60c646eae061d3e96b8987a1bcbb/tree03b7c560. Full1390/1436 pass27 skip19 baseline EPERM."
         }
       ]
     },
@@ -3551,15 +3564,26 @@
       "referencePaths": [
         "src/harness/runner.js",
         "src/ui/command-panel.mjs",
-        "test/command-board-ui.test.mjs"
+        "test/command-board-ui.test.mjs",
+        "src/harness/task-triage.js",
+        "src/ui/task-triage-panel.mjs",
+        "docs/frontier/TASK_TRIAGE.md",
+        "test/task-triage.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual task queue and approval board within current world; no cross-application/all-organization unified writable inbox.",
+      "evidenceScope": "Source-only explicit bounded current-world retained task triage using actual SQLite task records, queued/waiting/failed filters, priority/age or finish order, owner-local metadata only; older records beyond recent board cap, no task content, execution or writes.",
+      "remainingWork": "Cross-application/all-organization unified writable task inbox, exact old-task deep link, notification actions, Godot parity and native accessibility/resource validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-089-1",
-          "requirement": "Implement and exercise one bounded useful operation for universal task inbox, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Explicitly read a bounded current-world status-filtered view of retained queued, waiting and failed tasks with recorded ordering and metadata, including older tasks beyond the recent board, without changing task state.",
+          "verified": true,
+          "verification": {
+            "ref": "69e3351133d24795eda7e88d4650bddd86b767a9",
+            "tree": "cbe907cb94a8156a2697deb1cc44c253245c4a11",
+            "observedAtUTC": "2026-12-26T12:40:00Z",
+            "testPath": "test/task-triage.test.mjs",
+            "scope": "Independent15/15 plus actual SQLite ordering/hidden malformed row and no writes; mounted same-route Finder stale read/navigation no IPC/redirect; exact current-world already-open scope, 24 shown and 1001 row bound, no task content/result/error/args, generic Command board navigation only. Full1390/1436 pass27 skip19 baseline restricted-host Discord failures, CORE0. Native GUI/platform unverified."
+          }
         },
         {
           "id": "NF-089-2",

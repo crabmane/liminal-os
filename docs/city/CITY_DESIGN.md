@@ -862,3 +862,33 @@ direct/map routes, City navigation/search, overview/FOV/MSAA, atmosphere and
 mesh/path checks passed; a disposable corrupted-registry copy also refused
 the lift. This is source scene evidence, not native GUI, physics performance,
 a moving elevator animation or a physical accessibility certification.
+
+
+### Atrium console: physical local calculator shortcut
+
+The existing Central Atrium original directory console now exposes its
+already implemented local calculator directly. Stand on the signed front
+side (positive Z, within 1.6 m and facing the console) and press **C**;
+**F** still opens the existing directory, including the conventional
+**Calculator here** entry. The fixed original console sign tells visitors
+both keys. This applies to the original fallback shell if the optional
+pinned decorative model cannot be loaded; no collision, geometry, route,
+or model manifest changes are needed. The shortcut refuses modified C,
+non-current cameras, open tools/menus, rear/distant/facing-away visitors,
+and other locations. The conventional directory route does not require
+walking or a model asset and remains keyboard accessible.
+
+Both routes open the same bounded offline arithmetic panel, not new
+service/storage. Back/Escape clears the calculation and restores normal
+HUD focus for direct physical access or exact directory focus from the
+conventional route. Expressions/results are transient; there are no model
+calls, files, provider requests, task changes, or new permissions.
+
+Godot 4.8 headless evidence covers actual collision-safe walking to the
+console, real keyboard input, arithmetic success/error and fresh reopening,
+modifier/facing/distance/modal/camera refusals, portrait/landscape bounds,
+legacy F and conventional focus preservation, existing 83-case Electron
+oracle and byte-identical Godot 2D/3D parser. Disposable valid, missing,
+tampered and cached-tampered asset source fixtures exercise the same fixed
+console. This is source-scene behavior, not native GUI/graphics validation
+or physical accessibility certification.

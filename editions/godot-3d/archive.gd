@@ -892,6 +892,11 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_C:
+		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_calculator_available():
+			get_viewport().set_input_as_handled()
+			_open_session_review(calculator_panel,calculator_entry)
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not city_overview.active() and not _session_review_open() and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible and not city_map_panel.visible:
 		if dream.running:
 			_open_directory()
@@ -1071,6 +1076,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "Calculator here":
 			calculator_entry = action
 			action.accessibility_name = "Calculator · local arithmetic here"
+			action.tooltip_text = "Open here or face the Atrium directory console and press C. F still opens the directory."
 		if action.text == "System Update Center": update_entry = action
 		if action.text == "City district directory and layout": city_entry = action
 		if action.text == "City navigation map": city_map_entry = action
@@ -1265,6 +1271,11 @@ func _open_radio() -> void:
 	if not directory_panel.visible or not radio_entry.is_visible_in_tree(): return
 	radio_panel.set_directory_origin(true)
 	_open_session_review(radio_panel,radio_entry)
+
+## Only the current first-person visitor facing the signed Atrium console.
+## Independent of optional art and of the pinned City registry.
+func _physical_calculator_available() -> bool:
+	return active_room == "atrium" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d() == first_person_camera and not (dream.running or expedition.running or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and atrium.can_use_calculator(walker.global_position,-walker.global_transform.basis.z)
 
 func _open_calculator() -> void:
 	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return

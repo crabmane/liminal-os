@@ -84,6 +84,7 @@ func _ready() -> void:
 	else:
 		_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
 	_sign("DIRECTORY", DIRECTORY+Vector3(0,1.76,0.26),0.005)
+	_sign("F DIRECTORY · C CALCULATOR", DIRECTORY+Vector3(0,2.02,0.26),0.003)
 	# A separate physical observation desk exposes the read-only CORE import.
 	_block(OBSERVATION+Vector3(0,0.55,0),Vector3(1.25,1.1,0.55),Color("#414f4c"))
 	_mesh(OBSERVATION+Vector3(0,1.13,0.28),Vector3(1.05,0.54,0.05),Color("#6f9480"),true)
@@ -145,3 +146,14 @@ func can_use_radio(visitor: Vector3, heading: Vector3) -> bool:
 	var toward := Vector3(-delta.x,0,-delta.z)
 	var forward := Vector3(heading.x,0,heading.z)
 	return toward.length_squared() <= 1.6*1.6 and toward.length_squared() > .001 and forward.length_squared() > .001 and forward.normalized().dot(toward.normalized()) >= .7
+
+## The original directory console also provides a local calculator. Its fixed
+## signed console and collider exist even when the optional visual is invalid.
+## A dedicated key preserves the established physical F directory route.
+func can_use_calculator(visitor: Vector3, heading: Vector3) -> bool:
+	if not visitor.is_finite() or not heading.is_finite(): return false
+	var delta := visitor-to_global(DIRECTORY)
+	if delta.y < .55 or delta.y > 1.25 or delta.z < .40 or absf(delta.x) > .85: return false
+	var toward := Vector3(-delta.x,0,-delta.z)
+	var forward := Vector3(heading.x,0,heading.z)
+	return toward.length_squared() <= 1.6*1.6 and forward.length_squared() > .001 and forward.normalized().dot(toward.normalized()) >= .7
