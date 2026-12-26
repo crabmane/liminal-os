@@ -473,9 +473,9 @@ class MacDesk(Desk):
     def ask_to_close(self, process, window):
         self.send(process, self.keys.QUIT)
 
-    def board(self, tool, given=None):
+    def board(self, tool, given=None, patience=30):
         # pbcopy and pbpaste use the text encoding of the locale. UTF-8 is named here, so no letter depends on the runner's settings.
-        done = subprocess.run([f"/usr/bin/{tool}"], input=given, capture_output=True, timeout=30,
+        done = subprocess.run([f"/usr/bin/{tool}"], input=given, capture_output=True, timeout=patience,
                               env=dict(os.environ, LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8"), check=False)
         if done.returncode != 0:
             raise Trouble(f"{tool} failed: {done.stderr!r}")

@@ -96,6 +96,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/poolnet_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/world_packages_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/update_center_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/profile_compat_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/transit_clock_smoke.gd
           python3 "$project/tests/transit_restart_smoke.py" "$gd"
@@ -740,6 +741,9 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_linux.py "$launcher"
           # The same first keys again on another data folder, held still in five states while processor time and memory are read from /proc
           # and the display server is asked how often the app's window was drawn.
+          # Required on both Linux architectures, with the pinned X DAMAGE libraries above:
+          # isolate registration against a real live painter before measuring the packaged app.
+          timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/x11_drawn.py --exercise-ready
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_rest.py "$launcher"
           # A fourth journey on a data folder of its own: a train boarded, cancelled, boarded again and ridden, twice over a restart.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_ride_linux.py "$launcher"

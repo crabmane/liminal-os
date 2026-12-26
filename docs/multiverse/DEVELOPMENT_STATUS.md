@@ -3019,6 +3019,33 @@ On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among th
 
 The rehearsal now has a second way to see a window: macOS's own list of what is drawn, which needs no such permission. It is used only on that refusal, only after it has told of a window System Events named too earlier in the same run, and only for a window of the app's own process, at least 200 points a side, under the app's title where macOS tells the title. The log then has a line with the refusal and with the answer about another app, so that a next time says whether every app was refused or one. Journeys that work the system's file chooser still need System Events and stop with its reason. 21 faults planted in this are each caught. Nothing asked of the app changed.
 
+**First-start refusal (hosted Intel job 160152738456).** The chosen-file
+journey stopped before sending a key on stable `98bdef`: its writer
+lease was present, and the actual failed desktop picture shows the
+normal titled LIMINAL OS Godot window and active application menu.
+System Events returned its assistive-access refusal. The first journey
+had no preceding AX/CoreGraphics calibration, so the old observer
+would not even query the drawn windows. Later in the same job at
+15:13:53 UTC both observers named LIMINAL OS Godot (1060 × 708); the
+next AX refusal was answered by that already-calibrated fallback and
+the later journeys passed. This supports an observer-gate defect;
+the exact first-start CoreGraphics response was not logged.
+
+The revised cold fallback runs only on the explicit AX refusal. It
+requires the actual launched process's ordinary on-screen CoreGraphics
+window with the **exact known application title**, existing minimum
+width and height, and a separate positive native frontmost PID
+observation. Nameless windows still require prior AX/CoreGraphics
+calibration, and a cold fallback cannot establish that calibration.
+Unanswered AX queries, wrong titles, small windows, foreign/unknown
+frontmost PID or dead processes cannot qualify. The same writer lease,
+bounded opening budget, keyboard guards and all post-step/save/close
+checks remain mandatory. A full made-up journey reproduces the old
+first-start failure and exercises the correction plus refusal cases.
+This is a test-only observer repair, not a native Mac result; the
+actual corrected hosted rehearsal remains to be run.
+
+
 Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
 
 Limits. The new lead and the new owner are chosen from short lists. Nobody is on a train or answering when the staff files change, no model task is handed down, and no report has a token count in it. What a page says and where the focus is are read on the source scene only.
@@ -3163,3 +3190,124 @@ The office's earlier backup restoration gap is fixed in source: restore still er
 Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
 
 Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
+
+### macOS packaged chooser harness guard recovery
+
+PR #227 head `197ad3e` Intel macOS packaged smoke job 159895569243
+reported `LIMINAL_NOT_FRONT 1 (-2700)` during the chosen journey's
+second run, before the path command could be sent. This is a recorded
+foreground guard refusal, not evidence that the underlying app rejected
+the file. Apple Silicon packaged upgrade was cancelled without logs.
+
+The chooser harness now reacquires foreground and verifies that a chooser
+is still open before dispatch. Only an exact, bounded AppleScript guard
+marker identifies commands not sent: the known unsent suffix is sent after
+the existing bounded foreground recovery, never the already-sent prefix.
+An ambiguous error, held modifier, closed chooser or exhausted interruption
+limit still fails. Profile/actual journey assertions and existing timeouts
+are unchanged. Source regression reproduces the logged partial dispatch and
+tests refusal of unknown/closed-dialog failures; 53 focused Python tests pass.
+Actual native macOS CI still required; no rerun or merge claimed.
+
+### System Update Center native gate repair and current-main integration
+
+PR #227 exact head `197ad3e` passed 20 of 22 checks. Intel Mac
+packaged-smoke failed in the chosen-file journey: foreground guard
+`LIMINAL_NOT_FRONT 1 (-2700)` reported one sent key before the chooser
+lost foreground. The harness now resumes only the verified unsent
+suffix after bounded foreground recovery with the chooser still open;
+unknown/ambiguous errors or a closed chooser remain failures. Existing
+journey assertions and timing limits are preserved. Godot Apple Silicon
+upgrade was cancelled before any steps/logs; it does not count as passed.
+
+Main `f9b2c635` introduced the arrival/orientation experience, whose
+native tests failed because the modal intercepted pointer inputs while
+underlying keyboard handling remained active. Integrating main preserves
+the cinematic and Update Center. The corrected modal makes the workspace
+inert, guards map keys, restores focus, persists reviewed dismissal, and
+opens real orientation tools after modal closure. Native acceptance now
+exercises the actual keyboard arrival/partial tutorial/skip and persisted
+relaunch before the original unchanged map journeys. Native graphics
+verification remains pending.
+
+The scoped development parser dependency fix and fail-closed full dependency
+audit check are included; ordinary audit reports zero and the original
+offline release:check remains separate. No omitted development checks,
+advisory exclusions, or automatic publication.
+
+### Godot Comfort scrolling layout and Update Center return focus
+
+PR #227 exact head `95e6efb`, Godot Intel macOS other-system
+[job 159947318211](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318211),
+verified archive SHA-256 and all four cross-machine repeated archives.
+The source contrast rehearsal then failed its no-rewrap assertion
+(`contrast_x11_smoke.py:522`): only the initial standard-size Comfort and
+display page was flagged `rewrapped: true` (47 measured texts). The stage
+reports this when the supposedly settled frame changes after the first
+text-colour-only theme cycle; it is not a recorded contrast-ratio failure.
+The exact Mac pixel mismatch cannot be reproduced in this Linux headless
+environment.
+
+The real source layout did demonstrate the underlying instability: the
+AUTO vertical scrollbar changed a 360px feature column to 347px when it
+appeared, and the long Motion description at 150% changed from 277px to
+312px high in the resulting narrower layout. Comfort and its Update
+Center now reserve the vertical scrollbar gutter before creating any
+wrapped controls, so appearing/disappearing scrollbars cannot change
+their width. Other pages retain AUTO, and Back to comfort settings
+restores focus to the Update Center entry. No font, colour, contrast
+threshold, screenshot or native gate is changed.
+
+The existing export-workflow `update_center_smoke.gd` now exercises actual
+headless Control geometry at 100% and 150%, standard/compact logical
+window shapes and a deliberately tall window with a hidden scrollbar.
+It checks stable geometry across scrollbar visibility and the same
+text-only theme toggle, focus/scroll reachability, offline entry,
+return and restored scrolling mode; saved profile bytes and the fixture
+request counter are unchanged. The separate geometry rehearsal failed
+32 assertions against the exact old source and passes 138 after the
+fix; integrated Update Center 224 assertions pass, including the original
+84. Existing headless pointer desktop rehearsal passed all 53 real
+scene pointer clicks; contrast arithmetic/display helper unit tests
+21/21 and Motion source smoke pass. Actual graphical/native macOS
+validation and exact-head hosted checks remain required. No release or
+merge is claimed.
+
+Main advanced to `3341c8b` (owner-side merge #224) during the prior
+hosted run. The pending updater repair was synchronized without discarding
+its explicit once-only Escape/Command+Q recovery or the existing
+unsent-suffix focus guard. The merged test initially failed because its
+unknown-window fixture reported no chooser *before* the initial key,
+where the guard now correctly refuses to send. The fixture now models
+loss of the window report after the first press, preserving its no-replay
+assertion, and a separate before-press test verifies no key is sent when
+window state is unknown. All 46 macOS journey helper tests, 224 actual
+headless Godot Update/Comfort assertions and 15 focused Electron tests
+passed locally. Native macOS behavior still requires fresh exact-head
+hosted checks; no release readiness claimed.
+
+### Intel macOS pasted-source journey: diagnostic follow-up
+
+The exact prior #227 head `95e6efb` finished at 18 of 22 checks:
+Intel Mac packaged-smoke [job 159947318294](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318294)
+reported `pasted, run 1, step 14, save the source: Nothing was saved.`
+The actual job screenshot shows ABYSSAL Import source, title `harbor`,
+and an empty body placeholder. Earlier native journeys passed, including
+file choice and crew; the later independent clipboard and POOLNET rest
+checks passed. The native failure is not proof of a database save defect,
+and its actual cause is unconfirmed. Two Apple Silicon jobs were cancelled
+without a passing result; Intel contrast rewrap remains the other failure.
+
+The macOS journey now reads the exact synthetic TextEdit clipboard text
+immediately before and after the single native Command+V. It fails closed
+if the expected fixture is absent, without logging its contents, writing
+the clipboard, replaying a sent key, or bypassing the real save assertion.
+A source rehearsal uses actual keyboard events to confirm title→Tab
+focuses the editable empty source field and Preview refuses empty input
+without saving. This supplements (does not replace) the original source
+fixture and native clipboard journey. The new harness diagnostics passed
+47 local Python helper tests; the Godot source paste rehearsal passes the
+empty-body refusal and original 103 presses/two actual saves/seven lines.
+This is diagnostic evidence, not a claim that macOS paste is fixed.
+Fresh exact-head hosted testing is required for all prior gates; the
+separately reproduced Comfort gutter defect has a validated source fix.

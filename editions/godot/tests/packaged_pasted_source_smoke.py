@@ -11,6 +11,9 @@ screen; a failed run does that by itself. Linux only, for its data folders. No p
 network, shell, clipboard, file chooser or user file is involved.
 """
 import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 import shutil
 import sys
@@ -41,6 +44,10 @@ def main():
         journey(engine, True, **OURS)
         raise
     assert saves == SAVES, saves
+    with tempfile.TemporaryDirectory(prefix="liminal-empty-paste-") as home:
+        env = dict(os.environ, **{key: home for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        empty = subprocess.run([*engine, "no-paste"], env=env, capture_output=True, text=True, timeout=45)
+        assert empty.returncode == 0 and "PACKAGED_PASTED_EMPTY_REFUSED" in empty.stdout, (empty.stdout, empty.stderr)
     print("GODOT_PACKAGED_PASTED_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **told(now)}))
 
 

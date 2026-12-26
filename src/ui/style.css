@@ -398,6 +398,11 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .station-desktop .desktop-status{min-height:2.5em}
 @media(max-width:750px){.tabbar .tabs{max-width:65%;overflow-x:auto;padding:4px;scrollbar-width:thin}.tabbar .tabs button{flex:0 0 auto}}
 
+/* System Update Center displays bounded public metadata, not rendered web content. */
+.update-center .update-details{display:grid;gap:.35rem;min-width:0}
+.update-center .update-details p{overflow-wrap:anywhere;margin:.2rem 0}
+.update-center textarea[readonly]{display:block;width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--fg);font:12px var(--pixel);border:1px solid var(--edge);padding:6px;resize:vertical;overflow-wrap:anywhere}
+.update-center .update-release-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto}
 /* Arrival / orientation channel: cinematic presentation is a layer over the real workspace. */
 .cinematic-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#1c2b43 0%,#080d1c 60%,#02040a 100%);color:#d8e7ff}
 .cinematic-overlay[hidden]{display:none}.cinematic-frame{width:min(720px,100%);padding:clamp(24px,6vw,68px);border:1px solid #45638a;background:linear-gradient(180deg,#0c1627ee,#050914f5);box-shadow:0 0 0 8px #07101dcc,0 24px 80px #000b;position:relative}

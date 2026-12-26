@@ -424,6 +424,63 @@ func _repaint(node: Node) -> void:
 	if node is CanvasItem: node.queue_redraw()
 	for child: Node in node.get_children(): _repaint(child)
 
+# A restored frame that differs may have rewrapped, or may have changed for
+# another reason. Keep the byte-difference gate, and report geometry, focus and
+# clock from the exact pair of captured frames so native failures can be diagnosed.
+func _capture_state() -> Dictionary:
+	var controls := {}
+	_control_state(station, controls)
+	var focused := root.gui_get_focus_owner()
+	return {"controls": controls, "focus": str(focused.get_path()) if focused != null else "",
+		"window_focused": root.has_focus(), "clock": station.time_label.text}
+
+func _control_state(node: Node, state: Dictionary) -> void:
+	if node is CanvasItem and not node.is_visible_in_tree(): return
+	if node is Control:
+		var entry := {"class": node.get_class(), "rect": str(node.get_global_rect())}
+		if node is ScrollContainer:
+			var bar: VScrollBar = node.get_v_scroll_bar()
+			entry["scroll"] = [node.scroll_vertical, bar.visible, bar.value, bar.page, bar.max_value]
+		state[str(node.get_path())] = entry
+	for child: Node in node.get_children(): _control_state(child, state)
+
+func _changed_pixels(first: Image, third: Image) -> Dictionary:
+	if first.get_size() != third.get_size():
+		return {"before_size": str(first.get_size()), "after_size": str(third.get_size())}
+	var a := first.get_data()
+	var b := third.get_data()
+	var size := first.get_size()
+	var bounds := Rect2i()
+	var count := 0
+	for y in size.y:
+		var row := y * size.x * 4
+		if a.slice(row, row + size.x * 4) == b.slice(row, row + size.x * 4): continue
+		for x in size.x:
+			var at := row + x * 4
+			if a.decode_u32(at) == b.decode_u32(at): continue
+			var pixel := Rect2i(x, y, 1, 1)
+			bounds = pixel if count == 0 else bounds.merge(pixel)
+			count += 1
+	return {"changed_pixels": count, "pixel_bounds": str(bounds)}
+
+func _rewrap_evidence(page: int, first: Image, third: Image, before: Dictionary, after: Dictionary) -> Dictionary:
+	var altered := []
+	var total := 0
+	var paths: Array = before.controls.keys()
+	for path: String in after.controls:
+		if not before.controls.has(path): paths.append(path)
+	for path: String in paths:
+		var old: Variant = before.controls.get(path)
+		var new: Variant = after.controls.get(path)
+		if old == new: continue
+		total += 1
+		if altered.size() < 8: altered.append({"control": path, "before": old, "after": new})
+	return {"page": page, "pixels": _changed_pixels(first, third),
+		"changed_controls": total, "first_controls": altered,
+		"focus_before": before.focus, "focus_after": after.focus,
+		"window_focused_before": before.window_focused, "window_focused_after": after.window_focused,
+		"clock_before": before.clock, "clock_after": after.clock}
+
 # Measure every text that is whole on screen. The side panel is scrolled a page at a time
 # until everything in it has been on screen once.
 func _look(screen: String) -> void:
@@ -435,6 +492,7 @@ func _look(screen: String) -> void:
 	var lost := ""
 	var page := 0
 	var rewrapped := false
+	var diagnostics := []
 	while true:
 		_repaint(station)
 		# Wait until the frame has not changed for a quarter of a second (the walker on the mall
@@ -447,13 +505,17 @@ func _look(screen: String) -> void:
 			if again.get_data() != first.get_data(): since = Time.get_ticks_msec()
 			first = again
 		var still := Time.get_ticks_msec() - since >= 250
+		var before := _capture_state()
 		_ink(false)
 		var second := await _frame()
 		_ink(true)
 		var third := await _frame()
 		if still and third.get_data() != first.get_data():
-			# A wrapped text area that gained a scroll bar wraps again on the first change of theme
-			# after it opens, and then stays as it is. Measure once more from there, and say so.
+			# Record the exact differing frame pair before measuring again.
+			var evidence := _rewrap_evidence(page, first, third, before, _capture_state())
+			if diagnostics.size() < 4:
+				diagnostics.append(evidence)
+				printerr("CONTRAST_FRAME_CHANGED:", screen, ": ", JSON.stringify(evidence))
 			first = third
 			_ink(false)
 			second = await _frame()
@@ -525,7 +587,9 @@ func _look(screen: String) -> void:
 		page += 1
 	if missed > 0: problem = "%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost]
 	var entry := {"name": screen, "texts": count}
-	if rewrapped: entry.rewrapped = true
+	if rewrapped:
+		entry.rewrapped = true
+		entry.rewrap_evidence = diagnostics
 	screens.append(entry)
 
 # Every visible text below this node: what it says, the colour and size the application

@@ -1,6 +1,6 @@
 # Installing LIMINAL OS: The Dream Colony
 
-LIMINAL OS is a portable desktop app: you unpack a folder and run it. There is no installer, nothing is written outside your user profile, and the release is not code-signed. It works offline; only the model you choose (Claude Code or Ollama) may use the network, and only when an agent runs. An optional [Discord status](DISCORD.md), off by default, talks to the Discord app on the same computer.
+LIMINAL OS is a portable desktop app: you unpack a folder and run it. There is no installer, nothing is written outside your user profile, and the release is not code-signed. It works offline by default. Your chosen model may use the network when an agent runs; the System Update Center contacts the public GitHub releases endpoint only after you press its check button and confirm the native prompt. An optional [Discord status](DISCORD.md), off by default, talks to the Discord app on the same computer.
 
 | Machine | What to get | Start it |
 |---|---|---|
@@ -73,7 +73,7 @@ A backup is treated as untrusted: one with a changed database layout is refused,
 
 ## 6. Upgrade and remove
 
-- **Upgrade:** close the app, unpack the new version beside the old one, start it. Worlds upgrade their databases in place on first open; an older app refuses a world a newer one has upgraded. Back up first.
+- **Upgrade:** the Electron **System Update Center** (Desktop or Midnight district) checks for a public stable release on demand, not on startup, and identifies the exact platform archive where published. See [SYSTEM_UPDATE.md](SYSTEM_UPDATE.md) for the manual download and local checksum process. Close the app and workers, back up your worlds, separate project files and profile, unpack the verified new version beside the old one and test a disposable profile first. Worlds upgrade their databases in place on first open; an older app refuses a world a newer one has upgraded. Do not overwrite an existing installation or reopen upgraded data with the old app.
 - **Remove:** delete the app folder. To remove your data too, delete the profile folder above, and `~/.liminal-worker` on a worker machine (or run `liminal-worker forget`).
 
 ## 7. Build the packages yourself
