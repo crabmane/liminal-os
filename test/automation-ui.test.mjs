@@ -94,6 +94,16 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   assert.match(panel.querySelector('[data-run-step="research"]').textContent, /Research · done/);
   assert.match(panel.querySelector('[data-open-run]').textContent, /Input: Ship the greenhouse/);
 
+  const floor=panel.querySelector('.production-floor');
+  assert.equal(floor.querySelectorAll('[data-machine]').length,9);
+  assert.equal(floor.querySelectorAll('[data-from="build"]').length,2);
+  assert.equal(floor.querySelectorAll('[data-to="archive"]').length,2);
+  assert.equal(floor.querySelectorAll('.moving').length,0);
+  assert.match(floor.textContent,/Direct task attempts 5/);
+  floor.querySelector('[data-machine="plan"]').dispatchEvent(new window.Event('click'));
+  assert.match(floor.querySelector('.plant-inspector').textContent,/scripted \(not AI\)/);
+  assert.match(floor.querySelector('.plant-inspector').textContent,/PASS: checked/);
+
   // When it runs: a schedule, switched off.
   choose('Schedule', 'every');
   field('Minutes between runs', '30');
@@ -108,6 +118,9 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   await acted(() => btn('Add station').click(), 'station added');
   assert.equal(flow().steps.length, 10);
   assert.ok(panel.querySelector('[data-edit-step="approve-2"]'));
+  assert.equal(panel.querySelectorAll('[data-machine]').length,9,'old run keeps the original graph');
+  assert.equal(panel.querySelector('[data-step="plan"]').dataset.status,'idle','edited workflow has no historic status');
+  assert.match(panel.querySelector('.production-floor').textContent,/Saved run layout/);
   await acted(() => btn('Remove station').click(), 'station removed');
   assert.equal(flow().steps.length, 9);
 
@@ -126,4 +139,14 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   await acted(() => btn('Delete for good').click(), 'deleted');
   assert.equal(harness.automation.list().length, 0);
   assert.match(panel.textContent, /No workflows yet/);
+});
+
+test('production metrics preserve missing durations and distinguish queued work from running', async () => {
+  const { stationState, lineStats } = await import('../src/ui/production-floor.mjs');
+  assert.equal(lineStats([]).averageMs, null);
+  assert.deepEqual(lineStats([{status:'failed'},{status:'cancelled'},{status:'running'},
+    {status:'done',startedAt:10,finishedAt:80},{status:'done',startedAt:50,finishedAt:40}]),
+    {total:5,done:2,failed:1,cancelled:1,averageMs:70});
+  assert.equal(stationState({status:'pending',retryAt:0}), 'retry');
+  assert.equal(stationState({kind:'agent',status:'running',taskId:'t',attempts:[{id:'t',status:'queued'}]}), 'queued');
 });

@@ -236,8 +236,8 @@ class Mac:
     def bring(self, window, _nudge):
         base.osascript(f'tell application "System Events" to set frontmost of (first process whose unix id is {window}) to true')
 
-    def front(self):
-        return base.front()
+    def front(self, patience=30):
+        return base.front(patience=patience)
 
     def held(self):
         return base.held_now()
@@ -292,8 +292,9 @@ class Mac:
         board.board("pbcopy", sentinel.encode("ascii"))
         return board.text() == sentinel
 
-    def copy_text(self):
-        return clipboard.MacDesk().text()
+    def copy_text(self, patience=30):
+        # Raw UTF-8 clipboard bytes; no trimming, normalization or guess.
+        return clipboard.MacDesk().board("pbpaste", patience=patience)
 
     def focused_field(self, window):
         """Read a native focused path field, not a Godot control or the clipboard."""
@@ -486,6 +487,36 @@ class Chooser:
             return
         self.confirm_long_path(path, name)
 
+    def settled_copy(self, path, sentinel):
+        """Observe one previously sent native copy, never resend its keys.
+
+        Only the exact old unrelated sentinel or an empty clipboard can mean
+        that native copy publication has not yet settled. Any other wrong
+        bytes, foreground loss, unavailable observation or expired budget
+        are terminal, not reasons to keep polling or to replay that copy.
+        """
+        deadline = time.monotonic() + 3.0
+        expected, old = path.encode("ascii"), sentinel.encode("ascii")
+
+        def remaining():
+            left = deadline - time.monotonic()
+            self.need(left > 0, "The Go To Folder field did not contain the exact fixture path within the copy settlement budget.")
+            return left
+
+        for attempt in range(12):
+            self.need(self.desktop.front(patience=remaining())[0] == self.window,
+                      "The native test clipboard no longer belongs to the foreground app.")
+            copied = self.desktop.copy_text(patience=remaining())
+            self.need(self.desktop.front(patience=remaining())[0] == self.window,
+                      "The native test clipboard changed foreground app during the read.")
+            remaining()
+            if copied == expected:
+                return
+            self.need(copied in (b"", old), "The Go To Folder field did not contain the exact fixture path.")
+            if attempt < 11:
+                time.sleep(min(.25,remaining()))
+        self.need(False, "The Go To Folder field did not contain the exact fixture path within the copy settlement read limit.")
+
     def confirm_long_path(self, path, name):
         # Keep the original AX positive path where supported. If focused AX
         # data is unavailable, only positive visible evidence and an exact
@@ -525,8 +556,7 @@ class Chooser:
                 try:
                     self.need(self.desktop.copy_sentinel(sentinel), "The native test clipboard sentinel did not arrive.")
                     self.hand([SELECT_ALL, COPY])
-                    copied = self.desktop.copy_text()
-                    self.need(copied == path and copied != sentinel, "The Go To Folder field did not contain the exact fixture path.")
+                    self.settled_copy(path, sentinel)
                 except (clipboard.Trouble, OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as error:
                     self.need(False, f"Native test clipboard unavailable: {error}")
                 print("PACKAGED_CHOOSER_PATH verified exact copied fixture path")

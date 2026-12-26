@@ -667,7 +667,8 @@ class PathReadiness(unittest.TestCase):
                                                      windows=lambda _pid: "chooser",
                                                      sheet_shape=lambda _pid: next(shapes, None),
                                                      copy_sentinel=lambda _value: True,
-                                                     copy_text=lambda: "wrong path")
+                                                     front=lambda **_kw:(7,"app"),
+                                                     copy_text=lambda **_kw: b"wrong path")
                 desk.hand = lambda keys: sent.extend(keys)
                 desk.until = lambda _seconds, observe: observe()
                 desk.need = self.assertTrue
@@ -721,7 +722,7 @@ class VisualPathReadiness(unittest.TestCase):
                     return {"chooser.png":base,"go-to.png":modal if ready else [],"accepted.png":after if accepted else modal}[file.name]
                 desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None, screenshot=lambda _pid,_file:True,
                     vision=vision, windows=lambda _pid:"chooser", sheet_shape=lambda _pid:None,
-                    copy_sentinel=lambda sentinel:sent.append("sentinel") or True,copy_text=lambda:copied)
+                    copy_sentinel=lambda sentinel:sent.append("sentinel") or True,front=lambda **_kw:(7,"app"),copy_text=lambda **_kw:copied.encode("ascii"))
                 desk.hand=lambda keys:sent.extend(keys)
                 desk.until=lambda _seconds,observe:observe()
                 desk.need=self.assertTrue
@@ -737,6 +738,121 @@ class VisualPathReadiness(unittest.TestCase):
                 else:
                     desk.answer(path,"choose long.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
+
+    def test_visual_delayed_copy_observed_without_replaying_keys(self):
+        path="/tmp/files/long.txt"
+        item=self.item
+        base=[item("Cancel",.63,.37,.92)]
+        modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        desk=object.__new__(mac.Chooser)
+        desk.word,desk.window,desk.again="chosen",7,4
+        sent=[]; reads=[]; seeded=[]; observations=[]
+        def copy_sentinel(value):
+            seeded.append(value.encode("ascii"))
+            sent.append("sentinel")
+            return True
+        def copy_text(*,patience):
+            self.assertGreater(patience,0)
+            value=(seeded[0],b"",path.encode())[len(reads)]
+            reads.append(value)
+            observations.append("read")
+            return value
+        def front(*,patience):
+            self.assertGreater(patience,0)
+            observations.append("front")
+            return 7,"app"
+        desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None,screenshot=lambda _pid,_file:True,
+            vision=lambda file:{"chooser.png":base,"go-to.png":modal,"accepted.png":after}[file.name],
+            windows=lambda _pid:"chooser",sheet_shape=lambda _pid:None,front=front,
+            copy_sentinel=copy_sentinel,copy_text=copy_text)
+        desk.hand=lambda keys:sent.extend(keys)
+        desk.until=lambda _seconds,observe:observe()
+        desk.need=self.assertTrue
+        desk.shot=lambda _name:None
+        desk.gone=lambda:False
+        desk.dialog=lambda:True
+        desk.finish=lambda key:sent.append("finish:"+key)
+        with mock.patch.object(mac.time,"sleep"):
+            desk.answer(path,"choose long.txt")
+        self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
+        self.assertEqual(observations,["front","read","front"]*3)
+
+
+class CopySettling(unittest.TestCase):
+    path = "/tmp/files/long.txt"
+    sentinel = "liminal-chooser-unique"
+
+    def desk(self, copied, fronts=None, advance=0., frozen=False):
+        desk=object.__new__(mac.Chooser)
+        desk.window,desk.need=7,self.assertTrue
+        clock=[100.]
+        observations=[]
+        replies=iter(copied)
+        leaders=iter(fronts) if fronts is not None else None
+        def front(*,patience):
+            self.assertGreater(patience,0)
+            self.assertLessEqual(patience,3)
+            observations.append("front")
+            return (next(leaders) if leaders is not None else 7,"app")
+        def read(*,patience):
+            self.assertGreater(patience,0)
+            self.assertLessEqual(patience,3)
+            observations.append("read")
+            clock[0]+=advance
+            value=next(replies)
+            if isinstance(value,Exception): raise value
+            return value
+        def sleep(seconds):
+            self.assertGreater(seconds,0)
+            self.assertLessEqual(seconds,.25)
+            observations.append("sleep")
+            if not frozen: clock[0]+=seconds
+        desk.desktop=types.SimpleNamespace(front=front,copy_text=read)
+        return desk,observations,clock,sleep
+
+    def check(self,copied,expected_error=None,fronts=None,advance=0.,frozen=False):
+        desk,trace,clock,sleep=self.desk(copied,fronts,advance,frozen)
+        with mock.patch.object(mac.time,"monotonic",lambda:clock[0]),mock.patch.object(mac.time,"sleep",sleep):
+            if expected_error is None: desk.settled_copy(self.path,self.sentinel)
+            else:
+                with self.assertRaisesRegex(AssertionError,expected_error): desk.settled_copy(self.path,self.sentinel)
+        return trace
+
+    def test_only_empty_or_exact_unchanged_sentinel_can_settle(self):
+        self.assertEqual(self.check([self.sentinel.encode(),b"",self.path.encode()]),
+                         ["front","read","front","sleep","front","read","front","sleep","front","read","front"])
+        self.assertEqual(self.check([self.path.encode()]),["front","read","front"])
+
+    def test_wrong_bytes_fail_immediately_no_poll_even_if_exact_follows(self):
+        for wrong in (b"liminal-chooser-other", b"wrong", self.path.encode()+b"\n",
+                      self.path.upper().encode(), b"\xff", self.sentinel.encode()+b"\0", None):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.check([wrong,self.path.encode()],"exact fixture path"),
+                                 ["front","read","front"])
+
+    def test_foreground_pid_before_and_after_every_read(self):
+        self.assertEqual(self.check([self.path.encode()],"foreground app",fronts=[8]),["front"])
+        self.assertEqual(self.check([self.path.encode()],"foreground app",fronts=[7,8]),["front","read","front"])
+        self.assertEqual(self.check([b"",self.path.encode()],"foreground app",fronts=[7,7,None]),
+                         ["front","read","front","sleep","front"])
+
+    def test_budget_and_maximum_reads_never_accept_late_exact(self):
+        self.assertEqual(self.check([self.path.encode()],"settlement budget",advance=3.1),["front","read"])
+        trace=self.check([b""]*12+[self.path.encode()],"read limit",frozen=True)
+        self.assertEqual(trace.count("read"),12)
+        self.assertEqual(trace.count("front"),24)
+        trace=self.check([b"",self.path.encode()],"settlement budget",advance=1.6)
+        self.assertEqual(trace.count("read"),2)
+
+    def test_bounded_actual_native_functions_return_raw_clipboard_bytes(self):
+        with mock.patch.object(keys,"front",return_value=(7,"app")) as front, \
+             mock.patch.object(mac.clipboard.MacDesk,"board",return_value=b"exact\n") as board:
+            desktop=mac.Mac()
+            self.assertEqual(desktop.front(patience=.5),(7,"app"))
+            self.assertEqual(desktop.copy_text(patience=.25),b"exact\n")
+            front.assert_called_once_with(patience=.5)
+            board.assert_called_once_with("pbpaste",patience=.25)
 
 
 if __name__ == "__main__":

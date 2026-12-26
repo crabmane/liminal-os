@@ -24,6 +24,8 @@ All fictional scene text is labelled as atmosphere. Operational status lines are
 
 ## Next milestones
 
+The [After Closing implementation prompt](AFTER_CLOSING_PROMPT.md) covers the proposed graphics, cutscenes and hands-on tutorial across all three editions.
+
 1. Add a safe main-process shutdown summary and optional departure overlay without delaying emergency exit.
 2. Add reviewed data-driven scene definitions and audio assets under the existing offline/licensing policy.
 3. Port the state contract to the Godot archive edition, keeping it separate from Electron world saves.

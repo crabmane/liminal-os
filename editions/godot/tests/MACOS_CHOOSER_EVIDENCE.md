@@ -51,3 +51,48 @@ Local verification: existing and added macOS-driver/expected fixture tests,
 headless Godot chosen and pasted source journeys. No real Mac, installer,
 physical input, screen reader, signing, Gatekeeper, or native inference was
 tested by these local tests.
+
+## Bounded fresh clipboard observation (follow-up to exact 29cd75e)
+
+Intel macOS packaged-smoke job 160202215325, exact candidate
+`29cd75ecfcc85d06019137ddc90a3045c065719f`, failed chosen/run 1/step 8
+(`choose long.txt`) with "The Go To Folder field did not contain the exact
+fixture path." The actual synthetic fixture screenshot showed a visible
+Go To Folder field, horizontally clipped, and a highlighted suggestion.
+It does not demonstrate the exact path bytes, who received the prior copy,
+or publication of the clipboard value. Other native journeys and the
+clipboard rehearsal passed on that job. We do not know whether it was a
+settlement delay, a focus issue, an incorrectly entered path, or another
+native cause.
+
+The existing candidate required one immediate clipboard read after sending
+the actual Cmd+A/C pair once. This follow-up keeps every positive-readiness,
+exact path, native transition, chooser-close, file-content and saved-profile
+assertion. The only new observation is bounded settlement of the native
+copy already sent. For **at most 3 seconds and 12 reads**, the driver's
+native frontmost process query must positively identify the same launched
+app PID immediately before and after each read. Each native query and
+pbpaste call receives only the remaining monotonic budget. A read of the
+exact unique test sentinel or zero bytes may be followed by another
+observation; no other value may. A wrong nonempty value (including a suffix,
+case, whitespace, different sentinel or non-UTF-8 bytes) fails immediately.
+The exact fixture ASCII bytes must match without trimming, decoding guesses
+or normalization, before the same deadline. Unavailable native access,
+foreground loss, exhausted time or read count cannot pass. No path key,
+select-all, copy or paste is sent again by this new observation. A Return
+is still prohibited without exact confirmation; the existing positive
+native sheet transition and actual end-of-chooser/profile rules remain.
+
+The source tests explicitly model delayed publication of the exact native
+copy (old sentinel, zero bytes, then exact path), refuse every wrong byte
+sequence immediately even if an exact value would follow, refuse PID changes
+on either side of a read, refuse an exact value returned after the deadline,
+and cap even a frozen test-clock at 12 reads. The whole visual fallback
+fixture proves that the delayed observation sends the same one key sequence
+as a first-read match. The original single-read implementation did not permit
+this fixture to settle. These are synthetic native-observation regressions,
+not evidence of actual hosted Mac clipboard timing. The local headless
+chosen/pasted source scene runs are separate from native evidence. A fresh
+exact-head native run remains required; no accessibility permission,
+Gatekeeper setting, Product code, measurement, native criteria or fixture
+bytes were changed.
