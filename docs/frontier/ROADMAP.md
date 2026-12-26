@@ -1277,3 +1277,34 @@ probe; root13/13 OpenAI. Exact corrected full1,575 total / 1,528 pass /
 (all confirmed), no cancellations, CORE0. No production or timeout
 change; no extra feature credit. 56/400 narrow (14%), 0/100 full;
 native release validation remains pending.
+
+### Next assignment workload preview (NF-094-1)
+
+[HR's next assignment workload preview](NEXT_ASSIGNMENT_WORKLOAD.md)
+uses the actual current world's bounded employee and task-status rows
+for an owner-selected project and optional exact saved class. The
+existing task schema has no unassigned task row: this is planning for a
+new unqueued assignment, not a task mutation or prefill. Count
+exclusions once in published precedence: former, offline, blocked
+approval/waiting/dependencies, running, uncertain, then missing/different
+class if filtered. Candidates have recorded idle/completed/failed state
+and no running/blocked work. Compare aggregate queued counts across this
+world (no unrelated project names/content in result), then selected
+project queue, with equal minimum scores reported as ties and 12 maximum
+examples. Displayed project labels escape control/direction/format
+characters and include UUID suffixes. Recorded class/state is not skill,
+fairness, live availability, security authority or measured capacity.
+No task, permission, model, provider or schedule is changed.
+
+Exact final source 0bfd05285b16ed18187c840afb81f1c078fd7d03,
+tree f1df8edfc712ab29edeefab5e8a1e791899534c1. Author24/24 related
+(6 actual new tests), independent23/23, including exact 2×5,000 cap
+allowed and impossible 2×5,001/10,000 refused, UUID collision and bidi
+label probes. Actual persisted queue/delegation/class/dismissal/state
+fixtures, strict bounds/metadata and unique scope, unchanged DB/WAL and
+zero provider invocation, restart and actual mounted HR with held
+route/Stop/Resume/world and event invalidation. Exact full1,581 /
+1,534 pass / 28 skip / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM; CORE0. Standalone57/400 narrow (14.25%), zero full
+features. Actual capacity-aware automatic scheduling, platform/Godot
+and performance validation remain open.
