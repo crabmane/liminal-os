@@ -1101,3 +1101,31 @@ cancellations; CORE exit0. Root 20/20 focused including actual pinned
 Electron Chromium and mounted Archive plus 12 actual policy tests;
 manifest2/2. The full restricted-host suite is not reported as green,
 and these are not native release checks.
+
+### Independently retained Harness audit checkpoint (NF-045-1)
+
+The [Security Bureau audit checkpoint](AUDIT_CHECKPOINT.md) can be reached
+from the actual Midnight District, Atrium, Station launcher or Finder.
+The owner explicitly creates a private token and copies it into a separately
+trusted record; later they paste that token to compare the exact canonical
+existing typed event prefix. Read-only current unique physical Harness;
+strict contiguous #1–N, 4,096 events and 8 MiB field-byte limits, typed
+payloads, stable same-world/location scope, one transaction. Valid changed
+records differ; malformed/missing/foreign records fail unavailable. Later
+events are excluded. No raw event data, automatic store, clipboard action,
+network, permission expansion, repair or re-execution. Restart tested;
+a copied/restored-to-new-location profile is a different scope. No signed
+or independently trusted timestamp, total ledger, hostile-process proof,
+or automatic tamper monitoring claim.
+
+Exact corrected source c1d2af7dde2ad51318759b391d8165ab929b3acb,
+tree 76287a3a0fd26c9385fcbda72d5cd6e0ada26ceb. Author 6/6 actual
+SQLite/IPC/mounted tests including exact digest oracle, data/order
+mismatch and missing evidence refusal, unchanged DB/WAL, bounds, append,
+restart, moved/aliased/foreign and changed handle refusal. Independent
+44/44 related plus augmented actual held different-map navigation,
+cleared fields and no stale Match/callback. Exact full1,559 / 1,512
+pass / 28 skips / 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM, CORE0. Standalone manifest 53/400 narrow (13.25%), 0/100 full
+features. Native package, Godot, resource measurement and broader
+trusted audit logging remain open.

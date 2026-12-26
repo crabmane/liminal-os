@@ -3849,3 +3849,25 @@ Root exact combined run: 1,553 / 1,506 pass / 28 skip / 19 known
 restricted-host AF_UNIX listen EPERM (all confirmed), zero canceled,
 CORE0; separate actual Chromium plus policy/idle focused20/20,
 manifest2/2. Source evidence only, no native release or publication.
+
+### Independently retained Harness audit checkpoint (Next Frontier NF-045-1)
+
+Actual bounded read-only Security Bureau desk: the owner explicitly
+generates a private token for event prefix #1–N and manually retains it
+outside this app; paste the external reference later to compare one
+consistent current-scope SQLite snapshot. SHA-256 uses canonical typed
+event fields/data, unique current world/profile location and exact end
+ID. Refuse incomplete, unfamiliar, oversized or foreign scope rather
+than infer a match. A valid modified prefix differs; later events are
+not reviewed. No raw payload output, automatic storage, copy, network,
+dispatch, repair, or new permission. No signature, independent time,
+portable recovery or tamper-proof history claim.
+
+Exact corrected source c1d2af7/tree76287a3a, author6/6 actual SQLite,
+oracle, malformed/missing/order/append bounds, unique scope and
+restart/copy/refusal, unchanged main DB/WAL, actual Station routes and
+held Stop/Resume/map/world/tokens. Independent44/44 plus augmented
+held different-map route cleared stale Match/controls. Full1,559 total /
+1,512 pass / 28 skips / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM; CORE0. Standalone 53/400 narrow (13.25%), zero full
+gates; no native/Godot, trusted time, broader audit, or release claim.
