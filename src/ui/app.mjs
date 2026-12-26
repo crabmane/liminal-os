@@ -250,13 +250,13 @@ async function refresh(){
     // Compare against the accepted state, not the request initiation.
     const prior=data.worldId,priorPaused=data.paused;
     data=next;
-    if(priorPaused!==data.paused)operationEpoch++;
+    if(priorPaused!==data.paused){operationEpoch++;clearResearchSelection();}
     // Only panels already designated to close on a world change. Discard
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
     if(worldChanged||priorPaused!==data.paused){
-      clearLinkedTask();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}
+      resetDailyAgenda();clearLinkedTask();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}
     }
     const closesOnWorldChange=['settings','automation','layout','memory','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','spreadsheet','timeTracker','calendar','notes','dreamRadio'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
@@ -945,18 +945,23 @@ function closeOverlay(){
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null,linkedTask=null,layoutMount=0;
+function resetDailyAgenda(){if(shown?.overlay==='calendar')shown.holder.querySelector('[aria-label="Saved daily agenda"]')?.dispatchEvent(new window.Event('liminal-daily-agenda-reset'));}
 function clearLinkedTask(){linkedTask=null;if(shown?.overlay==='curtainArchive')shown.holder.querySelector('[aria-label="Linked task retrospective"]')?.remove();}
+// Private packets and provenance views belong to an exact operation epoch.
+// Remove the research subtree before a pause acknowledgement or refresh
+// can await; the general Archive remains mounted, including on failure.
+function clearResearchSelection(){if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();}
 function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&linkedTask.worldId===data.worldId&&linkedTask.worldEpoch===notesWorldEpoch&&linkedTask.route===routeEpoch&&linkedTask.operation===operationEpoch;}
 const stablePanels=new Set(['retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name,linkedReport=null){
-  routeEpoch++;clearLinkedTask();
+  routeEpoch++;resetDailyAgenda();clearLinkedTask();
   if(name==='curtainArchive'&&linkedReport)linkedTask={report:Object.freeze({...linkedReport,task:Object.freeze({...linkedReport.task}),events:Object.freeze(linkedReport.events.map(e=>Object.freeze({...e})))}),worldId:data.worldId,worldEpoch:notesWorldEpoch,route:routeEpoch,operation:operationEpoch};
   // A same-route explicit reopen keeps the general Archive holder mounted
   // while its next model loads. Remove the private packet/controls now,
   // never after awaiting a new harness snapshot.
   if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();
   if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}
-  if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();
+  clearResearchSelection();
   if(shown?.overlay==='ecosystem')shown.holder.querySelector('[aria-label="Academy skill reference library"]')?.remove();
   if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Coaching revision comparison"],[aria-label="Academy practice recommendation"]'))old.remove();
   overlay=name; say(''); showDesk(); render();focusTitle();
@@ -972,7 +977,7 @@ function mountSection(holder,id){
   const triageCurrent=()=>id==='taskTriage'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const coachingCurrent=()=>id==='hr'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
   const skillCurrent=()=>id==='ecosystem'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
-  const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
+  const researchCurrent=()=>id==='memory'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch&&!holder.inert&&!holder.hasAttribute('inert');
   const panelCall=['layout','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='workerCapacity'&&!panelCurrent())throw Error('The worker capacity preview changed. Reopen it.');
@@ -997,7 +1002,7 @@ function mountSection(holder,id){
     if(skillRead&&!skillCurrent())throw Error('The Skill Library selection changed. Reopen the Academy.');
     const academyCaseRead=id==='ecosystem'&&['ecosystem.academyCasePreview','ecosystem.academyCaseRun'].includes(name);
     if(academyCaseRead&&(!panelCurrent()||mountedOperationEpoch!==operationEpoch||name==='ecosystem.academyCaseRun'&&data.paused))throw Error('The Academy practice selection changed or dispatch is stopped.');
-    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild'].includes(name);
+    const researchRead=id==='memory'&&['harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess'].includes(name);
     if(researchRead&&!researchCurrent())throw Error('The offline research collection selection changed. Reopen the Memory Archive.');
     const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
     if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
@@ -1045,12 +1050,20 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const researchCall=async(name,...args)=>{
-    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild'].includes(name))throw Error('The offline research collection selection changed.');
+    if(!researchCurrent()||!['harnessArchivistMemoryScopes','harnessResearchCollectionPage','harnessResearchCollectionBuild','harnessResearchProvenanceAssess'].includes(name))throw Error('The offline research collection selection changed.');
     const v=await panelCall(name,...args);
     if(!researchCurrent()||v?.worldId!==mountedWorld)throw Error('The offline research collection selection changed.');
     return v;
   };
   const workflowCompareCurrent=()=>id==='automation'&&panelCurrent()&&mountedRoute===routeEpoch&&mountedOperationEpoch===operationEpoch;
+  const dailyAgendaCurrent=()=>id==='calendar'&&panelCurrent()&&!holder.inert&&!holder.hasAttribute('inert');
+  const dailyAgendaCall=async day=>{
+    if(!dailyAgendaCurrent())throw Error('The daily agenda selection changed.');
+    const route=routeEpoch,operation=operationEpoch;
+    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessDailyAgenda',mountedWorld,day):call('harnessDailyAgenda',mountedWorld,day));
+    if(!dailyAgendaCurrent()||route!==routeEpoch||operation!==operationEpoch||v?.worldId!==mountedWorld)throw Error('The daily agenda selection changed.');
+    return v;
+  };
   const academyRecommendationCurrent=()=>coachingCurrent()&&!holder.inert&&!holder.hasAttribute('inert');
   const academyRecommendationCall=async agentId=>{
     if(!academyRecommendationCurrent())throw Error('The Academy recommendation selection changed.');
@@ -1079,7 +1092,7 @@ function mountSection(holder,id){
   };
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={radio:dreamRadio,localRadio,call:panelCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1158,6 +1171,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
+  if(shown?.overlay==='calendar'&&overlay!==shown.overlay)resetDailyAgenda();
   if(linkedTask&&!linkedTaskCurrent())clearLinkedTask();
   // Scrub owner-selected literal file text and release the exact shelf lease
   // synchronously before the ordinary same-world route replaces its holder.
@@ -1313,7 +1327,7 @@ const finder=stationFinder({
 $('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  operationEpoch++;clearLinkedTask();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  operationEpoch++;resetDailyAgenda();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}

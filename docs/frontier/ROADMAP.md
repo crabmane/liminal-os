@@ -664,3 +664,119 @@ are unchanged from the 1,490-test Academy/privacy candidate.
 Root actual overview and turn-controls source both exit0, distribution
 19/19, manifest2/2. Remains 42/400 narrow criteria (10.5%); no new
 broad completion or native graphical/controller/screen-reader claim.
+
+### Retained source provenance coverage (26 December, future candidate)
+
+Exact corrected source 57d811028f9581d38da115f2f1a92c421a431e76
+(tree 2d6e95d497cadde3e16c70067bfe9b4530d6835a) adds an explicit alternative
+to the existing offline research packet. [Assess source provenance](RETAINED_SOURCE_PROVENANCE.md)
+checks one to six exact selected current retained project records from the
+reviewed page, verifies recorded text fingerprint correspondence, and
+reports origin/revision and bounded recorded source-reference/internal
+identifier coverage. Unknown/nonmaterialized invalid metadata is compared
+only by unavailable category, never as exact unknown bytes. The report
+returns no title/body, raw reference/link IDs, agent names or task result.
+External author and source truth remain unverified; factual credibility is
+not assessed. No network, provider, agent, task, current file, write or
+new database. One-use 60-second scope with exact already-open unique
+physical Harness before/after. Both assessment and existing private packet
+are removed synchronously on held/failing Stop/Resume and accepted pause
+transitions, while the ordinary Archive remains available.
+
+Author related 17/17, independent corrected 28/28; actual SQLite and
+mounted Station stale selection/world/Finder/forged/alias/clock/IPC and
+pause lifecycle tests. Full exact source 1,494 total / 1,448 pass /
+27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM, CORE0. NF-032-1 only: 43/400 narrow criteria (10.75%), zero
+fully verified broad feature gates. Native visual/platform tests,
+external attribution/credibility and broader roadmap remain open.
+Future candidate only, no native release, merge or CI verification.
+
+### Combined daily agenda and retained-source provenance (26 December)
+
+[Daily agenda source b0fc6c8](https://github.com/crabmane/liminal-os/commit/b0fc6c8303a84f6c2532df3fc00a54091eb9ab5a)
+adds an explicit selected local civil-day view of actual saved Calendar
+records. It clips intersecting appointments to day boundaries, reports
+merged span coverage, overlapping minutes, and unbooked intervals,
+never guaranteed availability. Bounded civil-date/timezone validation
+handles 23/25-hour DST, fractional-offset and half-hour transitions,
+midnight gaps, skipped/discontinuous dates (refuse), preserves the
+existing saved calendar revision and uses a unique already-open exact
+world/profile with one read transaction and strict stale guards. No
+timer, reminder, dispatch, write, unrelated-day titles or new store.
+Author12/12 focused, full1,494/1,448 pass27 skip19 known restricted
+host socket EPERM, CORE0. Independent12/12 plus 23 timezone boundaries,
+500 actual interval oracle comparisons, actual full-day clipped/
+overlap and timezone drift rollback with unchanged bytes and
+total_changes; no packaged/native accessibility claim. NF-063-1 only.
+
+[Retained provenance source fac0a70](https://github.com/crabmane/liminal-os/commit/fac0a704d50344dfd6d97dc6b055cdaa796597be)
+adds aggregate retained provenance coverage for up to six explicitly
+selected current existing Research Institute/Archive records, as a
+separate review action from the existing collection builder. Same
+one-use 60-second page receipt, current exact project/revision and
+unique physical world identity, bounded recorded metadata category
+and tag revalidation. Not a factual-credibility assessment or
+external author verification; no title/body/raw reference/actor/task
+ID, model call, network, write or tool. Unmaterialized unavailable
+metadata compares only the unavailable category, not unknown bytes.
+Independent found a retained visible report during pending Stop;
+corrected immediate Stop/Resume and accepted pause cleanup (including
+held or failed acknowledgments) clears old report and private full
+text packet without unmounting the ordinary Archive. Independent
+28/28 actual source/mounted and prior reproducer, author17/17 related
+and full1,494/1,448 pass27 skip19 baseline, CORE0. NF-032-1 only;
+see RETAINED_SOURCE_PROVENANCE.md for the bounded nature of evidence.
+
+Exact combined local4441fa4 treeb03966059a1376b68f444fd044a3d1919d921311:
+one renderer conflict union retains both resetDailyAgenda and
+clearResearchSelection synchronously, and both accepted pause/world/
+route guards. Shared native adapter union retains both exact scope
+operations; independently reviewed feature-specific sources/tests/docs
+byte-exact apart from intended shared files and recomputed manifest.
+Independent46/46 actual Calendar, Archive, old lifecycle and other
+scope tests; root20/20 focused, manifest, CORE0, distribution19/19.
+Both new narrow criteria make 44/400 (11.0%), zero fully verified
+broad features. The separate preceding source entries' 43/400 counts
+refer to each standalone workstream, not this combined candidate.
+No native or stable verification claim.
+
+Exact combined full Node source4441fa4: 1,498 total /1,452 passed /
+27 opt-in skips /19 unchanged restricted-host AF_UNIX listen EPERM
+failures (all nineteen confirmed from Discord stand-in). No additional
+failures. Node source bytes unchanged by the separate City-only mist
+slice below.
+
+### Optional outdoor mist (future City integration)
+
+[Outdoor mist source 48a3806](https://github.com/crabmane/liminal-os/commit/48a3806c21c6a61644968c67c421bebcb394f04b)
+adds a default-off session-only bounded camera-local outdoor
+nonvolumetric depth fog (8–70 m, maximum 28% opacity), using
+Godot4.8 documented Environment properties. Existing lighting/clock/
+Hotel and flight-owned environment values are preserved, and the
+preexisting fog fields restore exactly. Immediate suspension for
+modal/overview/foreign-camera/indoor/Dream/Retail/flight contexts;
+stale callbacks and late host overrides refuse ownership. Both
+compact views, existing keyboard focus ring and City profile unchanged.
+No weather/network, persisted preference, travel or new authority.
+Author actual source old+mist atmosphere, nav5, overview/turn,
+calculator83, mounted old atmosphere/turn/map/Atrium/reopen and mist
+stage, five hostile adjacent fixtures passed. Two clean author
+runtime-only packs1,680,352 bytes SHA256
+558a7fd2ded53487b212d9a501843a3ef33aa409b7dec29b24616845212f39ee,
+both mounted. Independent source atmosphere2, overview/turn2, nav5,
+calculator83, Dream, flight/reopen2; actual extra seven tool modals and
+nested directory suspension, restored environment/late host override
+and zero writes passed. Independently exported same-size PCK SHA256
+a433d50dc84205f050b559c7581e9b38757bc9ab317e166578404555ff88e165
+mounted external actual mist and five boundary fixtures ignored.
+Different procedure hashes; no cross-machine reproduction claim.
+Headless Environment behavior is not rendered quality/FPS, native
+screen-reader or graphical hardware validation.
+
+Final source fe5af97 tree f743e9246c50f053e3161b7d21e6344706ec5d04 adds
+the six exact reviewed City files to the combined planning/provenance
+source; root actual old/new atmosphere both exit0, distribution19/19,
+manifest2/2. No new City criterion; future combined 44/400 narrow,
+11.0%, zero fully verified broad feature gates. No production merge,
+native or stable publication claim.

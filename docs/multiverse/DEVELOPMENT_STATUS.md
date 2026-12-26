@@ -3674,3 +3674,31 @@ Exact combined6a0883b: 1,490 total /1,444 pass /27 opt-in skips /19 unchanged
 restricted-host Discord listener failures; root13/13, CORE0, distribution19/19.
 42/400 narrow source criteria; zero broad feature gates fully verified.
 Future integration only; no current native-platform, merge or release claim.
+
+### 2026-12-26 · retained source provenance coverage (future integration)
+
+The [Research Institute source coverage assessment](../frontier/RETAINED_SOURCE_PROVENANCE.md)
+is a real metadata-only alternative to the private offline collection, with
+exact selected retained fingerprint, current origin/revision and recorded
+reference/link coverage. No source truth, external author or credibility
+claim. Scope is unique physical Harness and one-use reviewed page; no model,
+network or write. Both rendered assessment and collection disappear
+synchronously on Stop/Resume and accepted pause transitions, not after
+an acknowledgement. Corrected source 57d8110 (tree 2d6e95d): related
+17/17 and independent28/28; full1,494 total /1,448 pass /27 opt-in
+skips /19 unchanged restricted-host Discord socket failures; CORE0.
+43/400 narrow Next Frontier criteria (10.75%), zero broad gates.
+Future candidate only; no native platform, release or merge claim.
+
+### 2026-12-26 · combined planning/provenance and optional outdoor atmosphere
+
+[Combined evidence](../frontier/ROADMAP.md#combined-daily-agenda-and-retained-source-provenance-26-december):
+real retained civil-day agenda and provenance coverage (no availability,
+external author verification or factual credibility claim), with strict
+physical scope and immediate stale-view cleanup. Exact Node source
+4441fa4: 1,498 total /1,452 passed /27 skips /19 unchanged restricted-host
+Discord socket errors, root20/20 focused, independent combined46/46,
+CORE0. City-only fe5af97 adds optional default-off camera-local mist with
+source/mounted Environment and profile safeguards; root atmosphere2/2,
+distribution19/19, manifest2/2. 44/400 narrow criteria (11%), zero full
+feature gates. Future candidate only; no native graphical/stable release.

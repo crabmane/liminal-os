@@ -1,4 +1,5 @@
 // Owner appointments are inert local records; this UI has no dispatch hook.
+import {dailyAgendaPanel} from './daily-agenda-panel.mjs';
 const pad=n=>String(n).padStart(2,'0');
 const localField=ms=>{const d=new Date(ms);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
 export function localMinute(s){
@@ -8,7 +9,8 @@ export function localMinute(s){
   return +d;
 }
 const label=ms=>new Date(ms).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-export async function calendarPanel({call,node,button,text,row,isCurrent=()=>true}){
+export async function calendarPanel(ctx){
+  const {call,node,button,text,row,isCurrent=()=>true}=ctx;
   const out=node('div',null,{class:'local-calendar'});
   out.append(text('This world’s private local appointments. Times are saved as UTC instants and shown in your system time zone. Nonexistent local times are refused; new repeated times use the earlier occurrence. No alarms, task starts, agent scheduling or external synchronization.',true));
   const status=node('p','',{role:'status','aria-live':'polite'});
@@ -18,6 +20,7 @@ export async function calendarPanel({call,node,button,text,row,isCurrent=()=>tru
   const end=node('input',null,{type:'datetime-local','aria-label':'Appointment end'});
   let saved=await call('harnessCalendar'),selected=null,busy=false,confirmRemove=null,roster=null,linkChoice='keep';
   const current=()=>out.isConnected&&isCurrent();
+  const agenda=dailyAgendaPanel({...ctx,calendarBusy:()=>busy,getCalendar:()=>saved});
   const employeeSelect=node('select',null,{'aria-label':'Appointment employee association'});
   const employeeHint=node('p','',{role:'status'});
   const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -29,7 +32,7 @@ export async function calendarPanel({call,node,button,text,row,isCurrent=()=>tru
     return r;
   };
   const clear=()=>{selected=null;confirmRemove=null;linkChoice='keep';title.value='';start.value='';end.value='';draw();};
-  async function run(fn){if(busy||!current())return;busy=true;draw();try{await fn();}catch(e){if(current())status.textContent=e.message;}finally{busy=false;if(current())draw();}}
+  async function run(fn){if(busy||!current())return;busy=true;agenda.reset();draw();try{await fn();}catch(e){if(current())status.textContent=e.message;}finally{busy=false;if(current()){agenda.reset();draw();}}}
   const add=button('New appointment',()=>{if(!busy)clear();});
   const reload=button('Reload calendar (discard draft)',()=>run(async()=>{const next=await call('harnessCalendar');if(!current())return;saved=next;roster=null;clear();status.textContent='Calendar reloaded.';}));
   const loadEmployees=button('Choose employee association',()=>run(async()=>{
@@ -81,6 +84,6 @@ export async function calendarPanel({call,node,button,text,row,isCurrent=()=>tru
     add.disabled=reload.disabled=save.disabled=busy;remove.disabled=busy||!selected;
     remove.textContent=confirmRemove?'Confirm removal':'Remove appointment';
   }
-  out.append(status,list,row(add,reload),node('p','Appointment title'),title,node('p','Starts (local)'),start,node('p','Ends (local)'),end,node('h3','Optional employee association'),text('A calendar link records an owner-selected appointment only. It does not assign work, establish availability, working hours, attendance or staffing capacity.',true),loadEmployees,employeeSelect,employeeHint,row(save,remove));
+  out.append(status,agenda.section,list,row(add,reload),node('p','Appointment title'),title,node('p','Starts (local)'),start,node('p','Ends (local)'),end,node('h3','Optional employee association'),text('A calendar link records an owner-selected appointment only. It does not assign work, establish availability, working hours, attendance or staffing capacity.',true),loadEmployees,employeeSelect,employeeHint,row(save,remove));
   draw();return out;
 }

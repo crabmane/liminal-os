@@ -476,3 +476,5 @@ permissions. Existing receipt evidence and separately approved resource
 connection operations remain independent.
 
 - AI University: [checked-work follow-up practice in HR](frontier/ACADEMY_PRACTICE_RECOMMENDATION.md) links a bounded existing validated acceptance to the documented QA practice; no score, certification or grant.
+
+- Daily planning: [saved Calendar daily agenda](frontier/DAILY_AGENDA.md) reviews actual intersecting appointments, covered/overlap and unbooked minutes for one local civil day without scheduling or reminders.
