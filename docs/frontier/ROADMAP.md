@@ -249,3 +249,34 @@ passive context values. These are isolated utility contracts, not agents,
 execution authority, runtime monitors or native integrations. Independent
 96 and 54 focused tests passed on their respective exact corrected trees.
 No new frontier acceptance gate is claimed for standalone hardening.
+
+### Local network counters and retained citation check (26 December, 10:46 UTC)
+
+[Network source 6660aa3](https://github.com/crabmane/liminal-os/tree/6660aa3776ed9ae3a3bddcc50721930753f8807e)
+adds explicit one-shot Linux aggregate RX/TX cumulative byte counters to the
+existing Server Room, through the same scoped device lease and a fixed
+current-process procfs path. Exact decimal sums can exceed u64. It reports
+neither network rates nor unique physical traffic; loopback and virtual
+paths may count underlying traffic more than once. No interfaces, network
+connections, IP addresses or credentials are exposed, no packets or scanning
+are performed. Actual local source measurement and 46 focused tests passed;
+independent review passed 41 plus descriptor replacement, filesystem magic,
+malformed counters and pending-close/Stop probes. Full author suite: 1,404
+total, 1,358 passed, 27 skips, 19 known restricted-host Discord socket errors;
+offline rehearsal passed. This is NF-055-1, not cross-platform usage monitoring.
+
+[Citation source 8af1f70](https://github.com/crabmane/liminal-os/tree/8af1f70dede7ffaf44f5d942b4ece2b080b8f144)
+checks an explicitly pasted reference against one selected retained project
+memory revision using a one-use native scope ticket and the existing Archive.
+Current/historical matches, mismatch and unavailable are distinct. Actual
+retained workspace-body digest evidence can be checked even after deletion of
+the original source; this does not read or verify the current file or website
+and is not proof of factual truth. Author and independent focused tests passed
+43/43, with additional real SQLite malformed/foreign data, expired or stale
+selection, mounted UI, and no reread/body-disclosure checks. Full author suite:
+1,397 total, 1,351 passed, 27 skips, 19 same sandbox socket errors; CORE passed.
+This supports NF-033-1 only.
+
+Together these advance the narrow inventory to 29/400 (7.25%) while all 100
+broad production feature gates remain incomplete. These source checks do not
+establish native GUI, device support, full provenance, or stable packaging.

@@ -931,7 +931,7 @@ function mountSection(holder,id){
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
   const notesCurrent=panelCurrent;
-  const panelCall=['notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
+  const panelCall=['memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview','harnessWorkspaceMemoryReview','harnessWorkspaceMemorySave'].includes(name);
     if(id==='engineeringEvidence'&&name==='harnessWorkspacePreviewCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
@@ -943,6 +943,8 @@ function mountSection(holder,id){
     if(historyPrivate&&(!panelCurrent()||data.paused))throw Error('The Time History handoff selection changed.');
     if(trackerScoped&&!panelCurrent())throw Error('The local tool selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
+    const citationRead=id==='memory'&&['harnessMemoryCitationScope','harnessVerifyMemoryCitation'].includes(name);
+    if(citationRead&&!panelCurrent())throw Error('The citation selection changed. Reopen the Memory Archive.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView','harnessDepartmentPerformanceRoster','harnessDepartmentPerformance'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
     const workforcePrivate=['hr','office'].includes(id)&&['workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus'].includes(name);
     if(workforcePrivate&&(!panelCurrent()||data.paused))throw Error('The workforce selection changed.');
@@ -955,7 +957,7 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||citationRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent()){
         // A held inventory result may allocate a metadata lease before the
         // renderer learns its ticket. Cancel only this returned exact scoped

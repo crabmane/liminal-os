@@ -11,7 +11,8 @@
 //   report, or an import. Edits keep the earlier versions; deletion is real and removes them.
 // - An agent saves a memory only through the `remember` tool, which waits for the user's
 //   approval like a file write. Colony-wide knowledge is written only by the user.
-const { randomUUID, createHash } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
+const {revisionFingerprint}=require('./memory-citation');
 const tools = require('./tools');
 const knowledge = require('./knowledge');
 const workspaceMemory=require('./workspace-memory');
@@ -209,7 +210,7 @@ class Memory {
       status = linked ? 'agent-task-linked' : 'agent-task-unverified';
       if (linked) taskId = task.id;
     }
-    const sha256 = createHash('sha256').update(JSON.stringify([m.id, revision.version, revision.title, revision.body]), 'utf8').digest('hex');
+    const sha256 = revisionFingerprint(m.id,revision.version,revision.title,revision.body);
     return { format: 'liminal-memory-citation/1', memoryId: m.id, version: revision.version,
       sha256, origin: m.source, status, taskId };
   }

@@ -1,3 +1,4 @@
+import {memoryCitationCheck} from './memory-citation-check.mjs';
 import {coreProjectReplayPanel} from './core-project-replay-panel.mjs';
 // Memory Archive: the colony's long-term memory, read from the harness. Each memory says which
 // layer it belongs to, who owns it, where it came from and which version it is. State lives at
@@ -48,12 +49,14 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
   };
   let compact=false, available=false;
   try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
-  const body=node('div');
+  const body=node('div');let renderEpoch=0;
   out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}));
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
+    const epoch=++renderEpoch;
     const size=compact&&mem.q?3:PAGE;
     const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,q:mem.q,limit:size,offset:mem.page*size});
+    if(epoch!==renderEpoch)return;
     const parts=[node('h3','Memories ('+page.total+')')];
     const search=input('Search memories',mem.q,(v)=>{mem.q=v;},{maxlength:'200',type:'search'});
     search.addEventListener('keydown',(e)=>{if(e.key==='Enter')showPage(0);});
@@ -72,15 +75,15 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
       text('Page '+(mem.page+1)+' of '+Math.ceil(page.total/size),true),
       button('Older',()=>showPage(mem.page+1),false,(mem.page+1)*size>=page.total)));
     if(mem.open){
-      try{parts.push(await detail(await call('harnessMemory',mem.open)));}
-      catch{mem.open=null;}
+      try{parts.push(await detail(await call('harnessMemory',mem.open),epoch));}
+      catch{if(epoch===renderEpoch)mem.open=null;}
     }
     parts.push(graphSection(),addForm(),docForm());
     parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
       row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
-    body.replaceChildren(...parts);
+    if(epoch===renderEpoch)body.replaceChildren(...parts);
   }
   // Deliberate local graph retrieval: no query until the user chooses a concrete scope
   // and loads it; scope/keyword changes invalidate an in-flight result.
@@ -135,7 +138,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
     show();
     return out;
   }
-  function citationView(revision,m){
+  function citationView(revision,m,epoch){
     const c=revision.citation;
     if(!c||c.format!=='liminal-memory-citation/1')return text('Version citation is unavailable.',true);
     const origin={
@@ -164,6 +167,8 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
       text(evidence[c.status]??'Source link is unverified.'));
     if(c.taskId)v.append(text('Linked local task ID: '+c.taskId,true));
     v.append(text('Copy this reference to cite the exact stored version in this world. The fingerprint identifies stored text, not a signature or proof of factual truth.',true),copy);
+    if(m.scope==='project'&&m.ownerId&&m.ownerName!=null)v.append(memoryCitationCheck({call,node,button,text,projectId:m.ownerId,memoryId:m.id,version:c.version,
+      active:()=>isCurrent()&&out.isConnected&&v.isConnected&&epoch===renderEpoch&&mem.open===m.id&&!mem.edit}));
     if(m?.source==='user'&&m.sourceRef==null&&m.agentId==null&&m.taskId==null&&
       (m.scope==='colony'&&m.ownerId==null||m.scope==='project'&&m.ownerId&&m.ownerName!=null)){
       const feedback=node('p','',{role:'status'});
@@ -182,7 +187,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
     }
     return v;
   }
-  async function detail(m){
+  async function detail(m,epoch){
     const view=box(node('h3',m.title),text(m.attribution,true));
     view.setAttribute('data-open-memory',m.id);
     if(mem.edit){
@@ -190,7 +195,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
         row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
           button('Cancel',()=>act(async()=>{mem.edit=null;}))));
     }else{
-      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{},m),
+      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{},m,epoch),
         row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
           mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
             button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
@@ -206,7 +211,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
         const item=node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title);
         item.append(row(button('Read version '+v.version,()=>reading.replaceChildren(
           node('h4','Stored version '+v.version+' · '+v.title),node('pre',v.body,{'data-history-body':String(v.version)}),
-          citationView(v,m),button('Close earlier version',()=>reading.replaceChildren())))));
+          citationView(v,m,epoch),button('Close earlier version',()=>reading.replaceChildren())))));
         h.append(item);
       }
       view.append(node('h4','Earlier versions'),h,reading);

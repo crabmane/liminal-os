@@ -110,6 +110,36 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   out.append(box(node('h3','Local AMDGPU VRAM'),
     text('Linux-only driver-reported total and used VRAM. Supported visible devices only; not a hardware inventory, simultaneous sample or control action.'),
     row(vramRead),vram));
+  const network=node('div',null,{'aria-live':'polite'});
+  const networkSupported=s.platform==='linux';
+  let networkGeneration=0;
+  const networkCurrent=()=>network.isConnected&&(typeof isCurrent!=='function'||isCurrent());
+  network.append(text(!networkSupported?'Local network counters unavailable on this platform.':paused?'Dispatch stopped. Network sampling is paused.':'Not measured. Choose Measure for one local network-counter snapshot.',true));
+  const networkRead=button('Measure local network counters',async()=>{
+    if(!networkSupported||paused||networkRead.disabled||!networkCurrent())return;
+    const ticket=++networkGeneration;
+    networkRead.disabled=true;network.replaceChildren(text('Reading local network counters once…'));
+    try{
+      const r=await call('serverRoomNetwork');
+      if(!networkCurrent()||ticket!==networkGeneration)return;
+      if(!r||Object.keys(r).length!==4||r.status!=='measured'||typeof r.measuredAt!=='string'||
+         new Date(r.measuredAt).toISOString()!==r.measuredAt||!Object.hasOwn(r,'receivedBytes')||!Object.hasOwn(r,'transmittedBytes'))throw Error('Unavailable');
+      // Aggregate of up to 128 u64 counters: preserve exact decimal
+      // bytes even when the sum exceeds one interface's range.
+      const aggregate=value=>{
+        if(typeof value!=='string'||!/^(?:0|[1-9][0-9]{0,21})(?![\s\S])/.test(value))throw Error('Unavailable');
+        const n=BigInt(value);if(n>maxBytes*128n)throw Error('Unavailable');return n;
+      };
+      const received=aggregate(r.receivedBytes),transmitted=aggregate(r.transmittedBytes);
+      network.replaceChildren(text('Received: '+bytes(received)),text('Transmitted: '+bytes(transmitted)),
+        text('Measured '+new Date(r.measuredAt).toLocaleTimeString()+' on this device. Cumulative counters, not a rate.',true));
+    }catch{if(networkCurrent()&&ticket===networkGeneration)network.replaceChildren(text('Local network counters unavailable. No reading was inferred.',true));}
+    finally{if(ticket===networkGeneration)networkRead.disabled=false;}
+  },false,paused||!networkSupported);
+  register(()=>{networkGeneration++;network.replaceChildren();networkRead.disabled=true;});
+  out.append(box(node('h3','Local network counters'),
+    text('Linux-only sum of visible network-namespace interface counters, including loopback and virtual links. Traffic may be counted more than once; counters can reset. Not Internet-only, per-app usage, network discovery or speed.',true),
+    row(networkRead),network));
   const storage=node('div',null,{'aria-live':'polite'});
   storage.append(text('Not measured. This checks only the filesystem containing this world’s local profile.',true));
   const measure=button('Measure profile storage',async()=>{

@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 27,
+    "verifiedCriteria": 29,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 6.75
+    "criterionCompletionPercent": 7.25
   },
   "features": [
     {
@@ -1312,19 +1312,30 @@
       "referencePaths": [
         "src/harness/memory.js",
         "test/library-citations.test.mjs",
-        "src/harness/workspace-memory.js"
+        "src/harness/workspace-memory.js",
+        "src/harness/memory-citation.js",
+        "src/ui/memory-citation-check.mjs",
+        "test/memory-citation-check.test.mjs",
+        "docs/frontier/RETAINED_CITATION_CHECK.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scoped provenance/revisions on explicit ingestion; no full research result source chain or fetched archival provenance.",
+      "evidenceScope": "User-pasted exact reference checked against selected current/historical retained project revision through one-use scoped native ticket. Actual SQLite, current/historical and retained workspace-body digest, original source not read. Not current source or factual truth verification.",
+      "remainingWork": "Full research result source chain, website/current-file review, signatures/tamper evidence and native cross-edition support remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-033-1",
-          "requirement": "Implement and exercise one bounded useful operation for citation and provenance tracking, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Provide one bounded actual citation comparison against selected retained current or historical project revision; report match, mismatch, unavailable and provenance scope without returning private record payload.",
+          "verified": true,
+          "verification": {
+            "ref": "8af1f70dede7ffaf44f5d942b4ece2b080b8f144",
+            "tree": "81afa9a00cdd760839a628fe8a03d96238afe2dc",
+            "observedAtUTC": "2026-12-26T10:46:00Z",
+            "testPath": "test/memory-citation-check.test.mjs",
+            "scope": "43/43 author and independently repeated; disposable SQLite malformed/cross-scope/raw UTF8/current/history, source deletion with no reread, expiry/backwards/A→B→A, mounted DOM stale selection and explicit action. Full 1397/1351 pass27skip19 EPERM; CORE0. Native GUI not verified."
+          }
         },
         {
           "id": "NF-033-2",
-          "requirement": "Fulfill the unimplemented scope for citation and provenance tracking: Scoped provenance/revisions on explicit ingestion; no full research result source chain or fetched archival provenance.",
+          "requirement": "Complete research-result source chain, authorized current-source/website verification and trustworthy provenance/version evidence, without implying cited content is true.",
           "verified": false
         },
         {
@@ -2170,19 +2181,31 @@
       "status": "Missing",
       "referencePaths": [
         "src/core/telemetry.js",
-        "docs/WORKERS.md"
+        "docs/WORKERS.md",
+        "src/core/network-counters.js",
+        "src/ui/server-panel.mjs",
+        "test/network-counters.test.js",
+        "test/network-counters-ui.test.mjs",
+        "docs/civilization/LOCAL_NETWORK_COUNTERS.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing worker network links and connectivity statuses do not measure network byte utilization.",
+      "evidenceScope": "Explicit one-shot current-process Linux procfs network namespace aggregate of exact cumulative byte counters, no interface identities or network actions. Actual local source read and independent disposable descriptor/IPC/UI checks. Not measured throughput or physical link usage.",
+      "remainingWork": "Broader cross-platform/network rate measurements, platform permission and native graphical/device validation remain open; aggregate includes loopback and virtual paths and may count underlying traffic multiple times.",
       "acceptanceCriteria": [
         {
           "id": "NF-055-1",
-          "requirement": "Implement and exercise one bounded useful operation for network usage monitoring, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "requirement": "Provide an explicit bounded read-only local network byte counter measurement via existing Server Room controls; refuse unavailable platforms or stale scope without exposing interface identity.",
+          "verified": true,
+          "verification": {
+            "ref": "6660aa3776ed9ae3a3bddcc50721930753f8807e",
+            "tree": "a0af65f7444b241a16746d8a45b1a5e7d47b1987",
+            "observedAtUTC": "2026-12-26T10:46:00Z",
+            "testPath": "test/network-counters.test.js",
+            "scope": "46 author focused, 41 independent focused and additional descriptor/path/cancellation fixtures, actual local source read shape, full 1404/1358 pass/27 skips/19 known sandbox Discord EPERM, CORE0. No actual network traffic or native GUI claim."
+          }
         },
         {
           "id": "NF-055-2",
-          "requirement": "Fulfill the unimplemented scope for network usage monitoring: Existing worker network links and connectivity statuses do not measure network byte utilization.",
+          "requirement": "Implement accurately measured cross-platform transfer rates/usage, clear aggregation semantics and resource/privacy limits, with native validation.",
           "verified": false
         },
         {

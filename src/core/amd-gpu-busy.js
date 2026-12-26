@@ -1,9 +1,10 @@
 'use strict';
-// Linux kernel AMDGPU sysfs busy and VRAM metrics ONLY. No identity, device
+// Linux kernel AMDGPU sysfs busy/VRAM and procfs network counters only. No identity, device
 // commands, arbitrary caller paths, telemetry daemon or background poll.
 const fs=require('node:fs');
 const path=require('node:path').posix;
 const {performance}=require('node:perf_hooks');
+const {readNetworkCounters}=require('./network-counters');
 const SYS='/sys',DRM='/sys/class/drm',DEVICES='/sys/devices/',AMD='/sys/bus/pci/drivers/amdgpu';
 const SYSFS_MAGIC=0x62656572n,MAX_ENTRIES=64,MAX_CARDS=8,MAX_PATH=2048,DEADLINE_MS=1500;
 const fail=()=>Error('Local AMDGPU measurement unavailable.');
@@ -144,7 +145,7 @@ async function readMetric({io,check,cleanupFailure,kind}){
   return readings;
 }
 
-// Process-owned one-shot lease. Deadline/cancel resolves the user response,
+// Process-owned one-shot lease shared by GPU, VRAM and network reads. Deadline/cancel resolves the user response,
 // but does not discard an already-issued non-abortable kernel call. No new
 // read until actual close/settlement; clean quit can observe pending cleanup.
 function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promises,mono=()=>performance.now(),wall=Date.now,schedule=setTimeout,unschedule=clearTimeout}){
@@ -175,12 +176,14 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
     let result=unavailable();
     try{
       check(s);
-      const readings=await readMetric({io,check:()=>check(s),cleanupFailure:()=>{sticky=true;},kind:s.kind});
+      const context={io,check:()=>check(s),cleanupFailure:()=>{sticky=true;}};
+      const values=s.kind==='network'?await readNetworkCounters(context):
+        {readings:await readMetric({...context,kind:s.kind})};
       check(s);
       const stamp=wall();
       if(!Number.isSafeInteger(stamp)||stamp<0||stamp>8640000000000000)throw fail();
       check(s);
-      result={status:'measured',measuredAt:new Date(stamp).toISOString(),readings};
+      result={status:'measured',measuredAt:new Date(stamp).toISOString(),...values};
     }catch{}
     finally{
       if(slot===s){
@@ -190,7 +193,7 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
     }
   }
   function measure(kind,args){
-    if(args.length!==0)throw Error('GPU measurement accepts no arguments.');
+    if(args.length!==0)throw Error('Local device measurement accepts no arguments.');
     if(platform!=='linux'||slot||sticky)return Promise.resolve(unavailable());
     return new Promise(resolve=>{
       const s={scope:null,started:null,last:null,timer:null,resolve,delivered:false,cancelled:false,kind};slot=s;
@@ -211,6 +214,7 @@ function createAmdGpuBusyAction({current,platform=process.platform,io=fs.promise
       }catch{cancel(s);if(slot===s)slot=null;}
     });
   }
-  return Object.freeze({read:(...args)=>measure('busy',args),readVram:(...args)=>measure('vram',args),clear:()=>cancel(),observeCleanup:()=>({active:!!slot&&!slot.cancelled,pending:!!slot&&slot.cancelled,failed:sticky})});
+  return Object.freeze({read:(...args)=>measure('busy',args),readVram:(...args)=>measure('vram',args),
+    readNetwork:(...args)=>measure('network',args),clear:()=>cancel(),observeCleanup:()=>({active:!!slot&&!slot.cancelled,pending:!!slot&&slot.cancelled,failed:sticky})});
 }
 module.exports={createAmdGpuBusyAction,SYSFS_MAGIC,DEADLINE_MS};
