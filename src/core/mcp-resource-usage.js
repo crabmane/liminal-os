@@ -75,4 +75,4 @@ function serveResourceUsage(read){
     }
   });
 }
-module.exports={serveResourceUsage,parseStrict,VERSION,TOOL};
+module.exports={serveResourceUsage,resourceSession,parseStrict,VERSION,TOOL};

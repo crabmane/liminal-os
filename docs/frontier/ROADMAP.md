@@ -523,3 +523,63 @@ queues, Roofline Express and disabled workflow recovery. Independent
 reviews found and corrected ambiguous physical-profile recovery writes
 and hidden/foreign-camera flight actions. The source is a future
 integration candidate only, not the current merged or native release.
+
+### Bundled MCP connector discovery and City all-sites schematic (26 December)
+
+[Bundled MCP discovery 8574552](https://github.com/crabmane/liminal-os/commit/85745524e2d68ca54bcaff6b019b40e00cf64d1d)
+adds an explicit local Automation Plant capability catalogue. Four
+actual existing bundled in-process JSON-RPC sessions each perform
+initialize/initialized/tools/list and return five exact declared tools.
+The catalogue is not a connection test or permission grant. Read
+callbacks are deliberately unavailable, no tool is invoked, no generic
+endpoint or caller-selected server, no database/credential/file read,
+network/provider action or child process. Strict complete descriptor
+projection refuses malformed/unexpected responses; current-world and
+mounted route/operation epochs prevent late stale controls, including
+Stop/Resume. Author 75/75 focused, exact full1,486/1,440 pass27 skip19
+known restricted-host AF_UNIX EPERM, CORE0. Independent 67/67 plus two
+additional probes (69 total), zero filesystem/database/network/process
+operations during discovery, all five tool calls outside the list
+rehearsal refused against deliberately closed callbacks. Current
+connector authorization and real stdio tests preserved. Supports
+NF-015-1 only; live connection, external providers and native platform
+validation remain open.
+
+[City schematic daa3ed9](https://github.com/crabmane/liminal-os/commit/daa3ed9a7e681822b9f94d156e4dbf077482387d)
+adds an optional all-sites view of the 13 existing signed fixed kiosks
+plus arrival and courtyard, their exact approach coordinates and
+keyboard focus highlight, with equivalent text. No invented roads,
+routing, destination, teleport, task or profile change. Visitor marker
+is an explicit snapshot on open/toggle, only in appropriate fixed
+ordinary location/camera; off-map, invalid registry, foreign camera,
+flight, Dream and Retail are not represented as live position. Original
+Central map/keyboard order, lift, guide, calculator and actual
+collision-checked Travel remain intact. Author 5/5 actual navigation
+variants and calculator83, overview/FOV/MSAA, mounted Atrium/reopen and
+boundary5. Two clean author runtime-only PCKs 1,676,160 bytes SHA256
+4414bd66dedb1eba35b24866c0081d07423a55c3ba3f706dddd5ef3c0b90dd76
+were identical within that build procedure and mounted successfully.
+Independent source nav5/5, Atrium2/2, calculator83, overview and extra
+inset/focus/foreign/stale hidden/profile probes passed; fresh independent
+mounted PCK SHA256
+16e50e76be73d11be6fa252447edca57844aec44b4b69aefbdfdd66d1d981277
+same bytes length, all-sites and sealed five fixtures passed. Different
+procedure hash means no general binary reproducibility claim. Author
+actual 100 map toggles on headless Intel Xeon Platinum 8573C retained
+nodes2073→2073/resources43→43, static memory82,203,164→82,203,332
+bytes, 677,209 microseconds including 100 headless frames. This is
+bounded lifecycle evidence, not graphical FPS or physical-device
+benchmark. No native GUI/AAA claim.
+
+Combined local b520346 tree1f9494f86d1b72a46e2d84f7ac5ee8535d13d162:
+all ten reviewed MCP files and six independently reviewed City files
+byte-exact, disjoint, no additional tracked changes. Root33/33 focused
+and manifest included, CORE0, Godot distribution19/19. 41/400 narrow
+source criteria (10.25%), zero fully verified broad features. This
+candidate builds on the detached future integration, not latest public
+main or an accepted native build.
+
+Exact combined full source b520346: 1,486 total / 1,440 passed /
+27 opt-in skips / 19 unchanged restricted-host AF_UNIX listen EPERM
+failures (all nineteen confirmed in the existing Discord stand-in).
+No additional failures. Native/platform release gates remain open.

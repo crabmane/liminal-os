@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 40,
+    "verifiedCriteria": 41,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 10.0
+    "criterionCompletionPercent": 10.25
   },
   "features": [
     {
@@ -599,15 +599,26 @@
       "referencePaths": [
         "src/core/mcp-client.js",
         "src/core/mcp-resource-client.js",
-        "test/mcp-resource-client.test.js"
+        "test/mcp-resource-client.test.js",
+        "src/core/mcp-discovery.js",
+        "src/ui/mcp-discovery-panel.mjs",
+        "test/mcp-discovery.test.mjs",
+        "docs/frontier/BUNDLED_MCP_DISCOVERY.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scoped allowlisted MCP reads/provider adapters; no arbitrary API connector or generic network authority.",
+      "evidenceScope": "Real bundled in-process MCP initialize/initialized/tools/list catalogue through explicit mounted Automation Plant action, exact projected identities and schemas, native frame/current-world scope and retained renderer lifecycle. No tool calls, process, endpoint, database, credential or network access; declared capabilities are not observed connectivity or access.",
+      "remainingWork": "One bounded bundled MCP discovery operation implemented; actual scoped connector connection/permissions/reads, provider adapters, generic API connectors, broader persistence/recovery, cross-edition and native platform/performance validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-015-1",
           "requirement": "Implement and exercise one bounded useful operation for api connector framework, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "61a6dc1e4dba2e14d329329fda1304c7762053f3",
+            "tree": "d83696f131b9da43e6e171d81d4b9fbba19944a9",
+            "observedAtUTC": "2026-12-26T19:09:42Z",
+            "testPath": "test/mcp-discovery.test.mjs",
+            "scope": "75/75 focused regression source tests, independent 69/69 exact source review including zero filesystem/DB/network/process and forbidden tool calls; actual bundled protocol handshake/list, strict descriptor rejection, mounted Automation Plant empty roster, explicit scope, malformed/foreign results and same-route/Stop/Resume/world invalidation. Full frozen source 1486 total / 1440 pass / 27 opt-in skips / 19 unchanged restricted-host Discord AF_UNIX listen EPERM failures; offline CORE exit0. Source and mounted DOM fixture only; no observed connectivity, authorization, storage or native/cross-edition claims."
+          }
         },
         {
           "id": "NF-015-2",

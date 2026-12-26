@@ -3647,3 +3647,17 @@ criteria, zero fully verified broad features. A Linux-only non-shipping
 reproduces two native-headless archives; actual valid replacement sibling
 acceptance is an explicit integrity blocker. No production package, native
 GUI, cross-machine archive, stable release, or newer-main sync claim.
+
+### 2026-12-26 · local MCP discovery and City all-sites map (future integration)
+
+The [next combined source evidence](../frontier/ROADMAP.md#bundled-mcp-connector-discovery-and-city-all-sites-schematic-26-december)
+records actual bundled MCP declaration discovery (no connection or tool
+invocation) and an optional accessible schematic of the existing fixed
+City approaches. Exact combined b520346: 1,486 total / 1,440 pass /
+27 opt-in skips / 19 unchanged restricted-host Discord failures; root
+33/33, CORE0, distribution19/19. Independent source and mounted
+resource pack checks are recorded separately, not native platform or
+cross-procedure reproducibility claims. 41/400 narrow Next Frontier
+criteria (10.25%), zero fully verified broad features. This is a future
+integration candidate based on the not-yet-accepted newer-main sync;
+no stable release or merge verified.
