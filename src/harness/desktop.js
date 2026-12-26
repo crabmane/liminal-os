@@ -381,6 +381,19 @@ class HarnessHub {
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
+      harnessSecurityConditions: (...args) => {
+        const changed=()=>Error('Recorded security conditions selection changed. Reopen the Security Bureau.');
+        if(args.length!==1||typeof args[0]!=='string')throw changed();
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const current=()=>{const after=crmOpen();if(!after||after.worldId!==args[0]||after.h!==c.h||after.scope!==c.scope||
+          after.h.folder!==root||uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();};
+        current();const result=require('./security-conditions').securityConditions(c.h);current();return {...result,worldId:args[0]};
+      },
       harnessAuditCheckpoint: (...args) => {
         const changed=()=>Error('Audit checkpoint selection changed. Reopen the current Security Bureau.');
         if(args.length!==2||typeof args[0]!=='string')throw changed();

@@ -32,7 +32,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['timeTracker', 'Time Tracker', 'CLK', 'Record personal elapsed wall time in this world; no task or employee inference.'],
   ]),
   group('System', [
-    ['auditCheckpoint', 'Audit checkpoint', 'AUD', 'Compare a privately retained digest with actual local Harness event history.'],
+    ['auditCheckpoint', 'Audit checkpoint', 'AUD', 'Compare a private audit digest and review recorded local security conditions.'],
     ['workerCapacity', 'Worker capacity preview', 'CAP', 'Read the existing registered provider-class worker slot pool.'],
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
     ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],

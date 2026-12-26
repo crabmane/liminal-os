@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 15,
-      "Partially implemented": 71,
+      "Missing": 14,
+      "Partially implemented": 72,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 54,
+    "verifiedCriteria": 55,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 13.5
+    "criterionCompletionPercent": 13.75
   },
   "features": [
     {
@@ -2022,18 +2022,30 @@
       "name": "Suspicious activity detection",
       "district": "Security Bureau",
       "phase": 1,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/events.js",
-        "docs/multiverse/THREAT_MODEL.md"
+        "docs/multiverse/THREAT_MODEL.md",
+        "src/harness/security-conditions.js",
+        "src/ui/security-conditions-panel.mjs",
+        "src/ui/audit-checkpoint-panel.mjs",
+        "test/security-conditions.test.mjs",
+        "docs/frontier/RECORDED_SECURITY_CONDITIONS.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Typed operational events and warnings are not evaluated security detector; label actual conditions only.",
+      "evidenceScope": "Actual explicit local review of fixed typed approval/tool/policy/private-review/plugin and worker conditions within the latest bounded contiguous event-ID window, counts and numeric event IDs only, current unique physical Harness and mounted Security Bureau scope. Actual SQLite/IPC/source evidence, not an automated suspicious-intent or confirmed-incident detector.",
+      "remainingWork": "Automated detection rules with reviewed thresholds, false-positive handling, independent forensic corroboration, broader security event sources and investigation/recovery, native packaged/Godot and performance validation remain open. A historical denial, void, refusal or error is not proof of intrusion, culpability or current authorization.",
       "acceptanceCriteria": [
         {
           "id": "NF-047-1",
           "requirement": "Implement and exercise one bounded useful operation for suspicious activity detection, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "5a8b776837bacf21aa763ffe217d59f1868db676",
+            "tree": "19d389404fa715e7121cb88de5e9f45ee936e643",
+            "observedAtUTC": "2026-12-26T23:25:33Z",
+            "testPath": "test/security-conditions.test.mjs",
+            "scope": "Author12/12 related including6 new actual SQLite/IPC/mounted and6 existing audit checkpoint. Actual offline scripted owner denial/void/denied/refused tool, employee policy and owner-approved matching private reference refusal, persisted UUID worker admission/revoke with synthetic key/platform and no link; plugin outcome synthetic typed fixtures. Independent earlier25/25 plus actual approval/private/worker and WASM plugin timeout/error producer probes (plugin isolation refusal fixture only); final exact wording/UI independent12/12. Contiguous last256/2MiB cap, malformed/nonmatching/gap/tail unavailable, no raw payload, unchanged DB/WAL, restart and unique physical scope/aliases/drift, mounted direct/physical/Finder/held map/Stop/Resume/world; independent checkpoint controls. Exact full1569 total/1522 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No automatic detection, malicious-intent or actor attribution, live provider, native packaged/Godot or full security detector claim."
+          }
         },
         {
           "id": "NF-047-2",

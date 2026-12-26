@@ -1176,3 +1176,33 @@ resources ignored. Actual headless 10 cycles 2,100→2,100 nodes and
 43→43 resources; native rendering/performance/hardware unverified.
 No additional Frontier criterion credit from this spatial route alone:
 54/400 narrow (13.5%), 0/100 full.
+
+### Recorded security conditions (NF-047-1)
+
+The [Security Bureau recorded-conditions review](RECORDED_SECURITY_CONDITIONS.md)
+within the existing audit desk reads actual typed approval deny/void,
+tool denied/refused, restricted-or-stale employee policy, private-review
+refusal, plugin refusal/error/timeout and worker enrollment revocation
+records. It returns counts and up to five numeric event IDs per category
+only, in the latest contiguous 256-ID window (2 MiB raw text field cap).
+No private payload, people/employee identities, provider invocation,
+network, automatic action or risk/actor/intent inference. Malformed even
+nonmatching selected rows, gaps, missing indicated tail, scope change or
+limits make the report unavailable, never an all-clear. Older IDs are
+explicitly unreviewed. It is independent of the manually retained audit
+checkpoint, not a fictional anomaly, live detector or forensic proof.
+
+Exact corrected source 5a8b776837bacf21aa763ffe217d59f1868db676,
+tree 19d389404fa715e7121cb88de5e9f45ee936e643. Author12/12 related
+including actual scripted denial/void, denied/refused tools, policy and
+private review refusal, persisted UUID worker admission/revocation
+without a link; typed synthetic plugin outcomes, bounded canonical
+negative cases, unchanged DB/WAL, current physical scope and actual
+mounted lifecycle. Independent earlier25/25 with actual WASM plug-in
+timeout/error and other real producer probes; actual isolation refusal
+not established (typed fixture only). Final exact wording/UI
+independent12/12, no unrecorded actor attribution. Exact full1,569 /
+1,522 pass / 28 skip / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone 55/400 narrow (13.75%), no full features
+verified. Automated real detector, investigation policy, native package,
+Godot, performance and release gates remain open.

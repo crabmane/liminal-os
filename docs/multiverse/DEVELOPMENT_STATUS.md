@@ -3913,3 +3913,29 @@ native graphical/device or stable release claim. No extra Frontier credit.
 Root combined source rerun passed actual history review/reopen 25 each,
 byte-identical Godot parser, prior device read/reopen and all six City
 navigation cases. Existing reviewed Node integration remains unchanged.
+
+### Recorded security conditions (Next Frontier NF-047-1)
+
+Actual local current unique physical Harness review in the existing
+Security Bureau audit desk. Explicitly inspect the latest contiguous
+256 typed event IDs at most, 2 MiB raw text fields cap, count fixed
+approval deny/void, tool deny/refusal, restricted-or-stale employee
+policy, private review refusal, plugin refusal/error/timeout and
+worker revoke conditions; return up to five numeric event IDs per
+category, not raw payload or identities. A condition is not an
+incident, intent/actor attribution or current authorization proof.
+Malformed even unrelated selected event, missing/gap/tail, bounds or
+changed scope means unavailable; zero is not all-clear. No action,
+network, capture, automated monitoring or fictional alert.
+
+Exact corrected source 5a8b776/tree19d38940. Author12/12 related,
+actual scripted owner denial/void/tool/refusal, authorized matching
+private reference refusing tools, persisted UUID worker revoke with
+synthetic key/platform and no link; typed plugin fixture outcomes.
+Independent25/25 plus actual WASM plugin timeout/error and other real
+producer fixtures; isolation refusal fixture only. Exact wording/UI
+independent12/12. Byte-identical DB/WAL, mounted routes and stale
+Stop/Resume/Finder/map/world, independent audit token/report.
+Full1,569 / 1,522 pass / 28 skip / 19 unchanged restricted-host
+Discord AF_UNIX listen EPERM; CORE0. Standalone55/400 narrow
+(13.75%), zero full gates. No native/Godot or stable release claim.
