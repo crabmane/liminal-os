@@ -886,6 +886,110 @@ class VisualPathReadiness(unittest.TestCase):
         self.assertEqual(observations,["front"]*3+["front","read","front"]*3)
 
 
+class SelectedLongFileProof(unittest.TestCase):
+    @staticmethod
+    def box(text,x,y,blue=0.,modalBlue=0.,confidence=.95,w=.018,h=.009):
+        return dict(text=text,confidence=confidence,left=x-w/2,right=x+w/2,
+                    bottom=y-h/2,top=y+h/2,blue=blue,modalBlue=modalBlue)
+
+    def evidence(self):
+        # Coordinates modeled on the actual 800x450 job 160619762355
+        # diagnostic; original Swift recognition must supply them at runtime.
+        b=self.box
+        return {"before":[b("Cancel",.635,.36),b("Open",.678,.36)],
+                "after":[b("Cancel",.635,.36),b("Open",.678,.36,.90,.05),
+                         b("Files",.505,.72),b("long.txt",.482,.614,.84,.02),
+                         b("long.txt",.601,.472)]}
+
+    def test_selected_row_active_open_exact_folder_and_same_geometry(self):
+        from copy import deepcopy
+        good=self.evidence()
+        self.assertTrue(mac.selected_long_file(good))
+        def mutated(index=None, **changes):
+            result=deepcopy(good)
+            if index is not None:result["after"][index].update(changes)
+            return result
+        negatives=[
+            mutated(3,text="long.tx"), mutated(3,confidence=.64),
+            mutated(3,blue=.54), mutated(3,blue=.0), mutated(3,modalBlue=.6),
+            mutated(1,blue=.54), mutated(1,modalBlue=.6),
+            mutated(1,blue=float("nan")),mutated(1,blue=True),
+            mutated(0,blue=.11), mutated(2,text="other"),
+            mutated(3,left=.80,right=.82), mutated(3,left=.65,right=.67),
+            mutated(3,bottom=.35,top=.36), mutated(1,left=.79,right=.81),
+            mutated(3,bottom=.77,top=.78),
+        ]
+        for index in range(4):
+            result=deepcopy(good); result["after"].pop(index);negatives.append(result)
+        result=deepcopy(good);result["after"].append(self.box("Go to Folder",.50,.60));negatives.append(result)
+        result=deepcopy(good);result["after"].append(self.box("long.txt",.52,.59,.95,0.));negatives.append(result)
+        result=deepcopy(good);result["before"][0].update(bottom=.20,top=.21);negatives.append(result)
+        result=deepcopy(good);result["before"].pop();negatives.append(result)
+        result=deepcopy(good);result["after"][3].pop("modalBlue");negatives.append(result)
+        for index, bad in enumerate(negatives+[None,{},{"before":[],"after":[]}]):
+            with self.subTest(index=index):self.assertFalse(mac.selected_long_file(bad))
+
+    def test_fixture_identity_and_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            desk=object.__new__(mac.Chooser)
+            desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+            path=desk.files/"long.txt"
+            self.assertTrue(desk.exact_long_fixture(str(path)))
+            self.assertFalse(desk.exact_long_fixture(str(desk.files/"letter.md")))
+            self.assertFalse(desk.exact_long_fixture(str(desk.files)+"/../files/long.txt"))
+            path.write_bytes(b"b"*8193)
+            self.assertFalse(desk.exact_long_fixture(str(path)))
+            path.unlink()
+            path.symlink_to(desk.files/"letter.md")
+            self.assertFalse(desk.exact_long_fixture(str(path)))
+
+    def test_exact_copy_then_only_one_selection_return(self):
+        item=VisualPathReadiness.item
+        base=[item("Cancel",.63,.37,.92)]
+        modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
+        # Force original dimming proof to refuse; new positive state is
+        # independently observed only after the exact path was typed/copied.
+        after=[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]
+        for mode in ("correct","wrong-copy","bad-fixture","wrong-selection","foreground","stale-dialog"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                evidence=self.evidence()
+                sent=[];during=[];seen=[]
+                if mode=="bad-fixture":Path(path).write_bytes(b"b"*8193)
+                if mode=="wrong-selection":evidence["after"][3]["text"]="other.txt"
+                desk.word,desk.window,desk.again="chosen",7,4
+                def selection(*files):
+                    self.assertEqual([f.name for f in files],["chooser.png","go-to.png","selected.png"])
+                    seen.append(True)
+                    return evidence
+                def front(**_kw):
+                    return (8 if mode=="foreground" and seen else 7),"app"
+                desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None,
+                    screenshot=lambda _pid,_path:True,
+                    vision=lambda file:{"chooser.png":base,"go-to.png":modal,"accepted.png":after}[file.name],
+                    windows=lambda _pid:"chooser",sheet_shape=lambda _pid:None,
+                    copy_sentinel=lambda value:sent.append("sentinel") or True,
+                    copy_text=lambda **_kw:(path if mode!="wrong-copy" else path[:-1]).encode("ascii"),
+                    selection_vision=selection,front=front)
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.until=lambda _seconds,observe:observe()
+                desk.need=self.assertTrue;desk.shot=lambda _name:None
+                desk.gone=lambda:False
+                desk.dialog=lambda:not(mode=="stale-dialog" and seen)
+                desk.finish=lambda key:sent.append("finish:"+key)
+                if mode=="correct":
+                    desk.answer(path,"choose long.txt")
+                    self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","key code 36"])
+                    self.assertEqual(seen,[True])
+                else:
+                    with self.assertRaises(AssertionError):desk.answer(path,"choose long.txt")
+                    self.assertNotIn("finish:key code 36",sent)
+                    self.assertEqual(sent.count("key code 36"),0 if mode=="wrong-copy" else 1)
+                    if mode in ("wrong-copy","bad-fixture"):self.assertFalse(seen)
+
+
 class CopySettling(unittest.TestCase):
     path = "/tmp/files/long.txt"
     sentinel = "liminal-chooser-unique"
