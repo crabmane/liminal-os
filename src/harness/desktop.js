@@ -79,8 +79,8 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
-    this.send = send;
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
+    this.send = send;this.confirmToolPolicyRestore=confirmToolPolicyRestore;this.toolPolicyEpoch=0;this.toolPolicyReviews=new Map();this.toolPolicyRestoreOpen=false;
     this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
@@ -128,7 +128,7 @@ class HarnessHub {
   }
   clearTaskTriageLink(){this.taskTriageLink?.clear();}
   clearCoachingHistory(){this.coachingRevisionReview?.clear();}
-  clearAdvisory(){let failed=false;try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
+  clearAdvisory(){let failed=false;try{if(this.toolPolicyReviews){this.toolPolicyEpoch++;this.toolPolicyReviews.clear();}}catch{failed=true;}try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -148,7 +148,7 @@ class HarnessHub {
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
   stopAll() { this.clearAdvisory();for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
-  resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
+  resume(worldId) { this.toolPolicyEpoch++;this.toolPolicyReviews.clear();const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
@@ -188,6 +188,46 @@ class HarnessHub {
       else if(kind==='current')result=task.current(c.h,args[1],args[2]);
       else result=changeCalendar(c.h,args[2],{taskLinks:true,validateScope:current});
       current();return {...result,worldId,scope:c.scope};
+    };
+    const toolPolicy=require('./agent-tool-policy');
+    const policyScope=(worldId,write=false)=>{
+      const first=world();if(typeof worldId!=='string'||first.id!==worldId)throw Error(toolPolicy.CHANGED);
+      const root=path.resolve(first.root,'harness'),selected=world();if(selected.id!==worldId||path.resolve(selected.root,'harness')!==root)throw Error(toolPolicy.CHANGED);
+      const c=crmOpenFor(selected),w=this.worlds.get(worldId);
+      if(!c?.h.db.isOpen||c.worldId!==worldId||c.h.folder!==root||w?.harness!==c.h)throw Error(toolPolicy.CHANGED);
+      const identity=uniqueReadScope(this.worlds,worldId,c.h,root),epoch=this.toolPolicyEpoch;
+      const paused=selected.paused===true&&w.runner.active&&w.runner.paused===true;
+      if(write&&!paused)throw Error('Stop dispatch in this world before changing employee tool policy.');
+      const current=()=>{
+        const s=world(),after=crmOpenFor(s),active=this.worlds.get(worldId);
+        if(epoch!==this.toolPolicyEpoch||s.id!==worldId||path.resolve(s.root,'harness')!==root||!after||after.h!==c.h||after.scope!==c.scope||active!==w||
+           uniqueReadScope(this.worlds,worldId,after.h,root)!==identity||write&&!(s.paused===true&&w.runner.active&&w.runner.paused===true))throw Error(toolPolicy.CHANGED);
+      };
+      return {c,w,identity,epoch,root,paused,current};
+    };
+    const policyReview=(worldId,input)=>{
+      const checked=toolPolicy.selection(input),scope=policyScope(worldId),value=toolPolicy.review(scope.c.h,checked);
+      scope.current();let ticket=null;
+      if(scope.paused){
+        for(const [id,old] of this.toolPolicyReviews)if(old.worldId===worldId&&old.value.agentId===value.agentId||process.hrtime.bigint()>=old.deadline)this.toolPolicyReviews.delete(id);
+        if(this.toolPolicyReviews.size>=16)throw Error('Close or refresh older employee policy reviews.');
+        ticket=randomUUID();const started=process.hrtime.bigint();
+        this.toolPolicyReviews.set(ticket,{worldId,scope:scope.c.scope,h:scope.c.h,identity:scope.identity,epoch:scope.epoch,value:Object.freeze({...value}),started,deadline:started+60000000000n});
+      }
+      return {worldId,value:{...value},ticket,paused:scope.paused};
+    };
+    const policyTake=(worldId,ticket,next)=>{
+      if(typeof ticket!=='string'||!(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(ticket)))throw Error(toolPolicy.CHANGED);
+      const old=this.toolPolicyReviews.get(ticket);if(!old)throw Error(toolPolicy.CHANGED);this.toolPolicyReviews.delete(ticket);
+      const s=policyScope(worldId,true),now=process.hrtime.bigint();
+      if(old.worldId!==worldId||old.h!==s.c.h||old.scope!==s.c.scope||old.identity!==s.identity||old.epoch!==s.epoch||old.value.mode===next||now<old.started||now>=old.deadline)throw Error(toolPolicy.CHANGED);
+      const current=()=>{s.current();const time=process.hrtime.bigint();if(time<now||time>=old.deadline)throw Error(toolPolicy.CHANGED);};
+      current();const verified=toolPolicy.review(s.c.h,{agentId:old.value.agentId,employmentVersion:old.value.employmentVersion});if(JSON.stringify(verified)!==JSON.stringify(old.value))throw Error(toolPolicy.CHANGED);
+      return {old,s,current};
+    };
+    const applyPolicy=(worldId,selected,next)=>{
+      selected.current();const value=toolPolicy.change(selected.s.c.h,selected.old.value,next,selected.current);
+      selected.current();return {worldId,status:'changed',value};
     };
     // Privileged local counts bridge never opens a harness or accepts a root.
     this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
@@ -685,6 +725,21 @@ class HarnessHub {
         if(args.length)throw Error('Choose the active workforce scope.');
         const c=crmOpen();
         return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...workforceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessToolPolicyReview: (...args) => {
+        if(args.length!==2)throw Error(toolPolicy.CHANGED);return policyReview(...args);
+      },
+      harnessToolPolicyRestrict: (...args) => {
+        if(args.length!==2||this.toolPolicyRestoreOpen)throw Error(toolPolicy.CHANGED);return applyPolicy(args[0],policyTake(args[0],args[1],'text-only'),'text-only');
+      },
+      harnessToolPolicyRestore: async (...args) => {
+        if(args.length!==2||this.toolPolicyRestoreOpen||typeof this.confirmToolPolicyRestore!=='function')throw Error(toolPolicy.CHANGED);
+        const selected=policyTake(args[0],args[1],'standard');this.toolPolicyRestoreOpen=true;
+        try{
+          const approved=await this.confirmToolPolicyRestore(Object.freeze({worldId:args[0],...selected.old.value}));
+          selected.current();if(approved!==true)return {worldId:args[0],status:'cancelled',value:null};
+          return applyPolicy(args[0],selected,'standard');
+        }finally{this.toolPolicyRestoreOpen=false;}
       },
       harnessDelegationEvaluation: (...args) => {
         const changed=()=>Error('The delegation evaluation selection changed. Reopen HR.');

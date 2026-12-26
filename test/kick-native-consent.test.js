@@ -92,9 +92,9 @@ test('exact Harness review cleanup preserves prior clears and isolates new triag
  assert.match(source,/clearTaskTriageLink\(\)\{this\.taskTriageLink\?\.clear\(\);\}/);assert.match(source,/clearCoachingHistory\(\)\{this\.coachingRevisionReview\?\.clear\(\);\}/);
  const body=source.match(/^  clearAdvisory\(\)\{(.*)\}$/m)?.[1];assert.ok(body);
  const clear=Function('return function(){'+body+'};')();
- const names=['taskTriageLink','coachingRevisionReview','advisoryController','semanticController','projectStateReplay','workspacePreview','citationReview','researchCollection'];
- for(const fail of [null,...names]){const calls=[];const self=Object.fromEntries(names.map(n=>[n,{clear(){calls.push(n);if(n===fail)throw Error('synthetic cleanup failure');}}]));self.clearTaskTriageLink=function(){this.taskTriageLink?.clear();};self.clearCoachingHistory=function(){this.coachingRevisionReview?.clear();};
-  if(fail===null)assert.doesNotThrow(()=>clear.call(self));else assert.throws(()=>clear.call(self),/Harness review cleanup could not be verified/);assert.deepEqual(calls,names);
+ const names=['toolPolicyReviews','taskTriageLink','coachingRevisionReview','advisoryController','semanticController','projectStateReplay','workspacePreview','citationReview','researchCollection'];
+ for(const fail of [null,...names]){const calls=[];const self=Object.fromEntries(names.map(n=>[n,{clear(){calls.push(n);if(n===fail)throw Error('synthetic cleanup failure');}}]));self.toolPolicyEpoch=7;self.clearTaskTriageLink=function(){this.taskTriageLink?.clear();};self.clearCoachingHistory=function(){this.coachingRevisionReview?.clear();};
+  if(fail===null)assert.doesNotThrow(()=>clear.call(self));else assert.throws(()=>clear.call(self),/Harness review cleanup could not be verified/);assert.deepEqual(calls,names);assert.equal(self.toolPolicyEpoch,8);
  }
 });
 test('clean or earlier uncertain approval cannot bypass newly observed unresolved cleanup',async()=>{

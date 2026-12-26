@@ -156,6 +156,13 @@ const MIGRATIONS = Object.freeze([
     ALTER TABLE agents ADD COLUMN class_id TEXT;
     ALTER TABLE agents ADD COLUMN class_revision TEXT;
   `),
+  // 11: optional owner restriction; prior profiles/calls keep the original
+  // approval-gated policy, while changed policy revisions invalidate old calls.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN tool_mode TEXT NOT NULL DEFAULT 'standard' CHECK(tool_mode IN ('standard','text-only'));
+    ALTER TABLE agents ADD COLUMN tool_policy_revision TEXT;
+    ALTER TABLE tool_calls ADD COLUMN tool_policy_revision TEXT;
+  `),
 ]);
 
 function refuseNewer(db, known) {

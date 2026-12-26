@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const agentToolPolicy=require('./agent-tool-policy');
 const { openHarnessDb, SCHEMA } = require('./db');
 const workspaceIdentity=require('./workspace-identity');
 const { EventLog, TERMINAL } = require('./events');
@@ -173,7 +174,15 @@ class Harness {
     this.events.transaction(() => {
       for (const c of calls) {
         if (c.risk === 'read') this.run("UPDATE tool_calls SET state='planned', updated_at=? WHERE id=?", this.now(), c.id);
-        else this.completeCall(this.toolCall(c.id), 'error', 'This action was interrupted by a restart before it was confirmed, so it was not repeated. Check the workspace before trying again.', 'error');
+        else {
+          const call=this.toolCall(c.id),task=this.task(call.taskId);
+          // The running marker is durable before external invocation. If
+          // interruption occurred before its approval was consumed, revoke
+          // that exact unused ticket rather than leaving it live/replayable.
+          const approval=this.get("SELECT id FROM approvals WHERE call_id=? AND task_id=? AND status IN ('pending','approved')",c.id,task.id);
+          if(approval){this.run("UPDATE approvals SET status='void',decided_at=? WHERE id=?",this.now(),approval.id);this.events.append('approval.decided',{approvalId:approval.id,decision:'void'},{agentId:task.agentId,taskId:task.id});}
+          this.completeCall(call, 'error', 'This action was interrupted by a restart before it was confirmed, so it was not repeated. Check the workspace before trying again.', 'error');
+        }
       }
       for (const t of running) this.setStatus(t.id, 'queued', 'Resumed after a restart.');
       this.events.append('harness.recovered', { tasks: running.length });
@@ -413,8 +422,16 @@ class Harness {
   messages(taskId) { return this.all('SELECT body FROM messages WHERE task_id=? ORDER BY seq', taskId).map(r => JSON.parse(r.body)); }
 
   // One model step, stored whole before any tool call it asks for runs.
-  recordStep(taskId, agent, reply, ms, department = {}, attemptId = null) {
-    this.events.transaction(() => {
+  recordStep(taskId, agent, reply, ms, department = {}, attemptId = null, policyRevision = null, policyScope = null) {
+    return this.events.transaction(() => {
+      const requested=reply.toolCalls.length;let policyRefused=false;
+      if(requested||reply.protocolError){
+        let policy;try{policy=agentToolPolicy.executionPolicy(this,agent.id);}catch{}
+        const task=this.task(taskId);
+        if(!policy||policy.mode!=='standard'||policyRevision!==policy.revision||policyScope&&(policyScope.agentId!==agent.id||task.agentId!==policyScope.agentId||task.projectId!==policyScope.projectId)){
+          policyRefused=true;reply={...reply,text:agentToolPolicy.REFUSED,toolCalls:[],protocolError:undefined};
+        }
+      }
       if (attemptId !== null) assertReservation(this, this.task(taskId), attemptId);
       if (!reply.usage || !Number.isSafeInteger(reply.usage.input) || reply.usage.input < 0 || !Number.isSafeInteger(reply.usage.output) || reply.usage.output < 0 || typeof reply.usage.estimated !== 'boolean') throw Error('Provider usage is invalid.');
       const calls = reply.toolCalls.slice(0, MAX_CALLS_PER_STEP);
@@ -425,14 +442,16 @@ class Harness {
         const plug = c.arguments === null ? null : this.plugins.callInfo(c.name, args);
         const problem = c.arguments === null ? 'The arguments were not valid JSON.' : plug ? plug.problem : tools.checkArgs(c.name, c.arguments);
         const at = this.now();
-        this.run(`INSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,output,created_at,updated_at,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+        this.run(`INSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,output,created_at,updated_at,ref,tool_policy_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           randomUUID(), taskId, seq * 100 + i, String(c.name).slice(0, 80), JSON.stringify(args), plug ? plug.digest : tools.digest(c.name, args), plug ? plug.risk : tools.TOOLS[c.name]?.risk || 'none',
-          problem ? 'invalid' : 'planned', problem, at, at, c.id);
+          problem ? 'invalid' : 'planned', problem, at, at, c.id,policyRevision);
       });
       if (reply.toolCalls.length > MAX_CALLS_PER_STEP) this.addMessage(taskId, { role: 'user', content: `Only the first ${MAX_CALLS_PER_STEP} tool calls of a step are run.` });
       if (reply.protocolError) this.addMessage(taskId, { role: 'user', content: reply.protocolError });
       this.events.append('step.model', { seq: usage.steps, provider: providers.base(agent.provider).kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
         estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(attemptId ? { attemptId } : {}), ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
+      if(policyRefused)this.events.append('agent.tool-refused',{reason:'restricted-or-stale',toolCalls:requested},{agentId:agent.id,taskId});
+      return {policyRefused};
     });
   }
 
@@ -464,6 +483,7 @@ class Harness {
     const t = this.task(call.taskId);
     let approval = this.get('SELECT * FROM approvals WHERE call_id=?', call.id);
     this.events.transaction(() => {
+      agentToolPolicy.assertCall(this,t.id,call.id,t.agentId,t.projectId);
       if (!approval) {
         const id = randomUUID(), summary = this.dev.summary(call, t) ?? this.plugins.approvalText(call) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
@@ -489,6 +509,7 @@ class Harness {
     if (a.status !== 'pending') throw Error('That approval was already ' + a.status + '.');
     const t = this.task(a.taskId);
     this.events.transaction(() => {
+      if(decision==='approved')agentToolPolicy.assertCall(this,t.id,a.callId,t.agentId,t.projectId);
       this.run('UPDATE approvals SET status=?, decided_at=? WHERE id=?', decision, this.now(), id);
       this.callState(a.callId, decision);
       this.events.append('approval.decided', { approvalId: id, decision }, { agentId: t.agentId, taskId: t.id });

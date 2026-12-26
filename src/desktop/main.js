@@ -216,6 +216,15 @@ const hub=new HarnessHub({
   confirmSemanticReview:createArchivistNativeConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  confirmToolPolicyRestore:async review=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed()||worlds.activeId!==review.worldId||!mall().isPaused())return false;
+    const result=await dialog.showMessageBox(owner,{type:'warning',title:'Restore existing employee tool policy?',
+      message:'Restore normal Harness tool rules for '+review.name+'?',
+      detail:'Employee ID: '+review.agentId+'\nRestricted policy revision: '+review.revision+'\nThis restores the existing approval-gated baseline only: reads, delegation and owner-defined checks may run under the normal rules, writes and plugin calls still need their original individual approvals. Earlier approvals are not revived. '+(review.pending+review.approved)+' unused approvals will be voided. Dispatch remains stopped until you Resume.',
+      buttons:['Cancel','Restore existing tool policy'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed()&&worlds.activeId===review.worldId&&mall().isPaused();
+  },
   confirmWebsiteExport:async preview=>{
     const result=await dialog.showMessageBox(win,{type:'question',title:'Export new local website draft',
       message:'Create '+preview.file+' in the selected project workspace?',
