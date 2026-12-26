@@ -1001,6 +1001,11 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if freight != null: return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_history_available():
+			get_viewport().set_input_as_handled()
+			_open_physical_history()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_device_available():
 			get_viewport().set_input_as_handled()
@@ -1064,6 +1069,7 @@ func _update_room() -> void:
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
 	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+	if next=="agent": location_label.text = first + "\nWASD · Q/E · F crew · Tab/Enter · Esc close\nFace Work History wall station and press H"
 	if next=="technology": location_label.text = first + "\nWASD · Q/E · F CORE · Tab/Enter · Esc close\nFace local resource wall terminal and press R"
 	if next=="dream": location_label.text = "CURTAIN · FICTIONAL DREAM CORRIDOR\nSeed %d · two bounded waiting rooms\nWASD · Q/E · F directory · Esc return" % dream.spec.seed
 	if next=="expedition": location_label.text = "RETAIL · GENERATED AISLES / 3D PREVIEW\nAisle %02d/%02d · seed %d · %d resident\nWASD · Q/E · F directory / return" % [expedition.current+1,expedition.sector_count,expedition.seed,expedition.chunks.size()]
@@ -1381,6 +1387,15 @@ func _visit_broadcast() -> void:
 
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
+
+func _physical_history_available() -> bool:
+	return freight==null and active_room=="agent" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and city.can_use_history_station(walker.global_position,-walker.global_transform.basis.z)
+
+func _open_physical_history() -> void:
+	if not _physical_history_available(): return
+	_open_session_review(time_tracker_history,time_tracker_entry)
+	if session_panel==time_tracker_history and time_tracker_history.is_open():
+		time_tracker_history.close_button.text="Back to Agent annex"
 
 func _open_time_tracker_history() -> void:
 	if not directory_panel.visible or not time_tracker_entry.is_visible_in_tree(): return
