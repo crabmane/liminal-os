@@ -141,3 +141,43 @@ test('district aesthetic rules persist across restarts and can only modify known
   }finally{applyDistrictAesthetic(null);if(old===undefined)delete globalThis.document;else globalThis.document=old;}
   assert.deepEqual(display.normalize({districtAesthetics:JSON.parse('{"__proto__":"classic","bogus":"classic","mall":"bogus","nexus":"classic"}')}).districtAesthetics,{nexus:'classic'});
 });
+
+test('portable appearance text validates canonically and atomically replaces only appearance on disk', t=>{
+  const dir=tmp(t);
+  const original=display.normalize({aesthetic:'corporate-dystopia',districtAesthetics:{archive:'classic'},motion:'reduce',
+    effects:'low',lighting:'dusk',scale:150,gpu:'off',desktopPins:['office'],sound:{on:true,volume:15}});
+  display.save(dir,original);
+  const canonical=display.appearanceText(display.normalize({aesthetic:'frutiger-aero',districtAesthetics:{mall:'classic',nexus:'midnight-ballroom'}}));
+  const before=fs.readFileSync(path.join(dir,display.FILE),'utf8');
+  const reviewed=display.parseAppearance(canonical);
+  assert.deepEqual(reviewed.profile,{schema:1,aesthetic:'frutiger-aero',districtAesthetics:{nexus:'midnight-ballroom',mall:'classic'}});
+  assert.equal(display.parseAppearance(canonical.replaceAll('\n','\r\n')).canonical,canonical);
+  assert.equal(fs.readFileSync(path.join(dir,display.FILE),'utf8'),before,'preview is read-only');
+  const apply=(text,approved=true,extras={})=>display.save(dir,display.merge(display.load(dir),{appearanceImport:{text,approved},...extras}));
+  const malformed=[null,{},[],false,'x'.repeat(4097),'[1,2]',canonical.replace('"schema": 1','"schema": 2'),
+    canonical.replace('"schema": 1','"schema": 1, "schema": 1'),
+    canonical.replace('"mall": "classic"','"mall": "classic", "mall": "classic"'),
+    canonical.replace('"mall": "classic"','"__proto__": "classic"'),
+    canonical.replace('"mall": "classic"','"../outside": "classic"'),
+    canonical.replace('"mall": "classic"','"mall": "url(https://outside)"'),
+    canonical.replace('"aesthetic": "frutiger-aero"','"aesthetic": "red"'),
+    canonical.replace('"aesthetic": "frutiger-aero"','"aesthetic": "frutiger-aero", "sound": {}'),
+    canonical.replace('"districtAesthetics": {','"districtAesthetics": null, "other": {'),
+    JSON.stringify(reviewed.profile),canonical.replace('    "mall": "classic"','    "mall": { "asset": "path" }')];
+  for(const input of malformed){
+    assert.throws(()=>display.parseAppearance(input));
+    assert.throws(()=>apply(input));
+    assert.equal(fs.readFileSync(path.join(dir,display.FILE),'utf8'),before);
+  }
+  for(const invalid of [false,undefined,null,'true'])assert.throws(()=>apply(canonical,invalid===undefined?false:invalid));
+  assert.throws(()=>apply(canonical,true,{motion:'full'}));
+  assert.throws(()=>display.merge(original,{appearanceImport:{text:canonical,approved:true,file:'/tmp/x'}}));
+  assert.equal(fs.readFileSync(path.join(dir,display.FILE),'utf8'),before);
+  assert.deepEqual(apply(canonical),{...original,aesthetic:'frutiger-aero',districtAesthetics:{nexus:'midnight-ballroom',mall:'classic'}});
+  assert.equal(display.appearanceText(display.load(dir)),canonical);
+  const allRules=Object.fromEntries(display.AESTHETIC_DISTRICTS.map(id=>[id,'classic']));
+  assert.deepEqual(display.parseAppearance(display.appearanceText(display.normalize({districtAesthetics:allRules}))).profile.districtAesthetics,allRules);
+  const reset=display.appearanceText(display.normalize());
+  assert.deepEqual(apply(reset),{...original,aesthetic:'classic',districtAesthetics:{}});
+  assert.deepEqual(display.load(dir),{...original,aesthetic:'classic',districtAesthetics:{}});
+});

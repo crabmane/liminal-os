@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Aesthetic Engine and Bossa Nova Radio",
-  "observedAtUTC": "2026-12-26T08:24:00Z",
+  "observedAtUTC": "2026-12-26T08:38:00Z",
   "latestStagedSource": "3913020da0b0afca26b4a81cb25bf84654c695f0 (prior to Electron radio staging)",
   "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
   "criteria": [
@@ -39,7 +39,7 @@
       "verified": false,
       "scope": "All",
       "evidenceCommit": null,
-      "limits": "Device-wide fixed per-district UI overrides implemented with explicit Classic/inherit/clear, actual Station navigation and restart persistence checks; custom profiles, preview, undo/redo, per-agent scope and full studio remain open. Independent stale detached write + newer failed-save reconciliation verified; native GUI unverified."
+      "limits": "Device-wide fixed per-district UI overrides implemented with explicit Classic/inherit/clear, actual Station navigation and restart persistence checks; custom profiles, preview, undo/redo, per-agent scope and full studio remain open. Independent stale detached write + newer failed-save reconciliation verified; native GUI unverified. Bounded canonical appearance profile export, read-only preview and explicitly approved atomic Apply implemented; preserves unrelated comfort/state and rejects unknown/malformed/duplicate inputs. Full multi-profile studio, undo/redo and per-agent scope open."
     },
     {
       "id": "AE-05",
@@ -48,7 +48,7 @@
       "verified": false,
       "scope": "All",
       "evidenceCommit": null,
-      "limits": "Not yet verified."
+      "limits": "A versioned strict canonical text-only appearance profile ships; archive-based asset packs, dependency graph and safe uninstall remain unverified."
     },
     {
       "id": "AE-06",

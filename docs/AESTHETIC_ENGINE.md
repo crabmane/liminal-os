@@ -62,3 +62,22 @@ unconfirmed; reopening Settings or making a successful change confirms them.
 Older write replies and superseded reads cannot replace a newer confirmed choice.
 
 Known control display limitation: a late failure for an older global comfort input may leave that old input visually selected after a different newer success; the applied and saved preferences remain correct. Reopening Comfort restores the indicators. Native control rendering and complete accessibility tests remain open.
+
+### Portable appearance profile
+Use **Export appearance text** to copy the saved, canonical JSON (schema 1).
+Paste the exact export in another installation of this version, then select
+**Preview appearance text**. The preview lists every district's effective preset
+and whether it inherits. Nothing is saved until the owner checks the replacement
+confirmation and selects **Apply reviewed appearance**. Apply replaces only
+the global aesthetic and all district overrides with one atomic display-profile
+write. Omitted districts inherit; an explicit Classic remains a fixed override.
+Other settings, history, projects, sound, agent privileges and data are not
+copied or replaced.
+
+The format is intentionally narrow: exact exported key order and indentation,
+up to 4096 bytes, only fixed preset and district IDs, no extra fields, and no
+duplicate keys. CRLF line endings and outer whitespace are accepted within the
+size limit. Edited text, another display change, a detached Settings panel, or
+a newer preview requires a fresh review. Validation runs in the main process
+both at preview (read-only) and apply. This is portable plain text, not a
+theme archive, package, executable plugin, custom CSS or asset importer.

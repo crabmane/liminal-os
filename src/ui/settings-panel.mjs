@@ -48,6 +48,9 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
     // No detached or superseded panel control is allowed to initiate a write.
     if(!current())return false;
     const sequence=++displaySequence;
+    if(reviewed||status.textContent==='Checking appearance JSON…'){
+      invalidate();status.textContent='Display preferences changed. Preview the text again.';
+    }
     displayStatus.textContent='Saving display preference…';
     try {
       const next=await call('displaySet',change);
@@ -132,6 +135,67 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
     row(saveRule,clearRule),note);
   sync();
   out.append(districtSet);
+  const portable=node('fieldset',null,{'data-setting':'appearance-profile'});
+  portable.append(node('legend','Portable appearance profile'),
+    text('Copy only the global palette and fixed district overrides. An imported profile replaces those choices; all omitted districts inherit the new global preset. Nothing else is imported.',true));
+  const exported=node('textarea',null,{id:'appearance-export',readonly:true,rows:5,'aria-label':'Exported appearance JSON'});
+  const pasted=node('textarea',null,{id:'appearance-import',maxlength:4096,rows:5,'aria-label':'Paste exported appearance JSON'});
+  const status=node('p',null,{role:'status',id:'appearance-profile-status'});
+  const report=node('div',null,{id:'appearance-profile-preview'});
+  const approved=node('input',null,{type:'checkbox',id:'appearance-profile-approved'});
+  const confirmation=node('label',null,{for:'appearance-profile-approved'});
+  confirmation.append(approved,document.createTextNode('Replace only the global and district appearance choices shown above.'));
+  let reviewed=null,previewTurn=0,applying=false;
+  const eligible=()=>current()&&!!reviewed&&reviewed.sequence===displaySequence&&reviewed.raw===pasted.value&&approved.checked&&!applying;
+  const invalidate=()=>{
+    reviewed=null;previewTurn++;approved.checked=false;approved.disabled=true;applyButton.disabled=true;
+    report.replaceChildren();
+  };
+  const applyButton=button('Apply reviewed appearance',async()=>{
+    if(!eligible())return;
+    const reviewedText=reviewed.canonical;
+    applying=true;applyButton.disabled=true;
+    invalidate();
+    try{
+      if(await save({appearanceImport:{text:reviewedText,approved:true}})){
+        syncConfirmedDisplay();
+        status.textContent='Appearance profile applied. Other preferences were preserved.';
+      }else if(current())status.textContent='Apply was not confirmed. See the display status and preview again before retrying.';
+    }finally{applying=false;}
+  });
+  approved.disabled=true;applyButton.disabled=true;
+  approved.addEventListener('change',()=>{applyButton.disabled=!eligible();});
+  pasted.addEventListener('input',()=>{invalidate();status.textContent='Preview the changed text before applying.';});
+  const exportButton=button('Export appearance text',async()=>{
+    if(!current())return;
+    const sequence=displaySequence;
+    try{
+      const fresh=await call('displayGet');
+      if(!current()||sequence!==displaySequence)return;
+      if(typeof fresh.appearance!=='string')throw Error('Appearance export unavailable.');
+      exported.value=fresh.appearance;status.textContent='Current saved appearance text ready to copy.';
+    }catch(e){if(current()&&sequence===displaySequence){exported.value='';status.textContent=e.message;}}
+  });
+  const previewButton=button('Preview appearance text',async()=>{
+    if(!current()||applying)return;
+    invalidate();
+    const raw=pasted.value??'', turn=previewTurn, sequence=displaySequence;
+    status.textContent='Checking appearance JSON…';
+    try{
+      if(raw.length>4096)throw Error('Appearance profile exceeds 4096 characters.');
+      const parsed=await call('displayAppearancePreview',raw);
+      if(!current()||turn!==previewTurn||sequence!==displaySequence||pasted.value!==raw)return;
+      const {profile,canonical}=parsed;
+      const friendly=id=>GROUPS[0][2].find(x=>x[0]===id)?.[1]??id;
+      const list=node('ul');
+      for(const d of DISTRICTS)list.append(node('li',d.name+': '+(Object.hasOwn(profile.districtAesthetics,d.id)?friendly(profile.districtAesthetics[d.id]):'Inherits '+friendly(profile.aesthetic))));
+      report.replaceChildren(node('p','Global: '+friendly(profile.aesthetic)),list);
+      reviewed={raw,canonical,sequence};
+      approved.disabled=false;status.textContent='Preview only. No preferences changed.';
+    }catch(e){if(current()&&turn===previewTurn&&sequence===displaySequence){status.textContent=e.message;}}
+  });
+  portable.append(exportButton,exported,node('label','Paste an exact export',{for:'appearance-import'}),pasted,previewButton,report,confirmation,applyButton,status);
+  out.append(portable);
 
   const sound = node('fieldset', null, { 'data-setting': 'sound' });
   sound.append(node('legend', 'Sound'));

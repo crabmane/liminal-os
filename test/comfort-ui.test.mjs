@@ -84,12 +84,13 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   const sets = [];
   let holdNextSet=false, releaseHeldSet=null, failNextSet=false, failNextRead=false;
   let listener = () => {};
-  const view = () => ({ prefs, gpu: { drawing: true, byEnv: false, restart: prefs.gpu === 'off' } });
+  const view = () => ({ prefs, appearance:display.appearanceText(prefs), gpu: { drawing: true, byEnv: false, restart: prefs.gpu === 'off' } });
   window.mall = {
     call: async (name, ...args) => {
       if (name === 'summary') return { worldId: 'w1', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
       if (name === 'displayGet') {if(failNextRead){failNextRead=false;throw Error('display read unavailable');}return view();}
       if (name === 'presenceGet') return { prefs: { on: false, world: false }, available: false, state: 'off', code: 0, preview: { plain: ['a'], world: ['b'] } };
+      if(name==='displayAppearancePreview')return display.parseAppearance(args[0]);
       if (name === 'displaySet') {
         sets.push(args[0]); if(failNextSet){failNextSet=false;throw Error('display write unavailable');}prefs=display.merge(prefs,args[0]);
         const saved=view();
@@ -262,6 +263,74 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   await pick('display-aesthetic-classic');
   assert.doesNotMatch(panel.querySelector('[data-setting="district-aesthetic"] [role="status"]').textContent,/unconfirmed/);
   assert.equal(root.aesthetic,'classic');
+
+  // Export, preview and apply use the existing authoritative profile. A
+  // detached or edited preview cannot issue an import mutation.
+  const previous=JSON.stringify(prefs), beforePreview=sets.length;
+  const profileText=display.appearanceText(display.normalize({aesthetic:'frutiger-aero',districtAesthetics:{mall:'classic',nexus:'midnight-ballroom'}}));
+  const paste=()=>panel.querySelector('#appearance-import');
+  const consent=()=>panel.querySelector('#appearance-profile-approved');
+  const previewStatus=()=>panel.querySelector('#appearance-profile-status').textContent;
+  btn('Export appearance text').click();
+  await until(()=>panel.querySelector('#appearance-export').value===display.appearanceText(prefs),'export copied exact representation');
+  paste().value=profileText.replace('"schema": 1','"schema": 1, "schema": 1');
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('duplicates'),'duplicate preview rejected');
+  assert.equal(JSON.stringify(prefs),previous);
+  assert.equal(sets.length,beforePreview);
+  paste().value=profileText;
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'preview accepted');
+  assert.equal(JSON.stringify(prefs),previous);
+  assert.equal(sets.length,beforePreview);
+  assert.match(panel.querySelector('#appearance-profile-preview').textContent,/Global: Frutiger Aero/);
+  assert.match(panel.querySelector('#appearance-profile-preview').textContent,/Infinite Mall: Classic station/);
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,beforePreview,'confirmation required');
+  consent().checked=true;
+  consent().dispatchEvent(new window.Event('change'));
+  paste().value=profileText.replace('frutiger-aero','rain-archive');
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,beforePreview,'changed raw text not approved');
+  paste().value=profileText;paste().dispatchEvent(new window.Event('input'));
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'fresh preview accepted');
+  consent().checked=true;
+  consent().dispatchEvent(new window.Event('change'));
+  btn('Apply reviewed appearance').click();
+  await until(()=>previewStatus().includes('profile applied'),'profile atomically applied');
+  assert.equal(sets.length,beforePreview+1);
+  assert.equal(root.aesthetic,'midnight-ballroom','selected Nexus override takes effect');
+  assert.deepEqual(prefs,{...JSON.parse(previous),aesthetic:'frutiger-aero',districtAesthetics:{nexus:'midnight-ballroom',mall:'classic'}});
+  const detachedApply=btn('Apply reviewed appearance');
+  paste().value=display.appearanceText(display.normalize());
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'reset preview accepted');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  press('Escape');
+  await until(()=>!panel.querySelector('.settings'),'old profile holder closed');
+  detachedApply.click();
+  assert.equal(sets.length,beforePreview+1,'detached import blocked');
+  press('?');await until(()=>panel.querySelector('.settings'),'new profile holder');
+  paste().value=display.appearanceText(display.normalize());
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'reset preview rechecked');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  btn('Apply reviewed appearance').click();
+  await until(()=>previewStatus().includes('profile applied'),'reset approved');
+  assert.equal(root.aesthetic,'classic');
+  assert.deepEqual(prefs,JSON.parse(previous));
+  paste().value=profileText;
+  btn('Preview appearance text').click();
+  await until(()=>previewStatus().includes('Preview only'),'preview before separate preference change');
+  consent().checked=true;consent().dispatchEvent(new window.Event('change'));
+  await pick('display-lighting-night');
+  const afterOtherChange=sets.length;
+  btn('Apply reviewed appearance').click();
+  assert.equal(sets.length,afterOtherChange,'other saved setting invalidates preview');
+  assert.equal(prefs.aesthetic,'classic');
+  await pick('display-lighting-day');
+  shown=panel.querySelector('.settings');
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

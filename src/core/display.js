@@ -19,6 +19,29 @@ const AESTHETIC_DISTRICTS = Object.freeze(['nexus','mall','engineering','archive
   'residential','botanical','midnight','dreamscape','backrooms','hypernet']);
 const districtMap=value=>Object.fromEntries(AESTHETIC_DISTRICTS.filter(id=>
   value&&Object.hasOwn(value,id)&&CHOICES.aesthetic.includes(value[id])).map(id=>[id,value[id]]));
+const APPEARANCE_LIMIT=4096;
+const exactObject=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&
+  (Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null)&&
+  Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+function appearanceText(prefs){
+  return JSON.stringify({schema:1,aesthetic:prefs.aesthetic,districtAesthetics:districtMap(prefs.districtAesthetics)},null,2);
+}
+function parseAppearance(text){
+  if(typeof text!=='string'||text.length>APPEARANCE_LIMIT||Buffer.byteLength(text,'utf8')>APPEARANCE_LIMIT)
+    throw Error('Appearance profile must be JSON text of at most 4096 bytes.');
+  let value;
+  try{value=JSON.parse(text);}catch{throw Error('Appearance profile is not valid JSON.');}
+  const rules=value?.districtAesthetics;
+  if(!exactObject(value,['schema','aesthetic','districtAesthetics'])||value.schema!==1||
+    !CHOICES.aesthetic.includes(value.aesthetic)||!exactObject(rules,Object.keys(rules??{}))||
+    Object.keys(rules).length>AESTHETIC_DISTRICTS.length||Object.entries(rules).some(([id,preset])=>
+      !AESTHETIC_DISTRICTS.includes(id)||!CHOICES.aesthetic.includes(preset)))
+    throw Error('Appearance profile may contain only schema 1, a fixed global preset and known district presets.');
+  const canonical=appearanceText(value);
+  if(text.replace(/\r\n/g,'\n').trim()!==canonical)
+    throw Error('Paste the exact exported appearance JSON (original key order and formatting; duplicates are not allowed).');
+  return {profile:JSON.parse(canonical),canonical};
+}
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
 // project ID or script. An older client's display file still loads with no pins.
@@ -67,6 +90,12 @@ function normalize(input = {}, base = DEFAULTS) {
 // Change some choices and keep the rest.
 function merge(current, change) {
   const c = change && typeof change === 'object' ? change : {};
+  if(Object.hasOwn(c,'appearanceImport')){
+    if(!exactObject(c,['appearanceImport'])||!exactObject(c.appearanceImport,['text','approved'])||c.appearanceImport.approved!==true)
+      throw Error('Approve exactly one appearance profile without any additional changes.');
+    const {profile}=parseAppearance(c.appearanceImport.text);
+    return normalize({...current,aesthetic:profile.aesthetic,districtAesthetics:profile.districtAesthetics},current);
+  }
   const districtAesthetics=districtMap(current.districtAesthetics);
   const rule=c.districtAesthetic;
   if(rule&&Object.hasOwn(rule,'district')&&Object.hasOwn(rule,'preset')&&AESTHETIC_DISTRICTS.includes(rule.district)){
@@ -91,4 +120,4 @@ function save(dir, prefs) {
   return value;
 }
 
-module.exports = { FILE, CHOICES, CUES, AESTHETIC_DISTRICTS, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, AESTHETIC_DISTRICTS, DEFAULTS, DESKTOP_APP_IDS, appearanceText, parseAppearance, normalize, merge, load, save };

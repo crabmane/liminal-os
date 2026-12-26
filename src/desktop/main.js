@@ -305,9 +305,13 @@ const api = {
   workforcePrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.statusFor(args[0]);},
   workforcePrivateStop:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.stop(args[0]);},
   displayGet: () => displayView(),
+  displayAppearancePreview: (...args) => {
+    if(args.length!==1)throw Error('Preview exactly one appearance profile.');
+    return display.parseAppearance(args[0]);
+  },
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
-  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
+  displaySet: (...args) => { if(args.length!==1)throw Error('Apply exactly one display change.'); shown = display.save(PROFILE, display.merge(shown, args[0])); applyScale(); return displayView(); },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -714,7 +718,7 @@ const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
 const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
 if (gpuOff) app.disableHardwareAcceleration();
 const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
-const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
+const displayView = () => ({ prefs: shown, appearance:display.appearanceText(shown), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   const firstOrgLaunch=ACTIVE_ORGANIZATION!=='legacy' && !fs.existsSync(path.join(PROFILE,'mall.db'));
@@ -739,7 +743,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','displayAppearancePreview','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
