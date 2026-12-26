@@ -81,3 +81,31 @@ size limit. Edited text, another display change, a detached Settings panel, or
 a newer preview requires a fresh review. Validation runs in the main process
 both at preview (read-only) and apply. This is portable plain text, not a
 theme archive, package, executable plugin, custom CSS or asset importer.
+
+### Named appearance library
+In **Comfort and display → Named appearance library**, give the currently
+saved appearance a label and select **Save current appearance snapshot**.
+Labels contain 1–48 ASCII letters/numbers, with optional spaces, dots,
+dashes or underscores (no leading/trailing spaces); case-insensitive duplicates
+are rejected instead of overwritten. A device stores at most 32 snapshots.
+Each stores the exact canonical appearance text only, not sound, motion,
+permissions, projects, assets, or other settings.
+
+Choose a snapshot, select **Review named appearance**, and read its global and
+all twelve effective district palettes. Review is read-only. Check the explicit
+confirmation and choose the named Apply, Rename or Remove action. Rename binds
+the entered new label to that confirmation; Apply changes only the live
+appearance; Remove and Rename leave the live appearance unchanged. A removed,
+renamed, changed or detached selection cannot authorize another mutation. A
+failed save reconciles the saved display profile rather than silently claiming
+success, and requires another review. The same device-local display file is
+written atomically using the existing display IPC; no arbitrary path or script
+is accepted. Invalid, duplicate, over-limit or noncanonical library records in
+a damaged stored profile are dropped as a library, preserving other valid
+display preferences. This is a local catalogue, not a downloadable asset store.
+
+Every latest successful display response also reconciles the complete active
+preference controls and named library. A newer lighting response, for example,
+can include a completed rename whose original reply is still delayed. A still
+valid selected label is retained; a disappeared label leaves an explicit empty
+selection. Delayed replies cannot restore obsolete labels or stale palettes.

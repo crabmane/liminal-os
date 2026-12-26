@@ -19,7 +19,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
   assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', aesthetic: 'classic',
-    sound: { on: true, volume: 35, approval: false, done: true, failed: false }, districtAesthetics: {}, desktopPins: [] });
+    sound: { on: true, volume: 35, approval: false, done: true, failed: false }, districtAesthetics: {}, appearanceLibrary: [], desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
 });
@@ -180,4 +180,43 @@ test('portable appearance text validates canonically and atomically replaces onl
   const reset=display.appearanceText(display.normalize());
   assert.deepEqual(apply(reset),{...original,aesthetic:'classic',districtAesthetics:{}});
   assert.deepEqual(display.load(dir),{...original,aesthetic:'classic',districtAesthetics:{}});
+});
+
+test('named appearance library is bounded, atomically persisted and does not modify other preferences', t=>{
+  const dir=tmp(t), original=display.normalize({aesthetic:'rain-archive',districtAesthetics:{mall:'classic'},motion:'reduce',scale:125,sound:{on:true,volume:12},desktopPins:['office']});
+  display.save(dir,original);
+  const canonical=display.appearanceText(original);
+  const action=(request,extras={})=>display.save(dir,display.merge(display.load(dir),{appearanceLibraryChange:request,...extras}));
+  const save={op:'save',label:'Rain Night',expectedText:canonical,approved:true};
+  const file=path.join(dir,display.FILE), before=fs.readFileSync(file,'utf8');
+  for(const invalid of [{...save,label:'../path'},{...save,label:'  Name'},{...save,label:'x'.repeat(49)},{...save,label:'<svg>'},
+    {...save,approved:false},{...save,expectedText:canonical+' '},{...save,expectedText:display.appearanceText(display.normalize())},{...save,extra:{}},null]){
+    assert.throws(()=>action(invalid));
+    assert.equal(fs.readFileSync(file,'utf8'),before);
+  }
+  assert.throws(()=>action(save,{motion:'full'}));
+  const saved=action(save);
+  assert.deepEqual(saved,{...original,appearanceLibrary:[{label:'Rain Night',text:canonical}]});
+  assert.throws(()=>action({...save,label:'rain night'}));
+  assert.deepEqual(display.merge(saved,{appearanceLibrary:[]}),saved,'arbitrary library replacement rejected');
+  const newLook=display.merge(saved,{aesthetic:'frutiger-aero',districtAesthetic:{district:'mall',preset:null}});
+  display.save(dir,newLook);
+  const rename={op:'rename',label:'Rain Night',newLabel:'Archive shift',expectedText:canonical,approved:true};
+  assert.throws(()=>action({...rename,expectedText:display.appearanceText(newLook)}));
+  const renamed=action(rename);
+  assert.deepEqual(renamed,{...newLook,appearanceLibrary:[{label:'Archive shift',text:canonical}]});
+  assert.throws(()=>action({op:'apply',label:'Rain Night',expectedText:canonical,approved:true}),'old name is stale');
+  const applied=action({op:'apply',label:'Archive shift',expectedText:canonical,approved:true});
+  assert.deepEqual(applied,{...original,appearanceLibrary:renamed.appearanceLibrary});
+  assert.throws(()=>action({op:'remove',label:'Archive shift',expectedText:canonical,approved:false}));
+  const removed=action({op:'remove',label:'Archive shift',expectedText:canonical,approved:true});
+  assert.deepEqual(removed,original);
+  for(let i=1;i<=32;i++)action({...save,label:'Profile '+i});
+  assert.equal(display.load(dir).appearanceLibrary.length,32);
+  assert.throws(()=>action({...save,label:'Profile 33'}));
+  const profile=display.load(dir);
+  assert.deepEqual(display.normalize({...profile,appearanceLibrary:[...profile.appearanceLibrary,{label:'Overflow',text:canonical}]}).appearanceLibrary,[]);
+  assert.deepEqual(display.normalize({...profile,appearanceLibrary:[{label:'x',text:canonical},{label:'X',text:canonical}]}).appearanceLibrary,[]);
+  assert.deepEqual(display.normalize({...profile,appearanceLibrary:[{label:'x',text:'{"schema":1}'}]}).appearanceLibrary,[]);
+  assert.equal(display.load(dir).appearanceLibrary.length,32);
 });

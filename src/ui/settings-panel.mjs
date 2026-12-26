@@ -51,6 +51,9 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
     if(reviewed||status.textContent==='Checking appearance JSON…'){
       invalidate();status.textContent='Display preferences changed. Preview the text again.';
     }
+    if(namedReviewed||namedStatus.textContent==='Checking saved appearance…'){
+      invalidateNamed();namedStatus.textContent='Display preferences changed. Review the named appearance again.';
+    }
     displayStatus.textContent='Saving display preference…';
     try {
       const next=await call('displaySet',change);
@@ -58,8 +61,11 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
       applyDisplay(next.prefs);
       if(!current())return false;
       view=next;
-      if(!displayConfirmed){displayConfirmed=true;syncConfirmedDisplay();}
-      gpuNote.textContent=gpuText();displayStatus.textContent='';return true;
+      // Every successful authoritative view may contain changes from earlier
+      // writes whose responses are still delayed. Reconcile all active controls
+      // and the named library, even when this caller changed only lighting.
+      displayConfirmed=true;syncConfirmedDisplay();
+      displayStatus.textContent='';return true;
     }catch(e){
       if(sequence!==displaySequence)return false;
       // A failed newer write may follow a successful write whose reply is
@@ -197,6 +203,92 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
   portable.append(exportButton,exported,node('label','Paste an exact export',{for:'appearance-import'}),pasted,previewButton,report,confirmation,applyButton,status);
   out.append(portable);
 
+  const named=node('fieldset',null,{'data-setting':'named-appearance-library'});
+  named.append(node('legend','Named appearance library'),
+    text('Keep up to 32 local snapshots of the saved global and district palettes. Saving or renaming a snapshot does not change the active appearance. Labels are local names, not paths.',true));
+  const nameInput=node('input',null,{id:'appearance-library-name',maxlength:48,type:'text'});
+  const selector=node('select',null,{id:'appearance-library-select'});
+  const renameInput=node('input',null,{id:'appearance-library-rename',maxlength:48,type:'text'});
+  const namedReport=node('div',null,{id:'appearance-library-preview'});
+  const namedStatus=node('p',null,{id:'appearance-library-status',role:'status'});
+  const namedApprove=node('input',null,{type:'checkbox',id:'appearance-library-approve'});
+  const namedLabel=node('label',null,{for:'appearance-library-approve'});
+  namedLabel.append(namedApprove,document.createTextNode('Confirm the reviewed snapshot and the exact Apply, Rename or Remove action I select.'));
+  let namedReviewed=null,namedTurn=0,namedPending=false,namedApprovedRename=null;
+  const namedEligible=()=>current()&&displayConfirmed&&!namedPending&&!!namedReviewed&&
+    namedReviewed.sequence===displaySequence&&namedReviewed.label===selector.value&&namedApprove.checked;
+  const syncNamedButtons=()=>{
+    for(const b of [namedApply,namedRename,namedRemove])b.disabled=!namedEligible();
+    namedRename.disabled=namedRename.disabled||renameInput.value!==namedApprovedRename;
+  };
+  const invalidateNamed=()=>{
+    namedReviewed=null;namedTurn++;namedApprovedRename=null;namedApprove.checked=false;namedApprove.disabled=true;
+    namedReport.replaceChildren();syncNamedButtons();
+  };
+  const namedAction=async(op)=>{
+    if(!namedEligible()||(op==='rename'&&renameInput.value!==namedApprovedRename))return;
+    const {label,text:expectedText}=namedReviewed;
+    const request={op,label,expectedText,approved:true,...(op==='rename'?{newLabel:renameInput.value}: {})};
+    namedPending=true;invalidateNamed();
+    try{
+      if(await save({appearanceLibraryChange:request})){
+        refreshLibrary(op==='rename'?request.newLabel:op==='remove'?'':label);
+        if(op==='apply')syncConfirmedDisplay();
+        namedStatus.textContent=op==='apply'?'Named appearance applied. Other preferences were preserved.':
+          op==='rename'?'Snapshot renamed. Active appearance unchanged.':'Snapshot removed. Active appearance unchanged.';
+      }else if(current())namedStatus.textContent='Change not confirmed. Review the saved library again.';
+    }finally{namedPending=false;syncNamedButtons();}
+  };
+  const namedApply=button('Apply named appearance',()=>namedAction('apply'));
+  const namedRename=button('Rename reviewed appearance',()=>namedAction('rename'));
+  const namedRemove=button('Remove reviewed appearance',()=>namedAction('remove'));
+  const refreshLibrary=(chosen=selector.value)=>{
+    selector.replaceChildren(node('option','Choose a named snapshot',{value:'',selected:!chosen}));
+    const rows=view.prefs.appearanceLibrary??[];
+    for(const record of rows)selector.append(node('option',record.label,{value:record.label,selected:record.label===chosen}));
+    if(!rows.some(r=>r.label===chosen))selector.options[0].selected=true;
+    invalidateNamed();
+  };
+  namedApprove.addEventListener('change',()=>{namedApprovedRename=namedApprove.checked?renameInput.value:null;syncNamedButtons();});
+  selector.addEventListener('change',()=>{invalidateNamed();namedStatus.textContent='Review the selected snapshot.';});
+  renameInput.addEventListener('input',()=>{namedApprove.checked=false;syncNamedButtons();});
+  const namedSave=button('Save current appearance snapshot',async()=>{
+    if(!current()||!displayConfirmed||namedPending||typeof view.appearance!=='string')return;
+    namedPending=true;namedSave.disabled=true;
+    const label=nameInput.value;
+    try{
+      if(await save({appearanceLibraryChange:{op:'save',label,expectedText:view.appearance,approved:true}})){
+        refreshLibrary(label);nameInput.value='';namedStatus.textContent='Snapshot saved. Active appearance unchanged.';
+      }else if(current())namedStatus.textContent='Save not confirmed. Review the saved library again.';
+    }finally{namedPending=false;if(current())namedSave.disabled=false;}
+  });
+  const namedPreview=button('Review named appearance',async()=>{
+    if(!current()||!displayConfirmed||namedPending)return;
+    invalidateNamed();
+    const record=(view.prefs.appearanceLibrary??[]).find(row=>row.label===selector.value);
+    if(!record){namedStatus.textContent='Choose a named snapshot first.';return;}
+    const turn=namedTurn,sequence=displaySequence;
+    namedStatus.textContent='Checking saved appearance…';
+    try{
+      const parsed=await call('displayAppearancePreview',record.text);
+      if(!current()||turn!==namedTurn||sequence!==displaySequence||selector.value!==record.label)return;
+      const {profile,canonical}=parsed;
+      if(canonical!==record.text)throw Error('The saved snapshot is no longer canonical.');
+      const friendly=id=>GROUPS[0][2].find(x=>x[0]===id)?.[1]??id;
+      const list=node('ul');
+      for(const d of DISTRICTS)list.append(node('li',d.name+': '+(Object.hasOwn(profile.districtAesthetics,d.id)?friendly(profile.districtAesthetics[d.id]):'Inherits '+friendly(profile.aesthetic))));
+      namedReport.replaceChildren(node('p',record.label+' · Global: '+friendly(profile.aesthetic)),list);
+      namedReviewed={label:record.label,text:canonical,sequence};
+      namedApprove.disabled=false;namedStatus.textContent='Review only. No preferences changed.';
+    }catch(e){if(current()&&turn===namedTurn&&sequence===displaySequence)namedStatus.textContent=e.message;}
+  });
+  named.append(node('label','Snapshot label',{for:'appearance-library-name'}),nameInput,namedSave,
+    node('label','Saved snapshots',{for:'appearance-library-select'}),selector,namedPreview,namedReport,
+    node('label','New label for rename',{for:'appearance-library-rename'}),renameInput,namedLabel,
+    row(namedApply,namedRename,namedRemove),namedStatus);
+  refreshLibrary('');
+  out.append(named);
+
   const sound = node('fieldset', null, { 'data-setting': 'sound' });
   sound.append(node('legend', 'Sound'));
   const check = (id, label, on, change) => {
@@ -231,7 +323,7 @@ export async function settingsPanel({ call, say, node, button, row, text, isCurr
       out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
     volume.value=String(view.prefs.sound.volume);
     out.querySelector('#display-gpu-off').checked=view.prefs.gpu==='off';
-    gpuNote.textContent=gpuText();sync();
+    gpuNote.textContent=gpuText();sync();refreshLibrary();
   }
 
   out.append(discord());

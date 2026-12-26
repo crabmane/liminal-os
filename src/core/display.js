@@ -42,6 +42,54 @@ function parseAppearance(text){
     throw Error('Paste the exact exported appearance JSON (original key order and formatting; duplicates are not allowed).');
   return {profile:JSON.parse(canonical),canonical};
 }
+const APPEARANCE_LIBRARY_LIMIT=32;
+const validAppearanceLabel=label=>typeof label==='string'&&label.length<=48&&
+  label===label.trim()&&/^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(label);
+function appearanceLibrary(value){
+  if(!Array.isArray(value)||value.length>APPEARANCE_LIBRARY_LIMIT)return [];
+  const labels=new Set(), records=[];
+  for(const row of value){
+    if(!exactObject(row,['label','text'])||!validAppearanceLabel(row.label)||labels.has(row.label.toLowerCase()))return [];
+    try{
+      const {canonical}=parseAppearance(row.text);
+      if(row.text!==canonical)return [];
+      labels.add(row.label.toLowerCase()); records.push({label:row.label,text:canonical});
+    }catch{return [];}
+  }
+  return records;
+}
+function changeAppearanceLibrary(current,request){
+  const op=request?.op;
+  const keys=op==='save'?['op','label','expectedText','approved']:
+    op==='rename'?['op','label','newLabel','expectedText','approved']:
+    ['remove','apply'].includes(op)?['op','label','expectedText','approved']:null;
+  if(!keys||!exactObject(request,keys)||request.approved!==true||!validAppearanceLabel(request.label))
+    throw Error('Confirm exactly one named appearance action using a valid label.');
+  const source=appearanceLibrary(current.appearanceLibrary);
+  const matching=source.findIndex(row=>row.label.toLowerCase()===request.label.toLowerCase());
+  const exact=source[matching]?.label===request.label;
+  const {canonical}=parseAppearance(request.expectedText);
+  if(canonical!==request.expectedText)throw Error('Review the exact saved appearance text.');
+  if(op==='save'){
+    if(matching>=0)throw Error('That appearance label already exists.');
+    if(source.length>=APPEARANCE_LIBRARY_LIMIT)throw Error('The named appearance library holds at most 32 entries.');
+    if(appearanceText(current)!==canonical)throw Error('The current appearance changed; refresh before saving.');
+    source.push({label:request.label,text:canonical});
+  }else{
+    if(!exact||source[matching].text!==canonical)throw Error('The named appearance changed; select and review it again.');
+    if(op==='apply'){
+      const {profile}=parseAppearance(canonical);
+      return normalize({...current,aesthetic:profile.aesthetic,districtAesthetics:profile.districtAesthetics},current);
+    }
+    if(op==='remove')source.splice(matching,1);
+    else{
+      if(!validAppearanceLabel(request.newLabel)||source.some((row,i)=>i!==matching&&row.label.toLowerCase()===request.newLabel.toLowerCase()))
+        throw Error('Choose a unique appearance label of 1–48 letters, numbers, spaces, dots, dashes or underscores.');
+      source[matching]={label:request.newLabel,text:canonical};
+    }
+  }
+  return normalize({...current,appearanceLibrary:source},current);
+}
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
 // project ID or script. An older client's display file still loads with no pins.
@@ -57,6 +105,7 @@ const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_I
 const DEFAULTS = Object.freeze({
   motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', aesthetic: 'classic',
   districtAesthetics: Object.freeze({}),
+  appearanceLibrary: Object.freeze([]),
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
@@ -72,6 +121,7 @@ function normalize(input = {}, base = DEFAULTS) {
   const out = {};
   for (const field of Object.keys(CHOICES)) out[field] = pick(field in src ? src[field] : base[field], field, base);
   out.districtAesthetics=districtMap(Object.hasOwn(src,'districtAesthetics')?src.districtAesthetics:base.districtAesthetics);
+  out.appearanceLibrary=appearanceLibrary(Object.hasOwn(src,'appearanceLibrary')?src.appearanceLibrary:base.appearanceLibrary);
   const s = src.sound && typeof src.sound === 'object' ? src.sound : {};
   const was = base.sound || DEFAULTS.sound;
   const volume = 'volume' in s ? Number(s.volume) : was.volume;
@@ -90,6 +140,10 @@ function normalize(input = {}, base = DEFAULTS) {
 // Change some choices and keep the rest.
 function merge(current, change) {
   const c = change && typeof change === 'object' ? change : {};
+  if(Object.hasOwn(c,'appearanceLibraryChange')){
+    if(!exactObject(c,['appearanceLibraryChange']))throw Error('Review exactly one named appearance change.');
+    return changeAppearanceLibrary(current,c.appearanceLibraryChange);
+  }
   if(Object.hasOwn(c,'appearanceImport')){
     if(!exactObject(c,['appearanceImport'])||!exactObject(c.appearanceImport,['text','approved'])||c.appearanceImport.approved!==true)
       throw Error('Approve exactly one appearance profile without any additional changes.');
@@ -102,7 +156,7 @@ function merge(current, change) {
     if(rule.preset===null)delete districtAesthetics[rule.district];
     else if(CHOICES.aesthetic.includes(rule.preset))districtAesthetics[rule.district]=rule.preset;
   }
-  return normalize({ ...current, ...c, districtAesthetics, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  return normalize({ ...current, ...c, districtAesthetics, appearanceLibrary:appearanceLibrary(current.appearanceLibrary), sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
 }
 
 function load(dir) {
