@@ -246,3 +246,32 @@ test('a wing nook shows its furnishing only once the app knows it, and a new wor
 });
 
 test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));
+
+test('the After Closing directory art remains static, inert and pixel aligned',(t)=>{
+  const {window}=parseHTML('<html><body><svg id="map"></svg></body></html>');
+  useDocument(t,window.document);
+  const root=window.document.getElementById('map'), calls=[];
+  const draw=at=>drawMap(root,at,'atrium',{},(...args)=>calls.push(args));
+  draw(ROOMS.atrium.at);
+  const kiosk=root.querySelector('[data-scenery="directory-kiosk"]');
+  assert.ok(kiosk);
+  assert.equal(kiosk.getAttribute('pointer-events'),'none');
+  assert.equal(kiosk.getAttribute('aria-hidden'),'true');
+  assert.equal(kiosk.querySelector('.kiosk-sign').textContent,'i');
+  const glint=kiosk.querySelector('[data-scenery="floor-glint"]');
+  assert.equal(glint.querySelectorAll('rect').length,4);
+  const ink=kiosk.querySelectorAll('rect[shape-rendering="crispEdges"]');
+  assert.ok(ink.length>20);
+  for(const rect of ink)for(const attr of ['x','y','width','height'])
+    assert.equal(Number(rect.getAttribute(attr))%2,0,`${attr}: ${rect.getAttribute(attr)}`);
+  const before=[...root.querySelectorAll('[data-tile]')].map(n=>[n.getAttribute('data-tile'),n.getAttribute('class')]);
+  kiosk.dispatchEvent(new window.Event('click'));
+  assert.deepEqual(calls,[]);
+  const next=[6,8];
+  assert.ok(accessible(...next));
+  root.querySelector('[data-tile="6:8"]').dispatchEvent(new window.Event('click'));
+  assert.deepEqual(calls,[[next,undefined]]);
+  draw(next);
+  assert.equal(root.querySelector('[data-scenery="directory-kiosk"]'),kiosk,'static scene is retained while walking');
+  assert.deepEqual([...root.querySelectorAll('[data-tile]')].map(n=>[n.getAttribute('data-tile'),n.getAttribute('class')]),before);
+});

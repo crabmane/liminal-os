@@ -151,28 +151,37 @@ function frontWalls(){
   return rows;
 }
 function directoryKiosk(){
-  const g=svg('g',{class:'prop fountain','data-scenery':'directory-kiosk'});
+  const g=svg('g',{class:'prop fountain','data-scenery':'directory-kiosk','pointer-events':'none','aria-hidden':'true'});
   const [x,y]=iso(6,7);
   const oct=(cx,cy,w,h)=>[[cx-w,cy-4],[cx-w+16,cy-h],[cx+w-16,cy-h],[cx+w,cy-4],
     [cx+w,cy+6],[cx+w-16,cy+h],[cx-w+16,cy+h],[cx-w,cy+6]];
   const layer=(fill,dy,w,h)=>g.append(poly(fill,...oct(x,y+dy,w,h)));
-  layer('#2b3743',11,64,24);layer('#6474af',6,62,20);layer('#556286',-7,61,20);
-  layer('#30393f',-10,56,17);layer('#616f83',-12,51,14);layer('#3a4651',-13,46,12);
-  g.append(poly('#f9c7a4',[x-56,y+6],[x-40,y+15],[x+40,y+15],[x+56,y+6],[x+56,y+8],[x+40,y+18],[x-40,y+18],[x-56,y+8]));
-  for(const v of [-37,-19,18,36])square(g,x+v,y+16,2,10,'#3f4a5a');
-  // Rose canopy and three dim, readable glass displays.
-  for(const dx of [-40,40]){square(g,x+dx-2,y-37,4,28,'#7f88da');square(g,x+dx,y-37,2,28,'#576684');}
-  for(const [dx,dy,w] of [[-35,-26,20],[0,-35,31],[35,-26,20]]){
-    g.append(poly('#2e3f46',[x+dx-w/2-3,y+dy-6],[x+dx+w/2+3,y+dy-6],[x+dx+w/2+3,y+dy+13],[x+dx-w/2-3,y+dy+13]));
-    box(g,x+dx-w/2,y+dy-4,w,15,'#385c65',{stroke:'#a1e8d9','stroke-width':1});
-    square(g,x+dx-4,y+dy,8,2,'#b6ede5');
-    square(g,x+dx-6,y+dy+5,12,2,'#78b7b7');
-    if(dx===0){square(g,x-1,y+dy-2,2,10,'#65a1d0');square(g,x-8,y+dy+7,16,2,'#7ccef9');}
+  // Muted terrazzo footing: contact shadow, tobacco-brass foot and stepped waterline.
+  layer('#29383a',11,64,24);layer('#76674c',6,62,20);layer('#b4a180',-7,61,20);
+  layer('#37464a',-10,56,17);layer('#72827a',-12,51,14);layer('#35565a',-13,46,12);
+  g.append(poly('#d1b78c',[x-56,y+6],[x-40,y+15],[x+40,y+15],[x+56,y+6],[x+56,y+8],[x+40,y+18],[x-40,y+18],[x-56,y+8]));
+  for(const v of [-37,-19,18,36])square(g,x+v,y+16,2,10,'#564f42');
+  // Broken brass reflection strips never cross the existing floor tile seam.
+  const reflection=svg('g',{'data-scenery':'floor-glint',opacity:'.35','pointer-events':'none'});
+  const [rx,ry]=iso(6.5,7.5);
+  for(const [dx,dy,w] of [[-16,-6,10],[-20,-2,6],[6,-6,8],[10,-2,6]])square(reflection,rx+dx,ry+dy,w,2,'#d5bd95');
+  g.append(reflection);
+  // Recessed steel posts, ceramic display surrounds, calm readable screen glass.
+  for(const dx of [-40,40]){square(g,x+dx-2,y-37,4,28,'#8f8b76');square(g,x+dx,y-37,2,28,'#4b5351');}
+  for(const [dx,dy,w] of [[-35,-26,20],[0,-35,32],[35,-26,20]]){
+    g.append(poly('#293f41',[x+dx-w/2-3,y+dy-6],[x+dx+w/2+3,y+dy-6],[x+dx+w/2+3,y+dy+13],[x+dx-w/2-3,y+dy+13]));
+    square(g,x+dx-w/2-2,y+dy-6,w+4,2,'#b4b9a6');
+    square(g,x+dx-w/2,y+dy-4,w,14,'#3b5f5d');
+    square(g,x+dx-4,y+dy,8,2,'#d1e6d8');
+    square(g,x+dx-6,y+dy+4,12,2,'#8bb5aa');
+    if(dx===0){square(g,x-2,y+dy-2,2,10,'#719b95');square(g,x-8,y+dy+8,16,2,'#c2dbcb');}
   }
-  layer('#394555',-51,58,16);layer('#566890',-55,52,14);layer('#7180b7',-58,40,10);
-  g.append(poly('#ffcaa5',[x-56,y-53],[x-41,y-43],[x+41,y-43],[x+56,y-53],[x+56,y-50],[x+42,y-40],[x-42,y-40],[x-56,y-50]));
-  box(g,x-14,y-79,28,22,'#313d4b',{stroke:'#687bc5','stroke-width':2});
-  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16,class:'kiosk-sign'},'i'));
+  // Chamfered ivory canopy, shaded side and a narrow warm-metal reveal.
+  layer('#354348',-51,58,16);layer('#596d6c',-55,52,14);layer('#c6c4aa',-58,40,10);
+  g.append(poly('#d8c6a4',[x-56,y-53],[x-41,y-43],[x+41,y-43],[x+56,y-53],[x+56,y-50],[x+42,y-40],[x-42,y-40],[x-56,y-50]));
+  square(g,x-36,y-44,72,2,'#eee1bb');
+  box(g,x-14,y-79,28,22,'#293b40',{stroke:'#9a8664','stroke-width':2});
+  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#f4e4bf','font-family':'monospace','font-weight':700,'font-size':16,class:'kiosk-sign'},'i'));
   foliage(g,x-49,y-5,2,5);foliage(g,x+46,y-4,6,5);
   return g;
 }
