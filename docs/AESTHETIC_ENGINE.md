@@ -1,10 +1,10 @@
 # Aesthetic Engine · built-in presets
 Open **Comfort and display → Aesthetic Engine**. Rain Archive uses a quiet blue-gray palette. Midnight Ballroom uses warm wood and low amber light. All six alternate palettes recolor the station chrome and map surroundings; existing status wording, queue/running cyan, and Stop treatment remain unchanged. Select Classic station to restore the previous look, including an approved plugin theme if one is active. Presets leave motion, time-of-day lighting, effects, zoom, sound and agent permissions unchanged. They persist via the existing device-wide display profile.
 
-No asset importer, executable extension, audio, radio, remote media, or native graphics renderer changes are included. This is a graphics foundation slice, not a complete cinematic or radio release.
+The appearance selector does not import assets, execute extensions, change audio or change native rendering engines. The separate Godot 2D Dream Radio slice is documented below. This is a graphics foundation slice, not a complete cinematic or radio release.
 
 ## Incremental roadmap and evidence
-Phase 1 is a limited, verified Electron source slice: fixed registry, persistent device-level selection and reversible default. This does not change project data or live task state. Other preset families beyond the six listed below, scoped inheritance, data-only pack validation, preview/undo, Godot parity, environment geometry/lighting and the 88.7 radio service remain separate acceptance gates. No recording is bundled and no station is advertised as playable without an authorized source.
+Phase 1 is a limited, verified Electron source slice: fixed registry, persistent device-level selection and reversible default. This does not change project data or live task state. Other preset families beyond the six listed below, scoped inheritance, data-only pack validation, preview/undo, Godot parity, environment geometry/lighting and cross-edition radio remain separate acceptance gates. The fixed original 88.7 demo source is documented and packaged only in its supported Godot edition; no station is advertised as playable without an authorized source.
 Phase 2–7 remain open. Keep accessibility/security controls independent of decorative assets; native contrast, packaged keyboard navigation and low-resource measurements are release gates, not implied by DOM tests.
 
 ### After Closing directory landmark
@@ -26,3 +26,6 @@ This tests defined palette pairs, not whole-app WCAG conformity. Live native
 composition, themed panel screenshots and packaged high-contrast mode remain open.
 
 See [Aesthetic expansion status](AESTHETIC_STATUS.json) for explicit narrow acceptance gates and remaining native requirements. This supplemental manifest does not replace or inflate the unified civilization gate count.
+
+### Offline 88.7
+[Dream Radio](multiverse/DREAM_RADIO.md) plays only the fixed original authored instrumental loop, with explicit play/pause/stop and volume, one station-owned player and no autoplay. Validation includes no-import copies, unavailable and same-size-altered recording refusal, actual Station controls, unchanged mall/city/calculator/time history regressions and external mounted Linux PCK playback state. It adds no authorized user file intake, remote stream, account, or physical-device audio claim.

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Aesthetic Engine and Bossa Nova Radio",
-  "observedAtUTC": "2026-12-26T08:09:00Z",
-  "latestStagedSource": "5a38bcdcbff3520075569fcf590131a592286f31",
+  "observedAtUTC": "2026-12-26T08:13:00Z",
+  "latestStagedSource": "3843b206e5a378368999e22476e4f7ddeeb148b4 (prior to radio source staging)",
   "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
   "criteria": [
     {
@@ -72,10 +72,10 @@
       "id": "AE-08",
       "phase": 4,
       "requirement": "Actual offline 88.7 single player, transport controls, no autoplay, graceful unavailable source",
-      "verified": false,
+      "verified": true,
       "scope": "Godot 2D first",
-      "evidenceCommit": null,
-      "limits": "Candidate real play controls passed; old copy-without-import regression must be corrected before staging."
+      "evidenceCommit": "source in this revision; fixed original asset SHA-256 e5cdc707367660a6b60f025322008d73dec1b1ae07551e0e79907eed72a68217",
+      "limits": "Independent actual headless Station valid/missing/same-size-tampered, existing mall keyboard, city directory/79 parity, 83 calculator and 25x2 Time History tests passed; external mounted resource PCK raw playback passed; physical device audio and native graphical runtime still unverified."
     },
     {
       "id": "AE-09",
@@ -150,6 +150,6 @@
       "limits": "PR #227 fresh exact head a024d8c pending; source integration not merged."
     }
   ],
-  "verifiedCount": 4,
+  "verifiedCount": 5,
   "criteriaCount": 16
 }

@@ -136,7 +136,10 @@ var update_return_city := false
 var update_return_title := ""
 var update_return_info := ""
 
+var dream_radio := preload("res://src/dream_radio.gd").new()
+
 func _ready() -> void:
+	add_child(dream_radio)
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	core = get_node("/root/LiminalCore")
 	if core.worker:
@@ -394,6 +397,7 @@ func _world_panel() -> void:
 	info.text = "Travel and journals are local. Train travel never starts, stops, or resets real work."
 	if not world_registry.valid:
 		features.add_child(_label("World registry unavailable. Use the original district directory."))
+		_radio_entries()
 		return
 	var names := OptionButton.new()
 	names.accessibility_name = "Traveler"
@@ -451,6 +455,7 @@ func _world_panel() -> void:
 	_btn("Return to district tools", _select.bind(selected))
 	_btn("Review Electron civilization report", _pick_civilization_report)
 	_btn("Infinite City · cross-edition directory", _city_directory)
+	_radio_entries()
 	names.grab_focus()
 
 ## Read-only canonical city schematic. No 3D travel, position, identity
@@ -3087,6 +3092,18 @@ func _calculator_panel(from_directory: bool) -> void:
 		_btn("Back to district",func() -> void:
 			if current.call(): _select(selected))
 	field.grab_focus()
+
+func _radio_entries() -> void:
+	# Keep the existing traveler picker first and existing keyboard routes stable.
+	_btn("Open DREAM RADIO 88.7",_dream_radio_panel)
+	if dream_radio.playing or dream_radio.stream_paused: _btn("Stop DREAM RADIO",_stop_dream_radio)
+
+func _stop_dream_radio() -> void:
+	dream_radio.stop_listening()
+	_world_panel()
+
+func _dream_radio_panel() -> void:
+	preload("res://src/dream_radio_panel.gd").new().open(self,dream_radio)
 
 func _clear_details(keep_update: bool = false) -> void:
 	if is_instance_valid(time_history_link):

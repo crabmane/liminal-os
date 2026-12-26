@@ -67,6 +67,8 @@ jobs:
           mkdir -p "$out/linux" "$out/linux-arm64" "$out/windows" "$out/macos"
           "$gd" --headless --path "$project" --editor --import
           "$gd" --headless --path "$project" -- --smoke
+          timeout 30s "$gd" --headless --path "$project" --script res://tests/dream_radio.gd -- --hr-smoke
+          python3 "$project/tests/dream_radio_invalid_smoke.py" "$gd"
           # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
           # what its page needs when it fails, so all of these run before the job stops.
           failed=""

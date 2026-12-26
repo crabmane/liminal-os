@@ -1,0 +1,35 @@
+# Dream Radio 88.7 (Godot 2D offline demo)
+
+Open **DREAM RADIO 88.7** in the World Directory. This is a fictional
+Bossa Nova-inspired dial, not a real broadcast or a Spotify connection.
+The included original instrumental, *Skylight at 88.7*, is an approximately
+16.55-second nylon-pluck-style loop. It ships under the repository license;
+all synthesized samples and authored notes come from
+`editions/godot/generate-dream-radio.py` (Python standard library only).
+No external recordings, songs, samples, or music-provider services are used.
+
+The user explicitly presses Play / resume, Pause or Stop; the global player
+uses a quiet default volume and initial stopped state (the zero slider value uses practical attenuation of −80 dB, not a true hard mute). The loop continues
+across application panels until stopped or app exit. A stop shortcut appears
+in the World Directory if playback is active or paused. No playback preferences
+are retained on restart. The single fixed packaged resource is the only source:
+no arbitrary file intake, network streaming, credentials, or file paths.
+
+Regenerate: `python editions/godot/generate-dream-radio.py`.
+After importing the Godot project, run
+`godot --headless --path editions/godot --script tests/dream_radio.gd -- --hr-smoke`.
+The test opens the actual Station World Directory and exercises its controls,
+one player across panel changes, and unchanged disposable profile bytes. It
+verifies Godot playback state, not physical-device audio
+or a real station or native device compatibility. Custom recordings, Electron and Godot 3D parity remain separate.
+
+The fixed source is stored as `data/radio/skylight-at-887.wav.raw`, not an
+editor-imported resource. Runtime checks its exact 729,976-byte length and
+SHA-256 before decoding known original bytes. No caller can select this path.
+Missing, altered or invalid packaged bytes leave the station unavailable and
+disable Play. All four existing export presets explicitly include the raw file
+and exclude the test harness. The trusted source checkout/package is not a
+sandbox against arbitrary hostile local filesystem modifications.
+
+Run `python editions/godot/tests/dream_radio_invalid_smoke.py /path/to/godot`
+for fresh source without an import cache, missing asset and same-size tampering.
