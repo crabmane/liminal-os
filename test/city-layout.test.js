@@ -16,6 +16,7 @@ test('canonical city spatial registry is identical in both packages; only Centra
   const omitted=[...two.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(omitted.length,4);
   for(const names of omitted) {
+    assert.ok(names.includes('addons/sealed_export/*'),'editor build hook is excluded from runtime resource packs');
     for(const suffix of ['.gd','.gd.uid','.py']) assert.ok(names.includes('tests/city_directory_smoke'+suffix));
     for(const path of ['tests/dream_radio.gd','tests/dream_radio.gd.uid','tests/dream_radio_invalid_smoke.py']) assert.ok(names.includes(path));
   }

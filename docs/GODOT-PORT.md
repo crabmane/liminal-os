@@ -238,3 +238,30 @@ installation, signature/trust or independent machine repeat is claimed here.
 These are unpublished local candidates, not the complete 12-archive release
 set or evidence for another commit. Later Electron-only work does not change
 the Godot scene bytes, but the final release still needs exact-head provenance.
+
+### Native Linux engineering preview and editor-only resource boundary (26 December 2026)
+
+A clean exact staged Godot 2D source (`def7b9c0db54d1a4c4a0e727adb183076c9b6b55`)
+had an editor-only export hook included in its runtime resource archive even
+though the hook was not a runtime entry point. The narrow reviewed correction
+adds `addons/sealed_export/*` to all four presets, keeping the hook enabled
+at editor build time and preserving its empty native extension-list seal.
+The existing repeat-export verification now explicitly refuses duplicate
+resource names, the editor-only addon, or a missing/changed extension-list seal.
+
+Independent actual old resource ZIP fails the new gate; four corrected
+platform-selected resource ZIPs pass with the same raw radio digest. Only
+the four addon scripts/remaps disappear (UID cache changes accordingly).
+Two corrected actual Linux x64 native builds reproduced byte-for-byte:
+79,550,016-byte ELF, SHA-256
+`8ff49ac6babd6324a84f3ea82d15201583d9699876b200598b3fee6a5fb00456`;
+32,808,876-byte notice-bearing ZIP, SHA-256
+`b7f0f4d08aa3cc34d28e1518ad2655eee0195bb51a1fe10e142393d12252aec3`.
+Actual extracted native headless startup, profile recovery, lease handling
+and all five adjacent override refusal checks passed. The official editor
+also mounted the native executable's embedded resources, proved exact raw
+recording/pin, missing addon and empty seal, and ran the actual Station radio
+control and profile-isolation source fixture. That embedded-resource check
+does not simulate or claim physical audio, graphical interaction or native
+runtime test-script execution. Windows/macOS/ARM64 graphical/native, signing,
+notarization and public stable release are not verified by this evidence.
