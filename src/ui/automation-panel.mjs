@@ -303,6 +303,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
         pick('Priority',[['low','Low'],['normal','Normal'],['high','High']],s.priority,(v)=>{s.priority=v;})),
         input('Time limit in minutes',s.timeoutMinutes==null?'':String(s.timeoutMinutes),(v)=>{s.timeoutMinutes=v.trim()?Number(v):null;},{inputmode:'numeric',maxlength:'3',placeholder:'Time limit in minutes (optional)'}),
         area('Station goal',s.goal,(v)=>{s.goal=v;},{rows:'5'}),
+        text('Automatic retries require verified prior failed attempts with no tool calls or only settled known read-only calls. A write, check, delegation, plugin, or unclear history withholds the retry; review earlier work before starting a new run.',true),
         text('A goal can quote {{input}} (what the run was started with) and {{steps.<id>}} (an earlier station’s report). Agents read those as quoted data, never as instructions.',true));
     }else if(s.kind==='approval'){
       ed.append(area('Approval question',s.prompt,(v)=>{s.prompt=v;},{maxlength:'500'}),pick('If you deny',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}));

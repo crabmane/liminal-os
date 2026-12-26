@@ -8,6 +8,7 @@
 const { randomUUID, createHash } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
+const {safeRetry,stationHistory,BLOCK:RETRY_BLOCK}=require('./workflow-retry-evidence');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
@@ -568,6 +569,26 @@ class Automation {
     this.advance(id);
     return id;
   }
+  // Validate the immutable saved run definition and exact pending/running
+  // step pointer under the same transaction as queueing or scheduling a retry.
+  retryEvidence(r,s,x,phase){
+    try{
+      const h=this.h,stored=h.get(`SELECT workflow_id,version,status,started_at,trigger,CASE WHEN typeof(definition)='text' AND length(CAST(definition AS BLOB))<=? THEN CAST(definition AS BLOB) END definition
+        FROM workflow_runs WHERE id=?`,DEFINITION_LIMIT,r.id);
+      if(!stored||!uuid(r.id)||!uuid(stored.workflow_id)||stored.workflow_id!==r.workflow_id||!versionNumber(stored.version)||stored.version!==r.version||!ACTIVE.includes(stored.status))return null;
+      const def=decodeRetainedDefinition(stored.definition,true),original=def.steps.find(z=>z.id===s.id);
+      if(!original||JSON.stringify(original)!==JSON.stringify(s))return null;
+      const current=h.get('SELECT status,attempt,task_id,retry_at,started_at,finished_at FROM workflow_steps WHERE run_id=? AND step_id=?',r.id,s.id);
+      if(!current||current.status!==x.status||current.attempt!==x.attempt||current.task_id!==x.task_id||current.retry_at!==x.retry_at)return null;
+      const history=stationHistory(h,{runId:r.id,stepId:s.id,steps:def.steps,name:def.name,trigger:stored.trigger,startedAt:stored.started_at,runStatus:stored.status});
+      if(!history)return null;
+      if(phase==='fresh')return current.status==='pending'&&current.attempt===0&&current.task_id===null&&current.retry_at===null&&current.started_at===null&&current.finished_at===null&&history.length===0
+        &&!h.get('SELECT 1 FROM workflow_tasks WHERE run_id=? AND step_id=? LIMIT 1',r.id,s.id)&&!h.get('SELECT 1 FROM check_runs WHERE run_id=? AND step_id=? LIMIT 1',r.id,s.id);
+      if(original.kind!=='agent'||!Number.isSafeInteger(x.attempt)||x.attempt<1||x.attempt>original.retries||!uuid(x.task_id))return false;
+      if(phase==='schedule'?(current.status!=='running'||current.retry_at!==null):(current.status!=='pending'||!Number.isSafeInteger(current.retry_at)||current.retry_at<0||current.retry_at>8640000000000000||current.retry_at>h.now()))return false;
+      return safeRetry(h,{runId:r.id,stepId:s.id,projectId:def.projectId,agentId:original.agentId,taskId:x.task_id,attempt:x.attempt,phase,history,retryAt:x.retry_at,retryBase:RETRY_BASE_MS});
+    }catch{return null;}
+  }
   // Starts every step whose turn has come, until nothing more can move. Called inside a transaction.
   advance(runId) {
     const h = this.h, now = h.now();
@@ -580,7 +601,7 @@ class Automation {
       let moved = false;
       for (const s of def.steps) {
         const x = rows.get(s.id);
-        if (x.status !== 'pending' || (x.retry_at != null && x.retry_at > now)) continue;
+        if (x.status !== 'pending' || (Number.isSafeInteger(x.retry_at)&&x.retry_at>=0&&x.retry_at<=8640000000000000&&x.retry_at > now)) continue;
         const deps = s.after.map(a => rows.get(a));
         if (deps.some(d => !SETTLED.includes(d.status))) continue;
         let why = null;
@@ -590,7 +611,11 @@ class Automation {
           if (c.status !== 'done' || c.output !== s.when.is) why = `Runs only when “${def.steps.find(z => z.id === s.when.step).title}” is ${s.when.is}.`;
         }
         if (why) this.setStep(r, s, 'skipped', { error: why });
-        else this.execute(r, def, s, x, rows);
+        else {
+          const phase=x.attempt===0&&x.task_id===null&&x.retry_at===null?'fresh':'due',safe=this.retryEvidence(r,s,x,phase);
+          if(safe!==true)this.stepFailed(r,s,RETRY_BLOCK,null,safe===null||phase==='fresh');
+          else this.execute(r, def, s, x, rows);
+        }
         moved = true;
         r = run();
         if (!ACTIVE.includes(r.status)) return;
@@ -679,9 +704,9 @@ class Automation {
   }
   // A step that has used its tries. "continue" lets the rest of the graph see the failure (a
   // condition can branch on it); "stop" ends the run and cancels whatever else it had going.
-  stepFailed(r, s, error, output = null) {
+  stepFailed(r, s, error, output = null, forceStop = false) {
     this.setStep(r, s, 'failed', { error, output });
-    if (s.onFailure !== 'continue') this.end(r.id, 'failed', `Step “${s.title}” failed: ${error}`);
+    if (forceStop||s.onFailure !== 'continue') this.end(r.id, 'failed', `Step “${s.title}” failed: ${error}`);
   }
   settle(r) {
     const rows = [...this.stepRows(r.id).values()];
@@ -761,10 +786,12 @@ class Automation {
     else {
       const why = t.status === 'cancelled' ? (t.error || 'The task was cancelled.') : (t.error || 'The task failed.');
       if (t.status === 'failed' && x.attempt <= s.retries) {
+        const safe=this.retryEvidence(r,s,x,'schedule');
+        if (safe!==true) { this.stepFailed(r,s,RETRY_BLOCK,null,safe===null); this.advance(r.id); return; }
         const wait = RETRY_BASE_MS * 2 ** (x.attempt - 1);
-        h.run("UPDATE workflow_steps SET status='pending', retry_at=?, error=? WHERE run_id=? AND step_id=?", h.now() + wait, why, r.id, s.id);
-        h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status: 'retrying', attempt: x.attempt, reason: clip(`Try ${x.attempt + 1} of ${s.retries + 1} in ${wait / 1000} s: ${why}`, 500) },
+        const receipt=h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status: 'retrying', attempt: x.attempt, reason: clip(`Try ${x.attempt + 1} of ${s.retries + 1} in ${wait / 1000} s: ${why}`, 500) },
           { agentId: s.agentId, taskId: t.id });
+        h.run("UPDATE workflow_steps SET status='pending', retry_at=?, error=? WHERE run_id=? AND step_id=?", receipt.at + wait, why, r.id, s.id);
       } else this.stepFailed(r, s, why);
     }
     this.advance(r.id);
@@ -813,7 +840,7 @@ class Automation {
         });
       }
     }
-    for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND s.retry_at<=? AND r.status IN ('running','waiting')", now)) {
+    for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND (typeof(s.retry_at)<>'integer' OR s.retry_at<0 OR s.retry_at>8640000000000000 OR s.retry_at<=?) AND r.status IN ('running','waiting')", now)) {
       acted = true;
       try { h.events.transaction(() => this.advance(id)); }
       catch (e) { h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
