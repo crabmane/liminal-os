@@ -7,6 +7,7 @@ import { classControls } from './professional-class.mjs';
 import { feedbackPanel } from './feedback-panel.mjs';
 import { performanceControls } from './performance-review.mjs';
 import { academyRecommendationPanel } from './academy-recommendation-panel.mjs';
+import { delegationEvaluationPanel } from './delegation-evaluation-panel.mjs';
 import { workforcePanel } from './workforce-panel.mjs';
 import { departmentPerformancePanel } from './department-performance-panel.mjs';
 
@@ -55,7 +56,7 @@ export async function hrPanel(ctx) {
     text('Uses the lead’s model. No private memories, approvals or department access transfer. Hiring starts no work.',true),row(hire)));
   out.append(application);
   out.append(node('h3','Lead professional classes'));
-  for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),performanceControls(ctx,a,true),academyRecommendationPanel(ctx,a)));
+  for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),performanceControls(ctx,a,true),academyRecommendationPanel(ctx,a),delegationEvaluationPanel(ctx,a)));
   const actionsFor=(a,card)=>{
     const manage=button('Assign task',()=>{openCommand(a.id);open('command');});
     const actions=row(manage);
@@ -101,7 +102,7 @@ export async function hrPanel(ctx) {
         text((active?a.state+' · ':'')+(usage?.open??0)+' open · '+(usage?.done??0)+' done · '+tokens.toLocaleString()+' recorded tokens'+(usage?.estimated?' (estimated)':''),true));
       card.setAttribute('data-hr-agent',a.id);
       card.append(classControls(ctx,registry,a,active),performanceControls(ctx,a,active));
-      if(active){card.append(academyRecommendationPanel(ctx,a));actionsFor(a,card);}
+      if(active){card.append(academyRecommendationPanel(ctx,a),delegationEvaluationPanel(ctx,a));actionsFor(a,card);}
       else card.append(row(button('Rehire '+a.name,()=>act(async()=>{
         await call('harnessRehire',a.id,a.employmentVersion);
         say(a.name+' rehired. No previous work restarted.');

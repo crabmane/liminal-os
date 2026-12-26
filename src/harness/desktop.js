@@ -636,6 +636,21 @@ class HarnessHub {
         const c=crmOpen();
         return c?.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...workforceRoster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
       },
+      harnessDelegationEvaluation: (...args) => {
+        const changed=()=>Error('The delegation evaluation selection changed. Reopen HR.');
+        if(args.length!==2||typeof args[0]!=='string')throw changed();
+        const {evaluate,binding}=require('./delegation-evaluation'),request=binding(args[1]);
+        const initial=world();if(initial.id!==args[0])throw changed();
+        const root=path.resolve(initial.root,'harness'),selected=world();
+        if(selected.id!==args[0]||path.resolve(selected.root,'harness')!==root)throw changed();
+        const c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==args[0]||c.h.folder!==root)throw changed();
+        const identity=uniqueReadScope(this.worlds,args[0],c.h,root);
+        const result=evaluate(c.h,request),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==args[0]||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,args[0],after.h,root)!==identity)throw changed();
+        return {...result,worldId:args[0]};
+      },
       harnessAcademyRecommendation: (...args) => {
         const changed=()=>Error('The Academy recommendation selection changed. Reopen HR.');
         if(args.length!==2||typeof args[0]!=='string'||typeof args[1]!=='string')throw changed();
