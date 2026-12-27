@@ -107,9 +107,104 @@ func _run() -> void:
 	checks.append(panel._source.text.is_empty() and panel._query.text.is_empty() and panel._results.text.is_empty())
 	checks.append(not panel._source.has_undo() and not panel._query.has_undo() and not panel._results.has_undo())
 	panel.close()
+	checks.append(panel._claim_entry == null)
+	checks.append(await _claim_checks(host))
 	if checks.has(false):
 		push_error("Research panel check failed: " + str(checks))
 		quit(1)
 		return
 	print("City research panel checks passed")
 	quit()
+
+func _claim_checks(host: Control) -> bool:
+	var prefix := "claim: inventory-count|2026-12-27|items|"
+	var a := "First source\n" + prefix + "125.00"
+	var b := prefix + "126.0\nDifferent source"
+	var actual := ResearchPanel.compare_claims(a,b)
+	var checks := [actual.ok and actual.status=="different" and actual.first.line==2 and actual.second.line==1 and actual.first.value=="125" and actual.second.value=="126" and actual.first.digest==a.sha256_text() and actual.second.digest==b.sha256_text()]
+	for values: Array in [["125.00","+125","equal"],["-0.000","+0","equal"],["999999999999999999999999.000000000001","999999999999999999999999.000000000002","different"],["-1.000000000001","-1.000000000002","different"]]:
+		checks.append(ResearchPanel.compare_claims(prefix+values[0],prefix+values[1]).get("status") == values[2])
+	for source: String in ["claim: other|2026-12-27|items|125","claim: inventory-count|2026-12-28|items|125","claim: inventory-count|2026-12-27|kg|125","claim: Inventory-count|2026-12-27|items|125"]:
+		checks.append(ResearchPanel.compare_claims(a,source).get("status")=="not-comparable")
+	for invalid: String in ["x",prefix+"1\n"+prefix+"1","  "+prefix+"1","Claim: inventory-count|2026-12-27|items|125",prefix+"1.0.0",prefix+"01",prefix+"1e2",prefix+"1".repeat(25),prefix+"0."+"1".repeat(13),prefix+"1\rhidden",prefix+"1"+String.chr(8203),prefix+"1"+String.chr(8238),prefix+"1\n"+"x".repeat(32768),prefix+"1\nclaim: broken",prefix+"1 "] :
+		checks.append(not ResearchPanel.compare_claims(a,invalid).ok)
+	var panel := ResearchPanel.new()
+	panel.allow_claims=true
+	host.add_child(panel)
+	panel.open()
+	await process_frame
+	panel._source.text="Private literal source"
+	panel._claim_entry.grab_focus()
+	_tap(KEY_ENTER)
+	checks.append(panel._claims.visible and not panel._board.visible and panel._claim_a.has_focus())
+	panel._claim_a.replace_source(a)
+	_tap(KEY_TAB)
+	checks.append(panel._claim_b.has_focus())
+	panel._claim_b.replace_source(b)
+	_tap(KEY_TAB)
+	_tap(KEY_ENTER)
+	checks.append(panel._claim_result.text.contains("Conflicting supplied claims") and panel._claim_result.text.contains(a.sha256_text()) and not panel._claim_result.text.contains("First source"))
+	await process_frame
+	checks.append(panel._claim_result.text.contains("Conflicting supplied claims"))
+	# Same-frame edit immediately invalidates the old view and selection.
+	_tap(KEY_TAB,true)
+	checks.append(panel._claim_b.has_focus() and panel._claim_result.text.is_empty())
+	_tap(KEY_X,false,false,120)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_A,false,true)
+	checks.append(panel._claim_result.has_focus() and panel._claim_result.text.is_empty() and panel._claim_result.get_selected_text().is_empty())
+	await process_frame
+	for size: Vector2 in [Vector2(960,600),Vector2(600,960)]:
+		host.size=size
+		await process_frame
+		checks.append(panel.size==host.size and panel.get_combined_minimum_size().x<=size.x and panel.get_combined_minimum_size().y<=size.y)
+	# The engine drops a lone CR from ordinary TextEdit insertion; our raw
+	# service must refuse before the display, and direct display tampering fails.
+	var raw_bad := "claim: stock|today|items|12\r3"
+	var claimed := "claim: stock|today|items|123"
+	checks.append(not panel._claim_a.replace_source(raw_bad) and not panel._claim_a.intact() and panel._claim_a.text.is_empty())
+	panel._claim_b.replace_source(claimed)
+	panel._claim_compare.pressed.emit()
+	checks.append(panel._claim_result.text.contains("Source refused") and not panel._claim_result.text.contains("Equal"))
+	checks.append(panel._claim_a.replace_source("line\r\n"+claimed) and panel._claim_a.text=="line\n"+claimed and panel._claim_a.intact())
+	panel._claim_compare.pressed.emit()
+	checks.append(panel._claim_result.text.contains("Equal declared values") and panel._claim_result.text.contains(("line\n"+claimed).sha256_text()))
+	panel._claim_a.text=raw_bad
+	panel._claim_compare.pressed.emit()
+	checks.append(panel._claim_result.text.contains("Source refused"))
+	for invalid_source: String in [claimed+String.chr(1),claimed+String.chr(8203),"x".repeat(32769)]:
+		checks.append(not panel._claim_a.replace_source(invalid_source) and not panel._claim_a.intact())
+	panel._claim_a.replace_source(claimed)
+	panel._claim_a._paste(0)
+	checks.append(not panel._claim_a.intact() and panel._claim_a.text.is_empty())
+	panel._claim_a.replace_source(claimed)
+	panel._claim_a._paste_primary_clipboard(0)
+	checks.append(not panel._claim_a.intact())
+	panel._claim_a.replace_source(claimed)
+	panel._claim_a._handle_unicode_input(13,0)
+	checks.append(not panel._claim_a.intact())
+	checks.append(not panel._claim_a.editable and not panel._claim_a.context_menu_enabled and not panel._claim_a.middle_mouse_paste_enabled and not panel._claim_a.drag_and_drop_selection_enabled and not panel._claim_a._can_drop_data(Vector2.ZERO,raw_bad))
+	panel._claim_a.replace_source(claimed)
+	panel._claim_b.replace_source(claimed)
+	panel._claim_compare.pressed.emit()
+	checks.append(panel._claim_result.text.contains("Equal declared values"))
+	panel.open()
+	checks.append(not panel._claims.visible and panel._claim_a.text.is_empty() and panel._claim_b.text.is_empty() and panel._claim_result.text.is_empty())
+	panel._claim_entry.pressed.emit()
+	checks.append(panel._claim_a.has_focus() and panel._claim_a.text.is_empty())
+	panel._claim_back.grab_focus()
+	_tap(KEY_ENTER)
+	checks.append(panel._board.visible and not panel._claims.visible and panel._source.text=="Private literal source" and panel._claim_a.text.is_empty() and panel._claim_b.text.is_empty() and panel._claim_result.text.is_empty())
+	panel._claim_entry.pressed.emit()
+	panel._claim_a.replace_source(a)
+	panel._claim_b.replace_source(b)
+	panel._claim_close.pressed.emit()
+	checks.append(not panel.is_open() and panel._source.text.is_empty() and panel._claim_a.text.is_empty() and not panel._claim_a.has_undo() and not panel._claim_b.has_undo() and not panel._claim_result.has_undo())
+	panel.open()
+	checks.append(panel._board.visible and not panel._claims.visible and panel._source.has_focus())
+	panel._claim_compare.pressed.emit()
+	checks.append(panel._claim_result.text.is_empty())
+	panel.close()
+	if checks.has(false): printerr("Claim checks: ",checks)
+	return not checks.has(false)

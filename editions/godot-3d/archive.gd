@@ -668,6 +668,7 @@ func _build_ui() -> void:
 	overlay.add_child(calculator_panel)
 	calculator_panel.close_requested.connect(func(): _close_session_review(calculator_panel))
 	research_panel = ResearchPanel.new()
+	research_panel.allow_claims = true
 	overlay.add_child(research_panel)
 	research_panel.close_requested.connect(_close_research)
 	operations_panel = OperationsPanel.new()

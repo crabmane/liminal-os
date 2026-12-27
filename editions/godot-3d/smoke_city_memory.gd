@@ -455,9 +455,27 @@ func _research(scene: Node) -> void:
 		var find_control: Button = review._query.get_parent().get_child(1)
 		for control in [review._source,review._query,review._results,close_control,clear_control,find_control]:
 			need(root.get_visible_rect().encloses(control.get_global_rect()),"Research control clipped at "+str(size))
+	# Actual physical Research route exposes only the explicit declared claim tool.
+	review._claim_entry.grab_focus()
+	key(KEY_ENTER)
+	need(review._claims.visible and review._claim_a.has_focus(),"Research claim entry did not open.")
+	var a := "claim: stock|today|items|12"
+	var b := "claim: stock|today|items|13"
+	review._claim_a.replace_source(a)
+	key(KEY_TAB)
+	review._claim_b.replace_source(b)
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(review._claim_result.text.contains("Conflicting supplied claims") and review._claim_result.text.contains(a.sha256_text()),"Declared values were not actually compared.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		for control in [review._claim_a,review._claim_b,review._claim_compare,review._claim_back,review._claim_close,review._claim_result]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Claim control clipped at "+str(size))
 	root.size = Vector2i(960,600)
 	key(KEY_ESCAPE)
-	need(not review.is_open() and scene.main_hud.visible and scene.directory_button.has_focus() and review._source.text.is_empty() and review._query.text.is_empty() and review._results.text.is_empty() and not review._source.has_undo() and not review._query.has_undo() and not review._results.has_undo(),"Escape retained review contents, undo or focus/movement.")
+	need(not review.is_open() and scene.main_hud.visible and scene.directory_button.has_focus() and review._source.text.is_empty() and review._query.text.is_empty() and review._results.text.is_empty() and not review._source.has_undo() and not review._query.has_undo() and not review._results.has_undo() and review._claim_a.text.is_empty() and review._claim_b.text.is_empty() and review._claim_result.text.is_empty() and not review._claim_a.has_undo(),"Escape retained review contents, undo or focus/movement.")
 	# Actual physical return from south of terminal via unobstructed left aisle.
 	await walk(scene,Vector3.FORWARD,120)
 	await walk(scene,Vector3.LEFT,80)
@@ -493,6 +511,19 @@ func _research(scene: Node) -> void:
 	need(review.is_open() and scene.walker.position == archive_pos and review._source.text.is_empty(),"Conventional Research panel moved visitor or retained prior text.")
 	review._source.insert_text_at_caret("Another draft")
 	need(review._source.has_undo(),"Conventional review fixture lacked undo state.")
+	review._claim_entry.grab_focus()
+	key(KEY_ENTER)
+	need(review._claim_a.has_focus() and review._claim_a.text.is_empty() and review._claim_b.text.is_empty() and review._claim_result.text.is_empty(),"Conventional claim route retained previous comparison.")
+	review._claim_a.replace_source("claim: stock|today|items|12.00")
+	key(KEY_TAB)
+	review._claim_b.replace_source("claim: stock|today|items|+12")
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(review._claim_result.text.contains("Equal declared values") and scene.walker.position==archive_pos,"Conventional declared claim comparison moved visitor or disagreed.")
+	review._claim_back.grab_focus()
+	key(KEY_ENTER)
+	need(review._board.visible and review._source.text=="Another draft" and review._claim_result.text.is_empty(),"Returning from claim review did not preserve existing draft and clear claim results.")
+
 	var close_button: Button = review.get_child(0).get_child(0).get_child(0).get_child(2)
 	close_button.grab_focus()
 	key(KEY_ENTER)
