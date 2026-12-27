@@ -5699,3 +5699,56 @@ manifest structural tests 3/3. Evidence source
 Native graphical/platform devices, accessible rendered presentation,
 full personal knowledge graph, other editions and broad release gates
 remain unverified. This future source is not a stable release.
+
+### Godot 3D Research Evidence: declared numeric claim comparison (NF-034-1)
+
+The existing physical Research desk and conventional City Directory
+Research action now offer an opt-in Compare declared claims subview.
+It compares two explicitly supplied snippets, each with one exact
+`claim: key|context|unit|decimal-value` declaration. Key, context and
+unit must match literally before values are compared. Comparison uses
+canonical decimal strings (no binary floating-point rounding), shows
+equal, differing supplied values, or not comparable, and includes
+line numbers and SHA-256 of the displayed text. Source text remains
+session-only; other text is neither exposed in the result nor inferred.
+Conflicting supplied claims do not verify a contradiction or truth.
+No source fetching, new database, agent execution, or file writes.
+
+Independent review reproduced two defects in the initial source:
+Godot's editable TextEdit stripped a lone CR inside a numeric claim
+(12 CR 3 became 123), and direct reopen hid retained claim drafts.
+The final source uses a read-only authoritative draft before display:
+explicit visible Paste source buttons validate clipboard text as
+delivered by the OS; valid CRLF becomes LF, lone CR/hidden controls,
+oversize, malformed values and display divergence refuse. Typed
+append/backspace is validated, native keyboard paste/IME/drop/cut
+paths are blocked, and open/close/Back clear claim text and result.
+Native clipboard delivery is not established by the headless fixture.
+The existing literal Evidence Review and default Retail instance are
+preserved. Returning from claim review retains the original literal
+draft; closing the overall tool clears it as before.
+
+Actual final Godot 4.8 mounted Research smoke and independent hostile
+probe passed: exact long decimal differences, equal normalization,
+key/context/unit mismatch, duplicate and invalid declarations, raw
+CR/CRLF and exact display hash, rejected direct display mutation,
+same-frame keyboard stale-result clear, readonly paste/IME refusal,
+compact landscape/portrait and direct reopen wipe. Final physical
+Research and conventional Archive-to-Research stages passed, including
+unchanged notebook SHA-256 and fresh reopen; adjacent Retail and
+Retail-reopen and Operations smoke passed. A broader 36-stage City
+memory run crossed source iterations and is not used as exact final
+evidence. Exact 3D distribution suite 16/16; existing smoke exclusions
+unchanged. Full final opt-in Node suite 1,710 tests, 1,663 passed,
+28 skipped, 19 established Discord AF_UNIX sandbox listen EPERM
+failures (all test/presence.test.js), zero cancellations; CORE
+scripted-offline exited zero. No native rendering or live verification.
+
+Source `ed2753a3e4de850b70a7b5b29684c84fb02b9adf`, exact tree
+`d91a8cc13fed620cb5a71f44d2313645135998a0`. Independent manifest
+review 3/3: only NF034-1 false→true, row Missing→Partially implemented
+for this actual bounded functionality; all other criteria and Master
+roadmap gates unchanged. Now 66/400 narrow criteria (16.5%), 0/100
+complete features and 0/8 complete Master phases. General semantic
+research contradiction detection, verified provenance, cross-edition
+parity, native usability and release gates remain open.
