@@ -4302,3 +4302,48 @@ manifest 2/2 tests, unchanged 61/400 narrow verified (15.25%) and 0/100
 broad complete. No native or additional release gate claim. These are
 source preflight results only, requiring fresh exact-head native checks
 after PR #227 and current-main integration.
+
+### Adaptive Local AI synchronized source preflight (2026-12-27)
+
+The independently reviewed scoped Staff preference and assigned Crew Chat
+source (`254e3c4eaa413d5ca4c663581a378fee26eacca5`, tree
+`f09cddf1cd1a3abd2c8173230fe95fc92723f5dc`) was integrated with the
+reviewed Next Frontier/Pi/Update Center preflight
+`9ac9618ab57719ec8bb060b8e68e95ec17b4ce7c`. Seven overlapping files were
+resolved to retain both feature sets; no Godot source or Mac acceptance
+assertion changed. Existing renderer guards were extended to the current
+mounted Local AI/Crew Chat route, project, world and operation; only the
+two required read-only actions may populate the current inert holder.
+Stop All, world/organization change, owner-window replacement, and Finder
+activation invalidate pending local approval or results. Accepted project,
+world and pause changes synchronously detach old views before subsequent
+asynchronous refresh. Cancellation does not retract a previously transmitted
+request or guarantee termination of an independent daemon.
+
+The final source, local `857314e4676a899c16ab38ad6117bbf8c932e956`,
+tree `537de2b4fb7e327fe82f35188e8b5a9433d15779`, was preserved as exact
+detached commit `469c266c875926409cc48a54dc64087efcb032d1`. Its four
+final correction blobs matched the independently reviewed worktree
+byte-for-byte. Independent exact 14 Local AI core/controller tests,
+the prior Pi DOM and three Update Center tests, and current mounted
+Finder/project/world delayed-consent and stale-control probes passed;
+no unexpected request was emitted. Independent desktop-controller fixture
+probes refused stale organization/window/Stop All/manual-chat states;
+no actual native dialog or model provider was used. Disk fixture
+execution by the independent reviewer was restricted by its read-only
+sandbox, not counted as passing.
+
+Root exact-source tests: 54/54 focused Node Local AI persistence,
+actual mounted Crew Chat fixture, display/Pi, Finder and Update Center;
+CORE rehearsal exit 0; Frontier manifest 2/2. Full Node 1637 tests:
+1590 passed, 28 opt-in skips, 19 failures, all 19 existing Discord
+Unix-domain-socket `listen EPERM` environment errors (message and code
+counts 19); this is not a green full suite. Manifest remains 61/400
+narrow verified criteria (15.25%), 0/100 broad criteria completed.
+The Adaptive Local AI first source workflow is separately documented in
+`docs/ADAPTIVE_LOCAL_AI.md`; it is not a live-provider or physical-device
+verification. No native desktop startup/restart, live Ollama inference,
+Godot parity, stable package or release gate is claimed. Do not advance
+the roadmap branch or dispatch competing hosted checks while PR #227's
+exact current native matrix remains unresolved. Sync actual main again
+before any approved branch integration/merge.
