@@ -3553,3 +3553,43 @@ skip, 19 existing Discord Unix socket listen EPERM failures (both counts
 no new native runtime, live provider or stable acceptance claim. No
 branch/ref dispatch until current competing CI terminal, live main and
 PR #227 head rechecked and every fresh exact-head requirement met.
+
+### 2026-12-27 – Mac Work board heading (source candidate)
+
+On exact PR #227 head deb8157aa8e8929f7fe20adcacb2d67660faf88d,
+Apple Silicon packaged Work job 161054950179 reached the Directory and
+Command Mode with both OCR passes confirming every exact witness. It then
+stopped before step 5's Return (new-task) with both passes observing the
+exact Queue a new task focus caption and button (1/1 each), but neither
+observing the exact old board title (0/0). The reduced log image
+(800×600, SHA-256
+e9e60e63aa0599b68d9f590470825b454bdc97eabcdb5c25665619c141db91ae)
+shows the actual unwrapped visible title, focus and selected button.
+Offline Tesseract 3x on the reduced right pane read
+`Command Mode - local recipes (not Al)`, substituting dash for middle
+dot and lowercase l for uppercase I. This is not the original Vision
+transcript, and the precise cause of native recognition failure is
+unproven.
+
+The user-facing board now reads `Command Mode local scripted recipes`,
+avoiding the two fragile glyphs. The adjacent actual body retains explicit
+non-AI wording (`Queue bounded offline work, not AI.`). All prior exact
+heading checks use the new heading, including the app smoke, work route,
+building, mall hub/pointer and wing journey fixtures. The observer retains
+exact normalized title, two independent full/pane witnesses with the same
+confidence, geometry and contradiction veto, exact focus and action label,
+and no replay. The old title is refused; tests refuse truncated/substituted
+headings and conflicting old/new titles. This is an actual user-facing
+wording change, not an OCR alias or an authorization change.
+
+Linux source verification: 83 Mac-driver fixtures passed; actual Godot
+Work source 209 presses, eight saves, day three, unchanged lost-F6 and
+compact focus. Work stage also verifies the actual title and adjacent
+non-AI notice are visible and fully enclosed by the normal-sized scroll
+view at the observed Queue a new task action (compact focus test retains
+its existing rule). Mall hub desktop, mall pointer desktop (53 clicks,
+53 hovers), Wings (171 presses, twelve saves), building parity and app
+smoke passed. Tests use separate external Fontconfig cache, no native
+Mac Swift/Vision or screenshot rendering proof. The native matrix still
+must run again on reviewed exact head; this source result is not a
+native pass or stable release.

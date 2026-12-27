@@ -50,6 +50,24 @@ func _run() -> void:
 			quit(1)
 			return
 		var hint: String = station.keyboard_hint.text if station.keyboard_hint.visible else ""
+		if hint == "Keyboard focus: Queue a new task":
+			var board_title: Label
+			var non_ai: Label
+			for child: Node in station.features.get_children():
+				if child is Label and child.text == "Command Mode local scripted recipes":
+					board_title = child
+				if child is Label and child.text.begins_with("Queue bounded offline work, not AI."):
+					non_ai = child
+			if board_title == null or non_ai == null or not board_title.is_visible_in_tree() or not non_ai.is_visible_in_tree():
+				printerr("Work board lost its exact scripted title or non-AI notice.")
+				quit(1)
+				return
+			if not compact:
+				var board_view := (station.features.get_parent() as ScrollContainer).get_global_rect().grow(0.5)
+				if not board_view.encloses(board_title.get_global_rect()) or not board_view.encloses(non_ai.get_global_rect()):
+					printerr("Work board title or non-AI notice is clipped at the observed action.")
+					quit(1)
+					return
 		if compact and station.keyboard_hint.visible:
 			var scroll := station.features.get_parent() as ScrollContainer
 			var frame := root.get_visible_rect().grow(0.5)
