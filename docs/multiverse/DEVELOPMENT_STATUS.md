@@ -4052,3 +4052,9 @@ Root exact combined full1,585 / 1,538 pass/28 skip/19 unchanged socket
 EPERM (all confirmed), zero canceled, CORE0; root42/42 focused actual
 Chromium, workload and briefing lifecycle plus prior policy/audit and
 security, manifest2/2. Native acceptance and release gates remain open.
+
+### Next Frontier NF-057 — local reversible low-power presentation
+
+Review and confirm Reduce motion, Low effects and automatic Palm Court Off in existing Comfort and display; original tuple persists for explicit restore or keep-current. Existing manual still preview, other preferences, projects and dispatch unaffected. Native scoped single-use review, strict canonical bounded disk inspection, unique exclusive settings temp and exact post-close bytes, real FIFO refusal, actual missing-root first-run creation and discarded passive redraw, stale same-route/Finder/Stop/Resume/world controls denied. Same profile restart only; existing selected-world backup does not include display.json; older app save may remove optional metadata. No OS power configuration or physical energy/FPS claims.
+
+Exact source6cd4472f4458ccf36bd124358a51f9ac39e4c090 tree01131beb3ffd19564762e36bd03772cc54ba26a5, author69/69 related (10 new), independent56/56 plus first startup/old temp link/separate process restore and mounted/FIFO tests. Full1,596 total /1,549 pass /28 skip /19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0. Standalone manifest59/400 narrow (14.75%) /0 full. Actual named Linux source scheduling evidence only, native Windows/macOS/Linux packages, Godot/Pi, power measurements and stable release unverified. See docs/frontier/LOW_POWER_PRESENTATION.md.

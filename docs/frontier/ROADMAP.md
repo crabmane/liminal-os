@@ -1364,3 +1364,9 @@ zero cancellations, CORE0. Root separate42/42 focused including real
 pinned Chromium RSS, actual workload/briefing and prior security/audit/
 employee policy/idle; manifest2/2. Restricted-host full suite not green;
 no native acceptance, real automated scheduling or factual verification.
+
+### NF-057 — explicit reversible low-power presentation
+
+Existing Atrium Station tools and conventional Comfort and display now preview an exact three-setting local presentation tuple (Reduce motion, Low effects, automatic Palm Court Off) before a separate confirmation. Manual Palm Court remains a still preview; restore exactly the original tuple or keep current values and remove the snapshot after explicit review. Ordinary manual edits preserve the saved original; other display choices and runtime dispatch are untouched. Existing profile only, first real legacy launch supported, no separate store. Shared settings writer uses a unique exclusive temp, pinned physical identity and exact bounded post-close bytes; tested old temp alias/substitution, simulated close-time metadata and actual FIFO refusal. Same-profile restart, not selected-world backup/export restoration; older binaries may drop optional snapshot on save.
+
+Corrected exact source6cd4472f4458ccf36bd124358a51f9ac39e4c090 tree01131beb3ffd19564762e36bd03772cc54ba26a5; author69/69 related and independent56/56 incl real first launch, separate process restore/old alias, held lifecycle/discarded passive redraw and FIFO. Exact full1,596 / 1,549 pass /28 skip /19 unchanged Discord AF_UNIX listen EPERM restricted-host; CORE0. Linux x86_64 Node24.24.0 controlled production idle controller suppresses automatic frame scheduling and manual still remains, not a hardware energy or FPS benchmark. NF-057-1 only: standalone59/400 narrow (14.75%), zero full. Native packages, OS power profiles, Godot/Pi, measured energy and stable release remain open. See [Low-power presentation](LOW_POWER_PRESENTATION.md).
