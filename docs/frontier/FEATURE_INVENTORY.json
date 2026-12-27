@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 8,
-      "Partially implemented": 78,
+      "Missing": 7,
+      "Partially implemented": 79,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 79,
+    "verifiedCriteria": 80,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 19.75
+    "criterionCompletionPercent": 20
   },
   "features": [
     {
@@ -70,18 +70,30 @@
       "name": "Local OCR and accessibility text extraction",
       "district": "Memory Vault",
       "phase": 2,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/workspace-preview.js",
-        "docs/civilization/WORKSPACE_SHELVES.md"
+        "docs/civilization/WORKSPACE_SHELVES.md",
+        "src/desktop/local-ocr-session.js",
+        "src/ui/local-ocr-panel.mjs",
+        "test/local-ocr.test.js",
+        "test/local-ocr-ui.test.mjs",
+        "docs/frontier/SELECTED_LOCAL_OCR.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Selected local text preview is not OCR or accessibility capture; platform permission, filtering, resource and offline evidence needed.",
+      "evidenceScope": "Actual owner-selected canonical P5 PGM or 24-bit BMP converted to bounded local stdin image; fixed optional Linux Tesseract English recognized synthetic text through real subprocess. Separate native-source Cancel-default confirmation and session-only Memory Archive display, no automatic capture, clipboard, archive, network, provider or persistent storage. Strict file identity/size, cancellation/timeout and late result refusal exercised; native window and cross-edition behavior remain unverified.",
+      "remainingWork": "Accessibility-based text extraction, opt-in real screen capture integrations where separately approved, platform-native permission/engine verification, broader supported raster formats and sensitive-content handling, resource measurement and cross-edition/platform tests remain open. Selected-image OCR is not computer activity monitoring, a general screenshot recorder, a universal secret filter, guaranteed recognition accuracy or an OS sandbox.",
       "acceptanceCriteria": [
         {
           "id": "NF-002-1",
           "requirement": "Implement and exercise one bounded useful operation for local ocr and accessibility text extraction, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "a4e8c0b336e2c18ae227d8c0f8f899ec90401114",
+            "tree": "42b8c267c9252cdbb90cd2eb94d07371e6aa5f87",
+            "observedAtUTC": "2026-12-27T21:41:42Z",
+            "testPath": "test/local-ocr.test.js",
+            "scope": "Genuine installed Tesseract 5.5 English recognition on safe original synthetic PGM and BMP, exact recognized two lines. Bounded canonical pixels, explicit native-source one selection and Cancel-default confirmation, fixed child stdin/stdout with no original path forwarded, capped output/time and actual-close cancellation lease. Actual mounted Archive literal result and completed/held Finder, route, refresh, Stop/world, Palm Court and Orientation scrubbing; no memory writes. Independent source 9/9 plus 500 BMP orientation/padding cases and same-byte inode replacement zero child; final child independently 11/11. Integrated 52/52 selected+adjacent; first expanded1784/1758 pass/3 skip/23 fail (4 old source-fixture expectations and 19 baseline); independently approved test-only native fixture adaptation 31/31; final expanded1784/1762 pass/3 skip/19 established Discord AF_UNIX listen EPERM only, CORE0. Optional Linux engine dependency not installed or bundled; no native graphical/cross-edition, accessibility capture, background recording, absolute filesystem I/O deadline, universal secret filtering, OCR accuracy or sandbox guarantee."
+          }
         },
         {
           "id": "NF-002-2",

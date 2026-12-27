@@ -7826,3 +7826,78 @@ scripted-offline rehearsal exit 0/cloudUsd 0. No green full suite,
 native GPU/AAA/FPS, cross-platform bake proof or stable release.
 Next Frontier 79/400 (19.75%), broad 0/100, Master 0/8 unchanged;
 no new criterion, no branch update, CI, main merge or release.
+
+### Selected-image local OCR — 27 December 2026, verified source-only integration
+
+The reconstructed optional Electron Memory Vault OCR candidate was preserved
+before further tests; earlier cloud-reset work and its lost final summary
+are not counted. Final independent source approval was c4f142534042d0eebd2edc06353f1bb94e11628a
+(tree 1db18e655d360cc50fb5d4a469f782057e4e8fba): actual 9/9 focused,
+500 BMP orientation/padding probes and same-byte replaced inode zero
+dispatch. Final test/docs-only child 69f96535aedabe9e80398475941d9c2f4a7e4136
+(tree d09b398bf1d8a7c09990362f5268ecc6fcc97c16) independently passed
+actual 11/11; author exact selected and adjacent 52/52.
+
+True detached merge 742f3f5f43982f1763cb46177a4360cb54e3a11c
+(tree ca8e32c608337ed978ee75e79d2ae6d8d5634419) has ordered actual
+parents 2d50b2a7e2b9db9bc65fec2d61f644c040979851 (verified eighth
+graphics staging) and 69f96535aedabe9e80398475941d9c2f4a7e4136 (OCR),
+common base 21f3468613422f12d4a56b77fb70a6efdacd843e.
+Independent exact union reviewed: 18 first-parent and 9 OCR paths,
+all 27 disjoint and byte-identical to respective parent. Prior
+graphics/native paths intact. Integrated 52/52 selected and adjacent
+tests passed. Actual optional installed Tesseract 5.5.0 English
+recognized the supplied original synthetic PGM and derived BMP
+as two exact lines "LIMINAL OCR" and "LOCAL TEST"; no private user
+image or real captured activity. Native-source VM and mounted Archive
+exercise Cancel-default selection/approval, strict current scope,
+fixed child wire, malformed and oversized input/output, known
+secret-shaped refusal, opaque held/cancelled result, actual ten-second
+timeout retaining lane until observed close, normal-quit cleanup,
+literal output and completed/held Finder/Palm Court/Orientation,
+Stop/route/refresh/world stale view controls. No automatic storage,
+screen capture, clipboard, accessibility extraction or provider call.
+
+First expanded exact source run: 1,784 total, 1,758 passed, 3 skipped,
+23 failed, zero cancelled, CORE exit 0. 19 established restricted-host
+Discord AF_UNIX listen EPERM; four new concrete old native fixture
+expectations: graphics source VM slice included adjacent OCR
+declaration; Kick exact cleanup/observe/organization regex and
+cleanup VM binding list omitted OCR; Scout exact cleanup/organization
+prefix omitted OCR. Independently reviewed test-only child
+a4e8c0b336e2c18ae227d8c0f8f899ec90401114 (tree
+42b8c267c9252cdbb90cd2eb94d07371e6aa5f87) changes only three
+existing test files: same original graphics declaration slice, exact
+additional OCR lifecycle witnesses and failure-injection binding,
+all old ordering, scope and gates preserved. No product changes.
+Author combined corrected fixtures and OCR 31/31; independent legacy
+revised fixture tests 20/20, prior OCR 11/11 unchanged.
+
+Final exact child expanded Node v24.24.0/Godot 4.8, physical locked
+dependency directory, external Fontconfig cache, identical six opt-ins
+(three Godot executables plus disposable local IPv4 TCP/Docker/Home
+Assistant fixtures), node --test --test-concurrency=2:
+**1,784 total, 1,762 passed, 3 skipped, 19 failed, 0 cancelled**;
+all 19 established Discord AF_UNIX listen EPERM in test/presence.test.js
+(19 exact code and message witnesses); exit 1, no new failures. CORE
+scripted-offline rehearsal exit 0/cloudUsd 0. Later cloud reset
+occurred during manifest writing, after actual full and CORE results
+had been returned. Direct Git transport refused detached child;
+actual first-parent tree fetched and verified, 12 changed source/test
+blobs from corrected child recovered via authenticated connector
+and individually SHA-verified. Local staged overlay matched exact
+42b8c267c9252cdbb90cd2eb94d07371e6aa5f87 tree before manifest edits;
+the genuine detached source commit already exists remotely. No
+manufactured local ancestry or rerun of already returned full tests.
+
+This is not a green full suite, native graphical consent, cross-edition,
+Windows/macOS parity, accessibility capture, real device monitoring,
+comprehensive secret filtering or accuracy guarantee. Fixed optional
+local executable and English data checks are not package-authentication
+or OS sandbox guarantees. Synchronous selected regular-file reads
+are size-bounded, not an absolute filesystem I/O deadline. No native
+release or CI claim.
+
+Next Frontier only NF-002-1 false to true, status Missing to Partially
+implemented. **80/400 (20%)** narrow criteria; broad 0/100 and Master
+0/8 unchanged. No branch update, external CI, main merge or release.
