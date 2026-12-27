@@ -4699,3 +4699,40 @@ was not committed to that branch and did not trigger competing CI.
 It is not a green full native matrix, full master phase exit or stable
 release. Reconcile actual main and final PR acceptance separately
 before any publication or branch integration.
+
+### Typed local catalog parity — integrated source (2026-12-27)
+
+Merged reviewed typed metadata projection source
+`f3f9d7c0a3eab9ae0fd0f3d5f1aa84c4631e7a50` (tree
+`b751f3130d6828426391b6b33e95cde5854e2336`) into the previously
+verified future/Scout candidate `d4d0a894e25f7ca03d8b2c4e95af463ed8159ee1`.
+The cloud workspace was reprovisioned; recovered the exact preserved
+Git ancestry and candidate tree, freshly installed the pinned lockfile
+with lifecycle scripts disabled, and verified the existing Twitch exact
+package gate 10/10. Conflict-free exact local merge
+`17f854d1a6dffb9f72c661d5f4656c9db90927b2`, tree
+`ba9de5aa1137308b84c4910422adff01aa3c267d`, source-only independent
+approval, preserved detached `1cfa3c338423ec2c0f7145d1e8ff596efe2b5075`.
+Nine of the eleven changed paths are byte-identical to the reviewed
+catalog parent. The workflow adds the catalog test to the existing
+estimator invocation; no prior check removed. The exact runtime
+exclusion inventory adds only the two named 2D rehearsal files and
+3D exports the same new pair; the existing hardware/estimator, Pi and
+Mac visible-clock gates remain. Godot catalog resources are byte-identical.
+Prior Ollama/estimator, UI, Scout/harness and Mac source are unchanged.
+
+Author actual focused 42/42 with shared 59 typed catalog and 86
+estimator vectors across Node and both headless Godot editions;
+contrast helpers 26/26; 3D package distribution/native verifier fixtures
+19/19. Independent source-only review ran two data-only Node tests and
+the strict export assertion, all passed; two optional Godot tests were
+not counted in that independent run. Exact full Node rerun 1674 tests:
+1625 passed, 30 skipped (opt-in vectors separately actually enabled),
+19 unchanged Discord Unix-domain-socket `listen EPERM` environment
+failures (both message and code counts 19), no other failures; CORE exit
+0. The suite is not green. Typed metadata is an offline in-process
+projection only; no live daemon/model discovery, trusted digest,
+installation or execution authorization, credential, storage, network,
+native package or physical-device claim. Master phase gates remain open.
+Current PR #227 hosted native acceptance is separate from this detached
+future integration. No additional CI or live branch update occurred.
