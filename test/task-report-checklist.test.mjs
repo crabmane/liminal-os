@@ -9,6 +9,14 @@ import {parseTaskReportChecklist as parse} from '../src/ui/task-report-checklist
 const packet=(...labels)=>['liminal-checklist/1',...labels.map(x=>'- [ ] '+x),'end-checklist'].join('\n');
 test('whole bounded checklist format refuses ambiguous/truncated/control/markup/duplicate data',()=>{
   assert.deepEqual(parse(packet('Verify the paper','检查说明','Review café')),['Verify the paper','检查说明','Review café']);
+  const visible=['Review: café','Καλημέρα','בדוק מסמך','Check 🧪 results','Inspect cafe\u0301'];
+  assert.deepEqual(parse(packet(...visible)),visible);
+  for(const cp of [0x034f,0x115f,0x1160,0x17b4,0x180b,0x3164,0xfe00,0xfe0f,0xffa0,0xe0100]){
+    const hidden=String.fromCodePoint(cp);
+    assert.equal(parse(packet('Read evi'+hidden+'dence')),null,cp.toString(16));
+    assert.equal(parse(packet('Read evidence','Read evi'+hidden+'dence')),null,cp.toString(16));
+  }
+  for(const label of ['_review_','# Heading','---','- - -','tel:123','vbscript:foo','foo:bar','https:','www.example.invalid','- item','+ item','1. item','1) item','a|b','a\\b','\u0301','\uE000','\uFFFF'])assert.equal(parse(packet(label)),null,label);
   assert(Object.isFrozen(parse(packet('Valid'))));
   assert.equal(parse(packet('é'.repeat(120)))[0],'é'.repeat(120));
   assert.equal(parse(packet(...Array.from({length:20},(_,i)=>'Label '+i))).length,20);

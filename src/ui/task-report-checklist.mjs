@@ -11,8 +11,11 @@ export function parseTaskReportChecklist(report){
     if(!line.startsWith('- [ ] '))return null;
     const label=line.slice(6);
     if(!label||label.trim()!==label||label.length>240||encoder.encode(label).length>240||
-       /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(label)||
-       /[<>\[\]{}`*~]|&(?:#|[a-z]+;)|\b(?:[a-z][a-z0-9+.-]*:\/\/|javascript:|data:|mailto:|file:)/i.test(label))return null;
+       /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\uFFFD]/u.test(label)||
+       !/[\p{L}\p{N}\p{S}]/u.test(label)||
+       // Obvious markup and URI schemes, not a universal URL/confusable detector.
+       /[<>\[\]{}`*~_\\|]|&(?:#|[a-z]+;)|^(?:#|[-+]\s|\d+[.)]\s)|^(?:-\s*){3,}$/i.test(label)||
+       /\b[a-z][a-z0-9+.-]*:(?=\S)|\b(?:https?|ftp|file|mailto|data|javascript|vbscript|tel|sms|wss?):|\bwww\./i.test(label))return null;
     const key=label.normalize('NFC').toLowerCase().replace(/\s+/gu,' ');
     if(seen.has(key))return null;
     seen.add(key);labels.push(label);
