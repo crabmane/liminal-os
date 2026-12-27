@@ -5192,3 +5192,48 @@ Intel Chosen remains unresolved: diagnostics only, no new action or retry
 authority; the new native Work maximized test and Apple title remain
 unverified on an exact fresh native matrix. No merge, release or platform
 completion claim follows from this source preflight.
+
+### Master future source synchronization with current PR #227 — checkpoint (2026-12-27)
+
+Exact detached combined source `8752a39ae2bb68412a95a80e46699fea0b567b91`
+(tree `55ffa7b1250c63434e208f3a4b1e08fa04e36cf3`) has actual parents
+`299e431b4ad316c5ad42b234cc4fe27836954120` (future decimal correction
+with independent source review) and `c93e91aee5be7238ba602663e4b5ddc8f6f2f9e8`
+(current PR #227 checkpoint at synchronization). The common ancestor is
+`872b3ba1b5e17ba315b4052514b2ca83a5e7fc9e` (Apple Work title). The only
+conflict was this status document; the entire future report remains the
+prefix and both historical Mac reports plus combined evidence are
+appended. Four changed Mac fixture/observer files are byte-identical to
+PR #227; no workflow, product source, exact export gate, worker or Finder
+changes from the future parent. Independent review approved all of these
+source boundaries. The current PR #227 hosted validation is separate.
+
+Exact integrated local Linux/Godot 4.8 regression: **112/112** packaged Mac
+Python fixture tests; actual Work209 presses/eight saves/day three, lost-F6
+and compact-focus; Chosen169 presses/two saves/four selections/one
+cancellation/two refusals; Brought307 presses/five saves/four selections/
+one cancellation/two refusals; Keys source and restart; all exit 0.
+Both actual mounted calculator smoke wrappers passed 83 prior arithmetic
+oracle vectors and corrected typed-only SUM scratchpad workflows with
+unchanged disposable profile bytes and mtimes. Both wrappers emitted
+Godot's invalid-NUL input warning on the hostile fixture, without script
+errors. Actual 7/7 focused cross-edition contract tests passed: 81 decimal,
+59 catalog and 86 estimator vectors plus strict raw parser in both
+Godot editions. Tests ran sequentially with external temporary Fontconfig
+cache and a physical dependency directory copied from a matching exact
+package lock (no dependency change).
+
+Isolated full Node suite with `LIMINAL_LOCAL_AI_GODOT` and
+`LIMINAL_DECIMAL_GODOT`: **1696 tests, 1649 passed, 28 skipped, 19 established
+Discord Unix-domain `listen EPERM` environment failures**, message and code
+counts each 19, zero cancelled, exit 1. The exact future parent's baseline
+has the same totals. No additional failure or test threshold change; full
+suite remains not green. `node src/core/rehearse.js` exit 0, real local
+scripted-offline receipt, zero cloud cost.
+
+Source-only evidence. No native Mac Swift/Vision/AppKit/maximized-window
+pass, native device/IME/accessibility, live provider or stable package
+claim. Intel Chosen remains diagnostic-only and unresolved. No additional
+CI dispatch, branch/ref update, main merge or release was initiated by
+this source synchronization. All eight master phase acceptance gates remain
+open.
