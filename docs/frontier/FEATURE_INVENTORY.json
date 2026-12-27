@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 13,
-      "Partially implemented": 73,
+      "Missing": 12,
+      "Partially implemented": 74,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 60,
+    "verifiedCriteria": 61,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 15.0
+    "criterionCompletionPercent": 15.25
   },
   "features": [
     {
@@ -3106,18 +3106,30 @@
       "name": "ComfyUI workflow integration",
       "district": "Creative Studios",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
-        "src/core/studio-artifact.js",
-        "docs/civilization/STORYBOARD_STUDIO.md"
+        "src/ui/comfy-workflow.mjs",
+        "src/ui/comfy-workflow-panel.mjs",
+        "src/ui/enterprise-panel.mjs",
+        "src/ui/app.mjs",
+        "test/comfy-workflow.test.mjs",
+        "test/comfy-workflow-ui.test.mjs",
+        "docs/frontier/OFFLINE_COMFY_WORKFLOW.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "No ComfyUI API client found; start inert explicit local workflow schema and dependency review, no arbitrary custom node execution.",
+      "evidenceScope": "Actual offline owner-pasted bounded ComfyUI API-format graph inspection in Executive HQ. Exact node IDs, familiar class labels, counts, recorded link edges, duplicates/dangling/cycles/oversize refusal and unsupported/custom classes withheld. No values/prompts/paths/model or unrecognized class names returned; actual mounted selection/route/modal/pause/world clearing. No IPC/network/provider, storage, media or code execution.",
+      "remainingWork": "Installed dependency and per-class input/output schema checks, wider supported graph formats, explicit authorized authenticated provider/server integration, model availability, actual execution/cancellation/output, native installed Electron/Godot/platform acceptance and performance remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-072-1",
           "requirement": "Implement and exercise one bounded useful operation for comfyui workflow integration, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "7a12872768bc9a9d82b73ac44d048c1871dd0a67",
+            "tree": "1961ba5ba817733f72be752eb00796ab2d658a34",
+            "observedAtUTC": "2026-12-27T00:16:03Z",
+            "testPath": "test/comfy-workflow-ui.test.mjs",
+            "scope": "Author24/24 related, independent42/42 (actual independent prior accepted project replacement regression now scrubbed, 512 links accepted/513 rejected, independent malformed and private projection tests). Actual 7-node/9-link synthetic official-compatible API graph; bounded duplicate/depth/shape/cycle/dangling invalid refusal; exact recognized class labels/link counts and no private widget/title/path/unknown class reflection. Actual mounted explicit preview, invalid input, stale same-route/auto project replacement during held refresh/Finder/map/Stop-Resume/world input and result clear; no inspector IPC, request, task or approval. Full1593/1546 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0. No installed dependency/execution/native claim."
+          }
         },
         {
           "id": "NF-072-2",

@@ -1425,3 +1425,33 @@ Comfort, webpage/briefing and prior policy/idle tests plus actual pinned
 Chromium1/1 and manifest2/2. The restricted-host full suite is not green.
 Native platform, physical Pi, measured hardware energy and release
 validation remain outstanding.
+
+### Offline ComfyUI API-format inspector (NF-072-1)
+
+[Offline workflow inspector](OFFLINE_COMFY_WORKFLOW.md) in Executive HQ
+performs a real bounded graph parse of explicitly owner-pasted API-format
+JSON (no canvas/request wrapper). It displays actual node IDs, recognized
+example class labels and recorded link edges, refusing duplicate/ambiguous
+keys, dangling references, cycles, unsupported shapes and over-limit
+graphs; unrecognized class names, prompts, input names/values, paths,
+models and titles stay out of the report. Synchronous private draft/result
+scrub on modal/route/map/project/pause/world transitions. No IPC, network,
+file access, provider, storage or execution. Source7a12872768bc9a9d82b73ac44d048c1871dd0a67
+tree1961ba5ba817733f72be752eb00796ab2d658a34, author24/24 independent42/42
+(including corrected original accepted-project replacement and 512/513
+edge boundary), full1,593/1,546 pass/28 skip/19 unchanged restricted-host
+Discord AF_UNIX listen EPERM, CORE0. Standalone60/400 narrow (15%), zero
+broad. Installed nodes/models/input-output validation, actual authorized
+ComfyUI execution, native/Godot parity and performance remain open.
+
+Integrated exact source6d10d7a22bf741ae207cb6ae8a1184ef443c74e9,
+tree23aebcdfea16bf21bdd43c03727914a73164900d, independent85/86 pass,
+one explicit optional Chromium skip after missing binary, zero
+failures. Root actual official pinned Chromium separately included in
+31/31 related mounted tests. All nonshared supplying source/test blobs
+exact; reviewed app union preserves power/workload/briefing/webpage and
+Comfy permanent route clears, transient modal clears and current scope.
+Full1,604 /1,557 pass /28 skip /19 unchanged restricted-host Discord
+AF_UNIX listen EPERM (all counted), no new failure/cancellation, CORE0,
+manifest2/2. 61/400 narrow (15.25%), zero fully verified. No execution
+or installed model compatibility, native or stable release claim.
