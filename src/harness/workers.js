@@ -25,7 +25,9 @@ const TLS_OPTIONS = Object.freeze({ ciphers: 'ECDHE-PSK-CHACHA20-POLY1305', minV
 const HINT = 'liminal-colony';
 const SECRET_FILE = 'worker-secret';
 const DEFAULT_PORT = 47820;
-const MAX_FRAME = 4 * 1024 * 1024; // characters of one JSON line
+const MAX_FRAME = 4 * 1024 * 1024; // UTF-16 code units in one JSON line (protocol 1)
+const MAX_FRAME_BYTES = 3 * MAX_FRAME; // worst-case valid UTF-8 for the existing sender's code-unit limit
+const FRAME_BLOCK = 64 * 1024; // bounded validator input and retained byte pages
 const BEAT_MS = 5000;
 const DEAD_MS = 15000;
 const HELLO_MS = 10000;
@@ -43,29 +45,85 @@ const LOOPBACK = Object.freeze(['127.0.0.1', '::1']);
 const stopped = () => Object.assign(Error('Stopped.'), { aborted: true });
 const what = (need) => ({ 'model:ollama': 'Ollama', 'model:claude-code': 'Claude Code', 'model:scripted': 'the scripted demo' })[need] || need;
 
-// One JSON object per line. JSON.stringify escapes newlines inside strings, so a line is a frame.
+// One UTF-8 JSON object per LF. The existing protocol-1 sender limits JS UTF-16
+// units; the additional 3-bytes/unit cap preserves every legitimately emitted
+// frame, including multibyte text. A raw chunk already supplied by the socket
+// is not our buffer; only bounded bytes are copied or passed to JSON.parse.
 function frames(socket, onFrame, onBad) {
-  let buf = '';
-  socket.setEncoding('utf8');
-  socket.on('data', (chunk) => {
-    buf += chunk;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i);
-      buf = buf.slice(i + 1);
-      let f;
-      try { f = JSON.parse(line); } catch { return onBad('A message was not JSON.'); }
-      if (!f || typeof f !== 'object' || Array.isArray(f) || typeof f.t !== 'string') return onBad('A message had no type.');
-      try { onFrame(f); } catch (e) { return onBad(String(e.message || e)); }
+  const decoderForLine = () => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const tooLarge = 'A message was larger than the 4 MB limit.';
+  const invalidUTF8 = 'A message was not valid UTF-8.';
+  let decoder = decoderForLine(), pages = [], used = 0, bytes = 0, units = 0;
+  let terminal = false, receiving = false;
+  const clear = () => { decoder = decoderForLine(); pages = []; used = bytes = units = 0; };
+  const stop = () => { if (!terminal) { terminal = true; decoder = null; pages = []; used = bytes = units = 0; } };
+  const bad = why => { if (!terminal) { stop(); onBad(why); } };
+  const ended = () => terminal || socket.destroyed || socket.writableEnded;
+  // Validate in bounded blocks as data arrives, including split Unicode. Copy
+  // into fixed pages only after each block satisfies the decoded unit limit.
+  function append(chunk, start, end) {
+    if (end - start > MAX_FRAME_BYTES - bytes) { bad(tooLarge); return false; }
+    while (start < end) {
+      const finish = Math.min(start + FRAME_BLOCK, end);
+      let count;
+      try { count = decoder.decode(chunk.subarray(start, finish), { stream: true }).length; }
+      catch { bad(invalidUTF8); return false; }
+      if (count > MAX_FRAME - units) { bad(tooLarge); return false; }
+      units += count;
+      while (start < finish) {
+        if (!pages.length || used === FRAME_BLOCK) { pages.push(Buffer.allocUnsafe(FRAME_BLOCK)); used = 0; }
+        const count = Math.min(finish - start, FRAME_BLOCK - used);
+        chunk.copy(pages.at(-1), used, start, start + count);
+        used += count; bytes += count; start += count;
+      }
     }
-    if (buf.length > MAX_FRAME) onBad('A message was larger than the 4 MB limit.');
+    return true;
+  }
+  function takeLine() {
+    let tail;
+    try { tail = decoder.decode(); } catch { bad(invalidUTF8); return null; }
+    if (tail.length > MAX_FRAME - units) { bad(tooLarge); return null; }
+    // All pages except the last are full; never expose unused allocation bytes.
+    let raw = Buffer.alloc(0);
+    if (pages.length === 1) raw = pages[0].subarray(0, used);
+    else if (pages.length > 1) raw = Buffer.concat([...pages.slice(0, -1), pages.at(-1).subarray(0, used)], bytes);
+    let line;
+    try { line = decoderForLine().decode(raw); } catch { bad(invalidUTF8); return null; }
+    clear();
+    return line;
+  }
+  socket.on('end', stop);
+  socket.on('close', stop);
+  // Do not call setEncoding: a lossy string decoder would replace malformed
+  // wire bytes before we could refuse them. TLS delivers Buffer chunks.
+  socket.on('data', chunk => {
+    if (ended()) { stop(); return; }
+    if (receiving) return bad('A message arrived during another message.');
+    if (!Buffer.isBuffer(chunk)) return bad(invalidUTF8);
+    receiving = true;
+    try {
+      let start = 0;
+      while (start < chunk.length) {
+        const end = chunk.indexOf(0x0a, start);
+        if (!append(chunk, start, end < 0 ? chunk.length : end)) return;
+        if (end < 0) return;
+        const line = takeLine();
+        if (line === null || terminal) return;
+        start = end + 1;
+        let f;
+        try { f = JSON.parse(line); } catch { return bad('A message was not JSON.'); }
+        if (!f || typeof f !== 'object' || Array.isArray(f) || typeof f.t !== 'string') return bad('A message had no type.');
+        try { onFrame(f); } catch (e) { return bad(String(e?.message || e)); }
+        if (ended()) { stop(); return; }
+      }
+    } finally { receiving = false; }
   });
 }
 function send(socket, frame) {
   const line = JSON.stringify(frame);
-  if (line.length > MAX_FRAME) throw Error('A message was larger than the 4 MB limit.');
+  if (line.length > MAX_FRAME || Buffer.byteLength(line, 'utf8') > MAX_FRAME_BYTES) throw Error('A message was larger than the 4 MB limit.');
   if (socket.destroyed || !socket.writable) throw Error('The link is closed.');
-  socket.write(line + '\n');
+  socket.write(line + '\n', 'utf8');
 }
 
 // Join codes: LW1. + base64url JSON { h: address, p: port, i: enrollment id, k: enrollment key }.
@@ -475,5 +533,5 @@ class Workers {
   }
 }
 
-module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, BEAT_MS, DEAD_MS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, MAX_WORKERS, NEEDS,
+module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, MAX_FRAME_BYTES, BEAT_MS, DEAD_MS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, MAX_WORKERS, NEEDS,
   frames, send, joinCode, parseJoin, addresses, cleanName, cleanCaps, cleanReply };
