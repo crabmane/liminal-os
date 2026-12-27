@@ -188,7 +188,7 @@ class WorkerNode {
         // Other (aborted, not yet settled) link executions still occupy a
         // local slot, but do not belong in this link's job-ID heartbeat.
         const running = [...this.running].filter(([,r]) => r.link === link).map(([id]) => id);
-        try { send(socket, { t: 'beat', running, load: os.loadavg()[0], freeMB: Math.round(os.freemem() / 1048576) }); } catch {}
+        try { send(socket, { t: 'beat', running, load: os.loadavg()[0], freeMB: Math.floor(os.freemem() / 1048576) }); } catch {}
       }, BEAT_MS);
     });
     socket.on('timeout', () => socket.destroy());

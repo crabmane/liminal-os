@@ -44,11 +44,13 @@ const { createKnowledge, createKnowledgeReview, reviewInput, KINDS: KNOWLEDGE_KI
 // CLI or the loopback API, never from the renderer.
 function desktopProvider(input) {
   if (!input || typeof input !== 'object') throw Error('Choose a provider.');
+  if (Object.hasOwn(input,'minFreeMiB') && input.kind !== 'worker') throw Error('Free-memory minimum is only for Ollama on an enrolled worker.');
   if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: DEMO_SCRIPT });
   if (input.kind === 'worker') {
     const inner = input.provider;
     if (!inner || typeof inner !== 'object' || !providers.ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo.');
-    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: DEMO_SCRIPT } : inner });
+    const minFreeMiB=providers.workerMemoryFloor(input);
+    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: DEMO_SCRIPT } : inner, ...(minFreeMiB===undefined?{}:{minFreeMiB}) });
   }
   if (input.kind === 'openai-compatible' && (input.remote || input.keyEnv)) throw Error('Remote endpoints and key variables are set up with the harness command line, not from the window.');
   const p = providers.validate(input);

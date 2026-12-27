@@ -64,7 +64,7 @@ export async function relayPanel({call,act,say,node,button,row,text,box}){
       const state=w.status==='revoked'?'revoked':w.online?'online':'offline';
       card.append(node('h4',w.name+' · '+state),
         text((w.platform?.os??'unknown system')+' '+(w.platform?.arch??'')+' · offers '+(w.offers.length?w.offers.join(', '):'nothing')+(w.models.length?' · Ollama models: '+w.models.join(', '):''),true),
-        text(w.online?'Running '+w.running+' of '+w.concurrency+(w.load!=null?' · load '+w.load.toFixed(2):'')+(w.freeMB!=null?' · '+w.freeMB+' MB free':'')+' · connected '+when(w.onlineSince)
+        text(w.online?'Running '+w.running+' of '+w.concurrency+(w.load!=null?' · load '+w.load.toFixed(2):'')+(w.freeMB!=null?' · '+w.freeMB+' MiB last reported free RAM':'')+' · connected '+when(w.onlineSince)
           :w.status==='revoked'?'Revoked '+when(w.revokedAt)+'. Its key no longer works.':(w.lastSeenAt?'Last seen '+when(w.lastSeenAt)+(w.address?' from '+w.address:''):'Never connected after joining.'),true));
       const controls=[];
       if(w.status==='active'){

@@ -10,7 +10,7 @@ import { avatarSprite } from './sprites.mjs';
 const KINDS={ollama:'Local Ollama (this PC)',magnitude:'Magnitude (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
 const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b',magnitude:'Exact downloaded Magnitude model ID','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
 const OPEN=['queued','running','approval','waiting'];
-const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:''});
+const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:'',minFreeMiB:''});
 const ON_WORKER=['ollama','claude-code','scripted'];
 const COLUMNS={queued:'Queued',working:'Working',waiting:'Waiting for you',done:'Done',stopped:'Stopped'};
 const PRIORITY={low:'Low',normal:'Normal',high:'High'};
@@ -36,8 +36,15 @@ function localConfig(p){
 }
 // "Runs on" a worker wraps the model the agent uses; the worker runs it on its own machine.
 function providerConfig(p){
-  const inner=localConfig(p);
-  return p.on&&ON_WORKER.includes(p.kind)?{kind:'worker',worker:p.on==='any'?null:p.on,provider:inner}:inner;
+  const inner=localConfig(p),raw=p.minFreeMiB??'';
+  let minFreeMiB;
+  if(raw!==''){
+    if(p.unavailableWorker)throw Error('The selected worker is no longer enrolled. Choose another worker explicitly.');
+    if(p.kind!=='ollama'||!p.on||!/^[1-9][0-9]{0,7}$/.test(raw)||Number(raw)>16777216)
+      throw Error('Enter a worker Ollama RAM minimum of 1–16,777,216 MiB, or leave it blank.');
+    minFreeMiB=Number(raw);
+  }
+  return p.on&&ON_WORKER.includes(p.kind)?{kind:'worker',worker:p.on==='any'?null:p.on,provider:inner,...(minFreeMiB===undefined?{}:{minFreeMiB})}:inner;
 }
 function eventText(e,names,titles){
   const who=names[e.agentId]??'An agent', d=e.data??{}, task=titles[e.taskId]?'“'+titles[e.taskId]+'”':'a task';
@@ -115,13 +122,20 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const workers=state.workers??[];
   const workerModels=[...new Set(workers.flatMap((w)=>w.models??[]))];
   const providerRow=(p,label)=>{
-    if(p.on&&p.on!=='any'&&!workers.some((w)=>w.id===p.on))p.on='';
+    const missing=!!p.on&&p.on!=='any'&&!workers.some(w=>w.id===p.on);
+    // Never silently transfer a resource-constrained draft to this PC when a pinned worker disappears.
+    if(missing&&!p.minFreeMiB)p.on='';
+    p.unavailableWorker=missing&&!!p.on;
     const onWorker=!!p.on&&ON_WORKER.includes(p.kind);
-    const items=[pick(label+' provider',Object.entries(KINDS),p.kind,(v)=>act(async()=>{p.kind=v;}))];
+    const items=[pick(label+' provider',Object.entries(KINDS),p.kind,(v)=>act(async()=>{p.kind=v;if(v!=='ollama')p.minFreeMiB='';}))];
     if(p.kind!=='scripted')items.push(input(label+' model',p.model,(v)=>{p.model=v;},{placeholder:MODEL_HINT[p.kind],list:p.kind==='ollama'?(onWorker?'command-worker-models':'command-models'):null}));
     if(p.kind==='magnitude')items.push(text('Start your trusted Magnitude server locally; downloads and network access are not managed by LIMINAL OS.',true));
     if(p.kind==='openai-compatible')items.push(input(label+' endpoint',p.endpoint,(v)=>{p.endpoint=v;},{placeholder:'http://127.0.0.1:8080/v1'}));
-    if(workers.length&&ON_WORKER.includes(p.kind))items.push(pick(label+' runs on',[['','This computer'],['any','Any worker (Relay Tower)'],...workers.map((w)=>[w.id,'Worker '+w.name+(w.online?'':' (offline)')])],p.on,(v)=>act(async()=>{p.on=v;})));
+    if((workers.length||p.on)&&ON_WORKER.includes(p.kind))items.push(pick(label+' runs on',[['','This computer'],['any','Any worker (Relay Tower)'],...workers.map((w)=>[w.id,'Worker '+w.name+(w.online?'':' (offline)')]),...(missing&&p.on?[[p.on,'Previously selected worker (unavailable)']]:[])],p.on,(v)=>act(async()=>{p.on=v;if(!v)p.minFreeMiB='';})));
+    if(onWorker&&p.kind==='ollama'){
+      items.push(input(label+' minimum worker free RAM (MiB)',p.minFreeMiB??'',v=>{p.minFreeMiB=v;},{placeholder:'Optional whole MiB',maxlength:'8',inputmode:'numeric'}));
+      items.push(text('Optional RAM floor: waits for a fresh worker-reported OS memory snapshot. Not a reservation, GPU reading or model-fit guarantee.',true));
+    }
     if(p.kind==='ollama'&&!onWorker)items.push(button('Find local models',()=>act(async()=>{
       cmd.models=(await call('models',true)).map((m)=>m.name);
       say(cmd.models.length?'Local Ollama models listed.':'No local Ollama model is installed.');

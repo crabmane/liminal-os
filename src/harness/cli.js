@@ -34,6 +34,7 @@ Commands
             [--key-env VAR] [--remote] [--script file.json]
             [--on-worker any|NAME]   K is ollama, magnitude, openai-compatible, claude-code or scripted;
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
+            [--min-worker-free-mib N]  Ollama on a worker only; wait for a fresh reported RAM snapshot
   agent list | agent export --out F [--agent N]
                                   export writes who is on staff (ID, name, profession) and nothing else
   agent import --from F [--agent N] [--profession P] --provider K ...
@@ -111,7 +112,7 @@ const OPTIONS = {
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, review: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
-  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
+  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' }, 'min-worker-free-mib': { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -124,9 +125,13 @@ function whole(raw, label) {
 function providerFrom(o, h = null) {
   const local = localProvider(o);
   const on = o['on-worker'];
-  if (on === undefined) return local;
+  const floor=whole(o['min-worker-free-mib'],'min-worker-free-mib');
+  if (on === undefined) {
+    if (floor!==undefined) throw Error('--min-worker-free-mib requires --on-worker and Ollama.');
+    return local;
+  }
   const worker = on === 'any' ? null : byName(h ? h.workers.list().filter(w => w.status === 'active') : [], on, 'enrolled worker').id;
-  return providers.validate({ kind: 'worker', worker, provider: local });
+  return providers.validate({ kind: 'worker', worker, provider: local, ...(floor===undefined?{}:{minFreeMiB:floor}) });
 }
 function localProvider(o) {
   const kind = o.provider;

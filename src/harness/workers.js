@@ -30,6 +30,7 @@ const MAX_FRAME_BYTES = 3 * MAX_FRAME; // worst-case valid UTF-8 for the existin
 const FRAME_BLOCK = 64 * 1024; // bounded validator input and retained byte pages
 const BEAT_MS = 5000;
 const DEAD_MS = 15000;
+const MEMORY_BEAT_NS = BigInt(BEAT_MS*2)*1000000n; // fresh report only; not a reservation
 const HELLO_MS = 10000;
 const JOIN_TTL_MS = 10 * 60000;
 const MAX_PENDING = 4;
@@ -119,11 +120,15 @@ function frames(socket, onFrame, onBad) {
     } finally { receiving = false; }
   });
 }
-function send(socket, frame) {
+function send(socket, frame, beforeWrite) {
   const line = JSON.stringify(frame);
   if (line.length > MAX_FRAME || Buffer.byteLength(line, 'utf8') > MAX_FRAME_BYTES) throw Error('A message was larger than the 4 MB limit.');
   if (socket.destroyed || !socket.writable) throw Error('The link is closed.');
+  // Optional coordinator-only final admission after serialization. Existing
+  // wire users have no callback; their behavior and framing are unchanged.
+  if(beforeWrite&&beforeWrite()!==true)return false;
   socket.write(line + '\n', 'utf8');
+  if(beforeWrite)return true;
 }
 
 // Join codes: LW1. + base64url JSON { h: address, p: port, i: enrollment id, k: enrollment key }.
@@ -334,9 +339,19 @@ class Workers {
       w.heardAt = this.h.now();
       if (f.t === 'beat') {
         w.load = typeof f.load === 'number' && Number.isFinite(f.load) && f.load >= 0 ? Math.round(f.load * 100) / 100 : 0;
-        w.freeMB = Number.isSafeInteger(f.freeMB) && f.freeMB >= 0 ? f.freeMB : 0;
-        this.h.run('UPDATE workers SET last_seen_at=? WHERE id=?', w.heardAt, w.id);
+        w.memoryBeat = null; // a missing/invalid report never preserves a prior usable observation
+        w.freeMB = null;
+        const stored=this.h.run("UPDATE workers SET last_seen_at=? WHERE id=? AND status='active'", w.heardAt, w.id);
+        if(Number(stored.changes)!==1){socket.destroy();return;}
+        if(Number.isSafeInteger(f.freeMB)&&f.freeMB>=0&&f.freeMB<=providers.MAX_WORKER_FREE_MIB&&
+          w.platform.memMB>0&&f.freeMB<=w.platform.memMB){
+          w.freeMB=f.freeMB;
+          w.memoryBeat=Object.freeze({freeMiB:f.freeMB,receivedNs:process.hrtime.bigint()});
+        }
         send(socket, { t: 'beat-ok' });
+        // Heartbeats wake only jobs opting into a RAM constraint. Default
+        // scheduling and the existing lease/timeout paths are unchanged.
+        if(w.memoryBeat) this.dispatch(true);
       } else if (f.t === 'result') this.result(w, f);
       else throw Error('Unknown message.');
     }, () => socket.destroy());
@@ -367,7 +382,7 @@ class Workers {
     const platform = cleanPlatform(f.platform);
     const concurrency = Number.isInteger(f.concurrency) && f.concurrency >= 1 && f.concurrency <= MAX_CONCURRENCY ? f.concurrency : 1;
     const at = this.h.now();
-    const w = { id, name: r.name, socket, caps, platform, concurrency, running: new Map(), load: 0, freeMB: 0, heardAt: at, since: at, address: String(socket.remoteAddress || '').slice(0, 64) };
+    const w = { id, name: r.name, socket, caps, platform, concurrency, running: new Map(), load: 0, freeMB: null, memoryBeat:null, heardAt: at, since: at, address: String(socket.remoteAddress || '').slice(0, 64) };
     const stored = this.h.run("UPDATE workers SET platform=?, capabilities=?, concurrency=?, last_seen_at=?, last_address=? WHERE id=? AND status='active'", JSON.stringify(platform), JSON.stringify(caps), concurrency, at, w.address, id);
     if (Number(stored.changes) !== 1) { socket.destroy(); return null; }
     const old = this.live.get(id);
@@ -464,20 +479,27 @@ class Workers {
 
   // Jobs. chat() has the shape of a provider call: the runner awaits it like a local model.
   offers(caps, job) { return caps.needs.includes(job.need) && (job.need !== 'model:ollama' || caps.models.includes(job.model)); }
-  chat(config, { messages, tools, signal, timeoutMs = 180000, maxOutputTokens, taskId = null, agentId = null } = {}) {
+  chat(config, { messages, tools, signal, timeoutMs = 180000, maxOutputTokens, taskId = null, agentId = null, beforeLease } = {}) {
     if (signal?.aborted) return Promise.reject(stopped());
     if (config?.kind !== 'worker') return Promise.reject(Error('Not a worker provider.'));
+    let minFreeMiB;
+    try{minFreeMiB=providers.workerMemoryFloor(config);if(minFreeMiB!==undefined) config=providers.validate(config);}catch(e){return Promise.reject(e);}
+    if(minFreeMiB!==undefined&&(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>900000))
+      return Promise.reject(Error('Invalid worker job time limit.'));
+    if(minFreeMiB!==undefined&&(taskId!==null||agentId!==null)&&typeof beforeLease!=='function')return Promise.reject(Error('Current task authority is required for a resource-gated worker job.'));
     const need = 'model:' + config.provider.kind;
+    const memoryStartedNs=minFreeMiB===undefined?null:process.hrtime.bigint();
     const job = { id: randomUUID(), need, model: config.provider.model || null, target: config.worker, taskId, agentId, attempts: 0, worker: null, lease: null,
-      payload: { provider: config.provider, messages, tools, maxOutputTokens }, timeoutMs, createdAt: this.h.now() };
+      payload: { provider: config.provider, messages, tools, maxOutputTokens }, timeoutMs, createdAt: this.h.now(),
+      ...(minFreeMiB===undefined?{}:{minFreeMiB,providerBinding:JSON.stringify(config),beforeLease,memoryStartedNs,memoryDeadlineNs:memoryStartedNs+BigInt(timeoutMs+5000)*1000000n}) };
     try { this.precheck(job); } catch (e) { return Promise.reject(e); }
     this.h.run("INSERT INTO worker_jobs(id,kind,need,target,task_id,agent_id,status,created_at) VALUES(?,'model',?,?,?,?,'queued',?)", job.id, need, job.target, taskId, agentId, job.createdAt);
     return new Promise((resolve, reject) => {
       job.resolve = resolve; job.reject = reject;
       job.deadline = setTimeout(() => {
-        if (job.lease) this.tell(job, { t: 'cancel', id: job.id, lease: job.lease });
+        if (job.lease&&(job.minFreeMiB===undefined||job.sent===true)) this.tell(job, { t: 'cancel', id: job.id, lease: job.lease });
         this.finish(job, 'failed', { error: Error(job.lease ? `${this.live.get(job.worker)?.name || 'The worker'} did not answer within ${Math.round(timeoutMs / 1000)} s.`
-          : `No worker that runs ${what(need)} was free within ${Math.round(timeoutMs / 1000)} s.`), outcome: 'timeout' });
+          : `No worker that runs ${what(need)} was free${job.minFreeMiB===undefined?'':' with a fresh qualifying RAM report'} within ${Math.round(timeoutMs / 1000)} s.`), outcome: 'timeout' });
       }, timeoutMs + 5000);
       job.deadline.unref?.();
       if (signal) { job.signal = signal; job.onAbort = () => this.cancel(job); signal.addEventListener('abort', job.onAbort, { once: true }); }
@@ -495,19 +517,101 @@ class Workers {
       throw Error(job.target ? `Worker ${rows[0].name} does not offer ${what(job.need)}${model}.` : `No enrolled worker offers ${what(job.need)}${model}. Enroll one in the Relay Tower.`);
     }
   }
-  dispatch() {
+  memoryLocalReady(job,w,sample,leased=false) {
+    const now=process.hrtime.bigint();
+    if(!sample||typeof sample.receivedNs!=='bigint'||typeof job.memoryDeadlineNs!=='bigint'||typeof job.memoryStartedNs!=='bigint'||now<job.memoryStartedNs||
+      now<sample.receivedNs||now-sample.receivedNs>MEMORY_BEAT_NS||now>=job.memoryDeadlineNs||job.signal?.aborted||
+      !Number.isSafeInteger(sample.freeMiB)||sample.freeMiB<job.minFreeMiB||sample.freeMiB>providers.MAX_WORKER_FREE_MIB||
+      !Number.isSafeInteger(w.platform?.memMB)||w.platform.memMB<=0||sample.freeMiB>w.platform.memMB||
+      this.jobs.get(job.id)!==job||this.live.get(w.id)!==w||w.socket.destroyed||w.socket.writableEnded||!w.socket.writable||
+      !this.server?.listening||(job.target&&job.target!==w.id)||!this.offers(w.caps,job)) return false;
+    return leased ? w.memoryBeat===null&&w.running.get(job.id)===job&&job.worker===w.id&&!!job.lease&&w.running.size<=w.concurrency
+      : w.memoryBeat===sample&&this.queue.includes(job)&&w.running.size<w.concurrency;
+  }
+  memoryAuthorityCurrent(job,w) {
+    try{
+    if(this.h.get("SELECT status FROM workers WHERE id=?",w.id)?.status!=='active')return false;
+    // A cancellation or employment/provider change recorded by a different
+    // process while queued cannot authorize this heartbeat-triggered wake.
+    if(job.taskId!==null||job.agentId!==null){
+      if(typeof job.taskId!=='string'||typeof job.agentId!=='string')return false;
+      const row=this.h.get("SELECT t.status,t.agent_id,a.fired_at,a.provider FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.id=?",job.taskId);
+      if(!row||row.status!=='running'||row.agent_id!==job.agentId||row.fired_at!==null)return false;
+      try{if(JSON.stringify(providers.validate(JSON.parse(row.provider)))!==job.providerBinding)return false;}catch{return false;}
+    }
+    return true;
+    }catch{return false;}
+  }
+  memoryPersistedLease(job,w) {
+    try{
+      const row=this.h.get("SELECT kind,need,target,task_id,agent_id,status,worker_id,attempts,created_at,leased_at FROM worker_jobs WHERE id=?",job.id);
+      return !!row&&row.kind==='model'&&row.need===job.need&&row.target===job.target&&row.task_id===job.taskId&&row.agent_id===job.agentId&&
+        row.status==='leased'&&row.worker_id===w.id&&row.attempts===job.attempts&&row.created_at===job.createdAt&&row.leased_at===job.leasedAt;
+    }catch{return false;}
+  }
+  memoryEligible(job,w) {
+    if(job.minFreeMiB===undefined) return true; // existing default scheduling
+    const sample=w.memoryBeat;
+    return !job.memoryChecking&&this.memoryLocalReady(job,w,sample)&&this.memoryAuthorityCurrent(job,w)&&this.memoryLocalReady(job,w,sample);
+  }
+  dispatch(memoryOnly=false) {
     for (const job of [...this.queue]) {
+      if(memoryOnly&&job.minFreeMiB===undefined) continue;
       const pick = [...this.live.values()]
-        .filter(w => w.running.size < w.concurrency && (!job.target || job.target === w.id) && this.offers(w.caps, job))
+        .filter(w => w.running.size < w.concurrency && (!job.target || job.target === w.id) && this.offers(w.caps, job)&&this.memoryEligible(job,w))
         .sort((a, b) => a.running.size - b.running.size || a.load - b.load)[0];
       if (pick) this.lease(job, pick);
     }
   }
   lease(job, w) {
+    const guarded=job.minFreeMiB!==undefined,sample=w.memoryBeat,socket=w.socket;
+    let checkedAt;
+    // Validate an authority callback before mutation, then recheck the exact
+    // observation and job/link membership AFTER it returns. No reentrant
+    // dispatch can lease the same job while this callback is running.
+    if(guarded){
+      if(!this.memoryEligible(job,w))return;
+      job.memoryChecking=true;
+      let current=false;
+      try{current=job.beforeLease===undefined||job.beforeLease()===true;}catch{}
+      finally{job.memoryChecking=false;}
+      if(!current||!this.memoryLocalReady(job,w,sample)||!this.memoryAuthorityCurrent(job,w))return;
+      checkedAt=this.h.now();
+      if(w.socket!==socket||!this.memoryLocalReady(job,w,sample))return;
+    }
+    // A report is not a reservation; after any new grant on this link the
+    // next constrained job needs another valid heartbeat.
+    w.memoryBeat=null;
     this.queue.splice(this.queue.indexOf(job), 1);
-    job.worker = w.id; job.lease = randomUUID(); job.attempts++; job.leasedAt = this.h.now();
+    job.worker = w.id; job.lease = randomUUID(); job.attempts++; job.leasedAt = guarded?checkedAt:this.h.now();
     w.running.set(job.id, job);
-    this.h.run("UPDATE worker_jobs SET status='leased', worker_id=?, attempts=?, leased_at=? WHERE id=?", w.id, job.attempts, job.leasedAt, job.id);
+    if(guarded){
+      job.sent=false;
+      const reservedLease=job.lease,reservedCount=w.running.size;
+      const ours=()=>this.jobs.get(job.id)===job&&job.lease===reservedLease&&w.running.get(job.id)===job;
+      const refuse=()=>{if(ours())this.finish(job,'failed',{error:Error('Worker RAM admission or task authority changed before sending; no model request was sent.')});};
+      let stored;
+      try{stored=this.h.run("UPDATE worker_jobs SET status='leased', worker_id=?, attempts=?, leased_at=? WHERE id=? AND status='queued' AND worker_id IS NULL AND attempts=? AND kind='model' AND need=? AND target IS ? AND task_id IS ? AND agent_id IS ? AND created_at=?",w.id,job.attempts,job.leasedAt,job.id,job.attempts-1,job.need,job.target,job.taskId,job.agentId,job.createdAt);}
+      catch{refuse();return;}
+      // A SQLite write, JSON serialization or the local context callback
+      // can block. Recheck after serialization, with a final pure monotonic
+      // and identity check immediately before the socket write.
+      if(Number(stored.changes)!==1||!ours()){refuse();return;}
+      const beforeWrite=()=>{
+        let current=false;
+        try{current=ours()&&w.socket===socket&&this.memoryLocalReady(job,w,sample,true)&&this.memoryAuthorityCurrent(job,w)&&
+          (job.beforeLease===undefined||job.beforeLease()===true)&&this.memoryAuthorityCurrent(job,w)&&this.memoryPersistedLease(job,w)&&ours()&&
+          w.socket===socket&&w.running.size===reservedCount&&this.memoryLocalReady(job,w,sample,true);}catch{}
+        if(current)job.sent=true;
+        return current;
+      };
+      try{
+        if(send(socket,{t:'job',id:job.id,lease:reservedLease,kind:'model',payload:job.payload,timeoutMs:job.timeoutMs},beforeWrite)===false)refuse();
+      }catch(e){if(ours()){if(job.sent)this.requeue(job, String(e.message||e));else refuse();}}
+      return;
+    }else{
+      this.h.run("UPDATE worker_jobs SET status='leased', worker_id=?, attempts=?, leased_at=? WHERE id=?", w.id, job.attempts, job.leasedAt, job.id);
+    }
     try { send(w.socket, { t: 'job', id: job.id, lease: job.lease, kind: 'model', payload: job.payload, timeoutMs: job.timeoutMs }); }
     catch (e) { this.requeue(job, `${w.name}: ${e.message || e}`); }
   }
@@ -516,16 +620,32 @@ class Workers {
     if (!this.jobs.has(job.id)) return;
     this.live.get(job.worker)?.running.delete(job.id);
     if (job.attempts >= MAX_ATTEMPTS) return this.finish(job, 'failed', { error: Error(`The job failed on ${job.attempts} tries. Last: ${reason}`) });
-    this.event('worker.job', { jobId: job.id, need: job.need, worker: job.worker, outcome: 'requeued', attempt: job.attempts, reason: reason.slice(0, 300) }, { agentId: job.agentId, taskId: job.taskId });
-    job.worker = null; job.lease = null;
-    this.h.run("UPDATE worker_jobs SET status='queued', worker_id=NULL, error=? WHERE id=?", reason.slice(0, 500), job.id);
+    const retryWorker=job.worker,retryAttempt=job.attempts;
+    const recordRetry=()=>this.event('worker.job', { jobId: job.id, need: job.need, worker: retryWorker, outcome: 'requeued', attempt: retryAttempt, reason: reason.slice(0, 300) }, { agentId: job.agentId, taskId: job.taskId });
+    if(job.minFreeMiB!==undefined){
+      let stored;job.requeueChecking=true;
+      try{stored=this.h.run("UPDATE worker_jobs SET status='queued', worker_id=NULL, error=? WHERE id=? AND status='leased' AND worker_id=? AND attempts=? AND leased_at=? AND kind='model' AND need=? AND target IS ? AND task_id IS ? AND agent_id IS ? AND created_at=?",
+        reason.slice(0,500),job.id,job.worker,job.attempts,job.leasedAt,job.need,job.target,job.taskId,job.agentId,job.createdAt);}catch{}finally{job.requeueChecking=false;}
+      if(this.jobs.get(job.id)!==job)return;
+      if(Number(stored?.changes)!==1)return this.finish(job,'failed',{error:Error('Worker RAM job reservation changed; no retry was sent.')});
+      job.worker=null;job.lease=null;job.sent=false;
+      this.queue.unshift(job);recordRetry();
+      setImmediate(() => this.dispatch());return;
+    }else{
+      recordRetry();
+      job.worker = null; job.lease = null;
+      this.h.run("UPDATE worker_jobs SET status='queued', worker_id=NULL, error=? WHERE id=?", reason.slice(0, 500), job.id);
+    }
     this.queue.unshift(job);
     setImmediate(() => this.dispatch());
   }
   result(w, f) {
     if (this.live.get(w.id) !== w) return;
     const job = this.jobs.get(f.id);
-    if (!job || w.running.get(job.id) !== job || job.worker !== w.id || job.lease !== f.lease) return;
+    if (!job || w.running.get(job.id) !== job || job.worker !== w.id || job.lease !== f.lease || (job.minFreeMiB!==undefined&&job.sent!==true)) return;
+    if(job.minFreeMiB!==undefined&&(!this.memoryAuthorityCurrent(job,w)||!this.memoryPersistedLease(job,w))){
+      this.finish(job,'failed',{error:Error('Worker receipt no longer matches its current recorded lease; reply was not accepted.')});return;
+    }
     w.running.delete(job.id);
     if (f.ok === true) {
       let reply;
@@ -538,7 +658,7 @@ class Workers {
   }
   cancel(job) {
     if (!this.jobs.has(job.id)) return;
-    if (job.lease) this.tell(job, { t: 'cancel', id: job.id, lease: job.lease });
+    if (job.lease&&(job.minFreeMiB===undefined||job.sent===true)) this.tell(job, { t: 'cancel', id: job.id, lease: job.lease });
     this.finish(job, 'cancelled', { error: stopped() });
   }
   finish(job, status, { reply, error, outcome = status } = {}) {
@@ -549,9 +669,26 @@ class Workers {
     if (i >= 0) this.queue.splice(i, 1);
     if (job.worker) this.live.get(job.worker)?.running.delete(job.id);
     const ms = job.leasedAt ? Math.max(0, this.h.now() - job.leasedAt) : null;
+    let stored=false;
     try {
-      this.h.run('UPDATE worker_jobs SET status=?, error=?, finished_at=?, ms=? WHERE id=?', status, error && !error.aborted ? String(error.message).slice(0, 500) : null, this.h.now(), ms, job.id);
+      const args=[status,error&&!error.aborted?String(error.message).slice(0,500):null,this.h.now(),ms,job.id];
+      let condition="";
+      if(job.minFreeMiB!==undefined){
+        condition=" AND kind='model' AND need=? AND target IS ? AND task_id IS ? AND agent_id IS ? AND created_at=?";
+        args.push(job.need,job.target,job.taskId,job.agentId,job.createdAt);
+        if(job.lease){
+          condition+=" AND ((status='leased' AND worker_id=? AND attempts=? AND leased_at=?)";
+          args.push(job.worker,job.attempts,job.leasedAt);
+          if(!job.sent||job.requeueChecking){condition+=" OR (status='queued' AND worker_id IS NULL AND attempts=?)";args.push(job.requeueChecking?job.attempts:job.attempts-1);}
+          condition+=")";
+        }else{condition+=" AND status='queued' AND worker_id IS NULL AND attempts=?";args.push(job.attempts);}
+      }
+      stored=Number(this.h.run("UPDATE worker_jobs SET status=?, error=?, finished_at=?, ms=? WHERE id=?"+condition,...args).changes)===1;
     } catch {}
+    if(job.minFreeMiB!==undefined&&status==='done'&&!stored){
+      status='failed';outcome='failed';reply=undefined;
+      error=Error('Worker receipt could not be committed to its current recorded lease; reply was not accepted.');
+    }
     this.event('worker.job', { jobId: job.id, need: job.need, worker: job.worker, outcome, attempt: job.attempts,
       ...(ms !== null ? { ms } : {}), ...(error && !error.aborted ? { reason: String(error.message).slice(0, 300) } : {}) }, { agentId: job.agentId, taskId: job.taskId });
     if (status === 'done') job.resolve(reply); else job.reject(error);
@@ -559,5 +696,5 @@ class Workers {
   }
 }
 
-module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, MAX_FRAME_BYTES, BEAT_MS, DEAD_MS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, MAX_WORKERS, NEEDS,
+module.exports = { Workers, PROTOCOL, TLS_OPTIONS, HINT, SECRET_FILE, DEFAULT_PORT, MAX_FRAME, MAX_FRAME_BYTES, BEAT_MS, DEAD_MS, MEMORY_BEAT_NS, JOIN_TTL_MS, MAX_ATTEMPTS, MAX_CONCURRENCY, MAX_WORKERS, NEEDS,
   frames, send, joinCode, parseJoin, addresses, cleanName, cleanCaps, cleanReply };

@@ -203,7 +203,21 @@ class Runner {
           if(!toolsAllowed)request.tools=[];
           policyRevision=toolsAllowed?finalPolicy.revision:'restricted';
           if(signal.aborted)throw Object.assign(Error('Stopped.'),{aborted:true});
-          reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id })
+          // A resource-gated worker call may wait for a fresh report. Bind
+          // the existing task/audience/tool context at actual lease time too.
+          // The callback is local-only and cannot create authority or enter
+          // the wire payload. Existing unguarded provider behavior is unchanged.
+          const beforeLease=provider.kind==='worker'&&Object.hasOwn(provider,'minFreeMiB')?()=>{
+            if(signal.aborted||this.paused)return false;
+            const current=h.task(id),employee=h.activeAgent(agent.id),policy=agentToolPolicy.executionPolicy(h,agent.id);
+            if(current.status!=='running'||current.agentId!==agent.id||current.projectId!==t.projectId||
+              employee.departmentId!==agent.departmentId||employee.employmentVersion!==agent.employmentVersion||
+              policy.mode!==finalPolicy.mode||policy.revision!==finalPolicy.revision||policy.employmentVersion!==finalPolicy.employmentVersion)return false;
+            const fresh=h.memory.enterpriseContext(agent.id,t.projectId,isPrivateReview?t.goal:t.title+'\n'+t.goal,{privateReview:isPrivateReview});
+            if(JSON.stringify(fresh)!==JSON.stringify(knowledge))return false;
+            return !toolsAllowed||JSON.stringify(request.tools)===JSON.stringify([...tools.definitions(),...h.plugins.definitions()]);
+          }:undefined;
+          reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id, beforeLease })
             : await this.chat(provider, { ...request, ...this.callOptions });
         } catch (e) {
           if (signal.aborted || e.aborted) throw e;

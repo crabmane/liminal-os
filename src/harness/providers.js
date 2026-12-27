@@ -21,6 +21,7 @@ const KINDS = Object.freeze({
 // What a worker machine may run for the colony: models on that machine only. An OpenAI-compatible
 // endpoint is not offered, so a worker never fetches a URL the coordinator chose.
 const ON_WORKER = Object.freeze(['ollama', 'claude-code', 'scripted']);
+const MAX_WORKER_FREE_MIB = 1 << 24; // matches the existing worker platform memory bound
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
@@ -46,12 +47,23 @@ function endpointUrl(raw, { remote = false } = {}) {
   return { url: u.origin + u.pathname.replace(/\/+$/, ''), loopback: loop };
 }
 
+// Optional coordinator-only constraint. No model payload, provider URL,
+// automatic fallback or additional permission is derived from this value.
+function workerMemoryFloor(config) {
+  if (!Object.hasOwn(config,'minFreeMiB')) return undefined;
+  const field=Object.getOwnPropertyDescriptor(config,'minFreeMiB');
+  if(config.kind!=='worker'||config.provider?.kind!=='ollama'||!field||!Object.hasOwn(field,'value')||
+    !Number.isSafeInteger(field.value)||field.value<1||field.value>MAX_WORKER_FREE_MIB)
+    throw Error('A worker Ollama free-memory minimum must be a whole number from 1 to 16,777,216 MiB.');
+  return field.value;
+}
+
 // Checks a stored provider config and returns a clean copy. Keys are never part of it: only the
 // name of the environment variable that holds one.
 function validate(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Choose a provider.');
   const allowed = { magnitude: ['kind', 'model'], ollama: ['kind', 'model', 'endpoint'], 'openai-compatible': ['kind', 'model', 'endpoint', 'keyEnv', 'remote'],
-    'claude-code': ['kind', 'model'], scripted: ['kind', 'script'], worker: ['kind', 'worker', 'provider'] }[config.kind];
+    'claude-code': ['kind', 'model'], scripted: ['kind', 'script'], worker: ['kind', 'worker', 'provider', 'minFreeMiB'] }[config.kind];
   if (!allowed) throw Error('Choose a provider: ' + Object.keys(KINDS).join(', ') + '.');
   for (const k of Object.keys(config)) if (!allowed.includes(k)) throw Error(`A ${config.kind} provider takes no "${k}" setting.`);
   if (config.kind === 'worker') {
@@ -61,7 +73,8 @@ function validate(config) {
     if (!inner || typeof inner !== 'object' || Array.isArray(inner) || !ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo on its own machine.');
     // A worker always uses its own Ollama at 127.0.0.1:11434, so no endpoint is kept.
     const provider = inner.kind === 'ollama' ? validate({ kind: 'ollama', model: inner.model }) : validate(inner);
-    return { kind: 'worker', worker, provider };
+    const minFreeMiB=workerMemoryFloor(config);
+    return { kind: 'worker', worker, provider, ...(minFreeMiB===undefined?{}:{minFreeMiB}) };
   }
   if (config.kind === 'ollama') {
     let model = String(config.model || '').trim();
@@ -105,7 +118,7 @@ function validate(config) {
   };
 }
 
-const label = (c) => c.kind === 'worker' ? `${label(c.provider)} on ${c.worker ? 'worker ' + c.worker.slice(0, 8) : 'any worker'}`
+const label = (c) => c.kind === 'worker' ? `${label(c.provider)} on ${c.worker ? 'worker ' + c.worker.slice(0, 8) : 'any worker'}` + (Object.hasOwn(c,'minFreeMiB') ? ' · minimum '+c.minFreeMiB+' MiB worker-reported free RAM' : '')
   : c.kind === 'scripted' ? 'scripted (not AI)' : c.kind === 'claude-code' ? 'Claude Code ' + (c.model || 'default') : `${c.kind} ${c.model}`;
 // The provider that actually answers: for a worker, the one it runs.
 const base = (c) => c.kind === 'worker' ? c.provider : c;
@@ -379,4 +392,4 @@ function chat(config, request) {
   return ADAPTERS[config.kind](config, { env: process.env, ...ordinary });
 }
 
-module.exports = { KINDS, ON_WORKER, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate,ADVISORY,advisoryConfig,advisoryChat };
+module.exports = { KINDS, ON_WORKER, MAX_WORKER_FREE_MIB, workerMemoryFloor, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate,ADVISORY,advisoryConfig,advisoryChat };
