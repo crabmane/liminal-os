@@ -4,6 +4,7 @@ extends PanelContainer
 signal close_requested
 
 const ClaimSource = preload("res://claim_source.gd")
+const LiteratureScreening = preload("res://literature_screening.gd")
 const SOURCE_LIMIT := 32768
 const QUERY_LIMIT := 240
 const MATCH_LIMIT := 24
@@ -12,6 +13,9 @@ var review_heading := "Research · Local Evidence Review"
 var review_notice := "Paste plain text (32 KiB max). Only the entered session text is hashed, not an external file. Text matches are not fact verification. Nothing is saved or sent."
 var dismiss_text := "Close"
 var allow_claims := false
+var allow_screening := false
+var _screening_entry: Button
+var _screening: LiteratureScreening
 var _board: VBoxContainer
 var _claims: VBoxContainer
 var _claim_entry: Button
@@ -95,6 +99,22 @@ func _ready() -> void:
 		_claim_entry.pressed.connect(_open_claims)
 		board.add_child(_claim_entry)
 		_build_claims(margin)
+	if allow_screening:
+		_screening_entry = Button.new()
+		_screening_entry.text = "Screen supplied studies"
+		_screening_entry.pressed.connect(_open_screening)
+		board.add_child(_screening_entry)
+		_screening = LiteratureScreening.new()
+		margin.add_child(_screening)
+		_screening.back_requested.connect(func() -> void:
+			if _screening.is_visible_in_tree():
+				_screening.hide()
+				_board.show()
+				_screening_entry.grab_focus())
+		_screening.close_requested.connect(func() -> void:
+			if _screening.is_visible_in_tree():
+				close()
+				close_requested.emit())
 	_wire_focus()
 	hide()
 
@@ -116,11 +136,13 @@ func _add_query(tools: HBoxContainer) -> void:
 func _wire_focus() -> void:
 	var ring: Array[Control] = [_source, _query, _find, _results, _reset, _dismiss]
 	if is_instance_valid(_claim_entry): ring.append(_claim_entry)
+	if is_instance_valid(_screening_entry): ring.append(_screening_entry)
 	for i: int in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i + 1) % ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i - 1 + ring.size()) % ring.size()])
 
 func open() -> void:
+	_reset_screening()
 	if is_instance_valid(_claims):
 		_clear_claims()
 		_claims.hide()
@@ -130,6 +152,7 @@ func open() -> void:
 		_source.grab_focus()
 
 func close() -> void:
+	_reset_screening()
 	_clear_claims()
 	if is_instance_valid(_claims): _claims.hide()
 	if is_instance_valid(_board): _board.show()
@@ -391,3 +414,17 @@ func _run_claims() -> void:
 		message += "\n%s · line %d · %s | %s | %s | %s\nSHA-256 (displayed text): %s" % [label_text.capitalize(),row.line,row.key,row.context,row.unit,row.value,row.digest]
 	_claim_result.text = message
 	_claim_result.clear_undo_history()
+
+func _reset_screening() -> void:
+	if is_instance_valid(_screening):
+		_screening.reset()
+		_screening.hide()
+	if is_instance_valid(_board): _board.show()
+
+func _open_screening() -> void:
+	if not allow_screening or not is_visible_in_tree() or not _board.is_visible_in_tree() or not is_instance_valid(_screening): return
+	# A distinct private review: do not retain the older hidden literal draft.
+	_clear()
+	_clear_claims()
+	_board.hide()
+	_screening.open()
