@@ -316,6 +316,23 @@ Station, graph parity, and 64 independent source/target move checks (only
 screen-reader behavior and broader cross-edition workflow editing remain open.
 This advances NF-011-1 only. Total 31/400 narrow criteria (7.75%), 0/100 broad.
 
+**Mounted-view revalidation.** A separate writer can add twenty newer
+versions without causing the already-open editor to redraw. In this case
+the old immutable version could still be approved from the mounted preview.
+The editor now re-reads the existing latest-20 list before Preview, Approve
+and Save new revision; it binds the same route, accepted operation epoch, visible selection, fingerprint,
+draft generation, entered definition and preview, and refuses before the
+requested action if the reading is unavailable, malformed or mismatched.
+The old preview and selected parent are cleared; the draft remains local
+and can be explicitly saved as a new graph or replaced by a newly selected
+visible revision. An actual two-handle SQLite mounted fixture verifies the
+unredrawn eviction path and the retained twentieth-version boundary. This
+is a point-in-time renderer check, not a cross-process transaction: a later
+writer can change the list after the check, and the existing backend exact
+immutable version/SHA and approval rules remain unchanged. No backend,
+scheduler, tool, permission or new authority is introduced.
+
+
 ### Scoped task links, worker capacity, and City destination guide (26 December, 13:27 UTC)
 
 [Task link source ae78862](https://github.com/crabmane/liminal-os/commit/ae78862e27425f1c12b053913a68a1891e9d775d)

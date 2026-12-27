@@ -90,4 +90,25 @@ test('actual Station Workflow Graph opens without side effects, preserves local 
  await open();await until(()=>editor(),'second editor');
  assert.equal(JSON.parse(editor().value).steps[1].id,'verify-patch');
  assert.deepEqual(graphCalls.filter(x=>x[0]==='two').map(x=>x[1]),['graphList']);
+ // Actual Station route remains mounted while an independent SQLite
+ // handle changes its world's latest-20 list. The old approval must not
+ // reach graphStart even if there has been no passive redraw.
+ const initial=editor();button('Save new graph').click();
+ await until(()=>editor()!==initial&&second.graphs.list(second.project.id).versions.length===1,'saved second world');
+ button('Preview scope').click();await until(()=>button('Approve and run this graph'),'second preview');
+ const before=editor(),oldVisibleApproval=button('Approve and run this graph'),oldVersion=second.graphs.list(second.project.id).versions[0];
+ const externalMall=new core.Mall(second.mall.root);
+ try{
+  const external=new lib.WorkflowGraphs(externalMall);
+  for(let i=0;i<20;i++){const definition=structuredClone(lib.DEMO);definition.name='External recipe '+i;external.save({definition});}
+ }finally{externalMall.close();}
+ assert.equal(editor(),before);assert.ok(oldVisibleApproval.isConnected);
+ assert.ok(!second.graphs.list(second.project.id).versions.some(v=>v.id===oldVersion.id));
+ const beforeCall=graphCalls.length;oldVisibleApproval.click();
+ await until(()=>editor()!==before&&/outside the latest 20/.test(panel.textContent),'mounted latest-list refusal');
+ assert.ok(graphCalls.slice(beforeCall).every(c=>c[0]==='two'&&c[1]==='graphList'));
+ assert.equal(second.graphs.list(second.project.id).runs.length,0);
+ assert.equal(second.mall.summary().receipts.length,0);
+ assert.equal(button('Approve and run this graph'),undefined);
+ assert.equal(button('Save new revision').disabled,true);
 });

@@ -30,7 +30,7 @@ function setup(t){
  const project=mall.claim('single');
  const {document}=parseHTML('<html><body><div id="host"></div></body></html>');
  const host=document.getElementById('host'),calls=[],errors=[];
- let work=Promise.resolve(),live=true,world='graph-world-one',route=1,hold=null,dispose=null;
+ let work=Promise.resolve(),live=true,world='graph-world-one',route=1,hold=null,dispose=null,overrideList=null,operation=0;
  t.after(()=>{mall.close();fs.rmSync(temp,{recursive:true,force:true});});
  const names={graphList:'list',graphSave:'save',graphPreview:'preview',graphStart:'start',graphDecide:'decide',graphReplay:'replay'};
  const node=(tag,value,attrs={})=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;
@@ -38,9 +38,10 @@ function setup(t){
  const group=(tag,...children)=>{const e=node(tag);e.append(...children);return e;};
  const ctx={projectId:project.id,get worldId(){return world;},get graphRoute(){return route;},
   isCurrent:()=>live,registerCleanup:fn=>{dispose=fn;},node,text:v=>node('p',v),say:()=>{},
-  call:async(name,...args)=>{calls.push(name);const result=graphs[names[name]](...args);
-   if(hold?.name===name)return new Promise(resolve=>hold.release=()=>resolve(result));return result;},
-  act:fn=>{work=Promise.resolve().then(fn).then(()=>render()).catch(err=>errors.push(err.message));return work;},
+  call:async(name,...args)=>{calls.push(name);let result=graphs[names[name]](...args);
+   if(name==='graphList'&&overrideList){const fn=overrideList;overrideList=null;result=fn(result);}
+   if(hold?.name===name&&!hold.release)return new Promise(resolve=>hold.release=()=>resolve(result));return result;},
+  act:fn=>{const epoch=operation;work=Promise.resolve().then(()=>fn(()=>epoch===operation)).then(()=>render()).catch(err=>errors.push(err.message));return work;},
   button:(label,fn,primary=false,disabled=false)=>{const e=node('button',label,{disabled});e.addEventListener('click',fn);return e;},
   row:(...x)=>group('div',...x),box:(...x)=>group('section',...x)};
  async function render(){host.replaceChildren(await graphPanel(ctx));}
@@ -50,8 +51,10 @@ function setup(t){
  const editor=()=>host.querySelector('textarea[aria-label="Editable workflow definition"]');
  const read=()=>JSON.parse(editor().value);
  return {document,host,calls,errors,project,render,card,move,editor,read,byText,
-  work:()=>work,setCurrent:v=>{live=v;},world:(v)=>{world=v;route++;},dispose:()=>dispose?.(),
-  hold:name=>hold={name},release:()=>{const h=hold;hold=null;h.release();},
+  work:()=>work,setCurrent:v=>{live=v;},world:(v)=>{world=v;route++;},dispose:()=>dispose?.(),bumpOperation:()=>{operation++;},
+  hold:name=>hold={name},release:()=>{const h=hold;hold=null;h.release();},overrideList:fn=>overrideList=fn,
+  externalVersions(count){const other=new core.Mall(temp);try{const external=new lib.WorkflowGraphs(other);
+    for(let i=0;i<count;i++){const d=definition();d.name='External version '+i;external.save({definition:d});}}finally{other.close();}},
   graphs:()=>graphs,mall:()=>mall,reopen:()=>{mall.close();mall=new core.Mall(temp);graphs=new lib.WorkflowGraphs(mall);},
   async click(label){const b=typeof label==='string'?byText(label):label;assert.ok(b,label);b.click();await work;},
   mouse(from,to,x=transfer()){fire(document,card(from).querySelector('.graph-drag-handle'),'dragstart',x);fire(document,card(to),'dragover',x);fire(document,card(to),'drop',x);return x;}
@@ -211,4 +214,104 @@ test('evicted selected revision retains an unsaved draft without inheriting any 
  assert.equal(latest.definition.steps[1].id,'review-scope');
  assert.notEqual(latest.id,prior.id);
  assert.equal(x.graphs().list(x.project.id).runs.length,0);
+});
+
+test('actual second SQLite writer evicts the still-mounted selection; each saved action rechecks before dispatch',async t=>{
+ for(const action of ['Preview scope','Approve and run this graph','Save new revision']){
+  const x=setup(t);await x.render();await x.click('Save new graph');await x.click('Preview scope');
+  const prior=x.graphs().list(x.project.id).versions[0],oldApproval=x.byText('Approve and run this graph'),oldEditor=x.editor();
+  if(action==='Save new revision')x.move('review-scope','earlier').click();
+  const draft=x.editor().value;
+  x.externalVersions(20);
+  assert.equal(x.editor(),oldEditor);
+  assert(!x.graphs().list(x.project.id).versions.some(v=>v.id===prior.id));
+  assert.equal(x.graphs().version(prior.id).sha,prior.sha);
+  const n=x.calls.length;
+  await x.click(action);
+  assert.deepEqual(x.calls.slice(n),['graphList','graphList']);
+  assert.equal(x.graphs().list(x.project.id).runs.length,0);
+  assert.equal(x.mall().summary().receipts.length,0);
+  assert.equal(x.graphs().list(x.project.id).versions.length,20);
+  assert.equal(x.editor().value,draft);
+  assert.equal(x.byText('Approve and run this graph'),undefined);
+  assert.equal(x.byText('Save new revision').disabled,true);
+  assert.equal(x.host.querySelector('[aria-label="Graph version"]').value,'');
+  assert.match(x.host.textContent,/previously selected saved revision is outside the latest 20/);
+  const after=x.calls.length;oldApproval.click();await x.work();assert.equal(x.calls.length,after);
+  // Explicit selection restores only the currently listed definition;
+  // there is no inherited preview or approval.
+  const latest=x.graphs().list(x.project.id).versions[0];
+  const select=x.host.querySelector('[aria-label="Graph version"]');
+  for(const option of select.querySelectorAll('option')){
+   if(option.getAttribute('value')===String(latest.id))option.setAttribute('selected','');else option.removeAttribute('selected');
+  }
+  assert.equal(select.value,String(latest.id));fire(x.document,select,'change');
+  assert.equal(x.byText('Approve and run this graph'),undefined);
+  assert.equal(x.read().name,latest.definition.name);
+  await x.click('Preview scope');
+  assert.ok(x.byText('Approve and run this graph'));
+  assert.equal(x.graphs().list(x.project.id).runs.length,0);
+ }
+});
+
+test('the actual 20th retained immutable version still previews and runs only on explicit matching approval',async t=>{
+ const x=setup(t);await x.render();await x.click('Save new graph');
+ const prior=x.graphs().list(x.project.id).versions[0];
+ x.externalVersions(19);
+ assert.equal(x.graphs().list(x.project.id).versions.at(-1).id,prior.id);
+ const n=x.calls.length;await x.click('Preview scope');
+ assert.deepEqual(x.calls.slice(n),['graphList','graphPreview','graphList']);
+ assert.equal(x.graphs().list(x.project.id).runs.length,0);
+ const m=x.calls.length;await x.click('Approve and run this graph');
+ assert.deepEqual(x.calls.slice(m),['graphList','graphStart','graphList']);
+ const run=x.graphs().list(x.project.id).runs[0];
+ assert.equal(run.graph,prior.id);assert.equal(run.status,'waiting');
+ assert.equal(x.mall().summary().receipts.length,1);
+});
+
+test('fresh list failure, duplicate/bad shape, fingerprint or definition mismatch cannot reuse cached approval',async t=>{
+ for(const corrupt of [
+  ()=>{throw Error('unavailable');},()=>null,
+  d=>({...d,versions:null}),d=>({...d,versions:[...d.versions,d.versions[0]]}),
+  d=>({...d,versions:d.versions.map(v=>({...v,sha:'0'.repeat(64)}))}),
+  d=>({...d,versions:d.versions.map(v=>({...v,definition:{...v.definition,name:'Other definition'}}))}),
+  d=>({...d,versions:d.versions.map(v=>({...v,id:0}))}),
+  d=>({...d,versions:d.versions.map(v=>({...v,sha:v.sha+'\n'}))})
+ ]){
+  const x=setup(t);await x.render();await x.click('Save new graph');await x.click('Preview scope');
+  const draft=x.editor().value,old=x.byText('Approve and run this graph'),n=x.calls.length;
+  x.overrideList(corrupt);await x.click(old);
+  assert.deepEqual(x.calls.slice(n),['graphList','graphList']);
+  assert.equal(x.graphs().list(x.project.id).runs.length,0);assert.equal(x.mall().summary().receipts.length,0);
+  assert.equal(x.editor().value,draft);assert.equal(x.byText('Approve and run this graph'),undefined);
+  assert.equal(x.byText('Save new revision').disabled,true);
+  assert.match(x.host.textContent,/selected saved revision could not be confirmed/);
+ }
+});
+
+test('held fresh confirmation becomes inert on edit ABA, selection ABA, and route/world replacement',async t=>{
+ for(const [action,change] of [
+  ['Preview scope','edit'],['Approve and run this graph','edit'],['Save new revision','edit'],
+  ['Approve and run this graph','selection'],['Approve and run this graph','world'],['Approve and run this graph','operation']
+ ]){
+  const x=setup(t);await x.render();await x.click('Save new graph');await x.click('Preview scope');
+  const old=x.byText(action),draft=x.editor().value,n=x.calls.length;
+  const pending=x.hold('graphList');old.click();for(let i=0;i<100&&!pending.release;i++)await new Promise(r=>setTimeout(r,1));
+  assert(pending.release);
+  if(change==='edit'){
+   x.editor().value=draft+' ';fire(x.document,x.editor(),'input');
+   x.editor().value=draft;fire(x.document,x.editor(),'input');
+  }else if(change==='selection'){
+   const select=x.host.querySelector('[aria-label="Graph version"]'),options=[...select.querySelectorAll('option')];
+   for(const index of [0,1]){options.forEach((v,i)=>{if(i===index)v.setAttribute('selected','');else v.removeAttribute('selected');});assert.equal(select.value,options[index].getAttribute('value'));fire(x.document,select,'change');}
+   assert.equal(x.editor().value,draft);
+  }else if(change==='world'){
+   x.world('replacement-world');await x.render();
+  }else{x.bumpOperation();x.bumpOperation();}
+  x.release();await x.work();
+  assert.ok(x.calls.slice(n).every(name=>name==='graphList'));
+  assert.equal(x.graphs().list(x.project.id).versions.length,1);
+  assert.equal(x.graphs().list(x.project.id).runs.length,0);assert.equal(x.mall().summary().receipts.length,0);
+  assert.equal(x.byText('Approve and run this graph'),undefined);
+ }
 });

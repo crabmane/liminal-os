@@ -1,5 +1,7 @@
 import {labels,visualGraphEditor} from './graph-editor.mjs';
 const cache=new Map();
+const missingSelection='The previously selected saved revision is outside the latest 20. The old preview was discarded. Select a visible saved revision or save the current draft as a new graph.';
+const recheckSelection='The selected saved revision could not be confirmed in the latest 20. The old preview was discarded. Select a visible saved revision or save the current draft as a new graph.';
 export async function graphPanel({call,act,say,node,button,row,text,box,projectId,worldId,graphRoute,isCurrent,registerCleanup}){
   const el=node('section',null,{'aria-label':'Workflow Graph'});
   if(!projectId){el.append(text('Claim a storefront first.'));return el;}
@@ -11,20 +13,22 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
   // graphList intentionally retains only the latest twenty versions.
   // Never associate a stale cached version/preview with the New recipe
   // fallback when that saved selection no longer appears in the list.
-  let selectionMissing=false;
   const visible=data.versions.find(v=>v.id===state.version);
   if(state.version!==null&&!visible){
-    selectionMissing=true;state.version=null;state.preview=null;state.draftEpoch++;
+    state.reselectNotice=missingSelection;state.version=null;state.preview=null;state.draftEpoch++;
   }else if(state.preview&&(!visible||state.preview.project!==projectId||
     state.preview.version!==visible.id||state.preview.sha!==visible.sha)){
     state.preview=null;
   }
   cache.set(key,state);
   let disposed=false;
-  const current=()=>!disposed&&el.isConnected&&(typeof isCurrent!=='function'||isCurrent());
+  const current=()=>!disposed&&el.isConnected&&state.route===graphRoute&&(typeof isCurrent!=='function'||isCurrent());
   // Station act() runs immediately; constructing a button must only
   // create a callback, not start a save, preview or approved operation.
-  const perform=fn=>()=>{if(current())return act(async()=>{if(current())await fn();});};
+  const perform=fn=>()=>{if(current())return act(async operationCurrent=>{
+    const live=()=>current()&&(typeof operationCurrent!=='function'||operationCurrent());
+    if(live())await fn(live);
+  });};
   const active=()=>data.versions.find(x=>x.id===state.version);
   const canonical=()=>JSON.stringify(active()?.definition??data.template,null,2);
   const editor=node('textarea',null,{'aria-label':'Editable workflow definition',maxlength:8192,rows:10});
@@ -43,17 +47,71 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
   registerCleanup?.(()=>{disposed=true;visual.dispose();});
   const advanced=node('details');advanced.append(node('summary','Advanced JSON'),editor);
   let saveRevision;
+  const selectionNotice=text(state.reselectNotice??'',true);
+  selectionNotice.setAttribute('aria-live','polite');
+  selectionNotice.hidden=!state.reselectNotice;
   const versions=node('select',null,{'aria-label':'Graph version'});
   versions.append(node('option','New recipe',{value:'',selected:state.version===null}));
   for(const v of data.versions)versions.append(node('option',v.definition.name+' · v'+v.revision+' (#'+v.id+')',{value:v.id,selected:state.version===v.id}));
   versions.addEventListener('change',()=>{
-    if(!current())return;
+    if(!current()||versions.disabled)return;
     const version=versions.value?Number(versions.value):null;
     if(version!==null&&!data.versions.some(v=>v.id===version))return;
     state.version=version;state.draftEpoch++;invalidatePreview();
+    state.reselectNotice=null;selectionNotice.textContent='';selectionNotice.hidden=true;
     if(saveRevision)saveRevision.disabled=version===null;
     state.editor=canonical();editor.value=state.editor;visual.redraw();
   });
+  // The mounted versions list can already be stale when another writer
+  // saves enough versions to evict a still-visible selection. Recheck the
+  // existing latest-20 list immediately before any saved-version action.
+  // This is a point-in-time UI guard, not a transaction with the backend.
+  const capture=(saved,live)=>({route:state.route,epoch:state.draftEpoch,version:saved.id,sha:saved.sha,
+    canonical:JSON.stringify(saved.definition,null,2),draft:editor.value,preview:state.preview,live});
+  const sameSelection=snapshot=>current()&&state.route===snapshot.route&&state.draftEpoch===snapshot.epoch&&
+    state.version===snapshot.version&&active()?.sha===snapshot.sha&&editor.value===snapshot.draft&&state.preview===snapshot.preview&&
+    !versions.disabled&&versions.value===String(snapshot.version);
+  function unchanged(snapshot){
+    if(!sameSelection(snapshot))return false;
+    if(!snapshot.live()){invalidatePreview();return false;} // same panel, but its accepted operation epoch was revoked
+    return true;
+  }
+  function discardSelection(message){
+    state.editor=editor.value;state.version=null;state.draftEpoch++;state.reselectNotice=message;
+    invalidatePreview();
+    saveRevision.disabled=true;
+    // Do not let the old, potentially stale options act before redraw.
+    versions.disabled=true;
+    for(const option of versions.querySelectorAll('option'))option.selected=option.value==='';
+    selectionNotice.textContent=message;selectionNotice.hidden=false;
+    say(message);
+  }
+  async function recheck(snapshot){
+    if(!unchanged(snapshot))return false;
+    let fresh;
+    try{fresh=await call('graphList',projectId);}
+    catch{if(unchanged(snapshot))discardSelection(recheckSelection);return false;}
+    if(!unchanged(snapshot))return false;
+    try{
+      if(!fresh||!Array.isArray(fresh.versions)||fresh.versions.length>20||!Array.isArray(fresh.runs)||
+        !fresh.template||typeof fresh.template!=='object'||Array.isArray(fresh.template))throw Error('Invalid graph list.');
+      const ids=new Set();
+      let previous=Infinity;
+      for(const v of fresh.versions){
+        if(!v||typeof v!=='object'||Array.isArray(v)||!Number.isSafeInteger(v.id)||v.id<1||v.id>=previous||ids.has(v.id)||
+          typeof v.sha!=='string'||v.sha.length!==64||!/^[0-9a-f]{64}$/.test(v.sha)||!v.definition||
+          typeof v.definition!=='object'||Array.isArray(v.definition)||typeof v.definition.name!=='string'||
+          !Array.isArray(v.definition.steps))throw Error('Invalid graph version list.');
+        ids.add(v.id);previous=v.id;
+      }
+      const saved=fresh.versions.find(v=>v.id===snapshot.version);
+      if(!saved){if(unchanged(snapshot))discardSelection(missingSelection);return false;}
+      if(saved.sha!==snapshot.sha||JSON.stringify(saved.definition,null,2)!==snapshot.canonical){
+        if(unchanged(snapshot))discardSelection(recheckSelection);return false;
+      }
+      return unchanged(snapshot);
+    }catch{if(unchanged(snapshot))discardSelection(recheckSelection);return false;}
+  }
   function stepList(steps,record=[]){
     const list=node('ol',null,{class:'graph-steps'});
     for(const s of steps){
@@ -66,29 +124,36 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     }
     return list;
   }
-  const submit=(revision)=>perform(async()=>{
-    if(!current())return;
-    if(revision&&!active())throw Error('Select a saved recipe before saving a new revision.');
+  const submit=(revision)=>perform(async live=>{
+    if(!live())return;
+    const saved=active();
+    if(revision&&!saved)throw Error('Select a saved recipe before saving a new revision.');
     const definition=editor.value,version=state.version,epoch=state.draftEpoch;
+    if(revision){
+      const snapshot=capture(saved,live);
+      if(!await recheck(snapshot)||!unchanged(snapshot))return;
+    }
     const v=await call('graphSave',{definition,previous:revision?version:null});
-    if(!current()||state.draftEpoch!==epoch||state.version!==version||editor.value!==definition)return;
-    state.version=v.id;state.editor=null;state.draftEpoch++;invalidatePreview();
+    if(!live()||state.draftEpoch!==epoch||state.version!==version||editor.value!==definition)return;
+    state.version=v.id;state.editor=null;state.draftEpoch++;state.reselectNotice=null;invalidatePreview();
     say('Saved immutable workflow revision #'+v.id+'.');
   });
-  const preview=()=>perform(async()=>{
-    if(!current())return;
+  const preview=()=>perform(async live=>{
+    if(!live())return;
     const saved=savedDraft();
     if(!saved)throw Error('Save this recipe first.');
-    const version=saved.id,definition=editor.value,epoch=state.draftEpoch;
+    invalidatePreview();
+    const snapshot=capture(saved,live),version=saved.id;
+    if(!await recheck(snapshot)||!unchanged(snapshot))return;
     const plan=await call('graphPreview',projectId,version);
-    if(!current()||state.version!==version||state.draftEpoch!==epoch||editor.value!==definition)return;
+    if(!unchanged(snapshot))return;
     const currentSaved=savedDraft();
     if(!currentSaved||currentSaved.id!==version||currentSaved.sha!==saved.sha||plan.project!==projectId||plan.version!==version||plan.sha!==saved.sha)throw Error('Preview did not match the saved workflow.');
     state.preview=plan;
     say('Scope previewed. No check was run.');
   });
   el.append(text('Connect local checks, evidence review and draft collection. These steps cannot run arbitrary commands, use a model, publish or contact the network.',true));
-  if(selectionMissing)el.append(text('The previously selected saved revision is outside the latest 20. The old preview was discarded. Select a visible saved revision or save the current draft as a new graph.',true));
+  el.append(selectionNotice);
   saveRevision=button('Save new revision',submit(true),false,!active());
   el.append(node('h3','Recipe editor'),versions,visual.host,advanced,row(button('Save new graph',submit(false)),saveRevision,
       button('Preview scope',preview())));
@@ -97,11 +162,13 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     const plan=state.preview;
     previewHost.append(box(node('h3','Reviewed dependency plan'),stepList(plan.steps),
       text('Scope: '+plan.capabilities.join(', ')+'. Drafts wait for owner review.',true),
-      button('Approve and run this graph',perform(async()=>{
-        if(!current())return;
+      button('Approve and run this graph',perform(async live=>{
+        if(!live())return;
         if(state.preview!==plan||state.version!==plan.version)throw Error('Preview this exact revision first.');
         const saved=savedDraft();
         if(!saved||saved.id!==plan.version||saved.sha!==plan.sha||plan.project!==projectId)throw Error('Save editor changes and preview the exact saved revision before running.');
+        const snapshot=capture(saved,live);
+        if(!await recheck(snapshot)||!unchanged(snapshot))return;
         const run=await call('graphStart',projectId,{version:plan.version,sha:plan.sha,approved:true});
         if(!current())return;state.run=run;
         say('Graph run #'+state.run.id+' · '+state.run.status+'.');
