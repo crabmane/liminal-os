@@ -463,3 +463,32 @@ construct the measured after-frame geometry with hypothetical OCR
 and prior-frame values, and verify the wrong cases and exact no-replay
 driver path. Linux cannot compile or execute Apple Vision/CoreGraphics;
 the native gate remains blocked until a fresh exact-head Mac run.
+
+
+## Intel Chosen pre-input readiness refusal diagnostics (source only)
+
+Exact PR #227 head `997ff5c36412746f3c1ab9c4566f073d267d3643`, tree
+`612b6838c1ecb3d1170510d06d72498b21dbd30f`, Intel job `161154624708`
+refused before fixture input: "The Go To Folder field did not take focus
+or show its exact placeholder." The later failure JPEG is not the same
+OCR frame and offline OCR cannot establish exact positive current-field
+readiness. No acceptance repair is proven. Keep the existing AX-focus,
+nested-sheet and exact centered OCR gates, foreground checks, capture
+budget and no-replay input logic unchanged.
+
+On that original final refusal only, the Python driver now categorizes
+the first and optional recaptured OCR rows already read with the
+existing foreground checks: `unavailable`, `empty`, `no-exact`,
+`exact-centered`, `exact-outside-center`, or `exact-weak-or-invalid`.
+These fixed categories are conservative diagnostics only (malformed
+unrelated rows unavailable; exact weak/invalid takes precedence).
+Fixed booleans summarize existing screenshot availability, AX field
+and sheet observation availability, focus-change/sheet-increment,
+and window observation availability/change. No raw OCR text, coordinates,
+path, mutable window title, unrelated count, new screenshot, native query,
+or keyboard/clipboard action is emitted. Diagnostic classification or
+log sink failure cannot alter the original refusal. The later readiness
+positive outcome still uses the existing separate acceptance code.
+
+This is Linux Python source/mock-driver validation only; no native Swift,
+Vision, AX or actual Intel Chosen rerun/fix is claimed.

@@ -97,6 +97,12 @@ def main():
             assert len(states)==8 and states[-1]["focus"]=="Queue task" and states[-1]["hint"]=="Keyboard focus: Queue task"
             assert not list(Path(tmp).rglob(PROFILE))
             print("GODOT_PACKAGED_WORK_COMPACT_FOCUS_OK")
+        with tempfile.TemporaryDirectory(prefix="liminal-work-nexus-preview-") as tmp:
+            env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            nexus = subprocess.run(engine + ["nexus"], env=env, capture_output=True, text=True, timeout=60)
+            assert nexus.returncode == 0 and "PACKAGED_WORK_STAGE_OK:nexus" in nexus.stdout and not any(line.startswith("SCRIPT ERROR") for line in (nexus.stdout+nexus.stderr).splitlines()), nexus.stdout+nexus.stderr
+            assert not list(Path(tmp).rglob(PROFILE))
+            print("GODOT_PACKAGED_WORK_NEXUS_PREVIEW_OK")
         print("GODOT_PACKAGED_WORK_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, "day": int(now["somnia_life"]["day"])}))
 
 

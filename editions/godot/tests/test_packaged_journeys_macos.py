@@ -20,7 +20,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -33,11 +33,27 @@ def work_rows(*labels):
 
 class WorkObservationTests(unittest.TestCase):
     directory = work_rows(DIRECTORY,HINT+"Traveler")
-    nexus = work_rows("01 The Nexus","Comfort and display","Offline sample check (not AI)")
+    nexus = work_rows("01 The Nexus","Comfort and display",NEXUS_CHECK)
     command = work_rows(DIRECTORY,HINT+"Shared Command Mode","Shared Command Mode")
     board = work_rows(HINT+"Queue a new task",BOARD,"Queue a new task")
     title = work_rows(HINT+"Task title",FORM,"Queue task")
     queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
+
+    def test_nexus_scripted_check_requires_exact_new_visible_label(self):
+        rows=self.nexus
+        observed=lambda full,pane: {"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":full,"pane":pane}
+        for wrong in (OLD_NEXUS_CHECK,"Offline sample check","Offline scripted sample","Offline scripted sample chec"):
+            partial=[{**r,"text":wrong} if r["text"]==NEXUS_CHECK else r for r in rows]
+            self.assertFalse(evidence(partial,"nexus"))
+            self.assertFalse(observed_state(observed(partial,rows),"nexus"))
+            d=self.desk([partial,self.directory])
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):
+                d.send({"name":"open the World Directory","key":"F6","times":1})
+            self.assertEqual(d.sent,["open the World Directory"])
+        self.assertTrue(observed_state(observed(rows,rows),"nexus"))
+        self.assertFalse(observed_state(observed(rows,rows+work_rows(OLD_NEXUS_CHECK)),"nexus"))
+        for label in (NEXUS_CHECK,OLD_NEXUS_CHECK):
+            self.assertFalse(observed_state(observed(self.directory,self.directory+work_rows(label)),"directory"))
 
     def test_scripted_board_title_requires_exact_visible_witness(self):
         rows=self.board
@@ -1178,6 +1194,125 @@ class VisualPathReadiness(unittest.TestCase):
     @staticmethod
     def item(text, x=.40, y=.55, luminance=.9, confidence=.95):
         return {"text":text,"x":x,"y":y,"luminance":luminance,"confidence":confidence}
+
+    def test_readiness_summary_only_bounded_fixed_categories(self):
+        item=self.item
+        private="private unrelated identifier /tmp/confidential-value.txt"
+        cases=(
+            (None,"unavailable"), ({"text":private},"unavailable"), ([],"empty"),
+            ([item(private)],"no-exact"), ([item("Go to Folders")],"no-exact"),
+            ([item(" Go TO Folder ")],"exact-centered"),
+            ([item("Go to Folder",.25,.55)],"exact-outside-center"),
+            ([item("Go to Folder",.75,.55)],"exact-outside-center"),
+            ([item("Go to Folder",.55,.75)],"exact-outside-center"),
+            ([item("Go to Folder",confidence=.65)],"exact-centered"),
+            ([item("Go to Folder",confidence=.64)],"exact-weak-or-invalid"),
+            ([item("Go to Folder",confidence=True)],"exact-weak-or-invalid"),
+            ([item("Go to Folder",x=float("nan"))],"exact-weak-or-invalid"),
+            ([item("Go to Folder",x=float("inf"))],"exact-weak-or-invalid"),
+            ([item("Go to Folder",x=10**1000)],"exact-weak-or-invalid"),
+            ([{"text":"Go to Folder"}],"exact-weak-or-invalid"),
+            ([item("Go to Folder",luminance=-1)],"exact-weak-or-invalid"),
+            ([item("Go to Folder"),item("Go to Folder",x=False)],"exact-weak-or-invalid"),
+            ([item("Go to Folder"),{"text":private}],"unavailable"),
+            ([item(private),False],"unavailable"),
+            ([{**item(private),"extra":private}],"unavailable"),
+            ([item(private,x=-1)],"unavailable"),
+            ([item(private*4096)],"unavailable"),
+            ([item(private)]*501,"unavailable"),
+            ([item(private)]*500,"no-exact"),
+        )
+        for rows,expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(mac.readiness_summary(rows),expected)
+                self.assertNotIn(private,mac.readiness_summary(rows))
+        # This is stricter diagnostic sanitization only, not the positive
+        # gate: the original valid centered witness still establishes it.
+        mixed=[item("Go to Folder"),{"text":private}]
+        self.assertTrue(mac.go_to_visible(mixed))
+        self.assertEqual(mac.readiness_summary(mixed),"unavailable")
+
+    def test_readiness_refusal_flags_strict_fixed_booleans(self):
+        private="confidential-window /tmp/private-fixture.txt"
+        text=mac.readiness_refusal_flags("field:"+private,"field:"+private,":1.0",":1.0",
+                                        private,private+"-other",True,True,False,False)
+        self.assertEqual(text,"baseline_capture=true modal_capture=true ax_before=true ax_modal=true "
+                         "ax_focus_change=false sheet_before=true sheet_modal=true sheet_increment=false "
+                         "window_before=true window_modal=true window_change=true")
+        invalid=mac.readiness_refusal_flags(25,"unknown",":1.private",None,[],{},1,"yes",True,True)
+        self.assertEqual(invalid,"baseline_capture=false modal_capture=false ax_before=false ax_modal=false "
+                         "ax_focus_change=false sheet_before=false sheet_modal=false sheet_increment=false "
+                         "window_before=false window_modal=false window_change=false")
+        self.assertNotIn(private,text)
+
+    def test_readiness_refusal_logs_same_observations_only_and_never_sends_input(self):
+        private="PRIVATE-FIXTURE-SENTINEL-DO-NOT-LOG"
+        path="/tmp/"+private+"/long.txt"
+        for diagnostic_failure in (None,"classification","print"):
+            with self.subTest(diagnostic_failure=diagnostic_failure):
+                desk=object.__new__(mac.Chooser)
+                desk.word,desk.window,desk.again="chosen",7,4
+                sent=[]; shots=[]; visions=[]; fronts=[]; copied=[]; fields=[]; shapes=[]; windows=[]
+                rows=iter([[self.item(private)], [self.item("Go to Folder",confidence=.2),self.item(private)]])
+                def screenshot(_pid,file): shots.append(file.name);return True
+                def vision(file): visions.append(file.name);return next(rows)
+                def front(*,patience): fronts.append(patience);return 7,private
+                def field(_pid): fields.append(True);return "field:"+private
+                def shape(_pid): shapes.append(True);return ":1.0"
+                def window(_pid): windows.append(True);return private+str(len(windows))
+                desk.desktop=types.SimpleNamespace(focused_field=field,screenshot=screenshot,vision=vision,
+                    windows=window,sheet_shape=shape,front=front,copy_sentinel=lambda value:copied.append(value),
+                    copy_text=lambda **kw:copied.append(kw))
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.need=self.assertTrue
+                desk.shot=lambda name:self.fail("Unexpected additional screenshot")
+                desk.finish=lambda key:self.fail("Unexpected Return")
+                output=io.StringIO()
+                with contextlib.ExitStack() as stack:
+                    stack.enter_context(mock.patch.object(mac.time,"sleep"))
+                    stack.enter_context(contextlib.redirect_stdout(output))
+                    if diagnostic_failure=="classification":
+                        stack.enter_context(mock.patch.object(mac,"readiness_summary",side_effect=ValueError(private)))
+                    if diagnostic_failure=="print":
+                        stack.enter_context(mock.patch("builtins.print",side_effect=OSError(private)))
+                    with self.assertRaisesRegex(AssertionError,"did not take focus or show its exact placeholder"):
+                        desk.answer(path,"choose long.txt")
+                self.assertEqual(sent,[mac.GO_TO]);self.assertEqual(copied,[])
+                self.assertEqual(shots,["chooser.png","go-to.png","go-to.png"])
+                self.assertEqual(visions,["go-to.png","go-to.png"])
+                self.assertEqual(len(fronts),5)
+                self.assertEqual((len(fields),len(shapes),len(windows)),(2,2,2))
+                self.assertNotIn(private,output.getvalue());self.assertNotIn(path,output.getvalue())
+                if diagnostic_failure is None:
+                    self.assertEqual(output.getvalue(),"PACKAGED_CHOOSER_READINESS_REFUSAL first=no-exact recapture=exact-weak-or-invalid "
+                        "baseline_capture=true modal_capture=true ax_before=true ax_modal=true ax_focus_change=false "
+                        "sheet_before=true sheet_modal=true sheet_increment=false window_before=true window_modal=true window_change=true\n")
+                else:
+                    self.assertEqual(output.getvalue(),"")
+
+    def test_readiness_refusal_without_modal_capture_never_observes_new_frame(self):
+        path="/tmp/private-fixture-sentinel/long.txt"
+        desk=object.__new__(mac.Chooser)
+        desk.word,desk.window,desk.again="chosen",7,4
+        sent=[];shots=[]
+        def screenshot(_pid,file):
+            shots.append(file.name)
+            return file.name=="chooser.png"
+        desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None,screenshot=screenshot,
+            vision=lambda file:self.fail("Uncaptured modal must not be read"),windows=lambda _pid:None,
+            sheet_shape=lambda _pid:None,front=lambda **kw:self.fail("No new foreground query"),
+            copy_sentinel=lambda value:self.fail("No clipboard key"))
+        desk.hand=lambda keys:sent.extend(keys)
+        desk.need=self.assertTrue
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out):
+            with self.assertRaisesRegex(AssertionError,"did not take focus or show its exact placeholder"):
+                desk.answer(path,"choose long.txt")
+        self.assertEqual(sent,[mac.GO_TO]);self.assertEqual(shots,["chooser.png","go-to.png"])
+        self.assertEqual(out.getvalue(),"PACKAGED_CHOOSER_READINESS_REFUSAL first=unavailable recapture=unavailable "
+                         "baseline_capture=true modal_capture=false ax_before=false ax_modal=false ax_focus_change=false "
+                         "sheet_before=false sheet_modal=false sheet_increment=false window_before=false window_modal=false window_change=false\n")
+        self.assertNotIn(path,out.getvalue())
 
     def test_visual_modal_requires_positive_text_and_dimming_transition(self):
         item=self.item

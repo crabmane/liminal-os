@@ -16,15 +16,17 @@ DIRECTORY = "Multiverse World Directory"
 BOARD = "Command Mode local scripted recipes"
 FORM = "Queue a Workbench task"
 HINT = "Keyboard focus: "
+NEXUS_CHECK = "Offline scripted sample check"
+OLD_NEXUS_CHECK = "Offline sample check (not AI)"
 FORBIDDEN = ("Crew Quarters · Local Identities", "Go to Folder",
-             "Command Mode · local recipes (not AI)")
+             "Command Mode · local recipes (not AI)", OLD_NEXUS_CHECK)
 REQUIRED = {
     "directory": (DIRECTORY, HINT+"Traveler"),
     "command": (DIRECTORY, HINT+"Shared Command Mode", "Shared Command Mode"),
     "new-task": (HINT+"Queue a new task", BOARD, "Queue a new task"),
     "title": (HINT+"Task title", FORM, "Queue task"),
     "queue": (HINT+"Queue task", FORM, "dusk", "Queue task"),
-    "nexus": ("Comfort and display", "Offline sample check (not AI)"),
+    "nexus": ("Comfort and display", NEXUS_CHECK),
 }
 
 
@@ -56,7 +58,7 @@ def evidence(rows, state):
         titles = found("01 The Nexus")
         if len(titles) not in (1,2) or not all(valid(r) for r in titles):
             return False
-        required = ("Comfort and display", "Offline sample check (not AI)")
+        required = ("Comfort and display", NEXUS_CHECK)
         first = min(titles, key=lambda r:r["y"])
     else:
         required = REQUIRED.get(state)
@@ -99,7 +101,7 @@ VETO_NAMES={
     "Cancel": "modal-cancel", "Open": "modal-open",
     DIRECTORY: "directory", BOARD: "board", FORM: "task-form",
     "Comfort and display": "nexus-comfort",
-    "Offline sample check (not AI)": "nexus-check",
+    NEXUS_CHECK: "nexus-check", OLD_NEXUS_CHECK: "old-nexus-check",
 }
 
 
