@@ -34,11 +34,12 @@ func _run() -> void:
 	else: printerr("Calculator desktop rehearsal failed at ",station.title.text," · ",station.status.text)
 	quit(0 if ok else 1)
 
-func _key(station: Node, code: Key, unicode: int = 0) -> void:
+func _key(station: Node, code: Key, unicode: int = 0, ctrl:bool=false) -> void:
 	for down: bool in [true,false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.unicode = unicode
+		event.ctrl_pressed=ctrl
 		event.pressed = down
 		station.get_viewport().push_input(event)
 
@@ -143,28 +144,78 @@ func _desktop(station: Node) -> bool:
 	for code:Key in [KEY_0,KEY_PERIOD,KEY_1,KEY_ENTER,KEY_0,KEY_PERIOD,KEY_2]:
 		_key(station,code,0 if code==KEY_ENTER else int(code))
 	if sum.source.text!="0.1\n0.2": return false
+	_key(station,KEY_BACKSPACE)
+	if sum.source.text!="0.1\n0.": return false
+	_key(station,KEY_2,50)
 	_key(station,KEY_TAB)
 	if not sum.sum_button.has_focus(): return false
 	_key(station,KEY_ENTER)
 	if sum.result.text!="SUM: 0.3": return false
 	await process_frame
 	if sum.result.text!="SUM: 0.3": return false
-	sum.source.text="999999999.999999\n".repeat(29)+"999999999.999999"
+	sum.source.reset()
+	for ch:String in "999999999.999999\n".repeat(29)+"999999999.999999": sum.source.push_character(ch)
 	sum.sum_button.pressed.emit()
 	if sum.result.text!="SUM: 29999999999.99997": return false
-	sum.source.text="1\n".repeat(30)+"1"
+	sum.source.reset()
+	for ch:String in "1\n".repeat(30)+"1": sum.source.push_character(ch)
 	sum.sum_button.pressed.emit()
 	if sum.result.text!="Error: Use at most 30 values.": return false
-	sum.source.text="=SUM(A1)"
+	# Raw engine normalization cannot turn a lone CR into a new draft.
+	sum.source.reset()
+	sum.source.text="1\r2"
 	sum.sum_button.pressed.emit()
-	if not sum.result.text.contains("Selected nonnumeric cell"): return false
-	sum.source.text="1".repeat(9999)
-	sum.source.text_changed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	sum.source.insert_text_at_caret("1\r2")
 	sum.sum_button.pressed.emit()
-	if sum.result.text!="Error: Use single-line bounded cells." or not sum.source.text.is_empty(): return false
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	sum.source.text="1\r\n2"
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	_key(station,KEY_1,49)
+	_key(station,KEY_A,13)
+	_key(station,KEY_2,50)
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	_key(station,KEY_V,0,true)
+	if not sum.result.text.contains("Input refused"): return false
+	sum.clear_button.pressed.emit()
+	sum.source._handle_unicode_input(49,0)
+	if not sum.result.text.contains("Input refused"): return false
+	sum.clear_button.pressed.emit()
+	sum.source._drop_data(Vector2.ZERO,"1\r2")
+	if not sum.result.text.contains("Input refused"): return false
+	sum.clear_button.pressed.emit()
+	sum.source.push_character("1")
+	sum.source.paste() # virtual refusal, no clipboard read
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	sum.source.paste_primary_clipboard()
+	if not sum.result.text.contains("Input refused"): return false
+	sum.clear_button.pressed.emit()
+	if sum.source._can_drop_data(Vector2.ZERO,"1\r2") or sum.source.editable or sum.source.context_menu_enabled or sum.source.middle_mouse_paste_enabled or sum.source.drag_and_drop_selection_enabled: return false
+	sum.source.push_character("1")
+	sum.source.push_character("\r")
+	sum.source.push_character("2")
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	# A formula-looking typed character also invalidates the entire draft.
+	sum.source.push_character("=")
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused"): return false
+	sum.clear_button.pressed.emit()
+	for ch:String in "1".repeat(9999): sum.source.push_character(ch)
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Input refused") or not sum.source.text.is_empty(): return false
 	sum.clear_button.pressed.emit()
 	if sum.result.text!=sum.EMPTY or not sum.source.has_focus(): return false
-	sum.source.text="1\n2"
+	for ch:String in "1\n2": sum.source.push_character(ch)
 	sum.sum_button.pressed.emit()
 	if sum.result.text!="SUM: 3": return false
 	var old_source:TextEdit=sum.source

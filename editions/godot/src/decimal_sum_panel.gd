@@ -3,14 +3,14 @@ extends VBoxContainer
 ## clipboard access, networking, model or code execution.
 signal back_requested
 const Sum=preload("decimal_sum.gd")
+const Entry=preload("decimal_sum_entry.gd")
 const EMPTY:="No sum yet."
-var source:TextEdit
+var source:Control
 var result:Label
 var sum_button:Button
 var clear_button:Button
 var back_button:Button
 var _rejected:=false
-var _scrubbing:=false
 var _live:=false
 var _last_evaluated:=""
 var _has_evaluated:=false
@@ -21,10 +21,10 @@ func _ready()->void:
 	title.text="Exact decimal SUM · scratchpad"
 	add_child(title)
 	var note:=Label.new()
-	note.text="Enter up to 30 selected values, one per line. Blank lines are skipped; whitespace, formulas and nonnumeric text are refused. Up to 9 whole and 6 decimal digits per value. Exact decimal total, no save or spreadsheet file."
+	note.text="Type up to 30 values using digits, signs, a decimal point and Enter. Blank lines are skipped. Backspace removes the last character; Clear resets. Paste, drag/drop, IME editing and other text input are disabled to avoid silently changing values. Exact decimal total, no save or spreadsheet file."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(note)
-	source=TextEdit.new()
+	source=Entry.new()
 	source.accessibility_name="Selected decimal values, one per line"
 	source.tab_input_mode=false
 	source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
@@ -35,7 +35,8 @@ func _ready()->void:
 	result.accessibility_live=AccessibilityServer.LIVE_POLITE
 	result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	result.text=EMPTY
-	source.text_changed.connect(_edited)
+	source.draft_changed.connect(_edited)
+	source.input_refused.connect(_refuse_input)
 	sum_button=Button.new()
 	sum_button.text="Sum selected values"
 	sum_button.pressed.connect(_sum)
@@ -46,7 +47,6 @@ func _ready()->void:
 	clear_button.pressed.connect(func():
 		if not _current(): return
 		_scrub()
-		source.editable=true
 		source.grab_focus())
 	add_child(clear_button)
 	back_button=Button.new()
@@ -67,37 +67,35 @@ func _current()->bool:
 	return _live and is_inside_tree() and is_visible_in_tree() and is_instance_valid(source) and source.get_parent()==self
 
 func _edited()->void:
-	if not _current() or _scrubbing: return
-	if source.text.length()>Sum.MAX_TEXT_CHARS or source.text.to_utf8_buffer().size()>Sum.MAX_TEXT_BYTES:
-		_scrub()
-		_rejected=true
-		result.text="Error: "+Sum.CELL_ERROR
-		return
-	if _has_evaluated and source.text==_last_evaluated: return
+	if not _current(): return
+	_rejected=false
 	_has_evaluated=false
 	_last_evaluated=""
-	if not source.text.is_empty(): _rejected=false
-	result.text="Error: "+Sum.CELL_ERROR if _rejected else EMPTY
+	result.text=EMPTY
+
+func _refuse_input()->void:
+	if not _current(): return
+	_rejected=true
+	_last_evaluated=""
+	_has_evaluated=false
+	result.text="Input refused. Type values only; Clear sum draft to continue."
 
 func _sum()->void:
 	if not _current(): return
-	if _rejected:
-		result.text="Error: "+Sum.CELL_ERROR
+	if _rejected or not source.intact():
+		source.refuse()
 		return
-	var answer:=Sum.sum_lines(source.text)
-	_last_evaluated=source.text
+	var answer:=Sum.sum_lines(source.draft())
+	_last_evaluated=source.draft()
 	_has_evaluated=true
 	result.text="SUM: "+answer.value if answer.ok else "Error: "+answer.error
 
 func _scrub()->void:
-	_scrubbing=true
-	source.clear()
-	source.clear_undo_history()
+	source.reset()
 	result.text=EMPTY
 	_rejected=false
 	_last_evaluated=""
 	_has_evaluated=false
-	_scrubbing=false
 
 func close()->void:
 	_live=false

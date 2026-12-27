@@ -35,7 +35,7 @@ test('Electron selected cell decimal sums pin exact fixed-point and refusal beha
 });
 test('both actual Godot editions match Electron exact decimal selected-values vectors',{skip:!process.env.LIMINAL_DECIMAL_GODOT},()=>{
   const two=path.join(ROOT,'editions/godot'),three=path.join(ROOT,'editions/godot-3d');
-  for(const name of ['decimal_sum.gd','decimal_sum_panel.gd']){
+  for(const name of ['decimal_sum.gd','decimal_sum_panel.gd','decimal_sum_entry.gd']){
     assert.deepEqual(fs.readFileSync(path.join(two,'src',name)),fs.readFileSync(path.join(three,name)));
   }
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-decimal-sum-'));
