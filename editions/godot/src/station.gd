@@ -15,6 +15,7 @@ const CrewChat = preload("res://src/crew_chat.gd")
 const ReplyWait = preload("res://src/reply_wait.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
+const LocalAIReview = preload("res://src/local_ai_review.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
@@ -1866,12 +1867,16 @@ func _settings(return_to_update_center: bool = false) -> void:
 			current_size.text = _reading_size_caption()
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Local AI · hardware-fit review", _local_ai_review)
 	_btn("Discord status…", _discord_page)
 	var updates := _btn("System Update Center", _open_update_center)
 	if return_to_update_center: updates.grab_focus()
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _local_ai_review() -> void:
+	LocalAIReview.open(self,_settings)
 
 ## Opening the page never contacts the network. A single explicit Check press
 ## starts the one bounded metadata request, and leaving the page cancels it.
