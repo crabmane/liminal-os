@@ -5657,3 +5657,45 @@ Native desktop, Godot parity, and full universal inbox acceptance are
 not established by this change. NF089-1 and NF087-1 were already verified;
 no new roadmap credit (64/400 narrow, 0/100 broad, Master 0/8).
 The exact source remains a future candidate, separate from PR #227.
+
+### Godot 2D Archive: explicit saved-note links (NF-006-1)
+
+The local Archive can read a bounded one-hop graph for an explicitly
+selected saved note with no unsaved edits. Exact case-sensitive
+`[[Saved note title]]` references form directed outgoing links and
+incoming backlinks between existing saved notes; duplicates are folded
+per source, self-links are separate, unresolved targets are counted
+without exposing their text. This is a literal reference scanner,
+not a Markdown/semantic parser, AI-generated relationship, or a shared
+cross-edition graph. No file paths, bodies, models, external sources,
+new database, permission or writes are involved. It fails without a
+partial graph beyond 64 notes, 256 KiB, 128 distinct references, 4,096
+occurrences, and unsupported note title/body metadata. The existing
+Archive control order remains intact; the new review and Back controls
+refuse detached views.
+
+Actual Godot 4.8 mounted local Archive save and reopen stages passed
+independently twice. Tests covered exact directed neighbors, repeated
+references, distinct unresolved counts, nested/malformed references,
+self-links, draft refusal, detached controls, bounds/invalid data and
+byte-identical persisted profile on read. The existing Electron memory
+CLI-to-Godot import/restart and Godot-to-Electron export source
+rehearsal passed. Adjacent mall hub, Chosen (169 presses/2 saves),
+Brought (307/5), Keys first/restart, Work (209/8 including compact
+and lost-F6), and Busy (287/8 including compact refusal) passed.
+The exact packaging test exclusion pair is additive; strict contrast
+suite 16/16 and independent final source review passed. The test is
+added to the future Godot source workflow, not to the current PR.
+
+Full Node regression completed 1,710 tests with both Godot oracle
+opt-ins: 1,663 passed, 28 skipped, 19 established Discord socket
+sandbox listen EPERM failures (all in test/presence.test.js), no
+cancellations. CORE scripted-offline rehearsal exited zero.
+Only NF006-1 changed false to true in the independent manifest review:
+65/400 narrow criteria (16.25%), 0/100 full features, 0/8 Master gates;
+manifest structural tests 3/3. Evidence source
+`89818a3020074a9da0a03069370ece7c28066b0d` (tree
+`1d0877c0b6b3c45f31266916cffe19403c6680d1`).
+Native graphical/platform devices, accessible rendered presentation,
+full personal knowledge graph, other editions and broad release gates
+remain unverified. This future source is not a stable release.
