@@ -9,7 +9,8 @@ export const GENRES = Object.freeze([
 export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
   const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
   let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
-  let clipScope=Object.freeze({genre});
+  let clipScope=Object.freeze({genre}),speechScope=Object.freeze({});
+  const revokeSpeech=()=>{speechScope=Object.freeze({});};
   const clipFiles=new Set(),invalidateClip=()=>{clipScope=Object.freeze({genre});};
   const notify=refresh;
   const queue = () => queues.get(genre);
@@ -23,6 +24,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     finally {URL.revokeObjectURL(old.url);}
   }
   function play() {
+    revokeSpeech();
+    if(current?.speech)release();
     const { files, at } = queue();
     if (!files.length) return;
     beforePlay();
@@ -57,8 +60,11 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     notify();
   }
   function next(resume = active()) {
+    revokeSpeech();
+    const speech=!!current?.speech;
+    if(speech){release();resume=false;}
     const q = queue();
-    if (!q.files.length) return;
+    if (!q.files.length){if(speech)notify();return;}
     release();
     q.at = (q.at + 1) % q.files.length;
     if (resume) play();
@@ -106,19 +112,54 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     }catch{return false;}
     finally{addingClips=false;}
   }
+  // A private one-shot preview uses this same audio owner and URL lifecycle,
+  // never a genre queue. The old station index and volume are untouched.
+  function playSpeech(buffer,permit){
+    if(permit!==speechScope)return false;
+    let info,blob;
+    try{info=inspectCanonicalWav(buffer);if(info.channels!==1||info.sampleRate!==16000||info.frames>240000||!new Uint8Array(buffer,44).some(v=>v!==0))return false;blob=new Blob([buffer],{type:'audio/wav'});if(blob.size!==info.bytes)return false;}catch{return false;}
+    if(permit!==speechScope)return false;
+    revokeSpeech();const reserved=speechScope;let url,audio;
+    try{
+      release();beforePlay();
+      if(reserved!==speechScope)return false;
+      url=URL.createObjectURL(blob);audio=makeAudio(url);
+      if(reserved!==speechScope){try{audio.pause();}finally{URL.revokeObjectURL(url);}return false;}
+      current={url,audio,speech:permit};audio.volume=volume/100;
+      audio.onended=()=>{if(current?.audio===audio){release();notify();}};
+      audio.onerror=()=>fail(audio);
+      audio.onplaying=()=>{if(current?.audio===audio&&active()&&!audio.paused){state='Playing';notify();}else if(current?.audio!==audio||!active())audio.pause();};
+      const token=++revision;state='Loading';notify();
+      if(current?.audio!==audio||!active())return false;
+      Promise.resolve(audio.play()).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{if(token===revision&&current?.audio===audio)fail(audio);else audio.pause();});
+      return true;
+    }catch{
+      if(current?.audio===audio&&audio){try{release();}catch{}}
+      else if(url){try{URL.revokeObjectURL(url);}catch{}}
+      state='Playback failed. Try another file';notify();return false;
+    }
+  }
+  function clearSpeech(permit){
+    if(permit===speechScope)revokeSpeech();
+    if(current?.speech===permit&&permit){release();notify();}
+  }
   return {
-    stop(){invalidateClip();release();notify();},
+    stop(){invalidateClip();revokeSpeech();release();notify();},
+    speechScope:()=>speechScope,
+    playSpeech,
+    clearSpeech,
+
     clipScope:()=>clipScope,
     addClip:(bytes,scope)=>addClips([bytes],scope),
     addClips,
     snapshot() {
       const { files, at } = queue();
-      return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };
+      return { genre, volume, state, active: active(), count: files.length, at, name: current?.speech?'Local speech preview':files[at]?.name };
     },
     tune(name) {
       if (!queues.has(name) || name === genre) return;
       release();
-      genre = name;invalidateClip();
+      genre = name;invalidateClip();revokeSpeech();
       notify();
     },
     add(files) {
@@ -128,6 +169,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     toggle() {
+      if(current?.speech){release();revokeSpeech();notify();return play();}
+      revokeSpeech();
       if (!active()) return play();
       revision++;
       state = 'Paused';
@@ -142,7 +185,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     clear() {
-      invalidateClip();release();
+      invalidateClip();revokeSpeech();release();
       for(const file of queue().files)clipFiles.delete(file);
       queues.set(genre, { files: [], at: 0 });
       notify();

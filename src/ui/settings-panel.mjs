@@ -6,6 +6,7 @@ import {FINDER_SHORTCUT_CHOICES,finderShortcutMode,finderShortcutLabel} from './
 
 import { DISTRICTS } from './colony-map.mjs';
 import { radioPanel } from './dream-radio.mjs';
+import {localSpeechPanel} from './local-speech-panel.mjs';
 import {powerProfilePanel,validPowerProfileApplied} from './power-profile-panel.mjs';
 import {appearanceReconcilePanel,validAppearanceReconcileApplied} from './appearance-reconcile-panel.mjs';
 
@@ -74,7 +75,7 @@ function checkedJourney(value) {
 // Sequence display mutations across settings panel remounts. The app profile is
 // device-wide; stale asynchronous snapshots must not repaint a newer choice.
 let displaySequence=0, openingSequence=0;
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true,open }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true,speechCurrent,speechCall,open }) {
   const out = node('div', null, { class: 'settings' });
   if(open)out.append(row(button('Local AI Setup',()=>{if(out.isConnected&&isCurrent())open('localai');})));
   const openedAt=displaySequence, opening=++openingSequence;
@@ -387,6 +388,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
   })),
     text('Short tones made by the app itself. Dream Radio has its own volume and play button.', true));
   out.append(sound, radioPanel({ node, button, row, text, localRadio, isCurrent:current, trimCurrent:powerProfileCurrent }));
+  if(speechCurrent&&speechCall&&localRadio)out.append(localSpeechPanel({node,button,row,text,radio:localRadio,speechCurrent,speechCall}));
 
   const gpu = node('fieldset', null, { 'data-setting': 'gpu' });
   gpu.append(node('legend', 'Graphics card'));
