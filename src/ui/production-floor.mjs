@@ -23,6 +23,7 @@ const glyph = {
   approval:'M-8 0l5 5 11-11',
   archive:'M-9 -6h18v13h-18z M-9 -2h18 M-3 2h6',
   'activity-summary':'M-9 7h18 M-6 7V1 M0 7V-3 M6 7V-7',
+  'project-proposal':'M-7 -8h10l4 4v12h-14z M-3 -1h6 M-3 3h6',
   check:'M-8 -6h16v12h-16z M-5 -3l3 3-3 3 M1 3h4',
   condition:'M0 8v-7l-7-7 M0 1l7-7 M-7 0v-6h6 M1 -6h6v6',
   commit:'M-9 0h5a4 4 0 1 1 8 0a4 4 0 1 1-8 0 M4 0h5',

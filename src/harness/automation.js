@@ -9,9 +9,10 @@ const { randomUUID, createHash } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
 const {safeRetry,stationHistory,BLOCK:RETRY_BLOCK}=require('./workflow-retry-evidence');
-const {summarizeProjectActivity,UNAVAILABLE:ACTIVITY_UNAVAILABLE,BOUND:ACTIVITY_BOUND}=require('./project-activity-summary');
+const {PROPOSAL_TEMPLATE,PROPOSAL_STEPS,hasProposalStep,isProposalGraph}=require('../core/project-proposal.mjs');
+const {summarizeProjectActivity,proposeProjectReview,proposalReceiptDecision,UNAVAILABLE:ACTIVITY_UNAVAILABLE,BOUND:ACTIVITY_BOUND}=require('./project-activity-summary');
 
-const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary']);
+const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary','project-proposal']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -89,9 +90,9 @@ function step(s, i, agentExists) {
   plain(s, `step ${i + 1}`);
   if (typeof s.id !== 'string' || !STEP_ID.test(s.id)) throw Error(`Step ${i + 1}: its id is 1–32 lowercase letters, digits or dashes, starting with a letter.`);
   const label = `Step “${s.id}”`;
-  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition, archive, check, commit or activity-summary.`);
+  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition, archive, check, commit, activity-summary or project-proposal.`);
   const extra = { agent: ['agentId', 'goal', 'retries', 'timeoutMinutes', 'onFailure', 'priority'], approval: ['prompt', 'onFailure'],
-    condition: ['step', 'test', 'value'], archive: [], 'activity-summary': [], check: ['check', 'onFailure'], commit: ['message', 'onFailure'] }[s.kind];
+    condition: ['step', 'test', 'value'], archive: [], 'activity-summary': [], 'project-proposal': [], check: ['check', 'onFailure'], commit: ['message', 'onFailure'] }[s.kind];
   only(s, ['id', 'kind', 'title', 'after', 'when', ...extra], label);
   const out = { id: s.id, kind: s.kind, title: line(s.title ?? s.id, `${label}’s title`, 60), after: [] };
   if (s.after != null) {
@@ -222,6 +223,9 @@ const TEMPLATES = Object.freeze([
   { id: 'daily-recorded-activity', name: 'Daily recorded project activity',
     description: 'Daily counts of retained project task creations and terminal states for the previous UTC calendar day. Existing local run receipt only; no AI, capture, archive or external operation. Starts off until reviewed.',
     schedule: { daily: '07:00' },steps: [{ id: 'activity', kind: 'activity-summary', title: 'Previous UTC day activity' }] },
+  { id: PROPOSAL_TEMPLATE, name: 'Daily project proposal review',
+    description: 'Deterministic prior UTC day scan of selected project failures. At least two recorded failed terminal tasks produce a reliability follow-up proposal and owner review only. No AI, assignments or project creation. Starts off.',
+    schedule: { daily: '07:00' },steps: PROPOSAL_STEPS },
   { id: 'review-on-done', name: 'Review finished work', description: 'When a task in the project finishes, a reviewer reads its report and the review is archived.', trigger: { on: 'task.done' },
     steps: [
       { id: 'review', kind: 'agent', title: 'Review', retries: 1, goal: 'A task in this project just finished. Review its report for gaps and risks, and say whether it needs follow-up.\n{{input}}' },
@@ -348,6 +352,8 @@ class Automation {
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
     const timing = schedule(input.schedule), event = trigger(input.trigger);
+    if(hasProposalStep(steps)&&(!isProposalGraph(steps)||event||timing?.every))
+      throw Error('Project proposals use the fixed review-only template, manual or daily schedule, with no event trigger.');
     return { name, projectId, description, steps, schedule: timing, trigger: event, enabled: input.enabled ?? !(timing || event) };
   }
   create(input) {
@@ -392,6 +398,7 @@ class Automation {
       }
       const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
         trigger: cur.trigger, enabled: cur.enabled, ...change });
+      if(hasProposalStep(cur.steps)&&!isProposalGraph(next.steps))throw Error('The project proposal template graph is fixed. Create a separate workflow for other work.');
       this.unique(next.name, id);
       const definition = JSON.stringify({ description: next.description, steps: next.steps });
       const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
@@ -549,10 +556,25 @@ class Automation {
     return rows.map(r => { const x = this.run(r.id); return { id: x.id, workflowId: x.workflowId, workflow: x.workflow, status: x.status, trigger: x.trigger,
       error: x.error, startedAt: x.startedAt, finishedAt: x.finishedAt, steps: x.steps.map(s => ({ id: s.id, title: s.title, kind: s.kind, status: s.status })) }; });
   }
-  start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
+  start(workflowId, options = {}) {
     let id;
     this.h.events.transaction(() => {
       const w = this.row(workflowId);
+      let input,how;
+      if(hasProposalStep(JSON.parse(w.definition).steps)){
+        // Only the existing due scheduler can call begin with schedule.
+        // The public manual entry never fabricates a scheduled receipt.
+        const invalid=()=>Error('Start a project proposal manually with no run input; scheduled runs require the reviewed due scheduler.');
+        if(!options||typeof options!=='object'||require('node:util').types.isProxy(options)||
+           ![Object.prototype,null].includes(Object.getPrototypeOf(options)))throw invalid();
+        const keys=Reflect.ownKeys(options);
+        if(keys.length>2||keys.some(key=>key!=='input'&&key!=='trigger'))throw invalid();
+        for(const key of keys){
+          const d=Object.getOwnPropertyDescriptor(options,key);
+          if(!d?.enumerable||!Object.hasOwn(d,'value')||d.value!==(key==='input'?'':'manual'))throw invalid();
+        }
+        input='';how='manual';
+      }else({input='',trigger:how='manual'}=options);
       if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
       id = this.begin(w, input, how);
     });
@@ -562,6 +584,8 @@ class Automation {
   begin(w, input, how, from = null) {
     if (typeof input !== 'string' || input.length > INPUT_MAX || CTRL.test(input)) throw Error(`The run input is up to ${INPUT_MAX} characters of text.`);
     const def = JSON.parse(w.definition);
+    if(hasProposalStep(def.steps)&&(!isProposalGraph(def.steps)||input!==''||!['manual','schedule'].includes(how)||w.trigger||
+       w.schedule&&JSON.parse(w.schedule).every))throw Error('Project proposal run requires its fixed review-only graph, no run input or event trigger.');
     // Even a manual launch of a disabled definition must fail before any earlier step runs.
     for (const s of def.steps) if (s.kind === 'agent') this.h.activeAgent(s.agentId);
     const id = randomUUID(), at = this.h.now();
@@ -600,6 +624,8 @@ class Automation {
     let r = run();
     if (!r || !ACTIVE.includes(r.status)) return;
     const def = JSON.parse(r.definition);
+    if(hasProposalStep(def.steps)&&(!isProposalGraph(def.steps)||r.input!==''||!['manual','schedule'].includes(r.trigger)))
+      throw Error('Project proposal run definition no longer matches the fixed review-only graph.');
     for (let pass = 0; pass <= def.steps.length; pass++) {
       const rows = this.stepRows(runId);
       let moved = false;
@@ -661,11 +687,16 @@ class Automation {
       } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
+      if(hasProposalStep(def.steps)){
+        const decision=src?.status==='done'?proposalReceiptDecision(src.output,r.started_at):null;
+        if(decision===null)return this.stepFailed(r,s,'Project proposal receipt is unavailable or changed.');
+        return this.setStep(r,s,'done',{output:decision?'yes':'no'});
+      }
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
         : src.status === 'done' && (src.output || '').toLowerCase().includes(s.value.toLowerCase());
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
-    } else if (s.kind === 'activity-summary') {
-      try { this.setStep(r,s,'done',{output:summarizeProjectActivity(h,def.projectId,r.started_at)}); }
+    } else if (s.kind === 'activity-summary'||s.kind==='project-proposal') {
+      try { this.setStep(r,s,'done',{output:(s.kind==='project-proposal'?proposeProjectReview:summarizeProjectActivity)(h,def.projectId,r.started_at)}); }
       catch(e){ this.stepFailed(r,s,e?.message===ACTIVITY_BOUND?ACTIVITY_BOUND:ACTIVITY_UNAVAILABLE); }
     } else if (s.kind === 'archive') {
       try { this.setStep(r, s, 'done', { output: this.archive(r, def, s, rows) }); }
@@ -765,8 +796,16 @@ class Automation {
     const r = this.runRow(runId);
     const x = this.h.get('SELECT * FROM workflow_steps WHERE run_id=? AND step_id=?', runId, stepId);
     if (!ACTIVE.includes(r.status) || !x || x.status !== 'waiting') throw Error('That step is not waiting for a decision.');
-    const s = JSON.parse(r.definition).steps.find(z => z.id === stepId);
+    const def=JSON.parse(r.definition),s=def.steps.find(z => z.id === stepId);
     this.h.events.transaction(() => {
+      if(hasProposalStep(def.steps)&&decision==='approved'){
+        const retained=this.runRow(runId),rows=this.stepRows(runId),proposal=rows.get('proposal'),condition=rows.get('proposed'),current=rows.get(stepId);
+        if(retained.definition!==r.definition||retained.started_at!==r.started_at||retained.workflow_id!==r.workflow_id||retained.version!==r.version||
+           !ACTIVE.includes(retained.status)||retained.input!==''||!['manual','schedule'].includes(retained.trigger)||
+           !isProposalGraph(def.steps)||stepId!=='review-proposal'||current?.status!=='waiting'||proposal?.status!=='done'||
+           proposalReceiptDecision(proposal.output,retained.started_at)!==true||condition?.status!=='done'||condition.output!=='yes')
+          throw Error('Project proposal receipt is unavailable or changed. Deny or cancel the review.');
+      }
       if (s.kind === 'check' && decision === 'approved') { // queued for the runner
         this.h.run("UPDATE workflow_steps SET status='running' WHERE run_id=? AND step_id=?", runId, stepId);
         this.h.events.append('workflow.step', { runId, step: s.id, kind: s.kind, status: 'running', attempt: x.attempt });

@@ -191,7 +191,7 @@ pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;over
 .wf-station{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:6px 8px;border:1px solid #556;border-left:4px solid #8a8a8a;background:#1b1f27;color:inherit;font:inherit;cursor:pointer}
 .wf-station span{font-size:12px}
 .wf-station.kind-agent{border-left-color:#7fc4a8}.wf-station.kind-approval{border-left-color:#e0b04a}
-.wf-station.kind-condition{border-left-color:#b49ad8}.wf-station.kind-archive{border-left-color:#d7b46a}.wf-station.kind-activity-summary{border-left-color:#9bbbd1}
+.wf-station.kind-condition{border-left-color:#b49ad8}.wf-station.kind-archive{border-left-color:#d7b46a}.wf-station.kind-activity-summary,.wf-station.kind-project-proposal{border-left-color:#9bbbd1}
 .wf-station.chosen{outline:2px solid #e8ff8a}
 .wf-station[data-status="running"]{background:#1f3326}.wf-station[data-status="waiting"]{background:#3a3220}
 .wf-station[data-status="done"]{background:#1d2b36}.wf-station[data-status="failed"]{background:#3b1f22}
