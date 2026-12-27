@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 63,
+    "verifiedCriteria": 64,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 15.75
+    "criterionCompletionPercent": 16
   },
   "features": [
     {
@@ -3314,15 +3314,27 @@
       "referencePaths": [
         "editions/godot-3d/city_assets.gd",
         "docs/city/ASSET_PIPELINE.md",
-        "editions/godot-3d/smoke-calculator-assets.py"
+        "editions/godot-3d/smoke-calculator-assets.py",
+        "editions/godot-3d/retail_panel.gd",
+        "editions/godot-3d/smoke_city_assets.gd",
+        "editions/godot-3d/smoke_city_memory.gd",
+        "editions/godot-3d/smoke-city-memory.py",
+        "editions/godot-3d/CITY_KIT.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Pinned bundled passive assets and fallback, no general secure asset catalog/import/export with provenance.",
+      "evidenceScope": "Explicit actual fixed City Kit geometry inspection in Godot 3D Retail: fresh exact raw byte pins, temporary passive unattached decode, actual triangle/mesh/surface and asset-local metre AABB, four original bundled assets only. Existing hash-only Verify and cached renderer preserved. Actual mounted physical/conventional and hostile/tamper/restart fixtures plus independent review; no generalized import, native graphics or performance proof.",
+      "remainingWork": "General secure user asset catalogue/import/export with provenance, Electron/Godot 2D parity, native platform/error/migration/accessibility and resource/performance validation remain open. Existing fixed pinned original asset geometry inspection does not manage arbitrary assets or measure GPU/FPS.",
       "acceptanceCriteria": [
         {
           "id": "NF-077-1",
           "requirement": "Implement and exercise one bounded useful operation for 3d asset management, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "500c0fe7aa930ea03ea07711b81895123dbe7bdf",
+            "tree": "ff0dabec99eb88394295db8f394fb12d15fe6a78",
+            "observedAtUTC": "2026-12-27T12:47:10Z",
+            "testPath": "editions/godot-3d/smoke_city_assets.gd",
+            "scope": "Author actual Godot 4.8 Linux source 6/6 focused: fresh pinned decode vs independent rendered mesh arrays (3552/1848/516/324 triangles, mesh/surface counts and actual local AABBs); mounted physical/conventional Retail, compact focus, selection/subview/close/reopen in editions/godot-3d/smoke_city_memory.gd; same-size, cached-after-valid and missing asset refusal using disposable copied project only in editions/godot-3d/smoke-city-memory.py. Bounded no-cache/no-scene-insertion metric walker, finite and budget refusal, no layout/profile writes; 3D package16/16 and strict exclusion16/16, independent exact source approval and asset/Retail/reopen replay. Exact evidence checkpoint 68579c2842f20b24ebc0b85e26c3a9fece124ffe (tree b7b66b207a85e2aa3b698ecac432404cd76b134f): final full 1707 total / 1656 pass / 32 skips / 19 established restricted-host Discord AF_UNIX listen EPERM failures; offline CORE exit 0. Static source geometry inventory only, not arbitrary import/export, actual native GUI/GPU/FPS, visual/AAA or broad asset-management evidence."
+          }
         },
         {
           "id": "NF-077-2",

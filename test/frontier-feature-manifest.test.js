@@ -14,6 +14,13 @@ const asPath = p => {
   const full = path.resolve(root, p);
   assert.ok(full.startsWith(root + path.sep) && fs.statSync(full).isFile(), p);
 };
+// NF-077's actual narrow evidence runs in Godot, not an unrelated Node test.
+// The sole exception is this exact reviewed criterion and existing source test.
+const verifiedTestPath = (id, p) => {
+  asPath(p);
+  if (id === 'NF-077-1') assert.equal(p, 'editions/godot-3d/smoke_city_assets.gd');
+  else assert.ok(/^test\/.*\.test\.(js|mjs)$/.test(p));
+};
 const phases = [2,3,3,4,1,5,5,4,2,3];
 const districts = ['Memory Vault','Automation Factory','AI University','Research Institute','Security Bureau','Power Grid','Residential District','Creative Studios','Central Command Center','Living Civilization'];
 test('frontier inventory covers all 100 numbered requests and valid source evidence paths', () => {
@@ -59,8 +66,7 @@ test('frontier progress is calculated from explicit, test-backed narrow criteria
         assert.ok(Number.isFinite(Date.parse(gate.verification.observedAtUTC)));
         assert.match(gate.verification.ref, sha);
         assert.match(gate.verification.tree, sha);
-        asPath(gate.verification.testPath);
-        assert.ok(/^test\/.*\.test\.(js|mjs)$/.test(gate.verification.testPath));
+        verifiedTestPath(gate.id, gate.verification.testPath);
       } else assert.equal(gate.verification, undefined);
     }
     if (row.acceptanceCriteria.every(g => g.verified)) full++;
@@ -71,4 +77,15 @@ test('frontier progress is calculated from explicit, test-backed narrow criteria
     featureCompletionPercent: Math.round(full * 10000 / 100) / 100,
     criterionCompletionPercent: Math.round(verified * 10000 / total) / 100
   });
+});
+
+test('only NF-077-1 may cite the exact actual Godot geometry test', () => {
+  verifiedTestPath('NF-077-1', 'editions/godot-3d/smoke_city_assets.gd');
+  assert.throws(() => verifiedTestPath('NF-077-2', 'editions/godot-3d/smoke_city_assets.gd'));
+  assert.throws(() => verifiedTestPath('NF-006-1', 'editions/godot-3d/smoke_city_assets.gd'));
+  assert.throws(() => verifiedTestPath('NF-077-1', 'editions/godot-3d/smoke_city_memory.gd'));
+  assert.throws(() => verifiedTestPath('NF-077-1', 'editions/godot-3d/nonexistent_geometry_test.gd'));
+  assert.throws(() => verifiedTestPath('NF-077-1', 'editions/godot-3d/../godot-3d/smoke_city_assets.gd'));
+  assert.throws(() => verifiedTestPath('NF-077-1', 'test/city-layout.test.js'));
+  verifiedTestPath('NF-050-1', 'test/security-conditions.test.mjs');
 });
