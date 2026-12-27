@@ -1,3 +1,4 @@
+import {localAudioTrimPanel,CLIP_NAME,inspectCanonicalWav} from './local-audio-trim.mjs';
 // Dream Radio lives in the renderer. Only files picked in this session are held,
 // and only the current track gets a blob URL. Closing settings leaves it playing.
 export const GENRES = Object.freeze([
@@ -8,6 +9,8 @@ export const GENRES = Object.freeze([
 export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
   const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
   let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
+  let clipScope=Object.freeze({genre});
+  const clipFiles=new Set(),invalidateClip=()=>{clipScope=Object.freeze({genre});};
   const notify=refresh;
   const queue = () => queues.get(genre);
   function release() {
@@ -63,7 +66,23 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
   }
   const active = () => state === 'Playing' || state === 'Loading';
   return {
-    stop(){release();notify();},
+    stop(){invalidateClip();release();notify();},
+    clipScope:()=>clipScope,
+    addClip(bytes,scope){
+      if(scope!==clipScope)return false;
+      let info,file;
+      try{
+        info=inspectCanonicalWav(bytes);
+        if(clipFiles.size>=16||[...clipFiles].reduce((n,f)=>n+f.size,0)+info.bytes>32*1024*1024)return false;
+        file=new File([bytes],CLIP_NAME,{type:'audio/wav',lastModified:0});
+        if(file.size!==info.bytes||file.type!=='audio/wav'||file.name!==CLIP_NAME||file.lastModified!==0||scope!==clipScope)return false;
+      }catch{return false;}
+      // Same existing queue, no new player or automatic playback. Consume
+      // this exact station session before notifying any renderer listeners.
+      invalidateClip();clipFiles.add(file);queue().files.push(file);
+      try{notify();}catch{} // A failed redraw cannot undo the actual add.
+      return true;
+    },
     snapshot() {
       const { files, at } = queue();
       return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };
@@ -71,7 +90,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     tune(name) {
       if (!queues.has(name) || name === genre) return;
       release();
-      genre = name;
+      genre = name;invalidateClip();
       notify();
     },
     add(files) {
@@ -95,7 +114,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     clear() {
-      release();
+      invalidateClip();release();
+      for(const file of queue().files)clipFiles.delete(file);
       queues.set(genre, { files: [], at: 0 });
       notify();
     },
@@ -109,7 +129,7 @@ const redrawRadioViews=()=>{for(const [panel,draw] of views){if(panel.isConnecte
 const standaloneRadio=createRadio(redrawRadioViews);
 export {redrawRadioViews};
 
-export function radioPanel({ node, button, row, text, localRadio=standaloneRadio, isCurrent=()=>true }) {
+export function radioPanel({ node, button, row, text, localRadio=standaloneRadio, isCurrent=()=>true,trimCurrent=()=>true }) {
   const radio=localRadio;
   for (const panel of views.keys()) if (!panel.isConnected) views.delete(panel);
   const panel = node('fieldset', null, { 'data-setting': 'radio' });
@@ -136,7 +156,10 @@ export function radioPanel({ node, button, row, text, localRadio=standaloneRadio
     text('Choose a genre and add your local tracks. Each station loops until paused. Playlists clear when you quit.', true),
     row(node('label', 'Genre', { for: genre.id }), genre, add, picker), status,
     row(play, next, clear), row(node('label', 'Radio volume', { for: volume.id }), volume));
+  const clip=localAudioTrimPanel({node,button,row,text,radio,isCurrent:()=>current()&&trimCurrent()});
+  panel.append(clip.section);
   function draw() {
+    clip.refresh();
     const s = radio.snapshot();
     if (genre.value !== s.genre) genre.children[GENRES.indexOf(s.genre)].selected = true;
     volume.value = String(s.volume);

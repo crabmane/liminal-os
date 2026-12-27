@@ -989,7 +989,7 @@ let keysWanted=false;
 let shown=null,linkedTask=null,layoutMount=0;
 function revokeDelegationEvaluation(agentId=null){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Retained delegation practice evaluation"]'))if(agentId===null||section.getAttribute('data-delegation-evaluation-agent')===agentId)section.dispatchEvent(new window.Event('liminal-delegation-evaluation-stale'));}
 function resetToolPolicy(){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Employee tool execution policy"]'))section.dispatchEvent(new window.Event('liminal-tool-policy-stale'));}
-function resetPowerProfile(close=false){if(shown?.overlay==='settings')shown.holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new window.Event(close?'liminal-power-profile-close':'liminal-power-profile-clear'));}
+function resetPowerProfile(close=false){if(shown?.overlay==='settings'){shown.holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new window.Event(close?'liminal-power-profile-close':'liminal-power-profile-clear'));shown.holder.querySelector('[aria-label="Local WAV clip editor"]')?.dispatchEvent(new window.Event('liminal-local-audio-trim-close'));}}
 let workloadMount=0;
 function resetWorkloadPreview(close=false){if(shown?.overlay==='hr')shown.holder.querySelector('[aria-label="Next assignment workload preview"]')?.dispatchEvent(new window.Event(close?'liminal-workload-preview-close':'liminal-workload-preview-clear'));}
 function resetSpecializationHistory(agentId=null,stale=false){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Saved specialization history"]'))if(agentId===null||section.getAttribute('data-specialization-agent')===agentId)section.dispatchEvent(new window.Event(stale?'liminal-specialization-history-stale':'liminal-specialization-history-reset'));}
@@ -1310,7 +1310,7 @@ function mountSection(holder,id){
   }
   // A redraw that follows the person's own action (busy) freezes the old section; any other redraw
   // leaves it usable and gives way to someone typing in it.
-  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder),id==='settings'?()=>holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new holder.ownerDocument.defaultView.Event('liminal-power-profile-close')):id==='memory'?()=>clearPublicationFrom(holder):id==='enterprise'?()=>resetStoryboardComparison(holder):undefined).then((made)=>{
+  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder),id==='settings'?()=>{holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new holder.ownerDocument.defaultView.Event('liminal-power-profile-close'));holder.querySelector('[aria-label="Local WAV clip editor"]')?.dispatchEvent(new holder.ownerDocument.defaultView.Event('liminal-local-audio-trim-close'));}:id==='memory'?()=>clearPublicationFrom(holder):id==='enterprise'?()=>resetStoryboardComparison(holder):undefined).then((made)=>{
     if(made&&id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
   });
 }
