@@ -45,7 +45,7 @@ Each tool declares a schema and a risk: `read` (runs), `write` (needs an approva
 
 ### D7. Bounded execution
 
-Per task: a step limit, a token budget (from provider usage, or an estimate marked as such), an optional cost ceiling for priced providers, a per-call timeout and a wall-clock limit. Global: bounded concurrency. Delegation depth and fan-out are capped, so agents cannot spawn without end. Cancellation aborts the provider call in flight. Every step is persisted before it is acted on, so a restart resumes a task from its last checkpoint instead of repeating a tool call.
+Per task: a step limit, a token budget (from provider usage, or an estimate marked as such; checked before each model call against an estimate of its input, with the remainder sent as the reply cap to Ollama and OpenAI-compatible endpoints once 4,096 tokens or fewer remain; Claude Code takes no reply cap, the input estimate can be wrong, and a delegated sub-task has its own budget, so this is not a guarantee), an optional cost ceiling for priced providers, a per-call timeout and a wall-clock limit. Global: bounded concurrency. Delegation depth and fan-out are capped, so agents cannot spawn without end. Cancellation aborts the provider call in flight. Every step is persisted before it is acted on, so a restart resumes a task from its last checkpoint instead of repeating a tool call.
 
 ### D8. Simulation stays labelled
 
