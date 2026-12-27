@@ -78,3 +78,29 @@ test('mounted Settings actual speech bytes, no autoplay/queue, exact draft and s
  await settings();await render();const hide=await play();window.dispatchEvent(new window.Event('pagehide'));assert.equal(input().value,'');assert.equal(hide.paused,true);assert.equal(resolveObjectURL(hide.url),undefined);
  assert.equal(calls.some(n=>/save|archive|model|network/i.test(n)&&!['harnessState'].includes(n)),false);
 });
+test('exact pending speech permit cancellation during synchronous beforePlay or makeAudio prevents any stale playback',()=>{
+ for(const seam of ['beforePlay','makeAudio']){
+  let radio,old,available,calls=0;const players=[];
+  const clear=()=>{available=radio.speechScope();radio.clearSpeech(old);assert.equal(radio.speechScope(),available);};
+  radio=createRadio(()=>{},url=>{calls++;const p=new Player(url);players.push(p);if(seam==='makeAudio')clear();return p;},()=>{if(seam==='beforePlay')clear();});
+  radio.add([new File([fixtureWav()],'original.wav',{type:'audio/wav'})]);radio.setVolume(41);old=radio.speechScope();
+  assert.equal(radio.playSpeech(fixtureWav().buffer,old),false);assert.equal(radio.speechScope(),available);assert.equal(radio.snapshot().count,1);assert.equal(radio.snapshot().at,0);assert.equal(radio.snapshot().volume,41);assert.equal(radio.snapshot().speech,undefined);assert.equal(radio.snapshot().state,'Ready');
+  assert.equal(calls,seam==='beforePlay'?0:1);for(const p of players){assert.equal(p.count,0);assert.equal(p.paused,true);assert.equal(p.src,'');assert.equal(resolveObjectURL(p.url),undefined);}
+ }
+});
+test('newer reentrant speech reservation supersedes old beforePlay/makeAudio without old cleanup revoking replacement',()=>{
+ for(const seam of ['beforePlay','makeAudio']){
+  let radio,old,fresh,once=false;const players=[];
+  const supersede=()=>{if(once)return;once=true;fresh=radio.speechScope();assert.notEqual(fresh,old);assert.equal(radio.playSpeech(fixtureWav().buffer,fresh),true);radio.clearSpeech(old);};
+  radio=createRadio(()=>{},url=>{const p=new Player(url);players.push(p);if(seam==='makeAudio')supersede();return p;},()=>{if(seam==='beforePlay')supersede();});
+  radio.add([new File([fixtureWav()],'first.wav',{type:'audio/wav'}),new File([fixtureWav()],'second.wav',{type:'audio/wav'})]);radio.next();radio.setVolume(17);old=radio.speechScope();
+  assert.equal(radio.playSpeech(fixtureWav().buffer,old),false);const active=players.find(p=>p.count===1);assert.ok(active);assert.equal(active.paused,false);assert.equal(active.volume,.17);assert.ok(resolveObjectURL(active.url));assert.equal(radio.snapshot().speech,true);assert.equal(radio.snapshot().count,2);assert.equal(radio.snapshot().at,1);
+  for(const p of players.filter(p=>p!==active)){assert.equal(p.count,0);assert.equal(p.paused,true);assert.equal(resolveObjectURL(p.url),undefined);}
+  radio.clearSpeech(old);assert.equal(active.paused,false);radio.clearSpeech(fresh);assert.equal(active.paused,true);assert.equal(resolveObjectURL(active.url),undefined);assert.equal(radio.snapshot().at,1);
+ }
+ // Clearing the distinct available (not-yet-used) token must not cancel the
+ // previously approved pending reservation. The new token itself is retired.
+ let radio,old,other;const players=[];
+ radio=createRadio(()=>{},url=>{const p=new Player(url);players.push(p);return p;},()=>{other=radio.speechScope();radio.clearSpeech(other);});
+ old=radio.speechScope();assert.equal(radio.playSpeech(fixtureWav().buffer,old),true);assert.notEqual(radio.speechScope(),other);assert.equal(players[0].count,1);radio.clearSpeech(old);assert.equal(players[0].paused,true);
+});

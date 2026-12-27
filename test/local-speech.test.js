@@ -88,3 +88,12 @@ test('normal quit barrier has no clean claim until the real unsettled speech chi
  const p=n.s.actions.localSpeechRun(input());await tick();a.equal(n.s.observeCleanup().active,true);
  a.equal(barrier.beforeQuit({preventDefault(){prevented++;}}),false);a.equal((await p).status,'unavailable');await tick();a.equal(prevented,1);a.equal(waited,1);a.equal(quit,1);a.equal(warn,0);a.equal(n.s.observeCleanup().pending,false);
 });
+test('final descriptor verification cannot advance past changed world or monotonic render deadline',async()=>{
+ for(const mode of ['world','deadline']){
+  let current={organizationId:'o',worldId:'a',instance:{},owner:{}},now=0,checks=0,closed=0,launches=0;
+  const s=createLocalSpeechSession({scope:()=>current,canProceed:()=>true,confirm:async()=>true,engine:()=> 'fixed',mono:()=>now,
+   openText:()=>({fd:99,verify(){if(++checks===2){if(mode==='world')current={...current,worldId:'b'};else now=LIMIT.renderMs+1;}},close(){closed++;}}),
+   launch:()=>{launches++;throw Error('must not dispatch');}});
+  const v=await s.actions.localSpeechRun(input());a.equal(v.status,'unavailable');a.equal(checks,2);a.equal(closed,1);a.equal(launches,0);a.deepEqual(s.observeCleanup(),{active:false,pending:false,failed:false});
+ }
+});
