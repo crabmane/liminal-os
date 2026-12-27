@@ -476,6 +476,30 @@ func _research(scene: Node) -> void:
 	root.size = Vector2i(960,600)
 	key(KEY_ESCAPE)
 	need(not review.is_open() and scene.main_hud.visible and scene.directory_button.has_focus() and review._source.text.is_empty() and review._query.text.is_empty() and review._results.text.is_empty() and not review._source.has_undo() and not review._query.has_undo() and not review._results.has_undo() and review._claim_a.text.is_empty() and review._claim_b.text.is_empty() and review._claim_result.text.is_empty() and not review._claim_a.has_undo(),"Escape retained review contents, undo or focus/movement.")
+	# Reopen actual physical Research and run the distinct private screening.
+	key(KEY_F)
+	need(review.is_open() and review._source.has_focus(),"Physical screening reopen failed.")
+	var packet := "topic: Evidence coverage\ninclude: trial\nexclude: withdrawn\nstudy: A\nTrial results\nstudy: B\nTrial withdrawn\nstudy: C\nTrial results"
+	review._source.insert_text_at_caret("Old private draft")
+	review._screening_entry.grab_focus()
+	key(KEY_ENTER)
+	var screening = review._screening
+	need(screening.is_visible_in_tree() and screening.source.has_focus() and review._source.text.is_empty() and not review._source.has_undo(),"Physical screening did not clear hidden literal draft.")
+	screening.source.replace_source(packet)
+	screening.screen.grab_focus()
+	key(KEY_ENTER)
+	need(screening.result.text.contains("3 supplied / 2 unique normalized bodies") and screening.result.text.contains("[C] included · duplicate of [A]") and screening.result.text.contains("[B] ambiguous") and screening.result.text.contains("[A:1:1] | Trial results") and screening.result.text.contains("Trial results".sha256_text()),"Physical screening failed actual coverage/duplicates/citations.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		for control in [screening.source,screening.paste,screening.screen,screening.result,screening.clear_button,screening.back,screening.dismiss]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Screening control clipped at "+str(size))
+	root.size = Vector2i(960,600)
+	key(KEY_ESCAPE)
+	need(not review.is_open() and scene.main_hud.visible and screening.source.draft().is_empty() and screening.source.text.is_empty() and screening.result.text.is_empty() and not screening.source.has_undo() and not screening.result.has_undo(),"Physical Escape retained screening packet/output or blocked movement.")
+	screening.screen.pressed.emit()
+	need(screening.result.text.is_empty(),"Detached screening ran after physical Escape.")
 	# Actual physical return from south of terminal via unobstructed left aisle.
 	await walk(scene,Vector3.FORWARD,120)
 	await walk(scene,Vector3.LEFT,80)
@@ -523,6 +547,17 @@ func _research(scene: Node) -> void:
 	review._claim_back.grab_focus()
 	key(KEY_ENTER)
 	need(review._board.visible and review._source.text=="Another draft" and review._claim_result.text.is_empty(),"Returning from claim review did not preserve existing draft and clear claim results.")
+	review._screening_entry.grab_focus()
+	key(KEY_ENTER)
+	need(screening.is_visible_in_tree() and screening.source.has_focus() and screening.source.draft().is_empty() and screening.result.text.is_empty() and review._source.text.is_empty(),"Conventional screening reopened private prior text.")
+	screening.source.replace_source(packet)
+	screening.screen.grab_focus()
+	key(KEY_ENTER)
+	need(screening.result.text.contains("[B] ambiguous") and scene.walker.position==archive_pos,"Conventional screening failed or moved visitor.")
+	screening.back.grab_focus()
+	key(KEY_ENTER)
+	need(review._board.visible and screening.source.draft().is_empty() and screening.result.text.is_empty() and review._screening_entry.has_focus(),"Screening Back retained contents or lost route focus.")
+
 
 	var close_button: Button = review.get_child(0).get_child(0).get_child(0).get_child(2)
 	close_button.grab_focus()

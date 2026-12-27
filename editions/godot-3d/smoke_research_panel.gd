@@ -1,5 +1,6 @@
 extends SceneTree
 const ResearchPanel = preload("res://research_panel.gd")
+const Screening = preload("res://literature_screening.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -107,7 +108,8 @@ func _run() -> void:
 	checks.append(panel._source.text.is_empty() and panel._query.text.is_empty() and panel._results.text.is_empty())
 	checks.append(not panel._source.has_undo() and not panel._query.has_undo() and not panel._results.has_undo())
 	panel.close()
-	checks.append(panel._claim_entry == null)
+	checks.append(panel._claim_entry == null and panel._screening_entry == null)
+	checks.append(await _screening_checks(host))
 	checks.append(await _claim_checks(host))
 	if checks.has(false):
 		push_error("Research panel check failed: " + str(checks))
@@ -207,4 +209,94 @@ func _claim_checks(host: Control) -> bool:
 	checks.append(panel._claim_result.text.is_empty())
 	panel.close()
 	if checks.has(false): printerr("Claim checks: ",checks)
+	return not checks.has(false)
+
+func _screening_checks(host: Control) -> bool:
+	var header := "topic: Review design\ninclude: trial\nexclude: withdrawn\n"
+	var body := "Methods: Trial\nTrial results"
+	var packet := header + "study: A\n" + body + "\nstudy: B\ntrial and WITHDRAWN\nstudy: C\nwithdrawn\nstudy: D\nNo relevant wording\nstudy: E\n" + body
+	var actual := Screening.screen_packet(packet)
+	var checks := [actual.ok and actual.total==5 and actual.unique==4 and actual.counts=={"included":1,"excluded":1,"ambiguous":1,"no-match":1},
+		actual.rows[0].sha256==body.sha256_text() and actual.rows[0].include.count==2 and actual.rows[0].include.citation=={"line":1,"column":1,"excerpt":"Methods: Trial"},
+		actual.rows[1].include.count==1 and actual.rows[1].exclude.count==1 and actual.rows[1].status=="ambiguous",
+		actual.rows[2].status=="excluded" and actual.rows[3].status=="no-match",
+		actual.rows[4].duplicateOf=="A" and actual.rows[4].sha256==actual.rows[0].sha256 and actual.rows[4].status=="included",
+		Screening.screen_packet(packet.replace("\n","\r\n"))==actual,
+		Screening.render(actual).contains("[A:1:1] | Methods: Trial") and Screening.render(actual).contains("[E] included · duplicate of [A]") and Screening.render(actual).contains("5 supplied / 4 unique normalized bodies")]
+	var optional := Screening.screen_packet("topic: trial\ninclude: trial\nexclude: \nstudy: A\nTRIAL\nstudy: B\nUnrelated")
+	checks.append(optional.ok and optional.counts.included==1 and optional.counts["no-match"]==1 and optional.rows[0].exclude.count==0)
+	var long_line := "a".repeat(100)+"TRIAL"+"b".repeat(100)
+	var excerpt := Screening.screen_packet(header+"study: A\n"+long_line+"\nstudy: B\nother")
+	checks.append(excerpt.rows[0].include.citation=={"line":1,"column":61,"excerpt":"a".repeat(40)+"TRIAL"+"b".repeat(40)})
+	var exact := header+"study: A\né\nstudy: B\n"
+	exact += "x".repeat(32768-exact.to_utf8_buffer().size())
+	checks.append(Screening.screen_packet(exact).ok and not Screening.screen_packet(exact+"x").ok)
+	var six := header
+	for i: int in range(6): six += ("\n" if i else "")+"study: S"+str(i)+"\ntext"+str(i)
+	checks.append(Screening.screen_packet(six).ok and not Screening.screen_packet(six+"\nstudy: S6\ntext6").ok)
+	for invalid: String in ["",header+"study: A\ntext",header+"study: A\ntext\nstudy: a\nother",header+"study: A\n\nstudy: B\ntext",header+"study: A\ntext\nstudy: B\n",header+"before\nstudy: A\ntext\nstudy: B\ntext",header+"study: A\ntext\nstudy: bad id\nother",packet.replace("exclude: withdrawn","exclude: TRIAL"),packet.replace("topic: Review design","topic: "),packet.replace("include: trial","include: "),packet.replace("include: trial","include: "+"é".repeat(121)),packet+"\rhidden",packet+String.chr(8203),packet+String.chr(1),packet+String.chr(8238),packet+String.chr(65533)]:
+		checks.append(not Screening.screen_packet(invalid).ok)
+	var panel := ResearchPanel.new()
+	panel.allow_claims=true
+	panel.allow_screening=true
+	host.add_child(panel)
+	panel.open()
+	await process_frame
+	panel._source.insert_text_at_caret("Private previous text")
+	panel._screening_entry.grab_focus()
+	_tap(KEY_ENTER)
+	var tool: Screening = panel._screening
+	checks.append(tool.is_visible_in_tree() and not panel._board.visible and tool.source.has_focus() and panel._source.text.is_empty() and not panel._source.has_undo())
+	tool.source.replace_source(packet)
+	_tap(KEY_TAB)
+	checks.append(tool.paste.has_focus())
+	_tap(KEY_TAB)
+	_tap(KEY_ENTER)
+	checks.append(tool.screen.has_focus() and tool.result.text==Screening.render(actual))
+	await process_frame
+	checks.append(tool.result.text==Screening.render(actual))
+	for size: Vector2 in [Vector2(960,600),Vector2(600,960)]:
+		host.size=size
+		await process_frame
+		await process_frame
+		for control: Control in [tool.source,tool.paste,tool.screen,tool.result,tool.clear_button,tool.back,tool.dismiss]:
+			checks.append(host.get_global_rect().encloses(control.get_global_rect()))
+	# Actual same-frame focus/typing clears old results before copying.
+	_tap(KEY_TAB,true)
+	_tap(KEY_TAB,true)
+	checks.append(tool.source.has_focus() and tool.result.text.is_empty())
+	_tap(KEY_X,false,false,120)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_A,false,true)
+	checks.append(tool.result.has_focus() and tool.result.text.is_empty() and tool.result.get_selected_text().is_empty() and not tool.result.has_undo())
+	tool.source.replace_source(packet)
+	tool.screen.pressed.emit()
+	checks.append(tool.result.text==Screening.render(actual))
+	tool.source.text=packet+"tampered"
+	tool.screen.pressed.emit()
+	checks.append(tool.result.text.contains("Packet refused") and not tool.result.text.contains("Coverage:"))
+	tool.source.replace_source(packet)
+	tool.screen.pressed.emit()
+	tool.back.pressed.emit()
+	checks.append(panel._board.visible and not tool.visible and tool.source.draft().is_empty() and tool.source.text.is_empty() and tool.result.text.is_empty() and not tool.source.has_undo() and not tool.result.has_undo() and panel._screening_entry.has_focus())
+	tool.screen.pressed.emit()
+	tool.paste.pressed.emit()
+	checks.append(tool.result.text.is_empty() and tool.source.draft().is_empty())
+	panel._screening_entry.pressed.emit()
+	checks.append(tool.source.has_focus() and tool.source.text.is_empty())
+	tool.source.replace_source(packet)
+	tool.screen.pressed.emit()
+	tool.dismiss.pressed.emit()
+	checks.append(not panel.is_open() and tool.source.draft().is_empty() and tool.result.text.is_empty() and not tool.result.has_undo())
+	panel.open()
+	checks.append(panel._board.visible and not tool.visible and panel._source.has_focus())
+	panel._screening_entry.pressed.emit()
+	tool.source.replace_source(packet)
+	tool.screen.pressed.emit()
+	panel.open()
+	checks.append(not tool.visible and tool.source.draft().is_empty() and tool.result.text.is_empty())
+	panel.close()
+	if checks.has(false): printerr("Screening checks: ",checks)
 	return not checks.has(false)
