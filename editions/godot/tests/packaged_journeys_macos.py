@@ -353,6 +353,8 @@ def selected_long_file_refusal(evidence):
         band=possible[0]
         if not active(band):
             return "band-not-positively-active"
+        if band.get("localizedComplete") is not True:
+            return "band-local-filename-unavailable"
         if credible(band.get("names"),("other-visible-text",)):
             return "band-local-filename-contradiction"
         names=credible(band.get("names"),("long.txt",))
@@ -364,15 +366,15 @@ def selected_long_file_refusal(evidence):
                 or any(not eligible(r) or not inside(r,band) or not active(r) for r in names)):
             return "band-local-filename-contradiction"
         names=chooser_view_duplicates(names)
-        if len(names)!=1:
-            return "band-local-filename-not-unique"
+        if len(names)>1:
+            return "band-local-filename-ambiguous"
         if (not isinstance(band.get("titles"),list) or len(local_titles)!=len(band["titles"])
                 or any(not eligible(r) for r in local_titles)):
             return "band-local-title-invalid"
         local_titles=chooser_view_duplicates(local_titles)
         if len(local_titles)!=1:
             return "band-local-title-not-unique"
-        row,title=names[0],local_titles[0]
+        title=local_titles[0]
         def overlapping_glyph(existing,localized):
             # Cross-check the independent localization: a broad OCR box
             # must actually overlap the measured glyph substantially,
@@ -385,6 +387,32 @@ def selected_long_file_refusal(evidence):
         # Existing reliable broad witnesses are still checked, even if
         # another crop missed the exact label. The measured blue band's
         # ownership anchors same-view contradictions and near duplicates.
+        if not names:
+            # Zero observations differs from a weak/conflicting/duplicate
+            # witness. Other geometry and title checks must still be clean.
+            fx,fy=center(title)
+            bx,by=center(band)
+            if not (.035<by-oy<.40 and .012<fy-by<.25
+                    and .08<ox-bx<.40 and abs(fx-bx)<.15):
+                return "band-empty-not-in-file-column"
+            for existing in raw_long:
+                # A clearly separate gray preview may be present; an
+                # overlapping broad witness without a localized glyph is
+                # not an absence eligible for another observation.
+                if not (blue(existing,"blue") is not None and blue(existing,"blue")<=.10
+                        and existing["left"]>band["right"]+.015
+                        and existing["top"]<band["bottom"]-.025
+                        and existing["bottom"]>oy+.035 and existing["right"]<ox+.05):
+                    return "band-empty-broad-row-contradiction"
+            seen_views=set()
+            for existing in credible(after,("files","Files")):
+                view=existing.get("view")
+                if (not eligible(existing) or type(view) is not int or view in seen_views
+                        or not overlapping_glyph(existing,title)):
+                    return "band-broad-title-contradiction"
+                seen_views.add(view)
+            return "band-local-filename-absent"
+        row=names[0]
         seen_views=set()
         for existing in raw_long:
             if inside(existing,band):
@@ -988,26 +1016,39 @@ class Chooser:
             return False
         # Earlier OCR may have taken time. Observe one fresh screenshot,
         # not a stale image from the failed dimming comparison.
-        fresh = after.with_name("selected.png")
-        if not self.dialog() or not self.desktop.screenshot(self.window, fresh):
-            print("PACKAGED_CHOOSER_SELECTION_REFUSAL fresh-dialog-or-capture-unavailable")
-            return False
-        evidence = self.desktop.selection_vision(baseline, modal, fresh)
-        self.need(self.desktop.front(patience=5)[0] == self.window,
-                  "The selected file lost foreground during visual confirmation.")
-        refusal = selected_long_file_refusal(evidence)
-        if refusal=="selected-row-or-folder-not-unique" and hasattr(self.desktop,"selection_band_vision"):
-            # Positive native footer/Open proof has already passed. Use the
-            # SAME captured screenshot, not another path input or Return.
-            bands=self.desktop.selection_band_vision(modal,fresh)
-            self.need(self.desktop.front(patience=5)[0]==self.window,
-                      "The selected file lost foreground during localized visual confirmation.")
-            if isinstance(bands,list) and bands:
-                evidence=dict(evidence,bands=bands)
-                refusal=selected_long_file_refusal(evidence)
-                if refusal is None: print("PACKAGED_CHOOSER_SELECTION_BAND exact localized row and folder")
-            else:
-                print("PACKAGED_CHOOSER_SELECTION_BAND unavailable")
+        def observe(fresh):
+            if not self.dialog() or not self.desktop.screenshot(self.window, fresh):
+                return "fresh-dialog-or-capture-unavailable"
+            evidence = self.desktop.selection_vision(baseline, modal, fresh)
+            self.need(self.desktop.front(patience=5)[0] == self.window,
+                      "The selected file lost foreground during visual confirmation.")
+            refusal = selected_long_file_refusal(evidence)
+            if refusal=="selected-row-or-folder-not-unique" and hasattr(self.desktop,"selection_band_vision"):
+                # The footer/Open proof has already passed. Use the SAME
+                # captured screenshot, not another path input or Return.
+                bands=self.desktop.selection_band_vision(modal,fresh)
+                self.need(self.desktop.front(patience=5)[0]==self.window,
+                          "The selected file lost foreground during localized visual confirmation.")
+                if isinstance(bands,list) and bands:
+                    evidence=dict(evidence,bands=bands)
+                    refusal=selected_long_file_refusal(evidence)
+                    if refusal is None: print("PACKAGED_CHOOSER_SELECTION_BAND exact localized row and folder")
+                else:
+                    print("PACKAGED_CHOOSER_SELECTION_BAND unavailable")
+            return refusal
+
+        refusal=observe(after.with_name("selected.png"))
+        # A completely absent local glyph witness, with every other
+        # selection gate clean, permits one read-only recapture. Never
+        # discard a weak, conflicting or duplicate witness; never replay
+        # Go To, typing, or either Return. Each frame proves all gates.
+        if refusal=="band-local-filename-absent":
+            if not (self.dialog() and self.exact_long_fixture(path)
+                    and self.desktop.front(patience=5)[0]==self.window):
+                print("PACKAGED_CHOOSER_SELECTION_REFUSAL second-binding-changed")
+                return False
+            print("PACKAGED_CHOOSER_SELECTION_REOBSERVE one read-only capture after absent local glyph")
+            refusal=observe(after.with_name("selected-again.png"))
         if refusal is not None:
             print("PACKAGED_CHOOSER_SELECTION_REFUSAL " + refusal)
             return False
