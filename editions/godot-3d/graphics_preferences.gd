@@ -30,11 +30,14 @@ static func encode(requests:Variant) -> PackedByteArray:
 
 static func decode(bytes:PackedByteArray) -> Dictionary:
 	if bytes.is_empty() or bytes.size()>LIMIT: return {}
-	var text:=bytes.get_string_from_utf8()
-	if text.to_utf8_buffer()!=bytes: return {}
-	var value:Variant=JSON.parse_string(text)
-	if not _keys(value,["format","requests"]) or value.format!=FORMAT or encode(value.requests)!=bytes: return {}
-	return value.requests.duplicate()
+	# Four booleans have exactly sixteen canonical records. Compare only
+	# those exact byte strings; no arbitrary JSON/UTF-8 parser or raw
+	# input diagnostics, duplicate keys, coercion or alternate spellings.
+	for mask:int in 16:
+		var candidate:=defaults()
+		for i:int in ROOMS.size(): candidate[ROOMS[i]]=(mask & (1<<i))!=0
+		if encode(candidate)==bytes: return candidate
+	return {}
 
 func _init() -> void:
 	_saved=defaults()

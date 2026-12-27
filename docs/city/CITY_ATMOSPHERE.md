@@ -616,7 +616,7 @@ layout/station row (no extra long directory row). The compact settings
 panel uses the same existing review/Back/input ownership lifecycle and
 has a keyboard-accessible request, reset and close ring. It reads the
 four existing room request flags and actual active resource flags;
-there is no additional global graphics state. Opening it allocates no
+there is no additional live global graphics choice. Opening it allocates no
 high-detail world assets. Requesting high is explicit, applies only to
 mounted candidates, and checks both fixed original Curtain pins before
 request; each existing context still performs its own validation before
@@ -645,10 +645,9 @@ project default. Optional documented command-line method selection is
 a startup action performed by the user, not an automatic renderer switch
 or restart, and the original compatibility mode remains recoverable.
 No SSR, SSAO, SSIL, global illumination, TAA or other unmeasured
-renderer-specific feature is enabled. A durable high preference through
-an appropriate existing versioned appearance/display schema, with
-restart-safe lazy validation and a native hardware/rendering matrix,
-remains a next step before high becomes the supported default.
+renderer-specific feature is enabled. The optional device-local remembered preference is described below;
+a native hardware/rendering matrix remains necessary before high becomes
+the supported default.
 
 Actual mounted source verifies the shared four requests, requested
 versus active counts, keyboard compact menu and panel, no early maps,
@@ -689,3 +688,56 @@ both with all four actual room profiles and 36 maps. The smoke source
 was not shipped. No native executable, physical rendered screenshot,
 GPU/VRAM/FPS, cross-filesystem reproducibility, automatic default
 renderer, release or final AAA-quality claim is implied.
+
+
+### Explicitly remembered device-local high requests
+
+The user can independently select the shared high-detail request or an
+individual room preference, then explicitly press **Remember current
+requests for next start** in the existing Graphics review. The canonical
+local `user://display-v1.json` format `liminal-3d-display/1` is exactly
+the four named Boolean requests (Atrium, Transit, Central, Curtain), no
+arbitrary settings or values. This does not reuse a world or traveler
+record: Electron already owns its separate app-level `display.json`
+for its own presentation controls; Godot 2D owns its separate colony
+profile; the 3D `city-layout-v1.json` v1–v3 is world layout, not display.
+No old schema, identity, notebook, layout, portable appearance or
+operational data is migrated or written by this feature.
+
+Only an explicit save from the active Settings owner writes the fixed
+record; loading at normal startup, selecting high, opening/closing
+settings and changing rooms never save. Sixteen canonical byte strings
+are accepted without arbitrary JSON/UTF-8 decoding or raw input logs.
+Any other bytes, duplicate/unknown fields, invalid version, non-Boolean,
+overlong, malformed, symlink, directory or nonregular destination refuse.
+The saved file's exact prior bytes/presence are compared before replacing
+it; a fixed sibling temp directory is atomically created (any existing
+file, directory, link or FIFO there refuses rather than truncating it).
+The canonical bounded payload is written and verified, prior bytes
+rechecked, same-profile rename attempted and resulting exact bytes read
+back before reporting success. Ambiguous temp data is kept. Godot's
+path checks/byte-CAS are not an OS-level sandbox against same-user races
+or hardlinks. No arbitrary file path, provider, network or command.
+
+The visible remembered count is separate from effective session requests.
+Startup restores only requested flags for mounted candidates with zero
+new maps or lights allocated; actual eligible room entry still revalidates
+original geometry/pinned data. Low-power/unsupported renderer starts
+effective original, prevents Remember, leaves saved bytes untouched and
+does not automatically resume high when low power ends within that
+session. Independently selected Station Wall and Atrium accent lighting
+are not saved. Clear high then explicitly Remember to restore an original
+startup. An old 3D build can ignore this new separate presentation file
+without failing the existing layout or traveler schemas. The fresh-device
+default remains original pending actual GPU rendering and quality proof.
+
+The actual multi-process test harness verifies the isolated user
+directory before creating fixtures. It exercises canonical vectors,
+explicit normal save/reopen in independent processes, remembered vs
+ephemeral overrides, low power, lightweight save, malformed/unknown/
+duplicate/overlong bytes, changed/missing target and temp conflicts,
+links/directories/FIFOs where supported, plus missing and cached-tampered
+both original Curtain pins. It independently compares archived synthetic
+notebook/City layout/traveler bytes before and after. Headless tests do
+not establish native filesystem race safety, GPU performance or final
+AAA visual quality.

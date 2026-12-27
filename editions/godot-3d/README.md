@@ -451,10 +451,10 @@ three existing main waiting-room lamps; no lights or colliders are added.
 The two original GLB pin checks are repeated on explicit activation and
 resume. Missing assets retain original fallbacks; a refused pin/ownership
 check leaves Lightweight with an explanatory retry label. Reflection journal
-and finite Dream routes do not inherit the profile. No settings are saved.
+and finite Dream routes do not inherit the profile. The room toggle itself saves nothing; the shared Graphics Remember action is separate.
 This remains explicit pending native GPU rendering and performance proof.
 
-### Shared 3D graphics settings (session)
+### Shared 3D graphics settings and optional remembered requests
 Open **Mall directory → Graphics** by pointer or Tab/Enter. A single
 explicit **Request high detail in supported rooms** action now requests
 the existing actual Atrium, lower Transit, Central and fixed Curtain
@@ -472,8 +472,9 @@ Station High detail returns to Original; separately selected inexpensive
 Wall detail and the independent Atrium accent lights retain their choices.
 Manual per-room controls still override their own request. Low-power mode
 prevents new high selection and clears existing high requests/caches,
-without silently reactivating them when it ends. This is session-only:
-no new saved preference, profile migration, hardware tuning or auto-restart.
+without silently reactivating them when it ends. Current requests are session-only unless you explicitly
+choose Remember as described below. No existing profile migration, hardware
+tuning or auto-restart.
 
 The shipping preview still starts with the existing GL Compatibility
 configuration. On a supported native desktop, after closing the preview,
@@ -493,3 +494,37 @@ Native launch, shadows, image quality and performance must be qualified
 before making high quality the default on supported hardware or enabling
 renderer-specific effects such as screen-space AO/reflections/GI. The
 current goal remains high fidelity, with a separate low-power fallback.
+
+
+**Remember current requests for next start.** The Graphics tool's separate
+Remember button saves only the four visible high-detail requests (Atrium,
+Transit, Central, Curtain), not active visuals, renderer selection, GPU
+measurements, Wall detail, accent lights, identity or world data. The fixed
+device-local `display-v1.json` in the isolated 3D user directory is
+`liminal-3d-display/1`, at most 128 bytes, with exactly four booleans.
+Nothing is saved on request, room changes, startup or close. To remember a
+lightweight startup, clear the high requests and explicitly press Remember.
+On a normal new start, the requests are loaded without allocating any high
+maps, and each eligible room validates its own original geometry and pins
+when visited. Invalid/unavailable records keep the original startup state;
+session-only controls remain usable. Low-power or unsupported renderer
+startup applies no high requests, disables Remember and preserves saved
+choices; returning normal within that session does not silently enable
+high. Status reports remembered choices separately from current requests.
+
+The fixed record uses bounded canonical exact bytes, a prior-byte check,
+atomic creation of a sibling `display-v1.json.tmp` directory, verified
+payload replacement and exact readback. A nonregular/symlink/directory or
+changed/malformed target, or conflicting temp location, refuses a save.
+Ambiguous temporary data is retained. These engine path/byte checks are
+not a same-user race or hardlink sandbox, nor native filesystem validation.
+Existing traveler, notebook, City layout, portable appearance, Electron and
+Godot 2D profiles are unaffected. Older 3D versions can ignore this
+separate presentation-only file without changing existing world schemas.
+The normal default for a new unsaved device remains Lightweight pending
+native GPU qualification of the intended high-fidelity default.
+
+Use `python editions/godot-3d/smoke-graphics-preferences.py /path/to/godot`
+for the actual disposable multi-process preference/hostile-file fixture.
+The harness prints and validates Godot's actual profile directory is inside
+its temporary sandbox before creating any fixture.

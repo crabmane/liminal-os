@@ -1832,11 +1832,13 @@ func _graphics_profile_tests(archive:Node,camera:Camera3D,base:Environment) -> v
 		key(KEY_ENTER)
 		await process_frame
 		await process_frame
-		for item:Control in [panel.status,panel.high_button,panel.reset_button,panel.close_button]:
+		for item:Control in [panel.status,panel.high_button,panel.reset_button,panel.remember_button,panel.close_button]:
 			check(root.get_visible_rect().encloses(item.get_global_rect()),"Graphics controls clipped at "+str(size))
 		check(panel.high_button.has_focus(),"Initial high request focus missing.")
 		key(KEY_TAB)
 		check(panel.reset_button.has_focus(),"Reset not keyboard reachable.")
+		key(KEY_TAB)
+		check(panel.remember_button.has_focus(),"Remember not keyboard reachable.")
 		key(KEY_TAB)
 		check(panel.close_button.has_focus(),"Back not keyboard reachable.")
 		key(KEY_TAB)
@@ -1956,7 +1958,7 @@ func _graphics_profile_tests(archive:Node,camera:Camera3D,base:Environment) -> v
 	await process_frame
 	await process_frame
 	check(_graphics_active_count(archive)==0 and _graphics_maps(archive).is_empty() and city.registry==registry and city.kiosks==kiosks and camera.fov==prior_fov and root.msaa_3d==prior_aa and base.background_color==prior_bg and base.ambient_light_energy==prior_energy,"Graphics changed existing operational/camera state.")
-	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists("user://curtain-journal-v1.txt"),"Group request saved state.")
+	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists("user://curtain-journal-v1.txt") and not FileAccess.file_exists("user://display-v1.json"),"Group request saved state without Remember.")
 	archive.queue_free()
 	await process_frame
 	await process_frame
