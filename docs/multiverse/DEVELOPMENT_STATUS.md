@@ -6944,3 +6944,57 @@ NF-076-1; NF-076 remains Partially implemented, 77/400 (19.25%), broad 0/100,
 Master 0/8 unchanged. The exact GDScript test path is permitted only for this
 criterion, with structural negative cases; no general evidence bypass.
 No branch/ref, CI, main merge or release action in this checkpoint.
+
+### Next Frontier NF-068 — manual appearance reconciliation (bounded source slice)
+
+Exact independently reviewed source `6e46392787713f44972031638c8b4f95bdd7e79c`
+(tree `3e06e6e4ca082384228ef5cb29cd48f6820d03b5`) extends the previous
+verified staging `fc09a6962e844c421e7380c5f666c1cf193ab6bf`. Comfort and
+display now compares an explicitly supplied common appearance export,
+another profile's export, and this profile's actual canonical saved
+appearance. Each of the thirteen fixed palette fields (including absent
+district override) is reconciled independently; same-field conflicts refuse
+the entire merge, unchanged/no-op results issue no write ticket. A separate
+one-use Apply changes only appearance in the existing display store. The
+existing bounded physical file snapshot is rechecked immediately before
+the existing atomic replacement, and canonical actual post-write readback
+is required before publishing the new view. Unrelated preference settings,
+named library, desktop pins and power-profile state remain unchanged.
+Actual two independent disposable saved profiles reconcile disjoint edits
+in both directions and reopen with matching appearance. Strict data-only
+inputs, scope/file/time/expiry/replay/ignored writes and drift fail closed.
+Actual mounted Settings and source-level native main/frame/world tests
+exercise conflict/no-op, changed values, held/old review, Stop/Resume,
+Finder, route, Palm Court and real Orientation modal cover/uncover.
+
+The common baseline is supplied by the owner, not authenticated as a
+shared ancestor. This is manual opt-in synchronization of a non-sensitive
+state subset, not general file/profile sync, a network/device discovery
+service, an automatic merge protocol or a cross-process transaction or
+tamper-proof boundary. No physical-device, background/encrypted transfer,
+network, provider, new authority, native graphical or Godot parity proof
+is claimed.
+
+Author focused **35/35** including unchanged display/power/radio/cinematic/
+retained arena regressions; independent exact review passed **25+5**
+focused checks and eight additional hostile direct probes, including
+expiry/clock rollback/alias/postrename drift with no false publication.
+First expanded run returned exit one with known Discord tail, but a
+subsequent cloud executor reset lost the complete log before summary could
+be inspected: no counts or complete result are asserted from it. Recovered
+the exact preserved source and reinstalled locked dependencies with
+scripts disabled. Full retry on the identical six fixture opt-ins and
+concurrency two returned **1758 tests, 1736 passed, 3 skipped, 19 established
+Discord AF_UNIX listen EPERM failures**, all in `test/presence.test.js`
+with matching message/code counts, zero cancellations, exit one. CORE
+rehearsal exited zero (scripted offline, cloudUsd0). Prior 1753/1731/3/19
+baseline gains five passing checks; no new failure. Native Electron
+Chromium RSS, disposable Unix Docker and Windows process-tree tests
+remain skipped. No full-green suite, native, live-device/provider or
+stable release claim.
+
+Only NF-068-1 is now verified; row remains Partially implemented.
+Next Frontier **78/400 (19.5%)** narrow criteria, **0/100** full features;
+all other 399 predicates and Master Roadmap **0/8 full** gates unchanged.
+No main merge, live reference update, CI dispatch or release was performed
+by this source work.

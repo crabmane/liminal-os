@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 77,
+    "verifiedCriteria": 78,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 19.25
+    "criterionCompletionPercent": 19.5
   },
   "features": [
     {
@@ -3047,15 +3047,30 @@
       "referencePaths": [
         "src/harness/workforce-portable.js",
         "test/workforce-private-native.test.js",
-        "src/core/private-worker.js"
+        "src/core/private-worker.js",
+        "src/core/display.js",
+        "src/core/appearance-reconcile.mjs",
+        "src/desktop/display-appearance-reconcile.js",
+        "src/ui/appearance-reconcile-panel.mjs",
+        "src/ui/settings-panel.mjs",
+        "test/appearance-reconcile.test.mjs",
+        "test/appearance-reconcile-ui.test.mjs",
+        "docs/frontier/MANUAL_APPEARANCE_RECONCILIATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "One-use read-only selected projections, not shared multi-device state/conflict resolution or encrypted data sync.",
+      "evidenceScope": "Actual manual conflict-aware reconciliation of the existing canonical portable appearance exports across two independent saved local profiles, using owner-supplied common baseline/other profile export and actual current local state. Thirteen fixed fields, conflicting edits refused without partial write, reviewed one-use exact saved-file change through existing display store; reciprocal persisted reopen and mounted Settings/IPC source. Not an automatic network/device sync or proof of baseline authenticity.",
+      "remainingWork": "Authorized real multi-device synchronization transport, encrypted transfer, identity/ancestry and general state conflict recovery, physical-device/native platform tests, cross-edition/Godot parity, and resource/accessibility validation remain open. The manual bounded appearance synchronization supports one non-sensitive state subset, not arbitrary profiles or concurrent cross-process transaction.",
       "acceptanceCriteria": [
         {
           "id": "NF-068-1",
           "requirement": "Implement and exercise one bounded useful operation for multi-device synchronization, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "6e46392787713f44972031638c8b4f95bdd7e79c",
+            "tree": "3e06e6e4ca082384228ef5cb29cd48f6820d03b5",
+            "observedAtUTC": "2026-12-27T19:14:17Z",
+            "testPath": "test/appearance-reconcile.test.mjs",
+            "scope": "Actual two disposable saved-profile reciprocal merge and reopen; canonical common baseline and incoming export, actual persisted local file, 13 fixed appearance fields including absent/inherit, only disjoint/equal edits accepted; conflicts/no-op produce no write ticket. Exact one-use 60s current scope/file/preview, strict own-data/expiry/ABA/physical identity and prior fingerprint immediately before existing atomic replacement, full canonical postwrite readback before publish; ignored writes, external drift and stale controls refused, unrelated local prefs/library/pins/power tuple preserved. Mounted Settings native-source/frame/world guards, actual Finder, Orientation, Palm Court, Stop/Resume/world/held/detached review; independent 25+5 focused and eight hostile direct probes, author35/35 including old modal/radio/arena. Expanded exact retry1758/1736 pass/3 skip/19 established Discord AF_UNIX listen EPERM only, CORE0; first full exit1 known tail retained but summary lost during executor reconnect, no result asserted from that run. Manual local two-profile operation only; no physical devices, live network, automatic sync, authenticated ancestry, cross-process transaction, native GUI or Godot parity proof."
+          }
         },
         {
           "id": "NF-068-2",
