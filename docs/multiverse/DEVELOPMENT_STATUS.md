@@ -4602,3 +4602,37 @@ The live main has advanced beyond this historical base; preserve both
 parents, synchronize actual main after the current Mac native repair
 checks and independent review, and do not start competing CI or publish
 until the exact current acceptance gates are met.
+
+### Godot 3D offline hardware-fit parity — integrated source (2026-12-27)
+
+Merged the separately reviewed 3D advisory source
+`45577128535ff0c3c3f5642a69a0a23215782e12` into the historical
+master/2D/Mac candidate `64e528d0ac7d54739db74e88f061e6b6dfe1f279`.
+Exact conflict-free local merge `23739b3081db124af0e46ce9b85768c926450a0e`,
+tree `75c8fcdf604ba61559ba3e82ad8f32e4b7c9f96b`, separately approved
+by an independent source review, preserved detached as
+`b9b38ad44cf17ed07c5d6833a0b0fdef62626445`. Twelve non-workflow changed
+paths are byte-identical to the reviewed 3D parent. The workflow retains
+all prior gates and adds its 3D smoke. Both shared review math resources
+are byte-identical and the real two-edition estimator test enforces that.
+2D export exclusions, visible Mac clock diagnostic and assertions are
+unchanged; 3D export exclusions add only the two reviewed rehearsal
+entries. Production Node bytes unchanged; one Node test adds the math
+byte equality assertion.
+
+Actual Godot 4.8 source: 2D mounted `LOCAL_AI_REVIEW_OK`; 3D mounted
+`GODOT_3D_LOCAL_AI_REVIEW_OK:read` and `:reopen`; 3D local device
+resource `:read` and `:reopen`; 2D keyboard `GODOT_PACKAGED_KEYS_SOURCE_OK`
+(first/restart); contrast helpers 26/26; package distribution/native
+verifier synthetic fixtures 19/19; actual 86-vector shared estimator
+through Node and both headless Godot editions 2/2. Exact full Node rerun
+1657 tests: 1609 passed, 29 skipped, 19 unchanged Discord Unix-domain
+socket `listen EPERM` environment failures (both error-message and code
+counts 19), no other failures; CORE exit 0. Not a green native matrix.
+Advisory remains explicit and offline: no daemon/model discovery,
+GPU/VRAM measurement, inference, provider grant, native package or
+physical-device proof. No phase exit or broad completion claimed.
+The reviewed Scout hardening based on newer main is kept separate
+because its wiring-specific documentation and ancestry are outside this
+historical candidate. Synchronize actual main and repeat exact acceptance
+checks before any branch integration. No competing CI or publication.
