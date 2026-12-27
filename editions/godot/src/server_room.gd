@@ -7,9 +7,14 @@ const AGAIN := "Measure again"
 const BACK := "Back to the wing"
 const MIB := 1048576.0
 
+## Shared host-only snapshot for explicit device reviews. No identities or application records.
+static func host_memory() -> Dictionary:
+	var memory := OS.get_memory_info()
+	return {"threads":OS.get_processor_count(), "total":int(memory.get("physical",-1)), "free":int(memory.get("free",-1))}
+
 ## What the engine reports now. A number the system does not give is -1.
 static func measure(workbench: RefCounted, usage: RefCounted) -> Dictionary:
-	var memory := OS.get_memory_info()
+	var host := host_memory()
 	var day := Time.get_date_string_from_system(true)
 	var input := 0
 	var output := 0
@@ -20,7 +25,7 @@ static func measure(workbench: RefCounted, usage: RefCounted) -> Dictionary:
 		output += int(counts[provider].output)
 		untold += int(counts[provider].attempts) - int(counts[provider].reported)
 	return {"clock":Time.get_time_string_from_system(), "system":OS.get_name(), "machine":Engine.get_architecture_name(),
-		"threads":OS.get_processor_count(), "total":int(memory.get("physical",-1)), "free":int(memory.get("free",-1)),
+		"threads":host.threads, "total":host.total, "free":host.free,
 		"open":int(Time.get_ticks_msec() / 1000.0), "static":int(Performance.get_monitor(Performance.MEMORY_STATIC)),
 		"video":int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)), "nodes":int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"tasks":-1 if workbench.unreadable else workbench.tasks().size(), "tokens":not usage.unreadable(), "day":day, "input":input, "output":output, "untold":untold}
