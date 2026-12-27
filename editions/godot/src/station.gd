@@ -21,6 +21,7 @@ const LocalAICatalogFit = preload("res://src/local_ai_catalog_fit.gd")
 const LocalAIHost = preload("res://src/server_room.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
+const NoteLinks = preload("res://src/note_links.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
 const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
@@ -2207,6 +2208,34 @@ func _archive() -> void:
 	for key: String in notes.keys():
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
+	# Append after established Archive controls, preserving their existing focus order.
+	var source_profile: RefCounted = profile
+	_btn("Read selected saved note links",func() -> void:
+		if not is_instance_valid(name) or not is_instance_valid(body) or name.get_parent() != features or body.get_parent() != features or profile != source_profile: return
+		if not profile.load_error.is_empty() or not profile.state.notes.has(name.text) or profile.state.notes[name.text] != body.text:
+			status.text = "Select a readable saved note without unsaved edits."
+			return
+		_note_links(name.text))
+
+func _note_links(note_title: String) -> void:
+	var result := NoteLinks.read(profile.state.notes,note_title)
+	_clear_details()
+	features.add_child(_label("Archive · saved note links",18))
+	features.add_child(_label("Read-only snapshot of exact [[Saved note title]] references in this local profile. Case-sensitive; no model inference, file paths, cross-profile search or changes. Titles containing brackets or control characters are unsupported in this view. Duplicate references count once per source; self-links are separate."))
+	if result.has("error"):
+		features.add_child(_label(result.error))
+	else:
+		features.add_child(_label("Selected note: " + result.selected))
+		features.add_child(_label("Outgoing saved note links: %d" % result.outgoing.size()))
+		for target: String in result.outgoing: features.add_child(_label("→ " + target))
+		features.add_child(_label("Incoming saved note backlinks: %d" % result.incoming.size()))
+		for source: String in result.incoming: features.add_child(_label("← " + source))
+		features.add_child(_label("Unresolved distinct references: %d · Self-link: %s" % [result.unresolved,"yes" if result.self_link else "no"]))
+		features.add_child(_label("This snapshot does not update itself. Return to Archive and read again for changes."))
+	var marker: Label = features.get_child(0)
+	var back := _btn("Back to Archive",func() -> void:
+		if is_instance_valid(marker) and marker.get_parent() == features: _archive())
+	back.grab_focus()
 
 func _export_electron_memory(title: String, body: String) -> void:
 	var review := ElectronMemory.preview_export(title,body)
