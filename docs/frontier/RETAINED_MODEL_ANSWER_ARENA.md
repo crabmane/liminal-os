@@ -15,7 +15,13 @@ UTF-8 bytes, whitespace matters, no secrets). One bounded SQLite read
 snapshot rechecks the selected task records and candidate revisions. A
 candidate must be a root task completed with a unique dispatch reservation,
 one returned model step and canonical created/running/done records in
-order; usage must agree with the retained step. No tool calls, approval,
+order; usage must agree with the retained step. The five evidence event
+wall-clock stamps must be nondecreasing in event ID order, creation
+event at or after task creation, and model-step time at or before the
+recorded finish, at or before the terminal event. Equal millisecond
+stamps are valid, as are distinct producer clock reads. Clock rollback
+or impossible chronology excludes the record rather than inventing
+a timing tolerance. This is consistency, not measured benchmark time. No tool calls, approval,
 delegation, recalled message, private/business context, protocol error or
 additional attempt qualifies. Only direct recorded providers are supported;
 worker-origin and legacy ambiguous records are excluded. The system

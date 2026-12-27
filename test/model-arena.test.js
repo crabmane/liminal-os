@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createHash}=require('node:crypto');
-const {HarnessHub}=require('../src/harness/desktop'),providers=require('../src/harness/providers');
+const {HarnessHub}=require('../src/harness/desktop'),{Harness}=require('../src/harness'),{Runner}=require('../src/harness/runner'),providers=require('../src/harness/providers');
 const {arena}=require('../src/harness/model-arena');
 const sha=x=>createHash('sha256').update(x,'utf8').digest('hex');
 const settle=async r=>{for(let i=0;i<8;i++){await r.idle();await new Promise(res=>setImmediate(res));}};
@@ -69,6 +69,7 @@ test('bounded retained receipt disagreements exclude exact old selections withou
  dispatch=f.h.get("SELECT * FROM events WHERE task_id=? AND type='step.dispatch'",tid),
  created=f.h.get("SELECT * FROM events WHERE task_id=? AND type='task.created'",tid),
  message=f.h.get('SELECT * FROM messages WHERE task_id=? AND seq=2',tid),user=f.h.get('SELECT * FROM messages WHERE task_id=? AND seq=1',tid);
+ const done=f.h.get("SELECT * FROM events WHERE task_id=? AND type='task.state' AND json_extract(data,'$.status')='done'",tid);
  const run=f.h.run.bind(f.h),check=()=>{const changed=f.state();assert.throws(()=>f.call(f.request()));assert.equal(f.list().unavailable,1);assert.equal(f.state(),changed);assert.equal(f.h.db.isTransaction,false);};
  const alter=(sql,x,original,where)=>{run(sql,x,where);check();run(sql,original,where);assert.equal(f.list().rows.length,3);};
  alter('UPDATE tasks SET result=? WHERE id=?','x'.repeat(8193),task.result,tid);
@@ -77,6 +78,14 @@ test('bounded retained receipt disagreements exclude exact old selections withou
  alter('UPDATE events SET data=? WHERE id=?',step.data.replace('"seq":1','"seq":1,"seq":1'),step.data,step.id);
  alter('UPDATE events SET data=? WHERE id=?',JSON.stringify({...JSON.parse(dispatch.data),ordinal:2}),dispatch.data,dispatch.id);
  alter('UPDATE events SET data=? WHERE id=?',JSON.stringify({...JSON.parse(created.data),title:'wrong'}),created.data,created.id);
+ // Actual independent reproduction and producer ordering boundaries.
+ alter('UPDATE events SET at=? WHERE id=?',0,done.at,done.id);
+ alter('UPDATE events SET at=? WHERE id=?',task.created_at-1,created.at,created.id);
+ alter('UPDATE events SET at=? WHERE id=?',dispatch.at-1,step.at,step.id);
+ alter('UPDATE events SET at=? WHERE id=?',done.at+1,step.at,step.id);
+ alter('UPDATE events SET at=? WHERE id=?',task.finished_at-1,done.at,done.id);
+ alter('UPDATE tasks SET finished_at=? WHERE id=?',done.at+1,task.finished_at,tid);
+ alter('UPDATE tasks SET finished_at=? WHERE id=?',step.at-1,task.finished_at,tid);
  alter('UPDATE messages SET body=? WHERE rowid=?',JSON.stringify({...JSON.parse(message.body),content:'unbound'}),message.body,f.h.get('SELECT rowid FROM messages WHERE task_id=? AND seq=2',tid).rowid);
  alter('UPDATE messages SET body=? WHERE rowid=?',JSON.stringify({...JSON.parse(user.body),content:'different goal'}),user.body,f.h.get('SELECT rowid FROM messages WHERE task_id=? AND seq=1',tid).rowid);
  // Forged additional/private event and context message cannot qualify.
@@ -88,4 +97,27 @@ test('bounded retained receipt disagreements exclude exact old selections withou
  run('UPDATE tasks SET goal=? WHERE id=?','different goal',tid);run('UPDATE messages SET body=? WHERE task_id=? AND seq=1',JSON.stringify({role:'user',content:'different goal'}),tid);
  const fresh=f.list().rows.map(({taskId,agentId,revision})=>({taskId,agentId,revision})),before=f.state();
  assert.throws(()=>f.call(f.request('exact answer',fresh)));assert.equal(f.state(),before);assert.equal(f.transport(),1);
+});
+
+
+test('actual Runner equal wall-clock stamps and separately advancing producer clocks both qualify',async t=>{
+ for(const advancing of [false,true]){
+  const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-arena-clock-')));
+  let clock=1700000000000;
+  const h=new Harness(dir,{now:()=>advancing?++clock:clock}),r=new Runner(h);
+  try{
+   const p=h.createProject({name:'Clock fixture'}),a=['one','two'].map((say,i)=>h.createAgent({name:'Clock '+i,provider:{kind:'scripted',script:[{say}]}}));
+   const tasks=a.map(agent=>h.createTask({projectId:p.id,agentId:agent.id,title:'Question',goal:'Same goal'}));
+   r.start();await settle(r);assert(tasks.every(t=>h.task(t.id).status==='done'));
+   const rows=arena(h,{operation:'list',projectId:p.id}).rows;
+   assert.equal(rows.length,2);
+   for(const t of tasks){const task=h.task(t.id),ev=h.all("SELECT at,type FROM events WHERE task_id=? AND type IN ('task.created','task.state','step.dispatch','step.model') ORDER BY id",t.id);
+    assert.equal(ev.length,5);assert(ev[0].at>=task.createdAt);assert(ev[3].at<=task.finishedAt&&task.finishedAt<=ev[4].at);
+    if(advancing){assert(ev[0].at>task.createdAt);assert(ev[3].at<task.finishedAt&&task.finishedAt<ev[4].at);}
+    else assert(ev.every(e=>e.at===task.createdAt&&e.at===task.finishedAt));
+   }
+   const result=arena(h,{operation:'compare',projectId:p.id,candidates:rows.map(({taskId,agentId,revision})=>({taskId,agentId,revision})),expected:'one'});
+   assert.equal(result.rows.filter(x=>x.matches).length,1);
+  }finally{r.close();h.close();fs.rmSync(dir,{recursive:true,force:true});}
+ }
 });

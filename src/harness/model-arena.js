@@ -63,7 +63,12 @@ function proof(h,p,t){
  if(all.length>128||all.some(e=>!count(e.id)||!e.id||!stamp(e.at)||typeof e.type!=='string'||['memory.private-review','memory.private-review-refused','memory.business-context','step.tool','agent.tool-refused','approval.requested','approval.decided','provider.error','task.budget','task.budget_unavailable'].includes(e.type)))throw bad();
  const ev=all.filter(e=>eventKinds.includes(e.type));
  const types=['task.created','task.state','step.dispatch','step.model','task.state'];
- if(ev.length!==types.length||ev.some((e,i)=>!count(e.id)||!e.id||i>0&&e.id<=ev[i-1].id||e.agent_id!==agentId||e.type!==types[i]))throw bad();
+ if(ev.length!==types.length||ev.some((e,i)=>!count(e.id)||!e.id||i>0&&(e.id<=ev[i-1].id||e.at<ev[i-1].at)||e.agent_id!==agentId||e.type!==types[i]))throw bad();
+ // Producer writes created_at before appending task.created, records the
+ // model step before finishing, and writes finished_at before appending
+ // the terminal event. Distinct wall-clock reads may be equal or later;
+ // rollback/incoherent chronology makes this retained evidence unavailable.
+ if(ev[0].at<r.created||ev[3].at>r.finished||r.finished>ev[4].at)throw bad();
  const [created,running,dispatch,step,ended]=ev.map(e=>canonicalEvent(e.type,e.bytes));
  if(!created||!running||!dispatch||!step||!ended||created.parentId!==null||created.title!==title||!exact(running,['status'])||running.status!=='running'||!exact(ended,['status'])||ended.status!=='done'||
  dispatch.ordinal!==1||!count(dispatch.timeoutMs)||dispatch.timeoutMs<1||!id(dispatch.attemptId)||dispatch.attemptId!==step.attemptId||dispatch.provider!==step.provider||!providers.has(step.provider)||step.seq!==1||step.toolCalls!==0||created.scripted!==(step.provider==='scripted')||!safeModel(step.model)||step.worker!=null||
