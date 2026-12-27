@@ -5917,3 +5917,65 @@ the optional real Unix socket Docker fixture remains off. No native
 platform, separate apartment ownership, full catalog, 3D or cross-edition
 parity claim. Only NF061-1 is newly verified: 69/400 narrow criteria
 (17.25%), 0/100 complete features, Master 0/8 gates unchanged.
+
+### Compact 3D Crew roster viewport regression — verified source correction (2026-12-27)
+
+This separate correction addresses the inherited optional Civilization smoke
+failure recorded immediately above, not the Electron apartment feature. On
+exact corrected apartment tree `a3143b4cbcff85b5e5f3d2cbe369645f4121c269`
+(local `a67dae8679ac51e3937d52ec049093c2b69ba191`, remote
+`a0e36156892aec745728de7e3cfa485860b2a607`), actual Godot 4.8 Linux
+reproduced `test/civilization-report.test.js:54`: 1/2 passed, all 16 maximum
+wide identity rows had a roster rectangle at (20,165) size (440,452),
+ending at y617 in the existing 960x600 viewport. Close crew roster and
+Review civilization census were outside it. Temporary diagnostic-only
+instrumentation in the disposable checkout (restored byte-for-byte) found
+231 px for the nine-line full identity label at 16 px, 60 px for the item
+list, and 159 px for five 31 px action rows plus four gaps. The first two
+existing action minimum widths (171 and 109) fit together within 440 px.
+
+The real source correction only groups Choose crew roster and Next identity
+in a single horizontal equal-expanding row, saving one 32 px vertical row
+without changing text, font, list height, global HUD position, viewport,
+callbacks, trust boundary, identities, census report or explicit relative
+keyboard focus ring. Existing largest-roster geometry assertions remain
+unchanged. The fixture adds 600x960 portrait and 960x600 landscape resize
+assertions for full selected name/profession/ID text, full label/list and
+all six control bounds and exact focus cycle. No viewport, font, test
+timeout, provider or release gate was relaxed.
+
+Exact independently approved local source `2c7340bb72469015499f4157a9590eb91c966d72`
+(tree `59a811e47d98f79e1660fc6fcccfb58f2e8bfe11`) is preserved detached
+as `668eec879bc5c7e0256a2a86fe121f3df9dba4d1` on the corrected apartment
+source parent. Actual combined staging source `b754f1985c5fc56bdf6e137bd654a523b6e48913`
+(tree `c2377dd02883c8aed376347ceeee0014ba6659f6`) has exact parents
+`4529e15db35a6286eec72da5d0fd418e0d7e807c` (apartment evidence/manifest)
+and the reviewed correction. Only `editions/godot-3d/archive.gd` and
+`editions/godot-3d/smoke_city_census.gd` changed, both byte-identical to
+the correction parent. Existing apartment documentation and manifest are
+unchanged. Independent reviewer approved source and reproduced the actual
+integrated optional Civilization CLI-to-both-Godot fixture: **2/2** passed.
+
+Author actual source regressions all exit 0: optional Civilization 2/2,
+3D City real route and persistence, navigation/search/persistence/refusal
+(7 stages), overview (2), atmosphere (4) including retained detail lifetime,
+and actual Electron+Godot 2D exported Crew Quarters portraits. Separate
+external temporary Fontconfig cache was used; profile invariants and exact
+existing parser/chooser checks remain. The corrected view is tested in
+headless source, not native GUI or on physical hardware.
+
+Final isolated expanded full suite on exact combined source enabled
+`LIMINAL_LOCAL_AI_GODOT`, `LIMINAL_DECIMAL_GODOT`,
+`LIMINAL_CIVILIZATION_GODOT`, and disposable IPv4 fixture-only opt-ins
+`LIMINAL_TEST_LOOPBACK=1`, `LIMINAL_TEST_LOCAL_DOCKER_TCP=1`,
+`LIMINAL_TEST_HOME_ASSISTANT_TCP=1`; native Electron and Unix Docker
+fixture remained off. **1730 tests, 1708 passed, 3 skipped, 19 established
+Discord Unix-domain `listen EPERM` environment failures** (message and
+code counts each 19), zero cancelled, exit 1. This is exactly one recovered
+passing fixture versus the previous expanded 1707/3/20 result; no other
+failure or threshold change. Actual 81 decimal, 59 catalog, 86 estimator
+cross-edition vectors included. CORE offline rehearsal exit 0, zero cloud
+cost. The suite is not fully green. No native, GPU/FPS, live provider,
+release or complete feature claim. Narrow criteria remain 69/400 (17.25%),
+complete features 0/100 and Master phase gates 0/8. No new credit, branch,
+CI, main merge or release was initiated by this source preflight.
