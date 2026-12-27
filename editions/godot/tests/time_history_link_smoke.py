@@ -179,7 +179,7 @@ func _run():
 		while link._peer!=null and Time.get_ticks_msec()-start<3500: await process_frame
 		need(link._peer==null and link._response.is_empty() and link._send.is_empty(),"Read did not settle/clear transport.")
 		if row.valid:
-			need(link.result.text.contains(row.digest) and link.result.text.contains("NOT live or authenticated") and not link.result.text.contains(row.url),"Valid local counts not displayed.")
+			need(link.result.text.contains(row.digest) and link.result.text.contains("NOT live or authenticated") and not link.result.text.contains(row.url) and link.result.text.contains(row.summary),"Valid local counts/duration not displayed.")
 			link.source.grab_focus()
 			key(KEY_Z,true)
 			need(link.source.text.is_empty() and link.result.text.is_empty() and not link.result.has_undo(),"Selectable stale counts or source undo remained.")
@@ -230,6 +230,7 @@ with tempfile.TemporaryDirectory(prefix="liminal-time-history-wire-") as tmp:
     native_env.update(HOME=str(home),USERPROFILE=str(home),TMPDIR=str(base),TMP=str(base),TEMP=str(base))
     actual=subprocess.run(["node",str(PROJECT/"tests/time_tracker_history_fixture.cjs"),str(base/"history")],env=native_env,capture_output=True,text=True,check=True)
     empty,scoped,interrupted,maximum=json.loads(actual.stdout)
+    summaries={v["text"]:v["summary"] for v in json.loads((REPO/"test/fixtures/time-tracker-duration.json").read_text())}
     for edition,project,path,scene in EDITIONS:
         cases=[
             ("valid",packet(scoped),True,scoped),("valid",packet(maximum),True,maximum),
@@ -242,7 +243,7 @@ with tempfile.TemporaryDirectory(prefix="liminal-time-history-wire-") as tmp:
             ("stall",packet(scoped),False,None),("manual-cancel",b"",False,None),("cancel",b"",False,None),
         ]
         listeners=[LocalFixture(mode,response) for mode,response,valid,body in cases]
-        rows=[{"url":listener.url,"mode":mode,"valid":valid,"digest":hashlib.sha256(body.encode()).hexdigest() if body else ""} for listener,(mode,response,valid,body) in zip(listeners,cases)]
+        rows=[{"url":listener.url,"mode":mode,"valid":valid,"digest":hashlib.sha256(body.encode()).hexdigest() if body else "","summary":summaries[body] if valid else ""} for listener,(mode,response,valid,body) in zip(listeners,cases)]
         run_ui(base,env,edition,project,path,scene,rows,"synthetic")
         for listener in listeners:listener.check()
         print("GODOT_TIME_HISTORY_LINK_OK:"+edition)
@@ -283,7 +284,7 @@ const {changeTimeTracker,readTimeTracker,portableTimeTracker,KEY}=require('./src
    } else if(mode==='foreign')scope={...scope,instance:{}};
    const before=h.get('SELECT value FROM settings WHERE key=?',KEY).value;
    // Captured by test-only Python pipe, not a log or a real clipboard.
-   process.stdout.write(JSON.stringify([{url,mode:stale?'stale':'valid',valid:!stale,digest}])+'\n');
+   process.stdout.write(JSON.stringify([{url,mode:stale?'stale':'valid',valid:!stale,digest,summary:'Aggregate recorded wall-clock duration: 12345 ms (0:00:12.345)\nAverage per stopped record (rounded down to whole ms): 12345 ms (0:00:12.345)'}])+'\n');
    for(let i=0;i<1500;i++){
      const o=c.observe();
      if(o.state===(stale?'stopped':'consumed')&&!o.cleanupPending&&!o.cleanupFailed){assert.equal(h.get('SELECT value FROM settings WHERE key=?',KEY).value,before);process.stdout.write(stale?'STALE_CLOSED\n':'CONSUMED_CLOSED\n');return;}

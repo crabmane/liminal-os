@@ -4,13 +4,19 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import {parseHTML} from 'linkedom';
 import {keepGlobals} from './dom.mjs';
-import {validatePortableTimeTracker} from '../src/ui/time-tracker-panel.mjs';
+import {validatePortableTimeTracker,formatPortableTimeTrackerDuration} from '../src/ui/time-tracker-panel.mjs';
 const require=createRequire(import.meta.url);
 const {HarnessHub}=require('../src/harness/desktop');
 const {KEY}=require('../src/harness/time-tracker');
 const {tempDir}=require('./tempdir');
 const display=require('../src/core/display');
 const until=async(ok,msg)=>{for(let i=0;i<400;i++){const v=ok();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(msg);};
+
+test('canonical portable duration shared exact vectors and malformed refusal',()=>{
+ const rows=JSON.parse(fs.readFileSync(new URL('./fixtures/time-tracker-duration.json',import.meta.url),'utf8'));
+ for(const row of rows)assert.equal(formatPortableTimeTrackerDuration(row.text),row.summary);
+ for(const body of [rows[0].text.replace('"recordedWallMs":0','"recordedWallMs":1'),rows[1].text.replace('12345','86400001'),rows[3].text.replace('8640000000','8640000001'),rows[1].text+'\n',rows[1].text.replace('12345','1.2345e4'),null])assert.throws(()=>formatPortableTimeTrackerDuration(body),/unavailable/);
+});
 
 test('actual authoritative SQLite history report excludes current timer, IDs and individual data, and rejects stale/foreign scopes',t=>{
  let world={id:'PRIVATE-WORLD',root:tempDir('time-report-'),paused:true},now=Date.UTC(2026,11,25,12);
@@ -68,9 +74,11 @@ test('actual Station explicit preview, no automatic clipboard, old preview scrub
  btn('Preview historical counts for Godot').click();await until(()=>textarea.value.includes('"recordedWallMs":12000'),'explicit preview');
  assert.equal(previewCalls,1);
  assert.match(panel.textContent,/nothing copied automatically/);
+ assert.match(panel.textContent,/Aggregate recorded wall-clock duration: 12000 ms \(0:00:12\.000\)/);
+ assert.match(panel.textContent,/Average per stopped record \(rounded down to whole ms\): 12000 ms \(0:00:12\.000\)/);
  btn('Refresh elapsed / reload').click();
  await until(()=>panel.textContent.includes('Time Tracker refreshed.'),'refresh');
- assert.equal(textarea.value,'');
+ assert.equal(textarea.value,'');assert.doesNotMatch(panel.textContent,/Average per stopped record/);
  const old=api.harnessTimeTracker();api.harnessTimeTrackerChange(old.worldId,old.scope,{op:'start',projectId:null,expectedRevision:old.revision});
  btn('Preview historical counts for Godot').click();await until(()=>panel.textContent.includes('changed. Reload'),'stale report refused');
  assert.equal(textarea.value,'');

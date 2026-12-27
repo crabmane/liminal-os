@@ -1,0 +1,50 @@
+[
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":0,\"stopped\":0,\"interrupted\":0},\"recordedWallMs\":0}",
+    "summary": "No stopped durations recorded; aggregate unavailable.\nAverage per stopped record: unavailable."
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":2,\"stopped\":1,\"interrupted\":1},\"recordedWallMs\":12345}",
+    "summary": "Aggregate recorded wall-clock duration: 12345 ms (0:00:12.345)\nAverage per stopped record (rounded down to whole ms): 12345 ms (0:00:12.345)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":3,\"stopped\":1,\"interrupted\":2},\"recordedWallMs\":12345}",
+    "summary": "Aggregate recorded wall-clock duration: 12345 ms (0:00:12.345)\nAverage per stopped record (rounded down to whole ms): 12345 ms (0:00:12.345)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":100,\"stopped\":100,\"interrupted\":0},\"recordedWallMs\":8640000000}",
+    "summary": "Aggregate recorded wall-clock duration: 8640000000 ms (2400:00:00.000)\nAverage per stopped record (rounded down to whole ms): 86400000 ms (24:00:00.000)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":7,\"stopped\":0,\"interrupted\":7},\"recordedWallMs\":0}",
+    "summary": "No stopped durations recorded; aggregate unavailable.\nAverage per stopped record: unavailable."
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":1,\"stopped\":1,\"interrupted\":0},\"recordedWallMs\":0}",
+    "summary": "Aggregate recorded wall-clock duration: 0 ms (0:00:00.000)\nAverage per stopped record (rounded down to whole ms): 0 ms (0:00:00.000)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":5,\"stopped\":3,\"interrupted\":2},\"recordedWallMs\":1}",
+    "summary": "Aggregate recorded wall-clock duration: 1 ms (0:00:00.001)\nAverage per stopped record (rounded down to whole ms): 0 ms (0:00:00.000)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":8,\"stopped\":3,\"interrupted\":5},\"recordedWallMs\":10818370}",
+    "summary": "Aggregate recorded wall-clock duration: 10818370 ms (3:00:18.370)\nAverage per stopped record (rounded down to whole ms): 3606123 ms (1:00:06.123)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":2,\"stopped\":2,\"interrupted\":0},\"recordedWallMs\":7201999}",
+    "summary": "Aggregate recorded wall-clock duration: 7201999 ms (2:00:01.999)\nAverage per stopped record (rounded down to whole ms): 3600999 ms (1:00:00.999)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":1,\"stopped\":1,\"interrupted\":0},\"recordedWallMs\":59999}",
+    "summary": "Aggregate recorded wall-clock duration: 59999 ms (0:00:59.999)\nAverage per stopped record (rounded down to whole ms): 59999 ms (0:00:59.999)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":1,\"stopped\":1,\"interrupted\":0},\"recordedWallMs\":60000}",
+    "summary": "Aggregate recorded wall-clock duration: 60000 ms (0:01:00.000)\nAverage per stopped record (rounded down to whole ms): 60000 ms (0:01:00.000)"
+  },
+  {
+    "text": "{\"format\":\"liminal-time-tracker-history/1\",\"edition\":\"electron\",\"scope\":\"selected-world-history\",\"counts\":{\"total\":1,\"stopped\":1,\"interrupted\":0},\"recordedWallMs\":3600000}",
+    "summary": "Aggregate recorded wall-clock duration: 3600000 ms (1:00:00.000)\nAverage per stopped record (rounded down to whole ms): 3600000 ms (1:00:00.000)"
+  }
+]

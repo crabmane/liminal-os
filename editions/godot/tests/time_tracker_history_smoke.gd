@@ -42,6 +42,7 @@ func _run() -> void:
 		need(report.ok==row.valid,"Oracle case mismatch "+str(results.size()))
 		if report.ok:
 			need(report.total==int(row.total) and report.stopped==int(row.stopped) and report.interrupted==int(row.interrupted) and report.recordedWallMs==int(row.recordedWallMs),"Historical numeric projection mismatch")
+			need(Review.duration_summary(report)==row.summary and Review.format_review(report).contains(row.summary),"Exact shared duration display mismatch.")
 			results.append(report)
 		else: results.append({"ok":false})
 	print("TIME_TRACKER_ORACLE:",JSON.stringify(results))
@@ -62,11 +63,17 @@ func _run() -> void:
 		source.text=corpus[1].text
 		need(press(station,"Review historical counts"),"Review not keyboard reachable.")
 		await process_frame
-		need(output.text.contains("Aggregate recorded wall-clock duration: 12345 ms") and output.text.contains("Interrupted (duration unknown): 1") and output.text.contains("NOT live or authenticated"),"Historical review incorrect.")
+		need(output.text.contains(corpus[1].summary) and output.text.contains("Interrupted (duration unknown): 1") and output.text.contains("NOT live or authenticated"),"Historical review incorrect.")
+		for index: int in [0,5,6]:
+			source.grab_focus()
+			source.text=corpus[index].text
+			need(press(station,"Review historical counts"),"Edge duration Review unavailable.")
+			await process_frame
+			need(output.text.contains(corpus[index].summary),"Mounted edge duration differs.")
 		# A new focus/edited input invalidates the previous display.
 		source.grab_focus()
 		need(output.text=="No historical counts reviewed.","Focus did not clear old result.")
-		source.text=corpus[4].text
+		source.text=corpus.filter(func(row): return not row.valid)[0].text
 		need(press(station,"Review historical counts"),"Invalid review not reachable.")
 		await process_frame
 		need(output.text.begins_with("Not reviewed"),"Hostile pasted report accepted or previous result persisted.")

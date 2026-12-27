@@ -4,7 +4,7 @@ In the existing Electron Time Tracker, explicitly select **Preview historical
 counts for Godot**. The authoritative opened Harness checks the exact current
 world, instance scope and saved record revision before producing a historical
 snapshot. No timer is started/stopped, no clock is sampled, and no project or
-employee roster is exported. The preview only shows a readonly JSON field.
+employee roster is exported. The preview shows the readonly canonical JSON field and a derived exact duration summary.
 It never writes to the clipboard, filesystem or a network. Manually select
 and copy the JSON yourself if desired. The preview is cleared on any refresh,
 change attempt, panel departure or accepted world switch. Stale/denied
@@ -22,7 +22,13 @@ and recordedWallMs is the exact sum of stored stopped-record elapsed
 milliseconds (at most stopped × 86,400,000). No duration is guessed for
 interrupted records. With no stopped records, the encoded zero is the empty
 sum; Godot displays that no stopped duration was recorded, not a measured
-zero session. Active timers are entirely excluded. No individual durations,
+zero session. Active timers are entirely excluded. The Electron preview and both Godot
+manual/approved-local receivers show total as raw milliseconds and
+`H:MM:SS.mmm` (hours do not wrap), plus average per stopped record rounded
+down to a whole millisecond. Interrupted records are excluded from the
+average. With no stopped record both are unavailable; a real stopped
+zero duration is distinct. This is display-only arithmetic on existing
+values, not a new report field, record-level duration, or distribution. No individual durations,
 IDs, revisions, world/project names, record timestamps, notes, tasks, or
 other identities occur in the pasted JSON. Aggregate time can still disclose
 activity; it does not establish attendance, billable hours, actual work,

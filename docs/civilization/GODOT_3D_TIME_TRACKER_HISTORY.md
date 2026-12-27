@@ -14,8 +14,9 @@ operations URL subpanel is visible. Escape/Back returns to the opening
 directory entry or the physical kiosk location.
 
 The parser `editions/godot-3d/time_tracker_review.gd` is byte-identical with
-the approved Godot 2D parser (SHA-256
-`019fa190c22365f2b2d34dbd903fe0d505eb13b2ca33f89a6bf189b053c1a3f5`).
+the approved Godot 2D parser. The original parser checkpoint SHA-256 was
+`019fa190c22365f2b2d34dbd903fe0d505eb13b2ca33f89a6bf189b053c1a3f5`;
+the later display-only aggregate formatter changed both identically.
 It accepts only the existing 256-byte canonical
 `liminal-time-tracker-history/1` ASCII form. At most 100 history entries;
 exact total/stopped/interrupted consistency; aggregate integer wall-clock
@@ -25,7 +26,10 @@ invented measured zero. Active timers and individual record IDs, project
 titles, notes, dates and elapsed values are excluded. The visible output
 marks the counts unverified, historical and unauthenticated. Nothing proves
 attendance, labor, uptime, agent state or productivity, and no timer is
-created. The existing operations/workforce parser and URL/loopback capability
+created. Total and stopped-record average use the same `H:MM:SS.mmm`
+format as the Electron preview; average is rounded down to whole ms,
+interrupted records excluded. The exact canonical report is unchanged.
+See [the shared contract](TIME_TRACKER_HISTORY_REVIEW.md). The existing operations/workforce parser and URL/loopback capability
 are not broadened.
 
 Manually paste in the labeled source field; Review historical counts shows

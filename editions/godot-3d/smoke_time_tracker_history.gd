@@ -44,6 +44,7 @@ func _run() -> void:
 		need(r.ok==row.valid,"Oracle case mismatch "+str(records.size()))
 		if r.ok:
 			need(r.total==int(row.total) and r.stopped==int(row.stopped) and r.interrupted==int(row.interrupted) and r.recordedWallMs==int(row.recordedWallMs),"Historical numeric mismatch.")
+			need(Review.duration_summary(r)==row.summary and Review.format_review(r).contains(row.summary),"Exact shared duration display mismatch.")
 			records.append(r)
 		else:records.append({"ok":false})
 	print("TIME_TRACKER_ORACLE:",JSON.stringify(records))
@@ -72,10 +73,17 @@ func _run() -> void:
 		need(reach(panel.review_button),"Manual Review unreachable.")
 		key(KEY_ENTER)
 		await process_frame
-		need(output.text.contains("Aggregate recorded wall-clock duration: 12345 ms") and output.text.contains("Interrupted (duration unknown): 1") and output.text.contains("NOT live or authenticated"),"Actual historical review missing or deferred edit erased it.")
+		need(output.text.contains(corpus[1].summary) and output.text.contains("Interrupted (duration unknown): 1") and output.text.contains("NOT live or authenticated"),"Actual historical review missing or deferred edit erased it.")
+		for index: int in [5,6]:
+			need(reach(source),"Edge duration input unreachable.")
+			source.text=corpus[index].text
+			need(reach(panel.review_button),"Edge duration Review unreachable.")
+			key(KEY_ENTER)
+			await process_frame
+			need(output.text.contains(corpus[index].summary),"Mounted edge duration differs.")
 		need(reach(source),"Input unreachable after Review.")
 		need(output.text=="No historical counts reviewed.","Input focus retained old count.")
-		source.text=corpus[4].text
+		source.text=corpus.filter(func(row): return not row.valid)[0].text
 		need(reach(panel.review_button),"Hostile Review unreachable.")
 		key(KEY_ENTER)
 		await process_frame
@@ -93,7 +101,7 @@ func _run() -> void:
 		need(reach(panel.review_button),"Maximum aggregate Review unreachable.")
 		key(KEY_ENTER)
 		await process_frame
-		need(output.text.contains("8640000000 ms"),"Maximum aggregate not exact.")
+		need(output.text.contains(corpus[3].summary),"Maximum aggregate not exact.")
 		need(not OperationsPanel.review(corpus[3].text).ok,"Existing operations/workforce receiver accepted the distinct history format.")
 		need(compact(panel) and compact(output) and compact(panel.close_button),"Landscape reviewed history overflow.")
 		root.size=Vector2i(600,960)
@@ -138,7 +146,7 @@ func _run() -> void:
 		need(reach(panel.review_button),"Physical history Review unavailable.")
 		key(KEY_ENTER)
 		await process_frame
-		need(panel.result.text.contains("No stopped durations recorded; aggregate unavailable."),"Empty report fabricated measured duration.")
+		need(panel.result.text.contains(corpus[0].summary),"Empty report fabricated measured duration.")
 		key(KEY_ESCAPE)
 		need(scene.directory_button.has_focus() and scene.walker.position==kiosk and not panel.is_open(),"Physical history exit moved visitor or lost focus.")
 		scene.time_tracker_entry.pressed.emit()

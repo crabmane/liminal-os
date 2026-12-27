@@ -24,6 +24,15 @@ export function validatePortableTimeTracker(body){
   if(total>100||total!==stopped+interrupted||recordedWallMs>stopped*86400000)throw Error('Historical counts unavailable.');
   return body;
 }
+// Derived solely from the already-validated portable aggregate. No new report fields.
+export function formatPortableTimeTrackerDuration(body){
+  const report=JSON.parse(validatePortableTimeTracker(body));
+  const stopped=report.counts.stopped,elapsed=report.recordedWallMs;
+  if(stopped===0)return 'No stopped durations recorded; aggregate unavailable.\nAverage per stopped record: unavailable.';
+  const readable=ms=>`${Math.floor(ms/3600000)}:${String(Math.floor(ms/60000)%60).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;
+  const average=Math.floor(elapsed/stopped);
+  return `Aggregate recorded wall-clock duration: ${elapsed} ms (${readable(elapsed)})\nAverage per stopped record (rounded down to whole ms): ${average} ms (${readable(average)})`;
+}
 export async function timeTrackerPanel({call,node,button,text,row,isCurrent,registerCleanup,paused}){
   const out=node('section',null,{class:'local-time-tracker','aria-label':'Local Time Tracker'});
   let saved=null,disposed=false,pending=false,uncertain=false,selection='',confirmInterrupt=null,privateCleanup=null;
@@ -52,7 +61,7 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
     if(!current()||saved!==before)return;
     if(!reply||reply.worldId!==before.worldId||reply.scope!==before.scope||reply.revision!==before.revision)throw Error('Historical counts unavailable.');
     portableText.value=validatePortableTimeTracker(reply.body);
-    portableHint.textContent='Historical counts from the selected world at preview. Manually select and copy this JSON if you want to transfer it. It may disclose activity; no live or authenticated data.';
+    portableHint.textContent='Historical counts from the selected world at preview. Manually select and copy this JSON if you want to transfer it. It may disclose activity; no live or authenticated data. '+formatPortableTimeTrackerDuration(reply.body)+' Interrupted records are excluded from the average.';
     portableText.focus();
     return 'Historical counts previewed; nothing copied automatically.';
   }));

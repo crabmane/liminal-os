@@ -18,6 +18,14 @@ def make_corpus(reports):
         assert not any(x in body for x in ("private-fixture","Private fixture","startedAt","projectId","active","id\"","revision"))
         valid.append({"text":body,"valid":True,**r["counts"],"recordedWallMs":r["recordedWallMs"]})
     assert [(r["total"],r["stopped"],r["interrupted"],r["recordedWallMs"]) for r in valid]==[(0,0,0,0),(2,1,1,12345),(3,1,2,12345),(100,100,0,8640000000)]
+    # First four cases are actual authoritative Electron SQLite reports; additional
+    # arithmetic edge vectors are shared with the production Electron formatter.
+    vectors=json.loads((PROJECT.parent.parent/"test/fixtures/time-tracker-duration.json").read_text())
+    assert [v["text"] for v in vectors[:4]]==reports
+    for r,v in zip(valid,vectors): r["summary"]=v["summary"]
+    for v in vectors[4:]:
+        r=json.loads(v["text"])
+        valid.append({"text":v["text"],"valid":True,**r["counts"],"recordedWallMs":r["recordedWallMs"],"summary":v["summary"]})
     body=reports[1]
     invalid=[
         body.replace('"total":2','"total":3'),
@@ -27,6 +35,7 @@ def make_corpus(reports):
         body.replace('"total":2','"total":2,"total":2'),
         body.replace('"total":2','"total":2,"name":"PRIVATE"'),
         body.replace('"recordedWallMs":12345','"recordedWallMs":86400001'),
+        reports[3].replace('8640000000','8640000001'),
         body.replace('"stopped":1,"interrupted":1','"stopped":0,"interrupted":2'),
         body.replace('"recordedWallMs":12345','"recordedWallMs":-1'),
         body.replace('"recordedWallMs":12345','"recordedWallMs":99999999999999999999'),
