@@ -94,3 +94,40 @@ test('a worker passes the cap to its model and the cut flag back', async () => {
   assert.equal(got, 50);
   assert.equal(out.truncated, true);
 });
+
+// An agent that delegates on its first call; every call reports the usage given for it.
+function delegating(t, usages) {
+  const calls = [];
+  const w = world(t, (c, request) => {
+    const n = calls.length;
+    calls.push(request);
+    const [input, output] = usages[n] || [10, 5];
+    return Promise.resolve(reply({ usage: { input, output, estimated: false },
+      toolCalls: n === 0 ? [{ id: 'c', name: 'delegate', arguments: { agent: 'Orla', title: 'Part', goal: 'Do part' } }] : [] }));
+  });
+  w.h.createAgent({ name: 'Orla', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });
+  return { ...w, calls };
+}
+
+test('a sub-task spends from its parent\'s budget, not a new one', async t => {
+  const { h, run, calls } = delegating(t, [[15000, 1000], [2500, 500]]);
+  const task = await run(20000);
+  const child = h.tasks().find(x => x.parentId === task.id);
+  assert.equal(child.status, 'done');
+  assert.ok(calls[1].maxOutputTokens < 4000, `the child had only the parent's 4000 left, not ${calls[1].maxOutputTokens}`);
+  assert.equal(calls.length, 2, 'the parent has 1000 left, too little for its next call');
+  assert.equal(h.task(task.id).status, 'failed');
+  assert.match(h.task(task.id).error, /token budget \(19000 of 20000 used\)/);
+  assert.equal(h.tokenBudget(task.id).left, 1000);
+  assert.equal(h.tokenBudget(child.id).left, 1000);
+});
+
+test('a sub-task makes no model call when its parent has nothing left for it', async t => {
+  const { h, run, calls } = delegating(t, [[18000, 1500]]);
+  const task = await run(20000);
+  const child = h.tasks().find(x => x.parentId === task.id);
+  assert.equal(calls.length, 1);
+  assert.equal(child.status, 'failed');
+  assert.match(child.error, /token budget/);
+  assert.equal(h.task(task.id).status, 'failed');
+});
