@@ -741,3 +741,41 @@ both original Curtain pins. It independently compares archived synthetic
 notebook/City layout/traveler bytes before and after. Headless tests do
 not establish native filesystem race safety, GPU performance or final
 AAA visual quality.
+
+**Exact remembered graphics evidence.** Independent review approved
+source `1d514a9b520e645b9636a6db48bf6ccb8fe596fc`, tree
+`9672731397b5c5cc547218954f1bbe7a4a6d0e30`, and separately ran the
+actual focused wrapper: 28/28 isolated application processes, no skips
+or script errors. The author also ran all 28/28, including the sixteen
+finite canonical vectors in each process, no arbitrary malformed-input
+Unicode/JSON diagnostics, normal independent process reopen, low-power
+and explicit remembered lightweight. Both runs verified ordinary,
+malformed, special path, stale and temp conflicts, each original Curtain
+pin missing and cached-tampered, and synthetic legacy bytes unchanged.
+Independent review approved export-only child
+`07d89926ff7ed41df35864fdfb467369e4b7bcb3`, tree
+`b0cb371b4b3f56438019ff3b1486eef907d1abff`: exactly the new
+`smoke_graphics_preferences.gd` and its UID are excluded from each
+existing strict shipping preset. All application source is unchanged
+from the reviewed parent.
+
+The exact production source additionally passed atmosphere 9/9 (including
+the updated keyboard ring with Remember and the original no-implicit-write
+group profile), original/pin 7/7, overview 2/2, navigation 7/7 plus
+search persistence/refusal and actual City route/persistence. Unchanged
+distribution/native artifact structure 19/19 and strict shared registry
+1/1 passed on the exclusion child. Old Station Wall lifecycle remained
+240 triangles, nodes 2178→2178, peak 2199, resources 61→61.
+
+Two independently clean sealed Linux Preview resource-only packs on the
+same filesystem were identical, 1,817,800 bytes, SHA-256
+`ebd62226898d7e8ebea7c1fcb78386b880b79a05837e8f06830548e061ae2744`.
+Both mounted the exact external group test (36 maps only after visiting
+the four areas) and the four independent external preference processes
+(write, low-power startup, normal read followed by explicit lightweight
+remember, then lightweight reopen). Both confirmed the shipped smoke
+scripts were absent and exact synthetic legacy bytes unchanged. This
+establishes the Linux resource-pack and independent process path, not
+native Windows/macOS filesystems, graphics performance, native GPU
+appearance, same-user race safety or final AAA quality. No release,
+automatic renderer restart or forced high default.
