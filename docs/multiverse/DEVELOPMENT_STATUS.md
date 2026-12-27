@@ -4650,3 +4650,52 @@ skip, 19 existing Discord Unix socket listen EPERM failures (both counts
 no new native runtime, live provider or stable acceptance claim. No
 branch/ref dispatch until current competing CI terminal, live main and
 PR #227 head rechecked and every fresh exact-head requirement met.
+
+### Current PR #227 source and reviewed Scout boundaries — combined preflight (2026-12-27)
+
+Merged exact current PR #227 source
+`deb8157aa8e8929f7fe20adcacb2d67660faf88d` with the independently
+reviewed master/2D/3D/Mac source `ca2b403bf5b9862e3903a42bd1add32d049bcf63`.
+Exact local `3ccea0969e5f6aaf96ff40f369ecba11bda2fd99`, tree
+`6a691845c972373ce38af8d31d9d80a94eb42873`, detached
+`b3c92d9ddf0e168f81bf3174fea0b3c0c6e16ede`. Sole conflict was the
+append-only development record; both histories retained. The four
+new Scout wiring paths are byte-exact to the PR parent. The actual main
+base `95259f4e627dff0b501797867365d8973e5cd164` is now an ancestor,
+so subsequent Scout source merges have truthful ancestry. No wiring
+was mounted and existing main/preload/app routing was not changed.
+
+Merged the reviewed Scout focus and command-receipt hardening plus its
+source evidence `86316a5e76d9b903b4bb590bca229c67ffaf9f5d` without
+conflicts: exact local `159f8fd1a48b2b22c59ba0defc525110b16a3e19`,
+tree `6f6239e00cde71fb5b49494c29c4f6a487485b66`, detached
+`53ebec4cf3d6a9f3b3b807562bf290d2e8f444d4`. All four changed paths
+exactly match that reviewed parent. Independent source review approved.
+Author focused 38/38 (including actual shared 86-vector Godot contract),
+contrast helpers 26/26; full Node 1668 tests, 1620 passed, 29 skipped,
+19 existing Discord Unix-socket `listen EPERM` environment failures
+(both error-message and code counts 19), no other failures, CORE exit 0.
+
+Merged the reviewed Post/Quest report-only boundary and its evidence
+`ed33e726607ba9b4d52352b3133e953a4fb65926` without conflicts.
+Exact local `58a424ab26ca5ff4545610aa44faf3e34970005b`, tree
+`6340b82eb07842e06e986a22c79f2aed9dc8bdef`, detached
+`1faaf08bbbbfb0f23e9ae0b070adf6b65df79e60`. All five changed paths
+byte-identical to the reviewed parent; independent integration review
+approved and focused Scout 15/15. Author focused 42/42 including
+actual shared vectors. Exact full Node 1672 tests, 1624 passed, 29
+skipped, 19 unchanged Discord Unix-socket `listen EPERM` failures
+(both message and code counts 19), no other failures, CORE exit 0.
+
+Post Office records local, bounded immutable caller reports only and
+cannot verify delivery; Quest Board accepts unverified manual reports
+without completion, rewards or verified HP and does not grant authority.
+No mounted UI, message send, credentials, persistence or authenticated
+receipt is implied. See `docs/SCOUT_WIRING.md` for provenance, explicit
+limits and independent adversarial tests. Prior harness/Godot 2D/3D,
+Mac source and workflow bytes unchanged. The updated PR #227 has its
+own fresh hosted native matrix; this detached combined future source
+was not committed to that branch and did not trigger competing CI.
+It is not a green full native matrix, full master phase exit or stable
+release. Reconcile actual main and final PR acceptance separately
+before any publication or branch integration.
