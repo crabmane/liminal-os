@@ -1,11 +1,13 @@
-"""saved_work_told.py and its fixture, checked without the app."""
+"""Accessibility assertions for saved-work pages and train announcements, checked without the app."""
 import copy
 import hashlib
+from itertools import permutations
 import json
 import unittest
 
 import saved_work_told as told
 from screen_reader_bus import TEXT_FIELD
+from screen_reader_x11_smoke import TRAINS, train_announcements_match
 
 TOUR = {stop["screen"]: stop for stop in told.FIXTURE["tour"]}
 PROFILE = told.FIXTURE["profile"]
@@ -94,6 +96,35 @@ class Faults(unittest.TestCase):
     def test_a_button_without_a_name_is_a_fault_and_a_scroll_bar_is_not(self):
         self.one("citations", lambda rows: rows + [row("…", BUTTON)], "without a name")
         self.assertEqual(told.faults(TOUR["citations"], good(TOUR["citations"]) + [row("", told.SCROLL_BAR)] * 2), [])
+
+
+class TrainAnnouncements(unittest.TestCase):
+    def test_both_actual_arrival_orders_keep_exact_messages(self):
+        # The actual failed Intel-independent X11 export sequence and its
+        # reverse both contain the two exact intended messages.
+        expected = TRAINS["after two trains at once"]
+        self.assertEqual(expected, ["Nexus station", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."])
+        actual = ["Arrived at The Nexus. June arrived at ETERNAL TRANSIT.", "Nexus station"]
+        self.assertTrue(train_announcements_match(actual, expected))
+        self.assertTrue(train_announcements_match(list(reversed(actual)), expected))
+        for screen, messages in TRAINS.items():
+            for spoken in permutations(messages):
+                self.assertTrue(train_announcements_match(spoken, messages), screen)
+
+    def test_missing_duplicate_extra_wrong_or_intermediate_stops_refuse(self):
+        for screen, messages in TRAINS.items():
+            for invalid in (
+                [],
+                messages[:-1],
+                messages + [messages[0]],
+                messages + ["Arrived at Intermediate Station"],
+                [messages[0] + " ", *messages[1:]],
+                [messages[0].lower(), *messages[1:]],
+                ["Wrong arrival", *messages[1:]],
+            ):
+                self.assertFalse(train_announcements_match(invalid, messages), (screen, invalid))
+        self.assertFalse(train_announcements_match(["Nexus station"] * 2, TRAINS["after two trains at once"]))
+        self.assertFalse(train_announcements_match(["01  The Nexus", TRAINS["after two trains at once"][1]], TRAINS["after two trains at once"]))
 
 
 if __name__ == "__main__":
