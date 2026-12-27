@@ -39,7 +39,15 @@ The first command checks the system architecture, desktop environment variables,
 - To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
 - If the driver has trouble, try `python3 liminal_pi.py --software`. Software drawing may increase CPU use.
 - For a device trial, use `python3 liminal_pi.py --report`. Try the same route with `python3 liminal_pi.py --standard --report` after quitting. Each run writes a private `liminal-pi-*.jsonl` file in your home folder. The terminal prints its path.
-- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The readings do not measure app-only memory, frames per second or watts.
+- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The report also samples the launched process tree when Linux exposes it. No process names, IDs, command lines or environment variables are logged.
+
+| Measurement | How to read it |
+| --- | --- |
+| `tree_processes` | Count of visible processes under the launcher, including Electron and any child tools running as your user. |
+| `tree_rss_MiB` | Sum of their resident memory. Shared pages can count more than once. This is not unique RAM usage. |
+| `tree_cpu_pct` | CPU time used since the previous sample by processes present in both readings. One fully occupied core is 100%. The first sample has no CPU reading. |
+
+Short-lived or inaccessible processes can be missed. Missing values are unknown. The first sample can catch the shell before Electron has started. These figures do not measure frames per second or watts.
 
 For a first device check, visit the Archive, switch to Local view with C, open the Passage Gate, then preview Palm Court and wake it. Reopen with the standard launcher and confirm that your original lighting and motion choices return.
 

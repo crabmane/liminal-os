@@ -93,6 +93,51 @@ exit 7
         self.assertEqual(result, code, output.getvalue())
         return output.getvalue()
 
+    def test_process_tree_counters_and_missing_data(self):
+        proc = self.folder / 'proc'
+
+        def stat(pid, parent, start, ticks, pages):
+            folder = proc / str(pid)
+            folder.mkdir(parents=True, exist_ok=True)
+            data = [b'S', str(parent).encode()] + [b'0'] * 20
+            data[11:13] = [str(ticks - 1).encode(), b'1']
+            data[19], data[21] = str(start).encode(), str(pages).encode()
+            (folder / 'stat').write_bytes(str(pid).encode() + b' (a ) test\\xff) ' + b' '.join(data))
+
+        self.assertEqual(pi.process_snapshot(10, proc), {})
+        stat(12, 11, 102, 60, 256)
+        stat(10, 1, 100, 50, 512)
+        stat(11, 10, 101, 40, 256)
+        stat(13, 1, 99, 900, 1024)
+        (proc / '14').mkdir()
+        (proc / '14/stat').write_text('invalid')
+        first = pi.process_snapshot(10, proc)
+        self.assertEqual(first, {10: (100, 50, 512), 11: (101, 40, 256), 12: (102, 60, 256)})
+        stat(10, 1, 100, 150, 512)
+        stat(11, 10, 101, 190, 256)
+        stat(12, 11, 202, 999, 256)  # reused PID
+        second = pi.process_snapshot(10, proc)
+        with patch.object(os, 'sysconf', side_effect={'SC_PAGE_SIZE': 16384, 'SC_CLK_TCK': 100}.get):
+            self.assertEqual(pi.process_metrics(first, {}, 1), {'tree_processes': 3, 'tree_rss_MiB': 16})
+            self.assertEqual(pi.process_metrics(second, first, 2)['tree_cpu_pct'], 125)
+            self.assertEqual(pi.process_metrics(second, second, 2)['tree_cpu_pct'], 0)
+            self.assertNotIn('tree_cpu_pct', pi.process_metrics(second, first, 0))
+        self.assertEqual(pi.process_metrics({}, first, 1), {})
+        self.assertEqual(pi.process_snapshot(99, proc), {})
+
+    def test_report_measures_running_processes_and_stops_sampling(self):
+        self.launcher.write_text('#!/bin/sh\nsleep 0.5\nexit 6\n')
+        with patch.object(pi, 'SAMPLES', 2), patch.object(pi, 'INTERVAL', 0.05):
+            self.command('--report', code=6)
+        log, = self.folder.glob('*.jsonl')
+        header, first, second, last = map(json.loads, log.read_text().splitlines())
+        self.assertNotIn('tree_cpu_pct', first)
+        self.assertGreaterEqual(second['tree_processes'], 1)
+        self.assertGreater(second['tree_rss_MiB'], 0)
+        self.assertGreaterEqual(second['tree_cpu_pct'], 0)
+        self.assertEqual(last['exit_code'], 6)
+        self.assertNotIn('sleep', log.read_text())
+
     def test_auto_profiles_and_decision_report(self):
         good = {'MemAvailable_MiB': 2048, 'zone0_C': 64.9}
         with patch.object(pi, 'read', return_value='cpu-thermal'):

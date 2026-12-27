@@ -10,6 +10,8 @@ The [ARM64 launcher](RASPBERRY-PI.md#low-power-2d-launcher) opts into a temporar
 
 The Pi launcher now supports separate, optional [app menu and sign-in shortcuts](RASPBERRY-PI.md#app-menu-and-desktop-sign-in). Its optional `--auto` mode picks a display profile once per launch from available RAM and processor temperature, falling back to low power. Python tests cover the thresholds, argument handling, edited entries and removal without a display. Packaged ARM64 acceptance checks both shortcuts in isolated XDG directories. Actual Raspberry Pi OS sign-in and the startup thresholds still need a hardware trial.
 
+Manual Pi reports include sampled resident memory and interval CPU use for the visible launch tree. The Linux tests exercise a running subprocess, missing counters, PID reuse, a 16 KiB page fixture and the sampling cap. Shared pages can be counted more than once. No physical Pi measurements yet.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
