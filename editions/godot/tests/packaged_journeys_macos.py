@@ -241,7 +241,7 @@ def selected_long_file_refusal(evidence):
     not active blue in the known Go To modal screenshot. The old native and
     dimming proof paths are unchanged.
     """
-    if not isinstance(evidence, dict) or set(evidence) != {"before", "after"}:
+    if not isinstance(evidence, dict) or set(evidence) not in ({"before","after"},{"before","after","bands"}):
         return "observer-unavailable"
     before, after = evidence["before"], evidence["after"]
     def credible(rows, text):
@@ -319,7 +319,99 @@ def selected_long_file_refusal(evidence):
     long_rows = chooser_view_duplicates(raw_long)
     selected = [r for r in long_rows if blue(r,"blue") is not None and blue(r,"blue") >= .55]
     if len(titles) != 1 or len(selected) != 1:
-        return "selected-row-or-folder-not-unique"
+        # Old result failed the exact label-uniqueness gate. A separate
+        # read-only scan of the SAME fresh frame may prove the selected
+        # row using real contiguous blue geometry and localized exact
+        # OCR, never a filename guessed from color or typed path alone.
+        bands=evidence.get("bands")
+        if not isinstance(bands,list) or not 1<=len(bands)<=16:
+            return "selected-row-or-folder-not-unique"
+        def rectangle(r):
+            return isinstance(r,dict) and all(type(r.get(k)) in (int,float) and math.isfinite(r[k]) and .15<r[k]<.85
+                for k in ("left","right","bottom","top")) and r["right"]>r["left"] and r["top"]>r["bottom"]
+        def inside(r,b):
+            return (r["left"]>=b["left"]-.002 and r["right"]<=b["right"]+.002
+                    and r["bottom"]>=b["bottom"]-.002 and r["top"]<=b["top"]+.002)
+        def active(r):
+            sample,dim=blue(r,"blue"),blue(r,"modalBlue")
+            return sample is not None and dim is not None and sample>=.55 and dim<=.25 and sample-dim>=.30
+        possible=[]
+        for band in bands:
+            if not rectangle(band):
+                return "band-malformed-rectangle"
+            bw,bh=band["right"]-band["left"],band["top"]-band["bottom"]
+            if not (.04<=bw<=.25 and .006<=bh<=.045 and bw>=3*bh
+                    and blue(band,"occupancy") is not None and blue(band,"occupancy")>=.55):
+                return "band-malformed-shape"
+            bx,by=center(band)
+            # A file-list selection is above and left of the actual
+            # active Open control, not Open itself or an unrelated icon.
+            if .035<by-oy<.40 and .04<ox-bx<.40:
+                possible.append(band)
+        if len(possible)!=1:
+            return "band-file-column-not-unique"
+        band=possible[0]
+        if not active(band):
+            return "band-not-positively-active"
+        if credible(band.get("names"),("other-visible-text",)):
+            return "band-local-filename-contradiction"
+        names=credible(band.get("names"),("long.txt",))
+        local_titles=credible(band.get("titles"),("files","Files"))
+        # Distinct image views of one actual label may coalesce under the
+        # exact original .006 edge rule. Same-view or shifted duplicate
+        # evidence still cannot be accepted.
+        if (not isinstance(band.get("names"),list) or len(names)!=len(band["names"])
+                or any(not eligible(r) or not inside(r,band) or not active(r) for r in names)):
+            return "band-local-filename-contradiction"
+        names=chooser_view_duplicates(names)
+        if len(names)!=1:
+            return "band-local-filename-not-unique"
+        if (not isinstance(band.get("titles"),list) or len(local_titles)!=len(band["titles"])
+                or any(not eligible(r) for r in local_titles)):
+            return "band-local-title-invalid"
+        local_titles=chooser_view_duplicates(local_titles)
+        if len(local_titles)!=1:
+            return "band-local-title-not-unique"
+        row,title=names[0],local_titles[0]
+        def overlapping_glyph(existing,localized):
+            # Cross-check the independent localization: a broad OCR box
+            # must actually overlap the measured glyph substantially,
+            # not just have a nearby center or matching label string.
+            overlap_x=min(existing["right"],localized["right"])-max(existing["left"],localized["left"])
+            overlap_y=min(existing["top"],localized["top"])-max(existing["bottom"],localized["bottom"])
+            smaller_x=min(existing["right"]-existing["left"],localized["right"]-localized["left"])
+            smaller_y=min(existing["top"]-existing["bottom"],localized["top"]-localized["bottom"])
+            return same_box(existing,localized) and overlap_x>=.70*smaller_x and overlap_y>=.70*smaller_y
+        # Existing reliable broad witnesses are still checked, even if
+        # another crop missed the exact label. The measured blue band's
+        # ownership anchors same-view contradictions and near duplicates.
+        seen_views=set()
+        for existing in raw_long:
+            if inside(existing,band):
+                view=existing.get("view")
+                if type(view) is not int or view in seen_views or not active(existing) or not overlapping_glyph(existing,row):
+                    return "band-broad-row-contradiction"
+                seen_views.add(view)
+            else:
+                # Disjoint gray preview must remain in its own column;
+                # do not treat an uncertain nearby row as OCR absence.
+                if not (blue(existing,"blue") is not None and blue(existing,"blue")<=.10
+                        and existing["left"]>row["right"]+.015
+                        and existing["top"]<row["bottom"]-.025
+                        and existing["bottom"]>oy+.035 and existing["right"]<ox+.05):
+                    return "band-broad-row-contradiction"
+        seen_views.clear()
+        for existing in credible(after,("files","Files")):
+            view=existing.get("view")
+            if (not eligible(existing) or type(view) is not int or view in seen_views
+                    or not overlapping_glyph(existing,title)):
+                return "band-broad-title-contradiction"
+            seen_views.add(view)
+        # The later ordinary selected-row proof retains the exact same
+        # title/list geometry and modal transition thresholds.
+        titles=[title]
+        selected=[row]
+        long_rows=[row]+[r for r in long_rows if not inside(r,band)]
     fx,fy = center(titles[0])
     sx,sy = center(selected[0])
     # The highlighted file is above the Cancel/Open row, below the folder
@@ -513,6 +605,24 @@ class Mac:
             return None
         except (OSError, UnicodeDecodeError, ValueError):
             print("PACKAGED_CHOOSER_SELECTION_OBSERVER unavailable")
+            return None
+
+    def selection_band_vision(self, modal, after):
+        """Independent localized fixed-label OCR of actual contiguous blue areas."""
+        try:
+            script=Path(__file__).resolve().with_name("observe_chooser_macos.swift")
+            seen=subprocess.run(["/usr/bin/swift",str(script),"--selected-long-band",
+                                 str(modal),str(after)],capture_output=True,timeout=30,check=False)
+            if seen.returncode != 0:
+                print("PACKAGED_CHOOSER_BAND_OBSERVER process-refused")
+                return None
+            bands=json.loads(seen.stdout)
+            return bands if isinstance(bands,list) and len(bands)<=16 else None
+        except subprocess.TimeoutExpired:
+            print("PACKAGED_CHOOSER_BAND_OBSERVER timeout")
+            return None
+        except (OSError,UnicodeDecodeError,ValueError):
+            print("PACKAGED_CHOOSER_BAND_OBSERVER unavailable")
             return None
 
     def screenshot(self, window, path):
@@ -875,6 +985,18 @@ class Chooser:
         self.need(self.desktop.front(patience=5)[0] == self.window,
                   "The selected file lost foreground during visual confirmation.")
         refusal = selected_long_file_refusal(evidence)
+        if refusal=="selected-row-or-folder-not-unique" and hasattr(self.desktop,"selection_band_vision"):
+            # Positive native footer/Open proof has already passed. Use the
+            # SAME captured screenshot, not another path input or Return.
+            bands=self.desktop.selection_band_vision(modal,fresh)
+            self.need(self.desktop.front(patience=5)[0]==self.window,
+                      "The selected file lost foreground during localized visual confirmation.")
+            if isinstance(bands,list) and bands:
+                evidence=dict(evidence,bands=bands)
+                refusal=selected_long_file_refusal(evidence)
+                if refusal is None: print("PACKAGED_CHOOSER_SELECTION_BAND exact localized row and folder")
+            else:
+                print("PACKAGED_CHOOSER_SELECTION_BAND unavailable")
         if refusal is not None:
             print("PACKAGED_CHOOSER_SELECTION_REFUSAL " + refusal)
             return False

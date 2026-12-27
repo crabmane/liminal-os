@@ -1069,6 +1069,66 @@ class SelectedLongFileProof(unittest.TestCase):
                          b("Files",.505,.72),b("long.txt",.482,.614,.84,.02),
                          b("long.txt",.601,.472)]}
 
+    def band_evidence(self):
+        # Actual after-frame geometry measured from Intel job160844492979
+        # diagnostic (800x450). Connected blue pixels span x368..455,
+        # y169..178, occupancy .951136. The OCR/paired modal observations
+        # below are synthetic witnesses, not a claim of native Vision data.
+        b=self.box
+        return {"before":[b("Cancel",.6375,.3611),b("Open",.6781,.3622)],
+                "after":[b("Cancel",.6375,.3611),b("Open",.6781,.3622,.996,.05),
+                         dict(b("long.txt",.60125,.4711),view=2)],
+                "bands":[{"left":.46,"right":.57,"bottom":.602222,"top":.624444,
+                          "occupancy":.951136,"blue":.9921875,"modalBlue":.05,
+                          "names":[dict(b("long.txt",.4875,.6122,1.,.02,w=.0275,h=.013),view=0)],
+                          "titles":[dict(b("Files",.5056,.7189,w=.018,h=.013),view=2)]}]}
+
+    def test_actual_band_geometry_requires_localized_exact_filename_and_title(self):
+        from copy import deepcopy
+        good=self.band_evidence()
+        without=deepcopy(good);without.pop("bands")
+        self.assertEqual(mac.selected_long_file_refusal(without),"selected-row-or-folder-not-unique")
+        self.assertTrue(mac.selected_long_file(good))
+        self.assertIsNone(mac.selected_long_file_refusal(good))
+        def wrong(key, value):
+            result=deepcopy(good);result["bands"][0][key]=value;return result
+        band=good["bands"][0]
+        row=band["names"][0];title=band["titles"][0]
+        negatives=[
+          wrong("blue",.54),wrong("modalBlue",.26),wrong("occupancy",.54),
+          wrong("left",.56),wrong("bottom",.60-1),wrong("right",.80),
+          wrong("names",[]),wrong("titles",[]),
+          wrong("names",[dict(row,text="other-visible-text")]),
+          wrong("names",[dict(row,confidence=.64)]),
+          wrong("names",[row,dict(row,text="other-visible-text",view=1)]),
+          wrong("names",[row,dict(row,view=0)]),
+          wrong("names",[row,dict(row,view=1,left=.49)]),
+          wrong("names",[dict(row,left=.42,right=.45)]),
+          wrong("names",[dict(row,blue=.54)]),
+          wrong("titles",[dict(title,text="Other")]),
+          wrong("titles",[title,dict(title,view=2)]),
+          wrong("titles",[dict(title,bottom=.39,top=.40)]),
+          wrong("titles",[dict(title,left=.78,right=.80)]),
+        ]
+        for index in (0,1):
+            bad=deepcopy(good);bad["after"].pop(index);negatives.append(bad)
+        bad=deepcopy(good);bad["bands"].append(deepcopy(band));negatives.append(bad)
+        bad=deepcopy(good);bad["bands"].append(dict(band,left=.35,right=.45));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(dict(row,blue=0.,view=3));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(dict(row,blue=None,view=3));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(dict(row,left=.50,right=.54,view=3));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].extend([dict(row,view=3),dict(row,view=3)]);negatives.append(bad)
+        bad=deepcopy(good);bad["after"].append(dict(title,left=.75,right=.77,view=3));negatives.append(bad)
+        bad=deepcopy(good);bad["after"].extend([dict(title,view=3),dict(title,view=3)]);negatives.append(bad)
+        for i,bad in enumerate(negatives):
+            with self.subTest(index=i):self.assertFalse(mac.selected_long_file(bad),bad)
+        # Legitimate distinct overlapping views of the same measured row
+        # still coalesce, and a disjoint nonblue preview remains separate.
+        repeat=deepcopy(good)
+        repeat["bands"][0]["names"].append(dict(row,view=1))
+        repeat["after"].append(dict(title,view=3))
+        self.assertTrue(mac.selected_long_file(repeat))
+
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy
         good=self.evidence()
@@ -1205,6 +1265,47 @@ class SelectedLongFileProof(unittest.TestCase):
             path.unlink()
             path.symlink_to(desk.files/"letter.md")
             self.assertFalse(desk.exact_long_fixture(str(path)))
+
+    def test_native_band_observation_is_read_only_same_frame_and_one_final_return(self):
+        item=VisualPathReadiness.item
+        for mode in ("exact","wrong-band","foreground","wrong-fixture"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                evidence=self.band_evidence();bands=evidence.pop("bands")
+                if mode=="wrong-band":bands[0]["names"][0]["text"]="other-visible-text"
+                if mode=="wrong-fixture":Path(path).write_bytes(b"b"*8193)
+                sent=[];seen=[]
+                desk.word,desk.window,desk.again="chosen",7,4
+                def local(modal,fresh):
+                    self.assertEqual((modal.name,fresh.name),("go-to.png","selected.png"))
+                    seen.append(True)
+                    return bands
+                desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None,
+                    screenshot=lambda _pid,_path:True,
+                    vision=lambda file:{"chooser.png":[item("Cancel",.63,.37,.92)],
+                        "go-to.png":[item("Go to Folder"),item("Cancel",.63,.37,.75)],
+                        "accepted.png":[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]}[file.name],
+                    windows=lambda _pid:"chooser",sheet_shape=lambda _pid:None,
+                    copy_sentinel=lambda _value:sent.append("sentinel") or True,
+                    copy_text=lambda **_kw:path.encode("ascii"),
+                    selection_vision=lambda *_args:evidence,selection_band_vision=local,
+                    front=lambda **_kw:(8 if mode=="foreground" and seen else 7,"app"))
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.until=lambda _seconds,observe:observe()
+                desk.need=self.assertTrue;desk.shot=lambda _name:None
+                desk.gone=lambda:False;desk.dialog=lambda:True
+                desk.finish=lambda key:sent.append("finish:"+key)
+                if mode=="exact":
+                    desk.answer(path,"choose long.txt")
+                    self.assertEqual(sent.count("key code 36"),2)
+                    self.assertEqual(seen,[True])
+                else:
+                    with self.assertRaises(AssertionError):desk.answer(path,"choose long.txt")
+                    self.assertEqual(sent.count("key code 36"),1)
+                    self.assertEqual(seen,[] if mode=="wrong-fixture" else [True])
+                self.assertNotIn("finish:key code 36",sent)
 
     def test_exact_copy_then_only_one_selection_return(self):
         item=VisualPathReadiness.item

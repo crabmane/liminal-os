@@ -400,3 +400,66 @@ Traveler506/16, Silent215/6. Native Swift Vision compilation and the
 actual hosted macOS result remain unverified; this evidence justifies
 fresh exact-head CI, not merge or stable release. No skipped journey,
 weakened threshold, permission bypass or mutation replay.
+
+## Selected blue band and localized exact OCR (f181585 follow-up)
+
+Actual Intel Mac Godot PR 227 job
+[160844492979](https://github.com/crabmane/liminal-os/actions/runs/52017384519/job/160844492979)
+at exact head `f181585e4d9cfdb8f43b50f36fa068165401f907`
+again failed chosen/run 1/step 8 after the exact copied fixture path.
+The new categorical log is **selected-row-or-folder-not-unique**.
+Therefore the earlier stable original chooser footer and active Open
+checks passed; the evidence was not a unique exact blue filename and
+folder title. The category does not reveal whether the original broad
+OCR missed one of those small labels or returned ambiguous boxes.
+The actual reduced 800×450 screenshot SHA-256
+`1bb9d447e5b65cc05d3ae6dbd4840a3922e840f6a4bdd0f1bc636852932f0c49`
+still shows long.txt highlighted blue in the file list, its separate
+gray preview, the Files title, and the blue Open control. These facts
+do not independently prove native OCR or the subsequent Return.
+
+An independent four-connected-component scan of that reduced diagnostic
+JPEG with the unchanged sRGB threshold found exactly one central
+horizontal blue band that meets the new bounded shape check:
+x=368..455, y=169..178, normalized bounds left .460, right .570,
+bottom .602222, top .624444; blue occupancy .951136 and analogous
+16×16 RGB band sample .9921875. Manually bounded after-frame
+samples: filename 1.0, Open .99609375, gray preview 0. No matched
+original modal frame or Apple Vision output exists in this diagnostic.
+
+The original structure/brightness/selection proofs are unchanged.
+Only when the localized selection uniqueness category is reached,
+after exact path transfer, one Return, positive modal readiness and
+stable chooser footer/active Open gates, a second bounded Vision
+observer may read the SAME fresh screenshot and prior modal frame.
+It finds actual connected blue regions in a bounded center raster
+(maximum 1600 pixels per dimension, up to 16 bands), verifies those
+rectangles against the unmodified source screenshot, and crops actual
+band geometry for localized exact OCR. The second crop inverts only
+the source red channel (blue background becomes light, white glyphs
+become dark); it does not draw or guess any text. Crops are enlarged
+at most 6×, capped at 2400 pixels. The actual row and toolbar labels
+must still be recognized with at least .65 confidence; no inferred
+path/text, blank label, color-only selection or unknown/conflicting
+recognized text is accepted. Only the fixed expected strings or a
+closed contradictory category may leave the helper.
+
+An unambiguous selected band in the file-list geometry must exhibit
+at least .55 current blue and at most .25 prior modal blue, an
+increase of at least .30, with the same thresholds on the actual
+localized filename box. Its exact long.txt label and exact Files
+title are separate observations; overlapping broader observations
+must substantially overlap the localized glyph and come from
+distinct views. A conflicting/unknown or disjoint broad selected
+row, duplicate same-view, non-blue row, duplicate plausible bands,
+wrong/ambiguous filename or title, misplaced crop, or weak/no actual
+transition refuses; a clearly separate right-hand gray preview
+may remain. All original dialog, active PID, fixture path and exact
+bytes are still required before and after observation and before
+the single final Return. The outside profile assertions are unchanged.
+The actual f181 screenshot geometry motivates this observer; it is not
+a hardcoded image or a substitute for real native OCR. Unit tests
+construct the measured after-frame geometry with hypothetical OCR
+and prior-frame values, and verify the wrong cases and exact no-replay
+driver path. Linux cannot compile or execute Apple Vision/CoreGraphics;
+the native gate remains blocked until a fresh exact-head Mac run.

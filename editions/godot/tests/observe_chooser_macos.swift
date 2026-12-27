@@ -142,6 +142,166 @@ func blueFraction(_ frame: CGImage, _ row: [String: Any]) -> Double? {
     return Double(blue) / 256
 }
 
+// A separate, bounded observer for tiny selected-row text. Find actual
+// contiguous sRGB blue areas first; their pixels, not a guessed filename
+// rectangle, determine the OCR crops. Nothing executes or selects files.
+func blueBands(_ frame: CGImage) -> [[String: Any]] {
+    let w = min(frame.width, 1600)
+    let h = max(1, Int((Double(frame.height) * Double(w) / Double(frame.width)).rounded()))
+    guard w > 0, h <= 1600, w * h <= 2560000,
+          let rgb = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+    var rgba = [UInt8](repeating: 0, count: w * h * 4)
+    let ok = rgba.withUnsafeMutableBytes { raw -> Bool in
+        guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8,
+            bytesPerRow:w*4, space:rgb, bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        ctx.interpolationQuality = .high
+        ctx.draw(frame, in:CGRect(x:0,y:0,width:CGFloat(w),height:CGFloat(h)))
+        return true
+    }
+    guard ok else { return [] }
+    var mask = [UInt8](repeating:0,count:w*h)
+    // Bounded center only. The same blue definition as blueFraction.
+    for y in Int(Double(h)*0.15)..<Int(Double(h)*0.85) {
+        for x in Int(Double(w)*0.15)..<Int(Double(w)*0.85) {
+            let i = (y*w+x)*4
+            let r=Int(rgba[i]), g=Int(rgba[i+1]), b=Int(rgba[i+2])
+            if b>=150 && b-r>=75 && g-r>=20 && b-g>=25 { mask[y*w+x]=1 }
+        }
+    }
+    var bands = [[String:Any]]()
+    var stack = [Int]()
+    for index in mask.indices {
+        if mask[index] != 1 { continue }
+        stack.removeAll(keepingCapacity:true)
+        stack.append(index); mask[index]=0
+        var x0=w, x1=0, y0=h, y1=0, count=0
+        while let i=stack.popLast() {
+            let x=i%w, y=i/w
+            x0=min(x0,x); x1=max(x1,x); y0=min(y0,y); y1=max(y1,y); count+=1
+            // No diagonal wrap: every neighbor must share a grid edge.
+            if x>0 && mask[i-1]==1 { mask[i-1]=0; stack.append(i-1) }
+            if x+1<w && mask[i+1]==1 { mask[i+1]=0; stack.append(i+1) }
+            if y>0 && mask[i-w]==1 { mask[i-w]=0; stack.append(i-w) }
+            if y+1<h && mask[i+w]==1 { mask[i+w]=0; stack.append(i+w) }
+        }
+        let bw=CGFloat(x1-x0+1)/CGFloat(w), bh=CGFloat(y1-y0+1)/CGFloat(h)
+        let occupancy=Double(count)/Double((x1-x0+1)*(y1-y0+1))
+        guard bw>=0.04, bw<=0.25, bh>=0.006, bh<=0.045, bw>=3*bh, occupancy>=0.55 else { continue }
+        // Verify against original screenshot pixels below, not just a
+        // resampled raster. Try both storage orientations; only a real
+        // original blue rectangle can survive, and ambiguity fails later.
+        let low=CGFloat(y0)/CGFloat(h), high=CGFloat(y1+1)/CGFloat(h)
+        for pair in [(1-high,1-low),(low,high)] {
+            let band:[String:Any]=["left":CGFloat(x0)/CGFloat(w),"right":CGFloat(x1+1)/CGFloat(w),
+                                   "bottom":pair.0,"top":pair.1,"occupancy":occupancy]
+            guard let blue=blueFraction(frame,band), blue>=0.55 else { continue }
+            if !bands.contains(where:{ old in
+                ["left","right","bottom","top"].allSatisfy { k in
+                    (old[k] as? CGFloat)==(band[k] as? CGFloat)
+                }
+            }) {
+                var accepted=band; accepted["blue"]=blue; bands.append(accepted)
+            }
+            if bands.count>16 { return [] }
+        }
+    }
+    return bands
+}
+
+// Crop is derived from the actual detected band. Enlarge at most 6x
+// without inventing information. For white lettering on blue, the second
+// view simply inverts the red channel: source white glyphs become dark,
+// source blue background becomes light; no new characters are drawn.
+func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ contrast:Bool, _ view:Int, preserveConflict:Bool=false) throws -> [[String:Any]] {
+    let sw=CGFloat(frame.width), sh=CGFloat(frame.height)
+    let screen=CGRect(x:0,y:0,width:sw,height:sh)
+    let bounds=region.integral.intersection(screen)
+    guard bounds.width>0, bounds.height>0, let crop=frame.cropping(to:bounds) else { return [] }
+    let scale=min(6.0,2400.0/Double(max(crop.width,crop.height)))
+    let w=Int((Double(crop.width)*scale).rounded()), h=Int((Double(crop.height)*scale).rounded())
+    guard w>0,h>0,w<=2400,h<=2400, let rgb=CGColorSpace(name:CGColorSpace.sRGB) else { return [] }
+    var pixels=[UInt8](repeating:0,count:w*h*4)
+    let ok=pixels.withUnsafeMutableBytes { raw -> Bool in
+        guard let ctx=CGContext(data:raw.baseAddress,width:w,height:h,bitsPerComponent:8,
+            bytesPerRow:w*4,space:rgb,bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        ctx.interpolationQuality = .high
+        ctx.draw(crop,in:CGRect(x:0,y:0,width:CGFloat(w),height:CGFloat(h)))
+        return true
+    }
+    guard ok else { return [] }
+    if contrast {
+        for i in stride(from:0,to:pixels.count,by:4) {
+            let value=UInt8(255-Int(pixels[i]))
+            pixels[i]=value; pixels[i+1]=value; pixels[i+2]=value; pixels[i+3]=255
+        }
+    }
+    guard let provider=CGDataProvider(data:Data(pixels) as CFData),
+          let image=CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:rgb,
+            bitmapInfo:CGBitmapInfo(rawValue:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent) else { return [] }
+    var rows=[[String:Any]]()
+    for observation in try recognize(image) {
+        guard let candidate=observation.topCandidates(1).first,candidate.confidence>=0.65 else { continue }
+        let text=candidate.string.trimmingCharacters(in:.whitespacesAndNewlines)
+        if !allowed.contains(text) && !preserveConflict { continue }
+        let b=observation.boundingBox
+        // Closed category only, never expose another recognized string.
+        rows.append(["text":allowed.contains(text) ? text : "other-visible-text","confidence":candidate.confidence,
+            "left":(bounds.minX+b.minX*bounds.width)/sw, "right":(bounds.minX+b.maxX*bounds.width)/sw,
+            "bottom":1-(bounds.minY+(1-b.minY)*bounds.height)/sh, "top":1-(bounds.minY+(1-b.maxY)*bounds.height)/sh,
+            "view":view])
+    }
+    return rows
+}
+
+func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:Any]] {
+    let w=CGFloat(after.width), h=CGFloat(after.height)
+    var result=[[String:Any]]()
+    for var band in blueBands(after) {
+        guard let left=band["left"] as? CGFloat,let right=band["right"] as? CGFloat,
+              let bottom=band["bottom"] as? CGFloat,let top=band["top"] as? CGFloat,
+              let dim=blueFraction(modal,band) else { continue }
+        band["modalBlue"]=dim
+        // Report a non-transition band as evidence of ambiguity, but
+        // do not spend OCR time when its original pixels cannot pass.
+        guard let current=band["blue"] as? Double,dim<=0.25,current-dim>=0.30 else {
+            band["names"] = [[String:Any]]()
+            band["titles"] = [[String:Any]]()
+            result.append(band)
+            continue
+        }
+        let row=CGRect(x:left*w,y:(1-top)*h,width:(right-left)*w,height:(top-bottom)*h)
+        // The active list row's glyphs occupy its leading column. The
+        // first crop retains the whole band; the second narrows only
+        // that same band and applies pixel contrast, not guessed text.
+        let narrow=CGRect(x:row.minX,y:row.minY,width:row.width*0.65,height:row.height)
+        var names=try localizedLabels(after,row,["long.txt"],false,0,preserveConflict:true)
+        names.append(contentsOf:try localizedLabels(after,narrow,["long.txt"],true,1,preserveConflict:true))
+        for i in names.indices {
+            if let blue=blueFraction(after,names[i]) { names[i]["blue"]=blue }
+            if let blue=blueFraction(modal,names[i]) { names[i]["modalBlue"]=blue }
+        }
+        // Bound the actual toolbar search to the column above this
+        // detected row, using the existing relative geometry contract.
+        let toolbar=CGRect(x:(left-0.09)*w,y:(1-top-0.24)*h,
+                           width:(right-left+0.16)*w,height:0.225*h)
+        let titles=try localizedLabels(after,toolbar,["Files","files"],false,2)
+        band["names"]=names; band["titles"]=titles
+        result.append(band)
+    }
+    return result
+}
+
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--selected-long-band" {
+    guard let modal=loadImage(CommandLine.arguments[2]),let after=loadImage(CommandLine.arguments[3]),
+          modal.width==after.width,modal.height==after.height else { exit(2) }
+    do {
+        let evidence=try selectedBandEvidence(after,modal)
+        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:evidence))
+        exit(0)
+    } catch { exit(3) }
+}
+
 if CommandLine.arguments.count == 5 && CommandLine.arguments[1] == "--selected-long-file" {
     guard let before = loadImage(CommandLine.arguments[2]), let modal = loadImage(CommandLine.arguments[3]),
           let after = loadImage(CommandLine.arguments[4]),
