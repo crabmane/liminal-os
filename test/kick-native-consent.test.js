@@ -45,7 +45,7 @@ test('main bridge keeps host CPU and GPU sampling and all existing local/provide
  assert.match(main,/for\(const provider of \[obs,broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
  for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(main.includes("'"+event+"',()=>{clearBroadcast();}"));
  assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory\)/);
- assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{layoutProfiles\.clear\(\);\}catch\{failed=true;\}try\{academySkillLibrary\.clear\(\);\}catch\{failed=true;\}try\{academyCase\.clear\(\);\}catch\{failed=true;\}try\{hostCpu\.clear\(\);\}catch\{failed=true;\}try\{hostGpu\.clear\(\);\}catch\{failed=true;\}try\{hostGraphics\.clear\(\);\}catch\{failed=true;\}try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
+ assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{scout\.clear\(\);\}catch\{failed=true;\}try\{layoutProfiles\.clear\(\);\}catch\{failed=true;\}try\{academySkillLibrary\.clear\(\);\}catch\{failed=true;\}try\{academyCase\.clear\(\);\}catch\{failed=true;\}try\{hostCpu\.clear\(\);\}catch\{failed=true;\}try\{hostGpu\.clear\(\);\}catch\{failed=true;\}try\{hostGraphics\.clear\(\);\}catch\{failed=true;\}try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/const academySkillLibrary=require\('\.\.\/core\/academy-skill-library'\)\.createAcademySkillLibrary\(\{current:\(\)=>\{\s*const s=broadcastScope\(\),eco=s&&modules\.get\(s\.worldId\)\?\.eco;return s&&eco&&organizations\.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown\.canBegin\(\)\?\{\.\.\.s,eco\}:null;\s*\}\}\);/);
  assert.match(main,/'ecosystem\.academySkillPage':academySkillLibrary\.list,\s*'ecosystem\.academySkillInspect':academySkillLibrary\.inspect/);
  assert.match(main,/confirm:createResourceMcpNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
@@ -54,7 +54,7 @@ test('main bridge keeps host CPU and GPU sampling and all existing local/provide
  assert.match(main,/try\{homeAssistant\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/confirm:createHomeAssistantNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/const homeAssistant=createHomeAssistantSession\(\{\s*scope:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION\?broadcastScope\(\):null,\s*canProceed:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard\.canProceed\('advisory'\)&&!mall\(\)\.isPaused\(\)/);
- assert.match(main,/if\(choice\.response===1\)\{layoutProfiles\.clear\(\);hub\.clearTaskTriageLink\(\);hub\.clearCoachingHistory\(\);academySkillLibrary\.clear\(\);hostCpu\.clear\(\);hostGpu\.clear\(\);hostGraphics\.clear\(\);resourceMcp\.clear\(\);ollamaVersion\.clear\(\);lmStudioInventory\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
+ assert.match(main,/if\(choice\.response===1\)\{scout\.clear\(\);layoutProfiles\.clear\(\);hub\.clearTaskTriageLink\(\);hub\.clearCoachingHistory\(\);academySkillLibrary\.clear\(\);hostCpu\.clear\(\);hostGpu\.clear\(\);hostGraphics\.clear\(\);resourceMcp\.clear\(\);ollamaVersion\.clear\(\);lmStudioInventory\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
  assert.match(main,/\.\.\.resourceMcp\.actions/);assert.match(main,/\.\.\.dockerInventory\.actions/);assert.match(main,/\.\.\.homeAssistant\.actions/);
  assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
  assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
@@ -74,7 +74,7 @@ test('exact main cleanup function always attempts all services even if CPU timer
  const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8');
  const source=main.match(/^const clearBroadcast=(.*);$/m)?.[1];
  assert.ok(source);
- const names=['layoutProfiles','academySkillLibrary','academyCase','hostCpu','hostGpu','hostGraphics','resourceMcp','ollamaVersion','lmStudioInventory','dockerInventory','homeAssistant','workforcePrivate','hub','obs','broadcast','youtube','kick'];
+ const names=['scout','layoutProfiles','academySkillLibrary','academyCase','hostCpu','hostGpu','hostGraphics','resourceMcp','ollamaVersion','lmStudioInventory','dockerInventory','homeAssistant','workforcePrivate','hub','obs','broadcast','youtube','kick'];
  // Evaluate only the trusted, exact inline cleanup function with stubbed
  // bindings (no Electron/window/providers/network). Its static guard and
  // runtime ordering must survive a failure in any individual clear.
