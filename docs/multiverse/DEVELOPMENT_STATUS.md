@@ -3794,3 +3794,12 @@ The new checks expose the first unverified route instead of guessing a
 persistence fix. They are not proof that native Intel Busy navigation,
 the popup, or the previous default-size native layout now works. No
 native run, merge, release or live provider call is claimed here.
+
+Independent review of the initial Busy checkpoint identified a narrow
+contradiction issue: a full-frame Kit witness could coexist with a
+pane-only Moss witness. That source was blocked. The corrected rule vetoes
+any differing `Reports to` label in either same-frame pass when an exact
+lead is required, including a partial alternate or low-confidence Moss.
+The focused Busy fixtures passed with cross-pass replacement and same-pass
+alternate lead negatives for both June and Kit. No source hire behavior,
+permission, profile expectation or original key sequence was changed.

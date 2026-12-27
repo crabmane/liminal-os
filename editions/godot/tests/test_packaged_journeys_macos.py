@@ -343,8 +343,13 @@ class BusyObservationTests(unittest.TestCase):
             weak=[{**row,"confidence":.5} for row in a]
             self.assertFalse(busy_proof({**actual,"full":weak,"pane":weak},state),state)
         hire=self.observation("hire")
-        for wrong in ("Reports to June", "Keyboard focus: Other control", "Wren"):
+        for wrong in ("Reports to June", "Reports to Moss", "Reports to", "Keyboard focus: Other control", "Wren"):
             self.assertFalse(busy_proof({**hire,"pane":[*hire["pane"],{"text":wrong,"confidence":.9,"x":.72,"y":.22}]},"hire"))
+        for state,selected in (("hire","Reports to Kit"),("lead","Reports to June"),("lead-chosen","Reports to Kit")):
+            actual=self.observation(state)
+            changed=[{**r,"text":"Reports to Moss"} if r["text"]==selected else r for r in actual["pane"]]
+            self.assertFalse(busy_proof({**actual,"pane":changed},state),state)
+            self.assertFalse(busy_proof({**actual,"full":[*actual["full"],{"text":"Reports to Moss","confidence":.6,"x":.72,"y":.22}]},state),state)
         self.assertFalse(busy_proof({**hire,"crop":{"left":.65,"right":.75,"bottom":.4,"top":.7}},"hire"))
 
     def test_busy_driver_never_replays_or_hires_after_unverified_route(self):

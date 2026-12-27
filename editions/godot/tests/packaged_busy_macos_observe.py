@@ -69,6 +69,7 @@ def busy_proof(observed, state):
     if set(observed) != {"crop", "full", "pane"} or state not in STATES:
         return False
     crop, labels = observed["crop"], STATES[state]
+    expected_lead=next((value for value in labels if value.startswith("Reports to ")),None)
     forbidden = FOREIGN + ((HR,) if state.startswith("crew") else (DIRECTORY, CREW))
     if state == "crew-select":
         forbidden += (CREW,)
@@ -98,6 +99,9 @@ def busy_proof(observed, state):
             if index and not (crop["left"] <= row["x"] <= crop["right"] and crop["bottom"] <= row["y"] <= crop["top"]):
                 return False
         if any(matches(rows, text) for text in forbidden):
+            return False
+        if expected_lead and any(normalized(r["text"]).startswith("reports to")
+                                 and normalized(r["text"])!=normalized(expected_lead) for r in rows):
             return False
         hints = [r for r in rows if normalized(r["text"]).startswith(normalized(HINT))]
         if len(hints) > 1 or any(normalized(r["text"]) != normalized(labels[1]) for r in hints):
