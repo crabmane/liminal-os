@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 66,
+    "verifiedCriteria": 67,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 16.5
+    "criterionCompletionPercent": 16.75
   },
   "features": [
     {
@@ -2485,15 +2485,27 @@
       "referencePaths": [
         "src/harness/workers.js",
         "src/harness/task-budget.js",
-        "test/harness-task-budget.test.js"
+        "test/harness-task-budget.test.js",
+        "src/harness/providers.js",
+        "src/harness/runner.js",
+        "src/ui/command-panel.mjs",
+        "test/worker-memory-floor.test.js",
+        "test/worker-memory-floor-ui.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Bounded worker concurrency and token budget; no CPU/GPU/VRAM-aware device scheduler.",
+      "evidenceScope": "Actual optional worker Ollama memory admission, using authenticated fresh worker-reported OS free MiB, exact current task and lease checks, no new authority, tested by localhost TLS fixtures, actual Harness runner, mounted Command Mode, CLI and inert backup. Does not measure model fit, GPU or live inference.",
+      "remainingWork": "Existing concurrency/token budgets plus optional worker-reported RAM admission. Actual CPU/GPU/VRAM-aware model placement, measured model fit, trustworthy telemetry, shared cross-edition/native devices, performance and live provider validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-056-1",
           "requirement": "Implement and exercise one bounded useful operation for ai inference resource scheduling, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "c0216d516e880be861a4f3f0a9e1ef8fa004b88b",
+            "tree": "9da1a347cdd10bd679207c64ca1f5cfbee72660f",
+            "observedAtUTC": "2026-12-27T14:15:00Z",
+            "testPath": "test/worker-memory-floor.test.js",
+            "scope": "Real authenticated localhost TLS admission of synthetic worker replies with configured exact Ollama model/pin, validated positive floor, 10s monotonic fresh sample consumed on lease, no-beat/low/invalid/stale/replaced/revoked or cancelled samples refused; actual runner Stop, external cancel and policy changes. Exact recheck after callback, conditional persisted reservation/receipt/retry prevents canceled, abandoned, substituted and stale payload/receipt false success, including serialization and SQL reentry. Final 10/10 focused, independent10/10; mounted Command Mode, CLI, persisted profile and inert backup. No live inference, GPU, actual hardware fit, native installed client, or atomic cross-process egress guarantee."
+          }
         },
         {
           "id": "NF-056-2",
