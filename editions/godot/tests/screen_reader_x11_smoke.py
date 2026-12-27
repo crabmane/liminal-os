@@ -155,6 +155,11 @@ def walk(desktop, keys):
     return wrong
 
 
+def train_announcements_match(spoken, expected):
+    """Same exact announcements, including counts, in either arrival order."""
+    return sorted(spoken) == sorted(expected)
+
+
 def inside(godot, out, keep):
     desktop = Desktop()
     log = (out / "stage.log").open("w", encoding="utf-8")
@@ -186,7 +191,7 @@ def inside(godot, out, keep):
             if screen in TRAINS:
                 desktop.listen(.3)
                 # Two things said in one moment come in either order.
-                if sorted(desktop.spoken) != TRAINS[screen]:
+                if not train_announcements_match(desktop.spoken, TRAINS[screen]):
                     wrong.append(f"{screen}: heard {desktop.spoken}, not {TRAINS[screen]}")
             if screen.startswith("keys"):
                 if not any(row["role"] == REGION and row["focused"] for row in rows):

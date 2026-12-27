@@ -6708,3 +6708,49 @@ Only NF-029-1 now verified; its prior Partially implemented classification
 is unchanged, along with all other 399 predicates. Next Frontier narrow
 **76/400 (19%)**, broad **0/100** and uploaded Master **0/8** full gates.
 No live ref, CI dispatch, main merge or release performed by this slice.
+
+### Screen-reader train rehearsal: preserve the exact unordered assertion
+
+On official PR #227 head `2c728b0b50e294b772896e3cbc0e352fe76dad60`,
+Godot export job 161244908097 failed the actual X11 rehearsal after
+two trains at once, although the runner heard both exact expected
+announcements: `Arrived at The Nexus. June arrived at ETERNAL TRANSIT.`
+and `Nexus station`. The original fixture explicitly permits these
+simultaneous messages in either order, but sorted only the actual
+sequence before comparison. The former numeric heading sorted
+before Arrived; the new alphabetic heading sorts after it. This is a
+deterministic assertion mismatch, not proof of a screen-reader
+delivery-order defect.
+
+The comparator sorts both exact sequences, preserving message
+strings, counts, rejection of extras/duplicates/omissions, the
+unchanged observation interval, and all 84 existing screen assertions.
+No product source, pause, replay, accessibility event lifecycle or
+native acceptance requirement changed.
+
+Earlier detached candidate `ec9d247f8dd655c69ee3506777e80bc667e0588b`
+with identical comparator and two regression methods passed source
+tests; the attempted official ref update returned an unknown error
+and did not change the ref. This separate source-only equivalent
+places those same two methods in the existing accessibility
+`test_saved_work_told.py` unit suite, already registered before
+both real native X11 stages. The workflow is byte-for-byte unchanged.
+The existing suite now discovers 15 tests (13 original plus both
+new), exercises both exact permutations and all train cases, and
+rejects missing, duplicate, extra, wrong-case/whitespace, old-heading
+and intermediate-stop messages.
+
+Verified locally on this source-only candidate: 132/132 packaged Mac
+helper fixtures, 579/579 generic packaged expectations and 83/83
+accessibility/packaging/clipboard/release fixtures (794 executions,
+all passed), including the existing registered 15/15 accessibility
+suite. Registration guard confirmed exact comparator blob
+`e64da876d62bdbb19bf93c4fd78992540dfb20af` equals the earlier
+candidate and the unchanged workflow invokes the existing suite and
+both actual X11 screens. On the earlier test-only candidate, the
+same product tree passed actual headless Work, Busy, Chosen, Mall
+hub and pointer regressions. There are no product changes between
+these two test candidates. Local Xvfb, xvfb-run and xdotool remain
+unavailable, so no fresh native X11 or Mac acceptance claim follows.
+All hosted release checks must still run and pass on the exact
+official head before merge.
