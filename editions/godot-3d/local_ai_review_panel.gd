@@ -2,6 +2,7 @@ extends PanelContainer
 ## One explicit hardware review. Same bounded arithmetic as 2D; no provider,
 ## profile, permission or dispatch operations. Never read on ordinary open.
 signal close_requested
+signal inventory_requested
 const ReviewMath=preload("res://local_ai_review_math.gd")
 const Resources=preload("res://device_resources.gd")
 var _board: MarginContainer
@@ -11,6 +12,7 @@ var gaming: CheckBox
 var result: Label
 var review_button: Button
 var close_button: Button
+var inventory_button: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -85,7 +87,12 @@ func open() -> void:
 	close_button.pressed.connect(func():
 		if current.call(): close_requested.emit())
 	board.add_child(close_button)
-	var ring:Array[Control]=[tag,bytes,reserve,review_button,close_button]
+	inventory_button=Button.new()
+	inventory_button.text="Review installed local model metadata…"
+	inventory_button.pressed.connect(func():
+		if current.call(): inventory_requested.emit())
+	board.add_child(inventory_button)
+	var ring:Array[Control]=[tag,bytes,reserve,review_button,close_button,inventory_button]
 	for i:int in ring.size():
 		var next:=ring[(i+1)%ring.size()]
 		ring[i].focus_next=ring[i].get_path_to(next)
@@ -108,6 +115,7 @@ func close() -> void:
 	result=null
 	review_button=null
 	close_button=null
+	inventory_button=null
 	if is_instance_valid(old):
 		remove_child(old)
 		old.queue_free()

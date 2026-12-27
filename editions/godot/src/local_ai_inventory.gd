@@ -3,7 +3,7 @@ extends Node
 ## approval; no prompt, user data, credentials, path, commands or fallback.
 signal changed
 signal revoked
-const Reader=preload("res://src/local_ai_catalog_bytes.gd")
+const Reader=preload("local_ai_catalog_bytes.gd")
 const ENDPOINT:="http://127.0.0.1:11434/api/tags"
 const HEADERS:=["Accept: application/json","Accept-Encoding: identity"]
 const REQUEST_TIMEOUT:=3.5
@@ -53,8 +53,8 @@ func _process(_elapsed:float)->void:
 	elif _phase=="approval" and (not is_instance_valid(_dialog) or not _dialog.visible):
 		cancel()
 
-func begin(owner:Control,scope:Callable,present:Callable)->bool:
-	if _revoking or active() or not is_instance_valid(owner) or not owner.is_inside_tree() or not is_instance_valid(owner.get_window()) or not scope.is_valid() or not present.is_valid(): return false
+func begin(owner:Node,scope:Callable,present:Callable)->bool:
+	if _revoking or active() or not is_instance_valid(owner) or not (owner is Control or owner is Node3D) or not owner.is_inside_tree() or not is_instance_valid(owner.get_window()) or not scope.is_valid() or not present.is_valid(): return false
 	_owner=weakref(owner)
 	_window=weakref(owner.get_window())
 	_scope=scope
