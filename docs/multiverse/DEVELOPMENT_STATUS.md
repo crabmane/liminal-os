@@ -7606,3 +7606,80 @@ GPU performance, AAA, rendered screenshot or stable release.
 No criteria credit: Next Frontier 79/400 (19.75%), broad0/100,
 Master0/8, unchanged. No live ref, CI, main merge or release by this
 source work.
+
+### Integrated sixth graphics pass: shared high-detail session request
+
+Independent approved exact shared profile source
+`3b7648a00c19515d2842d8b6d62174ea21b5604c` (tree
+`79ed528131acac0fe85bc9374e0efd90a0ef8f55`), root-reviewed evidence child
+`9be698df1b1b7547c62e98a0ba39d6ad89aace6a` (tree
+`510de819e31d0fa1a2bec208c42d170089fe62f1`) integrated in actual true
+detached merge `9a0f37cfab3cbb7f212ab9a953d751a4958afbd4`, tree
+`23ef84808c43cbfac90dc1089870dc68c8d91001`, ordered parents current
+verified stage `b7f0538161a49fa534898d2e9bee3037cef3d4f6` (tree
+`3516dd6518015b5f0bd0a27c23059e3f6ad242b1`) and
+`9be698df1b1b7547c62e98a0ba39d6ad89aace6a`; actual common ancestor
+`053bf9e36a88a3e71d1a7bfa17b457e4e1da5c5b`. Independent exact union
+approval of 27 previous staging-only and eight new shared-profile-only
+paths disjoint and byte-exact; all previous source, native driver
+fixtures, workflows, manifest and Master gates preserved.
+
+In the actual Mall Directory compact Graphics entry, explicit request
+or reset operates only the four existing Atrium, lower Transit, Central
+and fixed Curtain room request flags, separately reporting requested and
+currently active resources. No extra saved graphics state, automatic
+startup enable, global theme switch, background allocation or renderer
+switch. Opening allocates no high-detail assets; actual activation stays
+lazy in the first-person mounted room, at most one active. Existing
+retained room caches accumulate 12/21/30/36 mapped textures only after
+visits (36 final RGB8 mipmapped map resources, 9,437,148 actual returned
+CPU image bytes, not VRAM); clear/low-power releases caches while
+preserving independent manual Wall detail and Atrium accent-light
+settings. Fixed Curtain pins refused missing or tampered even when
+cached; other existing contexts retain their exact ownership/refusal
+rules. Compact keyboard/Back, stale modal/foreign camera and real finite
+Dream navigation tested.
+
+The actual RenderingServer method/driver display explicitly distinguishes
+headless/no rendered output; no hardware capability inference. GL
+Compatibility remains the actual project default. Native high-default,
+durable preference and renderer-specific/global features require separate
+validation. This is not a startup persistence claim (seventh preference
+source not included), a native Forward+/Mobile benchmark, rendered
+screenshots, actual shadows/reflections/ambient occlusion, GPU FPS or
+AAA verification.
+
+Exact integrated Godot4.8 Linux source all wrappers exit0: GL atmosphere
+9/9 including the new shared profile, original drape and independent
+Curtain high pin missing/cache tamper7/7, navigation7/7 plus search
+persistence/refusal, overview2/2 and City route/persistence. Explicit
+headless command-line Forward+/Vulkan and Mobile/Vulkan using the same
+actual shared-profile source also each exited0; both produced the same
+36 map/9,437,148 raw CPU mip-byte witnesses after visits. GL likewise
+produced that actual result. Old inexpensive Wall detail exact240
+triangles, nodes2178→2178 peak2199 and resources60→60. Prior room CPU
+setup observations in this combined GL run Atrium1065ms, Transit810ms,
+Central784ms and Curtain543ms, not frame times. Existing tested original
+asset pin/geometry/light/route state unchanged.
+
+Separate prior exact original shared-profile source evidence documents
+two identical normal same-filesystem sealed Linux resource-only PCKs,
+1,811,616 bytes SHA-256
+`c953a9993451eb5a3a5c7ef73ea10502f75ea679575f48fdc08b9f5b93e1c770`,
+external shared-profile smoke mounted both successfully; distribution/
+native artifact structure19/19 and strict shared registry1/1. See
+CITY_ATMOSPHERE for the separate original source test evidence; no
+integrated native export, cross-filesystem or rendered output result.
+
+Exact integrated expanded Node24.24/Godot4.8 with physical locked
+dependencies, same six fixture opt-ins, external Fontconfig cache,
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total,
+1751 passed, 3 skipped, 19 established restricted-host Discord AF_UNIX
+listen EPERM failures only, both exact counts19, zero cancelled, exit1.
+Immediate prior expanded baseline unchanged. CORE scripted offline
+rehearsal exit0/cloudUsd0. No green full suite, native rendering or
+stable release claim.
+
+No new criteria: Next Frontier 79/400 (19.75%), broad0/100, Master0/8.
+Manifest and Master gates byte-unchanged. No live ref, CI, main merge
+or release by this source work.
