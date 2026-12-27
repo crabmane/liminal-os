@@ -119,7 +119,7 @@ test('bounded read refuses actual FIFO substitution without opening a blocking r
 });
 test('actual native action source and existing IPC/preload world and frame guards; ordinary saves invalidate exact review',async t=>{
  const f=fixture(t,{initial:original});const main=fs.readFileSync(new URL('../src/desktop/main.js',import.meta.url),'utf8'),start=main.indexOf('  displaySet: (...args)'),end=main.indexOf('  cinematicGet:',start);assert.ok(start>=0&&end>start);
- const context={lowPower:false,display,PROFILE:f.root,shown:f.view().prefs,applyScale:()=>{},displayView:()=>({prefs:context.shown})};
+ const context={lowPower:false,display,PROFILE:f.root,shown:f.view().prefs,appearanceReconcileReview:null,applyScale:()=>{},displayView:()=>({prefs:context.shown})};
  context.powerProfileReview=createPowerProfileReview({root:f.root,prefs:()=>context.shown,scope:()=> 'scope',commit:next=>{context.shown=display.save(f.root,next);return context.displayView();}});
  const api=vm.runInNewContext('({'+main.slice(start,end)+'})',context);
  const handlerStart=main.indexOf("  ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {"),handlerEnd=main.indexOf('\n  });',handlerStart);const win={webContents:{mainFrame:{}}},event={sender:win.webContents,senderFrame:win.webContents.mainFrame},worlds={activeId:'default'};let handler,bridge;

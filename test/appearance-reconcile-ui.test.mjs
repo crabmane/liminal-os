@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {parseHTML} from 'linkedom';
+import {keepGlobals} from './dom.mjs';
+import {tempDir} from './tempdir.js';
+import display from '../src/core/display.js';
+import native from '../src/desktop/display-appearance-reconcile.js';
+const {createAppearanceReconcileReview}=native;
+const initial={aesthetic:'rain-archive',districtAesthetics:{mall:'classic'},motion:'reduce',scale:125,desktopPins:['hr']};
+const base=display.appearanceText(display.normalize({districtAesthetics:{mall:'classic'}}));
+const incoming=display.appearanceText(display.normalize({districtAesthetics:{archive:'midnight-ballroom'}}));
+const conflict=display.appearanceText(display.normalize({aesthetic:'bossa-nova-lounge',districtAesthetics:{archive:'midnight-ballroom'}}));
+const wait=async(fn,msg)=>{for(let i=0;i<700;i++){const v=fn();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(msg);};
+test('actual native source/preload requires exact active frame/world, one ticket and no ordinary change reuse',async()=>{
+ const root=fs.realpathSync(tempDir('appearance-ipc-')),shown=display.save(root,initial),main=fs.readFileSync(new URL('../src/desktop/main.js',import.meta.url),'utf8');
+ const context={lowPower:false,display,PROFILE:root,shown,powerProfileReview:null,applyScale:()=>{},displayView:()=>({prefs:context.shown,appearance:display.appearanceText(context.shown)})};
+ context.appearanceReconcileReview=createAppearanceReconcileReview({root,prefs:()=>context.shown,scope:()=> 'world-a',publish:next=>{context.shown=next;return context.displayView();}});
+ const start=main.indexOf('  displaySet: (...args)'),end=main.indexOf('  cinematicGet:',start),api=vm.runInNewContext('({'+main.slice(start,end)+'})',context);
+ const hs=main.indexOf("  ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {"),he=main.indexOf('\n  });',hs),win={webContents:{mainFrame:{}}},ev={sender:win.webContents,senderFrame:win.webContents.mainFrame},worlds={activeId:'world-a'};let handler,bridge;
+ vm.runInNewContext(main.slice(hs,he+6),{api,win,worlds,ipcMain:{handle:(_n,fn)=>handler=fn}});
+ vm.runInNewContext(fs.readFileSync(new URL('../src/desktop/preload.js',import.meta.url),'utf8'),{require:()=>({contextBridge:{exposeInMainWorld:(_name,v)=>bridge=v},ipcRenderer:{invoke:(_n,...args)=>handler(ev,...args)}})});
+ const q={base,incoming};
+ await assert.rejects(bridge.call('displayAppearanceReconcilePreview',q),/active world changed/);
+ await assert.rejects(bridge.scopedCall('other','displayAppearanceReconcilePreview',q),/active world changed/);
+ assert.equal((await handler({sender:win.webContents,senderFrame:{}},'displayAppearanceReconcilePreview',[q],'world-a')).error,'Invalid sender.');
+ let p=await bridge.scopedCall('world-a','displayAppearanceReconcilePreview',q);await bridge.call('displaySet',{lighting:'night'});await assert.rejects(bridge.scopedCall('world-a','displayAppearanceReconcileApply',p.ticket),/unavailable/);
+ p=await bridge.scopedCall('world-a','displayAppearanceReconcilePreview',q);const applied=await bridge.scopedCall('world-a','displayAppearanceReconcileApply',p.ticket);assert.equal(applied.appearance,p.merged);assert.equal(display.load(root).lighting,'night');
+ await assert.rejects(bridge.scopedCall('world-a','displayAppearanceReconcileApply',p.ticket),/unavailable/);
+});
+test('actual mounted Settings reconciliation: conflict, explicit persisted apply, stale route/world/Stop/modal/idle/held review refusals',async t=>{
+ keepGlobals(t,'window','document','requestAnimationFrame','cancelAnimationFrame');
+ const root=fs.realpathSync(tempDir('appearance-mount-')),file=path.join(root,display.FILE);
+ let shown=display.save(root,{...initial,idleMinutes:1}),world='w1',paused=false,update,hold=false,release=null,forge=false,writes=0,clock=0;
+ const view=()=>({prefs:shown,appearance:display.appearanceText(shown),gpu:{drawing:true}});
+ const controller=createAppearanceReconcileReview({root,prefs:()=>shown,scope:()=>world+':'+paused,publish:next=>{shown=next;writes++;return view();}});
+ const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ const finder=document.getElementById('finder-dialog');finder.showModal=()=>{finder.open=true;};finder.close=()=>{finder.open=false;};
+ const court=document.getElementById('idle-court');court.showModal=()=>{court.open=true;};court.close=()=>{court.open=false;};document.hasFocus=()=>true;
+ const oldPerf=Object.getOwnPropertyDescriptor(window,'performance');Object.defineProperty(window,'performance',{value:{now:()=>clock},configurable:true,writable:true});t.after(()=>{if(oldPerf)Object.defineProperty(window,'performance',oldPerf);else delete window.performance;});
+ window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};
+ const proto=Object.getPrototypeOf(court.querySelector('canvas')),oldContext=proto.getContext;proto.getContext=()=>new Proxy({},{get:(_o,k)=>['createLinearGradient','createRadialGradient'].includes(k)?()=>({addColorStop(){}}):()=>{}});t.after(()=>{proto.getContext=oldContext;});
+ const calls=[];window.mall={call:async(name,...args)=>{
+  calls.push(name);
+  if(name==='summary')return {worldId:world,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused};
+  if(name==='displayGet')return view();
+  if(name==='displaySet'){controller.clear();shown=display.save(root,display.merge(shown,args[0]));return view();}
+  if(name==='presenceGet')return {prefs:{on:false,world:false},available:false,state:'off',code:0,preview:{plain:[],world:[]}};
+  if(name==='cinematicGet')return {opening:false,closing:false,tutorial:false,shortened:false};
+  if(name==='displayAppearanceReconcilePreview'){const r=controller.review(args[0]);if(hold){hold=false;return new Promise(res=>release=()=>res(r));}return forge?{...r,merged:base}:r;}
+  if(name==='displayAppearanceReconcileCancel')return controller.cancel(args[0]);
+  if(name==='displayAppearanceReconcileApply')return controller.apply(args[0]);
+  if(name==='pause'){controller.clear();paused=args[0];return paused;}
+  throw Error('Unexpected '+name);
+ },onUpdate:fn=>update=fn,onHarness:()=>{}};
+ await import('../src/ui/app.mjs?appearance-reconciliation');
+ const panel=document.getElementById('panel'),section=()=>panel.querySelector('[aria-label="Appearance reconciliation"]'),btn=(label,scope=section())=>[...scope.querySelectorAll('button')].find(b=>b.textContent===label),field=(label,scope=section())=>scope.querySelector('[aria-label="'+label+'"]');
+ const open=async()=>{const old=section();window.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true,cancelable:true}),{key:'?'}));return wait(()=>section()&&section()!==old&&section(),'fresh settings');};
+ let desk=await open();const fill=(value=incoming)=>{for(const [label,v] of [['Common appearance baseline',base],['Other device appearance',value]]){const f=field(label,desk);f.value=v;f.dispatchEvent(new window.Event('input'));}};
+ const preview=()=>btn('Preview appearance reconciliation',desk),apply=()=>btn('Apply reviewed appearance reconciliation',desk),ready=()=>desk.textContent.includes('Review only.'),before=fs.readFileSync(file),count=()=>calls.filter(x=>x==='displayAppearanceReconcileApply').length;
+ fill(conflict);preview().click();await wait(()=>desk.textContent.includes('Conflict. Nothing'),'conflict');assert.ok(apply().disabled);apply().click();assert.equal(count(),0);
+ fill();forge=true;preview().click();await wait(()=>desk.textContent.includes('unavailable or invalid'),'forged plan');assert.ok(apply().disabled);forge=false;
+ fill();preview().click();await wait(ready,'first review');assert.deepEqual(fs.readFileSync(file),before);
+ const old=apply();document.getElementById('finder-open').click();document.getElementById('finder-close').click();old.click();assert.equal(count(),0);assert.equal(field('Common appearance baseline',desk).value,'');
+ fill();preview().click();await wait(ready,'modal review');btn('Resume Employee Orientation',panel).click();
+ const arrival=document.getElementById('cinematic-overlay');await wait(()=>!arrival.hidden,'actual orientation');btn('Skip orientation',arrival).click();await wait(()=>arrival.hidden,'orientation skip');old.click();assert.equal(count(),0);assert.equal(field('Other device appearance',desk).value,'');
+ fill();preview().click();await wait(ready,'idle review');clock+=60001;await wait(()=>court.open,'real idle cover');window.dispatchEvent(new window.Event('blur'));await wait(()=>!court.open,'idle wake');old.click();assert.equal(count(),0);assert.equal(field('Common appearance baseline',desk).value,'');
+ fill();hold=true;release=null;preview().click();await wait(()=>release,'held review');document.getElementById('desktop-open').click();release();await wait(()=>!desk.isConnected,'route detached');old.click();assert.equal(count(),0);
+ desk=await open();fill();preview().click();await wait(ready,'pause review');const stopped=apply();document.getElementById('stop').click();stopped.click();await wait(()=>paused&&document.getElementById('stop').textContent==='Resume dispatch','stop');assert.equal(count(),0);document.getElementById('stop').click();await wait(()=>!paused&&document.getElementById('stop').textContent==='Stop All','resume');
+ desk=await open();fill();preview().click();await wait(ready,'world review');const stale=apply();controller.clear();world='w2';await update();controller.clear();world='w1';await update();stale.click();assert.equal(count(),0);
+ desk=await open();fill();preview().click();await wait(ready,'fresh review');const accept=apply();accept.click();accept.click();await wait(()=>desk.textContent.includes('reconciliation saved on this device'),'actual apply');
+ assert.equal(count(),1);assert.equal(writes,1);assert.deepEqual(display.load(root),shown);assert.equal(shown.aesthetic,'rain-archive');assert.deepEqual(shown.districtAesthetics,{archive:'midnight-ballroom'});assert.deepEqual(shown.desktopPins,['hr']);assert.equal(shown.scale,125);
+});

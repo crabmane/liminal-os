@@ -7,6 +7,7 @@ import {FINDER_SHORTCUT_CHOICES,finderShortcutMode,finderShortcutLabel} from './
 import { DISTRICTS } from './colony-map.mjs';
 import { radioPanel } from './dream-radio.mjs';
 import {powerProfilePanel,validPowerProfileApplied} from './power-profile-panel.mjs';
+import {appearanceReconcilePanel,validAppearanceReconcileApplied} from './appearance-reconcile-panel.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -95,14 +96,16 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
   if(isCurrent()&&openedAt===displaySequence&&opening===openingSequence)applyDisplay(view.prefs);
   const current=()=>isCurrent()&&out.isConnected&&out.parentElement?.inert!==true;
   out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it. Dream Radio queues are session only.', true));
-  let displayConfirmed=true,powerDesk=null;
+  let displayConfirmed=true,powerDesk=null,appearanceDesk=null;
+  const appearanceDistricts=DISTRICTS.map(d=>d.id),appearancePresets=GROUPS[0][2].map(x=>x[0]);
   const displayStatus=node('p',null,{'role':'status','id':'display-save-status'});
   out.append(displayStatus);
   const save = async (change,operation='displaySet',powerPlan=null) => {
     // No detached or superseded panel control is allowed to initiate a write.
     if(!current())return false;
     const sequence=++displaySequence;
-    if(operation==='displaySet')powerDesk?.invalidate('Display choices changed. Review the presentation tuple again.');
+    if(operation!=='displayPowerProfileApply')powerDesk?.invalidate('Display choices changed. Review the presentation tuple again.');
+    if(operation!=='displayAppearanceReconcileApply')appearanceDesk?.invalidate('Display choices changed. Preview reconciliation again.');
     if(reviewed||status.textContent==='Checking appearance JSON…'){
       invalidate();status.textContent='Display preferences changed. Preview the text again.';
     }
@@ -113,6 +116,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
     try {
       const next=await call(operation,change);
       if(operation==='displayPowerProfileApply'&&!validPowerProfileApplied(next,powerPlan))throw Error('Reviewed presentation change was not confirmed.');
+      if(operation==='displayAppearanceReconcileApply'&&!validAppearanceReconcileApplied(next,powerPlan,appearanceDistricts,appearancePresets))throw Error('Reviewed appearance reconciliation was not confirmed.');
       if(sequence!==displaySequence)return false;
       applyDisplay(next.prefs);
       if(!current())return false;
@@ -273,6 +277,9 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
   });
   portable.append(exportButton,exported,node('label','Paste an exact export',{for:'appearance-import'}),pasted,previewButton,report,confirmation,applyButton,status);
   out.append(portable);
+  appearanceDesk=appearanceReconcilePanel({node,button,row,text,call,current:()=>current()&&powerProfileCurrent(),getView:()=>({appearance:view.appearance,confirmed:displayConfirmed}),epoch:()=>displaySequence,
+    apply:plan=>current()&&powerProfileCurrent()?save(plan.ticket,'displayAppearanceReconcileApply',plan):Promise.resolve(false),districts:appearanceDistricts,presets:appearancePresets});
+  out.append(appearanceDesk.section);
 
   const named=node('fieldset',null,{'data-setting':'named-appearance-library'});
   named.append(node('legend','Named appearance library'),
@@ -395,7 +402,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
       out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
     volume.value=String(view.prefs.sound.volume);
     out.querySelector('#display-gpu-off').checked=view.prefs.gpu==='off';
-    gpuNote.textContent=gpuText();sync();refreshLibrary();powerDesk?.syncFromSaved();
+    gpuNote.textContent=gpuText();sync();refreshLibrary();powerDesk?.syncFromSaved();appearanceDesk?.syncFromSaved();
   }
 
   const cinematic = node('fieldset', null, { 'data-setting': 'cinematics' });

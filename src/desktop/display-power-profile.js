@@ -10,7 +10,7 @@ const uuid=v=>typeof v==='string'&&v.length===36&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-
 const statFields=['dev','ino','size','mtimeNs','ctimeNs','nlink'];
 const validFile=s=>s.isFile()&&s.nlink===1n&&s.ino>0n&&s.dev>=0n&&s.size>=1n&&s.size<=BigInt(MAX_BYTES);
 const sameFile=(a,b)=>validFile(a)&&validFile(b)&&statFields.every(k=>a[k]===b[k]);
-function inspect(captured,shown){
+function inspect(captured,shown,strict=false){
  try{
   if(!captured)throw fail();const scope=display.assertDisplayRoot(captured),root=scope.root;
   const file=path.join(root,display.FILE),directory=scope.dev+':'+scope.ino;let before;
@@ -32,7 +32,7 @@ function inspect(captured,shown){
   const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw),parsed=JSON.parse(text);
   // Existing display.save writes this canonical pretty JSON form. Do not
   // coerce duplicate keys, corrupt/handwritten files or an external edit.
-  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||JSON.stringify(parsed,null,2)+'\n'!==text||JSON.stringify(display.normalize(parsed))!==JSON.stringify(shown))throw fail();
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||JSON.stringify(parsed,null,2)+'\n'!==text||JSON.stringify(display.normalize(parsed))!==JSON.stringify(shown)||strict&&text!==JSON.stringify(shown,null,2)+'\n')throw fail();
   return JSON.stringify([root,directory,...statFields.map(k=>String(before[k])),createHash('sha256').update(raw).digest('hex')]);
  }catch{throw fail();}
 }
@@ -57,4 +57,4 @@ function createPowerProfileReview({root,prefs,scope,commit,now=process.hrtime.bi
  }
  return {review,apply,cancel,clear};
 }
-module.exports={createPowerProfileReview,MAX_BYTES,TTL};
+module.exports={createPowerProfileReview,inspectDisplaySnapshot:inspect,MAX_BYTES,TTL};

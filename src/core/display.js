@@ -225,7 +225,7 @@ function sameTarget(a,b){return a===null&&b===null||a!==null&&b!==null&&exactFil
 // Written to a uniquely created private temporary file, with owned identity
 // and target checks before rename. Refuse aliases, do not clean up a name
 // replaced by someone else. This is not an OS-level same-user race sandbox.
-function save(dir, prefs) {
+function save(dir, prefs, beforeReplace = null) {
   const value=normalize(prefs),bytes=Buffer.from(JSON.stringify(value,null,2)+'\n','utf8');fs.mkdirSync(dir,{recursive:true});
   const scope=captureDisplayRoot(dir),file=path.join(scope.root,FILE),target=fileState(file);
   const tmp=file+'.'+randomUUID()+'.tmp';let fd=null,owned=null,renamed=false;
@@ -246,9 +246,14 @@ function save(dir, prefs) {
     if(total!==bytes.length||!bytes.equals(check.subarray(0,total))||!exactFile(tempNow,fs.fstatSync(fd,{bigint:true})))throw displayError();
     fs.closeSync(fd);fd=null;assertDisplayRoot(scope);
     const verified=fileState(tmp);if(!verified||!exactFile(tempNow,verified)||fs.realpathSync(tmp)!==tmp||!sameTarget(target,fileState(file)))throw displayError();
-    fs.renameSync(tmp,file);renamed=true;assertDisplayRoot(scope);
+    if(beforeReplace!==null){
+      if(typeof beforeReplace!=='function'||beforeReplace()!==true)throw displayError();
+      assertDisplayRoot(scope);
+      const pending=fileState(tmp);if(!pending||!exactFile(verified,pending)||fs.realpathSync(tmp)!==tmp||!sameTarget(target,fileState(file)))throw displayError();
+    }
+    fs.renameSync(tmp,file);assertDisplayRoot(scope);
     const committed=fileState(file);if(!committed||!ownFile(finished,committed)||finished.size!==committed.size)throw displayError();
-    return value;
+    renamed=true;return value;
   }finally{
     if(fd!==null)try{fs.closeSync(fd);}catch{}
     if(!renamed&&owned)try{assertDisplayRoot(scope);const tempNow=fileState(tmp);if(tempNow&&ownFile(owned,tempNow))fs.unlinkSync(tmp);}catch{/* leave uncertain/replaced names alone */}
