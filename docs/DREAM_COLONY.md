@@ -8,6 +8,8 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 The [ARM64 launcher](RASPBERRY-PI.md#low-power-2d-launcher) opts into a temporary display profile and offers a bounded local hardware report. The standard desktop launcher and headless worker stay independent. Map tests check the selectable districts and tiles with fewer SVG nodes. Linux packaged-window acceptance exercises the session override and the ARM64 job checks the bundled helper. Physical Pi graphics, temperature and power use still need device testing.
 
+The Pi launcher now supports separate, optional [app menu and sign-in shortcuts](RASPBERRY-PI.md#app-menu-and-desktop-sign-in). Its optional `--auto` mode picks a display profile once per launch from available RAM and processor temperature, falling back to low power. Python tests cover the thresholds, argument handling, edited entries and removal without a display. Packaged ARM64 acceptance checks both shortcuts in isolated XDG directories. Actual Raspberry Pi OS sign-in and the startup thresholds still need a hardware trial.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.

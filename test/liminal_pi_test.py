@@ -1,10 +1,15 @@
 """Linux launcher tests. No real display, device sensors or Electron required."""
 
-import os
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -31,8 +36,12 @@ exit 7
         main = self.folder / 'resources/app/src/desktop/main.js'
         main.parent.mkdir(parents=True)
         main.touch()
+        self.script = self.folder / 'liminal_pi.py'
+        self.script.touch()
         for context in (patch.dict(os.environ, HOME=temp.name, WAYLAND_DISPLAY='wayland-0',
-                                   DISPLAY='', ELECTRON_RUN_AS_NODE='1', TEST_SECRET='never-report'),
+                                   XDG_DATA_HOME='', XDG_CONFIG_HOME='', DISPLAY='',
+                                   ELECTRON_RUN_AS_NODE='1', TEST_SECRET='never-report'),
+                        patch.object(pi, '__file__', str(self.script)),
                         patch.object(os, 'geteuid', return_value=1000),
                         patch.object(pi.platform, 'machine', return_value='aarch64')):
             context.start()
@@ -73,6 +82,138 @@ exit 7
         self.assertEqual(rows[-1]['exit_code'], 7)
         with patch.object(pi, 'read', return_value=''):
             self.assertEqual(pi.sample(), {})
+
+    def command(self, *args, code=0):
+        output = StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            try:
+                result = pi.main(list(args))
+            except SystemExit as exit_:
+                result = exit_.code
+        self.assertEqual(result, code, output.getvalue())
+        return output.getvalue()
+
+    def test_auto_profiles_and_decision_report(self):
+        good = {'MemAvailable_MiB': 2048, 'zone0_C': 64.9}
+        with patch.object(pi, 'read', return_value='cpu-thermal'):
+            self.assertEqual(pi.auto_profile(good)[0], 'standard')
+            for readings in ({}, {'zone0_C': 30}, {'MemAvailable_MiB': 4096},
+                             dict(good, MemAvailable_MiB=2047), dict(good, zone0_C=65),
+                             dict(good, zone0_C=0)):
+                self.assertEqual(pi.auto_profile(readings)[0], 'low')
+            with patch.object(pi, 'sample', return_value=good), patch.object(pi, 'run') as run:
+                self.assertIn('standard', self.command('--check', '--auto'))
+                run.assert_not_called()
+            for reading, expected in [(good, '0'), ({}, '1')]:
+                with patch.object(pi, 'sample', return_value=reading) as sample, \
+                        patch.object(os, 'execve', side_effect=SystemExit(0)) as execute:
+                    self.command('--auto')
+                    sample.assert_called_once_with()
+                    self.assertEqual(execute.call_args.args[2]['LIMINAL_LOW_POWER'], expected)
+            hot = dict(good, zone0_C=70)
+            with patch.object(pi, 'sample', return_value=hot):
+                self.command('--auto', '--report', '--software', code=7)
+            log, = self.folder.glob('*.jsonl')
+            header, first, *_ = map(json.loads, log.read_text().splitlines())
+            self.assertTrue(header['automatic'] and header['low_power'])
+            self.assertEqual(first['zone0_C'], 70)
+        with patch.object(pi, 'read', return_value='unrelated'):
+            self.assertEqual(pi.auto_profile(good)[0], 'low')
+
+    def test_opt_in_shortcuts_and_offline_removal(self):
+        paths = pi.entry_paths()
+        menu, login = paths['menu'], paths['autostart']
+        self.assertEqual(login.parent, self.folder / '.config/autostart')
+        self.assertEqual(menu.parent, self.folder / '.local/share/applications')
+        with patch.object(pi, 'run') as run:
+            self.assertIn('autostart: off', self.command('--status'))
+            self.assertFalse(login.parent.exists())
+            self.command('--menu', 'on')
+            self.assertFalse(login.exists())
+            self.assertEqual(pi.entry_state(menu, self.folder), ('low', False))
+            self.command('--autostart', 'on', '--auto', '--software')
+            before = login.stat()
+            self.command('--autostart', 'on', '--auto', '--software')
+            self.assertEqual(before.st_ino, login.stat().st_ino)
+            self.assertEqual(before.st_mode & 0o077, 0)
+            self.assertIn('autostart: on (auto, software)', self.command('--status'))
+            self.assertNotIn('never-report', login.read_text())
+            self.command('--autostart', 'on', '--standard', code=1)
+            self.assertEqual(pi.entry_state(login, self.folder), ('auto', True))
+            self.binary.unlink()
+            with patch.dict(os.environ, WAYLAND_DISPLAY=''):
+                self.command('--autostart', 'off')
+                self.command('--autostart', 'off')
+                self.assertFalse(login.exists())
+                self.assertTrue(menu.exists())
+                self.command('--menu', 'off')
+                self.assertFalse(menu.exists())
+                self.command('--autostart', 'on', code=2)
+            run.assert_not_called()
+
+    def test_flags_and_user_boundaries(self):
+        with patch.dict(os.environ, XDG_CONFIG_HOME='relative', XDG_DATA_HOME=str(self.folder / 'Apps')):
+            self.assertEqual(pi.entry_paths()['autostart'].parent, self.folder / '.config/autostart')
+            self.assertEqual(pi.entry_paths()['menu'].parent, self.folder / 'Apps/applications')
+        with patch.object(os, 'geteuid', return_value=0):
+            self.command('--menu', 'on', code=2)
+        for invalid in (['--autostart', 'on', '--report'], ['--menu', 'on', '--autostart', 'on'],
+                        ['--standard', '--auto'], ['--autostart', 'off', '--software'],
+                        ['--check', '--menu', 'on'], ['--aut', 'on']):
+            self.command(*invalid, code=2)
+        for path in pi.entry_paths().values():
+            self.assertFalse(path.exists())
+        with self.assertRaises(ValueError):
+            pi.desktop_entry(self.folder / 'a\nExec=other', 'low', False)
+
+    def test_manual_edits_another_copy_and_links_are_preserved(self):
+        path = pi.entry_paths()['autostart']
+        self.command('--autostart', 'on')
+        original = path.read_bytes()
+        for changed in (original + b'Hidden=true\n', pi.desktop_entry(self.folder / 'other', 'low', False)):
+            path.write_bytes(changed)
+            self.command('--autostart', 'off', code=1)
+            self.command('--autostart', 'on', code=1)
+            self.assertEqual(path.read_bytes(), changed)
+        path.unlink()
+        target = self.folder / 'unrelated'
+        target.write_bytes(original)
+        path.symlink_to(target)
+        self.command('--autostart', 'on', code=1)
+        self.command('--autostart', 'off', code=1)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(target.read_bytes(), original)
+        path.unlink()
+        path.parent.rmdir()
+        path.parent.symlink_to(self.folder, target_is_directory=True)
+        self.command('--autostart', 'on', code=1)
+        self.assertFalse((self.folder / path.name).exists())
+
+    @unittest.skipUnless(shutil.which('desktop-file-validate') and shutil.which('gio'),
+                         'optional Linux desktop validation tools')
+    def test_desktop_launcher_resolves_only_the_chosen_arguments(self):
+        folder = self.folder / 'West & "East" 90% %u $HOME \\ Wing'
+        folder.mkdir()
+        # Use an argument recorder in place of the app. No display or actual user files.
+        script = folder / 'liminal_pi.py'
+        script.write_text("""import json, pathlib, sys
+temp = pathlib.Path(__file__).with_suffix('.tmp')
+temp.write_text(json.dumps(sys.argv))
+temp.rename(temp.with_suffix('.out'))
+""")
+        (folder / 'liminal-os').touch(mode=0o700)
+        with patch.object(pi, '__file__', str(script)), patch.object(pi, 'check', return_value=[]):
+            self.command('--menu', 'on', '--auto', '--software')
+        path = pi.entry_paths()['menu']
+        subprocess.run(['desktop-file-validate', path], check=True, timeout=10)
+        subprocess.run(['gio', 'launch', path], check=True, capture_output=True, timeout=10)
+        # GIO can return before the launched program has finished.
+        output = script.with_suffix('.out')
+        for _ in range(100):
+            if output.exists():
+                break
+            time.sleep(0.05)
+        self.assertEqual(json.loads(output.read_text()), [str(script), '--auto', '--software'])
 
 
 if __name__ == '__main__':

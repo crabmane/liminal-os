@@ -57,6 +57,8 @@ On the local floor the map fills the window and you look down on the colony like
 
 ## Linux and Raspberry Pi 5
 
+The ARM64 portable build includes an optional [Pi launcher](docs/RASPBERRY-PI.md#low-power-2d-launcher). Run `python3 liminal_pi.py` for a low-power session or add `--auto` to choose a profile at launch. You can enable the [app menu and desktop sign-in shortcuts](docs/RASPBERRY-PI.md#app-menu-and-desktop-sign-in) separately.
+
 The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
 
 ## macOS and native Godot editions
