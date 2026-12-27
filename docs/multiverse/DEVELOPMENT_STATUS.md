@@ -6820,3 +6820,68 @@ Actual X11 tools are unavailable locally. Native screen reader,
 Mac, Windows and complete release validation remain outstanding.
 No new narrow/broad criterion or release-readiness credit and no
 remote ref or CI action in this staging synchronization.
+
+### Godot named-input construction guard correction (2026-12-27)
+
+Verified future source-only correction for the pre-existing source
+checker incompatibility recorded immediately above. Approved source
+`2c1ce25bcd3ac1a6b2f2841de4428ea53459a9cb`,
+tree `d3baae9d66c055aaf1e8c085dd456dddd39a17ee`, changes exactly six
+2D member-assigned input constructions to conventional locally named
+construction and assignment, and normalizes two existing local LineEdit
+constructor/name/placeholder assignments. Existing literal accessible
+names, member references, focus, secret URL fields, input bounds and
+handlers remain the same. Three shared scripts are mirrored
+byte-for-byte in 3D to retain the existing exact parity checks.
+The 3D station and the static scanner are untouched.
+
+Exact integrated detached source
+`513336e8e3bad3366de35933c12812dcf9d951e6`,
+tree `a705023cb8355d7af11b69b194cacea4bcac758a`, is a clean true
+two-parent merge of verified staging
+`e2ce55aaa3084f4eca16cc3d4bdfb65dff18c663` and approved correction above,
+with common ancestor `246d06b33d037b5d3c8a81e881fd33a7d4f20979`.
+Local exact tree test commit
+`5b7102517de3970be154e0a769d04c892159823f` has both actual parents.
+Seven changed source paths versus staging, each byte-identical to the
+approved correction; existing future accessibility tests/docs and all
+other files remain unchanged. Independent review approved the exact
+union. Actual unchanged `screen_reader_x11_smoke.unnamed_inputs` on
+all Godot2D source returns an empty list, and the registered
+`test_saved_work_told.py` suite passes 15/15. The prior failure was a
+constructor syntax recognition issue, not proof of absent names.
+
+Actual Godot 4.8 headless integrated verification: 2D manual hardware
+review and local inventory, 3D inventory read/reopen; 59 local catalog
+and 86 estimator cross-edition vectors plus strict raw catalog reader;
+City Directory normal/tampered refusal and 79 portable layout parity
+vectors; 21 portable counts parity vectors and 2D review/reopen/invalid;
+Time Tracker historical review/reopen 34 vectors each in both editions;
+packaged keyboard probe/first/restart. Existing isolated private
+workforce and Time Tracker report link fixtures pass mounted read,
+one-use and stale paths in both editions: workforce 13 synthetic plus
+two native-source mocked cases per edition, Time Tracker 15 synthetic
+plus three native-source mocked cases per edition. Loopback fixture
+servers were disposable; no real provider or daemon was contacted and
+no actual native confirmation window was used.
+
+Exact expanded full source test selection on Node 24.24/Godot 4.8 with
+locked dependencies installed using
+`npm ci --ignore-scripts --no-audit --no-fund`, same six opt-ins as
+the immediately preceding expanded baseline, external Fontconfig cache,
+`node --test --test-concurrency=2 "test/*.test.*"`: 1753 tests,
+1731 passed, 3 skipped, 19 established restricted-host Discord AF_UNIX
+listen EPERM failures, zero cancelled, exit 1. All 19 failing locations
+were `test/presence.test.js`; independent message/code counts each 19.
+Skipped Unix Docker fixture, pinned native Electron Chromium RSS fixture
+and Windows-only shell test. CORE scripted-offline rehearsal exit 0,
+zero cloud cost. Expanded baseline is exactly unchanged, not a green
+full suite or native release result.
+
+Native X11 display and xdotool/Xvfb are absent here. Actual X11
+accessibility desktop, assistive-technology behavior, native Apple/
+Windows packaging and release qualification remain unverified. This is
+a narrow pre-existing guard correction, not a new acceptance milestone:
+Next Frontier remains 76/400 narrow (19%), 0/100 broad, Master 0/8.
+No new authority, permission, test weakening, manifest credit, remote
+ref, CI or release action.
