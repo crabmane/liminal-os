@@ -5352,3 +5352,35 @@ both ran to completion (16/16 each, exit 0), including existing
 distribution asset bounds and test exclusion checks. No source was
 modified. This supersedes the interrupted check only; no actual native
 build, visual quality/performance or release claim.
+
+### Bounded Security Bureau investigation timeline — source checkpoint (2026-12-27)
+
+Exact source local `2f292e25c94de9de41352b274a9a8109fab2fbdb`, tree
+`835d4d6e087bda8499f8efea1c21abc0240b1d12`, detached counterpart
+`299197fb3e76a9d12166c9bf0c74cfaef034ef8d`, parent exact
+`9f887da639ec46caf0afecad535ad539c858b4ef`. The existing Security Bureau
+has a separate explicit recorded investigation timeline read. The original
+one-argument counts/IDs response is unchanged. The fixed optional mode
+`liminal-harness-security-timeline/1` adds only the same existing sampled IDs,
+recorded UTC milliseconds and fixed categories, at most five per category
+and 45 overall, from the same validated read-only transaction. No additional
+query, arbitrary event lookup, background monitoring, raw payload, identity
+projection, database write, network, dispatch or recovery authority. The
+renderer strictly requires exact one-to-one correspondence and descending
+event ID order, clears on existing scope revocations and does not interpret
+recorded time as trusted causality, incident or attack evidence.
+
+Author 20/20 focused source checks (actual SQLite owner denial/void/policy
+and private-review refusal, disposable worker revocation and typed additional
+fixtures; mounted Station, existing checkpoint and seven recovery regressions).
+Independent exact reviewer 13/13 Security conditions + checkpoint and 15/15
+additional hostile one-to-one projection/sparse/extra/time/foreign/legacy
+mismatch checks, approved source-only. First full run interrupted by executor
+reconnection before summary, not counted. Final isolated exact full run
+1,707 total / 1,656 pass / 32 opt-in skips / 19 established restricted-host
+Discord AF_UNIX listen EPERM failures, all 19 matched the listen syscall and
+EPERM code; combined suite not green. Separate offline CORE rehearsal exit 0.
+No native/package/physical/live incident or full forensic/recovery evidence.
+Existing authorized recovery flows remain separate. No main/ref update,
+competing CI or release performed. Master gates remain open; no feature
+manifest predicate change in this evidence checkpoint.
