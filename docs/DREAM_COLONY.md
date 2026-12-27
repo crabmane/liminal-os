@@ -12,6 +12,8 @@ The Pi launcher now supports separate, optional [app menu and sign-in shortcuts]
 
 Manual Pi reports include sampled resident memory and interval CPU use for the visible launch tree. The Linux tests exercise a running subprocess, missing counters, PID reuse, a 16 KiB page fixture and the sampling cap. Shared pages can be counted more than once. No physical Pi measurements yet.
 
+The launcher can summarize one completed report or compare two offline from Linux. It displays missing readings explicitly and withholds differences for incompatible runs. Python tests cover earlier reports, matching intervals, failed launches, malformed files and the no-launch path.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
