@@ -8378,3 +8378,46 @@ listen EPERM (19 exact error and code matches), same prior baseline,
 not green. Offline CORE exit 0, scripted, cloudUsd 0. No native
 Vision/input proof on this source, new roadmap credit, release,
 branch update or CI dispatch. Fresh exact hosted native tests required.
+### Future staging sync: reviewed exact Busy Crew heading repair
+
+Actual independently approved two-parent source merge
+`2c5634f66b735c226d5baf7c0b80b43685889d7e` (tree
+`de9efd077e34ebe9cd29eb3825dd77a236286731`) combines exact console-stage
+`5ae6714403a329700c8d82707896537098416e93` and reviewed official Busy
+`963d0f5ce1f1a288580cedabf9288813057378c7`. Actual Git and authenticated
+common ancestor `37f9344293e666a0ae922eb1fb602a89294fdca7`.
+Ten leaf paths relative to future, 138 additions/12 deletions. Eight
+exact official fixture/driver/test blobs; station clean auto-merge only
+its two heading/help substitutions and exact source self-test label/help
+assertion (future-only portable operations/workforce button retained).
+Sole status append conflict resolved by retaining all 1020856 first-
+parent bytes followed by the exact 3811 official-only bytes (59 lines).
+All other app, OCR/speech/graphics/benchmark, prior status evidence,
+workflows, Master audit/GATES and Frontier manifest byte-identical.
+Independent exact source union approved. The isolated historical Chosen
+diagnostic source/workflow is not included here; official native Chosen
+remains blocked and no native repair claimed on this staging tree.
+
+Fresh exact actual Python 138/138 Mac helpers, 579/579 generic,
+88/88 future packaging/accessibility = 805/805, all exit 0. Actual
+Godot 4.8 headless station self-smoke (includes new title and adjacent
+original safety disclosure); Crew 302 keys/12 saves/2 tasks, one finish,
+one cancellation, research-to-engineering handoff; Busy 287/8, 2 fixture
+requests, task/reply refusals, finished/cancelled/fired each 1, compact
+focus; Work 209/8/day3 with lost-F6 reproduction, compact/Nexus preview;
+Chosen 169/2, four choices, one cancellation/two refusals; Mall keyboard
+hub; pointer 53 clicks/53 hovered/0 repeat asks and seven wheel turns;
+Wings 171/12, four built/two standing/19 ferns. All actual source exit 0,
+not native keyboard, Vision, account or provider proof.
+
+Actual Node 24.24.0, locked 30 physical dependencies installed without
+scripts, existing six opt-in local fixture flags at concurrency 2:
+1800 total, 1778 passed, three skipped, 19 failed, zero cancelled,
+exit 1. All 19 failures are established restricted-host Discord presence
+AF_UNIX listen EPERM (19 exact matching errors and codes); same prior
+first-parent baseline, not green. Actual offline CORE rehearsal exit 0,
+scripted, cloudUsd 0. Frontier structural 3/3, explicit narrow 81/400
+(20.25%), broad acceptance 0/100, Master gate exits 0/8 unchanged.
+No new acceptance criterion, native platform, shipping, graphics-
+performance or stable release claim. No reference change, CI dispatch
+or publication by this checkpoint.
