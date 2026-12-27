@@ -9,7 +9,8 @@ export const GENRES = Object.freeze([
 export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
   const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
   let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
-  let clipScope=Object.freeze({genre});
+  let clipScope=Object.freeze({genre}),speechScope=Object.freeze({}),speechPending=null;
+  const revokeSpeech=()=>{speechPending=null;speechScope=Object.freeze({});};
   const clipFiles=new Set(),invalidateClip=()=>{clipScope=Object.freeze({genre});};
   const notify=refresh;
   const queue = () => queues.get(genre);
@@ -23,6 +24,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     finally {URL.revokeObjectURL(old.url);}
   }
   function play() {
+    revokeSpeech();
+    if(current?.speech)release();
     const { files, at } = queue();
     if (!files.length) return;
     beforePlay();
@@ -57,8 +60,11 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     notify();
   }
   function next(resume = active()) {
+    revokeSpeech();
+    const speech=!!current?.speech;
+    if(speech){release();resume=false;}
     const q = queue();
-    if (!q.files.length) return;
+    if (!q.files.length){if(speech)notify();return;}
     release();
     q.at = (q.at + 1) % q.files.length;
     if (resume) play();
@@ -106,19 +112,71 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     }catch{return false;}
     finally{addingClips=false;}
   }
+  // A private one-shot preview uses this same audio owner and URL lifecycle,
+  // never a genre queue. The old station index and volume are untouched.
+  function playSpeech(buffer,permit){
+    if(permit!==speechScope)return false;
+    let info,blob;
+    try{info=inspectCanonicalWav(buffer);if(info.channels!==1||info.sampleRate!==16000||info.frames>240000||!new Uint8Array(buffer,44).some(v=>v!==0))return false;blob=new Blob([buffer],{type:'audio/wav'});if(blob.size!==info.bytes)return false;}catch{return false;}
+    if(permit!==speechScope)return false;
+    // Consume the old permit but keep its in-progress ownership explicitly.
+    // A cancellation at release/beforePlay/createURL/makeAudio/notify can
+    // revoke exactly this reservation without invalidating a newer permit.
+    revokeSpeech();const pending={permit};speechPending=pending;
+    const valid=()=>speechPending===pending;
+    let url,audio,installed=false;
+    try{
+      release();if(!valid())return false;
+      beforePlay();if(!valid())return false;
+      url=URL.createObjectURL(blob);if(!valid())return false;
+      audio=makeAudio(url);if(!valid())return false;
+      current={url,audio,speech:permit};installed=true;audio.volume=volume/100;
+      const owns=()=>valid()&&current?.audio===audio;
+      if(!owns())return false;
+      audio.onended=()=>{if(current?.audio===audio){release();notify();}};
+      audio.onerror=()=>fail(audio);
+      audio.onplaying=()=>{if(current?.audio===audio&&active()&&!audio.paused){state='Playing';notify();}else if(current?.audio!==audio||!active())audio.pause();};
+      if(!owns())return false;
+      const token=++revision;state='Loading';notify();
+      if(!owns()||!active())return false;
+      const started=audio.play();
+      Promise.resolve(started).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{if(token===revision&&current?.audio===audio)fail(audio);else audio.pause();});
+      return owns();
+    }catch{
+      if(current?.audio===audio&&audio){try{release();}catch{}}
+      // A superseding reservation or normal playback owns its own state.
+      if(valid()&&!current){state='Playback failed. Try another file';try{notify();}catch{}}
+      return false;
+    }finally{
+      if(valid())speechPending=null;
+      // Before installation this call alone owns its temporary resources.
+      // After installation the shared release path owns them, including
+      // reentrant clear/supersession; never revoke a replacement player's URL.
+      if(!installed&&url){try{if(audio){audio.pause();audio.removeAttribute('src');audio.load();}}catch{}finally{URL.revokeObjectURL(url);}}
+    }
+  }
+  function clearSpeech(permit){
+    if(permit===speechScope)speechScope=Object.freeze({});
+    if(speechPending?.permit===permit)speechPending=null;
+    if(current?.speech===permit&&permit){release();notify();}
+  }
   return {
-    stop(){invalidateClip();release();notify();},
+    stop(){invalidateClip();revokeSpeech();release();notify();},
+    speechScope:()=>speechScope,
+    playSpeech,
+    clearSpeech,
+
     clipScope:()=>clipScope,
     addClip:(bytes,scope)=>addClips([bytes],scope),
     addClips,
     snapshot() {
       const { files, at } = queue();
-      return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };
+      return { genre, volume, state, active: active(), count: files.length, at, name: current?.speech?'Local speech preview':files[at]?.name, ...(current?.speech?{speech:true}:{}) };
     },
     tune(name) {
       if (!queues.has(name) || name === genre) return;
       release();
-      genre = name;invalidateClip();
+      genre = name;invalidateClip();revokeSpeech();
       notify();
     },
     add(files) {
@@ -128,6 +186,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     toggle() {
+      if(current?.speech){release();revokeSpeech();notify();return;}
+      revokeSpeech();
       if (!active()) return play();
       revision++;
       state = 'Paused';
@@ -142,7 +202,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     clear() {
-      invalidateClip();release();
+      invalidateClip();revokeSpeech();release();
       for(const file of queue().files)clipFiles.delete(file);
       queues.set(genre, { files: [], at: 0 });
       notify();
@@ -191,10 +251,10 @@ export function radioPanel({ node, button, row, text, localRadio=standaloneRadio
     const s = radio.snapshot();
     if (genre.value !== s.genre) genre.children[GENRES.indexOf(s.genre)].selected = true;
     volume.value = String(s.volume);
-    play.textContent = s.active ? 'Pause' : 'Play';
-    play.disabled = clear.disabled = !s.count;
-    next.disabled = s.count < 2;
-    status.textContent = s.count
+    play.textContent = s.speech ? 'Stop speech' : s.active ? 'Pause' : 'Play';
+    play.disabled = !s.count&&!s.speech;clear.disabled=!s.count;
+    next.disabled = !!s.speech || s.count < 2;
+    status.textContent = s.speech ? s.state+' · Local speech preview (not a station track)' : s.state.startsWith('Playback failed') ? s.state : s.count
       ? `${s.state} · ${s.at + 1}/${s.count} · ${s.name}`
       : `${s.genre} · No tracks yet`;
   }
