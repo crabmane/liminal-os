@@ -8151,7 +8151,7 @@ checkpoint.
 
 The genuine local NF-075 preview uses the already installed Linux
 FFmpeg 7.1.6 with libflite English slt voice. Original synthetic
-"Liminal local speech test." produced 72,640 nonzero PCM bytes
+"Liminal local speech test." produced 72,640 total PCM bytes representing a non-silent waveform
 (2.27 seconds, mono 16 kHz PCM16) and 72,684 canonical WAV bytes,
 without named file or text in argv/environment. Exact owner text
 (maximum 160 ASCII characters/25 words), native-source Cancel-default
