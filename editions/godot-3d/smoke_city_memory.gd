@@ -127,6 +127,10 @@ func _test() -> void:
 		need(false,"Canonical v10 registry unavailable.")
 		_finish()
 		return
+	if "memory-shelves" in OS.get_cmdline_user_args() or "memory-shelves-reopen" in OS.get_cmdline_user_args():
+		await _memory_shelves(scene,"memory-shelves-reopen" in OS.get_cmdline_user_args())
+		_finish()
+		return
 	if "transit" in OS.get_cmdline_user_args():
 		await _transit(scene)
 		_finish()
@@ -1566,6 +1570,177 @@ func _station_lift(scene: Node) -> void:
 	await process_frame
 	need(not scene.lift_controls.visible and scene.walker.position==scene.ARCHIVE_START,"Existing Archive return route changed.")
 	need(scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://"+city.SAVE),"Lift wrote profile, network or operational state.")
+
+func _memory_original(city: Node) -> bool:
+	if city._memory_shelf_mesh!=null: return false
+	for shelf in city._memory_shelf_targets:
+		var spec:Dictionary=city._memory_shelf_targets[shelf]
+		if shelf.mesh!=spec.mesh or shelf.material_override!=spec.material or shelf.global_transform!=spec.pose: return false
+	return true
+
+func _memory_mesh_math(mesh: ArrayMesh) -> void:
+	need(mesh!=null and mesh.get_surface_count()==3 and mesh.get_aabb().position.is_equal_approx(Vector3(-1.8,-1,-.4)) and mesh.get_aabb().size.is_equal_approx(Vector3(3.6,2,.8)),"Shared memory shell AABB/material surface count changed.")
+	if mesh==null: return
+	var count:=0
+	var arrays_bytes:=0
+	var triangles:=[]
+	var counts:Array[int]=[]
+	for i in mesh.get_surface_count():
+		var material:=mesh.surface_get_material(i) as StandardMaterial3D
+		need(material!=null and material.albedo_texture==null and material.normal_texture==null and material.roughness_texture==null and material.roughness>0.0,"Non-original or missing physical material.")
+		var arr:=mesh.surface_get_arrays(i)
+		var vertices:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arr[Mesh.ARRAY_NORMAL]
+		need(vertices.size()%3==0 and normals.size()==vertices.size() and arr[Mesh.ARRAY_INDEX]==null,"Unexpected vertex/index contract.")
+		counts.append(vertices.size()/3)
+		arrays_bytes+=(vertices.size()+normals.size())*12
+		for j in range(0,vertices.size(),3):
+			var a:=vertices[j]
+			var b:=vertices[j+1]
+			var c:=vertices[j+2]
+			var n:=normals[j]
+			need(a.is_finite() and b.is_finite() and c.is_finite() and n.is_finite() and is_equal_approx(n.length(),1.0) and n.is_equal_approx(normals[j+1]) and n.is_equal_approx(normals[j+2]) and (b-a).cross(c-a).dot(n)<0.0,"Degenerate, nonfinite or reversed face.")
+			for vertex in [a,b,c]: need(absf(vertex.x)<=1.80001 and absf(vertex.y)<=1.00001 and absf(vertex.z)<=.40001,"Shelf vertex escaped original solid bounds.")
+			triangles.append([a,b,c])
+			count+=1
+	need(counts==[224,12,24] and count==260 and arrays_bytes==18720,"Exact bounded furniture mesh budget changed: "+str([counts,count,arrays_bytes]))
+	# A ray through the center of each empty cubby on either face hits the
+	# recessed central spine, never a decorative opaque front box.
+	for side: int in [-1,1]:
+		for x:float in [-.9,.9]:
+			for y:float in [-.82,-.4,.2,.7]:
+				var at:=Vector3(x,y,side)
+				var nearest:=INF
+				for tri in triangles:
+					var hit:Variant=Geometry3D.ray_intersects_triangle(at,Vector3(0,0,-side),tri[0],tri[1],tri[2])
+					if hit!=null: nearest=minf(nearest,at.distance_to(hit))
+				need(is_equal_approx(nearest,.96),"Shelf cubby is blocked or missing central backing.")
+	print("MEMORY_SHELVING_SURFACES ",counts," shared_triangles=",count," six_instances=",count*6," raw_vertex_normal_bytes=",arrays_bytes)
+
+func _memory_shelves(scene: Node,reopen: bool) -> void:
+	var city:Node=scene.city
+	var hall:Node3D=city.get_node("MemoryAnnex")
+	var nodes:=hall.get_child_count()
+	var trim:Dictionary={}
+	for child in hall.get_children():
+		if child is MeshInstance3D and child.mesh is BoxMesh and child.mesh.size.is_equal_approx(Vector3(3.55,.08,.16)):
+			trim[child]=[child.mesh,child.material_override,child.transform]
+	need(city._memory_shelf_targets.size()==6 and trim.size()==18 and _memory_original(city),"Startup allocated detail or original shelf/trim missing.")
+	var old_power:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	await choose_memory(scene)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null and city._memory_shelf_sources_ok(true),"Actual Memory visit did not apply exact shared open cabinet.")
+	if city._memory_shelf_mesh==null:
+		OS.low_processor_usage_mode=old_power
+		return
+	var mesh:ArrayMesh=city._memory_shelf_mesh
+	_memory_mesh_math(mesh)
+	for shelf in city._memory_shelf_targets:
+		need(shelf.mesh==mesh and shelf.material_override==null and scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(shelf.global_position.x,.9,shelf.global_position.z)),Vector3.ZERO,null,.001,true),"Actual original shelf collision or shared visual owner changed.")
+	await process_frame
+	need(city._memory_shelf_mesh==mesh and hall.get_child_count()==nodes,"Continuous room entry reallocated mesh or inserted nodes.")
+	for child in trim: need(child.mesh==trim[child][0] and child.material_override==trim[child][1] and child.transform==trim[child][2],"Existing front trim changed.")
+	# Native low-power and foreign camera return exact prior resource owners.
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	need(_memory_original(city),"Low power did not release normal detail.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null and city._memory_shelf_mesh!=mesh,"Low power re-entry reused a released shared resource.")
+	var foreign:=Camera3D.new()
+	root.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	need(_memory_original(city) and foreign.is_current(),"Foreign camera inherited shelf detail or lost authority.")
+	scene.first_person_camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null,"First-person room did not restore detail.")
+	# Existing real local Notebook F opens/saves and suspends decorative resources.
+	key(KEY_F)
+	need(scene.panel.visible and scene.note.has_focus() and _memory_original(city),"Notebook F did not suspend room mesh or preserve original route.")
+	if reopen: need(scene.note.text=="Original shelves, real notebook.","Explicit note did not survive fresh process.")
+	else:
+		need(scene.note.text.is_empty(),"Unexpected initial note in disposable fixture.")
+		scene.note.text="Original shelves, real notebook."
+		key(KEY_TAB)
+		key(KEY_ENTER)
+	need(FileAccess.get_file_as_string(scene.NOTE)=="Original shelves, real notebook.","Actual explicit save missing.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null and scene.archive_button.has_focus(),"Notebook close did not restore ordinary scope.")
+	# Same existing physical Recovery V; open is read-only, no restore action.
+	scene.walker.position=Vector3(37.98,.9,114.55)
+	scene.walker.rotation.y=-PI/2
+	await physics_frame
+	await process_frame
+	need(scene._physical_recovery_available(),"Existing physical Recovery approach obstructed.")
+	key(KEY_V)
+	need(scene.recovery_panel.is_open() and _memory_original(city),"Recovery V did not open or release shelf visuals.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null,"Recovery close did not restore ordinary shelf visuals.")
+	# Foreign material owner is preserved; all other six visuals restore and
+	# repeated eligible frames do not allocate until context changes.
+	var target:MeshInstance3D=city._memory_shelf_targets.keys()[0]
+	var original:Dictionary=city._memory_shelf_targets[target]
+	var own:=StandardMaterial3D.new()
+	target.material_override=own
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh==null and target.mesh==original.mesh and target.material_override==own and city._memory_shelves_refused,"Independent visual material owner overwritten or stale allocation retained.")
+	target.material_override=original.material
+	await process_frame
+	need(city._memory_shelf_mesh==null,"Refused context reallocated every frame.")
+	scene._open_directory()
+	need(_memory_original(city),"Directory modal did not restore original six visual nodes.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null,"Qualified explicit room resume did not rebuild.")
+	# An unrelated replacement mesh/material is the other owner's property.
+	var replacement:=BoxMesh.new()
+	replacement.size=Vector3(1,1,1)
+	target.mesh=replacement
+	target.material_override=own
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh==null and target.mesh==replacement and target.material_override==own,"Independent replacement mesh/material overwritten.")
+	for shelf in city._memory_shelf_targets:
+		if shelf!=target: need(shelf.mesh==city._memory_shelf_targets[shelf].mesh,"Other original shelf owner not restored.")
+	target.mesh=original.mesh
+	target.material_override=original.material
+	scene._open_directory()
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null,"Repaired source did not rebuild at next safe context.")
+	# Release on actual transform/identity conflict, no independent pose writes.
+	var anchor_pose:Transform3D=target.transform
+	target.position.x+=.02
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh==null and is_equal_approx(target.position.x,anchor_pose.origin.x+.02) and target.mesh==original.mesh,"Foreign transform was overwritten or owned mesh retained: "+str([city._memory_shelf_mesh==null,target.position.x,anchor_pose.origin.x+.02,target.mesh==original.mesh]))
+	target.transform=anchor_pose
+	scene._open_directory()
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	need(city._memory_shelf_mesh!=null,"Qualified final room resume missing.")
+	scene._open_directory()
+	scene._visit("atrium")
+	await process_frame
+	need(_memory_original(city) and hall.get_child_count()==nodes and scene.active_room=="atrium","Leaving room retained detail or added nodes.")
+	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://display-v1.json") and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Passive asset modified a profile or invoked unrelated runtime.")
+	OS.low_processor_usage_mode=old_power
 
 func _finish() -> void:
 	for failure in failures: printerr(failure)
