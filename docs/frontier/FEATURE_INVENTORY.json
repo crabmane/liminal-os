@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 73,
+    "verifiedCriteria": 74,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 18.25
+    "criterionCompletionPercent": 18.5
   },
   "features": [
     {
@@ -4299,15 +4299,28 @@
       "referencePaths": [
         "src/harness/launch-plan.js",
         "test/enterprise-launch.test.js",
-        "src/harness/curtain-council.js"
+        "src/harness/curtain-council.js",
+        "src/core/project-proposal.mjs",
+        "src/harness/project-activity-summary.js",
+        "src/ui/automation-panel.mjs",
+        "test/project-proposal.test.js",
+        "test/project-proposal-ui.test.mjs",
+        "docs/frontier/DAILY_PROJECT_PROPOSAL.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Approved manual launch/council draft, no bounded self-initiated project proposal policy and approval lifecycle.",
+      "evidenceScope": "Actual opt-in scheduled deterministic follow-up project proposal draft from bounded retained selected-project previous UTC day failed-terminal counts, using the existing durable workflow scheduler, fixed conditional receipt and owner review gate. Manual no-input review only; no AI or automatic project/employee/task creation. Actual local SQLite scheduling/approval/recovery and mounted conventional Automation Plant fixture.",
+      "remainingWork": "Self-initiated AI-agent proposal generation, richer evidence and policies, cross-department model collaboration, separate owner-authorized project creation, native accessibility/performance and Godot parity remain open. The fixed threshold drafts a review only, not a root-cause diagnosis or work verification.",
       "acceptanceCriteria": [
         {
           "id": "NF-096-1",
           "requirement": "Implement and exercise one bounded useful operation for autonomous project proposals, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "efb041b23fca13c7b73d4f49ead1e0372a1482d5",
+            "tree": "3e5c9c1f1461d2b40092445fa238111086300905",
+            "observedAtUTC": "2026-12-27T17:24:34Z",
+            "testPath": "test/project-proposal.test.js",
+            "scope": "Actual retained task metadata only (selected project, prior UTC day, 50k world/1k matching cap), >=2 failed terminal tasks generates deterministic fixed proposal; no-proposal skips owner review. Disabled template, exact separate arm, legitimate due scheduler only, strict public manual no-input envelope, canonical whole receipt count/day/marker guard, explicit approve/deny/cancel with no project/task/employee/model/tool/permission work. Actual SQLite restart/Stop/Resume/missed day, invalid/foreign/cap/forged schedule and corrupt receipt refusals; mounted no-agent Plant held stale save/arm/Run/approval/world/route controls. Corrected standalone independently approved exact aa35306a/tree44da639a (26/26, 30 hostile starts, ten malformed receipts, zero traps/mutations, held ABA); author69/69. True integrated exact12 blobs; combined78/78 including previous Model Lab, expanded1745/1723 pass/3 skip/19 established AF_UNIX listen EPERM, CORE0. No AI initiation, live model or device, native platform or same-user canonical forgery authenticity proof."
+          }
         },
         {
           "id": "NF-096-2",

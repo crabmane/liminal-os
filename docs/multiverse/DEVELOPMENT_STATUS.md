@@ -6371,3 +6371,74 @@ routing parity verified. Only NF090-1 changes: narrow evidence
 73/400 (18.25%), broad 0/100 and Master phase gates 0/8 unchanged.
 No branch update, hosted CI, main merge, signing or release from
 this detached source workstream.
+
+### Next Frontier NF096 — deterministic scheduled project proposal drafts
+
+The existing Automation Plant daily project proposal review template,
+also accessible with no active agents and through the CLI, creates
+a fixed review-only workflow that starts off until separately armed.
+It reuses the validated previous-UTC-day task activity read scoped to
+the selected project and immutable run start (50,000 world rows,
+1,000 matching rows maximum, no task bodies, identities, results or
+errors projected). At least two retained failed terminal task rows
+in the window generates a deterministic proposed reliability follow-up
+review title/objective, exact count and window; otherwise a no-proposal
+receipt skips approval. No root-cause conclusion, actual work quality
+or live AI initiation is inferred. A real existing approval checkpoint
+records owner acceptance/refusal of the proposal draft only. No project,
+task, employee assignment, provider dispatch, tool, spending, external
+connection, new permission, database or memory archive is created.
+The ordinary fixed graph is manual or daily only; event/interval
+triggers, free-form run input and graph changes are refused. Existing
+Stop/Resume, separate arm, pending gate, cancellation, routine retention
+and missed-run semantics are preserved. See
+`docs/frontier/DAILY_PROJECT_PROPOSAL.md`.
+
+Initial standalone `33516509051b748047bb20581653b09045c9c05b`, tree
+`cfe5d983f8db571d00c3efdea56827c9a1dac5e1`, parent
+`09b89ac9ca47f29c99baf273e69534ae24ee9b1a`, was independently blocked
+for a public manual entry accepting a forged schedule label and late
+mounted run reply selecting an obsolete review. Corrected approved
+`aa35306a69a601ff728633850c657e1952523b48`, tree
+`44da639aefd9ca21199481b651e656377496102d`, actual parent the initial
+standalone, requires a strict own-data manual no-input envelope; only
+the existing actual due scheduler creates the scheduled receipt.
+Proposal-specific condition and approval validate the complete
+canonical retained output (run day, bounded count, fixed YES/NO
+framing), never a generic substring or supplied task text.
+Real disposable same-user SQLite corrupted output fixtures fail closed
+before gate or refuse approval; deny/cancel remains available.
+No protection against arbitrary same-user canonical database rewriting
+or authenticity of the original failure count is claimed. Attached
+route/world/operation and selected-workflow/run continuations suppress
+late save, arm, manual-start, inspect and decision replies without
+replaying or undoing an already authorized action.
+
+Corrected standalone author 69/69 related proposal/summary/scheduler/
+Plant/graph/recovery/backup tests; independent 26/26 with 30 hostile
+direct starts, ten malformed receipt negatives, zero traps and no
+unapproved run/event/clock mutation, actual due scheduling, corrupted
+approval refusal and mounted held-reply ABA checks. True clean
+integrated exact `efb041b23fca13c7b73d4f49ead1e0372a1482d5`, tree
+`3e5c9c1f1461d2b40092445fa238111086300905`, actual ordered parents
+`ee87a4fab8d8275f948e9ad0b694f7d039a849d8` and the corrected standalone.
+All 12 changed paths byte-identical reviewed second parent; independent
+integration review approved both-parent union, earlier Model Lab,
+app, previous manifest and Master gates unchanged. Exact combined
+78/78 focused including previous Model Lab and Treasury.
+
+Exact expanded full `node --test --test-concurrency=2 "test/*.test.*"`
+with prior local AI, decimal, civilization Godot 4.8 and disposable
+IPv4 loopback/Docker/Home Assistant TCP fixture opt-ins and isolated
+Fontconfig: **1745 tests, 1723 passed, 3 skipped, 19 established
+restricted-host Discord AF_UNIX listen EPERM failures** (all failure
+locations `test/presence.test.js`; message/code each 19, zero
+cancelled, exit 1). Five additional passing tests over previous
+1740/1718 baseline, unchanged failures/skips. Native Electron RSS,
+Unix Docker and Windows-only process tree remain skipped. CORE
+scripted-offline rehearsal exit 0, zero cloud charge. No live
+inference/device integration, native platform accessibility/performance,
+full autonomous AI-agent proposal or Godot parity established.
+Only NF096-1 receives narrow source credit: 74/400 (18.5%), broad
+0/100 and Master 0/8 unchanged. No branch, hosted CI, main merge,
+signing or release by this detached workstream.
