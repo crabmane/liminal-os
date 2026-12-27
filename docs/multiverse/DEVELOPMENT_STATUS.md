@@ -4321,3 +4321,39 @@ CORE0 are separate earlier evidence, not a new Node run. No native,
 stable, package, branch or roadmap phase credit. The next exact
 hosted checks remain required; no ref, CI, merge or publication
 performed by this source checkpoint.
+### Latest main master roadmap documentation synchronization (PR #250)
+
+Actual reviewed source merge `d7fee13a89ff60f75df9256f55e6ce0652f6af26`
+(tree `0b239adb04cec116558d93a0d029b4c763247f7e`) combines exact
+reviewed Apple candidate `6bdaa9e3542a2b74501bab038c5605bbffc02ff9`
+and new main `b5da545f4a9d313f4644f7a6fbb6fd642a3e5381`, actual
+common ancestor `d2fb5c2f2f8d6791c798a1e01a145010b051e4b7`.
+Clean two-parent merge; six docs-only paths, 178 additions relative
+to the Apple candidate. The additive README link and all five
+master-roadmap documents are exact new-main blobs; the entire new
+document subtree is `5ae42e96dd0453a52208632d246ffc75679eda92`.
+Read all five files: their release/acceptance gates agree with the
+existing evidence-based implementation contract; the roadmap's
+proposed effort weights are not measured completion. Existing
+implementation/status, product files, native driver, tests,
+workflows, manifests and release gates are untouched. Independent
+source union review approved the exact merge.
+
+Fresh exact merged-tree verification: 137/137 Mac helper, 579/579
+generic and 83/83 packaging/accessibility tests, 799/799 total,
+all exit 0. Installed Godot 4.8 actual headless Work 209 presses,
+8 saves/day 3, lost-F6 reproduction, compact focus and Nexus
+preview markers; Busy 287/8, two fixture requests, task/reply
+refusal, finished/cancelled/fired each one and compact focus;
+Chosen 169/2, four choices, one cancel and two refusals; all exit 0.
+With locked dependencies installed without lifecycle scripts, actual
+Node 24.24.0 complete official source suite at concurrency 2:
+671 total, 651 passed, one skipped, 19 failed, zero cancelled,
+exit 1. All 19 failures were the established restricted-host
+Discord presence AF_UNIX listen EPERM (19 exact error and code
+matches). Counts match earlier official baseline, not a green suite.
+Actual CORE rehearsal exit 0, scripted offline, cloudUsd 0.
+No native Apple/Intel Vision or input proof, package validation,
+stable release or new Master/Next Frontier acceptance credit.
+No reference update, CI dispatch or publication by this checkpoint.
+Fresh exact hosted validation and live-main recheck remain mandatory.
