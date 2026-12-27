@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 11,
-      "Partially implemented": 75,
+      "Missing": 10,
+      "Partially implemented": 76,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 67,
+    "verifiedCriteria": 68,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 16.75
+    "criterionCompletionPercent": 17
   },
   "features": [
     {
@@ -260,18 +260,29 @@
       "name": "Automatic daily activity summaries",
       "district": "Memory Vault",
       "phase": 2,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/automation.js",
-        "test/harness-automation.test.js"
+        "test/harness-automation.test.js",
+        "src/harness/project-activity-summary.js",
+        "src/ui/automation-panel.mjs",
+        "test/project-activity-summary.test.js",
+        "test/project-activity-summary-ui.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scheduled workflows exist but no daily computer-activity summary or capture authority.",
+      "evidenceScope": "Actual optional deterministic daily workflow counts retained project task creations/terminal records in the previous UTC day of its immutable run start. Existing scheduler, disabled-until-arm policy, no-agent mounted workflow creation, persisted run receipt, bounded exact metadata, no provider/capture or memory archive by default.",
+      "remainingWork": "Computer/desktop activity capture, time-at-work/session history, semantic summaries, broader automation inputs and cross-edition/native validation remain open. Retained project task metadata is not computer activity.",
       "acceptanceCriteria": [
         {
           "id": "NF-007-1",
           "requirement": "Implement and exercise one bounded useful operation for automatic daily activity summaries, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "da78e36bbf11069c206878184095d39c4847c3ae",
+            "tree": "29892a423d7493ebdc0333350f2ab3b3b7168fc4",
+            "observedAtUTC": "2026-12-27T14:30:00Z",
+            "testPath": "test/project-activity-summary.test.js",
+            "scope": "Actual SQLite records previous UTC day start/end, foreign scope, invalid/malformed metadata, 50k total scan and 1k daily caps, zero vs unavailable, explicit arm and due scheduled run, missed days one run, Stop/Resume/disarm, delayed approval immutable run time, persisted reopen and CLI access. Mounted no-agent Automation Plant actual scheduled receipt and detached cross-project input/arm/run/schedule/trigger/save/delete refusals independently reproduced fixed; author5/5, related72/72, independent46/46 plus original mounted regressions. No computer capture, model, archive by default, native/semantic or broader automated activity claim."
+          }
         },
         {
           "id": "NF-007-2",
