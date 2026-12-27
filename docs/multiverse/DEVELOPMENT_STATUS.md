@@ -7683,3 +7683,84 @@ stable release claim.
 No new criteria: Next Frontier 79/400 (19.75%), broad0/100, Master0/8.
 Manifest and Master gates byte-unchanged. No live ref, CI, main merge
 or release by this source work.
+
+### Integrated seventh graphics pass: explicitly remembered local requests
+
+Independent approved graphics preference source
+`1d514a9b520e645b9636a6db48bf6ccb8fe596fc` (tree
+`9672731397b5c5cc547218954f1bbe7a4a6d0e30`), independent export-only
+child `07d89926ff7ed41df35864fdfb467369e4b7bcb3` (tree
+`b0cb371b4b3f56438019ff3b1486eef907d1abff`), and root-reviewed evidence
+child `d52686e5d86df7868940c865ff298b7562536fed` (tree
+`8c88cb6c7a89f881aa178af3451c49dfd5ea321b`) integrated in actual true
+detached merge `8c09062fa4c6c80e0b9dfa34f38c437bd1c85b69`, tree
+`cea009762ae6b22950eb5b8b660a05c7d73ef0f9`. Actual ordered parents
+verified shared-profile stage `4c2c927c5cd3ca78e46e893c17eba24352191951`
+(tree `a764b1a35a4e96aacbc60ddae4a736e2e21a905b`) and
+`d52686e5d86df7868940c865ff298b7562536fed`, actual common ancestor
+`9be698df1b1b7547c62e98a0ba39d6ad89aace6a`. Independent exact union
+approved 27 prior staging-only and ten preference-only paths, disjoint
+37 and byte-exact. Existing application/native driver/graphics paths
+preserved; only exact new standalone smoke and UID excluded in every
+existing strict shipping preset. Existing workflow, manifest and Master
+gates unchanged.
+
+Actual explicit Remember in the existing Graphics panel stores only four
+canonical boolean requested flags for Atrium, lower Transit, Central and
+fixed Curtain in the separate versioned device-local Godot3D
+presentation file. Remembered versus effective session requests remain
+distinct; no implicit write when merely previewing/cycling, no new
+high startup resource allocation, unchanged fresh-device Lightweight
+default and no automatic renderer switch. Saved high flags reload
+lazily only for mounted eligible candidates, with actual room/pin
+revalidation. Low-power startup starts effective original, prevents
+Remember and preserves saved bytes; leaving low-power in-session does not
+auto-resume high. Independent Station Wall and Atrium accent lighting
+are not saved or changed. Clear then explicit Remember retains original
+startup. No business, traveler, layout or notebook data migration.
+Bounded exact canonical format, fixed path/byte compare-before-replace,
+owned sibling temp conflict refusal and resulting exact readback;
+not proof of same-user filesystem race/hardlink safety, other OS native
+paths or general user-data persistence.
+
+Actual exact integrated wrapper: 28/28 marked isolated application
+processes, final multi-process/refusal sentinel, exit0; each canonical
+vectors and ordinary save/independent reopen, low-power startup, manual
+lightweight remember/reopen, unknown/noncanonical/duplicate/overlong
+and special path/changed/temp refusal, each fixed Curtain asset missing
+and cached-tampered, exact synthetic existing notebook/City layout/
+traveler bytes unchanged. GL atmosphere9/9 (new Remember focus ring and
+existing no-implicit-write shared profile), original drape and high pin
+7/7, navigation7/7 plus search persistence/refusal, overview2/2 and
+City actual route/persistence all exit0. Actual distribution/native
+artifact structure19/19 and strict shared City registry1/1 pass;
+existing strict exclusions maintained. Shared visited profile cache
+36 resources/9,437,148 raw CPU mip bytes; old inexpensive Wall kit 240
+triangles, nodes2178→2178 peak2199 resources61→61. Combined room CPU
+setup Atrium1102ms, Transit812ms, Central782ms and Curtain572ms,
+only CPU construction, not frame-time or GPU output.
+
+Separate original approved source evidence records two normal clean
+same-filesystem resource-only Linux Preview PCKs byte-identical,
+1,817,800 bytes SHA-256
+`ebd62226898d7e8ebea7c1fcb78386b880b79a05837e8f06830548e061ae2744`.
+Exact external group and four separate-process preference tests mounted
+both successfully (explicit write, low-power startup, normal read and
+explicit remembered lightweight, lightweight reopen). Synthetic legacy
+bytes unchanged, smoke absent from shipping copies. This is prior
+reviewed source evidence documented in CITY_ATMOSPHERE, not a fresh
+integrated native installer, physical rendered scene, VRAM/FPS, or
+Windows/macOS filesystem guarantee.
+
+Exact integrated full expanded Node24.24/Godot4.8, real local locked
+dependency directory, same six established opt-ins and external
+Fontconfig cache, `node --test --test-concurrency=2 'test/*.test.*'`:
+1773 total, 1751 pass, 3 skipped, 19 established restricted-host
+Discord AF_UNIX listen EPERM failures only, both exact counts19, zero
+cancelled, exit1. Prior expanded baseline unchanged. CORE scripted
+offline rehearsal exit0/cloudUsd0. No green full suite, native graphics,
+forced high startup, AAA quality or stable release claim.
+
+No new criteria: Next Frontier79/400 (19.75%), broad0/100, Master0/8.
+Manifest/Master byte-unchanged. Eighth texture-detail source not included.
+No ref, CI, main merge or release by this source work.
