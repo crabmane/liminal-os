@@ -5,14 +5,17 @@ signal close_requested
 var _board:MarginContainer
 var _read:Callable
 var _apply:Callable
+var _remember:Callable
 var status:Label
 var high_button:Button
 var reset_button:Button
+var remember_button:Button
 var close_button:Button
 
-func bind(read:Callable,apply:Callable) -> void:
+func bind(read:Callable,apply:Callable,remember:Callable) -> void:
 	_read=read
 	_apply=apply
+	_remember=remember
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,7 +43,7 @@ func open() -> void:
 	title.text="3D graphics · session"
 	board.add_child(title)
 	var notice:=Label.new()
-	notice.text="Request real high-detail surfaces in the four supported areas. Existing room controls can override each request. Only the current eligible room applies its visual resources; tools and unsupported rooms stay original. No setting is saved or renderer restarted."
+	notice.text="Request real high-detail surfaces in the four supported areas. Existing room controls can override each request. Only the current eligible room applies its visual resources; tools and unsupported rooms stay original. Only Remember writes the four requested presentation choices. No renderer is restarted."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(notice)
 	status=Label.new()
@@ -66,6 +69,15 @@ func open() -> void:
 			_apply.call(false)
 			_refresh())
 	board.add_child(reset_button)
+	remember_button=Button.new()
+	remember_button.text="Remember current requests for next start"
+	remember_button.accessibility_name="Explicitly save the four current high-detail requests for next normal startup"
+	remember_button.tooltip_text="Saves only the current four high requests to this device. Existing Wall detail and accent lights remain session only. Low-power mode cannot overwrite remembered choices."
+	remember_button.pressed.connect(func():
+		if current.call() and not remember_button.disabled:
+			_remember.call()
+			_refresh())
+	board.add_child(remember_button)
 	close_button=Button.new()
 	close_button.text="Back to directory"
 	close_button.pressed.connect(func():
@@ -84,12 +96,14 @@ func _refresh() -> void:
 	var focused:=get_viewport().gui_get_focus_owner()
 	var high_disabled:bool=not state.get("can_high",false)
 	var reset_disabled:bool=not state.get("can_reset",false)
+	var remember_disabled:bool=not state.get("can_remember",false)
 	if high_button.disabled!=high_disabled: high_button.disabled=high_disabled
 	if reset_button.disabled!=reset_disabled: reset_button.disabled=reset_disabled
+	if remember_button.disabled!=remember_disabled: remember_button.disabled=remember_disabled
 	# Explicit ring always excludes disabled controls, especially on a
 	# headless/low-power/foreign view. Back remains reachable.
 	var ring:Array[Control]=[]
-	for button:Button in [high_button,reset_button,close_button]:
+	for button:Button in [high_button,reset_button,remember_button,close_button]:
 		button.focus_next=NodePath()
 		button.focus_previous=NodePath()
 		if not button.disabled: ring.append(button)
@@ -97,7 +111,7 @@ func _refresh() -> void:
 		var next:=ring[(i+1)%ring.size()]
 		ring[i].focus_next=ring[i].get_path_to(next)
 		next.focus_previous=next.get_path_to(ring[i])
-	if (focused==high_button and high_disabled) or (focused==reset_button and reset_disabled):
+	if (focused==high_button and high_disabled) or (focused==reset_button and reset_disabled) or (focused==remember_button and remember_disabled):
 		(close_button if reset_disabled else reset_button).grab_focus()
 
 func _process(_delta:float) -> void:
@@ -111,6 +125,7 @@ func close() -> void:
 	status=null
 	high_button=null
 	reset_button=null
+	remember_button=null
 	close_button=null
 	if is_instance_valid(old):
 		remove_child(old)

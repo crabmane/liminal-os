@@ -12,6 +12,7 @@ const CityOverview = preload("res://city_overview.gd")
 const CityAtmosphere = preload("res://city_atmosphere.gd")
 const RoomAmbience=preload("res://room_ambience.gd")
 const GraphicsProfilePanel=preload("res://graphics_profile_panel.gd")
+const GraphicsPreferences=preload("res://graphics_preferences.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const DreamRadio = preload("res://dream_radio.gd")
@@ -178,6 +179,7 @@ var lift_status: Label
 var broadcast_panel: Control
 var broadcast_entry: Button
 var broadcast_visit_entry: Button
+var graphics_preferences:GraphicsPreferences
 var graphics_profile_panel:Control
 var graphics_profile_entry:Button
 var session_panel: Control
@@ -336,6 +338,8 @@ func _ready() -> void:
 	room_ambience=RoomAmbience.new()
 	room_ambience.name="RoomAmbience"
 	add_child(room_ambience)
+	graphics_preferences=GraphicsPreferences.new()
+	_restore_remembered_graphics()
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
@@ -680,7 +684,7 @@ func _build_ui() -> void:
 	overlay.add_child(radio_panel)
 	radio_panel.close_requested.connect(func(): _close_session_review(radio_panel))
 	graphics_profile_panel=GraphicsProfilePanel.new()
-	graphics_profile_panel.bind(_graphics_profile_read,_set_graphics_profile)
+	graphics_profile_panel.bind(_graphics_profile_read,_set_graphics_profile,_remember_graphics_profile)
 	overlay.add_child(graphics_profile_panel)
 	graphics_profile_panel.close_requested.connect(func(): _close_session_review(graphics_profile_panel))
 	device_resources_panel=DeviceResourcesPanel.new()
@@ -1487,6 +1491,21 @@ func _graphics_profile_candidates() -> Array[bool]:
 		routes and city._central_targets.size()==20 and city._central_fixtures.size()==2,
 		routes and city.kiosks.has(City.CURTAIN_SERVICE) and city._curtain_models.size()==42 and city._curtain_lights.size()==3]
 
+## Only remembered presentation requests are loaded, never active
+## resources. Existing room ownership and pin checks still decide on visit.
+func _restore_remembered_graphics() -> void:
+	if graphics_preferences==null or not graphics_preferences.has_saved() or not City.TransitSurfaces.available(): return
+	var saved:=graphics_preferences.requests()
+	var candidates:=_graphics_profile_candidates()
+	_atrium_surface_detail=saved.atrium and candidates[0]
+	_transit_quality_mode=2 if saved.transit and candidates[1] else 0
+	_central_surface_detail=saved.central and candidates[2]
+	_curtain_surface_detail=saved.curtain and candidates[3]
+
+func _remember_graphics_profile() -> bool:
+	if not _graphics_profile_scope() or not City.TransitSurfaces.available() or graphics_preferences==null or not graphics_preferences.writable: return false
+	return graphics_preferences.remember({"atrium":_atrium_surface_detail,"transit":_transit_quality_mode==2,"central":_central_surface_detail,"curtain":_curtain_surface_detail})
+
 func _graphics_profile_read() -> Dictionary:
 	if not _graphics_profile_scope(): return {"text":"Graphics owner or view changed. Back to directory."}
 	var candidates:=_graphics_profile_candidates()
@@ -1512,7 +1531,12 @@ func _graphics_profile_read() -> Dictionary:
 		elif j==1 and _transit_quality_mode==1: state="Wall detail (separate inexpensive mode)"
 		rows.append(names[j]+": "+state)
 	rows.append("No high profile is rendered while this settings tool owns the view.")
-	return {"text":"\n".join(rows),"can_high":City.TransitSurfaces.available() and candidates.count(true)>0,"can_reset":true}
+	if graphics_preferences!=null:
+		if graphics_preferences.has_saved(): rows.append("Remembered high requests: %d / 4 (next normal start)"%graphics_preferences.requests().values().count(true))
+		rows.append(graphics_preferences.message)
+		if not City.TransitSurfaces.available(): rows.append("Remember disabled: saved choices are not changed by current low-power/renderer mode.")
+	return {"text":"\n".join(rows),"can_high":City.TransitSurfaces.available() and candidates.count(true)>0,"can_reset":true,
+		"can_remember":graphics_preferences!=null and graphics_preferences.writable and City.TransitSurfaces.available()}
 
 func _set_graphics_profile(enabled:Variant) -> bool:
 	if not enabled is bool or not _graphics_profile_scope() or (enabled and not City.TransitSurfaces.available()): return false
