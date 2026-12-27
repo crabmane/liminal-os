@@ -58,7 +58,9 @@ func windowRegion(_ original: CGImage, pid: Int) -> (CGRect, UInt32)? {
           let w = bounds["Width"], let h = bounds["Height"],
           [x,y,w,h].allSatisfy({ $0.isFinite }), w >= 500, h >= 350 else { return nil }
     let window = CGRect(x:x,y:y,width:w,height:h)
-    guard display.contains(window) else { return nil }
+    // The native Work launch explicitly requested maximized mode. A
+    // centered default-size window is not evidence of this supported layout.
+    guard display.contains(window), w/display.width >= 0.80, h/display.height >= 0.65 else { return nil }
     // Crop the app-relative right pane, not a fixed screen percentage.
     // Include the complete scroll area and focus caption on both centered
     // and screen-filling windows. Do not move/resize the app.

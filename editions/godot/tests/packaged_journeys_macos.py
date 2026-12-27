@@ -497,9 +497,18 @@ class Mac:
     why = ""  # What System Events complained of when it was last asked for windows.
     agreed = False  # Whether, in this run, what draws the windows has told of one that System Events named too.
 
+    def __init__(self, *, maximized=False):
+        self.maximized = maximized
+
     def launch(self, app, env, log):
+        # Work's native visual regression uses the application's real
+        # supported maximized presentation. No synthetic viewport, focus
+        # action, repeated launch, or fallback if macOS ignores the flag.
+        args = [app, "--audio-driver", "Dummy"]
+        if self.maximized:
+            args.append("--maximized")
         with log.open("ab") as out:
-            return subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
+            return subprocess.Popen(args, env=env, stdout=out, stderr=subprocess.STDOUT)
 
     def window(self, process):
         names, self.why = base.windows_of(process.pid, ANSWER)
@@ -1263,7 +1272,7 @@ def main():
     for word in words:
         try:
             with model(JOURNEYS[word][3]):
-                journeys.carry(app, word, Mac(), JOURNEYS)
+                journeys.carry(app, word, Mac(maximized=word == "work"), JOURNEYS)
         except AssertionError as wrong:
             failed.append(word)
             print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
