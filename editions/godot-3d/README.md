@@ -269,6 +269,23 @@ tests two actual selected disposable MCP scopes, not live operations.
 
 **ETERNAL TRANSIT local station**: walk east from the Central–Courtyard passage at Z97.5, or select the station in the directory/map. Press F at the desk, choose a local destination and explicitly board a fictional three-second transfer. It moves your visitor on checked arrival only; Cancel/Escape before arrival leaves your position unchanged. The same desk opens from the directory without travel, and existing instant shortcuts remain. No live transport, real timetable, simulated agent trips or saved journeys.
 
+**Lower-station quality:** Tab from Mall directory to the existing Lift
+control, then **Station visuals**; Enter cycles Original → Wall detail →
+High detail → Original. Original uses the original lightweight station.
+Wall detail is the existing enamel-and-bronze wall kit, still available
+in low-power mode. High detail retains that kit and adds actual
+meter-scale mapped terrazzo/stone and plaster to ten original hall
+meshes, plus rounded brushed-metal frame geometry around the three
+existing lower-hall ceiling fixtures. The five original station/passage
+lights, lower and upper lift, collision, signs, doors and registered
+services are unchanged. No extra light, imported asset, network or saved
+quality setting is introduced. High detail suspends on leaving the
+ordinary lower hall or opening a tool. Low-power mode releases the
+additional high resources and falls back to Wall detail; the cycle
+skips High detail until ordinary rendering is available. High quality
+is the intended visual direction, but remains explicit pending real
+native GPU and display validation. See [City atmosphere](../../docs/city/CITY_ATMOSPHERE.md).
+
 **Retail furniture:** choose Original aisle, Display counters, or Quiet seating at the existing bundled catalogue; explicitly Preview room, then Save current cosmetic preview to keep it across restarts. Cancel room preview or Close/Escape restores the unsaved furniture preset; existing seed preview behavior is unchanged. Display counters and benches have actual fixed collision, and a preset that would overlap your visitor is refused. If touching active furniture makes restoration unsafe, close the desk, move clear, and reopen before changing furniture. Touching the distant fixed catalogue desk is not itself a restriction. The main aisle remains available. No real user files, storage, shopping or agent activity are involved.
 
 ### Optional Vintage Hotel city palette
