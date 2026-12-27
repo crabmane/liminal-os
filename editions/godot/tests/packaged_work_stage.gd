@@ -14,7 +14,8 @@ func _run() -> void:
 	var list := "" if args.size() != 2 else args[1].trim_prefix("count:")
 	var lost_f6 := list == "lost-f6"
 	var compact := list == "compact"
-	if lost_f6 or compact: list = "first"
+	var nexus_only := list == "nexus"
+	if lost_f6 or compact or nexus_only: list = "first"
 	if core == null or args.size() != 2 or args[0] != "--packaged-work-stage" or core.profile.read_only or not plan is Dictionary or not plan.get(list) is Array:
 		printerr("Packaged work stage needs one list name, the fixture, and must own the profile.")
 		quit(2)
@@ -26,6 +27,44 @@ func _run() -> void:
 		# Preserve the shipped fixed logical viewport/stretched canvas.
 	await process_frame
 	await process_frame
+	# Native Work's initial positive Nexus gate uses this real visible
+	# punctuation-free control; its safety description remains visible.
+	var sample_button: Button
+	var sample_notice: Label
+	for child: Node in station.features.get_children():
+		if child is Button and child.text == "Offline scripted sample check":
+			sample_button = child
+		if child is Label and child.text == "Uses scripted samples, not AI.":
+			sample_notice = child
+	var nexus_view := (station.features.get_parent() as ScrollContainer).get_global_rect().grow(0.5)
+	if sample_button == null or sample_notice == null or sample_button.accessibility_description != sample_notice.text or sample_button.tooltip_text != sample_notice.text or not sample_button.is_visible_in_tree() or not sample_notice.is_visible_in_tree() or not nexus_view.encloses(sample_button.get_global_rect()) or not nexus_view.encloses(sample_notice.get_global_rect()) or sample_notice.focus_mode != Control.FOCUS_NONE:
+		printerr("Nexus scripted sample control or visible accessible non-AI description is missing/clipped.")
+		quit(1)
+		return
+	if nexus_only:
+		# Use the real button's existing activation, not a test-only route.
+		# Merely previewing the fixture must not run it or write a receipt.
+		sample_button.pressed.emit()
+		await process_frame
+		await process_frame
+		var sample_title: Label
+		var back: Button
+		for child: Node in station.features.get_children():
+			if child is Label and child.text == "Arcade QA · offline fixture (not AI)": sample_title = child
+			if child is Button and child.text == "Back to district": back = child
+		if sample_title == null or not sample_title.is_visible_in_tree() or back == null or FileAccess.file_exists(PROFILE):
+			printerr("The Nexus button failed to open the existing offline fixture preview, or changed the saved profile.")
+			quit(1)
+			return
+		back.pressed.emit()
+		await process_frame
+		if station.title.text != "01  The Nexus" or FileAccess.file_exists(PROFILE):
+			printerr("The existing fixture's Back button failed to return to unchanged Nexus.")
+			quit(1)
+			return
+		print("PACKAGED_WORK_STAGE_OK:nexus")
+		quit(0)
+		return
 	var index := 0
 	for step: Dictionary in plan[list]:
 		index += 1

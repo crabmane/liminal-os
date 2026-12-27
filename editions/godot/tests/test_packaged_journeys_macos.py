@@ -20,7 +20,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -33,11 +33,27 @@ def work_rows(*labels):
 
 class WorkObservationTests(unittest.TestCase):
     directory = work_rows(DIRECTORY,HINT+"Traveler")
-    nexus = work_rows("01 The Nexus","Comfort and display","Offline sample check (not AI)")
+    nexus = work_rows("01 The Nexus","Comfort and display",NEXUS_CHECK)
     command = work_rows(DIRECTORY,HINT+"Shared Command Mode","Shared Command Mode")
     board = work_rows(HINT+"Queue a new task",BOARD,"Queue a new task")
     title = work_rows(HINT+"Task title",FORM,"Queue task")
     queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
+
+    def test_nexus_scripted_check_requires_exact_new_visible_label(self):
+        rows=self.nexus
+        observed=lambda full,pane: {"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":full,"pane":pane}
+        for wrong in (OLD_NEXUS_CHECK,"Offline sample check","Offline scripted sample","Offline scripted sample chec"):
+            partial=[{**r,"text":wrong} if r["text"]==NEXUS_CHECK else r for r in rows]
+            self.assertFalse(evidence(partial,"nexus"))
+            self.assertFalse(observed_state(observed(partial,rows),"nexus"))
+            d=self.desk([partial,self.directory])
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):
+                d.send({"name":"open the World Directory","key":"F6","times":1})
+            self.assertEqual(d.sent,["open the World Directory"])
+        self.assertTrue(observed_state(observed(rows,rows),"nexus"))
+        self.assertFalse(observed_state(observed(rows,rows+work_rows(OLD_NEXUS_CHECK)),"nexus"))
+        for label in (NEXUS_CHECK,OLD_NEXUS_CHECK):
+            self.assertFalse(observed_state(observed(self.directory,self.directory+work_rows(label)),"directory"))
 
     def test_scripted_board_title_requires_exact_visible_witness(self):
         rows=self.board

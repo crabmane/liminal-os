@@ -143,7 +143,7 @@ func _visit() -> void:
 		for caption: String in path:
 			if not _press(caption): return
 		await _look("directory > " + " > ".join(path))
-	for pick: Array in [["nexus", "Offline sample check (not AI)"], ["residential", "HR Department"],
+	for pick: Array in [["nexus", "Offline scripted sample check"], ["residential", "HR Department"],
 			["mall", "Open latest receipt"], ["botanical", "Colony simulation"], ["backrooms", "Generated wings"]]:
 		station._select(pick[0])
 		if not _press(pick[1]): return

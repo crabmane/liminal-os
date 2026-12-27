@@ -1402,7 +1402,10 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
+			var sample_button := _btn("Offline scripted sample check", _open_shared_tool.bind(_sample))
+			sample_button.tooltip_text = "Uses scripted samples, not AI."
+			sample_button.accessibility_description = "Uses scripted samples, not AI."
+			features.add_child(_label("Uses scripted samples, not AI."))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)

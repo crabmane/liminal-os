@@ -3853,3 +3853,44 @@ an earlier install with the unavailable default cache was not a test run.
 This is source evidence, not successful native Swift/Vision or Intel
 packaged acceptance. Chosen remains diagnostic-only and Busy adds a
 positive pre-hire check rather than asserting the native route is fixed.
+
+### Native Work: make the actual offline Nexus check label clear
+
+Exact PR #227 head `997ff5c36412746f3c1ab9c4566f073d267d3643`,
+Intel job 161154624708 failed at Work run 1 step 1 after exactly
+one F6. Maximized owner crop 0.400 × 0.809 passed geometry. The full
+and pane OCR both found zero Directory/Traveler witnesses, and only
+`nexus-comfort` as a fixed veto. The newly preserved **same OCR frame**
+800 × 450 JPEG (SHA-256
+`3bb9915e41df137d6cb09277b568ea72751e1f8c0156ad3300faec20ee8da2bc`)
+shows the actual unchanged Nexus, both district/title and the controls
+Comfort and display and Offline sample check (not AI). It is not a
+later screenshot. The expected second exact Nexus witness was missed
+in both passes; the precise Vision recognition cause and why native
+F6 had not changed the view are not established. No navigation
+or other action was repeated.
+
+The real Nexus control is now titled **Offline scripted sample check**
+without punctuation. Immediately underneath, the separate visible
+notice, tooltip and accessibility description explicitly say **Uses
+scripted samples, not AI.** The button's original offline fixture
+preview and approval path are unchanged. The native full-frame
+unchanged-Nexus positive proof now requires the new exact label; the
+old label is rejected, including as a hard foreign-label veto. Both
+old and new labels veto a non-Nexus route. No alternate matching,
+confidence relaxation, geometry change, new input replay or recovery
+after an incomplete/ambiguous Nexus is authorized. The previously
+approved single non-saving F6 recovery still requires the original
+complete unchanged initial Nexus proof, foreground and unmodified
+disposable profile. This targets a plausible missed text witness, not
+a demonstrated native fix.
+
+Verified locally: 94 driver fixtures passed, including exact new
+label, clipped/old/foreign labels, no repeat on partial evidence and
+existing one bounded recovery. Actual headless Godot Work passed
+209 presses, eight saves, day 3, including lost-F6 and compact focus.
+The new source stage asserts the actual visible Nexus label and
+non-focusable accessible notice fit the scroll area, opens the real
+offline preview and returns unchanged to Nexus without saving.
+The native contrast route fixture uses its exact new caption; native
+Mac Vision and graphical contrast execution remain unverified here.
