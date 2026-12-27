@@ -1,3 +1,4 @@
+import {webpageArchivePanel} from './webpage-archive-panel.mjs';
 import {rssSnapshotPanel} from './rss-snapshot-panel.mjs';
 import {researchCollectionPanel} from './research-collection-panel.mjs';
 import {memoryCitationCheck} from './memory-citation-check.mjs';
@@ -12,7 +13,7 @@ const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
 
 export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
 
-export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,researchCurrent=isCurrent,researchCall=call,publicationCurrent=researchCurrent,briefingCurrent=publicationCurrent}){
+export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,researchCurrent=isCurrent,researchCall=call,publicationCurrent=researchCurrent,briefingCurrent=publicationCurrent,webpageCurrent,webpageCall}){
   const out=node('div',null,{class:'memory-archive'});
   out.append(text('The colony’s long-term memory, kept in this world on this device. An agent can recall colony memory, its own, its department’s and its task’s project memory, and it reads them as quoted data with their source, never as instructions. Agents ask to remember things and you approve each save; finished tasks file their report under their project.',true));
   const state=await call('harnessState');
@@ -53,6 +54,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
   try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
   const body=node('div');let renderEpoch=0;
   out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}),researchCollectionPanel({call:researchCall,node,button,row,text,isCurrent:researchCurrent,reportCurrent:briefingCurrent}),rssSnapshotPanel({node,button,row,text,isCurrent:publicationCurrent}));
+  if(webpageCurrent&&webpageCall)out.append(webpageArchivePanel({node,button,row,text,webpageCurrent,webpageCall}));
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
     const epoch=++renderEpoch;
@@ -81,7 +83,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
       catch{if(epoch===renderEpoch)mem.open=null;}
     }
     parts.push(graphSection(),addForm(),docForm());
-    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
+    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Owner-filed webpage snapshots keep separate citations and histories. Exports are plain JSON for this world; keep them private.',true),
       row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
@@ -154,6 +156,10 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
       'workspace-edited':'Edited memory; original workspace provenance is historical, not the current file.',
       'workspace-mismatch':'Stored original body does not match its recorded workspace digest.',
       'workspace-unverified':'Workspace provenance is unverified.',
+      'webpage-original-text-match':'Original saved body matches its recorded owner-supplied webpage text digest. No website was fetched or authenticated.',
+      'webpage-edited':'Edited revision; the original supplied webpage text remains historical, not a current webpage.',
+      'webpage-mismatch':'Stored original text does not match its recorded supplied snapshot digest.',
+      'webpage-unverified':'Supplied webpage snapshot provenance is unavailable or malformed.',
       'task-original-match':'Original revision matches the archived result and title of a completed local task.',
       'task-edited':'Edited revision of a linked completed task report; not treated as the original task result.',
       'task-mismatch':'Completed local task link exists, but the original revision does not match its archived result.',

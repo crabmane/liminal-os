@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 14,
-      "Partially implemented": 72,
+      "Missing": 13,
+      "Partially implemented": 73,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 58,
+    "verifiedCriteria": 59,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 14.5
+    "criterionCompletionPercent": 14.75
   },
   "features": [
     {
@@ -1510,18 +1510,31 @@
       "name": "Permanent website archiving",
       "district": "Research Institute",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/memory.js",
-        "src/harness/workspace-memory.js"
+        "src/harness/workspace-memory.js",
+        "src/harness/webpage-memory.js",
+        "src/harness/webpage-archive.js",
+        "src/desktop/webpage-archive-confirm.js",
+        "src/ui/webpage-archive-panel.mjs",
+        "test/webpage-archive.test.mjs",
+        "docs/frontier/OFFLINE_WEBPAGE_TEXT_ARCHIVE.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Local selected document ingestion is not URL archive; require authorized fetch, bounded HTML/document data, no active execution.",
+      "evidenceScope": "Actual bounded owner-pasted canonical plain UTF-8 webpage text with explicitly supplied canonical HTTP(S) URL metadata, exact digest preview and same-live-owner native consent, persisted new versioned project Memory record under existing owner-only quarantine. Original text/revision citation after edit/reopen, explicit generic export/import quarantine and dedicated duplicate history preservation, stale selection/native approval/route/scope rollback. No URL fetch, original HTML/response bytes, website verification or automatic provider access.",
+      "remainingWork": "Authorized live website retrieval/crawl, original HTML/assets/WARC preservation, source verification, scheduled monitoring, dedicated archive management and native installed GUI/Godot/performance/platform acceptance remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-035-1",
           "requirement": "Implement and exercise one bounded useful operation for permanent website archiving, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "8315bff72213af6ab7dbd8f183f7968ee5b4cff4",
+            "tree": "521e720af579eccc36b8d8e1f97125c832076dab",
+            "observedAtUTC": "2026-12-27T00:06:35Z",
+            "testPath": "test/webpage-archive.test.mjs",
+            "scope": "Author43/43 related; independent66/66. Actual SQLite exact supplied UTF-8 body/recorded URL/body digest, explicit native same-live-owner Cancel-default approval, one-use physical scope/expiry/cancellation/post-insert rollback; actual source/reopen, original+edited citation, FTS owner search, no agent/Enterprise/Curtain retrieval, explicit import quarantine/duplicate preservation. Strict URL/recognized credentials/oversize/passive input, mounted literal preview and saved View, changed input/held native/Finder/map-only/mode/Stop/world stale controls. Full1590/1543 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. No live web capture/HTML/native platform claim."
+          }
         },
         {
           "id": "NF-035-2",

@@ -4052,3 +4052,18 @@ Root exact combined full1,585 / 1,538 pass/28 skip/19 unchanged socket
 EPERM (all confirmed), zero canceled, CORE0; root42/42 focused actual
 Chromium, workload and briefing lifecycle plus prior policy/audit and
 security, manifest2/2. Native acceptance and release gates remain open.
+
+### Offline supplied webpage text archive (Next Frontier NF-035-1)
+
+Exact accepted owner-pasted plain UTF-8 and recorded unverified URL
+saved to existing owner-only Memory after visible preview/digest and
+same-live-window native confirmation. One-use unique physical scope,
+transaction rollback, original version/digest after edit/reopen,
+separate duplicate capture histories, generic import quarantine and no
+automatic recall/network/provider. Actual mounted literal preview and
+saved search/View, stale input/map/Finder/mode/pause/world approval
+revocation. Source8315bff72213af6ab7dbd8f183f7968ee5b4cff4
+tree521e720af579eccc36b8d8e1f97125c832076dab, author43/43 independent66/66,
+full1,590/1,543 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero broad.
+No live capture, external identity verification or native/platform claim.

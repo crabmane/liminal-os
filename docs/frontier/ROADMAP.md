@@ -1364,3 +1364,20 @@ zero cancellations, CORE0. Root separate42/42 focused including real
 pinned Chromium RSS, actual workload/briefing and prior security/audit/
 employee policy/idle; manifest2/2. Restricted-host full suite not green;
 no native acceptance, real automated scheduling or factual verification.
+
+### Offline owner-supplied webpage text archive (NF-035-1)
+
+[Supplied webpage text archive](OFFLINE_WEBPAGE_TEXT_ARCHIVE.md) stores
+canonical accepted pasted UTF-8 and unverified bounded HTTP(S) URL
+metadata under the existing owner-only Memory provenance quarantine.
+Exact body/hash preview and same-live-window native approval, single-use
+current physical scope and transaction rollback on observed drift.
+Persistent original revision and digest after edit/reopen, separate
+duplicate histories, private owner search/view and generic import
+quarantine; no automatic agent recall, URL fetch, HTML/response-byte
+capture, source truth or publishing. Source8315bff72213af6ab7dbd8f183f7968ee5b4cff4
+tree521e720af579eccc36b8d8e1f97125c832076dab, author43/43 independent66/66,
+full1,590/1,543 pass/28 skip/19 unchanged restricted-host AF_UNIX
+Discord listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero
+broad. Live authorized capture, original HTML/assets, comprehensive
+archive management and native/Godot/platform checks remain open.

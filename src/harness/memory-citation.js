@@ -6,6 +6,7 @@ const {createHash,randomUUID}=require('node:crypto');
 const {types:{isProxy}}=require('node:util');
 const {redact}=require('./tools');
 const workspace=require('./workspace-memory');
+const webpage=require('./webpage-memory');
 const ID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const FORMAT='liminal-memory-citation/1',CHECK_FORMAT='liminal-memory-citation-check/1';
 const id=v=>typeof v==='string'&&v.length===36&&ID.test(v);
@@ -47,6 +48,12 @@ function originalWorkspaceStatus(meta,number,body,projectId){
  if(meta.refAbsent)return 'not-workspace-proof';
  const ref=decode(meta.sourceRef,400);
  if(ref===null)return 'workspace-unavailable';
+ if(webpage.reserved(ref)){
+  const info=webpage.record({source:'document',scope:'project',owner_id:projectId,source_ref:ref,agent_id:meta.noAgent?null:'present',task_id:meta.noTask?null:'present'});
+  if(!info)return 'webpage-unavailable';
+  if(number!==1)return 'webpage-edited';
+  return webpage.bodyValid(body)&&webpage.sha(body)===info.bodySha256?'webpage-original-text-match':'webpage-mismatch';
+ }
  if(!workspace.reserved(ref))return 'not-workspace-proof';
  const info=workspace.record({source:'document',scope:'project',owner_id:projectId,source_ref:ref,
    agent_id:meta.noAgent?null:'present',task_id:meta.noTask?null:'present'});

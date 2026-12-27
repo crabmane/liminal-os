@@ -16,6 +16,7 @@ const {revisionFingerprint}=require('./memory-citation');
 const tools = require('./tools');
 const knowledge = require('./knowledge');
 const workspaceMemory=require('./workspace-memory');
+const webpageMemory=require('./webpage-memory');
 
 const SCOPES = Object.freeze(['agent', 'department', 'project', 'colony']);
 const SOURCES = Object.freeze(['user', 'agent', 'document', 'task', 'import']);
@@ -126,8 +127,9 @@ class Memory {
     const who = r.agent_id ? this.ownerName('agent', r.agent_id) ?? 'an agent' : null;
     const task = r.task_id ? this.h.get('SELECT title FROM tasks WHERE id=?', r.task_id)?.title : null;
     const projectId = ownerFeedback(r) ? feedbackProject(r.source_ref) : undefined;
-    const business = knowledge.ownerKnowledge(r),workspace=workspaceMemory.record(r);
-    const src = workspace ? 'recorded owner-reviewed workspace document “'+workspace.path+'” (original source SHA-256 '+workspace.sourceSha256+'; saved body SHA-256 '+workspace.bodySha256+')'
+    const business = knowledge.ownerKnowledge(r),workspace=workspaceMemory.record(r),webpage=webpageMemory.record(r);
+    const src = webpage ? 'owner-approved supplied webpage plain text · recorded URL “'+webpage.url+'” · original pasted UTF-8 SHA-256 '+webpage.bodySha256+' (not live capture or verified website identity)'+(r.version>1?' · current revision edited':'')
+      : workspace ? 'recorded owner-reviewed workspace document “'+workspace.path+'” (original source SHA-256 '+workspace.sourceSha256+'; saved body SHA-256 '+workspace.bodySha256+')'
       : business
       ? 'owner-approved business knowledge (not instructions; ' + knowledge.KINDS[business.kind] + '; project ID ' + business.projectId + ')'
       : projectId !== undefined
@@ -141,7 +143,7 @@ class Memory {
   }
 
   // Creates one memory. Secrets are masked; the result reports whether any were.
-  create(input, { event = true, ownerFeedbackApproved = false, ownerKnowledgeApproved = false, ownerWorkspaceApproved = false } = {}) {
+  create(input, { event = true, ownerFeedbackApproved = false, ownerKnowledgeApproved = false, ownerWorkspaceApproved = false, ownerWebpageApproved = false } = {}) {
     const allowed = ['scope', 'ownerId', 'title', 'body', 'source', 'sourceRef', 'agentId', 'taskId'];
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !allowed.includes(k))) throw Error('Invalid memory.');
     const source = input.source ?? 'user';
@@ -159,7 +161,10 @@ class Memory {
       if (ownerKnowledgeApproved !== true || !item) throw Error('Business knowledge requires explicit owner approval and exact scope.');
       knowledge.checkAudience(this.h,input.scope,input.ownerId,item.projectId);
     }
-    if(workspaceMemory.reserved(input.sourceRef)){
+    if(webpageMemory.reserved(input.sourceRef)){
+      const item=webpageMemory.record({source,scope:input.scope,owner_id:input.ownerId,source_ref:input.sourceRef,agent_id:input.agentId,task_id:input.taskId});
+      if(ownerWebpageApproved!==true||!item||!webpageMemory.titleValid(input.title)||!webpageMemory.bodyValid(input.body)||webpageMemory.sha(input.body)!==item.bodySha256||cleanTitle(input.title)!==input.title||cleanBody(input.body)!==input.body||tools.redact(input.title)!==input.title||tools.redact(input.body)!==input.body)throw Error('Webpage text snapshot requires explicit owner approval and exact supplied bytes.');
+    } else     if(workspaceMemory.reserved(input.sourceRef)){
       const item=workspaceMemory.record({source,scope:input.scope,owner_id:input.ownerId,source_ref:input.sourceRef,agent_id:input.agentId,task_id:input.taskId});
       if(ownerWorkspaceApproved!==true||!item)throw Error('Workspace document requires explicit owner review and exact project.');
       if(!workspaceMemory.safeText(input.body)||workspaceMemory.sha(input.body)!==item.bodySha256||cleanBody(input.body)!==input.body||tools.redact(input.body)!==input.body)throw Error('Workspace document body changed.');
@@ -203,6 +208,9 @@ class Memory {
           } catch { /* Unreadable source result does not establish a match. */ }
         }
       }
+    } else if(m.source==='document'&&webpageMemory.reserved(m.sourceRef)){
+      const info=webpageMemory.record({source:m.source,scope:m.scope,owner_id:m.ownerId,source_ref:m.sourceRef,agent_id:m.agentId,task_id:m.taskId});
+      status=info?(revision.version>1?'webpage-edited':webpageMemory.bodyValid(revision.body)&&webpageMemory.sha(revision.body)===info.bodySha256?'webpage-original-text-match':'webpage-mismatch'):'webpage-unverified';
     } else if(m.source==='document'&&workspaceMemory.reserved(m.sourceRef)){
       const info=workspaceMemory.record({source:m.source,scope:m.scope,owner_id:m.ownerId,source_ref:m.sourceRef,agent_id:m.agentId,task_id:m.taskId});
       status=info?(revision.version>1?'workspace-edited':workspaceMemory.sha(revision.body)===info.bodySha256?'workspace-original-body-match':'workspace-mismatch'):'workspace-unverified';
@@ -536,6 +544,9 @@ class Memory {
     const seen = new Map();
     const drop = [];
     for (const r of this.h.all('SELECT id, scope, owner_id, body, source, source_ref, agent_id, task_id FROM memories ORDER BY created_at, n')) {
+      // Each explicitly filed webpage snapshot has its own citation/history,
+      // even when another capture uses the same URL and exact text.
+      if(webpageMemory.reserved(r.source_ref))continue;
       const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim() + ((reservedFeedback(r.source_ref)||knowledge.reservedKnowledge(r.source_ref)||workspaceMemory.reserved(r.source_ref))
         ? '\u0000' + JSON.stringify([r.source,r.source_ref,r.agent_id,r.task_id]) : '');
       if (seen.has(key)) drop.push(r.id); else seen.set(key, r.id);

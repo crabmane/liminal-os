@@ -7,6 +7,10 @@ const provenance={
  'workspace-edited':'This is an edited revision of an owner-reviewed workspace document, not the original captured source.',
  'workspace-mismatch':'The saved original body does not match its recorded workspace-body digest.',
  'workspace-unavailable':'Stored workspace provenance is unavailable or malformed.',
+ 'webpage-original-text-match':'Original saved body matches its recorded owner-supplied webpage text digest. No website was fetched or authenticated.',
+ 'webpage-edited':'This is an edited revision, not the original supplied webpage text or current webpage.',
+ 'webpage-mismatch':'Stored original text differs from its recorded supplied snapshot digest.',
+ 'webpage-unavailable':'Supplied webpage snapshot provenance is unavailable or malformed.',
  'not-workspace-proof':'No workspace-source fingerprint was established by this comparison.'
 };
 function validResponse(result,scope){

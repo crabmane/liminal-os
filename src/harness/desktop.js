@@ -79,7 +79,7 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmScreenplayExport, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmScreenplayExport, confirmWebpageArchive, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
     this.send = send;this.confirmToolPolicyRestore=confirmToolPolicyRestore;this.toolPolicyEpoch=0;this.toolPolicyReviews=new Map();this.toolPolicyRestoreOpen=false;
     this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
@@ -92,6 +92,7 @@ class HarnessHub {
     this.confirmStoryboardExport=confirmStoryboardExport;this.storyboardOpen=false;
     this.confirmContactSheetExport=confirmContactSheetExport;this.contactSheetOpen=false;
     this.confirmScreenplayExport=confirmScreenplayExport;this.screenplayOpen=false;
+    this.confirmWebpageArchive=confirmWebpageArchive;this.webpageArchiveOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -129,7 +130,7 @@ class HarnessHub {
   }
   clearTaskTriageLink(){this.taskTriageLink?.clear();}
   clearCoachingHistory(){this.coachingRevisionReview?.clear();}
-  clearAdvisory(){let failed=false;try{if(this.toolPolicyReviews){this.toolPolicyEpoch++;this.toolPolicyReviews.clear();}}catch{failed=true;}try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
+  clearAdvisory(){let failed=false;try{if(this.toolPolicyReviews){this.toolPolicyEpoch++;this.toolPolicyReviews.clear();}}catch{failed=true;}try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection,this.webpageArchive])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -149,7 +150,7 @@ class HarnessHub {
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
   stopAll() { this.clearAdvisory();for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
-  resume(worldId) { this.toolPolicyEpoch++;this.toolPolicyReviews.clear();const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
+  resume(worldId) { this.toolPolicyEpoch++;this.toolPolicyReviews.clear();this.webpageArchive?.clear();const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
@@ -175,7 +176,7 @@ class HarnessHub {
     const crmOpen=()=>crmOpenFor(world());
     const screenplay=require('./screenplay-draft');
     const screenplayChanged=()=>Error('Screenplay selection changed. Reopen the draft desk and preview again.');
-    const exportOpen=()=>this.screenplayOpen||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen;
+    const exportOpen=()=>this.webpageArchiveOpen||this.screenplayOpen||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen;
     const screenplayScope=(worldId,token)=>{
       const initial=world();if(typeof worldId!=='string'||initial.id!==worldId)throw screenplayChanged();
       const root=path.resolve(initial.root,'harness'),selected=world();
@@ -261,6 +262,13 @@ class HarnessHub {
       return {...c,identity:uniqueReadScope(this.worlds,selected.id,c.h,root)};
     };
     const researchCollection=this.researchCollection=require('./research-collection').createResearchCollection({current:researchCurrent});
+    const webpageArchive=this.webpageArchive=require('./webpage-archive').createWebpageArchive({
+      current:()=>{const c=researchCurrent();return c?{...c,epoch:this.toolPolicyEpoch}:null;},
+      otherOpen:exportOpen,confirm:typeof this.confirmWebpageArchive==='function'?async draft=>{
+        if(exportOpen())return false;this.webpageArchiveOpen=true;
+        try{return await this.confirmWebpageArchive(draft);}finally{this.webpageArchiveOpen=false;}
+      }:undefined
+    });
     const triageRoot=selected=>{if(!selected||typeof selected.id!=='string'||typeof selected.root!=='string')throw Error('The task triage selection changed.');return path.resolve(selected.root,'harness');};
     const triageCurrent=()=>{const selected=world(),root=triageRoot(selected),c=crmOpenFor(selected);const identity=c?.h?.db?.isOpen?uniqueReadScope(this.worlds,selected.id,c.h,root):null;return {worldId:selected.id,root,h:c?.h??null,scope:c?.scope??null,identity};};
     const taskTriageLink=this.taskTriageLink=require('./task-triage-link').createTaskTriageLink({current:triageCurrent});
@@ -484,7 +492,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,fields:p.fields,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:websiteHeld.ticket};
       },
       harnessWebsiteSave: async (worldId,scope,ticket) => {
-        if(this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.captionOpen||this.websiteOpen||typeof this.confirmWebsiteExport!=='function')throw Error('Native website confirmation is unavailable or already open.');
+        if(this.webpageArchiveOpen||this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.captionOpen||this.websiteOpen||typeof this.confirmWebsiteExport!=='function')throw Error('Native website confirmation is unavailable or already open.');
         const held=websiteHeld,c=crmOpen();websiteHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected website preview is no longer held. Preview again.');
         website.validateProject(c.h,held);
@@ -512,7 +520,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,cues:p.cues,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:captionHeld.ticket};
       },
       harnessCaptionSave: async (worldId,scope,ticket) => {
-        if(this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.websiteOpen||this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
+        if(this.webpageArchiveOpen||this.screenplayOpen||this.contactSheetOpen||this.storyboardOpen||this.websiteOpen||this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
         const held=captionHeld,c=crmOpen();captionHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected caption preview is no longer held. Preview again.');
         captions.validateProject(c.h,held);
@@ -554,7 +562,7 @@ class HarnessHub {
         return {...result,worldId,scope};
       },
       harnessStoryboardSave: async (worldId,scope,ticket) => {
-        if(this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
+        if(this.webpageArchiveOpen||this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmStoryboardExport!=='function')throw Error('Native storyboard confirmation is unavailable or already open.');
         const held=storyboardHeld,c=crmOpen();storyboardHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected storyboard preview is no longer held. Preview again.');
         storyboard.validateProject(c.h,held);
@@ -582,7 +590,7 @@ class HarnessHub {
         return {projectId:p.projectId,projectName:p.projectName,file:p.file,sourceSha256:p.sourceSha256,sourceBytes:p.sourceBytes,plan:p.plan,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:contactSheetHeld.ticket};
       },
       harnessContactSheetSave: async (worldId,scope,ticket) => {
-        if(this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmContactSheetExport!=='function')throw Error('Native contact sheet confirmation is unavailable or already open.');
+        if(this.webpageArchiveOpen||this.screenplayOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen||this.storyboardOpen||typeof this.confirmContactSheetExport!=='function')throw Error('Native contact sheet confirmation is unavailable or already open.');
         const held=contactSheetHeld,c=crmOpen();contactSheetHeld=null;
         if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected contact sheet preview is no longer held. Preview again.');
         contactSheet.validateProject(c.h,held);
@@ -952,6 +960,22 @@ class HarnessHub {
       harnessVerifyMemoryCitation: (...args) => {
         if(args.length!==3||this.citationReview!==citationReview)throw Error('Choose an exact stored project citation.');
         return citationReview.check(...args);
+      },
+      harnessWebpageArchiveProjects: (...args)=>{
+        if(args.length!==1||this.webpageArchive!==webpageArchive)throw Error('Invalid webpage archive scope.');
+        return webpageArchive.list(...args);
+      },
+      harnessWebpageArchivePreview: (...args)=>{
+        if(args.length!==3||this.webpageArchive!==webpageArchive)throw Error('Invalid webpage archive scope.');
+        return webpageArchive.preview(...args);
+      },
+      harnessWebpageArchiveSave: (...args)=>{
+        if(args.length!==3||this.webpageArchive!==webpageArchive)throw Error('Invalid webpage archive scope.');
+        return webpageArchive.save(...args);
+      },
+      harnessWebpageArchiveCancel: (...args)=>{
+        if(args.length!==3||this.webpageArchive!==webpageArchive)return false;
+        return webpageArchive.cancel(...args);
       },
       harnessResearchCollectionPage: (...args) => {
         if(args.length!==3||this.researchCollection!==researchCollection)throw Error('Invalid research collection scope.');

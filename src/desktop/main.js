@@ -249,6 +249,7 @@ const hub=new HarnessHub({
     return result.response===1&&win===owner&&!owner.isDestroyed();
   },
   confirmScreenplayExport:preview=>require('./screenplay-confirm').confirmScreenplayExport({getOwner:()=>win,dialog},preview),
+  confirmWebpageArchive:draft=>require('./webpage-archive-confirm').confirmWebpageArchive({getOwner:()=>win,dialog},draft),
   confirmContactSheetExport:async preview=>{
     const owner=win;
     if(!owner||owner.isDestroyed())return false;
