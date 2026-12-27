@@ -22,7 +22,7 @@ const fields = [
   ['operatingProcedures','Operating procedures'],
 ];
 
-export async function enterprisePanel({call,act,say,open,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent,screenplayCurrent,screenplayCall,comfyCurrent}) {
+export async function enterprisePanel({call,act,say,open,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent,screenplayCurrent,screenplayCall,comfyCurrent,modelLabCurrent,worldId}) {
   const view=await call('organizationsList');
   const active=view.organizations.find(item=>item.id===view.activeId);
   const next=view.organizations.find(item=>item.id===view.selectedId);
@@ -86,7 +86,7 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
   out.append(businessKnowledgePanel({call,say,open,node,button,row,text,box}));
   out.append(engineeringEvidencePanel({call,say,open,node,button,row,text,box}));
   out.append(launchPlanPanel({call,say,open,node,button,row,text,box}));
-  out.append(modelLabPanel({call,say,node,button,row,text,box}));
+  out.append(modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent,worldId}));
   out.append(crmPanel({call,say,node,button,row,text,box}));
   out.append(campaignReviewPanel({call,say,node,button,row,text,box}));
   out.append(captionPanel({call,say,node,button,row,text,box}));

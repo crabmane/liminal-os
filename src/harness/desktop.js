@@ -679,6 +679,16 @@ class HarnessHub {
         if(worldId!==selected.id)throw Error('The active world changed. Reopen Executive HQ.');
         const harness=this.worlds.get(selected.id)?.harness;
         if(!harness||harness.folder!==path.resolve(selected.root,'harness'))throw Error('No open harness for read-only inspection.');
+        if(input&&typeof input==='object'&&Object.hasOwn(input,'policy')){
+          const changed=()=>Error('The model routing selection changed. Reopen Executive HQ.');
+          const root=path.resolve(selected.root,'harness'),c=crmOpenFor(selected);
+          if(!c?.h.db.isOpen||c.h!==harness||c.worldId!==worldId||c.h.folder!==root)throw changed();
+          const epoch=this.toolPolicyEpoch,identity=uniqueReadScope(this.worlds,worldId,c.h,root);
+          const result=compareModels(harness,input),after=crmOpen();
+          if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||
+            uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw changed();
+          return {...result,worldId};
+        }
         return compareModels(harness,input);
       },
       harnessLaunchPreview: (worldId,input) => {

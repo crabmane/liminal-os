@@ -24,3 +24,10 @@ export function plannedCost(inputTokens,outputTokens,inputRate,outputRate){
   const units=BigInt(inputTokens)*a+BigInt(outputTokens)*b;
   return {usd:usd(units),units:units.toString()};
 }
+
+// Exact USD cap in the same 10^-12 dollar units as plannedCost. The
+// owner-entered cap accepts the same bounded decimal syntax as a rate.
+export function plannedCostLimit(value){
+  const amount=rate(value);
+  return amount===null?null:(amount*1000000n).toString();
+}
