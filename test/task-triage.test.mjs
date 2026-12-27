@@ -35,6 +35,7 @@ test('actual retained queued/waiting/failed tasks across projects beyond latest 
   assert.equal(q.rows[0].title,old.title);assert.equal(q.rows[0].employee,f.agent.name);
   const w=read(f,'waiting'),s=read(f,'failed');
   assert.deepEqual(w.rows.map(r=>r.id),[wait.id]);assert.deepEqual(s.rows.map(r=>r.id),[failed.id]);
+  assert.deepEqual(read(f,'approval').rows.map(r=>r.id),[f.approve.id]);
   assert.equal(w.rows[0].finishedAt,null);assert.equal(s.rows[0].finishedAt,h.task(failed.id).finishedAt);
   for(const r of [q,w,s]){
     assert.doesNotMatch(JSON.stringify(r),/PRIVATE_/);
@@ -50,7 +51,7 @@ test('actual retained queued/waiting/failed tasks across projects beyond latest 
   f.move(f.b);assert.throws(()=>f.api.harnessTaskTriage(f.a.id,'queued'),/selection changed/);
   assert.equal(read(f,'queued').reason,'not-open');assert.equal(f.hub.worlds.has(f.b.id),false);
   f.move({...f.a,root:f.b.root});assert.equal(read(f,'queued').reason,'not-open');
-  for(const args of [[],[f.a.id],[f.a.id,'queued','more'],[f.a.id,null],[f.a.id,'all'],[f.a.id,'approval'],[f.a.id,{}]])assert.throws(()=>f.api.harnessTaskTriage(...args),/selection changed/);
+  for(const args of [[],[f.a.id],[f.a.id,'queued','more'],[f.a.id,null],[f.a.id,'all'],[f.a.id,'approved'],[f.a.id,{}]])assert.throws(()=>f.api.harnessTaskTriage(...args),/selection changed/);
 });
 test('fixed limit, bounded real metadata projection, exact preview count, no corrupt affinity becoming valid data',t=>{
   const f=fixture(t),{h,old}=f;
@@ -125,6 +126,7 @@ test('mounted Station task triage: explicit filter/read, old tasks, source desk 
   hold={};btn('Read retained tasks',s).click();await until(()=>release,'held waiting read');select(s,'failed');release();hold=null;await until(()=>btn('Read retained tasks',s).getAttribute('aria-disabled')===null,'held read finished');
   assert.doesNotMatch(s.textContent,/Waiting task/);
   btn('Read retained tasks',s).click();await until(()=>s.textContent.includes('1 recorded failed task'),'failed');assert.match(s.textContent,/Failed task/);assert.doesNotMatch(s.textContent,/PRIVATE_PROVIDER_ERROR/);
+  select(s,'approval');btn('Read retained tasks',s).click();await until(()=>s.textContent.includes('1 recorded approval task'),'approval-state');assert.match(s.textContent,/Approval only/);assert.match(s.textContent,/not necessarily a pending request/);select(s,'failed');
   for(const bad of [{worldId:'other'},{filter:'queued'},{count:2},{rows:[{unexpected:'PRIVATE_INJECTION'}]},{private:'PRIVATE_INJECTION'}]){
     forge=bad;btn('Read retained tasks',s).click();await until(()=>btn('Read retained tasks',s).getAttribute('aria-disabled')===null,'bad reply');
     assert.match(s.textContent,/could not be read/);assert.doesNotMatch(s.textContent,/Failed task|PRIVATE_/);
@@ -152,4 +154,19 @@ test('actual main IPC/preload world and main-frame checks refuse wrong scope and
   await assert.rejects(bridge.scopedCall(a.id,'harnessTaskTriage','other','queued'),/selection changed/);
   await assert.rejects(bridge.scopedCall(a.id,'harnessTaskTriage',a.id,'all'),/selection changed/);
   assert.equal((await handler({sender:win.webContents,senderFrame:{}},'harnessTaskTriage',[a.id,'queued'],a.id)).error,'Invalid sender.');
+});
+
+test('approval-state filter uses updated time not priority, bounded oldest 24 and rejects invalid retained metadata or over-cap',t=>{
+ const f=fixture(t),{h}=f;
+ const old=f.approve, recent=f.make('High priority approval','high');
+ h.setStatus(recent.id,'approval');h.run('UPDATE tasks SET updated_at=? WHERE id=?',h.task(old.id).updatedAt+1,recent.id);
+ for(let i=0;i<25;i++){const x=f.make('Later approval '+i);h.setStatus(x.id,'approval');}
+ let r=read(f,'approval');assert.equal(r.count,27);assert.equal(r.rows.length,24);assert.deepEqual(r.rows.slice(0,2).map(x=>x.id),[old.id,recent.id]);
+ const before=h.get('SELECT total_changes() n').n;assert.deepEqual(read(f,'approval').rows,r.rows);assert.equal(h.get('SELECT total_changes() n').n,before);
+ h.run('UPDATE tasks SET finished_at=? WHERE id=?',1,old.id);assert.equal(read(f,'approval').reason,'invalid-metadata');h.run('UPDATE tasks SET finished_at=NULL WHERE id=?',old.id);
+ h.run("UPDATE tasks SET title=CAST(X'ff' AS TEXT) WHERE id=?",recent.id);assert.equal(read(f,'approval').reason,'invalid-metadata');h.run('UPDATE tasks SET title=? WHERE id=?',recent.title,recent.id);
+ h.db.exec('BEGIN');
+ try{for(let i=0;i<974;i++)h.run(`INSERT INTO tasks(id,project_id,agent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
+ SELECT ?,project_id,agent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority FROM tasks WHERE id=?`,randomUUID(),old.id);h.db.exec('COMMIT');}catch(e){h.db.exec('ROLLBACK');throw e;}
+ r=read(f,'approval');assert.deepEqual({status:r.status,reason:r.reason,count:r.count,rows:r.rows},{status:'unavailable',reason:'record-limit',count:null,rows:[]});assert.equal(read(f,'queued').count,3);assert.equal(read(f,'waiting').count,1);assert.equal(read(f,'failed').count,1);
 });

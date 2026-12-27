@@ -122,3 +122,43 @@ test('malformed filesystem metadata fails scoped capture and post-query read wit
  }
  assert.equal(n,14);assert.equal(f.link(f.read()).task.id,f.old.id);
 });
+
+test('actual owner-gated scripted write appears as an older approval-state task, with read-only exact Archive evidence and stale decision refusal',async t=>{
+ keepGlobals(t,'window','document');
+ const a={id:'triage-real-approval',root:tempDir('triage-real-approval-'),paused:false},b={id:'triage-other',root:tempDir('triage-other-'),paused:true};
+ let active=a;
+ const hub=new HarnessHub();t.after(()=>hub.closeAll());
+ const api=hub.actions(()=>active),h=hub.open(a.id,a.root).harness;
+ const project=h.createProject({name:'Approval project'});
+ const agent=h.createAgent({name:'Approval owner',profession:'Engineer',provider:{kind:'scripted',script:[{tool:{name:'write_file',arguments:{path:'private.txt',content:'PRIVATE_TOOL_BODY'}}},{say:'done'}]}});
+ const task=h.createTask({agentId:agent.id,projectId:project.id,title:'Older gated write',goal:'PRIVATE_GOAL'});
+ const approval=await until(()=>h.approvals()[0],'real approval');
+ assert.equal(h.task(task.id).status,'approval');assert.equal(fs.existsSync(project.workspace+'/private.txt'),false);
+ hub.stopAll();a.paused=true;
+ for(let i=0;i<55;i++){const x=h.createTask({agentId:agent.id,projectId:project.id,title:'Later cancelled '+i,goal:'PRIVATE_GOAL'});h.cancelTask(x.id);}
+ assert(!h.state().tasks.some(x=>x.id===task.id));
+ const synthetic=h.createTask({agentId:agent.id,projectId:project.id,title:'Later recorded state',goal:'PRIVATE_GOAL'});
+ h.setStatus(synthetic.id,'approval'); // Deliberate state-only fixture; not an actual request.
+ h.run('UPDATE tasks SET updated_at=? WHERE id=?',h.task(task.id).updatedAt+1,synthetic.id);
+ const list=()=>api.harnessTaskTriage(a.id,'approval'),resolve=(p,id)=>api.harnessTaskTriageRetrospective(a.id,'approval',{ticket:p.linkTicket,taskId:id});
+ let p=list();assert.equal(p.count,2);assert.deepEqual(p.rows.map(x=>x.id),[task.id,synthetic.id]);assert.equal(p.rows[0].finishedAt,null);
+ assert.equal(h.approvals().length,1,'recorded state count is not pending request count');
+ assert.throws(()=>resolve(p,randomUUID()));assert.throws(()=>resolve(p,task.id));
+ p=list();const syntheticReceipt=resolve(p,synthetic.id);assert(!syntheticReceipt.events.some(e=>e.label==='Approval requested'));
+ p=list();const report=resolve(p,task.id);assert(report.events.some(e=>e.label==='Approval requested'));assert(report.events.some(e=>e.label==='Recorded task state: approval'));assert.doesNotMatch(JSON.stringify(report),/PRIVATE_|private\.txt/);
+ const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
+ Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ const calls=[];let update;
+ const call=async(name,...args)=>{calls.push(name);if(name==='summary')return {worldId:active.id,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};if(name==='displayGet')return {prefs:{},gpu:{drawing:true}};if(!Object.hasOwn(api,name))throw Error('Unavailable');return api[name](...args);};
+ window.mall={call,scopedCall:(w,...args)=>{assert.equal(w,active.id);return call(...args);},onUpdate(fn){update=fn;},onHarness(){}};
+ await import('../src/ui/app.mjs?task-triage-real-approval');const panel=document.getElementById('panel'),triage=()=>panel.querySelector('[aria-label="Task triage inbox"]'),target=()=>panel.querySelector('[aria-label="Linked task retrospective"]'),btn=(s,where=panel)=>[...where.querySelectorAll('button')].find(x=>x.textContent===s);
+ async function open(){document.getElementById('desktop-open').click();(await until(()=>panel.querySelector('[data-launch-app="taskTriage"]'),'direct inbox')).click();const view=await until(triage,'triage');const select=view.querySelector('select');for(const o of select.options)o.removeAttribute('selected');[...select.options].find(o=>o.value==='approval').selected=true;select.dispatchEvent(new window.Event('change'));btn('Read retained tasks',view).click();await until(()=>view.textContent.includes('2 recorded approval tasks'),'state count');return view;}
+ const before=h.get('SELECT total_changes() n').n;
+ let view=await open();assert.match(view.textContent,/not necessarily a pending request/);assert.doesNotMatch(view.textContent,/PRIVATE_|private\.txt/);
+ const taskLink=()=>btn('Open exact task in Curtain Archive',view.querySelector('[data-task-triage-record="'+task.id+'"]'));
+ taskLink().click();const dest=await until(target,'Archive approval-state evidence');assert.equal(dest.dataset.linkedTask,task.id);assert.match(dest.textContent,/Recorded state at link: approval.*Approval requested/);assert.doesNotMatch(dest.textContent,/PRIVATE_|private\.txt|Later recorded state/);assert.equal(h.get('SELECT total_changes() n').n,before);
+ assert.equal(h.approval(approval.id).status,'pending');assert.equal(fs.existsSync(project.workspace+'/private.txt'),false);
+ view=await open();const retained=taskLink();h.decide(approval.id,'denied');assert.notEqual(h.task(task.id).status,'approval');retained.click();await until(()=>view.textContent.includes('Task link unavailable'),'stale selection after real denial');assert.equal(target(),null);assert.equal(fs.existsSync(project.workspace+'/private.txt'),false);assert.equal(list().count,1);
+ p=list();hub.clearTaskTriageLink();active=b;await update();assert.equal(view.isConnected,false);assert.throws(()=>resolve(p,synthetic.id));const other=api.harnessTaskTriage(b.id,'approval');assert.equal(other.status,'recorded');assert.equal(other.count,0);assert.deepEqual(other.rows,[]);
+ assert(calls.every(n=>!['harnessDecide','harnessCancel','harnessTaskCreate','harnessWorkflowRun','harnessWorkflowDecide','runModel'].includes(n)));
+});

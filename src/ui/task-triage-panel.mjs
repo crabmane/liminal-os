@@ -1,7 +1,7 @@
 import {validTriageRetrospective} from './triage-retrospective-panel.mjs';
 // Current-world owner-only retained task metadata, not another task queue.
 const FORMAT='liminal-task-triage/1', LIMIT=1000, PAGE=24, MAX_TIME=8640000000000000;
-const FILTERS=Object.freeze({queued:'Queued (priority, oldest created first)',waiting:'Waiting (oldest updated first)',failed:'Failed (newest finished first)'});
+const FILTERS=Object.freeze({queued:'Queued (priority, oldest created first)',waiting:'Waiting (oldest updated first)',approval:'Approval-state tasks (oldest updated first)',failed:'Failed (newest finished first)'});
 const PRIORITY=Object.freeze(['low','normal','high']);
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BAD=/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
@@ -19,7 +19,7 @@ function valid(r,world,filter){
       typeof x.id!=='string'||x.id.length!==36||!ID.test(x.id)||seen.has(x.id)||!label(x.title,80)||!label(x.project,60)||!label(x.employee,64)||
       !PRIORITY.includes(x.priority)||!time(x.createdAt)||!time(x.updatedAt)||(filter==='failed'?!time(x.finishedAt):x.finishedAt!==null))return false;
     if(prior&& (filter==='queued'?(PRIORITY.indexOf(prior.priority)<PRIORITY.indexOf(x.priority)||
-      prior.priority===x.priority&&prior.createdAt>x.createdAt):filter==='waiting'?prior.updatedAt>x.updatedAt:prior.finishedAt<x.finishedAt))return false;
+      prior.priority===x.priority&&prior.createdAt>x.createdAt):(filter==='waiting'||filter==='approval')?prior.updatedAt>x.updatedAt:prior.finishedAt<x.finishedAt))return false;
     seen.add(x.id);prior=x;
   }
   return true;
@@ -78,7 +78,7 @@ export function taskTriagePanel({call,isCurrent,worldId,open,openTaskRetrospecti
     filter=select.value;generation++;result.replaceChildren();status.textContent='Filter changed. Read retained tasks to review it.';
   });
   const navigate=(label,to)=>button(label,()=>{if(current())open(to);});
-  out.append(text('Read the current world’s retained tasks across all its local projects, including older rows not shown by the main task board. Only names, task references, recorded priority and timestamps are shown here. Open one exact retained row in Curtain Archive to read its bounded event receipts. The link expires after 60 seconds or a new read. Waiting means the recorded task status, not necessarily an approval or a confirmed blocker. No task, retry, decision or data transfer occurs.',true),
+  out.append(text('Read the current world’s retained tasks across all its local projects, including older rows not shown by the main task board. Only names, task references, recorded priority and timestamps are shown here. Open one exact retained row in Curtain Archive to read its bounded event receipts. The link expires after 60 seconds or a new read. Waiting and approval mean recorded task statuses, not necessarily a pending request or a confirmed blocker. Use Approval attention to review actual request counts. No task, retry, decision or data transfer occurs.',true),
     row(select,read),row(navigate('Open Command Mode task board','command'),navigate('Open Approval attention inbox','approvalAttention')),status,result);
   return out;
 }

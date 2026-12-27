@@ -2,7 +2,7 @@
 // arbitrary route, task action or re-fetch of full task content.
 const FORMAT='liminal-triage-retrospective/1',ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ROW=['id','title','project','employee','priority','createdAt','updatedAt','finishedAt'];
-const filters=['queued','waiting','failed'],priority=['low','normal','high'];
+const filters=['queued','waiting','approval','failed'],priority=['low','normal','high'];
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const time=v=>integer(v)&&v<=8640000000000000;

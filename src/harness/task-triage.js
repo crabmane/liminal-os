@@ -3,7 +3,7 @@
 // Never read task goals, output, tool arguments, error strings, memory or
 // provider configuration to build this bounded metadata projection.
 const FORMAT='liminal-task-triage/1', LIMIT=1000, PAGE=24, MAX_TIME=8640000000000000;
-const FILTERS=Object.freeze(['queued','waiting','failed']);
+const FILTERS=Object.freeze(['queued','waiting','approval','failed']);
 const PRIORITIES=Object.freeze(['low','normal','high']);
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BAD=/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
@@ -57,7 +57,7 @@ function triageSnapshot(h,filter){
       // Same priority/age order as the existing runner's queue scan. It is
       // not a dispatch prediction (busy agents, permissions, budget, etc.).
       mapped.sort((a,b)=>filter==='queued'?b.priorityRank-a.priorityRank||a.createdAt-b.createdAt||a.orderKey-b.orderKey:
-        filter==='waiting'?a.updatedAt-b.updatedAt||a.orderKey-b.orderKey:b.finishedAt-a.finishedAt||b.orderKey-a.orderKey);
+        (filter==='waiting'||filter==='approval')?a.updatedAt-b.updatedAt||a.orderKey-b.orderKey:b.finishedAt-a.finishedAt||b.orderKey-a.orderKey);
       const takenAt=Date.now();if(!time(takenAt))throw Error('Invalid local clock.');
       bindings=mapped.slice(0,PAGE).map(({priorityRank,...r})=>r);
       result={format:FORMAT,filter,status:'recorded',reason:null,takenAt,count:mapped.length,
