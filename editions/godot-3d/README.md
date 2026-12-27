@@ -222,6 +222,17 @@ as a separate checked shortcut. Run `python3 smoke-city-memory.py /path/to/godot
 for source collision, notebook restart, compact navigation and registry-refusal
 rehearsals; not native graphical acceptance.
 
+The six original Memory reading-annex shelving visuals now show original
+empty double-sided open walnut-tone cabinetry with recessed backing and
+bronze edging during the ordinary first-person visit on supported normal
+renderers. This small shared mesh replaces the flat visual only, with the
+same original solid footprints, eighteen trim bars and local F/V tool
+routes. There are no fabricated book records or shared memory inventory.
+Low-power, unrelated camera, modal or room exit releases the refinement
+and restores the original visuals. No new setting or profile file; the
+four optional High detail requests remain independent. See
+[City atmosphere evidence](../../docs/city/CITY_ATMOSPHERE.md).
+
 The roofed **Technology CORE annex** connects to the west of the same
 courtyard, with checked map and directory approach (-34,119).
 Press F at its CORE terminal (-34,118) for the existing report viewer

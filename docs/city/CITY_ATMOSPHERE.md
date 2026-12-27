@@ -864,3 +864,78 @@ rendered game screenshot. This is a bounded material-quality step toward
 high fidelity on supported measured hardware. No default change, native
 GPU quality, FPS, renderer-specific effects, cross-platform bake
 reproducibility, AAA completion or stable release is asserted.
+
+### Original open Memory reading-annex cabinetry
+
+The accessible Memory notebook annex had six flat solid-box shelving
+visuals and eighteen original front trim bars. It now uses one original
+shared passive double-sided open cabinet mesh on ordinary supported
+first-person Memory visits. Both faces have real cubbies with a recessed
+spine, three shelf boards aligned to the existing trims, a divider,
+subtle chamfered framing and three physical StandardMaterial3D finishes:
+muted walnut-tone, dark backing and satin bronze edging. These are empty
+scenery compartments, never real memory records, files or inventory.
+
+The six original MeshInstance nodes, transforms/orientations, parent
+bodies, collision shapes, footprints 3.6×2×.8 m, eighteen original trims,
+existing lamps, world IDs and the actual F notebook/V recovery interactions
+are unchanged. The new mesh is generated lazily on ordinary Memory entry
+with no new texture assets, render nodes, lights, startup mesh allocation,
+network, authority, persistent setting or data migration. This is a small
+base appearance refinement, independent of the existing four optional
+High detail requests. Low-power, unsupported renderer, modal, different
+camera, freight/fictional context or room exit releases the detail and
+restores exactly owned original mesh/material resources. A foreign
+material or mesh is not overwritten, and a changed/invalid target
+refuses the grouped plan until the next qualified scope entry. No
+collision body or visitor position is modified by this feature.
+
+**Exact source evidence.** Source `346b42e67290ad8d6a442a82a5008a3ac77857a7`,
+tree `de744d392c0bd7f8becbf0b49ded21ce81681f00`, independently approved
+source/geometry. Actual Godot source first visit and independent fresh
+process reopen passed with three material surfaces [224,12,24] totaling
+260 shared triangles (1,560 across six instances) and 18,720 returned CPU
+vertex/normal-array bytes. All face positions and normals are finite,
+inside the prior exact AABB, with clockwise winding and unit outward
+normals. Sixteen actual triangle rays from both faces into the eight
+empty cubbies hit the recessed spine at .96 m from the test origin, not
+an opaque front. Actual original six owner identity/collision and
+18 trim snapshots verified, along with no added nodes, one installed
+shared resource, low-power, foreign camera, modal suspension, independent
+material/mesh/transform changes, refusal latch and qualified re-entry.
+Physical F opens and explicitly saves the same notebook bytes, which
+reopen in a fresh application process. Existing V opens the real Recovery
+panel from the checked facing/approach; merely opening does not restore
+or change data. No city layout, traveler or remembered graphics bytes or
+unrequested provider observations are created. An offline comparison was
+made from the actual old/new Godot arrays plus existing three trim meshes,
+using identical external Blender camera and reference lighting, not a
+native game screenshot or performance measurement.
+
+Two separate clean sealed Linux Preview resource-only packs on the same
+filesystem were byte-identical at 2,657,900 bytes (SHA-256
+`fb3fff228e54a287064b97ca72ffe67443ee63daaeeb7f72d1aceb650d042c72`).
+The headless editor emitted snapshot-directory/null-image diagnostics,
+with both actual exports returning success. Both PCKs mounted independent
+external Memory original/functional notebook-save and restart tests
+(4/4), exactly the same mesh/ray/ownership results, and member checks
+(2/2) of the new production source, unchanged registry pin and absence of
+Memory smoke sources. Strict distribution and native artifact structure
+21/21 plus registry exact allowlist 1/1 passed. These are source/resource
+counts and isolated Linux PCK results, not native GPU appearance, VRAM,
+FPS, installer, cross-platform device qualification or AAA certification.
+
+The exact clean tracked source also completed the full Memory wrapper
+38/38 mounted processes plus its Research/Operations/Broadcast panel
+checks 3/3, original Memory catalogue 4/4 (valid, cached tamper, missing,
+invalid), Notebook Recovery 13/13 including real physical restore and
+10 repeated cabinet visits (84 original cabinet triangles, nodes
+2178→2178, resources 63→63), atmosphere 9/9, navigation 7/7 with search
+persistence/refusal, overview 2/2 and actual City routing, layout
+migration/reopen/refusal. The intentionally invalid UTF-8 Curtain source
+fixture still produced the existing diagnostic and correctly refused its
+record. Original Station Wall measured 240 triangles, nodes 2178→2178,
+peak 2199, resources 63→63. The shared optional four-area graphics
+profile remained exactly 36 map resources and 11,796,444 CPU mip bytes.
+No regression in these actual offline tests; native graphical and full
+release validation remain separate.
