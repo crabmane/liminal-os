@@ -4775,3 +4775,43 @@ installation or inference, profile or persistent record, owner grant,
 physical device or native packaged validation is implied. Master phase
 acceptance gates remain open. No branch/ref was changed or competing CI
 triggered; the current PR native checks are separate.
+
+### Godot 2D explicit installed-model inventory — integrated source (2026-12-27)
+
+Merged independently reviewed final owner-bound inventory source
+`2cd2fe8e19da394081a10fa1d9537ebd4ea13163` (tree
+`366a11c93a01d36ab25a478a3036ad9df963c7e8`) into the reviewed
+future/raw-parser candidate `9f9a71a5ee754b5a68cd3172be1acbd8c4b3eb1e`.
+Conflict-free exact local `107304607a3e2c378694cac3b982f68839c14c38`,
+tree `cedaade11aebfa77b961236723832d47a5a5612c`, independent source and
+fixture-only approval, preserved detached `4ebdc02adb1e5ce18c479279c1f57f8488a6be30`.
+Six of eight changed paths byte-identical to reviewed inventory parent;
+workflow only adds its mounted fixture and strict exact runtime exclusion
+assertion only adds its two specific test entries. Prior Mac and 3D
+source, Scout/harness and earlier 2D test checks are retained; actual
+main `95259f4e627dff0b501797867365d8973e5cd164` remains an ancestor.
+
+Author actual Godot 4.8 mounted `LOCAL_AI_INVENTORY_OK`, mounted hardware
+`LOCAL_AI_REVIEW_OK`, and Keys first/restart `GODOT_PACKAGED_KEYS_SOURCE_OK`.
+Independent exact integration also actually passed mounted inventory and
+exact exclusion assertion. Earlier independent source reviewer verified
+world replacement and failed pause invalidate completed results; revocation
+and replacement during actual HTTPRequest child attachment are checked
+unconditionally at the final intercepted socket boundary (zero stale
+calls, one fresh eligible call). No real network/socket was executed;
+native OS confirmation in a packaged graphical app is unverified. Author
+focused 43/43 with actual raw parser, 59 catalog and 86 estimator vector
+rehearsals; contrast 26/26. Exact full Node 1675 tests, 1625 passed, 31
+skipped, 19 existing Discord Unix-domain socket `listen EPERM` environment
+failures (both message and code counts 19), no other failures; CORE exit
+0. Optional vector/raw tests separately enabled and actually passed.
+
+The 2D native-preview route requests one explicit, expiring, Cancel-default
+owner confirmation for fixed loopback metadata GET; the mounted rehearsal
+uses injected replies and intercepts final socket dispatch. No automatic
+inventory, live daemon response, model installation, profile mutation from
+inventory, model selection, credential or inference authority was verified.
+The source remains subject to an actual native dialog and loopback fixture,
+3D discovery, live-provider consent and exact packaged-platform tests.
+Master phase acceptance gates remain open. No branch update, competing CI,
+main merge or release occurred from this detached combination.
