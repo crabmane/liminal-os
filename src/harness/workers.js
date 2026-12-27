@@ -201,6 +201,7 @@ class Workers {
     this.where = null;
     this.pending = new Map(); // enrollment id -> { key, expiresAt }
     this.live = new Map(); // worker id -> live link
+    this.workerHellos = new Map(); // authenticated sockets awaiting hello, in acceptance order (bounded)
     this.queue = []; // jobs waiting for a worker, oldest first
     this.jobs = new Map(); // job id -> job, queued or leased
     this.sockets = new Set();
@@ -254,6 +255,7 @@ class Workers {
   async unlisten({ forget = true } = {}) {
     if (forget) this.h.run("DELETE FROM settings WHERE key='workers.listen'");
     this.pending.clear();
+    this.workerHellos.clear();
     clearInterval(this.timer);
     for (const w of [...this.live.values()]) this.detach(w, 'The colony turned its worker link off.');
     for (const s of this.sockets) s.destroy();
@@ -313,14 +315,22 @@ class Workers {
       }, () => socket.destroy());
       return;
     }
+    if (this.workerHellos.size >= MAX_SOCKETS) { clearTimeout(timer); socket.destroy(); return; }
+    this.workerHellos.set(socket, who.worker);
     let w = null;
     frames(socket, (f) => {
       if (!w) {
         clearTimeout(timer);
-        if (f.t !== 'hello' || f.v !== PROTOCOL) { send(socket, { t: 'refused', reason: 'This colony speaks worker protocol 1. Update the worker.' }); socket.end(); return; }
+        if (this.workerHellos.get(socket) !== who.worker) { socket.destroy(); return; }
+        if (f.t !== 'hello' || f.v !== PROTOCOL) {
+          this.workerHellos.delete(socket);
+          send(socket, { t: 'refused', reason: 'This colony speaks worker protocol 1. Update the worker.' }); socket.end(); return;
+        }
         w = this.attach(who.worker, socket, f);
         return;
       }
+      // Retired links cannot refresh registration or settle another link's job.
+      if (this.live.get(w.id) !== w || w.socket !== socket) { socket.destroy(); return; }
       w.heardAt = this.h.now();
       if (f.t === 'beat') {
         w.load = typeof f.load === 'number' && Number.isFinite(f.load) && f.load >= 0 ? Math.round(f.load * 100) / 100 : 0;
@@ -330,7 +340,7 @@ class Workers {
       } else if (f.t === 'result') this.result(w, f);
       else throw Error('Unknown message.');
     }, () => socket.destroy());
-    socket.on('close', () => { clearTimeout(timer); if (w && this.live.get(w.id) === w) this.detach(w, 'The link closed.'); });
+    socket.on('close', () => { clearTimeout(timer); this.workerHellos.delete(socket); if (w && this.live.get(w.id) === w) this.detach(w, 'The link closed.'); });
   }
 
   admit(f, address) {
@@ -350,16 +360,30 @@ class Workers {
   attach(id, socket, f) {
     const r = this.h.get("SELECT * FROM workers WHERE id=? AND status='active'", id);
     if (!r) { socket.destroy(); return null; }
-    const old = this.live.get(id);
-    if (old) { this.detach(old, 'Replaced by a new link from the same worker.'); old.socket.destroy(); }
+    // Validate the whole existing hello and commit the registration before
+    // retiring a healthy link. A malformed or unsaved replacement changes no
+    // live registration, lease or pending-hello order.
     const caps = cleanCaps(f.caps);
     const platform = cleanPlatform(f.platform);
     const concurrency = Number.isInteger(f.concurrency) && f.concurrency >= 1 && f.concurrency <= MAX_CONCURRENCY ? f.concurrency : 1;
     const at = this.h.now();
     const w = { id, name: r.name, socket, caps, platform, concurrency, running: new Map(), load: 0, freeMB: 0, heardAt: at, since: at, address: String(socket.remoteAddress || '').slice(0, 64) };
-    this.h.run('UPDATE workers SET platform=?, capabilities=?, concurrency=?, last_seen_at=?, last_address=? WHERE id=?', JSON.stringify(platform), JSON.stringify(caps), concurrency, at, w.address, id);
-    this.live.set(id, w);
+    const stored = this.h.run("UPDATE workers SET platform=?, capabilities=?, concurrency=?, last_seen_at=?, last_address=? WHERE id=? AND status='active'", JSON.stringify(platform), JSON.stringify(caps), concurrency, at, w.address, id);
+    if (Number(stored.changes) !== 1) { socket.destroy(); return null; }
+    const old = this.live.get(id);
+    if (old) { this.detach(old, 'Replaced by a new link from the same worker.'); old.socket.destroy(); }
     send(socket, { t: 'welcome', v: PROTOCOL, workerId: id, name: r.name, beatMs: BEAT_MS });
+    this.live.set(id, w);
+    // Only a successfully attached socket retires earlier authenticated
+    // sockets still awaiting hello for this same identity. Later attempts
+    // and other workers remain eligible; no persistent generation needed.
+    if (this.workerHellos.get(socket) === id) {
+      for (const [waiting, workerId] of this.workerHellos) {
+        if (waiting === socket) break;
+        if (workerId === id) { this.workerHellos.delete(waiting); waiting.destroy(); }
+      }
+      this.workerHellos.delete(socket);
+    }
     this.event('worker.link', { worker: id, name: r.name, state: 'online' });
     this.h.changed();
     this.dispatch();
@@ -369,6 +393,7 @@ class Workers {
     if (this.live.get(w.id) !== w) return;
     this.live.delete(w.id);
     for (const job of [...w.running.values()]) this.requeue(job, `${w.name}: ${reason}`);
+    w.running.clear();
     this.event('worker.link', { worker: w.id, name: w.name, state: 'offline', reason });
     try { w.socket.end(); } catch {}
     this.h.changed();
@@ -498,8 +523,9 @@ class Workers {
     setImmediate(() => this.dispatch());
   }
   result(w, f) {
+    if (this.live.get(w.id) !== w) return;
     const job = this.jobs.get(f.id);
-    if (!job || job.worker !== w.id || job.lease !== f.lease) return; // late, or from a lease given to another worker
+    if (!job || w.running.get(job.id) !== job || job.worker !== w.id || job.lease !== f.lease) return;
     w.running.delete(job.id);
     if (f.ok === true) {
       let reply;

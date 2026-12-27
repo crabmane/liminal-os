@@ -121,3 +121,33 @@ code counts 19), no other failures. CORE offline rehearsal exit 0. The suite
 is not green; no native package, actual model/provider, remote worker,
 release or production-device evidence is claimed. No branch/ref/CI was
 changed by this detached source candidate.
+
+### Coordinator registration and exact current-link settlement (source candidate)
+
+A worker's TLS identity proof is not a completed hello. Pending worker
+hellos are bounded by the listener's socket ceiling and held in acceptance
+order only until closure or successful attachment. A successfully attached
+connection retires earlier pending hellos for that same worker identity;
+newer still-incomplete attempts and other identities are unaffected. A
+malformed hello or failed registration store cannot evict a healthy link or
+requeue its jobs. The existing hello schema and protocol-1 wire messages
+remain unchanged. Valid replacement still requeues the old jobs with fresh
+leases and the existing retry limit.
+
+After hello the coordinator acts only on the exact live link object; a job
+result additionally must belong to the exact job reserved in that link's
+running map and match its current lease and worker ID. Retired link job
+references are cleared after normal requeue. This is connection ownership
+and in-memory registration ordering, not a new worker permission, persistent
+identity generation, claim of an exploitable stale-wire result, or durable
+exactly-once billing/execution. An already authorized worker may still
+intentionally reconnect using its current key.
+
+Actual local TLS fixtures reproduce the prior delayed authenticated hello
+replacement and malformed-hello eviction, and verify the corrected behavior,
+including real SQLite registration failure, fresh valid replacement, current
+retry, retired result/lease rejection and bounded bookkeeping. The direct
+internal stale-result fixture checks defense in depth; the earlier wire
+reproduction already showed destroyed old sockets and fresh lease IDs prevent
+an actual stale-wire result from settling the new job. All model replies in
+these tests are manually scripted, not live provider responses.
