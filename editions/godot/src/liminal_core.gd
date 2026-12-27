@@ -56,7 +56,7 @@ func _ready() -> void:
 	local_ai_inventory=LocalAIInventory.new()
 	add_child(local_ai_inventory)
 	crew_chat.changed.connect(func():
-		if not crew_chat.running.is_empty(): local_ai_inventory.cancel())
+		if not crew_chat.running.is_empty(): local_ai_inventory.revoke())
 	if worker:
 		var run := WorkerRun.new()
 		add_child(run)
@@ -375,7 +375,7 @@ func _worker_request(ticket: Dictionary) -> Dictionary:
 	return _validate_request(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,exact)
 
 func pause_dispatch(value: bool) -> Dictionary:
-	if value and local_ai_inventory!=null: local_ai_inventory.cancel()
+	if value and local_ai_inventory!=null: local_ai_inventory.revoke()
 	if profile.read_only: return {"error":"This instance is read-only."}
 	# Stop active work even if the filesystem cannot persist the paused flag.
 	if value:

@@ -11,6 +11,8 @@ class Fixture extends Inventory:
 		return dialog.visible and dialog.get_ok_button().has_focus()
 	func _start_http(ticket:int)->void:
 		if _phase=="reading" and ticket==_epoch and _current(): requests.append(ticket)
+	func attempt_stale(ticket:int)->void:
+		if ticket!=_epoch: super._start_http(ticket)
 var failures:=PackedStringArray()
 func need(ok:bool,why:String)->void:
 	if not ok: failures.append(why)
@@ -147,6 +149,68 @@ func _run()->void:
 	app.multiverse.ledger.visitors.you.world=original_world
 	open_page(app)
 	scan=button(app,"Review one local inventory read")
+	# Completed results are revoked even with the service idle. Observed
+	# world A→B→A, profile change and explicit pause require a fresh page.
+	scan.pressed.emit()
+	approve(fixture)
+	complete(fixture,fixture.requests.back(),body)
+	need(output(app).text.contains("model:1") and not fixture.active(),"Completed catalog absent")
+	app.multiverse.ledger.visitors.you.world="somnia"
+	await process_frame
+	await process_frame
+	need(not output(app).text.contains("model:1") and scan.disabled,"Idle completed result survived world change")
+	app.multiverse.ledger.visitors.you.world=original_world
+	scan.pressed.emit()
+	need(not fixture.active(),"Scope A-B-A restored old authority")
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
+	scan.pressed.emit()
+	approve(fixture)
+	complete(fixture,fixture.requests.back(),body)
+	app.profile.read_only=true
+	await process_frame
+	await process_frame
+	app.profile.read_only=false
+	need(not output(app).text.contains("model:1") and scan.disabled,"Idle result survived profile mode change")
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
+	scan.pressed.emit()
+	approve(fixture)
+	complete(fixture,fixture.requests.back(),body)
+	# No profile write: pause fails on read-only, yet revokes completed data.
+	app.profile.read_only=true
+	need(core.pause_dispatch(true).has("error") and not output(app).text.contains("model:1") and scan.disabled,"Idle completed catalog survived failed pause")
+	app.profile.read_only=false
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
+	# A stale start must not cancel the next approval or read. Use the base
+	# start path via the actual stale token, but never with current token.
+	scan.pressed.emit()
+	approve(fixture)
+	var former_ticket:int=fixture.requests.back()
+	fixture.cancel()
+	scan.pressed.emit()
+	need(fixture.active(),"New approval missing")
+	fixture.attempt_stale(former_ticket)
+	need(fixture.active(),"Stale base start cancelled newer approval")
+	fixture._complete(HTTPRequest.RESULT_SUCCESS,200,PackedStringArray(),body,former_ticket)
+	need(fixture.active(),"Stale completion cancelled newer approval")
+	approve(fixture)
+	var newer_ticket:int=fixture.requests.back()
+	fixture.attempt_stale(former_ticket)
+	need(fixture.reading(),"Stale base start cancelled newer request")
+	fixture._complete(HTTPRequest.RESULT_SUCCESS,200,PackedStringArray(),body,former_ticket)
+	need(fixture.reading() and fixture.requests.back()==newer_ticket,"Stale completion replaced newer request")
+	# On finished emission, simulate reentrant owner action beginning a new
+	# dialog before the old completion may present. No old metadata displayed.
+	var reenter:=func():
+		if not fixture.active(): scan.pressed.emit()
+	fixture.changed.connect(reenter,CONNECT_ONE_SHOT)
+	complete(fixture,newer_ticket,body)
+	need(fixture.active() and not fixture.reading() and not output(app).text.contains("model:1"),"Reentrant newer session received old metadata")
+	fixture.cancel()
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
 	need(app.profile.state==profile_before and (FileAccess.get_file_as_bytes(app.profile.path) if FileAccess.file_exists(app.profile.path) else PackedByteArray())==path_before,"Inventory mutated profile")
 	scan.pressed.emit()
 	approve(fixture)
@@ -154,6 +218,8 @@ func _run()->void:
 	app.profile.read_only=true
 	need(core.pause_dispatch(true).has("error") and not fixture.active(),"Failed pause left transient inventory running")
 	app.profile.read_only=false
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
 	scan.pressed.emit()
 	approve(fixture)
 	var pause_result:Dictionary=core.pause_dispatch(true)
@@ -161,6 +227,8 @@ func _run()->void:
 	complete(fixture,fixture.requests.back(),body)
 	need(not output(app).text.contains("model:1"),"Paused response appeared")
 	core.pause_dispatch(false)
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
 	scan.pressed.emit()
 	approve(fixture)
 	app.queue_free()

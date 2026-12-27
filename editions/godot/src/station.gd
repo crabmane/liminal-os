@@ -83,6 +83,8 @@ var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
 var core: Node
+var local_ai_scope: Callable
+var local_ai_revoke: Callable
 var open_chat := ""
 var pending_model := ""
 var pending_provider := "ollama"
@@ -1879,6 +1881,12 @@ func _local_ai_review() -> void:
 	LocalAIReview.open(self,_settings)
 	_btn("Review installed local model metadata…",_local_ai_catalog)
 
+func _process(_elapsed:float)->void:
+	# Only mounted catalog view state is checked; no background inventory
+	# request or hardware readings. An observed scope break is permanent.
+	if local_ai_scope.is_valid() and not local_ai_scope.call() and local_ai_revoke.is_valid():
+		local_ai_revoke.call()
+
 func _local_ai_catalog() -> void:
 	_clear_details(false,true)
 	features.add_child(_label("Local AI · installed model metadata",19))
@@ -1888,8 +1896,9 @@ func _local_ai_catalog() -> void:
 	output.accessibility_live=AccessibilityServer.LIVE_POLITE
 	var world:Dictionary=multiverse.visitor("you").duplicate(true)
 	var profile_at_open:RefCounted=profile
+	var bound:Dictionary={"valid":true}
 	var scope:=func()->bool:
-		return get_tree().current_scene==self and is_instance_valid(output) and output.is_inside_tree() and output.get_parent()==features and output.is_visible_in_tree() and profile==profile_at_open and core.profile==profile_at_open and not profile.read_only and profile.load_error.is_empty() and not workbench.unreadable and not workbench.board.paused and crew_chat.running.is_empty() and world==multiverse.visitor("you") and world.get("ride",{}).is_empty()
+		return bound.valid and get_tree().current_scene==self and is_instance_valid(output) and output.is_inside_tree() and output.get_parent()==features and output.is_visible_in_tree() and profile==profile_at_open and core.profile==profile_at_open and not profile.read_only and profile.load_error.is_empty() and not workbench.unreadable and not workbench.board.paused and crew_chat.running.is_empty() and world==multiverse.visitor("you") and world.get("ride",{}).is_empty()
 	var present:=func(outcome:Dictionary):
 		if not scope.call(): return
 		if outcome.has("error"):
@@ -1909,6 +1918,18 @@ func _local_ai_catalog() -> void:
 			output.text="Another inventory review is pending. Cancel or finish it first.")
 	features.add_child(output)
 	var inventory:Node=core.local_ai_inventory
+	var invalidate:=func():
+		if not bound.valid: return
+		bound.valid=false
+		set_process(false)
+		if is_instance_valid(output) and output.is_inside_tree():
+			output.text="Inventory scope changed. Reopen the review before checking again."
+			scan.disabled=true
+		inventory.cancel_owner(self)
+	local_ai_scope=scope
+	local_ai_revoke=invalidate
+	inventory.revoked.connect(invalidate)
+	set_process(true)
 	var on_change:=func():
 		if not output.is_inside_tree(): return
 		if inventory.owned_by(self) and inventory.reading(): output.text="Reading approved local inventory once…"
@@ -1916,7 +1937,9 @@ func _local_ai_catalog() -> void:
 			output.text="Inventory review ended or was cancelled."
 	inventory.changed.connect(on_change)
 	output.tree_exiting.connect(func():
-		if is_instance_valid(inventory) and inventory.changed.is_connected(on_change): inventory.changed.disconnect(on_change),CONNECT_ONE_SHOT)
+		if is_instance_valid(inventory):
+			if inventory.changed.is_connected(on_change): inventory.changed.disconnect(on_change)
+			if inventory.revoked.is_connected(invalidate): inventory.revoked.disconnect(invalidate),CONNECT_ONE_SHOT)
 	_btn("Cancel inventory review",func():
 		if output.is_inside_tree():
 			core.local_ai_inventory.cancel_owner(self)
@@ -3199,6 +3222,9 @@ func _name_keyboard_focus(control: Control, caption: String) -> void:
 		if keyboard_hint.visible and keyboard_hint.text == label: keyboard_hint.text = "Keyboard focus: Other control")
 
 func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	local_ai_scope=Callable()
+	local_ai_revoke=Callable()
+	set_process(false)
 	if core!=null and core.local_ai_inventory!=null: core.local_ai_inventory.cancel_owner(self)
 	if is_instance_valid(keyboard_hint): keyboard_hint.hide()
 	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical

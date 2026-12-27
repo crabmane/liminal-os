@@ -2,6 +2,7 @@ extends Node
 ## Application-owned, one-use read-only inventory request. Never a Crew Chat
 ## approval; no prompt, user data, credentials, path, commands or fallback.
 signal changed
+signal revoked
 const Reader=preload("res://src/local_ai_catalog_bytes.gd")
 const ENDPOINT:="http://127.0.0.1:11434/api/tags"
 const HEADERS:=["Accept: application/json","Accept-Encoding: identity"]
@@ -9,6 +10,7 @@ const REQUEST_TIMEOUT:=3.5
 const APPROVAL_MS:=60000
 const NOTICE:="Read GET http://127.0.0.1:11434/api/tags once? No model will run. No prompt, files, history, project information or credentials are sent. A separate local daemon may log or relay requests. No service is started or fallback used."
 var _phase:="idle"
+var _revoking:=false
 var _epoch:=0
 var _expires:=0
 var _owner:WeakRef
@@ -39,7 +41,7 @@ func _process(_elapsed:float)->void:
 		cancel()
 
 func begin(owner:Control,scope:Callable,present:Callable)->bool:
-	if active() or not is_instance_valid(owner) or not owner.is_inside_tree() or not is_instance_valid(owner.get_window()) or not scope.is_valid() or not present.is_valid(): return false
+	if _revoking or active() or not is_instance_valid(owner) or not owner.is_inside_tree() or not is_instance_valid(owner.get_window()) or not scope.is_valid() or not present.is_valid(): return false
 	_owner=weakref(owner)
 	_window=weakref(owner.get_window())
 	_scope=scope
@@ -97,6 +99,7 @@ func _approve(ticket:int,dialog:ConfirmationDialog)->void:
 	_dialog=null
 	dialog.hide()
 	dialog.queue_free()
+	if ticket!=_epoch or _phase!="reading": return
 	if not _current():
 		cancel()
 		return
@@ -113,7 +116,8 @@ static func configured_request()->HTTPRequest:
 	return http
 
 func _start_http(ticket:int)->void:
-	if _phase!="reading" or ticket!=_epoch or not _current() or Time.get_ticks_msec()>=_expires:
+	if _phase!="reading" or ticket!=_epoch: return
+	if not _current() or Time.get_ticks_msec()>=_expires:
 		cancel()
 		return
 	var http:=configured_request()
@@ -153,8 +157,19 @@ func _complete(result:int,code:int,headers:PackedStringArray,body:PackedByteArra
 
 func _finish(outcome:Dictionary)->void:
 	var display:=_present if _current() else Callable()
+	var ended_epoch:=_epoch+1
 	cancel()
-	if display.is_valid(): display.call(outcome)
+	# A listener may begin a new review synchronously on idle. Never
+	# deliver the completed result into that newer page/session.
+	if _epoch==ended_epoch and not active() and display.is_valid(): display.call(outcome)
+
+## Scope revocation also invalidates a previously completed visible catalog.
+func revoke()->void:
+	if _revoking: return
+	_revoking=true
+	cancel()
+	revoked.emit()
+	_revoking=false
 
 func cancel_owner(owner:Node)->void:
 	if _owner!=null and _owner.get_ref()==owner: cancel()
