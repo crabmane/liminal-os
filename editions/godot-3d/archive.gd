@@ -56,6 +56,8 @@ var atrium_light_controls: HBoxContainer
 var atrium_light_cycle: Button
 var atrium_light_reset: Button
 var _atrium_light_mode:=0
+var atrium_surface_toggle: Button
+var _atrium_surface_detail:=false
 var transit_detail_controls: HBoxContainer
 var transit_detail_toggle: Button
 var _transit_detail_enabled:=false
@@ -505,6 +507,11 @@ func _build_ui() -> void:
 	_connect_mall_button(atrium_light_reset,func() -> void: _set_atrium_light_mode(0))
 	atrium_light_controls.add_child(atrium_light_reset)
 	_update_atrium_light_label()
+	atrium_surface_toggle=Button.new()
+	atrium_surface_toggle.tooltip_text="Original meter-scale PBR terrazzo, plaster, metal and still-water surfaces. Optional high-detail desktop session. Detail shadows also available above; Lightweight restores original surfaces."
+	_connect_mall_button(atrium_surface_toggle,func() -> void: _set_atrium_surface_detail(not _atrium_surface_detail))
+	atrium_light_controls.add_child(atrium_surface_toggle)
+	_update_atrium_surface_label()
 	atrium_light_controls.hide()
 	transit_detail_controls=HBoxContainer.new()
 	hud.add_child(transit_detail_controls)
@@ -3201,13 +3208,32 @@ func _set_atrium_light_mode(value: Variant) -> bool:
 	_update_atrium_light_label()
 	return true
 
+## Surface detail is intentionally explicit until a real desktop GPU has
+## been visually profiled; do not infer performance from renderer selection.
+func _update_atrium_surface_label() -> void:
+	var blocked:=not Atrium.Surfaces.available()
+	var caption:="Surfaces: High detail" if _atrium_surface_detail else "Surfaces: Lightweight"
+	var spoken:="Atrium surfaces: "+("high detail mapped materials" if _atrium_surface_detail else "lightweight original materials")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
+	if atrium_surface_toggle.disabled!=blocked: atrium_surface_toggle.disabled=blocked
+	if atrium_surface_toggle.text!=caption: atrium_surface_toggle.text=caption
+	if atrium_surface_toggle.accessibility_name!=spoken: atrium_surface_toggle.accessibility_name=spoken
+
+func _set_atrium_surface_detail(value: Variant) -> bool:
+	if not value is bool or not atrium_light_controls.is_visible_in_tree() or not _atrium_lighting_available() or dream_pending or expedition_pending or (value and not Atrium.Surfaces.available()): return false
+	if not atrium.apply_surface_detail(value,true): return false
+	_atrium_surface_detail=value
+	_update_atrium_surface_label()
+	return true
+
 func _clear_atrium_light_focus() -> void:
 	if directory_button.focus_next==directory_button.get_path_to(atrium_light_cycle): directory_button.focus_next=NodePath()
-	if archive_button.focus_previous==archive_button.get_path_to(atrium_light_reset): archive_button.focus_previous=NodePath()
+	if archive_button.focus_previous in [archive_button.get_path_to(atrium_surface_toggle),archive_button.get_path_to(atrium_light_reset)]: archive_button.focus_previous=NodePath()
 	atrium_light_cycle.focus_previous=NodePath()
 	atrium_light_cycle.focus_next=NodePath()
 	atrium_light_reset.focus_previous=NodePath()
 	atrium_light_reset.focus_next=NodePath()
+	atrium_surface_toggle.focus_previous=NodePath()
+	atrium_surface_toggle.focus_next=NodePath()
 
 func _suspend_atrium_lighting() -> void:
 	if not is_instance_valid(atrium_light_controls): return
@@ -3215,6 +3241,9 @@ func _suspend_atrium_lighting() -> void:
 		atrium_light_controls.hide()
 		_clear_atrium_light_focus()
 	atrium.apply_accent_lighting(_atrium_light_mode,false)
+	if not atrium.apply_surface_detail(_atrium_surface_detail,false):
+		_atrium_surface_detail=false
+		_update_atrium_surface_label()
 
 func _update_atrium_lighting() -> void:
 	if not is_instance_valid(atrium_light_controls): return
@@ -3223,12 +3252,18 @@ func _update_atrium_lighting() -> void:
 		return
 	atrium_light_controls.show()
 	atrium.apply_accent_lighting(_atrium_light_mode,true)
+	if not atrium.apply_surface_detail(_atrium_surface_detail,true):
+		_atrium_surface_detail=false
+		atrium.apply_surface_detail(false,true)
+	_update_atrium_surface_label()
 	directory_button.focus_next=directory_button.get_path_to(atrium_light_cycle)
 	atrium_light_cycle.focus_previous=atrium_light_cycle.get_path_to(directory_button)
 	atrium_light_cycle.focus_next=atrium_light_cycle.get_path_to(atrium_light_reset)
 	atrium_light_reset.focus_previous=atrium_light_reset.get_path_to(atrium_light_cycle)
-	atrium_light_reset.focus_next=atrium_light_reset.get_path_to(archive_button)
-	archive_button.focus_previous=archive_button.get_path_to(atrium_light_reset)
+	atrium_light_reset.focus_next=atrium_light_reset.get_path_to(atrium_surface_toggle if not atrium_surface_toggle.disabled else archive_button)
+	atrium_surface_toggle.focus_previous=atrium_surface_toggle.get_path_to(atrium_light_reset) if not atrium_surface_toggle.disabled else NodePath()
+	atrium_surface_toggle.focus_next=atrium_surface_toggle.get_path_to(archive_button) if not atrium_surface_toggle.disabled else NodePath()
+	archive_button.focus_previous=archive_button.get_path_to(atrium_surface_toggle if not atrium_surface_toggle.disabled else atrium_light_reset)
 
 ## Session-only original station wall detail, independent of AA and
 ## other world settings. Never displace the existing lift control.

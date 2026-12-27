@@ -367,6 +367,37 @@ both. The shipping copy excludes the test. Editor-runtime package-boundary
 check ignored all five adjacent override fixtures and 19 packaging Python
 tests passed. These are resource-pack and headless viewport-property checks,
 not evidence of native visual effectiveness, FPS or device performance.
+## High-detail Atrium surfaces
+
+From Archive, open **Mall directory → Visit Atrium**, then Tab from the
+directory through the lighting controls to **Surfaces: Lightweight** and
+press Enter to choose **Surfaces: High detail**. Enter again restores the
+lightweight original materials. The controls also work by pointer.
+The optional **Atrium light: Detail shadows** uses the existing two
+downlights for additional real-time shadow/specular response; the surface
+toggle never adds extra lights or changes the separate light selection.
+
+High detail replaces the Atrium's flat material response on 51 existing
+floor, walls, columns, shutter/slat, ceiling and still-water meshes.
+Original terrazzo, plaster, brushed metal and water are represented by
+meter-scale, triplanar physically based albedo, normal and roughness maps
+with mipmaps and anisotropic filtering. The original geometry, collision,
+visitor, signed travel and directory controls are unchanged. All textures
+are generated locally from fixed procedural code, not fetched or imported.
+The profile is session-only. Opening a tool, leaving the Atrium, or
+switching camera suspends the materials, and the explicit Lightweight
+selection releases the added maps. Low-power mode refuses high detail and
+releases the maps; returning to ordinary mode does not silently re-enable
+them. No persistence or graphics-device settings are changed.
+
+The visual direction is high-fidelity rather than PS2 styling. This
+first bounded slice deliberately remains opt-in because native rendering
+quality and GPU performance have not yet been measured; do not make an
+expensive automatic setting the default without actual graphics evidence.
+The lightweight route remains available on lower-resource devices.
+See [City atmosphere](../../docs/city/CITY_ATMOSPHERE.md) for precise
+source and packaged-resource evidence and remaining art/lighting work.
+
 ## Roofline Express
 
 Open **Mall directory → Roofline Express · flight simulation** from either room. Your courier leaves the mall for the print works, hotel and cold store before returning. Follow the white shuttle dot to the amber landing square on the north-up radar. Lift with Space, steer with WASD, release to brake, then hold Shift to descend within 4.2 metres of the destination at less than 2 m/s horizontal speed. Hover support prevents a wrong landing. Press P for assisted flight to the next stop. Steering manually takes over again. Tab pauses, R restarts and Escape returns to the same room and notebook draft.
