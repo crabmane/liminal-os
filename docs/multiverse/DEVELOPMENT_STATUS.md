@@ -6132,3 +6132,54 @@ The separate official PR's hosted validation proceeds independently.
 Narrow roadmap status remains 69/400 (17.25%), complete features 0/100,
 Master phase gates 0/8. No new predicate, reference update, CI dispatch,
 main merge, signing or release was initiated by this source synchronization.
+
+### Next Frontier NF074 — exact session-local PCM WAV trim
+
+The existing Electron Dream Radio settings now include an optional local
+WAV clip editor. Actual user-selected canonical RIFF PCM16 mono/stereo
+8–48 kHz samples, at most 4 MiB with no extra chunks, can be losslessly
+cropped by exact half-open frame interval. The separately reviewed
+in-memory result has the original sample representation and a fixed
+neutral WAV File name/type, with no source metadata copied and no
+changes to the original file. An explicit one-use add puts that exact
+clip into the same existing session radio queue. It starts no playback,
+creates no second player, and does not interrupt current playback.
+There is no audio generation, network, filesystem write, microphone,
+external model, recording, project export or new authorization.
+
+The current attached settings/route/world/operation guard and exact
+station token invalidate old, copied, inert and stale controls,
+including a station or world A→B→A switch and Stop/Resume. One temporary
+actual File/Blob read is permitted per shared radio until it settles,
+even after a canceled or remounted view. Sixteen generated copies and
+32 MiB across stations are bounded separately from the existing local
+queue; refusal does not clear unrelated tracks. No automatic save or
+persistence is implied. Ordinary Dream Radio playback is unchanged.
+
+Independently reviewed exact standalone source
+`e5c70da503f98912a515dc7889b78c45b6984515`, tree
+`744b824c51719c9f6a3dceef89eddea3e6624303`: author 17/17 focused
+(12 existing radio, 4 strict byte/format/queue tests, 1 actual mounted
+settings sample/File/Blob queue); independent 17/17 plus 1,216 exact
+inert byte crops and hostile stale/buffer/player/queue checks.
+True clean source integration
+`bcd9963997cd81e86c4474688966db644adfc975`, tree
+`7f1e6f0f9041dd3eed27d366743ef15b862e4c37`, actual parents
+`7f4a80a614bbe4117b31249cafc239cb51111e06` and the standalone source,
+all six changed source/test blobs byte-exact second parent. Combined
+50/50 focused audio, settings, display, presentation, lightweight and
+Finder tests passed.
+
+Exact integrated expanded full suite using prior local AI, decimal,
+civilization Godot 4.8 and disposable IPv4 loopback/Docker/Home Assistant
+opt-ins: 1,735 tests, 1,713 passed, 3 skipped, 19 established restricted-host
+Discord Unix-domain listen EPERM failures (message/code counts 19 each),
+zero cancellations, exit 1. Five additional passing cases over prior
+expanded 1,730/1,708 with unchanged known failures/skips and no new
+failures; actual Godot census passed. CORE scripted-offline rehearsal
+exit 0, zero cloud charge. Native Electron RSS, Unix Docker and
+Windows-only process tree remained skipped. Native audio output, native
+app/graphics, advanced editing/recording, persistent export, measured
+performance and Godot audio-editor parity are not established.
+Only NF074-1 becomes verified: 70/400 narrow criteria (17.5%), 0/100
+complete features, Master 0/8 unchanged. No branch, CI or release change.

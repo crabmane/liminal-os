@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 69,
+    "verifiedCriteria": 70,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 17.25
+    "criterionCompletionPercent": 17.5
   },
   "features": [
     {
@@ -3259,15 +3259,26 @@
       "referencePaths": [
         "src/ui/dream-radio-panel.mjs",
         "docs/multiverse/DREAM_RADIO.md",
-        "test/dream-radio.test.mjs"
+        "test/dream-radio.test.mjs",
+        "src/ui/dream-radio.mjs",
+        "src/ui/local-audio-trim.mjs",
+        "test/local-audio-trim.test.mjs",
+        "test/local-audio-trim-ui.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Original offline playback controls, not recording/editing/render production.",
+      "evidenceScope": "Actual owner-selected bounded canonical PCM16 WAV sample-frame trim, rendered as exact new in-memory WAV bytes and explicitly added as a neutral File to the existing session-local Dream Radio queue. Mounted Electron source File/Blob operation and mocked player; original unchanged, no generation, filesystem export, provider, recording or autoplay.",
+      "remainingWork": "Advanced audio production, waveform/multitrack editing, recording, other formats, approved persistent media export, native playback/device validation, measured resource usage and Godot parity remain open. The clip is a session-only queue copy, not a saved project artifact.",
       "acceptanceCriteria": [
         {
           "id": "NF-074-1",
           "requirement": "Implement and exercise one bounded useful operation for local audio production tools, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "bcd9963997cd81e86c4474688966db644adfc975",
+            "tree": "7f1e6f0f9041dd3eed27d366743ef15b862e4c37",
+            "observedAtUTC": "2026-12-27T15:36:30Z",
+            "testPath": "test/local-audio-trim-ui.test.mjs",
+            "scope": "Actual canonical RIFF PCM16 mono/stereo 8–48 kHz, <=4 MiB, exact selected half-open frame bytes, original unchanged, no metadata copied, fixed neutral File, one-use current station/route/world/operation selection, canceled/held read and resource caps (one unsettled read, 16 generated clips/32 MiB), actual existing queue and explicit Play with mocked Audio and actual Blob bytes. Author standalone17/17, independent exact17/17 plus 1,216 inert byte-exact crops and hostile stale/buffer/player/queue tests; combined focused50/50, expanded full1735/1713 pass/3 skip/19 established AF_UNIX listen EPERM, CORE0. No native audio, file export, recording, advanced production or Godot parity claim."
+          }
         },
         {
           "id": "NF-074-2",

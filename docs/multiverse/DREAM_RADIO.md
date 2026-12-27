@@ -117,3 +117,36 @@ Independent two clean packs same size and byte-identical within that
 procedure SHA256 9777ebf48069a1e86acbd06fa7c59e94b36b3ac26c67a0c28e7173abde833820;
 external mounted smoke passed. Different procedure hashes, no binary
 reproducibility, device audibility, native visuals or release claim.
+
+### Local WAV clip editor (Electron · session only)
+
+Open **Comfort and display → Dream Radio → Local WAV clip editor** from
+Station desktop or use Station Finder's ordinary Dream Radio settings route.
+Choose one local WAV you own or have permission to edit. The editor accepts
+only canonical little-endian RIFF PCM16 mono/stereo WAV, 8–48 kHz, up to
+4 MiB, with exactly the standard 16-byte `fmt ` and `data` chunks; compressed,
+extensible, metadata-bearing or malformed WAVs are refused. Other audio
+formats remain available through ordinary local playback where supported.
+
+The editor displays actual sample rate, channels, frame count and duration.
+Enter the zero-based first frame and exclusive end frame of a smaller,
+nonempty interval. **Review WAV trim** renders the exact selected PCM bytes
+into a new canonical in-memory WAV and shows the frame interval, duration,
+byte count and current station. **Add trimmed copy to station** consumes
+that review once and adds a neutral `liminal-local-clip.wav` file to the
+existing radio queue. The original file and earlier tracks remain intact.
+Adding a clip does not start or interrupt audio; the normal existing
+queue advances as usual, and explicit station Play controls playback.
+**Clear clip editor** cancels the pending selection. If the station, world
+or settings selection changes, or Stop/Resume invalidates that view,
+choose and review again. One unsettled local read at a time, sixteen
+generated clips and 32 MiB across stations per session are bounded;
+ordinary local-file queues are not changed by this generated-copy limit.
+
+There is no file save/export, microphone, codec conversion, external stream,
+model, provider or network access. Original file names and metadata are not
+copied into the clip. The session queue, including clips, clears when the
+app quits. This is one bounded local editing operation, not a multitrack
+audio workstation, a recording studio, or persistent media library.
+Mounted source checks use actual inert PCM bytes, File/Blob objects and a
+mocked Audio seam; native sound output and Godot parity remain unverified.
