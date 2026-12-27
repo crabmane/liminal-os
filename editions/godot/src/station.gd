@@ -2537,11 +2537,11 @@ func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
 	_show_keyboard_hint()
-	features.add_child(_label("Crew Quarters · optional model chat", 18))
+	features.add_child(_label("Crew Quarters optional chat", 18))
 	_name_keyboard_focus(_btn("Crew Permissions", _crew_permissions),"Crew Permissions")
 	_name_keyboard_focus(_btn("HR Department", _hr_department),"HR Department")
 	_btn("Crew Memory", _memory_roster)
-	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
+	features.add_child(_label("Optional model chat. One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
 		var state := " · replying" if crew_chat.running == name else " · idle"
 		var member := _btn(name + state, _show_chat.bind(name, ""))
@@ -3477,7 +3477,9 @@ func _smoke() -> void:
 	ok = ok and CrewChat.decode(HTTPRequest.RESULT_SUCCESS,200, '{"done":true,"message":{"role":"assistant","content":"no","tool_calls":[{}]}}'.to_utf8_buffer()).has("error")
 	_select("residential")
 	_crew_roster()
-	ok = ok and portraits.size() == 3 and features.get_child(0).text == "Crew Quarters · optional model chat"
+	ok = ok and portraits.size() == 3 and features.get_child(0).text == "Crew Quarters optional chat"
+	ok = ok and Array(features.get_children()).any(func(control: Node) -> bool:
+		return control is Label and control.text == "Optional model chat. One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes.")
 	var claude := CrewChat.preview("Moss","claude-fixture","Review",true,"claude","Example note")
 	var gpt := CrewChat.preview("Moss","gpt-fixture","Review",true,"openai","Example note")
 	var claude_body: Dictionary = JSON.parse_string(claude.body)

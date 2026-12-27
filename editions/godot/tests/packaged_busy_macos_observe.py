@@ -20,7 +20,8 @@ from packaged_work_macos_observe import (
     observation_result, observed_state, InitialDirectoryScope, same_initial_nexus,
 )
 
-CREW = "Crew Quarters · optional model chat"
+CREW = "Crew Quarters optional chat"
+OLD_CREW = "Crew Quarters · optional model chat"
 HR = "07  HR Department"
 HIRE = "Hire a sub-agent"
 NAME = "Sub-agent name"
@@ -52,7 +53,7 @@ STEPS = (
     ("to the hire button", "lead-chosen"),
     ("hire the sub-agent", "hire"),
 )
-FOREIGN = (BOARD, FORM, "Crew Quarters · Local Identities", "Go to Folder",
+FOREIGN = (BOARD, FORM, OLD_CREW, "Crew Quarters · Local Identities", "Go to Folder",
            "Open", "Cancel", "Comfort and display", "Offline sample check (not AI)",
            "Offline scripted sample check", NEXUS_HEADING)
 
@@ -68,6 +69,9 @@ def busy_proof(observed, state):
     if not _busy_observation_data(observed, state) or not maximized_geometry(observed):
         return False
     if state in ("nexus", "directory"):
+        if any(normalized(r["text"]) in (normalized(CREW), normalized(OLD_CREW))
+               for rows in (observed["full"], observed["pane"]) for r in rows):
+            return False
         return observed_state(observed, state)
     if set(observed) != {"crop", "full", "pane"} or state not in STATES:
         return False
@@ -132,7 +136,7 @@ def busy_proof(observed, state):
 # Diagnostic vocabulary only; never print unrecognized OCR text, especially
 # another employee name, user document, focus caption or lead description.
 _VETO_NAMES = {
-    BOARD:"board", FORM:"task-form", DIRECTORY:"directory", CREW:"crew",
+    BOARD:"board", FORM:"task-form", DIRECTORY:"directory", CREW:"crew", OLD_CREW:"old-crew",
     HR:"hr", "Crew Quarters · Local Identities":"crew-quarters",
     "Go to Folder":"go-to-folder", "Open":"modal-open", "Cancel":"modal-cancel",
     "Command Mode · local recipes (not AI)":"old-board",
@@ -184,7 +188,7 @@ def busy_observation_summary(observed, state):
     expected_hint=next((v for v in labels if v.startswith(HINT)),None)
     expected_lead=next((v for v in labels if v.startswith("Reports to ")),None)
     if shared:
-        forbidden=foreign_labels(state)
+        forbidden=foreign_labels(state)+(CREW,OLD_CREW)
     else:
         forbidden=FOREIGN+((HR,) if state.startswith("crew") else (DIRECTORY,CREW))
         if state=="crew-select": forbidden+=(CREW,)
@@ -226,6 +230,7 @@ def busy_observation_summary(observed, state):
                       (abs(a[0]["x"]-b[0]["x"])>.025 or abs(a[0]["y"]-b[0]["y"])>.02))
                   for a,b in ((matching(groups[0],label),matching(groups[1],label)) for label in labels))
     result=("maximized-geometry" if not maximized_geometry(observed)
+            else "foreign-panel" if shared and any(matching(rows,label) for rows in groups for label in (CREW,OLD_CREW))
             else observation_result(observed,state) if shared
             else "accepted" if busy_proof(observed,state) else "refused")
     return (f"geometry={'pass' if maximized_geometry(observed) else 'refused'} "
@@ -285,7 +290,7 @@ def busy_desk(base):
                         scope.sent()
                         rows=self._busy_observe("directory",scope,allow_unchanged_nexus=True)
                         if not busy_proof(rows,"directory"):
-                            self.need(same_initial_nexus(pre,rows),
+                            self.need(busy_proof(rows,"nexus") and same_initial_nexus(pre,rows),
                                       "Could not verify World Directory after F6; no navigation or action was repeated.")
                             scope.check()
                             self.beside("before non-saving F6 recovery")

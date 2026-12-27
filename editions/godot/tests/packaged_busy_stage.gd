@@ -81,6 +81,10 @@ func _where(station: Node) -> String:
 	var caption := ""
 	if station.title.text == "Multiverse World Directory" and focus in ["Shared Crew Quarters", "Crew Permissions", "HR Department"]:
 		caption = focus
+		if focus != "Shared Crew Quarters":
+			assert(station.features.get_child(0).text == "Crew Quarters optional chat")
+			assert(Array(station.features.get_children()).any(func(control: Node) -> bool:
+				return control is Label and control.text == "Optional model chat. One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	elif station.title.text == "07  HR Department" and focus == "LineEdit":
 		caption = "Sub-agent name"
 	elif station.title.text == "07  HR Department" and focus == "Hire sub-agent":
