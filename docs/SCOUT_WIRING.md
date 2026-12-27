@@ -133,3 +133,13 @@ credentials, files, providers, or the network. Their strict data-only input
 seam rejects unknown fields, accessors and proxies. They are still not mounted
 or persisted. Actual authenticated delivery and scoped persisted Harness
 proof are prerequisites before treating any report as verified activity.
+
+Linux verification on exact source `b8c45a47db3155c754e4461ebbfe8d00ab7e8f1d`
+(tree `8fd62711aa12f053f26507a5a1e89ac6b4e9cc0a`; preserved detached
+as `37be62a9a8f32d5934ebf24e5565f7359c5a49dc`): 15/15 focused tests
+passed, plus an independent review with eight grouped adversarial probes.
+The exact lockfile installed with lifecycle scripts disabled; CORE scripted
+rehearsal passed and full Node tests had 668 total, 648 passed, 1 skipped,
+19 failed solely from existing Discord Unix-domain-socket `listen EPERM`
+restrictions. The suite is not green. No mounted UI, authenticated receipt,
+transport, live service or platform release verification is claimed.
