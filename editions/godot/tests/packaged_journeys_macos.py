@@ -254,7 +254,12 @@ def visual_sheet_gone(before, modal, after, filename):
     plus the exact filename and Open in the newly visible chooser. Unknown
     OCR, duplicate controls, or uncertain brightness are not evidence.
     """
-    if go_to_visible(after) or not visible_text(after, filename) or not visible_text(after, "Open"):
+    file_rows = visible_text(after, filename)
+    # Unlike native controls, a synthetic fixture filename is case
+    # sensitive. A credible mixed-case alias also contradicts an exact row.
+    if (go_to_visible(after) or not file_rows
+            or any(r["text"].strip() != filename for r in file_rows)
+            or not visible_text(after, "Open")):
         return False
     controls = [visible_text(rows, "Cancel") for rows in (before, modal, after)]
     if any(len(items) != 1 for items in controls):

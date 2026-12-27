@@ -1329,6 +1329,22 @@ class VisualPathReadiness(unittest.TestCase):
                     [item("Cancel",.50,.37,.91),*after[1:]]):
             self.assertFalse(mac.visual_sheet_gone(baseline,modal,bad,"HUGEDATA.txt"))
 
+    def test_visual_modal_filename_is_case_exact_without_changing_control_matching(self):
+        item=self.item
+        baseline=[item("CANCEL",.63,.37,.92),item("OPEN",.69,.37)]
+        modal=[item("Go To Folder",.42,.60),item("cancel",.63,.37,.75)]
+        controls=[item("Cancel",.63,.37,.91),item("open",.69,.37)]
+        filename="HUGEDATA.txt"
+        exact=item(filename,.50,.55)
+        self.assertTrue(mac.visual_sheet_gone(baseline,modal,[*controls,exact],filename))
+        for name in ("hugedata.txt","HUGEDATA.TXT","HuGeDaTa.TxT","long.txt","HUGEDATA.tx"):
+            with self.subTest(name=name):
+                wrong=item(name,.50,.55)
+                self.assertFalse(mac.visual_sheet_gone(baseline,modal,[*controls,wrong],filename))
+                if name.casefold()==filename.casefold():
+                    self.assertFalse(mac.visual_sheet_gone(baseline,modal,[*controls,exact,wrong],filename))
+                    self.assertFalse(mac.visual_sheet_gone(baseline,modal,[*controls,wrong,exact],filename))
+
     def test_ax_unavailable_requires_fresh_copy_and_positive_transition(self):
         path="/tmp/files/HUGEDATA.txt"
         item=self.item
@@ -1337,13 +1353,24 @@ class VisualPathReadiness(unittest.TestCase):
         after=[item("Cancel",.63,.37,.91),item("Open"),item("HUGEDATA.txt")]
         for ready,copied,accepted,error in ((True,path,True,None),(False,path,True,"did not take focus"),
                                              (True,"sentinel",True,"exact fixture path"),
-                                             (True,path,False,"no positive sheet transition")):
+                                             (True,path,False,"no positive sheet transition"),
+                                             (True,path,"hugedata.txt","no positive sheet transition"),
+                                             (True,path,"HUGEDATA.TXT","no positive sheet transition"),
+                                             (True,path,"HuGeDaTa.TxT","no positive sheet transition"),
+                                             (True,path,"long.txt","no positive sheet transition"),
+                                             (True,path,"conflicting-case","no positive sheet transition")):
             with self.subTest(ready=ready,copied=copied,accepted=accepted):
                 sent=[]
                 desk=object.__new__(mac.Chooser)
                 desk.word,desk.window,desk.again="chosen",7,4
                 def vision(file):
-                    return {"chooser.png":base,"go-to.png":modal if ready else [],"accepted.png":after if accepted else modal}[file.name]
+                    if accepted=="conflicting-case":
+                        final=[*after,item("hugedata.txt")]
+                    elif isinstance(accepted,str):
+                        final=[*after[:2],item(accepted)]
+                    else:
+                        final=after if accepted else modal
+                    return {"chooser.png":base,"go-to.png":modal if ready else [],"accepted.png":final}[file.name]
                 desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None, screenshot=lambda _pid,_file:True,
                     vision=vision, windows=lambda _pid:"chooser", sheet_shape=lambda _pid:None,
                     copy_sentinel=lambda sentinel:sent.append("sentinel") or True,front=lambda **_kw:(7,"app"),copy_text=lambda **_kw:copied.encode("ascii"))
@@ -1359,6 +1386,7 @@ class VisualPathReadiness(unittest.TestCase):
                     self.assertNotIn("finish:key code 36",sent)
                     if not ready:self.assertNotIn(f'keystroke "{path}"',sent)
                     if copied!=path:self.assertNotIn("key code 36",sent)
+                    if isinstance(accepted,str):self.assertEqual(sent.count("key code 36"),1)
                 else:
                     desk.answer(path,"choose HUGEDATA.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])

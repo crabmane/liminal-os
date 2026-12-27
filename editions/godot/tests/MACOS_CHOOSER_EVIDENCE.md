@@ -533,3 +533,16 @@ row and canonical fixture paths refuse; diagnostic category and
 exception/log-sink cases retain refusal with one original capture and
 zero sent keys. Swift/Vision native compilation and actual Mac OCR are
 not tested here.
+
+Independent review identified an inherited case-folded filename match
+in the separate modal-dimming proof. This is distinct from the exact
+selected-row witness. The filename now requires exact case on every
+credible case-fold-equivalent row in this original proof; credible
+conflicting case refuses too. Native control matching remains
+case-insensitive, and brightness/position thresholds are unchanged.
+Wrong-case/mixed-case/old-name fixtures with otherwise strong modal
+dimming fail the real mocked chooser before a second Return; exact
+HUGEDATA.txt still succeeds through the unchanged gate. No new native
+observations, actions or source-scene behavior.
+
+Corrected Mac helper/driver suite: 126/126 actual synthetic tests.
