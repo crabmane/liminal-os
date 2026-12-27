@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 75,
+    "verifiedCriteria": 76,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 18.75
+    "criterionCompletionPercent": 19
   },
   "features": [
     {
@@ -1278,15 +1278,29 @@
       "referencePaths": [
         "src/harness/model-lab.js",
         "src/ui/model-lab-panel.mjs",
-        "test/enterprise-model-lab.test.js"
+        "test/enterprise-model-lab.test.js",
+        "src/harness/model-arena.js",
+        "src/harness/desktop.js",
+        "src/ui/model-arena-panel.mjs",
+        "src/ui/app.mjs",
+        "test/model-arena.test.js",
+        "test/model-arena-ui.test.mjs",
+        "docs/frontier/RETAINED_MODEL_ANSWER_ARENA.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Read-only comparisons of configured choices; actual controlled model outputs and live benchmark consent remain.",
+      "evidenceScope": "Actual current Harness project, two to four distinct employees’ completed root task outputs with byte-identical retained title and goal, exact single returned scripted or recorded direct-provider step, dispatch and terminal chronology, message/result/usage concordance; owner independent exact expected answer; bounded read-only comparison with actual byte lengths/digests and historical usage attribution, no hidden prompt/result body or execution. Actual retained scripted and injected adapter fixture plus mounted HQ, not live benchmark proof.",
+      "remainingWork": "Controlled live model comparison of independently fixed prompts, context, versions and environmental conditions, actual quality/cost/latency/resource measurements, native accessibility, Godot/platform parity and authorized live consent remain. The offline comparison grades only exact equality to the owner’s independent expected answer for already recorded same-goal tasks; same title/goal does not guarantee equivalent prompts. No provider call, selection for execution or recorded score/XP.",
       "acceptanceCriteria": [
         {
           "id": "NF-029-1",
           "requirement": "Implement and exercise one bounded useful operation for model comparison arena, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "15e787a87aadd572a102ad314de9f34fd2c6e6ec",
+            "tree": "6d21d617ab28d9a663c53fa3c52f936d0fc7897f",
+            "observedAtUTC": "2026-12-27T18:16:44Z",
+            "testPath": "test/model-arena.test.js",
+            "scope": "Actual SQLite Runner scripted and injected direct-provider fixture with reopened task/message/dispatch/result evidence, explicit expected answer equality and changed answer alters comparison; exact current project/2–4 distinct agents/root task revisions, bounded one-step chronology and no private/tool/delegate/extra attempts. Strict own-data snapshot and hostile corrupt timestamps/record/foreign/replay refusals, actual mounted HQ project/selection/input/refresh/Finder/Stop/Resume/world ABA/detach and completed/held Palm Court and delayed actual orientation cover→wake/Skip, no writes or provider call during compare. Independent final approved focused28/28 (author27/27), expanded1753/1731 pass/3 skip/19 established Discord AF_UNIX listen EPERM, CORE0. No live inference, controlled model quality/performance, billing, native UI or Godot parity claim."
+          }
         },
         {
           "id": "NF-029-2",

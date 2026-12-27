@@ -6642,3 +6642,69 @@ Next Frontier criteria **75/400 (18.75%)**, full features **0/100**; all
 399 other predicates and Master Roadmap gates unchanged (**0/8 full**).
 No main merge, release, CI dispatch or live reference update performed by
 this source integration.
+
+### Next Frontier NF-029 — retained model answer comparison arena (bounded source slice)
+
+The independently reviewed exact source is
+`15e787a87aadd572a102ad314de9f34fd2c6e6ec` (tree
+`6d21d617ab28d9a663c53fa3c52f936d0fc7897f`), descended from the
+verified prior staging `f78f7915103e1f08219ab4635b984286d51cdb14`.
+The initial new source `c24fef617b154ffd6d260bec23e208ae899a4b2a`
+and chronology correction `bf63edcea01a8b050b4ce61e26c088d4a53e23e4`
+are retained in its actual history.
+
+Executive HQ → Model Research Laboratory → Open retained answer arena
+uses the existing current-world Harness. Explicitly select a project and
+two to four distinct employees' retained completed root task records
+with identical title and goal. A single bounded read rechecks the exact
+selection and immutable revision, one dispatch and returned model step,
+canonical created/running/done evidence, task/result/message/usage
+concordance and absence of private/business context, tools, delegation,
+extra attempts and contextual messages. The owner supplies an independent
+bounded expected answer; byte-exact equality, lengths, digests, recorded
+provider/model attribution and reported or estimated step usage are
+displayed. Scripted results are explicitly not AI. The system message
+body is not fetched; answer and goal text, provider configuration and
+credentials are not exposed in this view. No new provider call, task,
+approval, persistent score, XP, permission, storage or runtime.
+
+Initial independent review reproduced an impossible retained done event
+timestamp at zero that the original proof accepted. Corrected producer
+bounds now require nondecreasing evidence event times in ID order,
+created event at or after task creation, returned model step at or
+before recorded finish, and finish at or before terminal event. Actual
+Runner equal-millisecond and increasing clock tests pass, hostile
+reversed/zero/invalid time records fail closed. No tolerance is invented
+for clock rollback; this checks consistency, not authenticity against
+arbitrary same-user database forgery or measured benchmark time.
+
+Independent review also reproduced a retained result/expected answer
+surviving an actual same-HQ idle Palm Court cover then wake. Both real
+idle and orientation covers now synchronously clear the existing Model
+Lab review scope with prior unrelated scrubs preserved. Actual mounted
+completed and held comparisons are revoked before Palm Court wake,
+as well as delayed orientation preferences returning after HQ opens
+and actual cover/Skip. Fresh explicit review still works. Project,
+selection, expected text, refresh, Finder, Stop/Resume, world ABA and
+detached controls refuse stale replies. No provider or record mutation
+occurs during comparison. Author actual focused 27/27; independent
+final reviewed 28/28 including adjacent model/routing, audio, screensaver
+and cinematic regressions.
+
+Expanded exact source regression at concurrency two with the same six
+fixture-only opt-ins completed **1753 tests, 1731 passed, three skipped,
+19 established Discord presence AF_UNIX listen EPERM failures**, matching
+error/code counts, zero cancellation, CORE exit zero. The prior exact
+1748/1726/3/19 baseline gains five passing checks with no new failures.
+The full source suite is still not green in this environment. Actual
+Runner results include explicitly scripted local and injected adapter
+fixtures; there is no live model inference claim. Same retained title
+and goal do not guarantee identical system prompts or model versions;
+this is exact historical output equality, not a measured controlled
+benchmark, verified model ability, provider latency/cost or native/Godot
+parity evidence.
+
+Only NF-029-1 now verified; its prior Partially implemented classification
+is unchanged, along with all other 399 predicates. Next Frontier narrow
+**76/400 (19%)**, broad **0/100** and uploaded Master **0/8** full gates.
+No live ref, CI dispatch, main merge or release performed by this slice.
