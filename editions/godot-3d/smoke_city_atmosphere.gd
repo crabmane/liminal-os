@@ -41,6 +41,10 @@ func _test() -> void:
 		await _transit_detail_tests(archive,camera,base)
 		_finish()
 		return
+	if "atrium-surfaces" in OS.get_cmdline_user_args():
+		await _atrium_surface_tests(archive,camera,base)
+		_finish()
+		return
 	if "atrium-light" in OS.get_cmdline_user_args():
 		await _atrium_light_tests(archive,camera,base)
 		_finish()
@@ -399,7 +403,11 @@ func _atrium_light_tests(archive: Node,camera: Camera3D,base: Environment) -> vo
 	key(KEY_TAB)
 	check(archive.atrium_light_reset.has_focus(),"Explicit light reset unreachable.")
 	key(KEY_TAB)
+	check(archive.atrium_surface_toggle.has_focus(),"New independent surface toggle not reachable after light reset.")
+	key(KEY_TAB)
 	check(archive.archive_button.has_focus(),"Lighting controls trapped forward HUD focus.")
+	key(KEY_TAB,true)
+	check(archive.atrium_surface_toggle.has_focus(),"Reverse focus missed independent surfaces.")
 	key(KEY_TAB,true)
 	check(archive.atrium_light_reset.has_focus(),"Reverse focus missed light reset.")
 	key(KEY_TAB,true)
@@ -530,6 +538,188 @@ func _atrium_light_tests(archive: Node,camera: Camera3D,base: Environment) -> vo
 	root.add_child(reopened)
 	await process_frame
 	check(reopened._atrium_light_mode==0 and reopened.atrium._accent_lights==null and not reopened.atrium_light_controls.is_visible_in_tree(),"Light preference persisted across restart.")
+
+func _surface_matches_original(archive: Node, originals: Dictionary) -> bool:
+	return not archive.atrium._surface_active and _atrium_originals(archive.atrium)==originals
+
+func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
+	var original_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var originals:=_atrium_originals(archive.atrium)
+	var registry: Dictionary=archive.city.registry.duplicate(true)
+	var original_aa:=root.msaa_3d
+	var original_fov:=camera.fov
+	var prior_env:=camera.environment
+	var prior_color:=base.background_color
+	var prior_energy:=base.ambient_light_energy
+	var targets: Dictionary=archive.atrium._surface_targets
+	var toggle: Button=archive.atrium_surface_toggle
+	check(targets.size()>=30 and targets.size()<=100 and archive.atrium._surface_materials.is_empty(),"Expected bounded exact original material targets and no startup maps.")
+	check(not archive._set_atrium_surface_detail(true) and not toggle.is_visible_in_tree(),"Hidden Archive surface action altered state.")
+	archive._open_directory()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="atrium" and toggle.is_visible_in_tree() and toggle.text=="Surfaces: Lightweight","Actual Atrium route missing lightweight/high control.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()),"Surface control clips at "+str(size))
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.atrium_light_cycle.has_focus(),"Existing first light focus changed.")
+	key(KEY_TAB)
+	check(archive.atrium_light_reset.has_focus(),"Existing reset light focus changed.")
+	key(KEY_TAB)
+	check(toggle.has_focus(),"High-detail control not accessible from normal keyboard route.")
+	var pose: Transform3D=archive.walker.global_transform
+	var basin:=Transform3D(Basis.IDENTITY,Vector3(0,.9,15))
+	var blocked: bool=archive.walker.test_move(basin,Vector3.ZERO,null,.001,true)
+	check(blocked,"Original basin collision missing.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(toggle.disabled and not archive._set_atrium_surface_detail(true) and archive.atrium._surface_materials.is_empty(),"Low-power gate allocated high fidelity maps.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	var t:=Time.get_ticks_msec()
+	key(KEY_ENTER)
+	print("ATRIUM_SURFACE_CPU_RESOURCE_MS ",Time.get_ticks_msec()-t)
+	check(archive._atrium_surface_detail and archive.atrium._surface_active and toggle.text=="Surfaces: High detail" and archive.atrium._accent_lights==null,"Explicit high detail failed or duplicated lights.")
+	var plans: Dictionary=archive.atrium._surface_materials.duplicate()
+	check(plans.size()==targets.size(),"High detail did not apply atomically to exact registered meshes.")
+	var kinds: Dictionary={}
+	var textures: Dictionary={}
+	var bytes:=0
+	for target: MeshInstance3D in plans:
+		var m: StandardMaterial3D=plans[target]
+		var kind: String=targets[target].kind
+		var original: StandardMaterial3D=targets[target].original
+		check(target.material_override==m and m!=original and m.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL and m.normal_enabled and m.uv1_triplanar and m.uv1_world_triplanar,"Actual target lost mapped per-pixel PBR: "+kind)
+		check(m.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC and m.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED,"PBR sampler/mip/roughness channel changed.")
+		check(m.uv1_scale.is_equal_approx(Vector3.ONE*(.85 if kind=="terrazzo" else 1.1)) and is_equal_approx(m.metallic,.58 if kind=="metal" else 0.0),"Physically scaled surface or metal response wrong.")
+		if not kinds.has(kind): kinds[kind]=m
+		for tex: Texture2D in [m.albedo_texture,m.normal_texture,m.roughness_texture]:
+			check(tex!=null and tex.get_width()==256 and tex.get_height()==256,"Actual map missing or unbounded.")
+			if tex==null or textures.has(tex): continue
+			textures[tex]=true
+			var image:=tex.get_image()
+			check(image!=null and image.get_format()==Image.FORMAT_RGB8 and image.has_mipmaps() and image.get_size()==Vector2i(256,256),"Real map bytes/mips missing.")
+			if image==null: continue
+			bytes+=image.get_data().size()
+	check(kinds.size()==4 and textures.size()==12 and bytes==3145716,"Expected exactly four shared 3-map families and bounded mip bytes: "+str(bytes))
+	print("ATRIUM_SURFACE_MAPS ",textures.size()," raw_mip_bytes=",bytes," targets=",plans.size())
+	for kind: String in kinds:
+		var m: StandardMaterial3D=kinds[kind]
+		var alb:=m.albedo_texture.get_image()
+		var rough:=m.roughness_texture.get_image()
+		var normals:=m.normal_texture.get_image()
+		check(alb.get_data()!=rough.get_data() and rough.get_data()!=normals.get_data(),"Maps are not independently meaningful for "+kind)
+		var low:=1.0
+		var high:=0.0
+		var normal_variation:=0.0
+		for y in range(0,256,7):
+			for x in range(0,256,9):
+				var rv:=rough.get_pixel(x,y).r
+				low=minf(low,rv)
+				high=maxf(high,rv)
+				var n:=normals.get_pixel(x,y)
+				normal_variation=maxf(normal_variation,absf(n.r-.5)+absf(n.g-.5))
+		check(high-low>.025 and normal_variation>.006,"Flat roughness or normal detail for "+kind)
+	var regenerated: Dictionary=archive.Atrium.Surfaces.maps("terrazzo")
+	check(regenerated.albedo.get_data()==kinds.terrazzo.albedo_texture.get_image().get_data() and regenerated.normal.get_data()==kinds.terrazzo.normal_texture.get_image().get_data() and regenerated.roughness.get_data()==kinds.terrazzo.roughness_texture.get_image().get_data(),"Original procedural maps are not deterministic.")
+	check(regenerated.albedo.get_pixel(0,0).r < regenerated.albedo.get_pixel(90,90).r and regenerated.roughness.get_pixel(0,0).r > regenerated.roughness.get_pixel(90,90).r,"Polished terrazzo lost its recessed less-polished grout.")
+	check(archive.Atrium.Surfaces.maps("arbitrary-file").is_empty(),"Unregistered material kind accepted.")
+	var current:=_atrium_originals(archive.atrium)
+	check(current.size()==originals.size(),"Surface detail added geometry or changed node ownership.")
+	for id in originals:
+		var expected: Array=originals[id]
+		var found: Array=current.get(id,[])
+		var object:=instance_from_id(id)
+		if plans.has(object):
+			check(found.size()==expected.size() and found.slice(0,4)==expected.slice(0,4),"Surface detail altered original mesh, pose or parent.")
+		else: check(found==expected,"Unregistered node changed.")
+	check(archive.walker.global_transform==pose and archive.walker.test_move(basin,Vector3.ZERO,null,.001,true)==blocked and archive.city.registry==registry and root.msaa_3d==original_aa and camera.fov==original_fov and camera.environment==prior_env and base.background_color==prior_color and base.ambient_light_energy==prior_energy,"Material toggle changed interaction, registry, viewport or environment.")
+	# The existing separate light controls still work; no extra lights.
+	archive.atrium_light_cycle.grab_focus()
+	key(KEY_ENTER)
+	key(KEY_ENTER)
+	var lights: Node3D=archive.atrium._accent_lights
+	check(_light_group_ok(archive,lights,true,true) and archive.atrium._surface_active,"Existing real-time shadow option not composable with high surfaces.")
+	archive.atrium_light_reset.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive.atrium._accent_lights==null and archive.atrium._surface_active,"Resetting lights changed independent surfaces.")
+	archive._open_directory()
+	check(not toggle.is_visible_in_tree() and _surface_matches_original(archive,originals),"Modal did not synchronously suspend surface detail.")
+	toggle.pressed.emit()
+	check(not archive._set_atrium_surface_detail(false) and archive._atrium_surface_detail,"Stale hidden surface control altered retained preference.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Modal return reallocated or lost high-detail maps.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	check(_surface_matches_original(archive,originals) and not toggle.is_visible_in_tree(),"Foreign camera inherited high detail.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Return to owner camera lost profile.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(_surface_matches_original(archive,originals) and not toggle.is_visible_in_tree(),"City inherited Atrium high-detail materials.")
+	archive._visit("atrium")
+	await process_frame
+	await process_frame
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Atrium return lost retained surface detail.")
+	# Later independent material assignment is not ours to undo.
+	var target: MeshInstance3D=targets.keys()[0]
+	var independent:=StandardMaterial3D.new()
+	target.material_override=independent
+	archive._open_directory()
+	check(target.material_override==independent,"Surface suspension overwrote a later independent material.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and target.material_override==independent,"Failed ownership reacquire did not fail closed.")
+	target.material_override=targets[target].original
+	check(_surface_matches_original(archive,originals),"Original scene did not restore.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(archive.atrium._surface_active,"Fresh explicit re-enable failed.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(toggle.disabled and not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and _surface_matches_original(archive,originals),"Active low-power transition retained high maps.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(not archive._atrium_surface_detail and not archive.atrium._surface_active,"Low-power return silently enabled maps.")
+	for invalid: Variant in [-1,1,0.0,"true",null]:
+		check(not archive._set_atrium_surface_detail(invalid),"Invalid surface profile selection accepted.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(archive.atrium._surface_active,"Fresh high profile not selectable after low power.")
+	key(KEY_ENTER)
+	check(_surface_matches_original(archive,originals) and archive.atrium._surface_materials.is_empty() and not archive._atrium_surface_detail,"Explicit lightweight reset did not release resources or restore exact original scene.")
+	check(not FileAccess.file_exists("user://"+archive.city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"High-detail appearance wrote profile.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(not reopened._atrium_surface_detail and reopened.atrium._surface_materials.is_empty(),"Surface profile persisted across restart.")
+	OS.low_processor_usage_mode=original_low
 
 func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
 	root.size=Vector2i(960,600)

@@ -8,6 +8,7 @@ const RADIO := Vector3(-7.55,.555,20)
 const LoungeRadio = preload("res://lounge_radio_asset.gd")
 const THRESHOLD := 5.0
 const DirectoryConsole = preload("res://calculator_asset.gd")
+const Surfaces = preload("res://atrium_surfaces.gd")
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
 var curtain_open := false
@@ -18,32 +19,35 @@ const LIGHT_RANGE := 6.2
 const LIGHT_ANGLE := 45.0
 const LIGHT_TINT := Color("#e8cba6")
 var _accent_lights: Node3D
+var _surface_targets: Dictionary = {}
+var _surface_materials: Dictionary = {}
+var _surface_active := false
 
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
-	_block(Vector3(0,-0.15,16),Vector3(18,0.3,22),Color("#6b716c"))
+	_block(Vector3(0,-0.15,16),Vector3(18,0.3,22),Color("#6b716c"),"terrazzo")
 	for side in [-1,1]:
-		_block(Vector3(side*5.2,2.5,27),Vector3(7.6,5,0.3),Color("#5e675e"))
-	_block(Vector3(0,4.0,27),Vector3(2.8,2.0,0.3),Color("#5e675e"))
+		_block(Vector3(side*5.2,2.5,27),Vector3(7.6,5,0.3),Color("#5e675e"),"plaster")
+	_block(Vector3(0,4.0,27),Vector3(2.8,2.0,0.3),Color("#5e675e"),"plaster")
 	for side in [-1,1]:
 		if (side == 1 and retail_open) or (side == -1 and curtain_open):
 			# Third east bay at Z=22 is a real opening only in the pinned city.
-			_block(Vector3(side*9,2.5,12.5),Vector3(0.3,5,15),Color("#69736b"))
-			_block(Vector3(side*9,2.5,25.5),Vector3(0.3,5,3),Color("#69736b"))
+			_block(Vector3(side*9,2.5,12.5),Vector3(0.3,5,15),Color("#69736b"),"plaster")
+			_block(Vector3(side*9,2.5,25.5),Vector3(0.3,5,3),Color("#69736b"),"plaster")
 		else:
-			_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
-		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"))
+			_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"),"plaster")
+		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"),"plaster")
 		# Recessed-looking shopfronts, with closed shutters and warm sign bands.
 		for i in range(3):
 			var z := 9.0 + i*6.5
 			var open_bay: bool = i == 2 and ((side == 1 and retail_open) or (side == -1 and curtain_open))
 			if not open_bay:
-				_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"))
+				_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"),"metal")
 				for slat in range(7):
-					_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"))
+					_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"),false,"metal")
 			_mesh(Vector3(side*8.60,3.36,z),Vector3(0.22,0.40,4.3),Color("#bea984"),true)
 			if open_bay: _sign("RETAIL CATALOGUE" if side == 1 else "CURTAIN ARCHIVE",Vector3(side*8.48,3.36,z),0.004,-side*PI/2)
-			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"))
+			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"),"plaster")
 			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"))
 			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"))
 		# Geometric terrazzo borders, no per-tile collision bodies.
@@ -51,16 +55,16 @@ func _ready() -> void:
 		_mesh(Vector3(side*5.2,0.008,16),Vector3(0.12,0.014,21.5),Color("#354c46"))
 		for i in range(10):
 			_mesh(Vector3(side*6.0,0.008,6.0+i*2),Vector3(1.8,0.014,0.025),Color("#454c47"))
-	_block(Vector3(0,4.0,5),Vector3(10,2,0.3),Color("#748079"))
+	_block(Vector3(0,4.0,5),Vector3(10,2,0.3),Color("#748079"),"plaster")
 	# Ceiling and softly luminous strips: no costly dynamic shadows or flashing effects.
-	_mesh(Vector3(0,5.03,16),Vector3(18,0.15,22),Color("#414947"))
+	_mesh(Vector3(0,5.03,16),Vector3(18,0.15,22),Color("#414947"),false,"plaster")
 	for i in range(5):
 		var z := 7.5+i*4.3
 		_mesh(Vector3(0,4.90,z),Vector3(7.8,0.08,0.12),Color("#b6b7a2"))
 		_mesh(Vector3(0,4.78,z),Vector3(3.2,0.12,0.28),Color("#d8d5b4"),true)
 	# Tiled still-water basin, with solid boundaries and a dry, wide route around it.
 	_block(Vector3(0,0.30,15),Vector3(4.6,0.60,3.4),Color("#8a9c91"))
-	_mesh(Vector3(0,0.614,15),Vector3(4.05,0.024,2.85),Color("#3e6c6c"),true)
+	_mesh(Vector3(0,0.614,15),Vector3(4.05,0.024,2.85),Color("#3e6c6c"),true,"water")
 	for i in range(5):
 		_mesh(Vector3(-1.65+i*0.82,0.63,15),Vector3(0.018,0.009,2.78),Color("#659b90"))
 	_mesh(Vector3(0,0.65,15),Vector3(0.45,0.12,0.45),Color("#bcc0a9"))
@@ -149,6 +153,52 @@ func apply_accent_lighting(mode: Variant,active: bool) -> bool:
 	_accent_lights.show()
 	return true
 
+## Only our exact registered materials may be replaced/restored. Shared
+## texture maps are allocated once for a bounded explicit high-detail session.
+func _restore_surfaces() -> void:
+	if not _surface_active: return
+	for target: MeshInstance3D in _surface_materials:
+		if is_instance_valid(target) and target.material_override==_surface_materials[target]:
+			target.material_override=_surface_targets[target].original
+	_surface_active=false
+
+func apply_surface_detail(enabled: Variant,active: bool) -> bool:
+	if not enabled is bool: return false
+	if not enabled or not Surfaces.available():
+		_restore_surfaces()
+		_surface_materials.clear()
+		return not enabled
+	if not active:
+		_restore_surfaces()
+		return true
+	if _surface_active: return true
+	if _surface_targets.is_empty() or _surface_targets.size()>100: return false
+	for target: MeshInstance3D in _surface_targets:
+		if not is_instance_valid(target) or target.material_override!=_surface_targets[target].original: return false
+	if _surface_materials.is_empty():
+		var textures_by_kind: Dictionary = {}
+		var finished_by_color: Dictionary = {}
+		var plans: Dictionary = {}
+		for target: MeshInstance3D in _surface_targets:
+			var spec: Dictionary = _surface_targets[target]
+			var kind: String = spec.kind
+			var original: StandardMaterial3D = spec.original
+			if not textures_by_kind.has(kind):
+				var textures := Surfaces.textures(kind)
+				if textures.is_empty(): return false
+				textures_by_kind[kind]=textures
+			var color_key := kind+":"+original.albedo_color.to_html()
+			if not finished_by_color.has(color_key):
+				var material := Surfaces.finish(original,kind,textures_by_kind[kind])
+				if material==null: return false
+				finished_by_color[color_key]=material
+			plans[target]=finished_by_color[color_key]
+		_surface_materials=plans
+	for target: MeshInstance3D in _surface_materials:
+		target.material_override=_surface_materials[target]
+	_surface_active=true
+	return true
+
 func _sign(words: String, at: Vector3, pixels: float, yaw: float = 0.0) -> void:
 	var label := Label3D.new()
 	label.text = words
@@ -160,7 +210,7 @@ func _sign(words: String, at: Vector3, pixels: float, yaw: float = 0.0) -> void:
 	label.rotation.y = yaw
 	add_child(label)
 
-func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> MeshInstance3D:
+func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false, finish: String = "") -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = dimensions
@@ -169,14 +219,15 @@ func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -
 	material.albedo_color = tint
 	if unlit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	visual.material_override = material
+	if Surfaces.KINDS.has(finish): _surface_targets[visual]={"kind":finish,"original":material}
 	visual.position = at
 	add_child(visual)
 	return visual
 
-func _block(at: Vector3, dimensions: Vector3, tint: Color) -> StaticBody3D:
+func _block(at: Vector3, dimensions: Vector3, tint: Color, finish: String = "") -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = at
-	var visual := _mesh(Vector3.ZERO,dimensions,tint)
+	var visual := _mesh(Vector3.ZERO,dimensions,tint,false,finish)
 	remove_child(visual)
 	body.add_child(visual)
 	var hit := CollisionShape3D.new()

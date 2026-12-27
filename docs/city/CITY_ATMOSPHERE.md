@@ -185,3 +185,87 @@ rendered screenshot, native visual-quality/FPS or AAA graphics claim.
 
 Root exact combined actual source atmosphere4/4, navigation6/6 and
 distribution/asset tests19/19 passed; Transit lifetime numbers reproduced.
+
+
+## High-fidelity Atrium surface pass
+
+The development direction is to replace the forced retro/PS2 visual style
+with original high-quality architecture, lighting and materials, while
+preserving the optional lightweight presentation. The first concrete
+material pass covers the currently playable Central Atrium. It is not a
+claim of complete AAA graphics, a rebuilt city, a ray-traced renderer,
+or validated native visual quality.
+
+On the actual Atrium HUD, the keyboard-accessible **Surfaces: High detail**
+toggle applies real per-pixel StandardMaterial3D finishes to 51 explicitly
+registered existing meshes. The original floor, plaster architecture,
+shutters and water retain their original geometry, collision, placement
+and base tint identity. Four original periodic 256×256 RGB8 texture
+families are generated locally: polished terrazzo aggregate with recessed
+less-polished grout, subtly mottled plaster, parallel brushed metal,
+and quiet static still-water ripples. Each has separate albedo,
+roughness and normal maps, full mipmaps and anisotropic sampling;
+triplanar world scaling prevents stretching one small tile across a
+whole wall. Map generation does not read files, send network data,
+use an external asset or alter hardware settings. Metal has an actual
+metallic material response; water is static opaque with normal
+variation and no claim of real reflected geometry, SSR, waves or current.
+
+The existing **Detail shadows** Atrium selection is independently
+composable: it operates the same two owned downlights, without adding
+another light or changing the scene/camera environment. Surface detail
+is explicitly selected for the session on supported Godot material
+renderers and refused while Godot's low-resource processing mode is
+enabled. No GPU performance is inferred from the renderer or CPU.
+Until actual desktop visual and frame-time tests are available,
+Lightweight remains the safe default; high-fidelity is the intended
+future desktop quality direction, not a claimed hardware-validated preset.
+The separate lightweight mode and 2D editions are preserved.
+
+There are exactly twelve texture map resources shared across the 51
+targets, totaling 3,145,716 RGB8 image bytes including CPU mip levels
+(approximately 3 MiB; not measured GPU allocation). On this isolated
+headless Godot 4.8 host, initial explicit construction measured
+1,056 ms and 1,017 ms on two source executions; other runs measured
+roughly the same. This is CPU resource construction time, not FPS,
+GPU throughput or frame-time evidence. Nothing is generated at startup.
+The selected high-quality resources are retained once while temporarily
+suspended to avoid regeneration on every tool/camera return. Returning
+to Lightweight or low-power processing releases the extra material
+references and maps; a later explicit selection can generate them
+again. Existing material ownership is checked/restored by identity;
+an independent later material assignment is not overwritten. Only
+ordinary first-person Atrium context offers the toggle.
+
+Verification uses actual mounted Godot source and the same existing
+external atmosphere smoke path. Actual map bytes, mip sizes, roughness
+and normal variation, floor grout, deterministic re-generation, exact
+geometry/collision/registry/environment invariance, compact keyboard
+navigation, independent light composition, synchronous modal restoration,
+foreign camera and City travel, independent material assignment, low-power
+and explicit reset, and fresh scene default all passed. Existing original
+light/fog/transit atmosphere modes, seven City navigation stages, both
+overview stages, City route/persistence and package registry checks remain
+intact. This environment has no graphics display or physical GPU. A
+non-networked dummy Xorg display attempt failed to establish local/Unix
+listening sockets; that restriction was not bypassed. A contact sheet
+was made from actual Godot map data for inspection, but it is texture
+data, not a rendered scene screenshot. Native screenshot quality,
+renderer-specific normal/specular behavior, lighting/shadow quality,
+photo evaluation, measured frame times and real device benchmarks
+are unverified. Additional realistic original architecture, surface art
+resolution/detail, coherent lighting/reflections, character/environment
+assets and measured device-specific quality defaults remain required.
+
+Resource-pack verification: two independent normal clean shipping
+copies on this filesystem used the existing sealed export and exact
+new helper UID. Both Linux resource-only PCKs were byte-identical,
+1,782,592 bytes, SHA-256
+`c510c51cbff50a0c8a0eea7f37081b9a7f5b48acf7240ed317508479fb64a342`.
+The shipping copy did not include the smoke script. Both PCKs were
+mounted from separate unrelated directories with the external actual
+high-detail test and passed; initial mounted CPU resource construction
+was 1,053 ms and 1,010 ms respectively. Existing distribution source
+tests 16/16 and strict city registry/exclusions 1/1 passed. This does
+not establish cross-filesystem reproducibility, native installation,
+rendered output or stable release qualification.
