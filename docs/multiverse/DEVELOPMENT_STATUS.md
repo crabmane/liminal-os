@@ -8092,3 +8092,55 @@ proposed roadmap effort weights are not completion. This sync adds no
 new criterion or native platform validation. Source-only test evidence
 is not a native product/graphics/installer/Apple repair or stable
 release claim. No reference, CI or publication action in this checkpoint.
+### Integrated Memory Annex modular open shelves (ninth graphics slice)
+
+Exact independently approved two-parent source union
+`0f4083b74364845ee6a81185c5b0da917b4f433f` (tree
+`235a69b1429d17d3199478e8fb95a271f26f50f2`) combines staged
+`6571bc00d5725ed6111c2d11776c71434251a187` and reviewed Memory
+Annex source/docs `0dc05e17cf48d0e139ddd3bea724da572ea68bac`.
+Actual common ancestor `4b09cabe56a8c3f5d1f4f30bd24f41feff3b56e3`.
+All eight reviewed leaf blobs exact, clean merge, 430 additions and
+one deletion relative to first parent. All prior staged source,
+OCR, benchmarks, native journey code, Master audit/docs/GATES,
+Frontier inventory and workflows unchanged. Independent recursive
+source tree comparison approved the exact union.
+
+Cloud executor reset interrupted the initial buffered Memory run;
+no result from that run is counted. Supported reconnect and actual
+Git recovery of the exact remote merge/tree and both real parents
+allowed fresh unbuffered tests. Actual Godot 4.8 mounted Memory
+wrapper exit 0: 38 City Memory stages plus three actual panel
+checks (research, operations, broadcast). Focused separate actual
+memory-shelves and memory-shelves-reopen both exit 0, each reports
+surface triangles [224,12,24], shared 260, six instances 1560,
+raw vertex-normal arrays 18720 bytes; exact persisted local note
+read after each process. The actual shelf tests retain six original
+boxes/colliders and 18 trim nodes, 16 ray checks, .96m aisle clearance,
+original transforms, no extra authority, scope/low-power release,
+foreign owner refusal and real F Notebook, V Recovery and restart.
+The wrapper also verifies the earlier independent note remains
+unchanged. No new record, texture, light or operational claim.
+
+Fresh adjacent source verification: catalogue 4/4 (valid,
+cache-tamper, missing, invalid); Recovery 13/13 and restart/refusal;
+atmosphere 9/9; navigation 7/7 plus search persistence/refusal;
+overview 2/2; real City route/persistence exit 0. Strict shipping
+and archive structure 21/21; city registry 1/1, Frontier structural
+3/3. Prior author isolated resource-only PCK reproducibility
+(2 packs 2657900 bytes, SHA256
+`fb3fff228e54a287064b97ca72ffe67443ee63daaeeb7f72d1aceb650d042c72`,
+external fixture 4/4 and exact pin 2/2) is separately recorded in
+reviewed source documentation; not a fresh integrated PCK or native
+launcher proof. New source tests demonstrate passive visual geometry,
+not native GPU rendering or FPS/VRAM/AAA performance.
+
+Actual Node 24.24.0, locked 30 physical dependencies, existing six
+opt-in local fixtures, concurrency 2: 1784 total, 1762 pass,
+3 skip, 19 fail, 0 cancelled, exit 1. All 19 failures were known
+restricted-host Discord AF_UNIX listen EPERM (19 error and code
+matches); exact previous baseline, not green. Offline CORE exit 0,
+scripted, cloudUsd 0. Frontier 80/400 narrow (20%), broad 0/100,
+Master 0/8 unchanged. No native platform, new acceptance criterion,
+stable release, ref update, CI dispatch or publication by this
+checkpoint.
