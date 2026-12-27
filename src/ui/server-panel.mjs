@@ -5,7 +5,7 @@ import {homeAssistantPanel} from './home-assistant-panel.mjs';
 import {resourceMcpPanel} from './resource-mcp-panel.mjs';
 import {ollamaVersionPanel} from './ollama-version-panel.mjs';
 import {lmStudioInventoryPanel} from './lm-studio-inventory-panel.mjs';
-// The Server Room: local readings when the panel opens, including the labeled OS parallelism estimate.
+// The Server Room: local readings when the panel opens, including labeled OS/runtime estimates.
 // Provider usage may also be estimated; the harness marks unreported token counts accordingly.
 const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
 const whole=n=>valid(n)&&Number.isSafeInteger(n);
@@ -36,6 +36,7 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
     text((name(s.platform)??'Platform unavailable')+' · '+(name(s.arch)??'Architecture unavailable')+' · '+(whole(s.cpus)&&s.cpus>0&&s.cpus<=10000?s.cpus+' CPU threads':'CPU thread count unavailable')+' · up '+shown(s.uptimeHours,' h')),
     text('Estimated parallelism available to this process: '+(whole(s.availableParallelism)&&s.availableParallelism>0?s.availableParallelism:'unavailable')+'. OS estimate, not physical CPU count, CPU quota, model concurrency or guaranteed capacity.',true),
     text(machineMemory?'Memory in use: '+(s.totalMB-s.freeMB)+' of '+s.totalMB+' MB ('+pct(s.totalMB-s.freeMB,s.totalMB)+')':'Memory in use: unavailable'),
+    text('Runtime-reported memory available to the main process (estimate): '+(whole(s.runtimeAvailableBytes)&&s.runtimeAvailableBytes>0?bytes(BigInt(s.runtimeAvailableBytes)):'unavailable')+'. May differ from OS free RAM; not a guaranteed allocation, memory limit or model budget.',true),
     text(load?'Load average (1, 5, 15 min): '+s.load.join(', '):s.platform==='win32'?'Load average: not reported on Windows.':'Load average: unavailable')));
   // Optional host CPU sample: only the explicit button makes two counter
   // reads. Do not repaint a detached, paused or replaced world/panel.

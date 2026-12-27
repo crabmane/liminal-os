@@ -158,3 +158,26 @@ test('mounted Server Room displays the independent process estimate and refuses 
   assert.ok(x.calls.every(([name,args])=>name==='serverRoom'&&args.length===0));
   assert.deepEqual(fs.readdirSync(x.root),[]);
 });
+
+test('mounted Server Room displays runtime memory independently and refuses zero/missing or malformed estimates',async t=>{
+  const x=fixture(t);
+  let system={...machineTelemetry({os}).system,totalMB:1,freeMB:0,runtimeAvailableBytes:1073741825};
+  const ctx={...x.ctx,call:async(name,...args)=>{x.calls.push([name,args]);assert.equal(name,'serverRoom');return {system};}};
+  let panel=await serverPanel(ctx);x.document.body.append(panel);
+  assert.match(panel.textContent,/Memory in use: 1 of 1 MB/);
+  assert.ok(panel.textContent.includes('Runtime-reported memory available to the main process (estimate): 1.0 GiB ('+(1073741825).toLocaleString()+' bytes)'));
+  assert.match(panel.textContent,/not a guaranteed allocation, memory limit or model budget/);
+  for(const value of [undefined,null,0,-0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1,'4',true,4n,{}]){
+    system={...system,runtimeAvailableBytes:value};
+    panel=await serverPanel(ctx);
+    assert.match(panel.textContent,/Memory in use: 1 of 1 MB/);
+    assert.match(panel.textContent,/Runtime-reported memory available to the main process \(estimate\): unavailable/);
+  }
+  system={...system,totalMB:null,freeMB:null,runtimeAvailableBytes:Number.MAX_SAFE_INTEGER};
+  panel=await serverPanel(ctx);
+  assert.match(panel.textContent,/Memory in use: unavailable/);
+  assert.ok(panel.textContent.includes('('+Number.MAX_SAFE_INTEGER.toLocaleString()+' bytes)'));
+  assert.equal(x.calls.length,15);
+  assert.ok(x.calls.every(([name,args])=>name==='serverRoom'&&args.length===0));
+  assert.deepEqual(fs.readdirSync(x.root),[]);
+});
