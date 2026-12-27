@@ -4636,3 +4636,17 @@ The reviewed Scout hardening based on newer main is kept separate
 because its wiring-specific documentation and ancestry are outside this
 historical candidate. Synchronize actual main and repeat exact acceptance
 checks before any branch integration. No competing CI or publication.
+
+Additional synchronization with current main 95259f4e627dff0b501797867365d8973e5cd164
+for #247 preserved all previously reviewed Mac/Godot files unchanged.
+Local source 95ff9e7e7cfc143eddc023786ad01de5e9d87e6e, tree
+e41961af96222fb4879b7bd457adec223a8f68c7, exact detached
+7b5c9d1d9a36347fb4f2bd3c4367774c9344a4cc. Independent review
+confirmed automatic conflict-free merge and exact four new Scout files
+from main, Scout helper tests 6/6; those surfaces are not mounted or
+production-ready. Root full Node 668 tests: 648 passed, one designed
+skip, 19 existing Discord Unix socket listen EPERM failures (both counts
+19), CORE0. Godot source tree identical to prior reviewed candidate;
+no new native runtime, live provider or stable acceptance claim. No
+branch/ref dispatch until current competing CI terminal, live main and
+PR #227 head rechecked and every fresh exact-head requirement met.
