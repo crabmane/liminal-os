@@ -41,7 +41,7 @@ const TYPES = Object.freeze({
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },
-  'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary'],
+  'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary','project-proposal'],
     status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
   'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
   'git.repo': { project: 's', action: ['init', 'import'] },

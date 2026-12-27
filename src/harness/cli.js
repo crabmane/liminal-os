@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {noAgentTemplate}=require('../core/project-proposal.mjs');
 // Headless control of a Dream Colony world: the same harness the desktop app uses, from a
 // terminal. `npm run harness -- help` lists the commands.
 const fs = require('node:fs');
@@ -59,7 +60,7 @@ Commands
   memory consolidate              remove exact duplicates in the same layer
   memory export --out F | memory import --file F
   workflow list | templates | show <name> | runs [<name>] | status <run id>
-  workflow new --template T --project N [--agent N] [--name N]   from a template; agent required except daily-recorded-activity
+  workflow new --template T --project N [--agent N] [--name N]   from a template; agent required except daily-recorded-activity/daily-project-proposal
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
@@ -321,13 +322,13 @@ function workflowCommand(h, sub, rest, o, out) {
       const x = a.run(run(rest[0]));
       out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
       for (const s of x.steps) { out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
-        if(s.kind==='activity-summary'&&s.status==='done'&&typeof s.output==='string'&&s.output.length<=1000&&/^[\x20-\x7e\n·—]+$/.test(s.output))out(s.output);
+        if(['activity-summary','project-proposal'].includes(s.kind)&&s.status==='done'&&typeof s.output==='string'&&s.output.length<=1000&&/^[\x20-\x7e\n·—]+$/.test(s.output))out(s.output);
       }
       return 0;
     }
     case 'new': {
       if (!o.template) throw Error('Use: workflow new --template T --project N [--agent N] [--name N]');
-      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: o.template==='daily-recorded-activity'&&!o.agent?undefined:byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
+      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: noAgentTemplate(o.template)&&!o.agent?undefined:byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
       out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until review: workflow show, then workflow on'}).`);
       return 0;
     }

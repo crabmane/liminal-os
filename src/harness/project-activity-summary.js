@@ -1,6 +1,7 @@
 'use strict';
 // Retained task metadata for the previous UTC day of an immutable workflow
 // run. Bounded local read only, no screen capture, model, files or new store.
+const {PROPOSAL_FLAG}=require('../core/project-proposal.mjs');
 const DAY=86400000, MAX_TIME=8640000000000000, SCAN_LIMIT=50000, DAILY_LIMIT=1000;
 const UNAVAILABLE='Recorded project activity is unavailable: invalid retained task metadata or run time.';
 const BOUND='Recorded project activity is unavailable: more than 50,000 world task rows or 1,000 matching daily records. No partial count is shown.';
@@ -9,7 +10,7 @@ const bound=()=>Error(BOUND);
 const validTime=v=>Number.isSafeInteger(v)&&v>=0&&v<=MAX_TIME;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const TERMINAL=new Set(['done','failed','cancelled']);
-function summarizeProjectActivity(h,projectId,startedAt){
+function countProjectActivity(h,projectId,startedAt){
  if(!h?.db?.isOpen||!h.db.isTransaction||typeof projectId!=='string'||!UUID.test(projectId)||!validTime(startedAt)||startedAt<DAY||
     !h.get('SELECT 1 FROM projects WHERE id=? COLLATE BINARY',projectId))throw unavailable();
  const end=Math.floor(startedAt/DAY)*DAY,start=end-DAY;
@@ -37,14 +38,34 @@ function summarizeProjectActivity(h,projectId,startedAt){
    if(r.created>=start&&r.created<end)created++;
    if(r.finished!==null&&r.finished>=start&&r.finished<end)finished[r.status]++;
  }
+ return {start,end,created,finished,records:rows.length};
+}
+function summarizeProjectActivity(h,projectId,startedAt){
+ const {start,end,created,finished,records}=countProjectActivity(h,projectId,startedAt);
  return [
   'Recorded project task activity — previous UTC calendar day',
   'Window (UTC, end exclusive): '+new Date(start).toISOString()+' to '+new Date(end).toISOString(),
   'Tasks created: '+created,
   'Recorded terminal tasks finished: '+(finished.done+finished.failed+finished.cancelled),
   'Done: '+finished.done+' · Failed: '+finished.failed+' · Cancelled: '+finished.cancelled,
-  'Retained task records with a creation or finish this day: '+rows.length,
+  'Retained task records with a creation or finish this day: '+records,
   'Counts reflect retained project task rows at this run; not computer activity, work time, model execution proof, or a complete activity log.'
  ].join('\n');
 }
-module.exports={summarizeProjectActivity,SCAN_LIMIT,DAILY_LIMIT,UNAVAILABLE,BOUND};
+// Deterministic proposal from aggregate retained failure counts, not AI or a
+// diagnosis. No task body, report, identity, run input or user-derived text
+// enters this fixed marker or proposal wording.
+function proposeProjectReview(h,projectId,startedAt){
+ const {start,end,finished}=countProjectActivity(h,projectId,startedAt);
+ const proposed=finished.failed>=2;
+ return [
+  proposed?PROPOSAL_FLAG:'LIMINAL-PROPOSAL:NO',
+  'Deterministic local project proposal scan — not AI',
+  'Window (UTC, end exclusive): '+new Date(start).toISOString()+' to '+new Date(end).toISOString(),
+  'Recorded failed terminal tasks: '+finished.failed+' (threshold: 2)',
+  ...(proposed?['Draft title: Reliability follow-up review','Draft objective: Review authorized local failure evidence, identify possible causes, and propose bounded verification and corrective work for the owner to consider.']:['No proposal: fewer than two retained failed terminal tasks in this selected project and day.']),
+  'Retained counts alone do not establish failure causes, verified execution, or a complete history.',
+  'Review only. No project or task created, assigned or dispatched; no new authority.'
+ ].join('\n');
+}
+module.exports={summarizeProjectActivity,proposeProjectReview,SCAN_LIMIT,DAILY_LIMIT,UNAVAILABLE,BOUND};
