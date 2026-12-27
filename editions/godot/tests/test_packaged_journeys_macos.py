@@ -1146,7 +1146,7 @@ class SelectedLongFileProof(unittest.TestCase):
                 "after":[b("Cancel",.6375,.3611),b("Open",.6781,.3622,.996,.05),
                          dict(b("long.txt",.60125,.4711),view=2)],
                 "bands":[{"left":.46,"right":.57,"bottom":.602222,"top":.624444,
-                          "occupancy":.951136,"blue":.9921875,"modalBlue":.05,
+                          "occupancy":.951136,"blue":.9921875,"modalBlue":.05,"localizedComplete":True,
                           "names":[dict(b("long.txt",.4875,.6122,1.,.02,w=.0275,h=.013),view=0)],
                           "titles":[dict(b("Files",.5056,.7189,w=.018,h=.013),view=2)]}]}
 
@@ -1163,6 +1163,8 @@ class SelectedLongFileProof(unittest.TestCase):
         row=band["names"][0];title=band["titles"][0]
         negatives=[
           wrong("blue",.54),wrong("modalBlue",.26),wrong("occupancy",.54),
+          wrong("localizedComplete",False),wrong("localizedComplete",1),
+          wrong("localizedComplete",None),
           wrong("left",.56),wrong("bottom",.60-1),wrong("right",.80),
           wrong("names",[]),wrong("titles",[]),
           wrong("names",[dict(row,text="other-visible-text")]),
@@ -1332,6 +1334,52 @@ class SelectedLongFileProof(unittest.TestCase):
             path.unlink()
             path.symlink_to(desk.files/"letter.md")
             self.assertFalse(desk.exact_long_fixture(str(path)))
+
+    def test_empty_local_name_allows_only_one_read_only_recapture(self):
+        from copy import deepcopy
+        for mode in ("absent", "twice-absent", "weak", "duplicate", "conflicting", "crop",
+                     "broad-conflict", "modal", "title", "fixture", "foreground", "unavailable",
+                     "incomplete", "malformed-status", "observer-unavailable"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                base=self.band_evidence()
+                good=deepcopy(base);bands=good.pop("bands")
+                first=deepcopy(bands);row=first[0]["names"][0]
+                first[0]["names"]=[]
+                if mode=="weak":first[0]["names"]=[dict(row,confidence=.64)]
+                if mode=="duplicate":first[0]["names"]=[row,dict(row)]
+                if mode=="conflicting":first[0]["names"]=[row,dict(row,text="other-visible-text",view=1)]
+                if mode=="crop":first[0]["names"]=[dict(row,left=.42,right=.45)]
+                if mode=="broad-conflict":good["after"].append(dict(row,blue=0.,view=3))
+                if mode=="modal":good["after"].append(self.box("Go to Folder",.5,.6))
+                if mode=="title":first[0]["titles"]=[]
+                if mode=="unavailable":first[0].pop("localizedComplete")
+                if mode=="incomplete":first[0]["localizedComplete"]=False
+                if mode=="malformed-status":first[0]["localizedComplete"]=1
+                seen=[];captures=[]
+                desk.window=7
+                def local(modal,fresh):
+                    self.assertEqual(modal.name,"go-to.png")
+                    seen.append(fresh.name)
+                    if mode=="fixture":Path(path).write_bytes(b"wrong")
+                    if mode=="observer-unavailable":return None
+                    return first if len(seen)==1 or mode=="twice-absent" else bands
+                desk.desktop=types.SimpleNamespace(
+                    screenshot=lambda _pid,p:captures.append(p.name) or True,
+                    selection_vision=lambda *_args:good,selection_band_vision=local,
+                    front=lambda **_kw:(8 if mode=="foreground" and seen else 7,"app"))
+                desk.need=self.assertTrue;desk.dialog=lambda:True
+                # Any input, including Return, is prohibited here.
+                desk.hand=lambda *_:self.fail("observation sent keys")
+                if mode=="foreground":
+                    with self.assertRaises(AssertionError):
+                        desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path)
+                else:
+                    actual=desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path)
+                    self.assertEqual(actual,mode=="absent")
+                self.assertEqual(captures,["selected.png","selected-again.png"] if mode in ("absent","twice-absent") else ["selected.png"])
 
     def test_native_band_observation_is_read_only_same_frame_and_one_final_return(self):
         item=VisualPathReadiness.item
