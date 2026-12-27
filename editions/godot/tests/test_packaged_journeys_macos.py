@@ -1230,6 +1230,36 @@ class SelectedLongFileProof(unittest.TestCase):
         repeat["after"].append(dict(title,view=3))
         self.assertTrue(mac.selected_long_file(repeat))
 
+    def test_band_filename_refusals_distinguish_veto_causes_without_raw_text(self):
+        from copy import deepcopy
+        good=self.band_evidence()
+        row=good["bands"][0]["names"][0]
+        cases=[
+            ("other-visible-text",[dict(row,text="other-visible-text")]),
+            ("other-visible-text",[row,dict(row,text="other-visible-text",view=1)]),
+            ("invalid-list",None),("invalid-list",[row]*501),
+            ("weak-exact",[dict(row,confidence=.64)]),
+            ("invalid-or-weak-other",[dict(row,text="other-visible-text",confidence=.64)]),
+            ("invalid-or-weak-other",[dict(row,text="PRIVATE-SENTINEL")]),
+            ("invalid-or-weak-other",[dict(row,confidence=float("nan"))]),
+            ("invalid-or-weak-other",[dict(row,right=row["left"])]),
+            ("ineligible-box",[dict(row,left=.487,right=.488)]),
+            ("outside-band",[dict(row,left=.42,right=.45)]),
+            ("inactive-pixels",[dict(row,blue=.54)]),
+            ("inactive-pixels",[dict(row,modalBlue=.26)]),
+            ("inactive-pixels",[dict(row,blue=None)]),
+            ("ambiguous",[row,dict(row)]),
+            ("absent",[]),
+        ]
+        for suffix,names in cases:
+            with self.subTest(suffix=suffix):
+                evidence=deepcopy(good);evidence["bands"][0]["names"]=names
+                reason=mac.selected_long_file_refusal(evidence)
+                self.assertEqual(reason,"band-local-filename-"+suffix)
+                self.assertNotIn("PRIVATE-SENTINEL",reason)
+                self.assertFalse(mac.selected_long_file(evidence))
+        self.assertTrue(mac.selected_long_file(good))
+
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy
         good=self.evidence()
@@ -1371,7 +1401,8 @@ class SelectedLongFileProof(unittest.TestCase):
         from copy import deepcopy
         for mode in ("absent", "twice-absent", "weak", "duplicate", "conflicting", "crop",
                      "broad-conflict", "modal", "title", "fixture", "foreground", "unavailable",
-                     "incomplete", "malformed-status", "observer-unavailable"):
+                     "incomplete", "malformed-status", "observer-unavailable",
+                     "inactive", "ineligible", "malformed-name-list", "weak-other"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
@@ -1384,6 +1415,10 @@ class SelectedLongFileProof(unittest.TestCase):
                 if mode=="duplicate":first[0]["names"]=[row,dict(row)]
                 if mode=="conflicting":first[0]["names"]=[row,dict(row,text="other-visible-text",view=1)]
                 if mode=="crop":first[0]["names"]=[dict(row,left=.42,right=.45)]
+                if mode=="inactive":first[0]["names"]=[dict(row,blue=.54)]
+                if mode=="ineligible":first[0]["names"]=[dict(row,left=.487,right=.488)]
+                if mode=="malformed-name-list":first[0]["names"]=None
+                if mode=="weak-other":first[0]["names"]=[dict(row,text="other-visible-text",confidence=.64)]
                 if mode=="broad-conflict":good["after"].append(dict(row,blue=0.,view=3))
                 if mode=="modal":good["after"].append(self.box("Go to Folder",.5,.6))
                 if mode=="title":first[0]["titles"]=[]

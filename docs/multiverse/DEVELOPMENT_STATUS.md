@@ -3593,3 +3593,40 @@ smoke passed. Tests use separate external Fontconfig cache, no native
 Mac Swift/Vision or screenshot rendering proof. The native matrix still
 must run again on reviewed exact head; this source result is not a
 native pass or stable release.
+
+### 2026-12-27 – Intel Chosen filename refusal (diagnostic-only source candidate)
+
+On exact PR #227 head deb8157aa8e8929f7fe20adcacb2d67660faf88d,
+Intel packaged Godot job 161054950155, Chosen run 1 step 8 (choose
+long.txt), verified the exact copied fixture path. The unavailable native
+focused-field query was not treated as success. The actual localized
+selection veto was `band-local-filename-contradiction`; no final Return
+was sent because positive sheet transition was not established. The
+800×450 reduced log JPEG SHA-256
+`6d982fecf668c3b31daa7ddeeecce7ba8367e70a5b7fa5c3058ccff6ec87be7f`
+visibly shows a blue selected-looking long.txt row and active Open.
+Offline enlargement of the reduced row, including its leading-icon-free
+crop and inverted red channel, does not independently yield the exact
+filename. The original full-resolution Vision observations were not
+logged; the precise cause remains unknown.
+
+The existing contradiction refusal now reports only fixed categories:
+credible other visible text, invalid list, weak exact observation,
+invalid or weak other observation, ineligible box, outside band, or
+inactive pixels. Ambiguous and genuinely absent evidence retain their
+separate existing categories. No raw OCR text, path, arbitrary metadata
+or coordinates enter these new logs. No acceptance condition, bounds,
+threshold, focus/path/fixture binding, action sequence or recapture policy
+is changed. Only an entirely absent witness with all prior gates clean
+can authorize the same single read-only reobservation. Contradictory,
+malformed, weak and inactive proof remains a hard veto. This is a
+diagnostic change, not a native fix: do not mark Chosen or release green.
+
+Linux verification: all 110 packaged Mac Python fixture tests passed;
+actual Godot source Chosen 169 presses, two saves, four selected files,
+one cancellation, two refusals; Work 209 presses, eight saves, day three,
+both lost-F6 and compact-focus regression checks passed. Independent
+differential fixture testing compared 5,000 deterministic mutated and
+malformed filename reports against the prior predicate: identical
+acceptance and absence-only recapture decisions. These are source and
+synthetic fixtures, not native macOS screenshot/Vision results.
