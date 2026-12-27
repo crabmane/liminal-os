@@ -4,10 +4,10 @@ extends RefCounted
 const Assets=preload("res://city_assets.gd")
 const SIZE:=512
 const BASE:="res://surface_maps/"
-const MAPS:={"albedo":{"file":"atrium_terrazzo_512_albedo.png.raw","bytes":342620,"sha":"0c4c104ed2c9237c666280724e897676f022baf13c99fda65dc01aff986f92db"},
-	"roughness":{"file":"atrium_terrazzo_512_roughness.png.raw","bytes":171551,"sha":"48efb7baf9f115af7cd1ecd6bf351c6d05df3aab83fd104b9589aa1f6d4441b3"},
-	"normal":{"file":"atrium_terrazzo_512_normal.png.raw","bytes":310735,"sha":"5a5d761f629c5f175c59a73428c2ac84ee9251285b398939c61cd38de861998e"}}
-const MANIFEST:={"file":"manifest.json","bytes":695,"sha":"9ab9e9257f3f6fc3fe410cfa460bdf007ea9bd0d8601982e31ad4789359d6a93"}
+const MAPS:={"albedo":{"file":"atrium_terrazzo_512_albedo.png.raw","bytes":344890,"sha":"e337cc38519f798a26780797b6c6aa6e8bace5076194e3dfc588851bd89b6f80"},
+	"roughness":{"file":"atrium_terrazzo_512_roughness.png.raw","bytes":172473,"sha":"7aee2d4473a721e39d5a1a7ab4e1d694bbb179d627d48b5e920ac99430633b8a"},
+	"normal":{"file":"atrium_terrazzo_512_normal.png.raw","bytes":313178,"sha":"071dd3958d18c11a924edb7cba166cd73f7cfac13f69af28d07345d1349b9ae7"}}
+const MANIFEST:={"file":"manifest.json","bytes":695,"sha":"b57c3b43f3b0f0c1fe7fcf6340a544aeab8b2c19da21878803cbe7b9f5bf6226"}
 
 static func _fixed_bytes() -> Dictionary:
 	var root:=DirAccess.open("res://")

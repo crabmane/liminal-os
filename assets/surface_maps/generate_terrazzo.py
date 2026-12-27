@@ -112,7 +112,7 @@ def bake():
             if edge>=8:
                 continue
             i=y*SIZE+x
-            blend=1.0 if edge<4 else (8-edge)/4
+            blend=1.0 if edge<4 else (8-edge)/5
             grout=(q(.45),q(.43),q(.39))
             for k in range(3):
                 rgb[i*3+k]=int(rgb[i*3+k]*(1-blend)+grout[k]*blend+.5)
