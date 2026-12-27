@@ -60,6 +60,8 @@ func _measure(extent: Vector2, out: String) -> String:
 		var on := false
 		for id: String in tags: on = on or tags[id].encloses(mark.rect)
 		if not on: return "'%s' is not on its plate %s" % [mark.text, where]
+	var nexus_signs: Array = map.text_marks.filter(func(mark: Dictionary) -> bool: return tags["nexus"].encloses(mark.rect))
+	if nexus_signs.size() != 1 or nexus_signs[0].text != "01 NEXUS": return "the actual painted Nexus map caption is not distinct " + where
 	# Each building stands clear of the names, and its plate, tips and all, answers a click.
 	for d: Dictionary in rows:
 		var at: Vector2 = map.point(d.at)

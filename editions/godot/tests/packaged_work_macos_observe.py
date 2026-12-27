@@ -16,6 +16,8 @@ DIRECTORY = "Multiverse World Directory"
 BOARD = "Command Mode local scripted recipes"
 FORM = "Queue a Workbench task"
 HINT = "Keyboard focus: "
+NEXUS_PICKER = "01 The Nexus"
+NEXUS_HEADING = "Nexus station"
 NEXUS_CHECK = "Offline scripted sample check"
 OLD_NEXUS_CHECK = "Offline sample check (not AI)"
 FORBIDDEN = ("Crew Quarters · Local Identities", "Go to Folder",
@@ -26,7 +28,7 @@ REQUIRED = {
     "new-task": (HINT+"Queue a new task", BOARD, "Queue a new task"),
     "title": (HINT+"Task title", FORM, "Queue task"),
     "queue": (HINT+"Queue task", FORM, "dusk", "Queue task"),
-    "nexus": ("Comfort and display", NEXUS_CHECK),
+    "nexus": (NEXUS_PICKER, NEXUS_HEADING, "Comfort and display", NEXUS_CHECK),
 }
 
 
@@ -37,8 +39,8 @@ def normalized(value):
 def evidence(rows, state):
     """Only unique confident fixed labels with real, co-located positions.
 
-    The Nexus heading is intentionally allowed twice (district picker and
-    panel title), but its two ordinary controls must each be unique. A
+    The map caption, picker and panel heading have distinct actual labels.
+    The four exact right-pane witnesses must each be unique. A
     modal, a different panel title, a duplicate focus claim, or partial
     observation cannot authorize even the non-saving recovery.
     """
@@ -55,16 +57,11 @@ def evidence(rows, state):
     if state == "nexus":
         if hints or found(DIRECTORY) or found(BOARD) or found(FORM):
             return False
-        titles = found("01 The Nexus")
-        if len(titles) not in (1,2) or not all(valid(r) for r in titles):
-            return False
-        required = ("Comfort and display", NEXUS_CHECK)
-        first = min(titles, key=lambda r:r["y"])
+        required = REQUIRED["nexus"]
     else:
         required = REQUIRED.get(state)
         if required is None or len(hints) != 1:
             return False
-        first = None
         if state in ("directory","command") and (found(BOARD) or found(FORM)):
             return False
         if state == "new-task" and found(FORM):
@@ -74,7 +71,7 @@ def evidence(rows, state):
     kept = [found(v) for v in required]
     if any(len(group)!=1 or not valid(group[0]) for group in kept):
         return False
-    items = ([first] if first is not None else [])+[group[0] for group in kept]
+    items = [group[0] for group in kept]
     # The known labels appear in the same narrow panel, ordered top to
     # bottom. These are normalized full-resolution screen coordinates.
     if max(r["x"] for r in items)-min(r["x"] for r in items)>.25:
@@ -100,6 +97,7 @@ VETO_NAMES={
     "Command Mode · local recipes (not AI)": "old-board",
     "Cancel": "modal-cancel", "Open": "modal-open",
     DIRECTORY: "directory", BOARD: "board", FORM: "task-form",
+    NEXUS_HEADING: "nexus-heading",
     "Comfort and display": "nexus-comfort",
     NEXUS_CHECK: "nexus-check", OLD_NEXUS_CHECK: "old-nexus-check",
 }
@@ -113,7 +111,9 @@ def foreign_labels(state):
         "nexus": (DIRECTORY, BOARD, FORM),
     }[state]
     if state != "nexus":
-        forbidden += REQUIRED["nexus"]
+        # The world picker is visible on other routes. Only the unique
+        # Nexus panel heading and its controls are foreign witnesses.
+        forbidden += (NEXUS_HEADING, "Comfort and display", NEXUS_CHECK)
 
     return forbidden
 
@@ -166,8 +166,10 @@ def observation_result(observed, state):
             return "focus-contradiction"
         if any(len(matching(rows, label)) > 1 for label in labels):
             return "duplicate-witness"
-        if state == "nexus" and len(matching(rows, "01 The Nexus")) > 2:
-            return "duplicate-nexus"
+        if state == "nexus" and any(
+            not (crop["left"] <= row["x"] <= crop["right"] and crop["bottom"] <= row["y"] <= crop["top"])
+            for label in labels for row in matching(rows,label)):
+            return "nexus-witness-outside-pane"
 
     # If both passes identified the same high-confidence witness, it must be
     # co-located in the original screenshot. Never bless a duplicate visible

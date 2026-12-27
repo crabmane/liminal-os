@@ -15,7 +15,7 @@ import tempfile
 import time
 
 from packaged_work_macos_observe import (
-    BOARD, DIRECTORY, FORM, HINT, REQUIRED, foreign_labels, maximized_geometry, normalized,
+    BOARD, DIRECTORY, FORM, HINT, NEXUS_HEADING, REQUIRED, foreign_labels, maximized_geometry, normalized,
     observation_result, observed_state,
 )
 
@@ -53,7 +53,7 @@ STEPS = (
 )
 FOREIGN = (BOARD, FORM, "Crew Quarters · Local Identities", "Go to Folder",
            "Open", "Cancel", "Comfort and display", "Offline sample check (not AI)",
-           "Offline scripted sample check")
+           "Offline scripted sample check", NEXUS_HEADING)
 
 
 def busy_proof(observed, state):
@@ -135,7 +135,7 @@ _VETO_NAMES = {
     HR:"hr", "Crew Quarters · Local Identities":"crew-quarters",
     "Go to Folder":"go-to-folder", "Open":"modal-open", "Cancel":"modal-cancel",
     "Command Mode · local recipes (not AI)":"old-board",
-    "Comfort and display":"nexus-comfort", "Offline sample check (not AI)":"nexus-old-check",
+    NEXUS_HEADING:"nexus-heading", "Comfort and display":"nexus-comfort", "Offline sample check (not AI)":"nexus-old-check",
     "Offline scripted sample check":"nexus-scripted-check",
     "Reports to June":"lead-june", "Reports to Kit":"lead-kit",
 }
@@ -189,7 +189,7 @@ def busy_observation_summary(observed, state):
         if state=="crew-select": forbidden+=(CREW,)
         if expected_lead=="Reports to Kit": forbidden+=("Reports to June",)
         if expected_lead=="Reports to June": forbidden+=("Reports to Kit",)
-    witnesses=("01 The Nexus",*labels) if state=="nexus" else labels
+    witnesses=labels
     def matching(rows,value):
         return [r for r in rows if (r["text"]==value if value=="wren"
                                     else normalized(r["text"])==normalized(value))]
@@ -197,12 +197,9 @@ def busy_observation_summary(observed, state):
         return .65<=row["confidence"]<=1 and .05<row["x"]<.95 and .05<row["y"]<.95
     def witness_layout(rows):
         kept=[matching(rows,label) for label in witnesses]
-        if state=="nexus":
-            titles=kept[0]
-            if len(titles) not in (1,2) or not all(map(good,titles)): return "incomplete"
-            kept[0]=[min(titles,key=lambda r:r["y"])]
         if any(len(items)!=1 or not good(items[0]) for items in kept): return "incomplete"
         items=[items[0] for items in kept]
+        if state=="nexus" and any(not (crop["left"]<=r["x"]<=crop["right"] and crop["bottom"]<=r["y"]<=crop["top"]) for r in items): return "outside-pane"
         if max(r["x"] for r in items)-min(r["x"] for r in items)>.25: return "spread"
         if not all(a["y"]>b["y"]+.002 for a,b in zip(items,items[1:])): return "order"
         if items[0]["y"]-items[-1]["y"] >= (.70 if shared else .75): return "height"

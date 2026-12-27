@@ -1758,7 +1758,7 @@ func _select(id: String) -> void:
 	map.queue_redraw()
 	var d: Dictionary = atlas.districts[id]
 	directory.select(int(d.n) - 1)
-	title.text = d.n + "  " + d.name
+	title.text = "Nexus station" if id == "nexus" else d.n + "  " + d.name
 	info.text = d.landmark + "\n" + d.role
 	_clear_details()
 	match id:

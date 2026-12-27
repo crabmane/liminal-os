@@ -6442,3 +6442,108 @@ full autonomous AI-agent proposal or Godot parity established.
 Only NF096-1 receives narrow source credit: 74/400 (18.5%), broad
 0/100 and Master 0/8 unchanged. No branch, hosted CI, main merge,
 signing or release by this detached workstream.
+
+### Native Work and Busy: distinguish the three actual Nexus visual roles
+
+Exact PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`,
+Intel native job 161203952610: Work step 1 after its first F6 again
+refused (both passes zero Directory/Traveler witnesses, both exact
+Nexus-control vetoes now recognized). Its exact OCR frame
+SHA-256 `009230e7ed6f60db981e4d8b4e597f84a927ab7ab8aec4c30a8449df4c99c11b`
+shows the unchanged Nexus. Busy refused its initial Nexus observation
+before any navigation. Its separate exact OCR-frame SHA-256
+`d565de36b33b66f643b7eabaca03535a19cf6e10ab4ffc2e28bbf2483bcde8a8`
+and fixed diagnostic establish the actual distinction: the world picker,
+panel heading, and painted map sign are three physically present labels
+that normalized to 01 The Nexus. Native Busy full OCR counted 2/3 (two
+confident of three); the pane counted 2/2 and recognized both controls
+1/1 in both passes, but full proof refused duplicate-nexus. This is a
+real ambiguous visual vocabulary, not evidence of a Vision defect.
+The Work driver's precise initial F6 delivery/render delay remains
+unestablished; neither run repeated an action after the refusal.
+
+The production panel heading is now **Nexus station**, the painted map
+sign is **01 NEXUS**, and the picker remains **01 The Nexus**. This
+changes presentation only: the atlas id, number, name, short name,
+click target, routes, accessibility map identity and saved profile
+records are unchanged. At the map's 11 and 12 pixel font sizes,
+measured Godot 4.8 fallback-font caption widths shrink from 75/82 px to
+52/56 px; same text paint, color, background, border and size rules
+remain. These are local font measurements, not native rendered
+contrast or pixel-spacing evidence.
+
+The shared Work/Busy initial Nexus proof now requires four distinct
+unique exact full-frame labels: picker, new heading, Comfort and
+display, and Offline scripted sample check. Each must lie in the
+actual owner-window right pane, meet the original confidence, be
+ordered and co-located. Either same-frame pass vetoes any duplicate
+of any of the four, even a low-confidence duplicate or one outside
+the owner pane. No old three-witness or duplicate-title allowance
+remains. The full frame alone must be complete; pane-only or stitched
+positive proofs are refused. Cross-pass positions, foreign/modal
+and focus vetoes, ownership, unchanged saved bytes and the original
+bounded positive-only, non-saving initial Work F6 recovery remain.
+The unique new heading is also a hard foreign veto on all non-Nexus
+Work and Busy states; ordinary picker/map captions may be present
+on other legitimate views. No new keys, replay, or recovery after
+partial/ambiguous evidence are authorized. Busy uses the same proof
+and reports only fixed witnesses, not raw OCR.
+
+Final local tests: 104 Work/Busy native-driver fixtures passed, actual
+headless Work 209 presses/eight saves/day 3 including lost-F6, compact
+and no-save Nexus preview/Back; actual Busy 287 presses/eight saves,
+hiring, requests, refusals, completion, cancellation and dismissal
+with compact focus; Mall hub and 53/53 confirmed pointer clicks
+(seven wheel turns, no asked-twice) passed. The actual painted map
+regression now asserts the distinct sign on its own plate; its Godot
+script parses headlessly. Updated native screen-reader expectation
+reflects the new heading, not a change in the canonical arrival
+announcement. Native map rendering/contrast, screen-reader execution,
+Mac Vision and native keyboard delivery are not verified here.
+
+### Combined native source-repair preflight (Work, Busy, Chosen)
+
+The actual isolated source merge combines exact independently reviewed
+Work/Busy `528c48016e0f068ec232057091f2ba81070cd238` and corrected
+Chosen `6e4432b0a77c5311714627fc7ae1c6bd97c7232b`, each descended
+from the same native PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`.
+The detached merged source is `889b66a82778dca52b51479c6a8b9c25d6199c5d`,
+tree `f607fa2712889b836f66b9afef83d5b1631d748b`. Only the
+shared Mac journey test file needed an automatic disjoint hunk union;
+all remaining changed paths are exact parent blobs. Both parent diffs
+are whitespace-clean; independent combined source review approved.
+The reviewed corrections and underlying native failure evidence remain
+in the existing history and MACOS_CHOOSER_EVIDENCE.md. No change to
+the actual fixture content/coverage or native acceptance matrix was
+introduced beyond the reviewed parent changes.
+
+Exact combined local source validation (Godot 4.8, Node 24.24.0):
+147/147 Mac helper unit fixtures (`test_*macos*.py`), 579/579 generic
+packaged expectation fixtures, 26/26 contrast fixtures and the actual
+headless stopped-clock/focus contrast diagnostic passed. These are
+separate fixture groups; they do not represent native operating-system
+test counts. Actual source Work ran 209 presses/eight saves/day 3,
+including lost-F6 reproduction, compact focus and no-save Nexus sample
+preview/Back. Busy ran 287 presses/eight saves, two requests, two
+refusals, one finish, one cancellation, one dismissal and compact focus.
+The execution transport disconnected during the first Chosen rehearsal;
+that interrupted run is not counted. After reattaching the same clean
+exact source tree, Chosen passed 169 presses/two saves/four choices/one
+cancel/two refusals and the seven-line harbor.py count; Brought passed
+307 presses/five saves/four choices/one cancel/two refusals and the
+expected retained writes/import/room. Keys passed first launch and
+restart with exact saved focus and light settings. Mall hub passed and
+Mall pointer passed 53/53 confirmed clicks, seven wheel turns and zero
+asked twice. No native system chooser, Vision, Swift compilation,
+screen-reader output, native rendered contrast or OS keyboard delivery
+is claimed from these headless source checks.
+
+Full exact Node source regression at concurrency two: 668 tests,
+648 passed, one skipped, 19 failures, zero cancellations. All 19
+failures are the established sandbox AF_UNIX Discord presence fixture
+bind restriction (`listen EPERM`, matching error/code counts);
+the full suite is not green. CORE rehearsal exited zero. No test gate,
+threshold or permission was weakened. No live ref, hosted CI dispatch,
+main merge, release or native success is claimed by this source-only
+preflight. New exact-head hosted validation and remaining native
+release gates are still necessary.

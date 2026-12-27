@@ -67,7 +67,7 @@ func centeredPlaceholder(_ frame: CGImage) -> [[String: Any]] {
 func chooserLabels(_ frame: CGImage, baselineOnly: Bool = false) throws -> [[String: Any]] {
     let width = CGFloat(frame.width), height = CGFloat(frame.height)
     let screen = CGRect(x: 0, y: 0, width: width, height: height)
-    let allowed: Set<String> = ["Cancel", "Open", "long.txt", "files", "Files", "Go to Folder", "Go To Folder", "New Folder", "Show Options"]
+    let allowed: Set<String> = ["Cancel", "Open", "HUGEDATA.txt", "files", "Files", "Go to Folder", "Go To Folder", "New Folder", "Show Options"]
     // A full-window pass can group native controls or miss small disabled
     // text. Independent bounded crops isolate the toolbar, row and footer.
     // Every view remaps to original pixels; no guessed positions supplied.
@@ -266,7 +266,7 @@ func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ 
 // disclosing the bounded PNG; no further screenshot or input is involved.
 func glyphDiagnosticPNG(_ frame:CGImage, _ band:CGRect, _ names:[[String:Any]]) -> [String:Any]? {
     guard names.count == 2,
-          let exact=names.first(where:{ $0["text"] as? String == "long.txt" && ($0["confidence"] as? Float ?? 0)>=0.65 }),
+          let exact=names.first(where:{ $0["text"] as? String == "HUGEDATA.txt" && ($0["confidence"] as? Float ?? 0)>=0.65 }),
           let weak=names.first(where:{ $0["text"] as? String == "other-visible-text" && ($0["confidence"] as? Float ?? 1)<0.65 }),
           let ev=exact["view"] as? Int,let wv=weak["view"] as? Int,Set([ev,wv])==Set([0,1]) else { return nil }
     let w=CGFloat(frame.width),h=CGFloat(frame.height)
@@ -312,8 +312,8 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
         // first crop retains the whole band; the second narrows only
         // that same band and applies pixel contrast, not guessed text.
         let narrow=CGRect(x:row.minX,y:row.minY,width:row.width*0.65,height:row.height)
-        var names=try localizedLabels(after,row,["long.txt"],false,0,preserveConflict:true)
-        names.append(contentsOf:try localizedLabels(after,narrow,["long.txt"],true,1,preserveConflict:true))
+        var names=try localizedLabels(after,row,["HUGEDATA.txt"],false,0,preserveConflict:true)
+        names.append(contentsOf:try localizedLabels(after,narrow,["HUGEDATA.txt"],true,1,preserveConflict:true))
         for i in names.indices {
             if let blue=blueFraction(after,names[i]) { names[i]["blue"]=blue }
             if let blue=blueFraction(modal,names[i]) { names[i]["modalBlue"]=blue }
