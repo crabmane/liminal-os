@@ -98,7 +98,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
 let screensaver;
-const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{closeScoutForCover();resetLocalAudioTrim();resetAppearanceReconcile();clearModelRouting();clearRetainedHandoff();} });
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{resetLocalOcr(undefined,false);closeScoutForCover();resetLocalAudioTrim();resetAppearanceReconcile();clearModelRouting();clearRetainedHandoff();} });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
 let refreshStarted=0,refreshFinished=0,crewStarted=0;
@@ -254,7 +254,7 @@ court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();}
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const generation=++refreshStarted;
-  clearModelRouting();
+  resetLocalOcr(undefined,false);clearModelRouting();
   try{
     const next=await call('summary');
     if(generation!==refreshStarted)return false;
@@ -1040,7 +1040,8 @@ function clearTaskChecklist(holder=shown?.overlay==='command'?shown.holder:null)
 let taskChecklistMount=0;
 function advanceRoute(){clearTaskChecklist();clearModelRouting();resetPowerProfile(true);resetWorkloadPreview(true);routeEpoch++;scrubResearchBriefing();resetWebpageArchive();resetComfyWorkflow();}
 function scrubResearchBriefing(holder=shown?.overlay==='memory'?shown.holder:null){holder?.querySelector('[aria-label="Offline research collection"]')?.dispatchEvent(new window.Event('liminal-research-briefing-clear'));}
-function resetWebpageArchive(holder=shown?.overlay==='memory'?shown.holder:null,permanent=true){holder?.querySelector('[aria-label="Offline webpage text archive"]')?.dispatchEvent(new window.Event(permanent?'liminal-webpage-archive-reset':'liminal-webpage-archive-clear'));}
+function resetLocalOcr(holder=shown?.overlay==='memory'?shown.holder:null,permanent=true){holder?.querySelector('[aria-label="Selected local image OCR"]')?.dispatchEvent(new window.Event(permanent?'liminal-local-ocr-close':'liminal-local-ocr-clear'));}
+function resetWebpageArchive(holder=shown?.overlay==='memory'?shown.holder:null,permanent=true){resetLocalOcr(holder,permanent);holder?.querySelector('[aria-label="Offline webpage text archive"]')?.dispatchEvent(new window.Event(permanent?'liminal-webpage-archive-reset':'liminal-webpage-archive-clear'));}
 function clearPublicationFrom(holder){resetWebpageArchive(holder);scrubResearchBriefing(holder);const section=holder.querySelector('[aria-label="Offline publication snapshot comparison"]');section?.dispatchEvent(new window.Event('liminal-rss-snapshot-reset'));section?.remove();}
 function clearPublicationComparison(){if(shown?.overlay==='memory')clearPublicationFrom(shown.holder);}
 function resetComfyWorkflow(holder=shown?.overlay==='enterprise'?shown.holder:null,permanent=true){holder?.querySelector('[aria-label="Offline ComfyUI workflow inspector"]')?.dispatchEvent(new window.Event(permanent?'liminal-comfy-workflow-reset':'liminal-comfy-workflow-clear'));}
@@ -1094,6 +1095,13 @@ function mountSection(holder,id){
   const publicationCurrent=()=>researchCurrent()&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open;
   const briefingCurrent=()=>publicationCurrent()&&!calendarTaskTransition;
   const webpageCurrent=briefingCurrent;
+  const ocrCurrent=()=>briefingCurrent()&&!data.paused;
+  const ocrCall=async(name,input)=>{
+    if(!window.mall.scopedCall||!['localOcrRun','localOcrCancel'].includes(name)||name==='localOcrRun'&&!ocrCurrent())throw Error('Selected-image OCR scope changed.');
+    const v=await window.mall.scopedCall(mountedWorld,name,input);
+    if(name==='localOcrRun'&&!ocrCurrent())throw Error('Selected-image OCR scope changed.');
+    return v;
+  };
   const webpageNative=(name,...args)=>window.mall.scopedCall?window.mall.scopedCall(mountedWorld,name,mountedWorld,...args):data.worldId===mountedWorld?call(name,mountedWorld,...args):Promise.reject(Error('The webpage archive world changed.'));
   const webpageCall=async(name,...args)=>{
     if(name==='harnessWebpageArchiveCancel')return webpageNative(name,...args);
@@ -1324,7 +1332,7 @@ function mountSection(holder,id){
     return call(name,...args);
   };
   const localPanel=['chat','localai'].includes(id);
-  const ctx={modelLabCurrent,taskSelectionCurrent,taskChecklistCurrent,taskChecklistScope,taskChecklistSelectionScope:JSON.stringify([mountedWorld,mountedNotesEpoch]),powerProfileCurrent,comfyCurrent,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={modelLabCurrent,taskSelectionCurrent,taskChecklistCurrent,taskChecklistScope,taskChecklistSelectionScope:JSON.stringify([mountedWorld,mountedNotesEpoch]),powerProfileCurrent,comfyCurrent,ocrCurrent,ocrCall,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   if(id==='scout'){
     const paused=data.paused,available=data.scoutAvailable,epoch=++scoutScopeEpoch;
     let notice=null;

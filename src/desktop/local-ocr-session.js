@@ -7,6 +7,7 @@ const {spawn}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
 const {types}=require('node:util');
+const {redact}=require('../harness/tools');
 const LIMIT=Object.freeze({dimension:2048,raw:54+2048*2048*3,output:16384,stderr:4096,fragments:128,reviewMs:60000,readMs:10000});
 const executable='/usr/bin/tesseract',data='/usr/share/tesseract-ocr/5/tessdata/eng.traineddata';
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -69,7 +70,7 @@ function trustedEngine(){
 }
 function textOutput(b){
  const s=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(b);
- if(/[\p{C}\p{Default_Ignorable_Code_Point}]/u.test(s.replace(/[\n\t]/g,''))||/(?:sk-[A-Za-z0-9_-]{12,}|-----BEGIN [^-]+PRIVATE KEY-----|\b(?:password|api[_ -]?key|secret|token)\s*[:=])/i.test(s))throw fail();
+ if(redact(s)!==s||/[\p{C}\p{Default_Ignorable_Code_Point}]/u.test(s.replace(/[\n\t]/g,''))||/(?:sk-[A-Za-z0-9_-]{12,}|-----BEGIN [^-]+PRIVATE KEY-----|\b(?:password|api[_ -]?key|secret|token)\s*[:=])/i.test(s))throw fail();
  return s;
 }
 function createLocalOcrSession({scope,canProceed,choose,confirm,launch=spawn,mono=()=>performance.now(),engine=trustedEngine}={}){
