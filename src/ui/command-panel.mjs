@@ -6,6 +6,7 @@ import { projectTerritories } from './territories.mjs';
 import { focusPlant } from './automation-panel.mjs';
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
+import { parseTaskReportChecklist, taskReportChecklist } from './task-report-checklist.mjs';
 
 const KINDS={ollama:'Local Ollama (this PC)',magnitude:'Magnitude (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
 const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b',magnitude:'Exact downloaded Magnitude model ID','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
@@ -96,7 +97,7 @@ function eventText(e,names,titles){
   }
 }
 
-export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
+export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box,taskSelectionCurrent=()=>true,taskChecklistCurrent=()=>false,taskChecklistScope=()=>false,taskChecklistSelectionScope=null}){
   const out=node('div',null,{class:'command-mode'});
   out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama, Magnitude, or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
@@ -285,7 +286,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     const validSteps=()=>/^\d{1,3}$/.test(d.maxSteps)&&Number(d.maxSteps)>=1&&Number(d.maxSteps)<=100;
     const queue=button('Queue task',()=>act(async()=>{
       const t=await call('harnessTaskCreate',{projectId:d.projectId,agentId:d.agentId,title:d.title,goal:d.goal,priority:d.priority,budget:{maxSteps:Number(d.maxSteps)}});
-      d.title='';d.goal='';d.priority='normal';d.maxSteps='12';cmd.task=t.id;say('Task queued for '+names[t.agentId]+(t.priority!=='normal'?' at '+t.priority+' priority':'')+'.');
+      d.title='';d.goal='';d.priority='normal';d.maxSteps='12';cmd.task=t.id;cmd.taskChecklistSelection=taskChecklistSelectionScope;say('Task queued for '+names[t.agentId]+(t.priority!=='normal'?' at '+t.priority+' priority':'')+'.');
     }),true,!d.title.trim()||!d.goal.trim()||!validSteps());
     const ready=()=>{queue.disabled=!d.title.trim()||!d.goal.trim()||!validSteps();};
     goal.addEventListener('input',()=>{d.goal=goal.value;ready();});
@@ -321,7 +322,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
         li.append(node('span',t.title+' · '+(names[t.agentId]??'agent')+' · '+t.status+' · '+u.steps+' step'+(u.steps===1?'':'s')+' · '+u.tokensIn+' in / '+u.tokensOut+' out'+(u.estimated?' (estimated)':'')));
         if(t.status==='queued')li.append(pick('Priority for '+t.title,Object.entries(PRIORITY),t.priority,(v)=>act(async()=>{await call('harnessPriority',t.id,v);say(t.title+' set to '+v+' priority.');})));
         else li.append(node('span',PRIORITY[t.priority]??t.priority,{class:'priority'}));
-        li.append(button(cmd.task===t.id?'Open':'View',()=>act(async()=>{cmd.task=t.id;})));
+        li.append(button(cmd.task===t.id?'Open':'View',()=>{if(!out.isConnected||!taskSelectionCurrent())return;act(async()=>{cmd.task=t.id;cmd.taskChecklistSelection=taskChecklistSelectionScope;});}));
         if(OPEN.includes(t.status))li.append(button('Cancel',()=>act(async()=>{await call('harnessCancel',t.id);say('Task cancelled.');})));
         tasks.append(li);
       }
@@ -362,8 +363,11 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       if(ledger.unreadableSteps)out.append(text(`${ledger.unreadableSteps} unreadable recorded steps excluded; report incomplete.`,true));
     }
   }
+  let artifact=null;
   if(cmd.task&&titles[cmd.task]){
-    const v=await call('harnessTask',cmd.task);
+    const requestedTask=cmd.task;
+    const v=await call('harnessTask',requestedTask);
+    if(cmd.task!==requestedTask||v?.task?.id!==requestedTask)return out;
     const t=v.task, log=node('ul',null,{class:'chat-log'});
     for(const m of v.messages){
       const li=node('li',null,{'data-who':m.role});
@@ -371,10 +375,13 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       log.append(li);
     }
     const calls=v.calls.map((c)=>c.seq+'. '+c.tool+' ('+c.risk+') · '+c.state).join('\n');
+    const labels=t.status==='done'&&taskChecklistScope()&&cmd.taskChecklistSelection===taskChecklistSelectionScope?parseTaskReportChecklist(t.result):null;
+    artifact=labels?taskReportChecklist({node,button,row,text,current:()=>taskChecklistCurrent()&&cmd.task===requestedTask&&out.isConnected},labels):null;
     out.append(box(node('strong',t.title+' · '+t.status),
       t.result?text('Report: '+t.result):t.error?text('Stopped: '+t.error):text('Budget: '+t.budget.maxSteps+' dispatch attempts, recorded token guard '+t.budget.maxTokens+'.',true),
       v.dispatchBudget?.available?text(v.dispatchBudget.attemptsUsed+'/'+v.dispatchBudget.attemptLimit+' dispatch attempts reserved · '+v.dispatchBudget.recordedReplies+' recorded replies · '+v.dispatchBudget.unreturnedReservations+' reservations without a recorded reply · '+v.dispatchBudget.attemptsRemaining+' attempts remaining. API cost unknown.',true):text(v.dispatchBudget?.reason??'Dispatch budget unavailable.',true),
       log,calls?node('pre',calls):text('No tool calls yet.',true)));
+    if(artifact)out.append(artifact);
   }
 
   const events=await call('harnessEvents',{latest:12});
@@ -384,5 +391,6 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     for(const e of events)ol.append(node('li',new Date(e.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+eventText(e,names,titles)));
     out.append(ol);
   }
+  if(artifact&&!taskChecklistScope())artifact.remove();
   return out;
 }
