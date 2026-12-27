@@ -15,7 +15,8 @@ import tempfile
 import time
 
 from packaged_work_macos_observe import (
-    BOARD, DIRECTORY, FORM, HINT, maximized_geometry, normalized, observed_state,
+    BOARD, DIRECTORY, FORM, HINT, REQUIRED, foreign_labels, maximized_geometry, normalized,
+    observation_result, observed_state,
 )
 
 CREW = "Crew Quarters · optional model chat"
@@ -51,7 +52,8 @@ STEPS = (
     ("hire the sub-agent", "hire"),
 )
 FOREIGN = (BOARD, FORM, "Crew Quarters · Local Identities", "Go to Folder",
-           "Open", "Cancel", "Comfort and display", "Offline sample check (not AI)")
+           "Open", "Cancel", "Comfort and display", "Offline sample check (not AI)",
+           "Offline scripted sample check")
 
 
 def busy_proof(observed, state):
@@ -62,7 +64,7 @@ def busy_proof(observed, state):
     screenshot text is logged. The existing Work rule is used for Nexus and
     Directory, including its distinct, stricter complete-Nexus proof.
     """
-    if not maximized_geometry(observed):
+    if not _busy_observation_data(observed, state) or not maximized_geometry(observed):
         return False
     if state in ("nexus", "directory"):
         return observed_state(observed, state)
@@ -126,6 +128,113 @@ def busy_proof(observed, state):
     return any(complete)
 
 
+# Diagnostic vocabulary only; never print unrecognized OCR text, especially
+# another employee name, user document, focus caption or lead description.
+_VETO_NAMES = {
+    BOARD:"board", FORM:"task-form", DIRECTORY:"directory", CREW:"crew",
+    HR:"hr", "Crew Quarters · Local Identities":"crew-quarters",
+    "Go to Folder":"go-to-folder", "Open":"modal-open", "Cancel":"modal-cancel",
+    "Command Mode · local recipes (not AI)":"old-board",
+    "Comfort and display":"nexus-comfort", "Offline sample check (not AI)":"nexus-old-check",
+    "Offline scripted sample check":"nexus-scripted-check",
+    "Reports to June":"lead-june", "Reports to Kit":"lead-kit",
+}
+
+
+def _busy_observation_data(observed, state):
+    # Validate numeric ranges before isfinite converts arbitrary large ints.
+    # No malformed native observation may reach proof or diagnostic helpers.
+    if (not isinstance(state,str) or state not in (*STATES,"nexus","directory")
+            or not isinstance(observed,dict) or set(observed)!={"full","pane","crop"}):
+        return False
+    crop=observed["crop"]
+    def coordinate(value):
+        return type(value) in (int,float) and 0<=value<=1 and math.isfinite(value)
+    if (not isinstance(crop,dict) or set(crop)!={"left","right","bottom","top"}
+            or not all(coordinate(v) for v in crop.values())
+            or crop["right"]<=crop["left"] or crop["top"]<=crop["bottom"]):
+        return False
+    for index,rows in enumerate((observed["full"],observed["pane"])):
+        if not isinstance(rows,list) or len(rows)>500:
+            return False
+        for row in rows:
+            if (not isinstance(row,dict) or not isinstance(row.get("text"),str)
+                    or len(row["text"])>8192
+                    or not all(coordinate(row.get(k)) for k in ("confidence","x","y"))):
+                return False
+            if index and not (crop["left"]<=row["x"]<=crop["right"] and crop["bottom"]<=row["y"]<=crop["top"]):
+                return False
+    return True
+
+
+def busy_observation_summary(observed, state):
+    """Bounded categorical same-frame facts, not a second acceptance gate.
+
+    Whole malformed observations produce one fixed unavailable label.
+    Confidence/duplicate/geometry counts refer only to exact fixture
+    witnesses; unexpected OCR content is never copied into diagnostics.
+    """
+    if not _busy_observation_data(observed,state):
+        return "unavailable"
+    crop=observed["crop"]
+    groups=(observed["full"],observed["pane"])
+    shared=state in ("nexus","directory")
+    labels=REQUIRED[state] if shared else STATES[state]
+    expected_hint=next((v for v in labels if v.startswith(HINT)),None)
+    expected_lead=next((v for v in labels if v.startswith("Reports to ")),None)
+    if shared:
+        forbidden=foreign_labels(state)
+    else:
+        forbidden=FOREIGN+((HR,) if state.startswith("crew") else (DIRECTORY,CREW))
+        if state=="crew-select": forbidden+=(CREW,)
+        if expected_lead=="Reports to Kit": forbidden+=("Reports to June",)
+        if expected_lead=="Reports to June": forbidden+=("Reports to Kit",)
+    witnesses=("01 The Nexus",*labels) if state=="nexus" else labels
+    def matching(rows,value):
+        return [r for r in rows if (r["text"]==value if value=="wren"
+                                    else normalized(r["text"])==normalized(value))]
+    def good(row):
+        return .65<=row["confidence"]<=1 and .05<row["x"]<.95 and .05<row["y"]<.95
+    def witness_layout(rows):
+        kept=[matching(rows,label) for label in witnesses]
+        if state=="nexus":
+            titles=kept[0]
+            if len(titles) not in (1,2) or not all(map(good,titles)): return "incomplete"
+            kept[0]=[min(titles,key=lambda r:r["y"])]
+        if any(len(items)!=1 or not good(items[0]) for items in kept): return "incomplete"
+        items=[items[0] for items in kept]
+        if max(r["x"] for r in items)-min(r["x"] for r in items)>.25: return "spread"
+        if not all(a["y"]>b["y"]+.002 for a,b in zip(items,items[1:])): return "order"
+        if items[0]["y"]-items[-1]["y"] >= (.70 if shared else .75): return "height"
+        return "complete"
+    facts=[]
+    for key,rows in zip(("full","pane"),groups):
+        counts=[]
+        for label in witnesses:
+            hits=matching(rows,label)
+            counts.append(f"{label}:{sum(map(good,hits))}/{len(hits)}")
+        veto=[_VETO_NAMES.get(v,"known-foreign") for v in dict.fromkeys(forbidden) if matching(rows,v)]
+        hints=[r for r in rows if normalized(r["text"]).startswith(normalized(HINT))]
+        focus_conflicts=sum(normalized(r["text"])!=normalized(expected_hint) for r in hints)
+        lead_conflicts=sum(normalized(r["text"]).startswith("reports to") and normalized(r["text"])!=normalized(expected_lead) for r in rows) if expected_lead else 0
+        name_case=sum(normalized(r["text"])=="wren" and r["text"]!="wren" for r in rows) if "wren" in labels else 0
+        facts.append(f"{key}=[{', '.join(counts)}] layout={witness_layout(rows)} "
+                     f"veto={','.join(veto) or 'none'} focus={len(hints)}/{focus_conflicts} "
+                     f"lead-conflicts={lead_conflicts} name-case={name_case}")
+    width=crop["right"]-crop["left"]
+    height=crop["top"]-crop["bottom"]
+    positioned=(lambda r:r["confidence"]>=.65) if shared else good
+    misplaced=sum(bool(a and b and positioned(a[0]) and positioned(b[0]) and
+                      (abs(a[0]["x"]-b[0]["x"])>.025 or abs(a[0]["y"]-b[0]["y"])>.02))
+                  for a,b in ((matching(groups[0],label),matching(groups[1],label)) for label in labels))
+    result=("maximized-geometry" if not maximized_geometry(observed)
+            else observation_result(observed,state) if shared
+            else "accepted" if busy_proof(observed,state) else "refused")
+    return (f"geometry={'pass' if maximized_geometry(observed) else 'refused'} "
+            f"width={width:.3f} height={height:.3f} "
+            + " ".join(facts) + f" witness-position-conflicts={misplaced} result={result}")
+
+
 def busy_desk(base):
     class BusyDesk(base):
         _busy_refused = False
@@ -153,6 +262,7 @@ def busy_desk(base):
                 if not accepted:
                     self._busy_picture = self.desktop.work_picture(frame)
                 print(f"PACKAGED_BUSY_OBSERVATION {state}: " + ("accepted" if accepted else "refused"))
+                print(f"PACKAGED_BUSY_EVIDENCE {state}: {busy_observation_summary(observed, state)}")
                 self.need(accepted, f"Could not verify actual Busy route and focus: {state}. No action was sent.")
             self._busy_refused = False
 
