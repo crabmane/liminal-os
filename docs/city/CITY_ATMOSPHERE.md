@@ -504,3 +504,29 @@ deterministic texture bytes, seeded façade identity, clock/Hotel/mist,
 navigation, modal/overview/foreign camera suspension, low-power and
 independent ownership release and restart. It does not validate rendered
 pixels, native GPU shadow appearance, frame rates or complete AAA quality.
+
+**Exact exterior source evidence.** Detached source
+`e4c85089a306863e39f20b0a7c76339c8b0d5fff`, tree
+`ca9bdd064dd0c81810df6b77db902706415a0a86` (source-only independent review
+approved) was exercised with Godot 4.8 stable on Linux. The new Central
+focused source stage passed after reconstruction from the earlier exact
+Transit parent; that reconstruction replaced an interrupted unpreserved
+attempt, not another completed implementation. The full unchanged
+atmosphere/lighting/material progression including the new stage passed
+7/7; navigation 7/7 plus search persistence/refusal; overview 2/2;
+City real route and persistence passed. Distribution and native artifact
+structure tests 19/19, strict shared City registry 1/1. No script errors.
+Existing inexpensive Wall detail still returned 240 triangles with nodes
+2176→2176, peak 2197 and resources 59→59, including the new hidden HUD row.
+
+Two independently clean source-only sealed Linux Preview resource packs
+on the same filesystem were byte-identical, 1,798,388 bytes each, SHA-256
+`036fb03463dbf4196e611405ba638368313364287610bd8854915ad168d7bf6a`.
+The external actual Central smoke mounted both packs with successful
+keyboard selection, resource verification, ownership/low-power teardown
+and restart. Source creation times observed 966 and 831 ms; separately
+mounted pack CPU resource setup 772 and 799 ms. These are synchronous
+CPU measurements, not frame rates, GPU memory, native installer tests,
+screenshots, cross-filesystem reproducibility or final AAA verification.
+Neither the renderer configuration nor platform support/release gates
+changed. No native graphical session was available in this environment.
