@@ -504,3 +504,22 @@ connection operations remain independent.
 
 ### Adaptive Local AI — saved Staff preference (source candidate)
 Local AI Setup's successful synthetic test may now be followed by a separate native review to save one actual Staff member's strict preference. Crew Chat explicitly selects the saved local route, revalidates current catalog/digest and estimated RAM, shows the exact bounded one-message request in a native Cancel-default dialog, and records only a complete real-route reply. The fixture uses actual reopened Staff/Colony databases with mocked model transport and native consent. No live inference, native app/device validation, Harness-agent assignment or Godot parity is claimed. See [Adaptive Local AI](ADAPTIVE_LOCAL_AI.md).
+
+### Personal apartment floorplan · existing local Residences
+
+Open **Layout Studio** from the Station desktop or walk to the existing
+**Residences** door and open its room layout editor. The Personal apartment
+floorplan displays the same four saved housing alcoves shown on the mall map.
+Select two different alcoves, select **Review furniture swap**, and inspect the
+two real saved furnishings being exchanged. Choose **Apply reviewed furniture
+swap** to commit both together or Cancel to keep the old layout. The review is
+local, one-use and expires after one minute; reopen and review again if the
+layout, selected world or operation changes. One existing **Undo layout
+change** restores the prior pair together.
+
+The exchange uses the existing world-local housing database, layout history
+and map; no second store, imported asset, task, agent permission, payment or
+ownership record is created. This is the owner's four existing local housing
+alcoves, not separate leased homes or assigned employee apartments. The
+mounted Electron source operation is verified; native graphics and Godot
+apartment parity remain separate work.

@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 68,
+    "verifiedCriteria": 69,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 17
+    "criterionCompletionPercent": 17.25
   },
   "features": [
     {
@@ -2729,15 +2729,26 @@
       "referencePaths": [
         "src/core/construction.js",
         "test/property-claims.test.mjs",
-        "editions/godot-3d/city.gd"
+        "editions/godot-3d/city.gd",
+        "src/core/layout.js",
+        "src/core/layout-profile-session.js",
+        "src/ui/layout-panel.mjs",
+        "test/apartment-furnishing-swap.test.mjs"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Existing property claims and bounded decoration; no complete apartment layout/persistence catalog.",
+      "evidenceScope": "Actual optional owner-local Personal apartment floorplan in Electron Layout Studio and physical Residences: reviewed exchange of two of the four existing saved housing alcoves, existing housing.db and history, exact one-use scope and persisted readback, actual map and single Undo. Does not claim separate owned/assigned employee apartments or Godot spatial parity.",
+      "remainingWork": "Complete apartment catalog, independent owned/assigned apartments, expanded layouts, Godot shared spatial/persistence parity, native applications and measured resource validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-061-1",
           "requirement": "Implement and exercise one bounded useful operation for customizable virtual apartments, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "a0e36156892aec745728de7e3cfa485860b2a607",
+            "tree": "a3143b4cbcff85b5e5f3d2cbe369645f4121c269",
+            "observedAtUTC": "2026-12-27T14:56:52Z",
+            "testPath": "test/apartment-furnishing-swap.test.mjs",
+            "scope": "Actual SQLite and mounted Station desktop/physical Residences operation: exact canonical current layout and bounded history, one-use 60-second pair review, scope/lease/Stop/Resume/world/alias/stale/pending/inert refusals, exact ignored-layout-update and ignored-history-insert rollback, twelve-entry history trim, actual saved map projection, reopen and one undo, separate world and wing preservation. Author19/19 related, independent15/15; full source baseline 1730 tests/1683 pass/28 skip/19 established AF_UNIX EPERM, CORE0. Extra optional 3D census viewport failure reproduced on exact prior base, not claimed passed. No native app, separate ownership, 3D apartment or cross-edition persistence claim."
+          }
         },
         {
           "id": "NF-061-2",

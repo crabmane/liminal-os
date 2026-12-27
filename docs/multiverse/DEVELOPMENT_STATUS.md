@@ -5869,3 +5869,51 @@ gates unchanged. Exact source
 `29892a423d7493ebdc0333350f2ab3b3b7168fc4`.
 OS capture, general activity history/semantic summary, full
 cross-edition parity and native/performance/release gates remain open.
+
+### Next Frontier NF061 — reviewed owner-local apartment furniture exchange
+
+The Station desktop Layout Studio and existing physical Residences open the
+same Personal apartment floorplan, using the four actual saved housing
+alcoves. Two distinct furnishings can be exchanged through a local explicit
+preview and apply. The existing housing.db remains authoritative and one
+existing Undo restores both; the mall map consumes the same saved slots.
+No employee home assignment, separate ownership, path/collision change, AI,
+network, files outside the existing store or new privileges are involved.
+
+The existing native layout review session binds a one-use 60-second ticket
+to the exact pair, canonical layout and bounded retained history, current
+world/organization/store identity, pause and generation. The renderer
+refuses stale detached, pending, malformed, inert and changed selection
+controls; the writer checks the exact reviewed state again. Independent
+review reproduced ignored SQLite writes yielding false success; final
+swap-only transaction now verifies both persisted layout and exact
+appended/trimmed history after the existing replace, then checks scope
+before committing. Both ignored update and ignored history insert fixtures
+roll back the entire exchange. This is not a defense against arbitrary
+malicious same-process or same-user database access.
+
+Exact corrected source `a0e36156892aec745728de7e3cfa485860b2a607`, tree
+`a3143b4cbcff85b5e5f3d2cbe369645f4121c269`: author 19/19 targeted
+actual SQLite, mounted app/map, native main/preload boundary fixture,
+scope, lease, stale two-writer, physical alias, Stop/Resume, cross-world,
+ignored-write, history trim, reopen and one undo tests; independent 15/15
+after correction. Prior baseline opt-ins (Godot Local AI/decimal) full
+1,730 tests, 1,683 passed, 28 skipped, 19 established Discord AF_UNIX
+sandbox listen EPERM failures, no cancellations. CORE scripted-offline
+rehearsal exited zero.
+
+An expanded run enabling additional disposable IPv4 and Godot
+civilization fixtures had 1,730 tests, 1,707 passes, 3 skipped and 20
+failures (the same 19 AF_UNIX plus one optional 3D census smoke).
+The actual 3D census largest-roster viewport failure at
+`test/civilization-report.test.js:54` (panel y165+452, inaccessible
+Close crew roster and Review civilization census) was separately
+reproduced on the exact previous source `7cec155358a215d4eaf4bd2773fa8f5ca8f92cd5`:
+same fixture, Godot 4.8, same font-cache setup, 1/2 passed, same failure.
+No Godot source file changed for this apartment slice; the inherited
+optional viewport issue remains unresolved, thresholds unchanged. The
+native Electron executable was not available and native RSS was not run;
+the optional real Unix socket Docker fixture remains off. No native
+platform, separate apartment ownership, full catalog, 3D or cross-edition
+parity claim. Only NF061-1 is newly verified: 69/400 narrow criteria
+(17.25%), 0/100 complete features, Master 0/8 gates unchanged.
