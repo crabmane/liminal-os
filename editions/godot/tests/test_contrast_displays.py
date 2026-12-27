@@ -198,6 +198,7 @@ class Displays(unittest.TestCase):
         # rehearsal allowlist and fixed editor-only addon directory. Exact equality still rejects omitted or extra
         # test exclusions (including broad globs); not an existence-only test.
         expected = (
+            "tests/local_ai_estimator_smoke.gd", "tests/local_ai_estimator_smoke.gd.uid",
             "tests/pi_lightweight_smoke.gd", "tests/pi_lightweight_smoke.gd.uid", "tests/pi_lightweight_smoke.py",
             "tests/contrast_diagnostic_smoke.gd",
             "tests/dream_radio.gd", "tests/dream_radio.gd.uid", "tests/dream_radio_invalid_smoke.py",
