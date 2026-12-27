@@ -20,6 +20,13 @@ const MemoryShelving=preload("res://memory_shelving.gd")
 var _memory_shelf_targets: Dictionary={}
 var _memory_shelf_mesh: ArrayMesh
 var _memory_shelves_refused:=false
+# The same original passive two-node refinement, only the two actual
+# evidence/operations registered terminals. No new kiosk or status model.
+const WorkConsoleMesh=preload("res://work_console_mesh.gd")
+var _work_console_targets:Dictionary={}
+var _work_console_meshes:Array[ArrayMesh]=[]
+var _work_console_active:=""
+var _work_console_refused:=""
 const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
 const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
@@ -444,7 +451,11 @@ func _build() -> void:
 			kiosk.add_child(cabinet)
 			body_visual.hide()
 		else:
-			_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
+			var display_visual:=_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
+			if service in [RESEARCH_SERVICE,ENTERPRISE_SERVICE]:
+				var body:=body_visual.get_parent() as StaticBody3D
+				var hit:=body.get_child(1) as CollisionShape3D
+				_work_console_targets[service]={"kiosk":kiosk,"id":building.id,"at":at,"body":body,"hit":hit,"shape":hit.shape,"body_pose":body.transform,"hit_pose":hit.transform,"visuals":[{"node":body_visual,"transform":body_visual.transform,"pose":body_visual.global_transform,"mesh":body_visual.mesh,"material":body_visual.material_override},{"node":display_visual,"transform":display_visual.transform,"pose":display_visual.global_transform,"mesh":display_visual.mesh,"material":display_visual.material_override}]}
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
 		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else ("LOCAL TRANSFER" if service == TRANSIT_SERVICE else ("MANUAL STATUS" if service == BROADCAST_SERVICE else "READ ONLY"))))))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:
@@ -462,6 +473,61 @@ func _build() -> void:
 	preload("res://city_assets.gd").decorate(self)
 	preload("res://city_facade_detail.gd").decorate(self)
 	_apply_decor()
+
+## Verify exact mounted owners, signed registry position, and unchanged
+## collision before allocating any detail. No other terminal is eligible.
+func _work_console_sources_ok(service:String,active:bool) -> bool:
+	if service not in [RESEARCH_SERVICE,ENTERPRISE_SERVICE] or registry.is_empty() or _work_console_targets.size()!=2 or not _work_console_targets.has(service): return false
+	var spec:Dictionary=_work_console_targets[service]
+	if not is_instance_valid(spec.kiosk) or spec.kiosk.get_parent()!=self or spec.kiosk.name!=spec.id.replace(".","_") or spec.kiosk.get_meta("building_id","")!=spec.id or spec.kiosk.transform!=Transform3D(Basis.IDENTITY,spec.at) or kiosks.get(service)!=spec.at: return false
+	if not is_instance_valid(spec.body) or not is_instance_valid(spec.hit) or spec.body.get_parent()!=spec.kiosk or spec.body.get_child_count()!=2 or spec.hit.get_parent()!=spec.body or spec.body.transform!=spec.body_pose or spec.hit.transform!=spec.hit_pose or spec.hit.shape!=spec.shape or not spec.shape is BoxShape3D or spec.shape.size!=WorkConsoleMesh.BODY_SIZE or spec.hit.disabled or spec.body.collision_layer!=1 or spec.body.collision_mask!=1: return false
+	if active and (_work_console_active!=service or _work_console_meshes.size()!=2): return false
+	for i in 2:
+		var saved:Dictionary=spec.visuals[i]
+		var visual:Variant=saved.node
+		if not is_instance_valid(visual) or visual.get_parent()!=(spec.body if i==0 else spec.kiosk) or not visual.is_visible_in_tree() or visual.transform!=saved.transform or visual.global_transform!=saved.pose: return false
+		if not saved.mesh is BoxMesh or saved.mesh.size!=(WorkConsoleMesh.BODY_SIZE if i==0 else WorkConsoleMesh.DISPLAY_SIZE) or visual.mesh!=(_work_console_meshes[i] if active else saved.mesh) or visual.material_override!=(null if active else saved.material): return false
+	return true
+
+func _release_work_console() -> void:
+	if _work_console_meshes.size()==2 and _work_console_targets.has(_work_console_active):
+		var spec:Dictionary=_work_console_targets[_work_console_active]
+		for i in 2:
+			var saved:Dictionary=spec.visuals[i]
+			var visual:Variant=saved.node
+			if is_instance_valid(visual) and visual.mesh==_work_console_meshes[i]:
+				# Restore only the mesh and cleared override we still own.
+				if visual.material_override==null: visual.material_override=saved.material
+				visual.mesh=saved.mesh
+	_work_console_meshes.clear()
+	_work_console_active=""
+
+func apply_work_console(service:String) -> bool:
+	if service not in [RESEARCH_SERVICE,ENTERPRISE_SERVICE] or not TransitSurfaces.available():
+		_release_work_console()
+		_work_console_refused=""
+		return false
+	if _work_console_active!="" and _work_console_active!=service: _release_work_console()
+	if _work_console_refused!=service: _work_console_refused=""
+	if _work_console_refused==service: return false
+	if not _work_console_sources_ok(service,_work_console_active==service):
+		_release_work_console()
+		_work_console_refused=service
+		return false
+	if _work_console_active==service: return true
+	var body:=WorkConsoleMesh.body()
+	var screen:=WorkConsoleMesh.display()
+	if body==null or screen==null or not _work_console_sources_ok(service,false):
+		_work_console_refused=service
+		return false
+	_work_console_meshes.assign([body,screen])
+	_work_console_active=service
+	var spec:Dictionary=_work_console_targets[service]
+	for i in 2:
+		var visual:MeshInstance3D=spec.visuals[i].node
+		visual.mesh=_work_console_meshes[i]
+		visual.material_override=null
+	return true
 
 ## One fixed-generation neighborhood. IDs/footprints are independent of seed;
 ## only bounded tower heights and tints change. No service or activity is assigned.

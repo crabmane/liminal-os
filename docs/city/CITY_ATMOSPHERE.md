@@ -939,3 +939,86 @@ peak 2199, resources 63→63. The shared optional four-area graphics
 profile remained exactly 36 map resources and 11,796,444 CPU mip bytes.
 No regression in these actual offline tests; native graphical and full
 release validation remain separate.
+
+### Original Research and Enterprise console geometry
+
+The actual registered F evidence/operations kiosks now have original
+cabinet framing, recessed service panel, passive ventilation grille,
+thin bezel and blank smoked-green glass using the previously tested
+Memory furniture chamfer routine. The original body and display meshes
+are replaced only on ordinary supported first-person Research or
+Enterprise visits, without new scene nodes, lights, textures, startup
+mesh allocation, visual preference, provider connection or storage
+model. This is modest normal appearance refinement, independent of the
+four explicit optional High detail controls. No data, indicators, keys,
+charts or activity are manufactured on the display. Existing labels and
+real F interactions continue to open the exact established review tools.
+The separate actual Enterprise radio is not changed.
+
+Each registered terminal keeps the original body visual AABB
+1.4×1.3×.52 m and display visual AABB 1.20×.48×.06 m, two original
+MeshInstance nodes, poses/orientations, original body collision,
+labels, kiosk identifiers and fixed registry position. The housing's
+three actual material surfaces have [156,12,60] triangles; the display's
+two [48,12]. One eligible installed pair is 288 triangles and 20,736
+returned CPU vertex/normal-array bytes, with no separate resource sets
+for nonvisited rooms. Finite coordinates/unit outward normals and
+clockwise face winding are verified. Four actual mesh-ray tests compare
+recessed cabinet panel and outer frame, recessed display glass and bezel
+from local origin z=1: intersection distances .77/.74 and 1.002/.97 m.
+These are CPU geometry measurements, not rendered frame times or VRAM.
+
+All original source/visual/collision owners must still match the fixed
+registered kiosk before the lazy detail is applied. Modal, low-power,
+unsupported renderer, unrelated camera, room or fictional context change
+restores and releases the owned resources. Foreign replacement material,
+mesh, pose or collider is preserved; invalid source refuses until the
+next qualified scope. No action or permission changes. Research still
+reviews supplied literal text and exact SHA-256, not verified facts.
+Operations still reviews the explicitly supplied counts-only historical
+snapshot and exact hash, never live or authenticated. Closing clears
+source/result/undo; no history is persisted merely by the visual detail.
+
+**Exact evidence.** Independent source/math approval of
+`a77b8b08d4273f7d4c40362f754588990ecd454e`, tree
+`40e59a84a82109969b9b4190499d050bb2a0138e`. Actual two fresh headless
+processes each mounted both original registered controls, verified the
+exact two-node material/mesh ownership, original sign and collision
+snapshots, mesh surfaces/AABBs/rays, no new node creation and real F
+routes. The same original literal search and hash review and real
+selected-organization aggregate from the isolated existing SQLite/MCP
+fixture were exercised. Stale count text cleared after edit; both panels
+scrubbed, no file/model/network activity, fresh process still unpopulated.
+Both actual consoles verified low-power, foreign camera, separate
+material/mesh/transform/collision changes, refusal latch, modal and
+successful qualified re-entry. Existing radio identity and position
+remain intact, and prior Memory geometry route remained verified.
+
+Two separately clean sealed Linux Preview resource-only packs on the same
+filesystem were byte-identical at 2,663,120 bytes (SHA-256
+`319138ef417a389e1d5915585ffb2dc953aa6795aea3bf396aea05d172078f07`).
+Headless editor snapshot-directory and null-image diagnostics were
+reported; both actual exports returned success. Both PCKs mounted the
+actual external fresh/reopened console tests twice (4/4 processes,
+8 real F routes) with the actual isolated aggregate and exact geometry,
+plus membership checks of the new production source, existing shared
+geometry helper, unchanged registry pin and absence of smoke sources
+(2/2). Strict distribution/native artifact structure checks 21/21 and
+exact registry allowlist 1/1 passed. No native graphical image,
+GPU-performance, FPS, native installer, AAA or stable release claim.
+
+The exact clean tracked source completed the full Memory wrapper 40/40
+mounted processes, including the new dual-console fresh/reopen tests,
+prior Memory shelving and real district walking/review/persistence, plus
+related panel checks 3/3. Existing Notebook Recovery 13/13 passed with
+physical restore and ten repeated cabinet visits (84 triangles, nodes
+2178→2178, resources 64→64). Original Lounge Radio physical/pin/cache/
+audio/registry tests 6/6 passed, including actual Enterprise radio F
+behavior. Atmosphere 9/9, navigation 7/7 including search persistence and
+refusal, overview 2/2 and the real City routing/layout migration/reopen/
+refusal suite passed. The old intentionally malformed UTF-8 Curtain
+fixture diagnostic remained and the invalid file was refused. Original
+Station Wall remained 240 triangles, nodes 2178→2178, peak 2199,
+resources 64→64; four-area optional profile still exactly 36 map resources
+and 11,796,444 CPU mip bytes. These are actual offline source checks;
+full integrated and native release validation are separate.

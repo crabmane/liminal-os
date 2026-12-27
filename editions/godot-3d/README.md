@@ -274,6 +274,18 @@ Nothing is fetched, dispatched, approved, stored, or shared. Escape/Close
 clears input/results/undo and restores focus. The hosted source driver
 tests two actual selected disposable MCP scopes, not live operations.
 
+On supported normal first-person visits, the two existing Research and
+Enterprise F consoles now have original chamfered cabinet framing,
+recessed service panel and blank smoked-green glass surrounded by a thin
+bezel. These are the same original body and display visual nodes, exact
+solid footprints, registry identifiers and action labels. The glass shows
+no fabricated operational metrics or simulated activity. Low-power,
+modal, independent camera or room exit restores the owned original
+lightweight visuals. No extra preference, textures, lights, provider
+connection or authority; the Enterprise radio and four optional High
+detail requests are unchanged. See [City atmosphere
+validation](../../docs/city/CITY_ATMOSPHERE.md).
+
 **Retail sample aisle**: walk east through the Atrium at Z22 to the signed catalogue kiosk (36,22), or use the city map/directory. Open the same bundled asset catalogue without travel from the directory. Select one of four included assets and explicitly verify actual byte length and SHA-256 against its built-in pin. The six decorative shelves change color with the existing cosmetic seed; type a seed (ASCII digits, 0–9999), Tab/Preview or Enter, and explicitly save to retain the preview on restart. Invalid or changed-but-unpreviewed input cannot save a previous preview. This is a bounded original sample aisle, not a user file browser, marketplace, storage system or infinite streaming world.
 
 **Curtain Archive**: an optional original fictional theatre west of Atrium at Z22, with a personal reflection journal (desk −36,22). Visit via the map or use **Open reflection journal** from the directory without travel. Type up to 8 KiB UTF-8 and Save explicitly. Unsaved changes stay in the running session; saved notes reopen across starts. Existing invalid or externally changed notes are not overwritten. Notes are plain unencrypted local files, not sensitive storage; use a trusted local profile. Symbolic links are refused but hardlink aliases are not detectable by Godot. This fixed local note is separate from the Archive notebook and is neither AI memory nor actual task evidence.

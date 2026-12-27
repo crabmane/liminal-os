@@ -127,6 +127,10 @@ func _test() -> void:
 		need(false,"Canonical v10 registry unavailable.")
 		_finish()
 		return
+	if "work-consoles" in OS.get_cmdline_user_args():
+		await _work_consoles(scene,OS.get_cmdline_user_args()[1])
+		_finish()
+		return
 	if "memory-shelves" in OS.get_cmdline_user_args() or "memory-shelves-reopen" in OS.get_cmdline_user_args():
 		await _memory_shelves(scene,"memory-shelves-reopen" in OS.get_cmdline_user_args())
 		_finish()
@@ -1740,6 +1744,190 @@ func _memory_shelves(scene: Node,reopen: bool) -> void:
 	await process_frame
 	need(_memory_original(city) and hall.get_child_count()==nodes and scene.active_room=="atrium","Leaving room retained detail or added nodes.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://display-v1.json") and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Passive asset modified a profile or invoked unrelated runtime.")
+	OS.low_processor_usage_mode=old_power
+
+func _console_original(city:Node,service:String) -> bool:
+	for saved in city._work_console_targets[service].visuals:
+		if saved.node.mesh!=saved.mesh or saved.node.material_override!=saved.material or saved.node.global_transform!=saved.pose: return false
+	return true
+
+func _console_mesh_math(mesh:ArrayMesh,dimensions:Vector3,expected:Array[int],rays:Array) -> int:
+	need(mesh!=null and mesh.get_surface_count()==expected.size() and mesh.get_aabb().position.is_equal_approx(-dimensions*.5) and mesh.get_aabb().size.is_equal_approx(dimensions),"Console detailed material/bounds contract missing.")
+	if mesh==null: return 0
+	var counts:Array[int]=[]
+	var triangles:Array=[]
+	var bytes:=0
+	for i in mesh.get_surface_count():
+		var material:=mesh.surface_get_material(i) as StandardMaterial3D
+		need(material!=null and not material.emission_enabled and material.albedo_texture==null and material.normal_texture==null and material.roughness_texture==null and material.roughness>0.0,"Console invented screen output or texture.")
+		var arr:=mesh.surface_get_arrays(i)
+		var vertices:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arr[Mesh.ARRAY_NORMAL]
+		need(vertices.size()%3==0 and normals.size()==vertices.size() and arr[Mesh.ARRAY_INDEX]==null,"Unexpected console vertex contract.")
+		counts.append(vertices.size()/3)
+		bytes+=(vertices.size()+normals.size())*12
+		for j in range(0,vertices.size(),3):
+			var a:=vertices[j]
+			var b:=vertices[j+1]
+			var c:=vertices[j+2]
+			var n:=normals[j]
+			need(a.is_finite() and b.is_finite() and c.is_finite() and n.is_finite() and is_equal_approx(n.length(),1.0) and n.is_equal_approx(normals[j+1]) and n.is_equal_approx(normals[j+2]) and (b-a).cross(c-a).dot(n)<0.0,"Console invalid winding/normal/degenerate face.")
+			for vertex in [a,b,c]:
+				var bound:=dimensions*.5+Vector3.ONE*.00001
+				need(absf(vertex.x)<=bound.x and absf(vertex.y)<=bound.y and absf(vertex.z)<=bound.z,"Console visual exceeded old bounds.")
+			triangles.append([a,b,c])
+	need(counts==expected,"Exact console surface/triangle counts changed: "+str(counts))
+	for ray in rays:
+		var at:Vector3=ray[0]
+		var nearest:=INF
+		for tri in triangles:
+			var hit:Variant=Geometry3D.ray_intersects_triangle(at,Vector3.FORWARD,tri[0],tri[1],tri[2])
+			if hit!=null: nearest=minf(nearest,at.distance_to(hit))
+		need(is_equal_approx(nearest,ray[1]),"Actual console geometry lost recessed face or frame: "+str(nearest))
+	return bytes
+
+func _work_consoles(scene:Node,first:String) -> void:
+	var city:Node=scene.city
+	var old_power:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var services:Array[String]=[city.RESEARCH_SERVICE,city.ENTERPRISE_SERVICE]
+	var original_registry:Dictionary=city.registry.duplicate(true)
+	var original_kiosks:Dictionary=city.kiosks.duplicate(true)
+	var city_nodes:=city.get_child_count()
+	var signs:Dictionary={}
+	for label in city.get_children():
+		if label is Label3D and label.text in ["RESEARCH EVIDENCE DESK","ENTERPRISE OPERATIONS REPORT","F · PASTED TEXT","F · PASTED COUNTS"]: signs[label]=[label.text,label.global_transform]
+	var radio:Node3D=city.get_node_or_null("EnterpriseAnnex/EnterpriseLoungeRadio")
+	var radio_pose:=radio.global_transform if radio!=null else Transform3D()
+	need(city._work_console_targets.size()==2 and city._work_console_meshes.is_empty() and signs.size()==4,"Startup allocated console detail or changed its actual signs.")
+	for service in services: need(_console_original(city,service),"Original terminal not present at startup.")
+	for service in services:
+		var research:bool=service==city.RESEARCH_SERVICE
+		var other:String=city.ENTERPRISE_SERVICE if research else city.RESEARCH_SERVICE
+		scene._open_directory()
+		for _i in (15 if research else 17): key(KEY_TAB)
+		key(KEY_ENTER)
+		await process_frame
+		await process_frame
+		need(scene.active_room==("research" if research else "enterprise") and scene.walker.position==(city.RESEARCH_START if research else city.ENTERPRISE_START) and city._work_console_active==service and city._work_console_sources_ok(service,true) and _console_original(city,other),"Actual conventional annex route failed or activated another console.")
+		if city._work_console_meshes.size()!=2:
+			OS.low_processor_usage_mode=old_power
+			return
+		var body:ArrayMesh=city._work_console_meshes[0]
+		var screen:ArrayMesh=city._work_console_meshes[1]
+		var bytes:=_console_mesh_math(body,Vector3(1.4,1.3,.52),[156,12,60],[[Vector3(0,.30,1),.77],[Vector3(.65,.30,1),.74]])
+		bytes+=_console_mesh_math(screen,Vector3(1.2,.48,.06),[48,12],[[Vector3(0,0,1),1.002],[Vector3(0,.22,1),.97]])
+		need(bytes==20736 and city.get_child_count()==city_nodes,"Exact cabinet/bezel CPU budget or nodes changed.")
+		var spec:Dictionary=city._work_console_targets[service]
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,spec.at+Vector3(0,.9,0)),Vector3.ZERO,null,.001,true),"Original registered terminal collision missing.")
+		await process_frame
+		need(city._work_console_meshes[0]==body and city._work_console_meshes[1]==screen,"Continuous eligible frames reallocated meshes.")
+		print("WORK_CONSOLE_GEOMETRY ",service," body=228 display=60 raw_vertex_normal_bytes=",bytes)
+		# Actual F operations retain their original focused UI and validation.
+		key(KEY_F)
+		var review:Control=scene.research_panel if research else scene.operations_panel
+		need(review.is_open() and review._source.has_focus() and review._source.text.is_empty() and city._work_console_meshes.is_empty() and _console_original(city,service),"Real F failed or modal retained detail.")
+		if research:
+			review._source.insert_text_at_caret("Unverified source
+KEY [7]
+key 7")
+			key(KEY_TAB)
+			review._query.insert_text_at_caret("[7]")
+			key(KEY_ENTER)
+			need(review._results.text.contains("Line 2: KEY [7]") and not review._results.text.contains("Line 3:") and review._results.text.contains(review._source.text.sha256_text()),"Actual literal review/hash failed.")
+		else:
+			review._source.insert_text_at_caret(first)
+			key(KEY_TAB)
+			key(KEY_ENTER)
+			need(review._results.text.contains(first.sha256_text()) and review._results.text.contains("queued: 3") and review._results.text.contains("Waiting steps: 1") and review._results.text.contains("NOT live or authenticated"),"Actual historical counts validation failed.")
+			review._source.insert_text_at_caret("x")
+			await process_frame
+			need(review._results.text.is_empty(),"Edited source retained prior count.")
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(not review.is_open() and review._source.text.is_empty() and review._results.text.is_empty() and not review._source.has_undo() and city._work_console_active==service,"Modal close retained user data or did not restore normal room.")
+		OS.low_processor_usage_mode=true
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and _console_original(city,service),"Low-power retained detailed console.")
+		OS.low_processor_usage_mode=false
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Normal supported view did not restore selected existing console.")
+		var foreign:=Camera3D.new()
+		root.add_child(foreign)
+		foreign.make_current()
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and _console_original(city,service) and foreign.is_current(),"Foreign view inherited detail or lost camera.")
+		scene.first_person_camera.make_current()
+		foreign.queue_free()
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Ordinary return failed.")
+		# Foreign material/mesh owner: release only our exact remaining owner.
+		var saved:Dictionary=spec.visuals[1]
+		var target:MeshInstance3D=saved.node
+		var material:=StandardMaterial3D.new()
+		target.material_override=material
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and city._work_console_refused==service and target.mesh==saved.mesh and target.material_override==material and spec.visuals[0].node.mesh==spec.visuals[0].mesh,"Foreign material ownership not preserved.")
+		target.material_override=saved.material
+		await process_frame
+		need(city._work_console_meshes.is_empty(),"Refused scope repeatedly allocated.")
+		scene._open_directory()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Safe new scope did not retry.")
+		var replacement:=BoxMesh.new()
+		target.mesh=replacement
+		target.material_override=material
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and target.mesh==replacement and target.material_override==material,"Independent replacement mesh overwritten.")
+		target.mesh=saved.mesh
+		target.material_override=saved.material
+		scene._open_directory()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Second valid context did not resume.")
+		var original_pose:Transform3D=target.transform
+		target.position.x+=.02
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and target.mesh==saved.mesh and is_equal_approx(target.position.x,original_pose.origin.x+.02),"Foreign console pose was overwritten or owned mesh retained.")
+		target.transform=original_pose
+		scene._open_directory()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Restored original console pose did not resume.")
+		spec.hit.disabled=true
+		await process_frame
+		await process_frame
+		need(city._work_console_meshes.is_empty() and spec.hit.disabled and _console_original(city,service),"Independent collision change overwritten or invalid geometry retained.")
+		spec.hit.disabled=false
+		scene._open_directory()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._work_console_active==service,"Restored original collider did not permit eligible visual.")
+		scene._open_directory()
+		need(city._work_console_meshes.is_empty() and _console_original(city,service),"Directory retained refined visual.")
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+	for label in signs: need(label.text==signs[label][0] and label.global_transform==signs[label][1],"Existing kiosk action label changed.")
+	if radio!=null: need(city.get_node_or_null("EnterpriseAnnex/EnterpriseLoungeRadio")==radio and radio.global_transform==radio_pose,"Existing functional Enterprise radio changed.")
+	scene._open_directory()
+	scene._visit("atrium")
+	await process_frame
+	need(city._work_console_meshes.is_empty() and _console_original(city,services[0]) and _console_original(city,services[1]) and city.registry==original_registry and city.kiosks==original_kiosks and city.get_child_count()==city_nodes,"Console room exit changed original registry/visuals/nodes.")
+	need(not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://display-v1.json") and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Passive console changed record or began provider operation.")
 	OS.low_processor_usage_mode=old_power
 
 func _finish() -> void:
