@@ -1524,11 +1524,20 @@ func _curtain_high_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
 	var collision_count:=hall.find_children("*","CollisionShape3D",true,false).size()
 	var lights:=hall.find_children("*","OmniLight3D",true,false)
 	check(city._curtain_models.size()==42 and city._curtain_lights.size()==3 and city._curtain_plans.is_empty() and lights.size()==5 and not archive._set_curtain_surface_detail(true),"Expected original asset/lights, no startup high resources.")
+	var never_selected:OmniLight3D=city._curtain_lights.keys()[0]
+	never_selected.shadow_enabled=true
+	await process_frame
+	await process_frame
+	check(never_selected.shadow_enabled and city._curtain_plans.is_empty() and not city._curtain_high_active,"Never-selected profile overwrote independent shadow true.")
 	archive._open_directory()
 	archive._visit_curtain()
 	await process_frame
 	await process_frame
 	check(archive.active_room=="curtain" and toggle.is_visible_in_tree() and toggle.text=="Curtain surfaces: Lightweight" and archive.ambience_controls.is_visible_in_tree(),"Actual Curtain route or shared quality/hum control unavailable.")
+	check(never_selected.shadow_enabled and not archive._set_curtain_surface_detail(true) and never_selected.shadow_enabled,"Foreign shadow change was overwritten on entry or accepted high.")
+	never_selected.shadow_enabled=false
+	# Explicit lightweight clears the refusal label without acquiring shadows.
+	check(archive._set_curtain_surface_detail(false),"Lightweight reset refused.")
 	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
 		root.size=size
 		await process_frame
@@ -1672,6 +1681,25 @@ func _curtain_high_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
 	toggle.grab_focus()
 	key(KEY_ENTER)
 	check(city._curtain_high_active,"Retry after original light restored failed.")
+	changed.shadow_enabled=false
+	await process_frame
+	await process_frame
+	check(_curtain_original(city) and not changed.shadow_enabled and city._curtain_plans.is_empty(),"Independent false shadow overridden or other owned shadows retained.")
+	changed.shadow_enabled=true
+	await process_frame
+	await process_frame
+	check(changed.shadow_enabled and not city._curtain_high_active and city._curtain_plans.is_empty(),"Released profile overwrote later independent true shadow.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(changed.shadow_enabled,"Released profile overwrote later independent shadow while in other room.")
+	changed.shadow_enabled=false
+	archive._visit_city_approach(city.CURTAIN_START)
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._curtain_high_active,"Explicit retry after shadow ownership release failed.")
 	OS.low_processor_usage_mode=true
 	await process_frame
 	await process_frame
