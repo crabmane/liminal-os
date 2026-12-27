@@ -42,7 +42,7 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
     !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'].includes(name)
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
-const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
+const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat','localSetupChat']);
 let live=0, desktopPins=[];
 async function call(name,...args){
   if(name==='displayGet'||name==='displaySet'){
@@ -163,7 +163,7 @@ function renderShell(){
         sim.append(swatch(document,m.color),'Sim: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy);
         li.querySelector('.who').append(sim);
       }
-      const talk=m.agent?button('Command',()=>{openCommand(m.agentId);openPanel('command');}):button('Talk',()=>{chatWith(m.id);openPanel('chat');});
+      const talk=m.agent?button('Command',()=>{openCommand(m.agentId);openPanel('command');}):button('Talk',()=>{talkTo(m.id);});
       talk.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label);talk.classList.add('talk');
       li.append(talk);
       roster.append(li);
@@ -707,7 +707,7 @@ function renderInspect(){
     if(m.agent)facts.append(node('li',m.job?jobLine(m.job):'Idle: no open task.',{'data-job':m.job?'open':'idle'}));
     if(m.offDuty)facts.append(node('li','Off duty (simulation): '+m.offDuty.doing+'.',{'data-off-duty':m.offDuty.district}));
     if(m.factionName!=null)facts.append(node('li','Simulation: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy+(m.duty?' · '+m.duty:'')));
-    const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{chatWith(m.id);openPanel('chat');},true);
+    const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{talkTo(m.id);},true);
     open.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label+' (inspect card)');
     card.append(facts,row(open,mode==='colony'?button('Show district',()=>chooseDistrict(districtOf(m),true)):button('Center',()=>{const at=crewTile(picture,m.id);if(at){view={focus:[at[0]+.5,at[1]+.5],zoom:view.zoom};viewMap(picture,view);}}),
       button('Close',()=>{picked=null;renderMap();renderShell();})));
@@ -803,6 +803,10 @@ function closeOverlay(){
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null;
+function talkTo(id){
+  if(chatWith(id)&&overlay==='chat')void rawCall('localSetupCancel').catch(()=>{});
+  openPanel('chat');
+}
 function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
@@ -886,10 +890,12 @@ async function sourceShare(host,r){
 // Invalidate an open setup review when the user leaves it. IPC cannot
 // attest renderer mounting, so this is best-effort cancellation; native
 // consent remains the authority for any already-approved synthetic request.
-let setupWasOpen=false;
+let setupView=null;
 function render(live=false){
-  if(setupWasOpen&&overlay!=='localai')void rawCall('localSetupCancel').catch(()=>{});
-  setupWasOpen=overlay==='localai';
+  const nextSetupView=['localai','chat'].includes(overlay)?{overlay,world:data.worldId,project:selected}:null;
+  if(setupView&&(!nextSetupView||setupView.overlay!==nextSetupView.overlay||setupView.world!==nextSetupView.world||setupView.project!==nextSetupView.project))
+    void rawCall('localSetupCancel').catch(()=>{});
+  setupView=nextSetupView;
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -904,7 +910,7 @@ function render(live=false){
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
-    const kept=shown?.overlay===overlay&&(overlay!=='localai'||shown.world===data.worldId)&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
+    const kept=shown?.overlay===overlay&&(!['localai','chat'].includes(overlay)||(shown.world===data.worldId&&shown.project===selected))&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
@@ -916,7 +922,7 @@ function render(live=false){
     if(!((live===true||overlay==='desktop')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     const keepSetup=overlay==='localai'&&kept&&shown.paused===data.paused;
-    shown={overlay,holder,caption:captions[overlay],way,world:data.worldId,paused:data.paused};
+    shown={overlay,holder,caption:captions[overlay],way,world:data.worldId,project:selected,paused:data.paused};
     if(!keepSetup&&(overlay!=='desktop'||!kept))mountSection(holder,overlay);
     return;
   }

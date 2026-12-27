@@ -63,6 +63,15 @@ function setupCatalog(data) {
   if(records.length>128||records.some(m=>aliases.get(m.name.toLowerCase())!==1))throw Error('The local setup model list is too large or ambiguous.');
   return records.map(m=>({name:m.name,digest:m.digest,sizeBytes:Number.isSafeInteger(m.size)&&m.size>0?m.size:null}));
 }
+// A narrowly scoped assigned crew conversation. Exact bytes are shown by the
+// native owner dialog before this payload may be dispatched. No prior chat,
+// project/session context, tools or user-supplied runtime controls are included.
+function assignedPayload(model,system,text){
+  if(!localTag(model)||typeof system!=='string'||typeof text!=='string'||!text.trim()||
+     Buffer.byteLength(system+text)>1600)throw Error('The assigned message exceeds its short-context limit.');
+  return {model,stream:false,keep_alive:0,options:{...setup.OPTIONS},
+    messages:[{role:'system',content:system},{role:'user',content:text}]};
+}
 class Ollama {
   constructor(transport = loopback){ this.transport=transport; }
   async models(signal){ return installed(await this.transport('tags',null,signal)); }
@@ -89,6 +98,25 @@ class Ollama {
     const usage=n=>Number.isSafeInteger(n)&&n>=0?n:null;
     return {passed:content.trim()===setup.PROBES[task].expected,elapsedMs:Math.max(0,Math.round(performance.now()-start)),
       promptTokens:usage(result.prompt_eval_count),outputTokens:usage(result.eval_count)};
+  }
+
+  async assignedConverse({model,digest,system,text,signal,beforeChat}){
+    if(typeof digest!=='string'||!/^[a-f0-9]{64}$/i.test(digest)||typeof beforeChat!=='function')
+      throw Error('The saved local setup could not be verified.');
+    const payload=assignedPayload(model,system,text);
+    const meta=(await this.setupCatalog(signal)).find(m=>m.name===model);
+    if(!meta||meta.digest.toLowerCase()!==digest.toLowerCase())throw Error('The saved local model is missing or changed. Review Local AI Setup again.');
+    if(signal?.aborted)throw Error('The local message was stopped.');
+    beforeChat(meta);
+    if(signal?.aborted)throw Error('The local message was stopped.');
+    const result=await this.transport('chat',payload,signal);
+    if(signal?.aborted)throw Error('The local message was stopped.');
+    const content=result?.message?.content;
+    if(result?.done!==true||result.model!==model||result.message?.role!=='assistant'||
+      Object.hasOwn(result,'done_reason')&&result.done_reason!=='stop'||
+      Object.hasOwn(result.message,'tool_calls')&&(!Array.isArray(result.message.tool_calls)||result.message.tool_calls.length>0)||
+      typeof content!=='string'||!content.trim()||content.length>512)throw Error('The assigned local model returned an incomplete or unexpected reply.');
+    return {text:content.trim(),model:meta.name,digest:meta.digest.toLowerCase()};
   }
 
   async propose({ model, missing, guides, signal }){
@@ -134,4 +162,4 @@ class Ollama {
     return {text:text.trim().slice(0,2000),model:meta.name,digest:meta.digest};
   }
 }
-module.exports={ Ollama, localTag, installed, setupCatalog };
+module.exports={ Ollama, localTag, installed, setupCatalog, assignedPayload };

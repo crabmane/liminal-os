@@ -44,7 +44,7 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
-const localSetup=localSetupApi({scope:mall,measure:()=>hardware(os),confirm:async({title,detail,accept})=>{
+const localSetup=localSetupApi({scope:mall,crewTools:()=>tools(),ownerIdentity:()=>win&&!win.isDestroyed()?win:null,manualBusy:()=>!!chatAbort,measure:()=>hardware(os),confirm:async({title,detail,accept})=>{
   const ownerWindow=win;
   if(!ownerWindow||ownerWindow.isDestroyed())return false;
   const choice=await dialog.showMessageBox(ownerWindow,{type:'warning',title,message:title,detail,buttons:[accept,'Cancel'],
@@ -225,7 +225,7 @@ const api = {
   crewChatLog:(id,staffId)=>{const t=tools();return t.colony.chatLog(id,t.staff.summary(id),staffId);},
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{
-    if(chatAbort)throw Error('A crew reply is already on its way.');
+    if(chatAbort||localSetup.pending())throw Error('A crew reply or local setup operation is already on its way.');
     const scoped=mall(), t=tools(), epoch=dispatchEpoch, controller=new AbortController();
     chatAbort=controller;
     try{

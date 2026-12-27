@@ -1,4 +1,4 @@
-// One independent advisory panel, no model/configuration writes. Rendering,
+// An advisory panel with separately approved per-Staff preference saving. Rendering,
 // switching tabs, and startup never ask a daemon for its inventory.
 const JOBS=[['conversation','Conversation'],['coding','Coding'],['summary','Summarize a synthetic example'],['agents','Agent tasks (structured tools not verified)']];
 const PRIORITIES=[['responsive','Responsiveness'],['balanced','Balanced'],['quality','Answer quality']];
@@ -8,11 +8,11 @@ const examples={
   summary:'Fictional example: a team agreed to meet on Tuesday. On which day? Reply with exactly the day name.',
 };
 const fmt=n=>Number.isSafeInteger(n)?n.toLocaleString()+' MiB':'unknown';
-export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
+export function localAiPanel({call,open,node,button,row,text,box,paused=false,projectId,crew=[]}){
   const out=node('div',null,{class:'local-ai-setup'});
   const status=node('p','No device check has been run.',{role:'status','aria-live':'polite'});
   const view=node('div');
-  let plan=null,busy=false,revision=0;
+  let plan=null,busy=false,revision=0,assignment=false;
   const pick=(label,items,value)=>{
     const el=node('select',null,{'aria-label':label});
     for(const [k,name] of items)el.append(node('option',name,{value:k,selected:k===value}));
@@ -25,8 +25,8 @@ export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
   gamingLabel.prepend(gaming);
   const fields=[task,preference,gaming];
   const clear=()=>{
-    const hadReview=!!plan||busy;
-    revision++;plan=null;
+    const hadReview=!!plan||busy||assignment;
+    revision++;plan=null;assignment=false;
     if(hadReview)void call('localSetupCancel').catch(()=>{});
     view.replaceChildren();
     status.textContent='Settings changed. Check this device again.';
@@ -34,7 +34,7 @@ export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
   for(const field of fields)field.addEventListener('change',clear);
   const scan=button('Check this device',async()=>{
     if(!out.isConnected||busy||paused)return;
-    const turn=++revision;plan=null;view.replaceChildren();
+    const turn=++revision;plan=null;assignment=false;view.replaceChildren();
     setBusy(true);
     status.textContent='Waiting for native approval and local inventory…';
     try{
@@ -54,6 +54,38 @@ export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
   out.append(text('A local, opt-in setup review. No software or model weights are downloaded. No inference or assignment starts automatically. Your independent Ollama daemon may log or relay loopback requests.',true),
     row(task,preference,gamingLabel),row(scan),status,view);
   if(paused)out.append(text('Dispatch is stopped. Resume before checking or testing a model.'));
+  function offerAssignment(result,turn){
+    const members=crew.filter(m=>!m.agent);
+    if(!result?.assignmentToken||!projectId||!members.length)return;
+    assignment=true;
+    const target=pick('Actual Staff member for saved setup',members.map(m=>[m.id,m.label+' · '+m.role]),members[0].id);
+    const boxView=node('div');
+    const card=box(node('h3','Save one tested local setup'),text('Save a preference for one actual Staff member, not a dispatch grant. Each conversation needs new native approval and current model/memory checks.'),row(target),boxView);
+    view.append(card);
+    let generation=0;
+    async function load(){
+      const n=++generation,staff=target.value;
+      boxView.replaceChildren(text('Reviewing current saved revision…'));
+      try{
+        const saved=await call('localSetupRead',projectId,staff);
+        if(!card.isConnected||revision!==turn||generation!==n||target.value!==staff||!assignment)return;
+        const apply=button('Review and save exact local setup',async()=>{
+          if(!apply.isConnected||!card.isConnected||revision!==turn||generation!==n||target.value!==staff||!assignment||busy)return;
+          assignment=false;apply.disabled=true;target.disabled=true;setBusy(true);
+          status.textContent='Waiting for native owner approval to save this preference…';
+          try{
+            const changed=await call('localSetupAssign',{token:result.assignmentToken,project:projectId,staff,revision:saved.revision});
+            if(!card.isConnected||revision!==turn)return;
+            status.textContent=changed?'Saved local setup for '+members.find(m=>m.id===staff).label+'. Revalidation required before use.':'Save cancelled. Run a new synthetic test before applying.';
+          }catch{if(card.isConnected&&revision===turn)status.textContent='The setup could not be saved; run a new synthetic test.';}
+          finally{setBusy(false);}
+        },true,paused||saved.status==='invalid');
+        boxView.replaceChildren(text(saved.value?'Current preference: '+saved.value.model+' (revalidation required).':'No active saved local preference.'),row(apply));
+      }catch{if(card.isConnected&&revision===turn&&generation===n)boxView.replaceChildren(text('Could not review this Staff member’s setup.'));}
+    }
+    target.addEventListener('change',()=>{if(assignment&&!busy&&card.isConnected)void load();});
+    void load();
+  }
   function draw(){
     const m=plan.machine;
     view.replaceChildren(box(node('h3','Device snapshot'),text(m.platform+' · '+m.arch+' · '+(m.cpus??'unknown')+' available CPU threads'),
@@ -93,6 +125,7 @@ export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
         status.textContent=result?(result.passed?'Synthetic test passed.':'Synthetic test did not match the expected answer.')+
           ' '+result.model+' · '+result.elapsedMs+' ms · input '+(result.promptTokens??'unknown')+
           ' / output '+(result.outputTokens??'unknown')+' tokens reported. No model assignment saved.':'Synthetic test cancelled.';
+        if(result?.passed)offerAssignment(result,turn);
       }catch{if(out.isConnected&&revision===turn)status.textContent='Synthetic test could not finish or its approval expired. No fallback or model assignment was made.';}
       finally{setBusy(false);}
     },true,true);
@@ -106,7 +139,7 @@ export function localAiPanel({call,open,node,button,row,text,box,paused=false}){
       text('Smallest model whose upper estimated RAM fits the current conservative budget. Task support remains unverified.'),
       ...(plan.alternative?[text('Another estimated-fit candidate: '+plan.alternative)]:[]),
       row(model),text('Fixed synthetic prompt: '+examples[plan.task]),text('One request, 2048 context and 32 output tokens requested; no tools. You will see the exact request and model digest in a native approval dialog.'),
-      label,row(run),text('Results are temporary. To use a model for a real conversation, open existing Crew Chat and manually select the installed model. This setup does not alter agent or chat settings.',true),
+      label,row(run),text('Test results are temporary. A successful test can be followed by a separate native approval to save one Staff preference. Manual Crew Chat remains available.',true),
       ...(open?[row(navigation('Open Crew Chat','chat'),navigation('Back to Command Mode','command'))]:[])));
   }
   return out;
