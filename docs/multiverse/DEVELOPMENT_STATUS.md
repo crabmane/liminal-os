@@ -6183,3 +6183,59 @@ app/graphics, advanced editing/recording, persistent export, measured
 performance and Godot audio-editor parity are not established.
 Only NF074-1 becomes verified: 70/400 narrow criteria (17.5%), 0/100
 complete features, Master 0/8 unchanged. No branch, CI or release change.
+
+### Next Frontier NF038 — bounded supplied-study screening
+
+Godot 3D's existing Research Local Evidence Review now has a separately
+opened supplied-study screening tool, from both the explorable Research
+desk and conventional city directory. The user supplies 2–6 study text
+bodies in one strict <=32 KiB plain-text packet with a review topic,
+literal inclusion term and optional exclusion term. Actual deterministic
+case-insensitive line screening classifies all supplied labels as
+included/excluded/ambiguous/no-match; the disclosed rule also reports
+all-supplied and unique-body counts. Exact normalized duplicate bodies
+retain their individual labels/citations but do not inflate unique
+classification totals. Each body has an actual SHA-256 and byte/line
+counts, plus exact bounded first matching-line excerpts with body-relative
+line/column citations and matching-line counts for both terms.
+
+The existing strict explicit-paste draft component is reused; no new
+automatic clipboard operation, source retrieval, network, file, database,
+model, permission or persistence was added. Stale focus/edit/route/close
+controls clear or refuse private results, including Back/Escape/reopen,
+and the older hidden literal draft is cleared when entering the new
+tool. Existing literal evidence and declared-claim comparison are
+retained; Retail does not obtain screening authority. The result is
+a preliminary offline screening of supplied text, not verified
+publication sources, comprehensive literature coverage, credibility,
+agreement, scientific conclusions, or a complete literature review.
+See `docs/frontier/SUPPLIED_STUDY_SCREENING.md`.
+
+Independently reviewed exact standalone source
+`104109acf6d0cc6b1f86c1195ac5282a7eaa0953`, tree
+`ce0c3d7d0ef34fc501b8cc756d1ca40b3a367430`, parent
+`7f4a80a614bbe4117b31249cafc239cb51111e06`: author and independent
+actual Godot 4.8 dedicated Research smoke passed (all classes, exact
+hash/excerpt, duplicates, CRLF/control/Unicode/32 KiB boundaries,
+stale focus and close, portrait and landscape). Author full City Memory
+wrapper exit 0 with 36 successful City stage markers, Research,
+Operations and Broadcast panel checks, and no script errors; strict
+export inventory assertion 1/1. True clean integrated source
+`2026b6ade6783e8a471dee73822fb745a78ed14c`, tree
+`4c45bf0d5ad383575a7428388c494cf70cae6e9c`, actual parents
+`ac8013a327133c9b5a0d24ff06f8308c30f19cbe` and the standalone source;
+six changed paths byte-identical second parent, all prior audio/source
+and gates preserved. Integrated full City Memory wrapper again exit 0,
+36 stage markers plus Research/Operations/Broadcast checks, no script
+errors, including actual physical and conventional Research screening,
+previous claim/research, Retail and restarted process. Expanded Node
+`LIMINAL_LOCAL_AI_GODOT`, `LIMINAL_DECIMAL_GODOT`,
+`LIMINAL_CIVILIZATION_GODOT`, local loopback/Docker TCP/Home Assistant
+TCP fixture opt-ins: **1735 tests, 1713 passed, 3 skipped, 19 existing
+restricted-host Discord AF_UNIX listen EPERM failures** (message and
+code counts each 19; zero cancelled, exit 1); exact preceding baseline.
+CORE rehearsal exit 0. No native/UI-device, paid or live provider
+operation, complete review, persistent review or other-edition parity
+verified. Only NF038-1 receives narrow source credit: 71/400 (17.75%),
+broad 0/100 and Master 0/8 unchanged. No remote ref, hosted CI,
+main merge, signing or release from this detached workstream.

@@ -20,7 +20,7 @@ const verifiedTestPath = (id, p) => {
   asPath(p);
   if (id === 'NF-077-1') assert.equal(p, 'editions/godot-3d/smoke_city_assets.gd');
   else if (id === 'NF-006-1') assert.equal(p, 'editions/godot/tests/note_links_smoke.gd');
-  else if (id === 'NF-034-1') assert.equal(p, 'editions/godot-3d/smoke_research_panel.gd');
+  else if (id === 'NF-034-1' || id === 'NF-038-1') assert.equal(p, 'editions/godot-3d/smoke_research_panel.gd');
   else assert.ok(/^test\/.*\.test\.(js|mjs)$/.test(p));
 };
 const phases = [2,3,3,4,1,5,5,4,2,3];
@@ -81,7 +81,7 @@ test('frontier progress is calculated from explicit, test-backed narrow criteria
   });
 });
 
-test('only the matching NF-077-1, NF-006-1 and NF-034-1 may cite their exact Godot tests', () => {
+test('only the matching NF-077-1, NF-006-1, NF-034-1 and NF-038-1 may cite their exact Godot tests', () => {
   verifiedTestPath('NF-077-1', 'editions/godot-3d/smoke_city_assets.gd');
   assert.throws(() => verifiedTestPath('NF-077-2', 'editions/godot-3d/smoke_city_assets.gd'));
   assert.throws(() => verifiedTestPath('NF-006-1', 'editions/godot-3d/smoke_city_assets.gd'));
@@ -99,5 +99,12 @@ test('only the matching NF-077-1, NF-006-1 and NF-034-1 may cite their exact God
   assert.throws(() => verifiedTestPath('NF-077-1', 'editions/godot-3d/smoke_research_panel.gd'));
   assert.throws(() => verifiedTestPath('NF-034-1', 'editions/godot-3d/../godot-3d/smoke_research_panel.gd'));
   assert.throws(() => verifiedTestPath('NF-034-1', 'editions/godot-3d/smoke_city_memory.gd'));
+  verifiedTestPath('NF-038-1', 'editions/godot-3d/smoke_research_panel.gd');
+  assert.throws(() => verifiedTestPath('NF-038-2', 'editions/godot-3d/smoke_research_panel.gd'));
+  assert.throws(() => verifiedTestPath('NF-039-1', 'editions/godot-3d/smoke_research_panel.gd'));
+  assert.throws(() => verifiedTestPath('NF-038-1', 'editions/godot-3d/smoke_city_memory.gd'));
+  assert.throws(() => verifiedTestPath('NF-038-1', 'editions/godot-3d/nonexistent_screening_test.gd'));
+  assert.throws(() => verifiedTestPath('NF-038-1', 'editions/godot-3d/../godot-3d/smoke_research_panel.gd'));
+  assert.throws(() => verifiedTestPath('NF-038-1', 'test/city-layout.test.js'));
   verifiedTestPath('NF-050-1', 'test/security-conditions.test.mjs');
 });

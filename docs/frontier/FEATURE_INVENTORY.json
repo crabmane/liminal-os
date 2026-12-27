@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 10,
-      "Partially implemented": 76,
+      "Missing": 9,
+      "Partially implemented": 77,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 70,
+    "verifiedCriteria": 71,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 17.5
+    "criterionCompletionPercent": 17.75
   },
   "features": [
     {
@@ -1686,18 +1686,30 @@
       "name": "Automated literature reviews",
       "district": "Research Institute",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/curtain-archivist.js",
-        "docs/civilization/ARCHIVIST_SEMANTIC_PREPARATION.md"
+        "docs/civilization/ARCHIVIST_SEMANTIC_PREPARATION.md",
+        "editions/godot-3d/literature_screening.gd",
+        "editions/godot-3d/research_panel.gd",
+        "editions/godot-3d/smoke_research_panel.gd",
+        "editions/godot-3d/smoke_city_memory.gd",
+        "docs/frontier/SUPPLIED_STUDY_SCREENING.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Metadata retrieval and selected snippets are not a literature review with source coverage and citations.",
+      "evidenceScope": "Actual bounded offline owner-supplied study screening in Godot 3D Research, physical desk and direct directory route. Two to six explicitly supplied text bodies, literal include/exclude rules, per-source exact normalized SHA-256 and first-match line/column excerpt citations, all-input and unique-body coverage/classification totals, exact duplicate marking. A preliminary scope only; no external source verification or inferred findings.",
+      "remainingWork": "Comprehensive literature discovery/review, validated source identities and publication citations, synthesis/quality assessment, richer screening and study extraction, persistent review records, Electron/Godot 2D parity, native accessibility and resource measurements remain open. Supplied exact-text screening is not a comprehensive review.",
       "acceptanceCriteria": [
         {
           "id": "NF-038-1",
           "requirement": "Implement and exercise one bounded useful operation for automated literature reviews, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "2026b6ade6783e8a471dee73822fb745a78ed14c",
+            "tree": "4c45bf0d5ad383575a7428388c494cf70cae6e9c",
+            "observedAtUTC": "2026-12-27T15:55:29Z",
+            "testPath": "editions/godot-3d/smoke_research_panel.gd",
+            "scope": "Actual Godot 4.8 source mounted Research supplied-study screening: 2–6 sources, 32 KiB packet, explicit topic and literal include/exclude, included/excluded/ambiguous/no-match, exact normalized-body hashes and matching line/column excerpts, duplicate rows not counted again, strict raw input and stale focus/close/route refusal. Independently reviewed exact standalone source and actual dedicated smoke. Both standalone and exact integrated smoke-city-memory.py exit 0 with 36 City stage markers and Research/Operations/Broadcast panel checks (physical and conventional Research, portrait/landscape, old claims, Retail/reopen), strict export 1/1; expanded Node 1735/1713 pass/3 skip/19 established AF_UNIX listen EPERM, CORE0. No comprehensive literature review, live source or native/other-edition claim."
+          }
         },
         {
           "id": "NF-038-2",
