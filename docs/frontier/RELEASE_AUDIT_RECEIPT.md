@@ -11,7 +11,10 @@ implementation/test review.
 The gate accepts no command-line arguments. It uses the existing project
 package.json and package-lock.json, bounded canonical UTF-8 JSON, exact
 physical regular-file reads with one link, SHA-256 and raw committed Git
-blob comparisons. Both must exactly match the selected Git HEAD;
+blob comparisons. Local Git proof disables lazy promisor fetching and all Git transport
+protocols, with optional index locks disabled. A missing local promised
+object refuses without retrieving it. Neither source file is refreshed.
+Both must exactly match the selected Git HEAD;
 root dependency specifiers must be exact pinned versions, matching
 top-level lock versions. Lock version 3 is required; only bounded
 canonical public registry tarball rows, exact versions and SHA-512
@@ -69,7 +72,9 @@ reify or install. Current reviewed lock has 30 non-root packages,
 npm category counts prod2/dev29/optional1/peer0/peerOptional0/total30.
 Tests exercise exact fields, no credentials/config forwarding,
 unknown/finding/malformed/timeout/coverage refusal, source and copy
-changes, committed identity, and cleanup. Actual fresh official
+changes, committed identity, missing partial-clone objects, unchanged
+index after a same-byte timestamp change, and cleanup. Proxy or
+shared-backed response buffers fail closed without reading traps. Actual fresh official
 registry audit, native artifact checks and broader cross-platform
 toolchain validation remain explicitly unverified until authorized.
 

@@ -25,7 +25,7 @@ function fixture(t,{manifestBytes=manifest,lockBytes=lock}={}){
   customGit=gitHook;
   return runAudit({root:folder,tools,now:()=>now,run:(file,args,opts)=>{
    if(file===git){
-    a.ok(args.includes('--no-replace-objects'));a.ok(args.includes('--no-pager'));a.equal(opts.env.GIT_TERMINAL_PROMPT,'0');
+    a.ok(args.includes('--no-replace-objects'));a.ok(args.includes('--no-pager'));a.equal(opts.env.GIT_TERMINAL_PROMPT,'0');a.equal(opts.env.GIT_NO_LAZY_FETCH,'1');a.equal(opts.env.GIT_ALLOW_PROTOCOL,'');a.equal(opts.env.GIT_OPTIONAL_LOCKS,'0');
     if(customGit)customGit(args,opts);
     return cp.spawnSync(file,args,opts);
    }
@@ -86,11 +86,14 @@ test('strict audit output coverage, malformed/unknown/finding/timeout and access
   {...response(),signal:'SIGTERM'}, {...response(),stdout:Buffer.alloc(LIMIT.output+1,65)},
   {...response(),stdout:Buffer.from([0xff])}, {...response(),stdout:Buffer.from('{"unknown":true}')},
   new Proxy(response(),{get(){traps++;return 0;}}),
+  {...response(),stdout:new Proxy(response().stdout,{getPrototypeOf(){traps++;return Buffer.prototype;}})},
+  {...response(),stdout:Buffer.from(new SharedArrayBuffer(512))},
   {status:0,signal:null,get stdout(){traps++;return response().stdout;}},
   {status:0,signal:null,stdout:response().stdout,get error(){traps++;return null;}}
  ])a.throws(()=>parseResult(v,count));a.equal(traps,0);
  const finding=report();finding.metadata.vulnerabilities.high=1;finding.metadata.vulnerabilities.total=1;finding.vulnerabilities.synthetic={severity:'high'};a.throws(()=>parseResult(response(finding),count));
  const duplicate=response();duplicate.stdout=Buffer.from(duplicate.stdout.toString().replace('"high":0','"high":1,"high":0'));a.throws(()=>parseResult(duplicate,count));
+ const raw=response().stdout,shared=Buffer.from(new SharedArrayBuffer(raw.length));raw.copy(shared);a.throws(()=>parseResult({...response(),stdout:shared},count));
  a.equal(parseResult(response(),count).dependencies.total,count);
  const wrong=report();wrong.metadata.dependencies.dev--;wrong.metadata.dependencies.prod++;a.throws(()=>parseResult(response(wrong),inspected.dependencies));
 });
@@ -136,4 +139,30 @@ test('actual local bundled npm identity and virtual lock count, no audit call or
  // registry APIs or install methods in this test.
  const tree=await new Arborist({path:root,packageLock:true}).loadVirtual();a.equal(tree.inventory.size-1,count);
  const d={prod:0,dev:0,optional:0,peer:0,peerOptional:0,total:tree.inventory.size-1};for(const node of tree.inventory.values()){let prod=true;for(const k of ['dev','optional','peer','peerOptional'])if(node[k]){d[k]++;prod=false;}if(prod)d.prod++;}a.deepEqual(d,inspected.dependencies);
+});
+
+test('actual local partial clone missing blob cannot lazy fetch before npm; ordinary Git proof remains local and read-only',t=>{
+ const f=fixture(t),folder=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-audit-partial-')));t.after(()=>fs.rmSync(folder,{recursive:true,force:true}));
+ const partial=path.join(folder,'partial'),env={HOME:folder,USERPROFILE:folder,PATH:path.dirname(git),GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(folder,'empty-gitconfig'),GIT_TERMINAL_PROMPT:'0'};
+ fs.writeFileSync(env.GIT_CONFIG_GLOBAL,'');if(process.platform==='win32'){env.SystemRoot='C:\\Windows';env.WINDIR='C:\\Windows';}
+ f.command('config','uploadpack.allowFilter','true');
+ const local=cp.spawnSync(git,['--no-pager','-c','protocol.file.allow=always','clone','--no-checkout','--filter=blob:none',require('node:url').pathToFileURL(f.folder).href,partial],{env,encoding:'utf8'});
+ a.equal(local.status,0,local.stderr);
+ fs.writeFileSync(path.join(partial,'package.json'),manifest);fs.writeFileSync(path.join(partial,'package-lock.json'),lock);
+ const object=f.command('rev-parse',f.revision+':package.json').trim();
+ const absent=()=>cp.spawnSync(git,['-C',partial,'cat-file','-e',object],{env:{...env,GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''},encoding:'utf8'});
+ a.notEqual(absent().status,0,'fixture must have a genuinely missing promised blob');
+ let npm=0,reads=0;
+ a.throws(()=>runAudit({root:partial,tools:f.tools,now:()=>now,run:(file,args,opts)=>{
+  if(file!==git){npm++;return response();}
+  a.equal(opts.env.GIT_ALLOW_PROTOCOL,'');a.equal(opts.env.GIT_NO_LAZY_FETCH,'1');if(args.includes('cat-file'))reads++;
+  return cp.spawnSync(file,args,opts);
+ }}));
+ a.equal(npm,0);a.equal(reads,1);a.notEqual(absent().status,0,'proof must leave promised blob absent');
+ const index=path.join(f.folder,'.git','index'),before=sha(fs.readFileSync(index)),file=path.join(f.folder,'package.json');
+ fs.utimesSync(file,new Date('2020-01-01T00:00:00Z'),new Date('2020-01-01T00:00:00Z'));
+ let early=0;const receipt=f.run({gitHook:(_args,opts)=>{a.equal(f.requests(),early);a.equal(sha(fs.readFileSync(index)),before);a.equal(opts.env.GIT_OPTIONAL_LOCKS,'0');},audit:()=>{a.equal(sha(fs.readFileSync(index)),before);early++;return response();}});
+ a.equal(receipt.revision,f.revision);a.equal(f.requests(),1);a.equal(sha(fs.readFileSync(index)),before);
+ const clean=cp.spawnSync(git,['-C',f.folder,'status','--porcelain','--untracked-files=no'],{env:{...env,GIT_OPTIONAL_LOCKS:'0',GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''},encoding:'utf8'});
+ a.equal(clean.status,0);a.equal(clean.stdout,'');a.equal(sha(fs.readFileSync(index)),before);
 });

@@ -28,10 +28,12 @@ const digestOk=s=>typeof s==='string'&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(s)&&B
 const depFields=['dependencies','devDependencies','optionalDependencies','peerDependencies'];
 const typed=Object.getPrototypeOf(Uint8Array.prototype);
 function copyBuffer(v,max){
- if(!Buffer.isBuffer(v)||types.isProxy(v)||['length','byteLength','byteOffset','buffer'].some(k=>Object.hasOwn(v,k)))throw fail('Release audit bytes unavailable.');
+ if(types.isProxy(v)||!Buffer.isBuffer(v)||['length','byteLength','byteOffset','buffer'].some(k=>Object.hasOwn(v,k)))throw fail('Release audit bytes unavailable.');
  const n=Object.getOwnPropertyDescriptor(typed,'byteLength').get.call(v);
  if(n<1||n>max)throw fail('Release audit bytes unavailable.');
- return Buffer.from(new Uint8Array(Object.getOwnPropertyDescriptor(typed,'buffer').get.call(v),Object.getOwnPropertyDescriptor(typed,'byteOffset').get.call(v),n));
+ const backing=Object.getOwnPropertyDescriptor(typed,'buffer').get.call(v);
+ if(types.isSharedArrayBuffer(backing))throw fail('Release audit bytes unavailable.');
+ return Buffer.from(new Uint8Array(backing,Object.getOwnPropertyDescriptor(typed,'byteOffset').get.call(v),n));
 }
 function decode(v,max){
  if(typeof v==='string'){if(Buffer.byteLength(v,'utf8')>max||!v.isWellFormed())throw fail('Release audit response too large or invalid.');return v;}
@@ -170,7 +172,7 @@ function child(run,file,args,options,limit=LIMIT.output){
  return result;
 }
 function gitSnapshot(root,tools,work,run){
- const env={...minimalEnv(work,tools),GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:work.gitconfig,GIT_TERMINAL_PROMPT:'0',GIT_OPTIONAL_LOCKS:'0'};
+ const env={...minimalEnv(work,tools),GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:work.gitconfig,GIT_TERMINAL_PROMPT:'0',GIT_OPTIONAL_LOCKS:'0',GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''};
  const call=(args,max)=>copyBuffer(own(child(run,tools.git,['--no-pager','--no-replace-objects','-C',root,...args],{cwd:root,env},max),'stdout'),max);
  const top=decode(call(['rev-parse','--show-toplevel'],4096),4096).replace(/\r?\n$/,'');
  if(fs.realpathSync(top)!==root)throw fail('Audit must run at the exact repository root.');
