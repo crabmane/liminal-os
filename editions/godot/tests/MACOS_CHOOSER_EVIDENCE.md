@@ -492,3 +492,57 @@ positive outcome still uses the existing separate acceptance code.
 
 This is Linux Python source/mock-driver validation only; no native Swift,
 Vision, AX or actual Intel Chosen rerun/fix is claimed.
+
+### Chosen fixture legibility refinement (source-only)
+
+Intel hosted job 161203952610 on da49c533 confirmed Go To Folder
+readiness and the exact copied synthetic path, then refused selection at
+`band-local-filename-invalid-or-weak-other`. The optional pixel diagnosis
+was unavailable or outside its existing scope. Neither the original
+Vision misrecognition nor a positive replacement witness is proven.
+
+The fixed oversize Chosen fixture is now `HUGEDATA.txt` instead of
+`long.txt`: still exactly 8,193 ASCII bytes of the same content, same
+.txt filter, select/read/refuse/delete/restart path. The longer uppercase
+synthetic basename is an attempt to improve native OCR legibility; it
+is not an alias, normalization, lower threshold, new path or proof of
+success. The observer and Python verifier require that exact case and
+filename. Mac, Windows, Linux and source rehearsal consume the same
+fixture and expectations. The existing three shorter filenames and
+cancel journey remain unchanged. Separate folder-search fixtures retain
+their names.
+
+The existing *optional* glyph diagnosis can report its deepest fixed
+refusal stage, not raw OCR, paths, titles or coordinates. Stages describe
+only the already observed data and existing disclosure binding, not why
+native Vision produced its observations. No additional capture, input,
+replay, acceptance path, relaxed threshold or disclosure is introduced.
+A diagnosis or logging exception cannot replace the independent refusal.
+
+Actual Linux headless Godot 4.8 source Chosen rehearsal: 169 key presses,
+2 saves, 4 choices, 1 cancellation and 2 refusals; adjacent Brought:
+307 presses, 5 saves, 4 choices, 1 cancellation and 2 refusals.
+Source rehearsals substitute the chooser callback and do not validate
+native macOS, Windows or Linux chooser behavior. Hosted native Chosen
+must pass on the new exact source; this is not a demonstrated native
+repair or a stable release qualification.
+
+Mac driver/helper synthetic suite: 125/125. Shared packaged expectation
+suite: 579/579 (including 20 Chosen tests). Wrong-case/old-name/misspelled
+row and canonical fixture paths refuse; diagnostic category and
+exception/log-sink cases retain refusal with one original capture and
+zero sent keys. Swift/Vision native compilation and actual Mac OCR are
+not tested here.
+
+Independent review identified an inherited case-folded filename match
+in the separate modal-dimming proof. This is distinct from the exact
+selected-row witness. The filename now requires exact case on every
+credible case-fold-equivalent row in this original proof; credible
+conflicting case refuses too. Native control matching remains
+case-insensitive, and brightness/position thresholds are unchanged.
+Wrong-case/mixed-case/old-name fixtures with otherwise strong modal
+dimming fail the real mocked chooser before a second Return; exact
+HUGEDATA.txt still succeeds through the unchanged gate. No new native
+observations, actions or source-scene behavior.
+
+Corrected Mac helper/driver suite: 126/126 actual synthetic tests.
