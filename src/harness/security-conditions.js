@@ -2,7 +2,7 @@
 // Existing operational evidence, not a simulated anomaly detector. Read a
 // bounded contiguous suffix of typed Harness records; never return payloads.
 const {check,TYPES}=require('./events');
-const FORMAT='liminal-harness-security-conditions/1',WINDOW=256,MAX_BYTES=2*1024*1024,MAX_EVENT=24576,SAMPLES=5;
+const FORMAT='liminal-harness-security-conditions/1',TIMELINE='liminal-harness-security-timeline/1',WINDOW=256,MAX_BYTES=2*1024*1024,MAX_EVENT=24576,SAMPLES=5;
 const CATEGORIES=Object.freeze(['approval-denied','approval-voided','tool-denied','tool-refused','employee-policy-refusal','private-review-refusal','plugin-refusal','plugin-failure','worker-revoked']);
 const fail=()=>Error('Recorded security conditions unavailable or selection changed. Reopen the Security Bureau.');
 const id=v=>Number.isSafeInteger(v)&&v>=1;
@@ -38,7 +38,10 @@ function category(type,d,agent,task){
   }
   return null;
 }
-function securityConditions(h){
+function securityConditions(h,mode=null){
+  if(mode!==null&&mode!==TIMELINE)throw fail();
+  const timeline=mode===TIMELINE?{format:TIMELINE,entries:[]}:null;
+  const withTimeline=result=>timeline?{...result,timeline}:result;
   if(!h?.db?.isOpen||h.db.isTransaction)throw fail();
   h.db.exec('BEGIN');
   try{
@@ -50,7 +53,7 @@ function securityConditions(h){
     const groups=CATEGORIES.map(code=>({code,count:0,eventIds:[]}));
     if(last===undefined){
       if(first!==undefined||seq.length!==0)throw fail();h.db.exec('COMMIT');
-      return {format:FORMAT,status:'recorded',from:null,through:null,reviewed:0,olderOmitted:false,groups};
+      return withTimeline({format:FORMAT,status:'recorded',from:null,through:null,reviewed:0,olderOmitted:false,groups});
     }
     if(!id(last.id)||!id(first?.id)||first.id>last.id||seq.length!==1||seq[0].seq!==last.id)throw fail();
     const through=last.id,from=Math.max(1,through-WINDOW+1),reviewed=through-from+1;
@@ -71,10 +74,10 @@ function securityConditions(h){
       bytes+=r.typeBytes.length+(r.agentBytes?.length??0)+(r.taskBytes?.length??0)+r.dataBytes.length;if(bytes>MAX_BYTES)throw fail();
       const d=JSON.parse(raw);if(check(type,d)!==raw)throw fail();
       const code=category(type,d,agent,task);
-      if(code){const g=groups.find(g=>g.code===code);g.count++;if(g.eventIds.length<SAMPLES)g.eventIds.push(r.id);}
+      if(code){const g=groups.find(g=>g.code===code);g.count++;if(g.eventIds.length<SAMPLES){g.eventIds.push(r.id);if(timeline)timeline.entries.push({eventId:r.id,recordedAt:r.at,category:code});}}
     }
     if(next!==from-1)throw fail();
-    h.db.exec('COMMIT');return {format:FORMAT,status:'recorded',from,through,reviewed,olderOmitted:from>1,groups};
+    h.db.exec('COMMIT');return withTimeline({format:FORMAT,status:'recorded',from,through,reviewed,olderOmitted:from>1,groups});
   }catch{try{h.db.exec('ROLLBACK');}catch{}throw fail();}
 }
-module.exports={securityConditions,FORMAT,WINDOW,MAX_BYTES,SAMPLES,CATEGORIES};
+module.exports={securityConditions,FORMAT,TIMELINE,WINDOW,MAX_BYTES,SAMPLES,CATEGORIES};

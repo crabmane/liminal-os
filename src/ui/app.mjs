@@ -1253,9 +1253,10 @@ function mountSection(holder,id){
     if(!auditCurrent()||v?.worldId!==mountedWorld)throw Error('Audit checkpoint selection changed.');
     return v;
   };
-  const securityConditionsCall=async()=>{
+  const securityConditionsCall=async(mode)=>{
     if(!auditCurrent())throw Error('Recorded security conditions selection changed.');
-    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessSecurityConditions',mountedWorld):call('harnessSecurityConditions',mountedWorld));
+    const args=mode===undefined?[mountedWorld]:[mountedWorld,mode];
+    const v=await (window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessSecurityConditions',...args):call('harnessSecurityConditions',...args));
     if(!auditCurrent()||v?.worldId!==mountedWorld)throw Error('Recorded security conditions selection changed.');
     return v;
   };
