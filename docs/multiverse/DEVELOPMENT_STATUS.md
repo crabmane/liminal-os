@@ -6754,3 +6754,69 @@ these two test candidates. Local Xvfb, xvfb-run and xdotool remain
 unavailable, so no fresh native X11 or Mac acceptance claim follows.
 All hosted release checks must still run and pass on the exact
 official head before merge.
+
+### Future source synchronization: official unordered accessibility assertion
+
+Integrated the exact official source-only correction
+`0dc4a4477612d3ae6538a65fb44dba55adbe9c59` into prior future staging
+`246d06b33d037b5d3c8a81e881fd33a7d4f20979` as the detached genuine
+two-parent commit `bc68d130c284e8aeae06a8720bed6780ddb36509`
+(tree `fd3dc2b622724ddb6882b0d7f95f93edec6a29ce`). Authenticated
+comparison found the actual common parent `2c728b0b50e294b772896e3cbc0e352fe76dad60`
+and exactly three official incoming paths. The two test blobs are
+byte-identical to the official second parent, and the status document
+retains the exact future first-parent bytes plus the official
+second-only added section. The local test checkout overlays those
+three paths onto the exact future tree
+`42ce28d9302a6eff7ac23955b27c5de9b4776e3d`; it does not claim the
+local synthetic commit is true remote ancestry. The remote merge was
+created with actual ordered parent SHAs and verified to contain both
+ancestors. Independent review approved that exact union. Product,
+workflow, feature manifest, prior source and Master gates are
+unchanged.
+
+Exact combined local verification: existing 15-test registered
+accessibility suite discovers the 13 original and both new
+regressions; future workflow byte-identical, both actual native X11
+stages unchanged. 132 packaged Mac helper, 579 generic packaged
+expectation, 88 accessibility/packaging/clipboard/release tests
+(799 executions) passed. Actual headless Godot Work 209 presses,
+eight saves/day 3 (lost F6, compact and real no-save Nexus preview),
+Busy 287 presses/eight saves (compact, actual hire, refusals,
+completion, cancellation and dismissal), Chosen 169 presses/two
+saves/four selections/one cancel/two refusals, Mall hub and 53/53
+pointer clicks (seven wheel turns, zero asked-twice) passed.
+
+The default Node selection first completed 1753 total, 1702 pass,
+32 skips and 19 established Discord Unix-domain failures, CORE
+exit 0. This was not equivalent to the prior expanded opt-in
+baseline. A separate exact rerun, Node 24.24 and Godot 4.8,
+`node --test --test-concurrency=2 "test/*.test.*"`, used all six
+previous opt-ins: `LIMINAL_LOCAL_AI_GODOT`, `LIMINAL_DECIMAL_GODOT`,
+`LIMINAL_CIVILIZATION_GODOT` to the real local Godot; disposable
+IPv4-only `LIMINAL_TEST_LOOPBACK=1`, `LIMINAL_TEST_LOCAL_DOCKER_TCP=1`,
+`LIMINAL_TEST_HOME_ASSISTANT_TCP=1`; Unix Docker and native Electron
+RSS off; external Fontconfig cache outside all fixture profiles.
+**1753 total, 1731 passed, 3 skipped, 19 established restricted-host
+Discord AF_UNIX listen EPERM failures** (all locations
+`test/presence.test.js`, message and code counts each 19, zero
+cancelled, exit 1), exactly the prior expanded baseline. CORE
+scripted-offline rehearsal exit 0. Not a green full suite or native
+release result.
+
+Separate pre-existing future-only accessibility source guard blocker:
+`screen_reader_x11_smoke.unnamed_inputs` throws
+"local_ai_catalog_fit.gd: an input is made in a way this check cannot follow"
+on both exact original future tree and this merged source; same
+unchanged product blob `e74ca0bae344aeedcfa62b38002ab886bfa0c7de`.
+The control is a member-assigned OptionButton with an explicit name;
+its constructor does not fit the source checker's recognized form.
+A broader static count found eight such constructor-pattern misses
+across local_ai_catalog_fit (1), portable_counts_link (2), station (3)
+and time_history_link (2). This does not establish absent accessible
+names. Preserve the guard and audit the product/control accessibility
+separately; no loosening, bypass or product change in this sync.
+Actual X11 tools are unavailable locally. Native screen reader,
+Mac, Windows and complete release validation remain outstanding.
+No new narrow/broad criterion or release-readiness credit and no
+remote ref or CI action in this staging synchronization.
