@@ -4736,3 +4736,42 @@ installation or execution authorization, credential, storage, network,
 native package or physical-device claim. Master phase gates remain open.
 Current PR #227 hosted native acceptance is separate from this detached
 future integration. No additional CI or live branch update occurred.
+
+### Strict raw model catalog parser — integrated source (2026-12-27)
+
+Merged independently reviewed raw reader source
+`ea732eb45aec72cafb7e2e265e8d5e5a8ce24795` (tree
+`912597beb58c2266f536cdec9bf72c8ce88724ab`) into the reviewed
+future/catalog candidate `eb99ec35ea0bb1687357fed98efdc6a977da6532`.
+Conflict-free exact local `ed2883c72b9edf5b52ad8ffe532ed5e185ac61ea`,
+tree `3e6517644d537fe2752cab208a119c6ded20b5b6`, independently
+approved for source integration, preserved detached as
+`95220c210582e2d637751610ede60788acfeb988`. Eight of nine changed
+paths byte-identical to the reviewed parser parent. The strict runtime
+exclusion assertion adds only the corresponding two 2D fixture entries;
+3D export exclusions add the equivalent two. Previous Mac, Pi and
+estimator/review/catalog gates retained. Existing workflow invocation
+already runs the expanded catalog test; workflow itself and prior
+Scout/harness/desktop/UI/provider source unchanged. Both raw parser
+resources are byte-identical.
+
+Author actual focused 43/43 including the raw-reader fixture in both
+real headless Godot engines, typed catalog 59 and estimator 86 vectors
+across all three editions, contrast 26/26 and 3D package/native verifier
+fixtures 19/19. Independent integration review actually ran 5/5 shared
+Node/Godot tests (including both raw readers), and exact export check
+1/1. Exact full Node 1675 tests: 1625 passed, 31 skipped, 19 unchanged
+Discord Unix-domain-socket `listen EPERM` failures (both message and
+code counts 19), no other failures, CORE exit 0. Optional headless vector
+and raw tests were separately enabled and actually passed, not counted
+as passing in the default full run. The suite is not a green native
+matrix.
+
+The bounded raw reader is a conservative offline byte-to-metadata
+validation seam only: it rejects malformed UTF-8/JSON, ambiguous keys,
+unsafe numeric precision and oversized/deep structures before any typed
+catalog operation. No local GET authority, daemon request, credentials,
+installation or inference, profile or persistent record, owner grant,
+physical device or native packaged validation is implied. Master phase
+acceptance gates remain open. No branch/ref was changed or competing CI
+triggered; the current PR native checks are separate.
