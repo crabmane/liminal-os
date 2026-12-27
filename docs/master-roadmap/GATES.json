@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "baseline": "24cdf4aa2904c5ec54985265bcb581b090e039a5",
+  "scope": "LIMINAL OS Master Roadmap archive 075aac38e0d285df98c3538bdc700c494f4d00a573d9643aa6db538cddcee93f",
+  "method": "Each complete phase exit gate counts one; partial and blocked count zero. This is not a feature-volume estimate. Planning effort weights are not completion weights.",
+  "phases": [
+    {"id":"foundation","status":"blocked","gate":"Exact-head platform matrix, clean installs, upgrade/rollback, recovery and applicable verified distribution trust", "evidence":"PR #227 exact b1a2d6e 19/22 successful; current main source 627 pass, 1 skip, 19 environment failures", "blocker":"Mac Work and Chosen native observations, canceled Apple Silicon Electron, physical-device/install/signing evidence"},
+    {"id":"unified-runtime","status":"partial","gate":"Versioned shared authority, equivalent functional workflows, approved migration and rollback", "evidence":"Existing Harness/SQLite, Godot separate profiles and bounded CORE snapshots", "blocker":"Cross-edition authoritative operational state and migration not verified"},
+    {"id":"personal-ai","status":"partial","gate":"Hardware-aware verified recommendations, approved real model calls, cost/resource limits, persisted jobs and scoped memory", "evidence":"Existing provider adapters and hard token/subtask caps; detached Adaptive Local AI source", "blocker":"Live model tests, Godot parity, measured device fit and broader routing"},
+    {"id":"productivity","status":"partial","gate":"Real project, developer, business, desktop and homelab workflows, accessible direct navigation, scoped SDK and recovery", "evidence":"Command, Archive, workflows, worktree, telemetry and current Scout modules", "blocker":"Incomplete real application catalog, business integrations, cross-edition and native verification"},
+    {"id":"world","status":"partial","gate":"Deterministic persistent worlds, functional entry points, optional presentation, licensed assets and measured graphics", "evidence":"2D colony/multiverse and 3D atrium/archive previews", "blocker":"Broad spatial/editor/asset/audio and physical performance gates"},
+    {"id":"distributed","status":"partial","gate":"Authenticated pairing/revocation, encrypted selective sync, recovery and bounded worker/headless/mobile operations", "evidence":"Existing authenticated scoped worker path and Pi launcher", "blocker":"Distributed identity/sync/conflicts, mobile and physical-device verification"},
+    {"id":"living-ecosystem","status":"partial","gate":"Persistent fictional society and dreams separated from actual work, telemetry-driven digital twin and safe community extensions", "evidence":"Existing simulation, seeded worlds, casebook and data-only world SDK", "blocker":"Broad simulation and community acceptance, real measured telemetry linkage"},
+    {"id":"production-maturity","status":"blocked","gate":"Independent threat review, accessibility/performance/recovery evidence, reproducible native packages and explicitly authorized stable release", "evidence":"Historical preview checks and exact source tests", "blocker":"Unresolved exact-head native gates, hardware/trust/recovery and signing"}
+  ]
+}
