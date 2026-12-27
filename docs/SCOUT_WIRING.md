@@ -104,3 +104,32 @@ Unix-domain-socket `listen EPERM` environment restriction. The full suite
 is not green. The unchanged CORE offline rehearsal passed on parent
 `48463fc485414298308918d91e71120d23c21d90`; no native, mounted, provider,
 or release evidence was established for batch-two helpers.
+
+### Offline batch-two reports are not verified evidence
+
+Post Office is a local in-memory message and caller-reported receipt queue.
+`publish` enqueues a message for the subscribers present at that moment. No
+transport runs. `confirm` records `reported-delivered` or `reported-failed`;
+these terminal states cannot be flipped, while identical replay is idempotent.
+The summary explicitly has `deliveryVerified: false`. Names are bounded to
+128 characters and message bodies to 2,000. Limits per instance are 32 topics,
+32 subscribers per topic, 128 messages total and 2,048 receipts total. Reads
+and rejected operations never allocate topics or consume capacity or IDs.
+When a limit is reached, the operation refuses instead of silently evicting
+history. Message bodies and names are local supplied data, not independently
+verified identities; this helper is not an access-control boundary.
+
+Quest Board retains bounded manual proposals, not authenticated task evidence.
+`recordEvent({reported:true,...})` may add a matching report marked
+`caller-reported-unverified`; the former `verified:true` flag is accepted only
+as a legacy report request, never proof. Both flags together are refused.
+Every quest remains `open`, `evidence` remains null, and `completed` is empty.
+A caller's backlog number is exposed only as `reportedHp`, with its provenance
+label; verified HP and boss outcome remain unknown even when it is zero. The
+limits are 128 quests and 256 reports per instance. Every matching report is
+validated before any are added if the shared limit would be exceeded. Neither
+module can send messages, award progression, change permissions, or access
+credentials, files, providers, or the network. Their strict data-only input
+seam rejects unknown fields, accessors and proxies. They are still not mounted
+or persisted. Actual authenticated delivery and scoped persisted Harness
+proof are prerequisites before treating any report as verified activity.
