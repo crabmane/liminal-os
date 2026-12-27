@@ -1,5 +1,6 @@
 'use strict';
 const { request } = require('node:http');
+const setup = require('./local-ai-setup');
 const TARGET = Object.freeze({ host: '127.0.0.1', port: 11434 });
 const MAX_RESPONSE = 192 * 1024;
 const ML = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,50}$/;
@@ -44,15 +45,52 @@ function loopback(route, payload, signal) {
     req.end(body || undefined);
   });
 }
-function installed(data) {
+function localRecords(data) {
   if (!Array.isArray(data?.models) || data.models.length > 1024) throw Error('The installed model list could not be verified.');
   return data.models.filter((m)=> m && localTag(m.name) && m.model === m.name && m.details?.format === 'gguf' &&
-      /^([a-f0-9]{64})$/i.test(m.digest||'') && !m.remote_host && !m.remote_model)
-    .map((m)=>({name:m.name, digest:m.digest}));
+      typeof m.digest==='string' && /^([a-f0-9]{64})$/i.test(m.digest) && !m.remote_host && !m.remote_model);
+}
+function installed(data) { return localRecords(data).map(m=>({name:m.name,digest:m.digest})); }
+function setupCatalog(data) {
+  const records=localRecords(data);
+  // A second same-name row is ambiguous even when only one qualifies as
+  // local GGUF. Refuse instead of guessing how the daemon resolves the tag.
+  const aliases=new Map();
+  for(const row of data.models){
+    const names=new Set([row?.name,row?.model].filter(localTag).map(name=>name.toLowerCase()));
+    for(const name of names)aliases.set(name,(aliases.get(name)||0)+1);
+  }
+  if(records.length>128||records.some(m=>aliases.get(m.name.toLowerCase())!==1))throw Error('The local setup model list is too large or ambiguous.');
+  return records.map(m=>({name:m.name,digest:m.digest,sizeBytes:Number.isSafeInteger(m.size)&&m.size>0?m.size:null}));
 }
 class Ollama {
   constructor(transport = loopback){ this.transport=transport; }
   async models(signal){ return installed(await this.transport('tags',null,signal)); }
+  async setupCatalog(signal){ return setupCatalog(await this.transport('tags',null,signal)); }
+  // Synthetic setup probe only; no arbitrary prompt or tools. The controller
+  // binds native approval to the catalog entry and checks available RAM again.
+  async setupProbe({model,digest,task,signal,beforeChat}){
+    if(!localTag(model)||typeof digest!=='string'||!/^[a-f0-9]{64}$/i.test(digest)||!Object.hasOwn(setup.PROBES,task)||
+      typeof beforeChat!=='function')throw Error('Invalid synthetic local test.');
+    const meta=(await this.setupCatalog(signal)).find(m=>m.name===model);
+    if(!meta||meta.digest!==digest)throw Error('The installed model changed. Check this device again.');
+    if(signal?.aborted)throw Error('The local test was stopped.');
+    beforeChat(meta);
+    if(signal?.aborted)throw Error('The local test was stopped.');
+    const start=performance.now();
+    const result=await this.transport('chat',{model,stream:false,keep_alive:0,options:{...setup.OPTIONS},
+      messages:[{role:'system',content:setup.SYSTEM},{role:'user',content:setup.PROBES[task].prompt}]},signal);
+    if(signal?.aborted)throw Error('The local test was stopped.');
+    const content=result?.message?.content;
+    if(result?.done!==true||result.model!==model||result.message?.role!=='assistant'||
+      Object.hasOwn(result,'done_reason')&&result.done_reason!=='stop'||
+      Object.hasOwn(result.message,'tool_calls')&&( !Array.isArray(result.message.tool_calls)||result.message.tool_calls.length>0)||
+      typeof content!=='string'||content.length>512)throw Error('The local test returned an incomplete or unexpected result.');
+    const usage=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+    return {passed:content.trim()===setup.PROBES[task].expected,elapsedMs:Math.max(0,Math.round(performance.now()-start)),
+      promptTokens:usage(result.prompt_eval_count),outputTokens:usage(result.eval_count)};
+  }
+
   async propose({ model, missing, guides, signal }){
     if(!localTag(model)) throw Error('Choose an installed local model. Cloud routes are not supported.');
     const meta=(await this.models(signal)).find((m)=>m.name===model);
@@ -96,4 +134,4 @@ class Ollama {
     return {text:text.trim().slice(0,2000),model:meta.name,digest:meta.digest};
   }
 }
-module.exports={ Ollama, localTag, installed };
+module.exports={ Ollama, localTag, installed, setupCatalog };

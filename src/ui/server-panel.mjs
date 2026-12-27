@@ -1,9 +1,10 @@
 // The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
 // except token counts a provider did not report, which the harness marks as estimated.
 const pct=(used,total)=>total?Math.round(used/total*100)+'%':'?';
-export async function serverPanel({call,act,node,button,row,text,box}){
+export async function serverPanel({call,act,node,button,row,text,box,open}){
   const v=await call('serverRoom');
   const s=v.system, out=node('div',null,{class:'server-room'});
+  if(open)out.append(row(button('Local AI Setup',()=>open('localai'))));
   out.append(text('Measured '+new Date(v.measuredAt).toLocaleTimeString()+' on this device. Not a simulation.',true),
     row(button('Measure again',()=>act(async()=>{}))));
   out.append(box(node('h3','This machine'),

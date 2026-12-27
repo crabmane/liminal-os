@@ -13,6 +13,8 @@ const { ColonyResearch } = require('../core/colony-research');
 const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
+const {hardware}=require('../core/local-ai-setup');
+const {localSetupApi}=require('./local-ai-setup-api');
 const { HarnessHub } = require('../harness/desktop');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
@@ -42,6 +44,13 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const localSetup=localSetupApi({scope:mall,measure:()=>hardware(os),confirm:async({title,detail,accept})=>{
+  const ownerWindow=win;
+  if(!ownerWindow||ownerWindow.isDestroyed())return false;
+  const choice=await dialog.showMessageBox(ownerWindow,{type:'warning',title,message:title,detail,buttons:[accept,'Cancel'],
+    defaultId:1,cancelId:1,noLink:true});
+  return win===ownerWindow&&!ownerWindow.isDestroyed()&&choice.response===0;
+}});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -97,6 +106,7 @@ const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...localSetup.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -115,16 +125,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;localSetup.clear();chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{localSetup.clear();chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
+    localSetup.clear();chatAbort?.abort();sealedReceipts.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -501,7 +511,7 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
+  clearInterval(nightTimer);localSetup.clear();chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

@@ -23,6 +23,7 @@ export const DESKTOP_GROUPS = Object.freeze([
   ]),
   group('System', [
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
+    ['localai', 'Local AI Setup', 'AI', 'Review installed Ollama models against conservative device memory estimates.'],
     ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],
     ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
     ['settings', 'Comfort and display', 'CFG', 'Dream Radio, display, accessibility and presence settings.'],

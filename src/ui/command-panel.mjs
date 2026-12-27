@@ -87,7 +87,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const state=await call('harnessState');
   const former=state.formerAgents??[];
   const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
-  if(open)out.append(row(button('Employee Office',()=>open('office')),button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+  if(open)out.append(row(button('Local AI Setup',()=>open('localai'))),row(button('Employee Office',()=>open('office')),button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
     button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),

@@ -62,8 +62,9 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, open }) {
   const out = node('div', null, { class: 'settings' });
+  if(open)out.append(row(button('Local AI Setup',()=>open('localai'))));
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
   // the existing section. Reuse its verified view without disrupting focus.

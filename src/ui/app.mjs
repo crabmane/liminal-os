@@ -27,6 +27,7 @@ import { createArrival } from './cinematic.mjs';
 import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
+import { localAiPanel } from './local-ai-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate, HOME, VIEW, iso, inAtrium, clampZoom, panBy } from './world.mjs';
@@ -807,7 +808,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,expansion,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,localai:localAiPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -882,7 +883,13 @@ async function sourceShare(host,r){
       say('Summary offered. Open World Directory in the destination and approve it there.');
     }),true)));
 }
+// Invalidate an open setup review when the user leaves it. IPC cannot
+// attest renderer mounting, so this is best-effort cancellation; native
+// consent remains the authority for any already-approved synthetic request.
+let setupWasOpen=false;
 function render(live=false){
+  if(setupWasOpen&&overlay!=='localai')void rawCall('localSetupCancel').catch(()=>{});
+  setupWasOpen=overlay==='localai';
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -893,11 +900,11 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',localai:'Local AI Setup · local model review',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
-    const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
+    const kept=shown?.overlay===overlay&&(overlay!=='localai'||shown.world===data.worldId)&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
@@ -908,8 +915,9 @@ function render(live=false){
     // need not reconstruct it, discard its filter or move keyboard focus.
     if(!((live===true||overlay==='desktop')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
-    shown={overlay,holder,caption:captions[overlay],way};
-    if(overlay!=='desktop'||!kept)mountSection(holder,overlay);
+    const keepSetup=overlay==='localai'&&kept&&shown.paused===data.paused;
+    shown={overlay,holder,caption:captions[overlay],way,world:data.worldId,paused:data.paused};
+    if(!keepSetup&&(overlay!=='desktop'||!kept))mountSection(holder,overlay);
     return;
   }
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
