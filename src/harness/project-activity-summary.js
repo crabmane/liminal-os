@@ -55,17 +55,30 @@ function summarizeProjectActivity(h,projectId,startedAt){
 // Deterministic proposal from aggregate retained failure counts, not AI or a
 // diagnosis. No task body, report, identity, run input or user-derived text
 // enters this fixed marker or proposal wording.
-function proposeProjectReview(h,projectId,startedAt){
- const {start,end,finished}=countProjectActivity(h,projectId,startedAt);
- const proposed=finished.failed>=2;
+function renderProposal(start,end,failed){
+ const proposed=failed>=2;
  return [
   proposed?PROPOSAL_FLAG:'LIMINAL-PROPOSAL:NO',
   'Deterministic local project proposal scan — not AI',
   'Window (UTC, end exclusive): '+new Date(start).toISOString()+' to '+new Date(end).toISOString(),
-  'Recorded failed terminal tasks: '+finished.failed+' (threshold: 2)',
+  'Recorded failed terminal tasks: '+failed+' (threshold: 2)',
   ...(proposed?['Draft title: Reliability follow-up review','Draft objective: Review authorized local failure evidence, identify possible causes, and propose bounded verification and corrective work for the owner to consider.']:['No proposal: fewer than two retained failed terminal tasks in this selected project and day.']),
   'Retained counts alone do not establish failure causes, verified execution, or a complete history.',
   'Review only. No project or task created, assigned or dispatched; no new authority.'
  ].join('\n');
 }
-module.exports={summarizeProjectActivity,proposeProjectReview,SCAN_LIMIT,DAILY_LIMIT,UNAVAILABLE,BOUND};
+function proposeProjectReview(h,projectId,startedAt){
+ const {start,end,finished}=countProjectActivity(h,projectId,startedAt);
+ return renderProposal(start,end,finished.failed);
+}
+// Validate the whole bounded receipt against its canonical framing and run day.
+function proposalReceiptDecision(output,startedAt){
+ if(typeof output!=='string'||output.length>1000||!validTime(startedAt)||startedAt<DAY)return null;
+ const lines=output.split('\n');
+ const match=/^Recorded failed terminal tasks: (0|[1-9][0-9]{0,3}) \(threshold: 2\)$/.exec(lines[3]??'');
+ if(!match)return null;
+ const failed=Number(match[1]),end=Math.floor(startedAt/DAY)*DAY;
+ if(failed>DAILY_LIMIT||output!==renderProposal(end-DAY,end,failed))return null;
+ return failed>=2;
+}
+module.exports={summarizeProjectActivity,proposeProjectReview,proposalReceiptDecision,SCAN_LIMIT,DAILY_LIMIT,UNAVAILABLE,BOUND};

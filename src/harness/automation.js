@@ -10,7 +10,7 @@ const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
 const {safeRetry,stationHistory,BLOCK:RETRY_BLOCK}=require('./workflow-retry-evidence');
 const {PROPOSAL_TEMPLATE,PROPOSAL_STEPS,hasProposalStep,isProposalGraph}=require('../core/project-proposal.mjs');
-const {summarizeProjectActivity,proposeProjectReview,UNAVAILABLE:ACTIVITY_UNAVAILABLE,BOUND:ACTIVITY_BOUND}=require('./project-activity-summary');
+const {summarizeProjectActivity,proposeProjectReview,proposalReceiptDecision,UNAVAILABLE:ACTIVITY_UNAVAILABLE,BOUND:ACTIVITY_BOUND}=require('./project-activity-summary');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary','project-proposal']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
@@ -556,10 +556,25 @@ class Automation {
     return rows.map(r => { const x = this.run(r.id); return { id: x.id, workflowId: x.workflowId, workflow: x.workflow, status: x.status, trigger: x.trigger,
       error: x.error, startedAt: x.startedAt, finishedAt: x.finishedAt, steps: x.steps.map(s => ({ id: s.id, title: s.title, kind: s.kind, status: s.status })) }; });
   }
-  start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
+  start(workflowId, options = {}) {
     let id;
     this.h.events.transaction(() => {
       const w = this.row(workflowId);
+      let input,how;
+      if(hasProposalStep(JSON.parse(w.definition).steps)){
+        // Only the existing due scheduler can call begin with schedule.
+        // The public manual entry never fabricates a scheduled receipt.
+        const invalid=()=>Error('Start a project proposal manually with no run input; scheduled runs require the reviewed due scheduler.');
+        if(!options||typeof options!=='object'||require('node:util').types.isProxy(options)||
+           ![Object.prototype,null].includes(Object.getPrototypeOf(options)))throw invalid();
+        const keys=Reflect.ownKeys(options);
+        if(keys.length>2||keys.some(key=>key!=='input'&&key!=='trigger'))throw invalid();
+        for(const key of keys){
+          const d=Object.getOwnPropertyDescriptor(options,key);
+          if(!d?.enumerable||!Object.hasOwn(d,'value')||d.value!==(key==='input'?'':'manual'))throw invalid();
+        }
+        input='';how='manual';
+      }else({input='',trigger:how='manual'}=options);
       if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
       id = this.begin(w, input, how);
     });
@@ -672,6 +687,11 @@ class Automation {
       } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
+      if(hasProposalStep(def.steps)){
+        const decision=src?.status==='done'?proposalReceiptDecision(src.output,r.started_at):null;
+        if(decision===null)return this.stepFailed(r,s,'Project proposal receipt is unavailable or changed.');
+        return this.setStep(r,s,'done',{output:decision?'yes':'no'});
+      }
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
         : src.status === 'done' && (src.output || '').toLowerCase().includes(s.value.toLowerCase());
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
@@ -776,8 +796,16 @@ class Automation {
     const r = this.runRow(runId);
     const x = this.h.get('SELECT * FROM workflow_steps WHERE run_id=? AND step_id=?', runId, stepId);
     if (!ACTIVE.includes(r.status) || !x || x.status !== 'waiting') throw Error('That step is not waiting for a decision.');
-    const s = JSON.parse(r.definition).steps.find(z => z.id === stepId);
+    const def=JSON.parse(r.definition),s=def.steps.find(z => z.id === stepId);
     this.h.events.transaction(() => {
+      if(hasProposalStep(def.steps)&&decision==='approved'){
+        const retained=this.runRow(runId),rows=this.stepRows(runId),proposal=rows.get('proposal'),condition=rows.get('proposed'),current=rows.get(stepId);
+        if(retained.definition!==r.definition||retained.started_at!==r.started_at||retained.workflow_id!==r.workflow_id||retained.version!==r.version||
+           !ACTIVE.includes(retained.status)||retained.input!==''||!['manual','schedule'].includes(retained.trigger)||
+           !isProposalGraph(def.steps)||stepId!=='review-proposal'||current?.status!=='waiting'||proposal?.status!=='done'||
+           proposalReceiptDecision(proposal.output,retained.started_at)!==true||condition?.status!=='done'||condition.output!=='yes')
+          throw Error('Project proposal receipt is unavailable or changed. Deny or cancel the review.');
+      }
       if (s.kind === 'check' && decision === 'approved') { // queued for the runner
         this.h.run("UPDATE workflow_steps SET status='running' WHERE run_id=? AND step_id=?", runId, stepId);
         this.h.events.append('workflow.step', { runId, step: s.id, kind: s.kind, status: 'running', attempt: x.attempt });

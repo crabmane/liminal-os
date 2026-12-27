@@ -31,13 +31,20 @@ test('actual scheduled prior UTC failure proposal, real owner review, restart, m
  assert.throws(()=>h.automation.update(w.id,{steps:[{id:'activity',kind:'activity-summary'}]}),/fixed/);
  const altered=JSON.parse(JSON.stringify(PROPOSAL_STEPS));altered[1].value='PRIVATE_GOAL';
  assert.throws(()=>h.automation.update(w.id,{steps:altered}),/fixed review/);
- assert.throws(()=>h.automation.start(w.id,{input:PROPOSAL_FLAG}),/no run input/);
- assert.throws(()=>h.automation.start(w.id,{trigger:'event'}),/event trigger/);
+ const unchanged=()=>JSON.stringify([h.automation.get(w.id),h.automation.runs({workflowId:w.id}),h.all('SELECT * FROM events ORDER BY id')]);
+ const baseline=unchanged();let getter=0,trap=0;
+ for(const options of [{input:PROPOSAL_FLAG},{trigger:'event'},{trigger:'schedule'},{trigger:'manual',extra:true},null,{[Symbol('extra')]:1},
+   Object.defineProperty({},'trigger',{enumerable:true,get(){getter++;return 'manual';}}),
+   new Proxy({},{ownKeys(){trap++;throw Error('trap');}})]){
+   assert.throws(()=>h.automation.start(w.id,options),/reviewed due scheduler/);assert.equal(unchanged(),baseline);
+ }
+ assert.equal(getter,0);assert.equal(trap,0);
  assert.equal(h.automation.runs({workflowId:w.id}).length,0);
  const before=snapshot(h);f.time(RUN);h.automation.tick();assert.equal(h.automation.runs({workflowId:w.id}).length,0);
  f.time(START);const enabled=h.automation.update(w.id,{enabled:true,reviewToken:w.reviewToken});
+ const armed=unchanged();assert.throws(()=>h.automation.start(w.id,{trigger:'schedule'}),/reviewed due scheduler/);assert.equal(unchanged(),armed);
  let calls=0;const r=new Runner(h,{chat:()=>{calls++;assert.fail('No provider');}});r.stopAll();r.start();
- f.time(RUN);r.schedule();await new Promise(resolve=>setTimeout(resolve,40));assert.equal(h.automation.runs({workflowId:w.id}).length,0);
+ f.time(RUN);const due=unchanged();assert.throws(()=>h.automation.start(w.id,{trigger:'schedule'}),/reviewed due scheduler/);assert.equal(unchanged(),due);r.schedule();await new Promise(resolve=>setTimeout(resolve,40));assert.equal(h.automation.runs({workflowId:w.id}).length,0);
  r.resume();const current=await until(()=>h.automation.runs({workflowId:w.id})[0],'due proposal');const run=h.automation.run(current.id);
  assert.equal(run.startedAt,RUN);assert.equal(run.trigger,'schedule');assert.equal(run.status,'waiting');
  assert.equal(run.steps[0].status,'done');assert.match(run.steps[0].output,/^LIMINAL-PROPOSAL:YES\nDeterministic local project proposal scan — not AI/);
@@ -88,4 +95,19 @@ test('actual CLI creates fixed scheduled workflow with no agents and reads no-pr
  const status=[];assert.equal(await main(['workflow','status',id,'--dir',dir],s=>status.push(s)),0);
  assert.match(status.join('\n'),/LIMINAL-PROPOSAL:NO/);assert.match(status.join('\n'),/Recorded failed terminal tasks: 0/);
  const reopened=new Harness(dir);t.after(()=>reopened.close());assert.deepEqual(reopened.automation.run(reopened.automation.runs()[0].id).steps.map(s=>s.status),['done','done','skipped']);assert.equal(reopened.agents().length,0);assert.equal(reopened.tasks().length,0);assert.equal(reopened.projects().length,1);
+});
+
+test('corrupted stored proposal receipt fails closed before condition or approval; no new authority',t=>{
+ const f=fixture(t),{h,add}=f;add(START,START+1);add(START+10,START+11);f.time(RUN);
+ const w=f.create(),before=snapshot(h);
+ for(const corrupt of ['prefix\nLIMINAL-PROPOSAL:YES','LIMINAL-PROPOSAL:YES','LIMINAL-PROPOSAL:NO\nLIMINAL-PROPOSAL:YES']){
+  // Same-user disposable SQLite corruption fixture, not an external threat claim.
+  h.db.exec("CREATE TRIGGER corrupt_proposal AFTER UPDATE OF output ON workflow_steps WHEN NEW.step_id='proposal' AND NEW.status='done' BEGIN UPDATE workflow_steps SET output='"+corrupt+"' WHERE run_id=NEW.run_id AND step_id=NEW.step_id; END");
+  const failed=h.automation.start(w.id);assert.equal(failed.status,'failed');assert.equal(failed.steps[1].status,'failed');assert.match(failed.steps[1].error,/receipt is unavailable/);assert.equal(h.automation.waiting().length,0);
+  h.db.exec('DROP TRIGGER corrupt_proposal');
+ }
+ const run=h.automation.start(w.id);assert.equal(run.status,'waiting');
+ const output=run.steps[0].output;h.run('UPDATE workflow_steps SET output=? WHERE run_id=? AND step_id=?',output.replace('threshold: 2','threshold: 0'),run.id,'proposal');
+ const events=h.all('SELECT * FROM events ORDER BY id');assert.throws(()=>h.automation.decide(run.id,PROPOSAL_REVIEW,'approved'),/receipt is unavailable/);assert.equal(h.automation.run(run.id).status,'waiting');assert.deepEqual(h.all('SELECT * FROM events ORDER BY id'),events);
+ assert.equal(h.automation.decide(run.id,PROPOSAL_REVIEW,'denied').status,'failed');assert.equal(snapshot(h),before);
 });
