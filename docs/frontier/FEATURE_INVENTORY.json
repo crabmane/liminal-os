@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 62,
+    "verifiedCriteria": 63,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 15.5
+    "criterionCompletionPercent": 15.75
   },
   "features": [
     {
@@ -2187,15 +2187,26 @@
         "src/core/backup.js",
         "src/core/organization-backup.js",
         "test/enterprise-recovery.test.js",
-        "docs/enterprise-security-gate.md"
+        "docs/enterprise-security-gate.md",
+        "src/harness/security-conditions.js",
+        "src/ui/security-conditions-panel.mjs",
+        "test/security-conditions.test.mjs",
+        "docs/frontier/RECORDED_SECURITY_CONDITIONS.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scoped local recovery and check receipts; no full incident investigation/recovery across native hardware.",
+      "evidenceScope": "Explicit bounded recorded investigation chronology over actual retained typed Harness event IDs, recorded UTC times and fixed categories; actual scoped SQLite and mounted Security Bureau tests, independent review, and unchanged separately authorized local recovery regressions. No raw payload or identity projection, automated recovery, trusted causality, incident attribution or native/live security proof.",
+      "remainingWork": "Full incident investigation, forensic history and recovery across supported native platforms and hardware, accessibility/performance evidence and broader cross-edition parity remain open. Existing recovery authorization remains separate.",
       "acceptanceCriteria": [
         {
           "id": "NF-050-1",
           "requirement": "Implement and exercise one bounded useful operation for security investigation and recovery tools, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "299197fb3e76a9d12166c9bf0c74cfaef034ef8d",
+            "tree": "835d4d6e087bda8499f8efea1c21abc0240b1d12",
+            "observedAtUTC": "2026-12-27T12:24:57Z",
+            "testPath": "test/security-conditions.test.mjs",
+            "scope": "Author 20/20 actual focused (SQLite/Station chronology, existing checkpoint and seven recovery regressions), independent 13/13 security conditions/checkpoint plus 15/15 hostile exact sample projection checks. Same scoped retained event transaction, explicit optional timeline of at most 45 samples, event ID order and recorded UTC only, malformed/stale/empty handling, no writes, payload or identity exposure; unchanged existing separately approved recovery. Exact evidence checkpoint 2812fdcae4ae0d40d7389ee6c448fabc9d0781ed (tree 1dfa65015b2aadfdd8e7b30bab3b0622e6099b2e): full 1707 total / 1656 pass / 32 skips / 19 established restricted-host Discord AF_UNIX listen EPERM failures; CORE exit 0. Source/DOM only, not actual incident or attack attribution, live security automation, full forensic/recovery or native/physical evidence."
+          }
         },
         {
           "id": "NF-050-2",
