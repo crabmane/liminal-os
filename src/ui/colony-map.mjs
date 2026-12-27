@@ -2,6 +2,7 @@
 // around the Nexus, joined by skybridges. It is a way in and a status board, not a second source of
 // truth: every district opens a tool or a room that already exists, and every number on it is
 // handed in from recorded state by the caller. All art here is original pixel-style SVG.
+import { currentDisplay } from './comfort.mjs';
 import { mix } from './map.mjs';
 
 const freeze=Object.freeze;
@@ -747,7 +748,9 @@ function build(root){
   for(const gate of GATES){const label=gateChip(gate);labels.append(label);scene.gates.set(gate.side,label);}
   const secret=hidden();
   for(const door of secret.querySelectorAll('[data-hidden-door]'))door.addEventListener('click',()=>scene.onDistrict?.(door.getAttribute('data-in')));
-  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),story,isles,train,pawns,labels);
+  // Unlike the adjustable Low effects setting, this mode lasts until exit.
+  if(!currentDisplay().lowPower)stage.append(heavens(),sea());
+  stage.append(plots(),secret,rocks,service(),concourse(),transit(),story,isles,train,pawns,labels);
   layer.append(defs,sky(defs),stage);
   root.append(layer);
   return scene;

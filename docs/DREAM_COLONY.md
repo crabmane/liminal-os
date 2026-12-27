@@ -4,6 +4,10 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Raspberry Pi · 2D Electron
+
+The [ARM64 launcher](RASPBERRY-PI.md#low-power-2d-launcher) opts into a temporary display profile and offers a bounded local hardware report. The standard desktop launcher and headless worker stay independent. Map tests check the selectable districts and tiles with fewer SVG nodes. Linux packaged-window acceptance exercises the session override and the ARM64 job checks the bundled helper. Physical Pi graphics, temperature and power use still need device testing.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
