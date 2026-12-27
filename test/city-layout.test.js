@@ -51,7 +51,7 @@ test('canonical city spatial registry is identical in both packages; only Centra
   for(const names of include) assert.deepEqual(names.sort(),exact);
   const excluded=[...presets.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   assert.equal(excluded.length,3);
-  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets','smoke_seating_assets','smoke_retail_share','smoke_retail_fascia','smoke_curtain_dream','smoke_room_ambience','smoke_notebook_recovery','smoke_calculator','smoke_time_tracker_history','smoke_calculator_asset','smoke_device_resources','smoke_archive_catalogue_asset','smoke_dream_radio','smoke_lounge_radio']){
+  for(const names of excluded) for(const prefix of ['smoke_blender_receipt','smoke_city','smoke_city_navigation','smoke_city_assets','smoke_city_census','smoke_city_overview','smoke_city_atmosphere','smoke_city_memory','smoke_research_panel','smoke_operations_panel','smoke_broadcast_panel','smoke_retail_expedition','smoke_retail_scenario','smoke_broadcast_assets','smoke_curtain_assets','smoke_seating_assets','smoke_retail_share','smoke_retail_fascia','smoke_curtain_dream','smoke_room_ambience','smoke_notebook_recovery','smoke_calculator','smoke_time_tracker_history','smoke_calculator_asset','smoke_device_resources','smoke_archive_catalogue_asset','smoke_dream_radio','smoke_lounge_radio']){
     assert.ok(names.includes(prefix+'.gd'));
     assert.ok(names.includes(prefix+'.gd.uid'));
   }

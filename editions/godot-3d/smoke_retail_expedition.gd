@@ -239,8 +239,13 @@ func _test() -> void:
 	scene.retail_panel._room_choice.select(1)
 	scene.retail_panel._preview_room()
 	need(city.retail_layout=="display-counters","Physical furniture preview not active before expedition.")
-	for i in 10: key(KEY_TAB)
-	need(scene.retail_panel._expedition_button.has_focus(),"Physical expedition action unavailable by old focus ring.")
+	# Include the earlier actual Inspect geometry control in the existing
+	# sequence; retain exact keyboard checks for every former control.
+	var desk=scene.retail_panel
+	for control: Control in [desk._verify,desk._inspect,desk._report,desk._seed,desk._preview,desk._save,desk._room_choice,desk._room_preview,desk._room_cancel,desk._close_button,desk._expedition_button]:
+		key(KEY_TAB)
+		need(control.has_focus(),"Existing expedition focus route changed at "+str(control.get_path()))
+	need(desk._expedition_button.has_focus(),"Physical expedition action unavailable by existing focus ring.")
 	key(KEY_ENTER)
 	await settle()
 	need(expedition.running and expedition.seed==city.seed and scene.active_room=="expedition" and scene.walker.position==Expedition.START and not scene.retail_panel.is_open() and city.retail_layout=="original","Physical explicit expedition entry failed or left unsaved furniture active.")
@@ -387,6 +392,8 @@ func long_test(scene: Node) -> void:
 		need(panel.is_open() and panel._expedition_length.disabled and panel._expedition_length.get_selected_id()==total and scene.walker.position==far,"Far-end catalogue changed active length or visitor.")
 		panel._document_button.grab_focus();key(KEY_TAB)
 		need(panel._recovery_button.has_focus(),"Locked active length skipped appended recovery action.")
+		key(KEY_TAB)
+		need(panel._blender_receipt_button.has_focus(),"Appended receipt action inaccessible with active expedition.")
 		key(KEY_TAB)
 		need(panel._choice.has_focus(),"Locked active length trapped keyboard focus.")
 		key(KEY_ESCAPE);key(KEY_ESCAPE)

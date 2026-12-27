@@ -61,12 +61,12 @@ const INSPECT_MAX_VERTICES := 30000
 const INSPECT_MAX_TRIANGLES := 10000
 const INSPECT_MAX_COORD := 10000.0
 
-static func inspect_asset_geometry(asset_id: String) -> Dictionary:
+static func inspect_asset_geometry(asset_id: String, include_materials: bool = false) -> Dictionary:
 	var bytes := _verified_bytes(asset_id)
 	if bytes.is_empty(): return {}
 	var model := _generate_pinned(bytes)
 	if model == null: return {}
-	var facts := _geometry_facts(model)
+	var facts := _geometry_facts(model,include_materials)
 	model.free()
 	if facts.is_empty(): return {}
 	facts["id"] = asset_id
@@ -84,13 +84,14 @@ static func _bounded_transform(value: Transform3D) -> bool:
 ## Inspect only the newly decoded passive, unattached scene; every refusal
 ## returns no partial metrics. Count before retrieving surface arrays.
 @warning_ignore("integer_division")
-static func _geometry_facts(model: Node) -> Dictionary:
+static func _geometry_facts(model: Node, include_materials: bool = false) -> Dictionary:
 	if not is_instance_valid(model) or model.is_inside_tree(): return {}
 	var stack: Array[Dictionary] = [{"node":model,"transform":Transform3D.IDENTITY,"depth":0}]
 	var nodes := 0
 	var meshes := 0
 	var surfaces := 0
 	var vertices_total := 0
+	var materials: Array[String] = []
 	var triangles := 0
 	var bounds := AABB()
 	var started := false
@@ -106,6 +107,11 @@ static func _geometry_facts(model: Node) -> Dictionary:
 			meshes += 1
 			for surface in mesh.get_surface_count():
 				if mesh.surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES: return {}
+				if include_materials:
+					var material := mesh.surface_get_material(surface)
+					if not material is StandardMaterial3D or material.resource_name.is_empty() or material.resource_name.length()>64: return {}
+					if material.resource_name in materials: return {}
+					materials.append(material.resource_name)
 				var count: int = mesh.surface_get_array_len(surface)
 				var index_count: int = mesh.surface_get_array_index_len(surface)
 				if count<1 or count>INSPECT_MAX_VERTICES-vertices_total or index_count<0: return {}
@@ -135,7 +141,11 @@ static func _geometry_facts(model: Node) -> Dictionary:
 			if not child is Node3D: return {}
 			stack.append({"node":child,"transform":transform*child.transform,"depth":item.depth+1})
 	if not started or meshes<1 or triangles<1 or not bounds.position.is_finite() or not bounds.size.is_finite(): return {}
-	return {"triangles":triangles,"meshes":meshes,"surfaces":surfaces,"bounds":bounds}
+	var result := {"triangles":triangles,"meshes":meshes,"surfaces":surfaces,"bounds":bounds}
+	if include_materials:
+		materials.sort()
+		result["materials"]=materials
+	return result
 
 static func load_model(asset_id: String) -> PackedScene:
 	if not ASSETS.has(asset_id): return null
