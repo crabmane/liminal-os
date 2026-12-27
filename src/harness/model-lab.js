@@ -2,6 +2,7 @@
 // Owner-visible, read-only review. No model is queried, started, changed or selected for execution.
 const providers=require('./providers'),{modelUsage}=require('./model-usage'),{providerDigest}=require('./knowledge'),{redact}=require('./tools');
 const {plannedCost}=require('../core/model-cost.mjs');
+const {types:{isProxy}}=require('node:util');
 const {routingPolicy,modelReviewOrder,assessRouting}=require('../core/model-routing.mjs');
 const MAX_AGENTS=100,MAX_COMPARE=8,MAX_TOKENS=10000000;
 const keys=(o,k)=>o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -24,17 +25,66 @@ function modelLabRoster(h){
   const usage=modelUsage(h);
   return {candidates,omitted:ids.length>MAX_AGENTS,invalid,usage};
 }
+// Contextual requests are data-only. Never trigger accessors or Proxy traps,
+// and take a single bounded immutable copy before any scope or database callback.
+const invalidRouting=()=>Error('Invalid contextual routing request.');
+const routingSnapshots=new WeakSet();
+function isRoutingRequest(input){
+  if(isProxy(input))throw invalidRouting();
+  return !!input&&['object','function'].includes(typeof input)&&Object.hasOwn(input,'policy');
+}
+function ownRoutingData(value,names){
+  if(!value||typeof value!=='object'||isProxy(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value))||
+     Reflect.ownKeys(value).length!==names.length)throw invalidRouting();
+  const values={};
+  for(const name of names){
+    const d=Object.getOwnPropertyDescriptor(value,name);
+    if(!d||!d.enumerable||!Object.hasOwn(d,'value'))throw invalidRouting();
+    values[name]=d.value;
+  }
+  return values;
+}
+function routingRows(value){
+  if(isProxy(value)||!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype)throw invalidRouting();
+  const length=Object.getOwnPropertyDescriptor(value,'length')?.value;
+  if(!Number.isSafeInteger(length)||length<1||length>MAX_COMPARE||Reflect.ownKeys(value).length!==length+1)throw invalidRouting();
+  const rows=[],seen=new Set();
+  for(let i=0;i<length;i++){
+    const d=Object.getOwnPropertyDescriptor(value,String(i));
+    if(!d||!d.enumerable||!Object.hasOwn(d,'value'))throw invalidRouting();
+    const row=ownRoutingData(d.value,['agentId','configRevision','inputRate','outputRate']);
+    if(typeof row.agentId!=='string'||!UUID.test(row.agentId)||seen.has(row.agentId)||
+       typeof row.configRevision!=='string'||!(/^[a-f0-9]{64}$/).test(row.configRevision)||
+       ![row.inputRate,row.outputRate].every(s=>typeof s==='string'&&s.length<=13))throw invalidRouting();
+    seen.add(row.agentId);
+    rows.push(Object.freeze(row));
+  }
+  return Object.freeze(rows);
+}
+function snapshotRoutingInput(input){
+  const q=ownRoutingData(input,['inputTokens','outputTokens','candidates','policy']);
+  if(![q.inputTokens,q.outputTokens].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_TOKENS)||
+     q.inputTokens+q.outputTokens===0||isProxy(q.policy))throw invalidRouting();
+  const policy=routingPolicy(q.policy);
+  if(!policy)throw invalidRouting();
+  const candidates=routingRows(q.candidates);
+  if(candidates.some(r=>(r.inputRate!==''||r.outputRate!=='')&&!plannedCost(q.inputTokens,q.outputTokens,r.inputRate,r.outputRate)))throw invalidRouting();
+  const snapshot=Object.freeze({inputTokens:q.inputTokens,outputTokens:q.outputTokens,candidates,policy:Object.freeze(policy)});
+  routingSnapshots.add(snapshot);
+  return snapshot;
+}
 function compareModels(h,input){
-  const legacy=keys(input,['inputTokens','outputTokens','candidates']);
-  const contextual=keys(input,['inputTokens','outputTokens','candidates','policy']);
-  const policy=contextual?routingPolicy(input.policy):null;
-  if((!legacy&&!contextual)||(contextual&&!policy)||![input.inputTokens,input.outputTokens].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_TOKENS)||
-     input.inputTokens+input.outputTokens===0||!Array.isArray(input.candidates)||!input.candidates.length||input.candidates.length>MAX_COMPARE)
-    throw Error('Choose 1–8 employees and nonnegative whole token counts up to ten million; total must exceed zero.');
-  if(!policy)return reviewComparison(h,input,null);
+  if(!isRoutingRequest(input)){
+    // Preserve the legacy three-field comparison contract and response.
+    if(!keys(input,['inputTokens','outputTokens','candidates'])||![input.inputTokens,input.outputTokens].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_TOKENS)||
+       input.inputTokens+input.outputTokens===0||!Array.isArray(input.candidates)||!input.candidates.length||input.candidates.length>MAX_COMPARE)
+      throw Error('Choose 1–8 employees and nonnegative whole token counts up to ten million; total must exceed zero.');
+    return reviewComparison(h,input,null);
+  }
+  const q=routingSnapshots.has(input)?input:snapshotRoutingInput(input);
   if(!h?.db?.isOpen||h.db.isTransaction)throw Error('Model routing review unavailable. Reopen Model Research Laboratory.');
   h.db.exec('BEGIN');
-  try{const result=reviewComparison(h,input,policy);h.db.exec('COMMIT');return result;}
+  try{const result=reviewComparison(h,q,q.policy);h.db.exec('COMMIT');return result;}
   catch(error){try{h.db.exec('ROLLBACK');}catch{}throw error;}
 }
 function reviewComparison(h,input,policy){
@@ -59,4 +109,4 @@ function reviewComparison(h,input,policy){
   const result={inputTokens:input.inputTokens,outputTokens:input.outputTokens,candidates:review.map(({units,...c})=>c),actualCost:null,availabilityVerified:false};
   return policy?{...result,routing:assessRouting(review,policy)}:result;
 }
-module.exports={modelLabRoster,compareModels,MAX_AGENTS,MAX_COMPARE,MAX_TOKENS};
+module.exports={modelLabRoster,compareModels,isRoutingRequest,snapshotRoutingInput,MAX_AGENTS,MAX_COMPARE,MAX_TOKENS};

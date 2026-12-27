@@ -2,14 +2,24 @@
 // routing. No credential, model probe, authority or transport dependencies.
 import { plannedCostLimit } from './model-cost.mjs';
 export const ROUTE_POLICIES=Object.freeze(['loopback-address','configured-ai','verified-private']);
-const keys=(o,k)=>o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
-
+// Read exact enumerable own data descriptors once. Main additionally rejects
+// all Proxy objects before calling this shared browser-safe policy parser.
+const ownData=(o,names)=>{
+  if(!o||typeof o!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(o))||Reflect.ownKeys(o).length!==names.length)return null;
+  const values={};
+  for(const name of names){
+    const d=Object.getOwnPropertyDescriptor(o,name);
+    if(!d||!d.enumerable||!Object.hasOwn(d,'value'))return null;
+    values[name]=d.value;
+  }
+  return values;
+};
 export function routingPolicy(input){
-  if(!keys(input,['route','requireVerifiedTools','requireVerifiedContext','maxEstimatedUSD'])||
-     !ROUTE_POLICIES.includes(input.route)||typeof input.requireVerifiedTools!=='boolean'||
-     typeof input.requireVerifiedContext!=='boolean'||typeof input.maxEstimatedUSD!=='string'||
-     (input.maxEstimatedUSD!==''&&plannedCostLimit(input.maxEstimatedUSD)===null))return null;
-  return {route:input.route,requireVerifiedTools:input.requireVerifiedTools,requireVerifiedContext:input.requireVerifiedContext,maxEstimatedUSD:input.maxEstimatedUSD};
+  const p=ownData(input,['route','requireVerifiedTools','requireVerifiedContext','maxEstimatedUSD']);
+  if(!p||!ROUTE_POLICIES.includes(p.route)||typeof p.requireVerifiedTools!=='boolean'||
+     typeof p.requireVerifiedContext!=='boolean'||typeof p.maxEstimatedUSD!=='string'||
+     (p.maxEstimatedUSD!==''&&plannedCostLimit(p.maxEstimatedUSD)===null))return null;
+  return p;
 }
 // Existing presentation order, not measured model performance or privacy.
 export function modelReviewOrder(a,b){
@@ -18,7 +28,9 @@ export function modelReviewOrder(a,b){
     (a.units===null&&b.units===null?0:a.units===null?1:b.units===null?-1:BigInt(a.units)<BigInt(b.units)?-1:BigInt(a.units)>BigInt(b.units)?1:0);
 }
 
-export function assessRouting(review,policy){
+export function assessRouting(review,inputPolicy){
+  const policy=routingPolicy(inputPolicy);
+  if(!policy)throw Error('Invalid contextual routing policy.');
   const cap=policy.maxEstimatedUSD===''?null:BigInt(plannedCostLimit(policy.maxEstimatedUSD));
   const admissions=review.map(c=>{
     const reasons=[];
