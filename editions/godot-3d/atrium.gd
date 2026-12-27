@@ -9,6 +9,7 @@ const LoungeRadio = preload("res://lounge_radio_asset.gd")
 const THRESHOLD := 5.0
 const DirectoryConsole = preload("res://calculator_asset.gd")
 const Surfaces = preload("res://atrium_surfaces.gd")
+const Architecture = preload("res://atrium_architecture.gd")
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
 var curtain_open := false
@@ -21,6 +22,8 @@ const LIGHT_TINT := Color("#e8cba6")
 var _accent_lights: Node3D
 var _surface_targets: Dictionary = {}
 var _surface_materials: Dictionary = {}
+var _bevel_targets: Dictionary = {}
+var _bevel_meshes: Dictionary = {}
 var _surface_active := false
 
 func _ready() -> void:
@@ -47,9 +50,9 @@ func _ready() -> void:
 					_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"),false,"metal")
 			_mesh(Vector3(side*8.60,3.36,z),Vector3(0.22,0.40,4.3),Color("#bea984"),true)
 			if open_bay: _sign("RETAIL CATALOGUE" if side == 1 else "CURTAIN ARCHIVE",Vector3(side*8.48,3.36,z),0.004,-side*PI/2)
-			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"),"plaster")
-			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"))
-			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"))
+			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"),"plaster","pillar")
+			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"),false,"terrazzo","plinth")
+			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"),false,"terrazzo","capital")
 		# Geometric terrazzo borders, no per-tile collision bodies.
 		_mesh(Vector3(side*4.9,0.006,16),Vector3(0.22,0.012,21.5),Color("#a7a794"))
 		_mesh(Vector3(side*5.2,0.008,16),Vector3(0.12,0.014,21.5),Color("#354c46"))
@@ -63,7 +66,7 @@ func _ready() -> void:
 		_mesh(Vector3(0,4.90,z),Vector3(7.8,0.08,0.12),Color("#b6b7a2"))
 		_mesh(Vector3(0,4.78,z),Vector3(3.2,0.12,0.28),Color("#d8d5b4"),true)
 	# Tiled still-water basin, with solid boundaries and a dry, wide route around it.
-	_block(Vector3(0,0.30,15),Vector3(4.6,0.60,3.4),Color("#8a9c91"))
+	_block(Vector3(0,0.30,15),Vector3(4.6,0.60,3.4),Color("#8a9c91"),"terrazzo","basin")
 	_mesh(Vector3(0,0.614,15),Vector3(4.05,0.024,2.85),Color("#3e6c6c"),true,"water")
 	for i in range(5):
 		_mesh(Vector3(-1.65+i*0.82,0.63,15),Vector3(0.018,0.009,2.78),Color("#659b90"))
@@ -71,7 +74,7 @@ func _ready() -> void:
 	# Seating and the real directory kiosk; one passive radio on the west end.
 	for side in [-1,1]:
 		_block(Vector3(side*6.8,0.24,20),Vector3(2.2,0.48,0.64),Color("#706856"))
-		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"))
+		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"),false,"","bench")
 	# The radio rests within the existing bench top. It never adds collision
 	# or creates an audio player. Invalid/missing art leaves the bench intact.
 	var radio_scene := LoungeRadio.load_radio()
@@ -153,13 +156,17 @@ func apply_accent_lighting(mode: Variant,active: bool) -> bool:
 	_accent_lights.show()
 	return true
 
-## Only our exact registered materials may be replaced/restored. Shared
-## texture maps are allocated once for a bounded explicit high-detail session.
+## Only our exact registered materials and render meshes may be replaced
+## or restored. Both plans are constructed before touching the live scene.
+## Shared resources are allocated once per bounded explicit detail session.
 func _restore_surfaces() -> void:
 	if not _surface_active: return
 	for target: MeshInstance3D in _surface_materials:
 		if is_instance_valid(target) and target.material_override==_surface_materials[target]:
 			target.material_override=_surface_targets[target].original
+	for target: MeshInstance3D in _bevel_meshes:
+		if is_instance_valid(target) and target.mesh==_bevel_meshes[target]:
+			target.mesh=_bevel_targets[target].original
 	_surface_active=false
 
 func apply_surface_detail(enabled: Variant,active: bool) -> bool:
@@ -167,15 +174,28 @@ func apply_surface_detail(enabled: Variant,active: bool) -> bool:
 	if not enabled or not Surfaces.available():
 		_restore_surfaces()
 		_surface_materials.clear()
+		_bevel_meshes.clear()
 		return not enabled
 	if not active:
 		_restore_surfaces()
 		return true
 	if _surface_active: return true
-	if _surface_targets.is_empty() or _surface_targets.size()>100: return false
+	if _surface_targets.is_empty() or _surface_targets.size()>100 or _bevel_targets.size()!=21: return false
 	for target: MeshInstance3D in _surface_targets:
 		if not is_instance_valid(target) or target.material_override!=_surface_targets[target].original: return false
-	if _surface_materials.is_empty():
+	for target: MeshInstance3D in _bevel_targets:
+		if not is_instance_valid(target) or target.mesh!=_bevel_targets[target].original: return false
+	if _surface_materials.is_empty() and _bevel_meshes.is_empty():
+		var mesh_by_kind: Dictionary = {}
+		var bevel_plans: Dictionary = {}
+		for target: MeshInstance3D in _bevel_targets:
+			var kind: String=_bevel_targets[target].kind
+			if not mesh_by_kind.has(kind):
+				var detailed:=Architecture.rounded_box(kind)
+				if detailed==null: return false
+				mesh_by_kind[kind]=detailed
+			bevel_plans[target]=mesh_by_kind[kind]
+		if mesh_by_kind.size()!=5: return false
 		var textures_by_kind: Dictionary = {}
 		var finished_by_color: Dictionary = {}
 		var plans: Dictionary = {}
@@ -194,8 +214,12 @@ func apply_surface_detail(enabled: Variant,active: bool) -> bool:
 				finished_by_color[color_key]=material
 			plans[target]=finished_by_color[color_key]
 		_surface_materials=plans
+		_bevel_meshes=bevel_plans
+	if _surface_materials.size()!=_surface_targets.size() or _bevel_meshes.size()!=_bevel_targets.size(): return false
 	for target: MeshInstance3D in _surface_materials:
 		target.material_override=_surface_materials[target]
+	for target: MeshInstance3D in _bevel_meshes:
+		target.mesh=_bevel_meshes[target]
 	_surface_active=true
 	return true
 
@@ -210,7 +234,7 @@ func _sign(words: String, at: Vector3, pixels: float, yaw: float = 0.0) -> void:
 	label.rotation.y = yaw
 	add_child(label)
 
-func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false, finish: String = "") -> MeshInstance3D:
+func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false, finish: String = "", bevel: String = "") -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = dimensions
@@ -220,14 +244,16 @@ func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false, f
 	if unlit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	visual.material_override = material
 	if Surfaces.KINDS.has(finish): _surface_targets[visual]={"kind":finish,"original":material}
+	if Architecture.TYPES.has(bevel) and Architecture.dimensions(bevel)==dimensions:
+		_bevel_targets[visual]={"kind":bevel,"original":box}
 	visual.position = at
 	add_child(visual)
 	return visual
 
-func _block(at: Vector3, dimensions: Vector3, tint: Color, finish: String = "") -> StaticBody3D:
+func _block(at: Vector3, dimensions: Vector3, tint: Color, finish: String = "", bevel: String = "") -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = at
-	var visual := _mesh(Vector3.ZERO,dimensions,tint,false,finish)
+	var visual := _mesh(Vector3.ZERO,dimensions,tint,false,finish,bevel)
 	remove_child(visual)
 	body.add_child(visual)
 	var hit := CollisionShape3D.new()

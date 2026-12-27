@@ -542,6 +542,57 @@ func _atrium_light_tests(archive: Node,camera: Camera3D,base: Environment) -> vo
 func _surface_matches_original(archive: Node, originals: Dictionary) -> bool:
 	return not archive.atrium._surface_active and _atrium_originals(archive.atrium)==originals
 
+## Independent mesh checks on the actual render resources, not estimates
+## from requested bevel parameters. Weld shared patch positions by a
+## small numerical tolerance to verify a closed manifold and smooth seams.
+func _actual_rounded_mesh(mesh: ArrayMesh,expected: BoxMesh) -> int:
+	check(mesh!=null and mesh.get_surface_count()==1,"Rounded architectural mesh missing.")
+	if mesh==null or mesh.get_surface_count()!=1: return 0
+	check(mesh.get_aabb().position.is_equal_approx(expected.get_aabb().position) and mesh.get_aabb().size.is_equal_approx(expected.get_aabb().size),"Rounded visual AABB differs from original box.")
+	var arrays: Array=mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT]
+	var uv: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	var ids: PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+	check(vertices.size()==216 and normals.size()==vertices.size() and tangents.size()==vertices.size()*4 and uv.size()==vertices.size() and ids.size()==900,"Actual bevel geometry/attribute budget differs.")
+	var welded: Dictionary={}
+	var point_ids:=PackedInt32Array()
+	var unique_normals: Array[Vector3]=[]
+	var bounds:=expected.get_aabb()
+	var curved:=0
+	for i in vertices.size():
+		var p: Vector3=vertices[i]
+		var n: Vector3=normals[i]
+		var t:=Vector3(tangents[i*4],tangents[i*4+1],tangents[i*4+2])
+		check(p.is_finite() and n.is_finite() and t.is_finite() and absf(n.length()-1.0)<.002 and absf(t.length()-1.0)<.002 and absf(n.dot(t))<.002 and is_equal_approx(absf(tangents[i*4+3]),1.0),"Invalid unit normal, tangent or handedness.")
+		check(p.x>=bounds.position.x-.0001 and p.x<=bounds.end.x+.0001 and p.y>=bounds.position.y-.0001 and p.y<=bounds.end.y+.0001 and p.z>=bounds.position.z-.0001 and p.z<=bounds.end.z+.0001,"Rounded vertex escapes original collider AABB.")
+		check(uv[i].is_finite() and uv[i].x>=-.00001 and uv[i].x<=1.00001 and uv[i].y>=-.00001 and uv[i].y<=1.00001,"Invalid mesh UV.")
+		if absf(n.x)>.03 and absf(n.y)>.03 or absf(n.x)>.03 and absf(n.z)>.03 or absf(n.y)>.03 and absf(n.z)>.03: curved+=1
+		var k:=Vector3i(roundi(p.x*100000),roundi(p.y*100000),roundi(p.z*100000))
+		if not welded.has(k):
+			welded[k]=unique_normals.size()
+			unique_normals.append(n)
+		else:
+			check(unique_normals[welded[k]].distance_to(n)<.002,"Rounded patch seam normal is discontinuous.")
+		point_ids.append(welded[k])
+	check(curved>100 and welded.size()==152,"Expected genuine rounded normals, not flat boxes or broken seams.")
+	var edges: Dictionary={}
+	for t in range(0,ids.size(),3):
+		var a:=ids[t]
+		var b:=ids[t+1]
+		var c:=ids[t+2]
+		if a<0 or b<0 or c<0 or a>=vertices.size() or b>=vertices.size() or c>=vertices.size():
+			check(false,"Invalid mesh index.");continue
+		var cross: Vector3=(vertices[b]-vertices[a]).cross(vertices[c]-vertices[a])
+		check(cross.length_squared()>1e-12 and cross.dot(normals[a]+normals[b]+normals[c])<0.0,"Degenerate triangle or wrong clockwise outward winding.")
+		for edge in [[point_ids[a],point_ids[b]],[point_ids[b],point_ids[c]],[point_ids[c],point_ids[a]]]:
+			var pair:=Vector2i(mini(edge[0],edge[1]),maxi(edge[0],edge[1]))
+			edges[pair]=edges.get(pair,0)+1
+	for count in edges.values(): check(count==2,"Rounded visual is not a closed two-face manifold.")
+	check(welded.size()-edges.size()+ids.size()/3==2,"Closed rounded visual Euler invariant failed.")
+	return vertices.size()*12+normals.size()*12+tangents.size()*4+uv.size()*8+ids.size()*4
+
 func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
 	var original_low:=OS.low_processor_usage_mode
 	OS.low_processor_usage_mode=false
@@ -553,8 +604,9 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	var prior_color:=base.background_color
 	var prior_energy:=base.ambient_light_energy
 	var targets: Dictionary=archive.atrium._surface_targets
+	var bevel_targets: Dictionary=archive.atrium._bevel_targets
 	var toggle: Button=archive.atrium_surface_toggle
-	check(targets.size()>=30 and targets.size()<=100 and archive.atrium._surface_materials.is_empty(),"Expected bounded exact original material targets and no startup maps.")
+	check(targets.size()==64 and bevel_targets.size()==21 and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty(),"Expected bounded exact original material targets and no startup maps.")
 	check(not archive._set_atrium_surface_detail(true) and not toggle.is_visible_in_tree(),"Hidden Archive surface action altered state.")
 	archive._open_directory()
 	key(KEY_ENTER)
@@ -580,7 +632,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	OS.low_processor_usage_mode=true
 	await process_frame
 	await process_frame
-	check(toggle.disabled and not archive._set_atrium_surface_detail(true) and archive.atrium._surface_materials.is_empty(),"Low-power gate allocated high fidelity maps.")
+	check(toggle.disabled and not archive._set_atrium_surface_detail(true) and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty(),"Low-power gate allocated high fidelity resources.")
 	OS.low_processor_usage_mode=false
 	await process_frame
 	await process_frame
@@ -591,6 +643,28 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	check(archive._atrium_surface_detail and archive.atrium._surface_active and toggle.text=="Surfaces: High detail" and archive.atrium._accent_lights==null,"Explicit high detail failed or duplicated lights.")
 	var plans: Dictionary=archive.atrium._surface_materials.duplicate()
 	check(plans.size()==targets.size(),"High detail did not apply atomically to exact registered meshes.")
+	var bevel_plans: Dictionary=archive.atrium._bevel_meshes.duplicate()
+	check(bevel_plans.size()==21 and bevel_plans.size()==bevel_targets.size(),"Exact architectural bevel targets not mounted.")
+	var shared_meshes: Dictionary={}
+	var kind_counts: Dictionary={}
+	var mesh_bytes:=0
+	for target: MeshInstance3D in bevel_plans:
+		var mesh: ArrayMesh=bevel_plans[target]
+		var old_mesh: BoxMesh=bevel_targets[target].original
+		var kind: String=bevel_targets[target].kind
+		check(target.mesh==mesh and mesh!=old_mesh,"Actual high-detail mesh substitution missing.")
+		kind_counts[kind]=kind_counts.get(kind,0)+1
+		if not shared_meshes.has(mesh):
+			shared_meshes[mesh]=true
+			mesh_bytes+=_actual_rounded_mesh(mesh,old_mesh)
+	check(kind_counts=={"pillar":6,"plinth":6,"capital":6,"basin":1,"bench":2} and shared_meshes.size()==5 and mesh_bytes==69840,"Exact rounded modules/shared vertex budget changed: "+str(mesh_bytes))
+	check(archive.Atrium.Architecture.rounded_box("unapproved")==null,"Unregistered mesh type accepted.")
+	var round_again: ArrayMesh=archive.Atrium.Architecture.rounded_box("pillar")
+	for target: MeshInstance3D in bevel_plans:
+		if bevel_targets[target].kind=="pillar":
+			check(round_again.surface_get_arrays(0)==bevel_plans[target].surface_get_arrays(0),"Deterministic rounded geometry arrays disagree.")
+			break
+	print("ATRIUM_ROUNDED_GEOMETRY meshes=",shared_meshes.size()," targets=",bevel_plans.size()," triangles=",bevel_plans.size()*300," vertex_arrays_bytes=",mesh_bytes)
 	var kinds: Dictionary={}
 	var textures: Dictionary={}
 	var bytes:=0
@@ -639,8 +713,10 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 		var expected: Array=originals[id]
 		var found: Array=current.get(id,[])
 		var object:=instance_from_id(id)
-		if plans.has(object):
-			check(found.size()==expected.size() and found.slice(0,4)==expected.slice(0,4),"Surface detail altered original mesh, pose or parent.")
+		if bevel_plans.has(object) or plans.has(object):
+			check(found.size()==expected.size() and found.slice(0,3)==expected.slice(0,3),"High detail altered original mesh instance pose, visibility or parent.")
+			check(found[3]==(bevel_plans[object] if bevel_plans.has(object) else expected[3]),"Geometry changed outside the exact rounded targets.")
+			check(found[4]==(plans[object] if plans.has(object) else expected[4]),"Material changed outside exact surface targets.")
 		else: check(found==expected,"Unregistered node changed.")
 	check(archive.walker.global_transform==pose and archive.walker.test_move(basin,Vector3.ZERO,null,.001,true)==blocked and archive.city.registry==registry and root.msaa_3d==original_aa and camera.fov==original_fov and camera.environment==prior_env and base.background_color==prior_color and base.ambient_light_energy==prior_energy,"Material toggle changed interaction, registry, viewport or environment.")
 	# The existing separate light controls still work; no extra lights.
@@ -661,7 +737,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
-	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Modal return reallocated or lost high-detail maps.")
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans and archive.atrium._bevel_meshes==bevel_plans,"Modal return reallocated or lost high-detail maps.")
 	var foreign:=Camera3D.new()
 	archive.add_child(foreign)
 	foreign.make_current()
@@ -672,7 +748,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	foreign.queue_free()
 	await process_frame
 	await process_frame
-	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Return to owner camera lost profile.")
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans and archive.atrium._bevel_meshes==bevel_plans,"Return to owner camera lost profile.")
 	archive._visit("city")
 	await process_frame
 	await process_frame
@@ -680,18 +756,57 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	archive._visit("atrium")
 	await process_frame
 	await process_frame
-	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans,"Atrium return lost retained surface detail.")
+	check(archive.atrium._surface_active and archive.atrium._surface_materials==plans and archive.atrium._bevel_meshes==bevel_plans,"Atrium return lost retained surface detail.")
+	# The existing real walk to the west bench remains safe; rounding only
+	# its visible seat cannot obstruct or move the pinned original radio.
+	for i in 151:
+		await physics_frame
+		archive._move(Vector3.LEFT)
+	for i in 60:
+		await physics_frame
+		archive._move(Vector3.FORWARD)
+	var radio_at: Vector3=archive.walker.position
+	check(archive.atrium.can_use_radio(radio_at,-archive.walker.global_transform.basis.z) and archive.atrium._surface_active,"Rounded bench lost physical radio approach.")
+	key(KEY_F)
+	await process_frame
+	check(archive.radio_panel.is_open() and archive.walker.position==radio_at and _surface_matches_original(archive,originals),"Actual radio F route lost position or did not suspend high-detail geometry.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(not archive.radio_panel.is_open() and archive.atrium._surface_active and archive.atrium._bevel_meshes==bevel_plans,"Radio Back lost same geometry plan.")
+	# Walk along the same dry aisle to the original directory calculator.
+	archive._visit("atrium")
+	for i in 74:
+		await physics_frame
+		archive._move(Vector3.RIGHT)
+	for i in 270:
+		await physics_frame
+		archive._move(Vector3.FORWARD)
+	var kiosk_at: Vector3=archive.walker.position
+	check(archive.atrium.can_use_calculator(kiosk_at,-archive.walker.global_transform.basis.z) and archive.atrium._surface_active,"Rounded columns/basin blocked physical calculator approach.")
+	key(KEY_C)
+	await process_frame
+	check(archive.calculator_panel.is_open() and archive.walker.position==kiosk_at and _surface_matches_original(archive,originals),"Physical calculator C route lost position or high-detail suspension.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(not archive.calculator_panel.is_open() and archive.atrium._surface_active and archive.atrium._bevel_meshes==bevel_plans,"Calculator Back lost same geometry plan.")
 	# Later independent material assignment is not ours to undo.
 	var target: MeshInstance3D=targets.keys()[0]
 	var independent:=StandardMaterial3D.new()
 	target.material_override=independent
+	var bevel_target: MeshInstance3D=bevel_targets.keys()[0]
+	var independent_mesh:=BoxMesh.new()
+	independent_mesh.size=bevel_targets[bevel_target].original.size
+	bevel_target.mesh=independent_mesh
 	archive._open_directory()
-	check(target.material_override==independent,"Surface suspension overwrote a later independent material.")
+	check(target.material_override==independent and bevel_target.mesh==independent_mesh,"High-detail suspension overwrote later independent material/mesh.")
 	key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
-	check(not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and target.material_override==independent,"Failed ownership reacquire did not fail closed.")
+	check(not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty() and target.material_override==independent and bevel_target.mesh==independent_mesh,"Failed ownership reacquire did not fail closed.")
 	target.material_override=targets[target].original
+	bevel_target.mesh=bevel_targets[bevel_target].original
 	check(_surface_matches_original(archive,originals),"Original scene did not restore.")
 	toggle.grab_focus()
 	key(KEY_ENTER)
@@ -699,7 +814,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	OS.low_processor_usage_mode=true
 	await process_frame
 	await process_frame
-	check(toggle.disabled and not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and _surface_matches_original(archive,originals),"Active low-power transition retained high maps.")
+	check(toggle.disabled and not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty() and _surface_matches_original(archive,originals),"Active low-power transition retained high maps.")
 	OS.low_processor_usage_mode=false
 	await process_frame
 	await process_frame
@@ -710,7 +825,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	key(KEY_ENTER)
 	check(archive.atrium._surface_active,"Fresh high profile not selectable after low power.")
 	key(KEY_ENTER)
-	check(_surface_matches_original(archive,originals) and archive.atrium._surface_materials.is_empty() and not archive._atrium_surface_detail,"Explicit lightweight reset did not release resources or restore exact original scene.")
+	check(_surface_matches_original(archive,originals) and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty() and not archive._atrium_surface_detail,"Explicit lightweight reset did not release resources or restore exact original scene.")
 	check(not FileAccess.file_exists("user://"+archive.city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"High-detail appearance wrote profile.")
 	archive.queue_free()
 	await process_frame
@@ -718,7 +833,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	var reopened=load("res://archive.tscn").instantiate()
 	root.add_child(reopened)
 	await process_frame
-	check(not reopened._atrium_surface_detail and reopened.atrium._surface_materials.is_empty(),"Surface profile persisted across restart.")
+	check(not reopened._atrium_surface_detail and reopened.atrium._surface_materials.is_empty() and reopened.atrium._bevel_meshes.is_empty(),"Surface profile persisted across restart.")
 	OS.low_processor_usage_mode=original_low
 
 func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> void:

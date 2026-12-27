@@ -372,27 +372,34 @@ not evidence of native visual effectiveness, FPS or device performance.
 From Archive, open **Mall directory → Visit Atrium**, then Tab from the
 directory through the lighting controls to **Surfaces: Lightweight** and
 press Enter to choose **Surfaces: High detail**. Enter again restores the
-lightweight original materials. The controls also work by pointer.
+lightweight original materials and render meshes. The controls also work by pointer.
 The optional **Atrium light: Detail shadows** uses the existing two
 downlights for additional real-time shadow/specular response; the surface
 toggle never adds extra lights or changes the separate light selection.
 
-High detail replaces the Atrium's flat material response on 51 existing
-floor, walls, columns, shutter/slat, ceiling and still-water meshes.
-Original terrazzo, plaster, brushed metal and water are represented by
-meter-scale, triplanar physically based albedo, normal and roughness maps
-with mipmaps and anisotropic filtering. The original geometry, collision,
-visitor, signed travel and directory controls are unchanged. All textures
-are generated locally from fixed procedural code, not fetched or imported.
+High detail replaces the Atrium's flat material response on 64 existing
+floor, walls, columns and trim, shutter/slat, ceiling, basin and
+still-water meshes. Original terrazzo, plaster, brushed metal and water
+are represented by meter-scale, triplanar physically based albedo,
+normal and roughness maps with mipmaps and anisotropic filtering. The
+same profile adds real rounded edges to the six pillar shafts, their
+twelve pieces of plinth/capital trim, basin shell and two bench tops.
+Five deterministic closed, smooth-normal mesh types replace only the
+original render meshes, inside the exact original box bounds. The
+original collision bodies, node IDs, visitor, signed travel and
+directory controls are unchanged; the very small visual bevels do not
+alter the solid collision envelope. No new obstacles or lights are
+created. All textures and rounded-edge geometry are generated locally
+from fixed procedural code, not fetched or imported.
 The profile is session-only. Opening a tool, leaving the Atrium, or
-switching camera suspends the materials, and the explicit Lightweight
-selection releases the added maps. Low-power mode refuses high detail and
-releases the maps; returning to ordinary mode does not silently re-enable
-them. No persistence or graphics-device settings are changed.
+switching camera suspends the detailed materials and meshes; explicit
+Lightweight releases them. Low-power mode refuses high detail and
+releases both plans; returning to ordinary mode does not silently
+re-enable them. No persistence or graphics-device settings are changed.
 
-The visual direction is high-fidelity rather than PS2 styling. This
-first bounded slice deliberately remains opt-in because native rendering
-quality and GPU performance have not yet been measured; do not make an
+The visual direction is high-fidelity rather than PS2 styling. These
+first bounded material and geometry slices deliberately remain opt-in
+because native rendering quality and GPU performance have not yet been measured; do not make an
 expensive automatic setting the default without actual graphics evidence.
 The lightweight route remains available on lower-resource devices.
 See [City atmosphere](../../docs/city/CITY_ATMOSPHERE.md) for precise

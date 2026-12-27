@@ -269,3 +269,86 @@ was 1,053 ms and 1,010 ms respectively. Existing distribution source
 tests 16/16 and strict city registry/exclusions 1/1 passed. This does
 not establish cross-filesystem reproducibility, native installation,
 rendered output or stable release qualification.
+
+
+## High-detail rounded architectural geometry
+
+The subsequent high-fidelity slice extends the **same** explicit Atrium
+surface setting rather than introducing another runtime or overlapping
+quality button. Original rectangular shafts and trim are visually
+shaped into bounded, smooth-normal rounded architecture. Five fixed
+types share five real ArrayMesh resources: six .52×4.9×.52 m shafts
+(25 mm bevel), six .69×.4×.69 m plinths and six .72×.35×.72 m capitals
+(35 mm bevel), one 4.6×.60×3.4 m basin shell (55 mm bevel) and two
+2.2×.07×.64 m bench tops (12 mm bevel). The bevel sections use six
+adjoining, smoothly joined face grids with real indexed triangles,
+normal vectors, tangent handedness and UVs. There are 300 triangles
+per module, 6,300 triangles over the 21 existing instances instead
+of 252 flat-box triangles; five shared meshes have 69,840 bytes of
+raw returned vertex/normal/tangent/UV/index arrays (not measured
+VRAM). The render mesh stays inside and reaches the original exact
+AABB; collision remains the original box, so the millimetre-scale
+bevels do not create new navigable space or invisible shortcuts.
+No node, collision body, light, route, ID or service is added.
+
+The twelve trim pieces and basin shell also use the existing original
+terrazzo material family in their own existing base colors, expanding
+the material targets from 51 to 64 without adding another texture
+family; still exactly 12 map resources / 3,145,716 returned RGB8
+mip bytes. Mesh and material plans are created atomically before
+assignment and use the same session/camera ownership. On suspension,
+independent later mesh and material replacements are preserved;
+failed ownership reacquisition refuses the high-detail plan. Both
+resource sets are released on Lightweight, low-power mode and scene
+exit. No high-detail allocation occurs by default.
+
+Actual Godot 4.8 mounted source checks verify exact counts and bounds,
+finite unit normals/tangents and clockwise outward winding, no
+degenerate triangles, UV validity, at least 100 curved normals per
+mesh and continuity across welded seams, 152 unique welded points,
+each edge shared by two faces and Euler characteristic two. Rebuilt
+pillar arrays are identical. The original node poses, parent identity,
+colliders, view settings, registry and profile remain unchanged.
+Walking the original dry aisle around the basin and to the west
+bench still opens the actual physical radio with F (no audio started);
+the original walked directory route still opens the calculator with
+C, and both close without moving the visitor. Modal opening restores
+lightweight visuals, Back resumes the same previously allocated mesh
+and map resources. Existing environment and Detail shadows remain
+independent; no additional lights, reflection simulation or FPS claim.
+
+Actual isolated headless CPU construction of both plans measured
+1,061 ms and 1,082 ms on successful source runs. Existing atmosphere
+five stages, navigation seven stages, overview two stages, City real
+route/persistence, distribution source16/16 and city registry1/1
+passed. This is source/mesh resource verification, not native
+graphical output or general performance. Native high-fidelity quality,
+rendered materials/shadows and real device frame-time tests remain
+unverified. The lightweight original remains a safe selectable
+fallback; the explicit higher-quality direction is not yet an
+automatically measured desktop default.
+
+Two independent normal clean shipping copies on this filesystem
+retained the actual new geometry helper UID and used the existing
+sealed Linux resource-only export. Both PCKs were byte-identical,
+1,786,532 bytes, SHA-256
+`7732f5447ed5369ff0de9e6127051314168f78caadd422cf0baab965f36b5f20`.
+The external actual rounded-profile test was excluded from both
+shipping copies and mounted from separate unrelated directories.
+Both passed including the walked radio/calculator paths, exact
+geometry budgets, material ownership and low-power reset; mounted
+CPU resource construction measured 1,143 ms and 1,074 ms.
+These are same-filesystem resource packs, not cross-filesystem
+determinism or native installers.
+
+A separate private visual asset study exported the actual mounted
+Godot original/high mesh arrays, material scalar values and texture
+map bytes for all five approved architectural types. Blender 4.3.2
+Cycles CPU rendered original/high closeups of the pillar base and
+isolated basin shell using identical independent reference lighting,
+cameras, the exported geometry and map images; 48 samples, no
+denoiser. The comparison explicitly labels an offline asset preview,
+not an application screenshot, actual Godot lighting behavior,
+frame performance or a full finished Atrium scene. No image was
+added to the shipping package or substituted for actual renderer
+validation.
