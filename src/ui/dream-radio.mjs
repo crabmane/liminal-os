@@ -9,8 +9,8 @@ export const GENRES = Object.freeze([
 export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
   const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
   let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
-  let clipScope=Object.freeze({genre}),speechScope=Object.freeze({});
-  const revokeSpeech=()=>{speechScope=Object.freeze({});};
+  let clipScope=Object.freeze({genre}),speechScope=Object.freeze({}),speechPending=null;
+  const revokeSpeech=()=>{speechPending=null;speechScope=Object.freeze({});};
   const clipFiles=new Set(),invalidateClip=()=>{clipScope=Object.freeze({genre});};
   const notify=refresh;
   const queue = () => queues.get(genre);
@@ -119,28 +119,45 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     let info,blob;
     try{info=inspectCanonicalWav(buffer);if(info.channels!==1||info.sampleRate!==16000||info.frames>240000||!new Uint8Array(buffer,44).some(v=>v!==0))return false;blob=new Blob([buffer],{type:'audio/wav'});if(blob.size!==info.bytes)return false;}catch{return false;}
     if(permit!==speechScope)return false;
-    revokeSpeech();const reserved=speechScope;let url,audio;
+    // Consume the old permit but keep its in-progress ownership explicitly.
+    // A cancellation at release/beforePlay/createURL/makeAudio/notify can
+    // revoke exactly this reservation without invalidating a newer permit.
+    revokeSpeech();const pending={permit};speechPending=pending;
+    const valid=()=>speechPending===pending;
+    let url,audio,installed=false;
     try{
-      release();beforePlay();
-      if(reserved!==speechScope)return false;
-      url=URL.createObjectURL(blob);audio=makeAudio(url);
-      if(reserved!==speechScope){try{audio.pause();}finally{URL.revokeObjectURL(url);}return false;}
-      current={url,audio,speech:permit};audio.volume=volume/100;
+      release();if(!valid())return false;
+      beforePlay();if(!valid())return false;
+      url=URL.createObjectURL(blob);if(!valid())return false;
+      audio=makeAudio(url);if(!valid())return false;
+      current={url,audio,speech:permit};installed=true;audio.volume=volume/100;
+      const owns=()=>valid()&&current?.audio===audio;
+      if(!owns())return false;
       audio.onended=()=>{if(current?.audio===audio){release();notify();}};
       audio.onerror=()=>fail(audio);
       audio.onplaying=()=>{if(current?.audio===audio&&active()&&!audio.paused){state='Playing';notify();}else if(current?.audio!==audio||!active())audio.pause();};
+      if(!owns())return false;
       const token=++revision;state='Loading';notify();
-      if(current?.audio!==audio||!active())return false;
-      Promise.resolve(audio.play()).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{if(token===revision&&current?.audio===audio)fail(audio);else audio.pause();});
-      return true;
+      if(!owns()||!active())return false;
+      const started=audio.play();
+      Promise.resolve(started).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{if(token===revision&&current?.audio===audio)fail(audio);else audio.pause();});
+      return owns();
     }catch{
       if(current?.audio===audio&&audio){try{release();}catch{}}
-      else if(url){try{URL.revokeObjectURL(url);}catch{}}
-      state='Playback failed. Try another file';notify();return false;
+      // A superseding reservation or normal playback owns its own state.
+      if(valid()&&!current){state='Playback failed. Try another file';try{notify();}catch{}}
+      return false;
+    }finally{
+      if(valid())speechPending=null;
+      // Before installation this call alone owns its temporary resources.
+      // After installation the shared release path owns them, including
+      // reentrant clear/supersession; never revoke a replacement player's URL.
+      if(!installed&&url){try{if(audio){audio.pause();audio.removeAttribute('src');audio.load();}}catch{}finally{URL.revokeObjectURL(url);}}
     }
   }
   function clearSpeech(permit){
     if(permit===speechScope)revokeSpeech();
+    if(speechPending?.permit===permit)speechPending=null;
     if(current?.speech===permit&&permit){release();notify();}
   }
   return {
