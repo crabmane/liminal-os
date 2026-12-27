@@ -8146,3 +8146,84 @@ scripted, cloudUsd 0. Frontier 80/400 narrow (20%), broad 0/100,
 Master 0/8 unchanged. No native platform, new acceptance criterion,
 stable release, ref update, CI dispatch or publication by this
 checkpoint.
+
+### Optional selected-text local speech — verified source-only integration, 27 December 2026
+
+The genuine local NF-075 preview uses the already installed Linux
+FFmpeg 7.1.6 with libflite English slt voice. Original synthetic
+"Liminal local speech test." produced 72,640 nonzero PCM bytes
+(2.27 seconds, mono 16 kHz PCM16) and 72,684 canonical WAV bytes,
+without named file or text in argv/environment. Exact owner text
+(maximum 160 ASCII characters/25 words), native-source Cancel-default
+text/hash/language approval, verified anonymous regular O_TMPFILE
+on /dev/shm tmpfs, nlink0, mode0600/owner/size/readback and only
+inherited fd3; fixed executable/args/env/filter and no user command.
+Actual bounded output, no truncation/partial success, real 10-second
+timeout, actual-close single lease and normal-quit cleanup. The
+existing common local radio player has a one-shot ephemeral preview,
+no autoplay, genre queue insertion, repeat, save, history, archive,
+clipboard, microphone, agent/model/provider/network or install.
+
+Initial source 9f008682052b0d8f24650846464ff8059ebdcefc (tree
+6a76e15c521cc742d2014de4bb7db3520349b9cf) had author63/63 but
+independent HOLD: exact previous permit cancelled synchronously
+during beforePlay/makeAudio could start stale speech, and final
+anonymous descriptor verification could change world/deadline before
+launch. Corrected source 3167851ffbb14bd77307d8e09b9803756241da67
+(tree 7e0bacfe18bf201cf8b60a631143846e795eff5b) independently approved
+actual15/15 with additional notify seam and zero stale play/no URL
+leak, exact old/new pending ownership, zero child/exact one descriptor
+close on final world/deadline drift. Author66/66. Current audio queue,
+index/volume and prior radio controls preserved; exact draft/permit
+binding, held Finder, Palm Court, Orientation, route, Stop, world
+and final page teardown refuse private stale playback/results.
+
+True detached merge 42bab3b60bcdde7420cf5d65a0d7080c72dac72c
+(tree 8d98d76952c8eeabc774f17ab0b4a06602c41ed4) has ordered actual
+parents 7af2fd577964ce70ddff226da1c2d703efa32cc5 (verified current
+Memory/native/master-doc staging) and
+3167851ffbb14bd77307d8e09b9803756241da67 (corrected speech),
+common 4b09cabe56a8c3f5d1f4f30bd24f41feff3b56e3. Independent
+exact union approved all 17 first-parent and 11 speech paths
+disjoint, corresponding parent bytes exact, prior gates intact.
+Cloud reset interrupted the first integrated focused run without
+complete summary; no count. Both true original Git parents were
+recovered, actual common base confirmed and staged merge reproduced
+exact tree 8d98d76952c8eeabc774f17ab0b4a06602c41ed4. Fresh locked
+physical dependency install; actual integrated focused **66/66**,
+zero skips/failures, including real speech render and adjacent OCR,
+radio, graphics, Scout and native lifecycle fixtures.
+
+First expanded actual run: 1,800 total, 1,777 passed, 3 skipped,
+20 failed, zero cancelled, CORE exit0. 19 established Discord
+AF_UNIX listen EPERM; one additional async Settings comfort file
+failure despite its three actual test assertions passing:
+ReferenceError: window is not defined after global teardown.
+Actual isolated same prior comfort reproduced 3 passed + one file
+failure. Narrow corrected independently approved child
+9180859bf77d22991052520a42f4992c4dffb91e (tree
+e13456f4e73f2fcfe4f3504bc733aa90ab3c2a92) uses the existing owning
+Settings document Event constructor for late actual speech cleanup
+and adds one real held-fill regression after global window deletion.
+No authority changes, old coverage preserved; author actual19/19
+comfort + speech focused; independent actual8/8 comfort + speech UI,
+no skips or async warnings.
+
+Final exact corrected child expanded Node v24.24.0/Godot 4.8,
+physical locked dependencies, external Fontconfig cache, identical
+six opt-ins (three Godot executables and disposable local IPv4
+TCP/Docker/Home Assistant fixtures), node --test --test-concurrency=2:
+**1,800 total, 1,778 passed, 3 skipped, 19 failed, zero cancelled**;
+exit1, all 19 established restricted-host Discord AF_UNIX listen
+EPERM in test/presence.test.js (19 exact code and message witnesses),
+no new failures. CORE scripted-offline rehearsal exit0/cloudUsd0.
+Not a green suite or native release. Optional Linux engine/data
+capability only; no cryptographic binary/package identity, same-user
+race, complete secret filtering, secure memory/tmpfs erasure,
+speech quality, native audible/GUI, Windows/macOS/Godot parity,
+speech-to-text or voice-assistant NF-067 claims. See
+docs/frontier/LOCAL_SPEECH_PREVIEW.md for the exact user entry point.
+
+Only NF-075-1 false to true, Missing to Partially implemented.
+Next Frontier **81/400 (20.25%)** narrow criteria, broad 0/100,
+Master 0/8 unchanged. No main merge, external CI or release.

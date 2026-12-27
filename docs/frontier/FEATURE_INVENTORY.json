@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 7,
-      "Partially implemented": 79,
+      "Missing": 6,
+      "Partially implemented": 80,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 80,
+    "verifiedCriteria": 81,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 20
+    "criterionCompletionPercent": 20.25
   },
   "features": [
     {
@@ -3356,18 +3356,31 @@
       "name": "Text-to-speech and speech-to-text",
       "district": "Creative Studios",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/core/crew-chat.js",
-        "docs/civilization/BROADCAST_DISTRICT.md"
+        "docs/civilization/BROADCAST_DISTRICT.md",
+        "src/desktop/local-speech-session.js",
+        "src/ui/local-speech-panel.mjs",
+        "src/ui/dream-radio.mjs",
+        "test/local-speech.test.js",
+        "test/local-speech-ui.test.mjs",
+        "docs/frontier/LOCAL_SPEECH_PREVIEW.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "No verified voice processing; require consent, local engine, recording pause and data handling.",
+      "evidenceScope": "Actual owner-written bounded plain ASCII English text synthesized by optional installed Linux FFmpeg/libflite using an exact anonymous tmpfs descriptor, canonical bounded PCM16 mono WAV and explicit one-shot playback through the existing local audio owner. Native-source Cancel-default exact text review, current scope, actual-close timeout and temporary result teardown are exercised. No automatic playback, named file, genre queue, speech-to-text, microphone, provider, archive or persistent save; native audible playback and other editions remain unverified.",
+      "remainingWork": "Speech-to-text and opt-in microphone/recording controls, native audible/GUI and accessible multi-platform testing, other local voices/languages, Godot integration, resource measurement and broader privacy guarantees remain open. This is not a voice assistant, guaranteed recognition/voice quality, secure memory erasure or OS sandbox.",
       "acceptanceCriteria": [
         {
           "id": "NF-075-1",
           "requirement": "Implement and exercise one bounded useful operation for text-to-speech and speech-to-text, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "9180859bf77d22991052520a42f4992c4dffb91e",
+            "tree": "e13456f4e73f2fcfe4f3504bc733aa90ab3c2a92",
+            "observedAtUTC": "2026-12-27T22:39:44Z",
+            "testPath": "test/local-speech.test.js",
+            "scope": "Actual installed FFmpeg7.1.6/libflite synthetic English text via anonymous Linux tmpfs fd3, regular nlink0 owner mode0600/readback and fixed non-user argv/env, genuine 72,640 PCM bytes (2.27s) canonical WAV. Exact native-source Cancel-default text/hash/language approval, no microphone/network/agent/model/installation/named file, 480KB cap and actual-close lease, strict input/output and zero stale launch. Actual mounted Settings and existing single audio owner explicit Play/no autoplay or queue insertion, exact draft, stale pending scope/world/route/Stop/Finder/idle/Orientation/page teardown refusal; prior station index/volume preserved. Independent two concrete blockers fixed (pending exact permit reentrant clear and final fd verification scope/deadline drift), corrected independent15/15 and author/integrated66/66. First integrated expanded1800/1777 pass/3 skip/20 fail (19 baseline plus one reproduced late Settings window cleanup); exact corrected owner-document Event and additive actual async fill independently approved8/8, author19/19. Final expanded1800/1778 pass/3 skip/19 established Discord AF_UNIX listen EPERM only, CORE0. Optional Linux installed dependency not bundled; no native audible/GUI, STT, voice assistant, other editions, all-secrets/secure-erasure/quality/OS sandbox or native release claim."
+          }
         },
         {
           "id": "NF-075-2",
