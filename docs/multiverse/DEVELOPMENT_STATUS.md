@@ -5288,3 +5288,57 @@ clipboard/device validation, individual-record parity, Godot timer
 writer, live provider or stable release evidence. All eight master phase
 acceptance exit gates remain open. No branch/ref update, CI dispatch,
 main merge or publication was initiated.
+
+### Optional static raised City destination guide — source checkpoint (2026-12-27)
+
+Exact independently reviewed local `eb5cfe4dc5aaf742e7d523146ed4d6ebe3925dd2`,
+tree `eafcd70e2f7c6cca4626a67dc582885a232cc869`, preserved detached
+`ea99d1e483341fe038d300a63ceb8a0d39684c9a` on exact parent
+`f3af733a84190b428a0ccf90feb8f5be21e66c33`. All six source/documentation
+blob hashes and the complete tree verified. The existing City Search
+offers a third explicit **Raised marker** action in the same compact
+guide row, preserving the original text-only and floor-ring options.
+One existing mesh is reused for destinations of the same style, replaced
+instead of stacked when switching style, and released on text-only or
+Clear. Exactly 144 unchanged floor-ring triangles plus 32 new triangles
+in two crossed double-sided planes form a narrow bordered amber
+diamond/stem, 1.2 m high and 0.36 m wide per plane, total 176 triangles.
+Opaque unshaded material retains ordinary depth testing, no collision,
+shadow, light, animation, pathfinding, automatic travel or new data,
+permission, operational or profile writes. A wall may hide the marker;
+it does not guarantee visibility or a clear route. Existing signed
+approach selection, modal/overview/external camera/Dream/Retail/flight
+suspension, Clear and restart guarantees remain. The default still
+allocates no marker, and existing low-resource rendering options remain.
+
+The initial local separate-row UI attempt was caught by the existing
+compact 960x600 navigation test; moved the third action into the
+existing guide row before freezing, without weakening viewport bounds.
+Final actual Godot 4.8 source navigation/search/refusal **7/7 stages**
+including all 15 signed approaches in both marker styles, unchanged
+original ring vertices, exact raised AABB and planar positions,
+normal-depth material, no additional child geometry/collision, identical
+visitor pose/velocity and approach collision results, no stacking,
+keyboard and compact 960x600 and 600x960, stale query/hidden controls,
+tampered registry, release/reopen and both original and raised lifecycle
+tests. Existing actual atmosphere 4/4 and overview/turn 2/2 passed.
+Independent review APPROVED exact eb5cfe4/tree and repeated original and
+raised marker lifecycle stages, geometry, default, scope and no new
+authority. Additional short packaging/contrast rerun was interrupted by
+executor disconnect after full Node/CORE completion; not counted.
+
+Locked packages: `npm ci --ignore-scripts --no-audit --no-fund`, 30
+packages. Exact isolated full Node with both `LIMINAL_LOCAL_AI_GODOT`
+and `LIMINAL_DECIMAL_GODOT` enabled: **1702 tests, 1655 passed, 28
+skipped, 19 established Discord Unix-domain `listen EPERM` environment
+failures** (message and code counts each 19), zero cancelled, exit 1.
+The earlier isolated runtime-memory baseline was 1702/1651/32/19
+with the four optional Godot cases not enabled; the current run enabled
+those existing cases, no new Node tests, no failure threshold changes,
+optional Node loopback tests not enabled. Full suite is not green.
+Separate `npm run rehearse` exit 0, actual scripted-offline receipt,
+zero cloud cost. Source/headless geometry and UI state only, not native
+rendered pixels, visual contrast, accessibility certification, GPU/FPS
+benchmark, AAA graphics or stable release evidence. All eight master
+phase acceptance gates remain open. No branch/ref, CI dispatch, main
+merge or publication initiated.
