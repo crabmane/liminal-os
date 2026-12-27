@@ -52,7 +52,7 @@ test('missing/unknown statuses, producer failure, invalid clock, denied and chan
 });
 test('actual native startup registration, main IPC and preload check readiness, owner scope and current exact action',async()=>{
  const main=fs.readFileSync(new URL('../src/desktop/main.js',import.meta.url),'utf8');
- const begin=main.indexOf('const hostGraphics=createGraphicsCapabilityAction('),end=main.indexOf('const ollamaVersion=',begin);
+ const begin=main.indexOf('const hostGraphics=createGraphicsCapabilityAction('),end=main.indexOf('const localOcr=',begin);
  assert(begin>=0&&end>begin&&begin<main.indexOf('app.whenReady()'));
  const mapped=main.match(/^  serverRoomGraphicsCapabilities:(.*),$/m);assert.ok(mapped);
  const app=new EventEmitter();let reads=0;
