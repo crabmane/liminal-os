@@ -6077,3 +6077,58 @@ changed; suite is not fully green. Native contrast rendering is still
 unverified. No branch/ref, CI dispatch, main merge, signing or publication
 was performed in this source-only preflight. Fresh hosted checks against
 an authorized exact current PR head remain necessary.
+
+### Exact PR #227 Work/Busy/Chosen source synchronization into Master staging
+
+The current staging checkpoint `d21bb42126bea479c53aad35abff8005adff5db9`
+(tree `b55f61008de91679c8e8ee341c5a74a4fd16bda2`) and the actual new
+PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`
+(tree `17df95788133eecb3b5a60ae460cee523876322d`) were merged into a
+separate detached source checkpoint `ec60b994607228097f5bb1111ef9e59d6feb5afb`
+(tree `1b4d1c18224efe4a5253544f0bc4b37ada8f5ff9`). The actual two remote
+parents and common prior PR head `997ff5c36412746f3c1ab9c4566f073d267d3643`
+are retained. Only 12 paths changed. The sole status-doc conflict was
+resolved by preserving every byte of the staging history (878347 bytes)
+and appending the second parent's exact new 6043-byte status suffix. Nine
+Mac test/helper/evidence/contrast paths are byte-identical to PR #227;
+workflow adds only the exact Busy diagnostic fixture invocation, retaining
+all previous staging gates. Godot 2D Station receives only the reviewed
+new **Offline scripted sample check** label, visible adjacent explanation,
+accessibility description and tooltip. No other product source, roadmap
+criterion, Master gate, or previous review/test path changed. Independent
+source review approved exact local `fdd458cd2112adb8f3f409b2d652bca2be7234bf`
+and the byte-identical detached tree. This does not change the official PR
+or its independent current hosted checks.
+
+An executor reconnect interrupted the initial test launch before a
+completed test result; it is not counted. Actual resumed Linux/Godot 4.8
+source verification on the exact merged tree: **124/124** packaged Mac
+Python fixtures, **26/26** contrast fixtures; Work209 presses/eight saves/
+day three including lost-F6, compact focus and real Nexus sample preview
+then Back with no save; Busy287 presses/eight saves/two requests/two
+refusals/one finished/one cancelled/one fired and compact focus; Chosen169
+presses/two saves/four selections/one cancellation/two refusals; Brought307
+presses/five saves/four selections/one cancellation/two refusals; Keys
+source and restart; all exit 0. The corrected optional Civilization
+CLI-to-both-Godot census fixture independently retained **2/2** pass on
+this combined source. External temporary Fontconfig cache protected
+profile-file assertions; the physical dependency directory was copied
+from the byte-identical package lock and verified source checkpoint.
+
+Final isolated expanded full suite with `LIMINAL_LOCAL_AI_GODOT`,
+`LIMINAL_DECIMAL_GODOT`, `LIMINAL_CIVILIZATION_GODOT`,
+`LIMINAL_TEST_LOOPBACK=1`, `LIMINAL_TEST_LOCAL_DOCKER_TCP=1`, and
+`LIMINAL_TEST_HOME_ASSISTANT_TCP=1`: **1730 tests, 1708 passed, 3 skipped,
+19 established restricted-host Discord Unix-domain `listen EPERM`
+failures** (message and code counts each 19), zero cancelled, exit 1.
+This exactly matches the preceding staged expanded baseline. Native
+Electron RSS, Unix Docker and Windows-only process-tree fixtures remain
+skipped; no native device, live connector/provider or release validation
+is implied. CORE scripted-offline rehearsal exit 0, zero cloud cost.
+No failure threshold changed and full suite is not green. Chosen Intel
+readiness remains diagnostic-only, and actual native Work/Busy/Vision/
+AppKit/window-manager behavior remains unverified on this staging tree.
+The separate official PR's hosted validation proceeds independently.
+Narrow roadmap status remains 69/400 (17.25%), complete features 0/100,
+Master phase gates 0/8. No new predicate, reference update, CI dispatch,
+main merge, signing or release was initiated by this source synchronization.
