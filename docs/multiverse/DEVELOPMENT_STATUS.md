@@ -4984,3 +4984,47 @@ remote worker/device, durable exactly-once execution or release evidence.
 All master phase acceptance gates remain open. No branch/ref, competing
 CI run, main merge or public release was performed from this detached
 future checkpoint.
+
+### Godot selected catalog model hardware-fit advisory — source checkpoint (2026-12-27)
+
+Direct child of the exact prior combined source checkpoint
+`3a62ba374eb4d9c42f4b948336b258e4f9d7f69f` (tree
+`fe3ac7dbcc9a1b9ed48a0c29ef87897b9e6b90df`), separately reviewed source
+`74e222c9b379cfa875b5f18422df956899e0beae` (tree
+`59b2f3f934c352f1fc85ca301ee7a7aae52915d8`) preserved as detached
+`c24699290c6c27e00cfd16912b051ca0f500a852`. Both Godot editions now
+offer an explicit selection and device-fit action on the owner-approved
+catalog view. Byte-identical selected-fit controls validate projected
+rows with the existing estimator and use actual host RAM/thread helpers;
+no preselection, automatic hardware read, metadata refetch, digest output,
+assignment, provider execution or persistence. Model metadata and GPU
+status are clearly unverified/unknown. Selection changes (including
+observed A→B→A), cancelled/replaced listing, scope revocation and detached
+views discard the transient estimate.
+
+Actual Godot 4.8 mounted Linux source fixtures: 2D
+`LOCAL_AI_INVENTORY_OK`; 3D `GODOT_3D_LOCAL_AI_INVENTORY_OK:read/reopen`
+with existing disposable profile bytes and timestamps unchanged;
+both manual review routes passed (`LOCAL_AI_REVIEW_OK`,
+`GODOT_3D_LOCAL_AI_REVIEW_OK:read/reopen`). Independent reviewer
+approved the exact source and reproduced both mounted selected-fit
+fixtures. All final socket method calls are fixture-intercepted; no actual
+daemon or model was contacted. Actual cross-edition 59 catalog and 86
+estimator vectors, strict raw reader in both engines and identical
+selected-fit code checks passed (5/5 focused).
+
+Locked installation: `npm ci --ignore-scripts --no-audit --no-fund`,
+30 packages. Exact isolated full Node suite with
+`LIMINAL_LOCAL_AI_GODOT` set: **1689 tests, 1642 passed, 28 skipped,
+19 established Discord Unix-domain socket `listen EPERM` failures**
+(both error-message and code counts 19), 0 cancelled; exit 1. This differs
+from the preceding combined source baseline of 1639 pass/31 skip solely
+by the three optional Godot source tests now enabled; the same 19
+environment failures remain, no threshold was changed, and the suite is
+not green. Separate `npm run rehearse` exited 0 with real scripted offline
+receipt and zero cloud cost.
+
+No actual native approval, loopback socket transport, live inference,
+physical device, native package, Mac Swift/Vision or release verification
+is claimed. All eight master phase exit gates remain open. No branch/ref,
+competing CI run, main merge or publication was initiated.
