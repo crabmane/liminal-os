@@ -3679,3 +3679,30 @@ headless Work209 presses, eight saves, day three, lost-F6 and compact
 focus checks passed with an external Fontconfig cache. Actual native
 maximized geometry support and Vision remain unverified until a fresh
 exact-head native matrix passes; no merge or stable claim.
+
+### 2026-12-27 – Combined PR #227 macOS source preflight
+
+Both previously reviewed narrow candidates retain their actual parent
+commits, the Chosen diagnostics `503f57df4aff9b035ff1318fd36880cd1ac2199c`
+and Work maximized mode `a24ece3e2a0dbee095ece82e8adf870d31b52d29`.
+Their common Apple Work title correction remains in the history. The only
+merge conflict was this status document; both earlier evidence reports are
+retained verbatim. Driver and test additions merged without overlap. The
+combined source tree `707f6723f9670b1a2026f00a22ef6afeaf5a83ad` was
+independently reviewed: disjoint AST changes, unchanged Chosen
+absence-only read, unchanged exact focus/path/filename/geometry vetoes,
+and 21/21 targeted fixtures passed. No gate is disabled or relaxed.
+
+Linux exact combined source verification: 112/112 packaged Mac Python
+fixtures passed; Godot 4.8 headless Work passed 209 presses, eight saves,
+day three, lost-F6 and compact-focus scenarios; Chosen passed 169 presses,
+two saves, four selections, one cancellation and two refusals; Brought
+passed 307 presses, five saves, four selections, one cancellation and two
+refusals; Keys source and restart passed. An external temporary Fontconfig
+cache kept generated fonts out of the fixture profiles. These are real
+local source journeys and synthetic Mac observer fixtures, not native
+macOS Vision, AppKit, window-manager or packaged-runtime verification.
+Intel Chosen remains unresolved: diagnostics only, no new action or retry
+authority; the new native Work maximized test and Apple title remain
+unverified on an exact fresh native matrix. No merge, release or platform
+completion claim follows from this source preflight.
