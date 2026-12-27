@@ -5594,3 +5594,35 @@ an earlier install with the unavailable default cache was not a test run.
 This is source evidence, not successful native Swift/Vision or Intel
 packaged acceptance. Chosen remains diagnostic-only and Busy adds a
 positive pre-hire check rather than asserting the native route is fixed.
+
+### Integrated future source: Intel test repairs without losing roadmap work
+
+The verified future manifest checkpoint
+`01bc538c814f9d940bed47b2808d38edfcaa632a` (64/400 narrow Next Frontier
+criteria) was combined with the actual new PR #227 source head
+`997ff5c36412746f3c1ab9c4566f073d267d3643`. The shared base is
+`c93e91aee5be7238ba602663e4b5ddc8f6f2f9e8`. The resulting source tree is
+`e89025a6ba1b6b01d6db0385411d217e760240e9`; all seven Mac test/helper
+paths match the PR parent byte-for-byte, the Station change is only the
+reviewed visible focus-caption/hire-control refactor, and the future
+status history is intact with the PR's exact appended evidence. All
+other files, including the manifest and execution gates, are unchanged.
+Independent source integration review approved those exact parent and
+file comparisons.
+
+Actual integrated Linux source checks passed 119/119 Mac Python fixtures,
+headless Work 209/8/day three with compact and lost-F6, Busy 287/8 with
+both refusal gates plus compact pre-hire no-save, Chosen 169/2 and Brought
+307/5 with their original selection counts, and contrast 16/16. Both
+mounted Calculator/SUM paths passed their 83-case source rehearsals;
+36 City memory stages (including the verified Retail inventory and tamper
+cases), seven City navigation stages, the City search persistence/refusal,
+and research/operations/broadcast panel checks passed. With both existing
+local-AI and decimal actual Godot opt-ins set, the full Node source suite
+completed 1,708 tests: 1,661 passed, 28 skipped, 19 established Discord
+socket sandbox `listen EPERM` failures (all in `test/presence.test.js`),
+zero canceled. CORE scripted-offline rehearsal exited zero. The Godot
+calculator oracle's deliberate embedded-NUL case emitted the existing
+engine warning, not a script error. Native execution, GPU performance,
+live providers and complete phase gates remain unverified. This future
+source checkpoint does not alter the PR head or start another CI run.
