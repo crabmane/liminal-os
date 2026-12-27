@@ -7219,3 +7219,59 @@ This sync adds no new acceptance criterion: Next Frontier 79/400
 (19.75%), broad 0/100, Master 0/8 unchanged. All release gates and
 native proof remain required. No live ref/CI/merge/publication by
 this source checkpoint.
+
+### Integrated second Atrium architectural detail pass
+
+Actual independently approved rounded architecture source
+`4b2bc2ff0e92c6f6532494413a010995ef28cb41` (tree
+`3039c7fa1f16de78a61488e29060f84d2a155582`) integrated with actual
+verified Scout staging `ee844013347ccf8c2770a9af074bcd8f24a8b30e`
+(tree `97c402de4d38be450e1eaf33a6cc0170bccfda47`) in true source
+merge `87a6ba5714c717bb1a45be2887291e8fe1372463`, tree
+`5fa963f0e76883108ed60188ee491382fd13332d`, ordered parents as above,
+actual common ancestor `03dad787b32c56462468b6c4498953b32c4aa1fb`.
+Independent exact union approval: all 22 prior staging-only and seven
+graphics-only paths byte-exact, no overlap or removed gate, no workflow
+change. Source docs and original asset/lightweight boundaries preserved.
+
+This second pass extends the same explicit high-detail Atrium setting.
+Actual geometry is rounded with smooth normals/tangents and UVs: five
+shared real ArrayMesh resources, 21 existing architectural instances,
+6,300 actual triangles, 69,840 returned raw vertex-array bytes, original
+exact bounds and closed welded topology. Existing original collision,
+poses, routes, node IDs and services remain unchanged. Material targets
+increase from 51 to 64 using the same twelve 256-map resources and
+3,145,716 raw mip bytes. Lightweight fallback, ownership/restoration,
+low-power resource release and independent existing lights remain intact.
+The exact integrated actual Godot 4.8 headless Atmosphere wrapper passed
+all five modes; explicit rounded geometry and surface creation measured
+1,049ms initial CPU resource construction on this host, not GPU/FPS
+or rendered output. Seven City Navigation stages plus search and
+persistence/refusal, both City Overview stages and actual City
+route/persistence all exited zero.
+
+Independent original source documentation records two matching normal
+same-filesystem clean resource-pack exports (1,786,532 bytes, SHA-256
+`7732f5447ed5369ff0de9e6127051314168f78caadd422cf0baab965f36b5f20`)
+and actual externally mounted tests; those are prior exact graphics
+source evidence, not an integrated native export claim. A separate
+private Blender 4.3.2 offline asset study uses actual exported Godot
+mesh arrays/maps under matched independent reference lighting. It is
+not a Godot game screenshot, evidence of native render quality, or
+shipping asset. See `docs/city/CITY_ATMOSPHERE.md` for details.
+
+Exact integrated expanded Node24.24/Godot4.8 regression, real local
+locked node_modules directory (not symlink), six unchanged fixture
+opt-ins and external Fontconfig cache,
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total,
+1751 passed, 3 skipped, 19 established restricted-host Discord AF_UNIX
+listen EPERM failures only, zero cancelled, exit 1. Both exact error
+counts 19, all existing presence tests; immediate prior baseline is
+unchanged. CORE offline rehearsal exit 0/cloudUsd0. This is not a
+green full suite, native GPU/renderer/frame-time benchmark, full city
+graphics/AAA qualification or stable release result.
+
+No new narrow criterion awarded: Next Frontier remains 79/400 (19.75%),
+broad 0/100, Master 0/8. Manifest and Master gates remain byte identical
+to verified staging. Third Transit source is not included. No ref,
+CI, main merge or release by this source work.
