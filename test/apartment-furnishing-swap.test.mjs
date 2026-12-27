@@ -58,6 +58,21 @@ test('invalid/canonical/stale/same apartment exchanges, wrong pair, replay, revo
  }finally{process.hrtime.bigint=real;}
  assert.equal(baseline(),start);
 });
+test('actual ignored SQLite layout/history writes roll back both parts; bounded history trim remains exact',t=>{
+ const f=fixture(t),{a}=f,baseline=()=>JSON.stringify(a.retainedProfiles()),start=baseline();
+ for(const sql of ['CREATE TRIGGER swap_ignore BEFORE UPDATE ON layout BEGIN SELECT RAISE(IGNORE); END','CREATE TRIGGER swap_ignore BEFORE INSERT ON history BEGIN SELECT RAISE(IGNORE); END']){
+  const p=f.prepare();a.db.exec(sql);
+  try{assert.throws(()=>f.session.swap('default',p));assert.equal(baseline(),start);assert.equal(canon(a),p.expected);assert.equal(a.state().canUndo,false);assert.throws(()=>f.session.swap('default',p));}
+  finally{a.db.exec('DROP TRIGGER swap_ignore');}
+ }
+ // A full history must append one exact prior layout and trim only the oldest.
+ for(let i=0;i<12;i++)a.seed('Apartment '+i);
+ a.set('a','lamp');a.set('b','sofa');const prior=a.retainedProfiles();assert.equal(prior.rows.length,12);
+ const p=f.prepare(),result=f.session.swap('default',p),post=a.retainedProfiles();
+ assert.equal(result.layout.rooms.a,'sofa');assert.equal(post.rows.length,12);
+ assert.deepEqual(post.rows,[{id:prior.rows[0].id+1,layout:prior.current},...prior.rows.slice(0,11)]);
+ assert.deepEqual(a.undo().rooms,prior.current.rooms);
+});
 test('native existing main/preload boundary uses active world and exact frame for preview and apply',async t=>{
  const f=fixture(t),q=f.request(),start=canon(f.a),main=fs.readFileSync(new URL('../src/desktop/main.js',import.meta.url),'utf8'),startAt=main.indexOf("  ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {"),end=main.indexOf('\n  });',startAt),win={webContents:{mainFrame:{}}},event={sender:win.webContents,senderFrame:win.webContents.mainFrame};let handler,bridge;
  vm.runInNewContext(main.slice(startAt,end+6),{api:{layoutSwapPreview:f.session.swapPreview,layoutSwapFurnishings:f.session.swap},win,worlds:f.worlds,ipcMain:{handle:(_ch,fn)=>handler=fn}});

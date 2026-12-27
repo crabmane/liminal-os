@@ -146,8 +146,15 @@ class LayoutStore {
       const snapshot=this.retainedProfiles(),prev=snapshot.current;
       if (JSON.stringify(snapshot)!==JSON.stringify(reviewed) || JSON.stringify(prev)!==expected || prev.rooms[first]===prev.rooms[second]) throw Error('The apartment layout changed or those furnishings are the same. Review it again.');
       const next=validate({...prev,rooms:{...prev.rooms,[first]:prev.rooms[second],[second]:prev.rooms[first]}});
-      guard();this.replace(prev,next);guard();
-      return {...next,canUndo:true};
+      const historyId=(snapshot.rows[0]?.id??0)+1;
+      if(!Number.isSafeInteger(historyId))throw Error('The apartment history is unavailable.');
+      const post={current:next,rows:[{id:historyId,layout:prev},...snapshot.rows].slice(0,HISTORY)};
+      guard();this.replace(prev,next);
+      // An ignored or otherwise incomplete write must never report success
+      // (or an undo that does not exist). Verify both rows and bounded trim
+      // under the same lock before committing either part of this exchange.
+      if(JSON.stringify(this.retainedProfiles())!==JSON.stringify(post))throw Error('The apartment exchange could not be saved completely.');
+      guard();return {...next,canUndo:true};
     });
   }
   set(slot, furnishing) {
