@@ -52,6 +52,91 @@ static func verify_asset(asset_id: String) -> Dictionary:
 	if bytes.is_empty(): return {}
 	return {"id":asset_id,"bytes":bytes.size(),"sha256":ASSETS[asset_id].sha}
 
+## Explicit geometry inventory of the same four fixed original kit assets.
+## Fresh pin check, transient unattached mesh-only decode, no render-cache use.
+const INSPECT_MAX_NODES := 128
+const INSPECT_MAX_DEPTH := 16
+const INSPECT_MAX_SURFACES := 64
+const INSPECT_MAX_VERTICES := 30000
+const INSPECT_MAX_TRIANGLES := 10000
+const INSPECT_MAX_COORD := 10000.0
+
+static func inspect_asset_geometry(asset_id: String) -> Dictionary:
+	var bytes := _verified_bytes(asset_id)
+	if bytes.is_empty(): return {}
+	var model := _generate_pinned(bytes)
+	if model == null: return {}
+	var facts := _geometry_facts(model)
+	model.free()
+	if facts.is_empty(): return {}
+	facts["id"] = asset_id
+	facts["bytes"] = bytes.size()
+	facts["sha256"] = ASSETS[asset_id].sha
+	return facts
+
+static func _bounded_point(value: Vector3) -> bool:
+	return value.is_finite() and absf(value.x)<=INSPECT_MAX_COORD and absf(value.y)<=INSPECT_MAX_COORD and absf(value.z)<=INSPECT_MAX_COORD
+
+static func _bounded_transform(value: Transform3D) -> bool:
+	return _bounded_point(value.origin) and _bounded_point(value.basis.x) and _bounded_point(value.basis.y) and _bounded_point(value.basis.z)
+
+## Root-local referenced triangle bounds, including nested mesh transforms.
+## Inspect only the newly decoded passive, unattached scene; every refusal
+## returns no partial metrics. Count before retrieving surface arrays.
+@warning_ignore("integer_division")
+static func _geometry_facts(model: Node) -> Dictionary:
+	if not is_instance_valid(model) or model.is_inside_tree(): return {}
+	var stack: Array[Dictionary] = [{"node":model,"transform":Transform3D.IDENTITY,"depth":0}]
+	var nodes := 0
+	var meshes := 0
+	var surfaces := 0
+	var vertices_total := 0
+	var triangles := 0
+	var bounds := AABB()
+	var started := false
+	while not stack.is_empty():
+		var item: Dictionary = stack.pop_back()
+		var node: Node = item.node
+		var transform: Transform3D = item.transform
+		nodes += 1
+		if nodes>INSPECT_MAX_NODES or item.depth>INSPECT_MAX_DEPTH or not node.get_class() in ["Node3D","MeshInstance3D"] or node.get_script()!=null or not _bounded_transform(node.transform) or not _bounded_transform(transform): return {}
+		if node is MeshInstance3D:
+			var mesh: Mesh = node.mesh
+			if not mesh is ArrayMesh or mesh.get_surface_count()<1 or mesh.get_surface_count()>INSPECT_MAX_SURFACES-surfaces: return {}
+			meshes += 1
+			for surface in mesh.get_surface_count():
+				if mesh.surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES: return {}
+				var count: int = mesh.surface_get_array_len(surface)
+				var index_count: int = mesh.surface_get_array_index_len(surface)
+				if count<1 or count>INSPECT_MAX_VERTICES-vertices_total or index_count<0: return {}
+				var corners: int = index_count if index_count>0 else count
+				if corners%3!=0 or corners/3>INSPECT_MAX_TRIANGLES-triangles: return {}
+				var arrays: Array = mesh.surface_get_arrays(surface)
+				if arrays.size()!=Mesh.ARRAY_MAX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array or arrays[Mesh.ARRAY_VERTEX].size()!=count: return {}
+				var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+				if index_count>0:
+					if not indices is PackedInt32Array or indices.size()!=index_count: return {}
+				elif indices!=null and (not indices is PackedInt32Array or not indices.is_empty()): return {}
+				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				# Validate every supplied vertex, not just referenced corners.
+				for point: Vector3 in points:
+					if not _bounded_point(point) or not _bounded_point(transform*point): return {}
+				for corner in corners:
+					var index: int = indices[corner] if index_count>0 else corner
+					if index<0 or index>=count: return {}
+					var measured := transform*points[index]
+					bounds = bounds.expand(measured) if started else AABB(measured,Vector3.ZERO)
+					started = true
+				vertices_total += count
+				triangles += corners/3
+				surfaces += 1
+		if node.get_child_count()>INSPECT_MAX_NODES-nodes-stack.size(): return {}
+		for child: Node in node.get_children():
+			if not child is Node3D: return {}
+			stack.append({"node":child,"transform":transform*child.transform,"depth":item.depth+1})
+	if not started or meshes<1 or triangles<1 or not bounds.position.is_finite() or not bounds.size.is_finite(): return {}
+	return {"triangles":triangles,"meshes":meshes,"surfaces":surfaces,"bounds":bounds}
+
 static func load_model(asset_id: String) -> PackedScene:
 	if not ASSETS.has(asset_id): return null
 	if scenes.has(asset_id): return scenes[asset_id]
@@ -85,14 +170,17 @@ static func load_retail_fascia() -> PackedScene:
 	if scenes.has("RETAIL_FASCIA"): return scenes["RETAIL_FASCIA"]
 	return _decode_pinned("RETAIL_FASCIA",bytes)
 
-static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
+static func _generate_pinned(bytes: PackedByteArray) -> Node:
 	if bytes.is_empty(): return null
 	# Only exact bundled bytes reach the parser. They contain no external URIs.
 	# Runtime decode avoids Godot's nondeterministic imported .scn node IDs.
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(bytes,"",state) != OK: return null
-	var model := doc.generate_scene(state)
+	return doc.generate_scene(state)
+
+static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
+	var model := _generate_pinned(bytes)
 	if model == null: return null
 	if not _mesh_only(model):
 		model.free()

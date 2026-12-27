@@ -90,6 +90,20 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     print(result.stdout,result.stderr)
     assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
     assert note.read_text()=="Memory annex continuity."
+    # The existing renderer may hold a reviewed cache. The explicit geometry
+    # action must recheck the raw bytes even then, and fail when absent.
+    asset.write_bytes(asset_bytes)
+    (invalid/".geometry-test-copy").write_text("disposable geometry cache tamper fixture")
+    for stage in ("retail-geometry-cache-tamper","retail-geometry-missing"):
+        if stage.endswith("missing"): asset.unlink()
+        result=subprocess.run([sys.argv[1],"--headless","--path",str(invalid),"--script","res://smoke_city_memory.gd","--",stage],env=broken_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        if stage.endswith("tamper"): assert asset.read_bytes()==asset_bytes[:-1]+bytes([asset_bytes[-1]^1])
+        else: assert not asset.exists()
+        assert note.read_text()=="Memory annex continuity."
+    asset.write_bytes(asset_bytes)
+    (invalid/".geometry-test-copy").unlink()
 
     # Personal reflection gets a fresh profile, never the Archive fixture.
     def curtain_profile(name):

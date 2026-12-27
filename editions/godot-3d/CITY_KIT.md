@@ -27,6 +27,33 @@ collisions. The subway entrance mesh is available but deliberately not placed:
 its stairs need a safe terrain opening and a real navigation path. The
 metadata's collision boxes are modeling guidance, not active colliders.
 
+## Explicit local geometry inspection
+
+At the existing **Retail · Bundled City Kit** catalogue (Mall directory or
+physical F at the signed Retail kiosk), select one of the four original
+kit entries and press **Inspect geometry**. **Verify selected bundled
+asset** remains a separate SHA-256/length-only operation. Inspect performs
+another exact raw-byte pin check, then uses the same Godot GLTFDocument
+loader to decode a transient passive, unattached scene, not the cached
+renderer model. It reports counted actual mesh instances, triangle
+surfaces and triangles, plus root/asset-local referenced triangle AABB
+minimum and X/Y/Z size in metres, displayed to three decimals. It does
+not measure screen coverage, collision, draw calls, GPU, FPS or runtime
+performance. The original MIT source license is documented above; this
+is not a generic asset provenance or import system.
+
+Inspection caps 128 mesh-only nodes, depth 16, 64 triangle surfaces,
+30,000 vertices and 10,000 triangles. Nonfinite or out-of-bound coordinate
+and transform components, nontriangle surfaces, inconsistent vertex/index
+arrays or out-of-range indices refuse the complete result. The temporary
+decoded scene is freed on both success and refusal without scene insertion
+or render-cache mutation. A missing/tampered raw asset is refused even
+if its original renderer scene is already cached. No new asset IDs,
+external textures, scripts, user file access, network, authority or
+persistent record. Selection change, subview, close and restart clear
+results; hidden controls cannot inspect. Native rendering and broader
+cross-edition/user asset management remain unverified.
+
 ## Verification
 
 From an existing checkout (Godot 4.8 official):

@@ -159,7 +159,7 @@ func _test() -> void:
 		city.free()
 		_finish()
 		return
-	_need(Assets.load_model("../city-layout") == null and Assets.load_model("unknown") == null,"Arbitrary input path accepted.")
+	_need(Assets.load_model("../city-layout") == null and Assets.load_model("unknown") == null and Assets.inspect_asset_geometry("../city-layout").is_empty() and Assets.inspect_asset_geometry("unknown").is_empty() and Assets.inspect_asset_geometry("BROADCAST_CRT").is_empty(),"Arbitrary input path or separate kit accepted.")
 	for asset_id in EXPECTED:
 		var packed := Assets.load_model(asset_id)
 		_need(packed != null,"Missing actual import: "+asset_id)
@@ -168,6 +168,12 @@ func _test() -> void:
 		root.add_child(asset)
 		_need(Assets._mesh_only(asset),"Imported non-mesh nodes or code: "+asset_id)
 		var facts := _facts(asset)
+		var prior_cache := Assets.scenes.duplicate()
+		var measured := Assets.inspect_asset_geometry(asset_id)
+		_need(not measured.is_empty() and measured.get("triangles",-1)==facts.triangles and measured.get("meshes",-1)==facts.mesh_count and measured.get("surfaces",-1)==facts.material_count and measured.get("bytes",0)==Assets.ASSETS[asset_id].bytes and measured.get("sha256","")==Assets.ASSETS[asset_id].sha,"Actual fresh inventory differs from rendered imported geometry: "+asset_id+" "+str(measured))
+		if not measured.is_empty():
+			_need(measured.bounds.position.distance_to(facts.bounds.position)<.02 and measured.bounds.size.distance_to(facts.bounds.size)<.02,"Fresh triangle AABB differs from independent imported geometry.")
+		_need(Assets.scenes==prior_cache,"Fresh geometry inventory modified render cache.")
 		var bounds: AABB = EXPECTED[asset_id].bounds
 		_need(facts.valid and facts.mesh_count > 0 and facts.material_count > 0 and facts.triangles == EXPECTED[asset_id].triangles,"Wrong imported mesh facts: "+asset_id+" "+str(facts))
 		_need(facts.bounds.position.distance_to(bounds.position) < 0.02 and facts.bounds.size.distance_to(bounds.size) < 0.02,"Wrong axis or metre scale: "+asset_id+" "+str(facts.bounds))
@@ -180,9 +186,33 @@ func _test() -> void:
 	for instance in kit.get_children():
 		_need(instance.get_meta("decorative_only") == true and Assets._mesh_only(instance),"Bad decoration or unexpected runtime behavior.")
 		_need(_facts(instance).mesh_count > 0,"Empty decoration instance.")
+	# Private data-only metric walker negative cases; these never reach the pinned loader.
+	var bounded_model:=Assets.load_model("CITY_StreetModule").instantiate() as Node3D
+	for index in Assets.INSPECT_MAX_NODES: bounded_model.add_child(Node3D.new())
+	_need(Assets._geometry_facts(bounded_model).is_empty(),"Geometry node cap accepted excess.")
+	bounded_model.free()
+	bounded_model=Assets.load_model("CITY_StreetModule").instantiate() as Node3D
+	bounded_model.transform=Transform3D(Basis.IDENTITY,Vector3(Assets.INSPECT_MAX_COORD+1,0,0))
+	_need(Assets._geometry_facts(bounded_model).is_empty(),"Out-of-bound transform accepted.")
+	bounded_model.free()
+	bounded_model=Assets.load_model("CITY_StreetModule").instantiate() as Node3D
+	bounded_model.transform=Transform3D(Basis.IDENTITY,Vector3(INF,0,0))
+	_need(Assets._geometry_facts(bounded_model).is_empty(),"Nonfinite transform accepted.")
+	bounded_model.free()
+	var excessive:=MeshInstance3D.new()
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	var vertices:=PackedVector3Array()
+	for index in (Assets.INSPECT_MAX_VERTICES/3)+1: vertices.append_array(PackedVector3Array([Vector3.ZERO,Vector3.RIGHT,Vector3.UP]))
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	var dense:=ArrayMesh.new()
+	dense.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	excessive.mesh=dense
+	_need(Assets._geometry_facts(excessive).is_empty(),"Vertex/triangle budget accepted excess.")
+	excessive.free()
 	var hostile := Node3D.new()
 	hostile.add_child(StaticBody3D.new())
-	_need(not Assets._mesh_only(hostile),"Collision body accepted as decorative import.")
+	_need(not Assets._mesh_only(hostile) and Assets._geometry_facts(hostile).is_empty(),"Collision body accepted as decorative import/geometry.")
 	hostile.free()
 	city.free()
 	_check_all_city_paths()

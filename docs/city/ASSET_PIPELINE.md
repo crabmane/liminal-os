@@ -119,3 +119,14 @@ not permit programmatic hiding of its main window. Native minimization is
 guarded in the host and focus-loss notifications disarm audio, but native
 window-manager events, audible volume balance and hardware output remain
 unverified.
+
+### Bounded Retail asset geometry inspection
+
+The existing signed Retail catalogue now offers a separate explicit
+geometry inspection alongside hash-only verification. It measures actual
+triangles, meshes, surfaces and asset-local metre AABB from the same four
+fixed pinned original City Kit assets using a temporary passive decode.
+See [runtime loading and geometry inspection](../../editions/godot-3d/CITY_KIT.md).
+No arbitrary import, cache changes, scene insertion, new storage or
+network. This is static source geometry inventory, not native rendered
+performance evidence.

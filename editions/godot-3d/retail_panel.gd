@@ -32,6 +32,7 @@ var _room_cancel: Button
 var _room_baseline := "original"
 var _choice: OptionButton
 var _verify: Button
+var _inspect: Button
 var _report: TextEdit
 var _seed: LineEdit
 var _preview: Button
@@ -79,7 +80,16 @@ func _ready() -> void:
 	for id in Assets.ASSETS:
 		_choice.add_item(id)
 	_choice.item_selected.connect(func(_index: int) -> void: _clear_report())
-	board.add_child(_choice)
+	var asset_row:=HBoxContainer.new()
+	board.add_child(asset_row)
+	_choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	asset_row.add_child(_choice)
+	_inspect=Button.new()
+	_inspect.text="Inspect geometry"
+	_inspect.accessibility_name="Inspect selected original bundled mesh geometry in asset-local metres"
+	_inspect.tooltip_text="Fresh exact pin and transient mesh decode. Actual triangle/surface/mesh counts and local dimensions; no scene insertion, imported user asset or GPU claim."
+	_inspect.pressed.connect(_inspect_geometry)
+	asset_row.add_child(_inspect)
 	_verify = Button.new()
 	_verify.text = "Verify selected bundled asset"
 	_verify.pressed.connect(_verify_asset)
@@ -171,7 +181,7 @@ func _ready() -> void:
 	_document_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_document_panel)
 	_document_panel.close_requested.connect(close_document)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length,_recovery_button]
+	var ring: Array[Control] = [_choice,_verify,_inspect,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length,_recovery_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -221,13 +231,29 @@ func _clear_report() -> void:
 	_report.clear_undo_history()
 
 func _verify_asset() -> void:
-	if not is_open(): return
+	if not is_open() or not _catalogue_board.is_visible_in_tree() or not _verify.is_visible_in_tree() or _verify.disabled: return
 	_clear_report()
+	if _choice.selected<0 or _choice.selected>=_choice.item_count: return
 	var entry := Assets.verify_asset(_choice.get_item_text(_choice.selected))
 	if entry.is_empty():
 		_report.text = "Selected bundled asset unavailable or mismatched. No integrity or availability inferred."
 	else:
 		_report.text = "Verified exact reviewed bundled bytes\n%s\nBytes: %d\nSHA-256: %s\nOriginal city kit sample only; no user files inspected." % [entry.id,entry.bytes,entry.sha256]
+	_report.clear_undo_history()
+
+func _inspect_geometry() -> void:
+	if not is_open() or not _catalogue_board.is_visible_in_tree() or not _inspect.is_visible_in_tree() or _inspect.disabled or share_is_open() or document_is_open(): return
+	_clear_report()
+	var selected: int = _choice.selected
+	if selected<0 or selected>=_choice.item_count: return
+	var id := _choice.get_item_text(selected)
+	var facts := Assets.inspect_asset_geometry(id)
+	# A refused decode never uses a prior renderer cache or partial metrics.
+	if facts.is_empty():
+		_report.text = "Selected bundled geometry unavailable or mismatched. No geometry inferred."
+	else:
+		var bounds: AABB=facts.bounds
+		_report.text = "Geometry inspected from exact reviewed bundled bytes\n%s\nBytes: %d · SHA-256: %s\nTriangle count: %d · Mesh instances: %d · Surfaces: %d\nAsset-local AABB size (metres), X/Y/Z: %.3f / %.3f / %.3f\nAsset-local min X/Y/Z (m): %.3f / %.3f / %.3f\nOriginal City Kit · MIT (documented source license). Not a GPU, screen, collision or performance measurement." % [facts.id,facts.bytes,facts.sha256,facts.triangles,facts.meshes,facts.surfaces,bounds.size.x,bounds.size.y,bounds.size.z,bounds.position.x,bounds.position.y,bounds.position.z]
 	_report.clear_undo_history()
 
 func _typed_seed() -> int:
@@ -354,6 +380,7 @@ func share_is_open() -> bool:
 
 func _open_share() -> void:
 	if not is_open() or document_is_open(): return
+	_clear_report()
 	_clear_share_fields()
 	_catalogue_board.hide()
 	_share_board.show()
@@ -444,6 +471,7 @@ func document_is_open() -> bool:
 
 func _open_document() -> void:
 	if not is_open() or share_is_open() or document_is_open(): return
+	_clear_report()
 	_catalogue_board.hide()
 	_document_panel.open()
 

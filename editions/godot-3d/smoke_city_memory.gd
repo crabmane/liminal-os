@@ -175,8 +175,8 @@ func _test() -> void:
 		await _retail_reopen(scene)
 		_finish()
 		return
-	if "retail-tampered-asset" in OS.get_cmdline_user_args():
-		await _retail_tampered_asset(scene)
+	if "retail-tampered-asset" in OS.get_cmdline_user_args() or "retail-geometry-cache-tamper" in OS.get_cmdline_user_args() or "retail-geometry-missing" in OS.get_cmdline_user_args():
+		await _retail_tampered_asset(scene,"retail-geometry-cache-tamper" in OS.get_cmdline_user_args())
 		_finish()
 		return
 	if "enterprise" in OS.get_cmdline_user_args():
@@ -654,7 +654,7 @@ func _retail(scene: Node) -> void:
 	var assets = catalogue.Assets
 	need(city.get_node_or_null("RetailAnnex") != null and city.retail_shelves.size() == 6,"Retail geometry not present.")
 	need(assets.verify_asset("../outside").is_empty() and assets.verify_asset("missing").is_empty(),"Unknown asset ID accepted.")
-	var old_cache: int = assets.scenes.size()
+	var old_cache: Dictionary = assets.scenes.duplicate()
 	# Physical path from the original mall, through the formerly closed
 	# third east shutter, around fixed shelving, to the catalogue desk.
 	scene._open_directory()
@@ -681,12 +681,46 @@ func _retail(scene: Node) -> void:
 		key(KEY_ENTER)
 		var id: String = catalogue._choice.get_item_text(i)
 		need(catalogue._report.text.contains(id) and catalogue._report.text.contains(str(assets.ASSETS[id].bytes)) and catalogue._report.text.contains(assets.ASSETS[id].sha),"Actual bundled asset bytes not verified: "+id)
-	need(assets.scenes.size() == old_cache,"Catalogue created model cache or scene.")
+	need(assets.scenes==old_cache,"Catalogue hash-only verification changed model cache or scene.")
+	var expected_triangles:=[3552,1848,516,324]
+	var expected_sizes:=[Vector3(12,27.7,10.975),Vector3(11.8,13.87,10.63),Vector3(5.7,5.53,7.575),Vector3(4,5.115,8)]
+	var children_before: int=scene.get_child_count()
+	var models_before:=get_node_count()
+	for index in catalogue._choice.item_count:
+		catalogue._choice.select(index)
+		catalogue._choice.item_selected.emit(index)
+		need(catalogue._report.text.is_empty(),"Changed selection retained old geometry.")
+		catalogue._verify.grab_focus()
+		key(KEY_TAB)
+		need(catalogue._inspect.has_focus(),"Geometry keyboard action unavailable.")
+		key(KEY_ENTER)
+		var id: String=catalogue._choice.get_item_text(index)
+		var actual: Dictionary=assets.inspect_asset_geometry(id)
+		need(not actual.is_empty() and actual.get("triangles",-1)==expected_triangles[index] and actual.bounds.size.distance_to(expected_sizes[index])<.02,"Actual geometry oracle mismatch: "+id)
+		if not actual.is_empty():
+			need(catalogue._report.text.contains(id) and catalogue._report.text.contains("Triangle count: %d"%expected_triangles[index]) and catalogue._report.text.contains("Mesh instances: %d"%actual.meshes) and catalogue._report.text.contains("Surfaces: %d"%actual.surfaces) and catalogue._report.text.contains("%.3f / %.3f / %.3f"%[actual.bounds.size.x,actual.bounds.size.y,actual.bounds.size.z]) and catalogue._report.text.contains("Asset-local AABB size (metres)"),"Actual geometry report missing checked facts: "+id)
+		need(assets.scenes==old_cache and scene.get_child_count()==children_before and get_node_count()==models_before and scene.walker.position==pos and not FileAccess.file_exists("user://"+city.SAVE),"Geometry inspection inserted scene/cache or changed visitor/profile.")
+	# Hide the catalogue via existing subviews and reject retained geometry action.
+	catalogue._document_button.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue.document_is_open() and catalogue._report.text.is_empty(),"Document subview retained a geometry result.")
+	catalogue._inspect.pressed.emit()
+	need(catalogue._report.text.is_empty(),"Hidden geometry action decoded/repainted report.")
+	key(KEY_ESCAPE)
+	catalogue._share_button.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue.share_is_open() and catalogue._report.text.is_empty(),"Share subview retained geometry.")
+	catalogue._inspect.pressed.emit()
+	need(catalogue._report.text.is_empty(),"Hidden share geometry action repainted report.")
+	key(KEY_ESCAPE)
+	catalogue._inspect.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._report.text.contains("Triangle count: 324"),"Geometry did not explicitly reopen after subview.")
 	for size in [Vector2i(960,600),Vector2i(600,960)]:
 		root.size = size
 		await process_frame
 		await process_frame
-		for control in [catalogue._choice,catalogue._verify,catalogue._report,catalogue._seed,catalogue._preview,catalogue._save,catalogue._close_button,catalogue._status]:
+		for control in [catalogue._choice,catalogue._verify,catalogue._inspect,catalogue._report,catalogue._seed,catalogue._preview,catalogue._save,catalogue._close_button,catalogue._status]:
 			need(root.get_visible_rect().encloses(control.get_global_rect()),"Retail catalogue clipped at "+str(size))
 	root.size = Vector2i(960,600)
 	var original := _retail_signature(city)
@@ -724,6 +758,8 @@ func _retail(scene: Node) -> void:
 	need(catalogue._status.text.contains("Saved cosmetic preview") and city.saved_seed == 777 and FileAccess.file_exists("user://"+city.SAVE),"Explicit layout save failed.")
 	key(KEY_ESCAPE)
 	need(not catalogue.is_open() and catalogue._report.text.is_empty() and scene.main_hud.visible and scene.directory_button.has_focus(),"Catalogue close retained result or lost focus.")
+	catalogue._inspect.pressed.emit()
+	need(catalogue._report.text.is_empty(),"Detached geometry action repainted report.")
 	await walk(scene,Vector3.LEFT,550)
 	need(scene.active_room == "atrium" and scene.walker.position.x < 9.0,"Retail physical return blocked: "+str(scene.walker.position))
 	scene._open_directory()
@@ -754,6 +790,10 @@ func _retail(scene: Node) -> void:
 	need(root.gui_get_focus_owner() == scene.retail_entry,"Conventional catalogue action inaccessible.")
 	key(KEY_ENTER)
 	need(catalogue.is_open() and scene.walker.position == archive_pos and catalogue._report.text.is_empty() and catalogue._seed.text == "777","Conventional retail moved visitor or retained prior result.")
+	var saved_layout: PackedByteArray=FileAccess.get_file_as_bytes("user://"+city.SAVE)
+	catalogue._inspect.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._report.text.contains("Triangle count: 3552") and FileAccess.get_file_as_bytes("user://"+city.SAVE)==saved_layout and scene.walker.position==archive_pos,"Conventional geometry changed layout or visitor.")
 	catalogue._close_button.grab_focus()
 	key(KEY_ENTER)
 	need(not catalogue.is_open() and scene.directory_panel.visible and scene.retail_entry.has_focus(),"Catalogue Close lost exact conventional focus.")
@@ -1064,8 +1104,28 @@ func _retail_reopen(scene: Node) -> void:
 	need(catalogue._status.text.contains("Save refused") and FileAccess.get_file_as_string("user://"+city.SAVE)==changed,"Catalogue bypassed existing stale-layout refusal.")
 	key(KEY_ESCAPE)
 
-func _retail_tampered_asset(scene: Node) -> void:
+func _retail_tampered_asset(scene: Node,cached:=false) -> void:
 	var catalogue = scene.retail_panel
+	var assets = catalogue.Assets
+	if cached:
+		# Only a test-only source copy created by the disposable Python driver.
+		if FileAccess.get_file_as_string("res://.geometry-test-copy")!="disposable geometry cache tamper fixture":
+			need(false,"No disposable geometry copy marker; refusing mutation.")
+			return
+		var original: PackedScene=assets.load_model("CITY_OfficeTower")
+		need(original!=null and assets.scenes.has("CITY_OfficeTower") and not assets.inspect_asset_geometry("CITY_OfficeTower").is_empty(),"Valid cached model unavailable before tamper.")
+		var file:=FileAccess.open("res://city_assets/CITY_OfficeTower.glb.raw",FileAccess.READ_WRITE)
+		if file==null or file.get_length()!=197684:
+			if file!=null: file.close()
+			need(false,"Disposable geometry fixture has wrong size.")
+			return
+		file.seek(file.get_length()-1)
+		var previous:=file.get_8()
+		file.seek(file.get_length()-1)
+		file.store_8(previous^1)
+		file.close()
+		need(assets.scenes["CITY_OfficeTower"]==original and assets.load_model("CITY_OfficeTower")==original,"Existing cached renderer behavior changed.")
+	var prior_cache: Dictionary=assets.scenes.duplicate()
 	scene._open_directory()
 	scene._open_retail()
 	need(catalogue.is_open(),"Tampered asset should not remove non-asset retail functionality.")
@@ -1074,7 +1134,15 @@ func _retail_tampered_asset(scene: Node) -> void:
 	key(KEY_ENTER)
 	need(catalogue._report.text.contains("unavailable or mismatched") and not catalogue._report.text.contains("Verified exact"),"Tampered bundled asset reported verified.")
 	need(catalogue.Assets.verify_asset("CITY_OfficeTower").is_empty(),"Same-size tampered fixed asset accepted.")
+	catalogue._inspect.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._report.text.contains("geometry unavailable or mismatched") and catalogue.Assets.inspect_asset_geometry("CITY_OfficeTower").is_empty() and not catalogue._report.text.contains("Triangle count"),"Tampered asset reported geometry.")
 	need(not catalogue.Assets.verify_asset("CITY_HotelFacade").is_empty(),"Untouched bundled asset not verified.")
+	catalogue._choice.select(1)
+	catalogue._choice.item_selected.emit(1)
+	catalogue._inspect.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._report.text.contains("Triangle count: 1848") and assets.scenes==prior_cache,"Healthy pinned asset unavailable or cache mutated after refusal.")
 	key(KEY_ESCAPE)
 	need(not FileAccess.file_exists("user://"+scene.city.SAVE),"Tamper inspection wrote layout.")
 
