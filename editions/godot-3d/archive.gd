@@ -58,6 +58,9 @@ var atrium_light_reset: Button
 var _atrium_light_mode:=0
 var atrium_surface_toggle: Button
 var _atrium_surface_detail:=false
+var central_surface_controls:HBoxContainer
+var central_surface_toggle:Button
+var _central_surface_detail:=false
 var transit_detail_controls: HBoxContainer
 var transit_detail_toggle: Button
 var _transit_quality_mode:=0
@@ -500,6 +503,14 @@ func _build_ui() -> void:
 		quality_stops[i + 1].focus_previous = quality_stops[i + 1].get_path_to(quality_stops[i])
 	_update_quality_label()
 	quality_controls.hide()
+	central_surface_controls=HBoxContainer.new()
+	hud.add_child(central_surface_controls)
+	central_surface_toggle=Button.new()
+	central_surface_toggle.tooltip_text="Optional original asphalt, concrete paving and building materials with two real shadow-casting street lights. Session only. Lightweight restores original visuals."
+	_connect_mall_button(central_surface_toggle,func() -> void: _set_central_surface_detail(not _central_surface_detail))
+	central_surface_controls.add_child(central_surface_toggle)
+	_update_central_surface_label()
+	central_surface_controls.hide()
 	atrium_light_controls=HBoxContainer.new()
 	hud.add_child(atrium_light_controls)
 	atrium_light_cycle=Button.new()
@@ -602,6 +613,7 @@ func _build_ui() -> void:
 			_hide_guide_marker()
 			fov_controls.hide()
 			quality_controls.hide()
+			_suspend_central_surfaces()
 			mist_button.hide()
 			_clear_mist_focus()
 			city_atmosphere.set_mist_context(false))
@@ -942,6 +954,7 @@ func _process(delta: float) -> void:
 	_update_ambience()
 	_update_atrium_lighting()
 	_update_transit_detail()
+	_update_central_surfaces()
 	_update_freight_entry()
 	_update_city_guide(delta)
 	_expire_crew_observation()
@@ -1112,6 +1125,7 @@ func _update_room() -> void:
 	active_room = next
 	if next!="atrium": _suspend_atrium_lighting()
 	if next!="transit": _suspend_transit_detail()
+	if next!="city": _suspend_central_surfaces()
 	_update_ambience()
 	expedition_last = expedition.current if next=="expedition" else -1
 	city_atmosphere.refresh_local_time()
@@ -2980,6 +2994,7 @@ func _suspend_city_overview() -> void:
 	_restore_guide_focus()
 	_suspend_atrium_lighting()
 	_suspend_transit_detail()
+	_suspend_central_surfaces()
 	room_ambience.disable()
 	ambience_controls.hide()
 	city_overview.set_overview(false)
@@ -3269,6 +3284,60 @@ func _update_atrium_lighting() -> void:
 	atrium_surface_toggle.focus_previous=atrium_surface_toggle.get_path_to(atrium_light_reset) if not atrium_surface_toggle.disabled else NodePath()
 	atrium_surface_toggle.focus_next=atrium_surface_toggle.get_path_to(archive_button) if not atrium_surface_toggle.disabled else NodePath()
 	archive_button.focus_previous=archive_button.get_path_to(atrium_surface_toggle if not atrium_surface_toggle.disabled else atrium_light_reset)
+
+## Explicit until native GPU quality has been measured. Own only the
+## exact material/light resources, not the visitor or environment.
+func _central_surfaces_available() -> bool:
+	var at:Vector3=walker.position
+	return freight==null and active_room=="city" and at.is_finite() and absf(at.x)<17.8 and at.z>City.THRESHOLD and at.z<City.COURTYARD_THRESHOLD and at.y>=.55 and at.y<=1.25 and not city.registry.is_empty() and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
+func _update_central_surface_label() -> void:
+	var blocked:=not City.TransitSurfaces.available()
+	var caption:="City surfaces: High detail" if _central_surface_detail else "City surfaces: Lightweight"
+	var spoken:="City surfaces: "+("high detail materials and two shadow-casting street lights" if _central_surface_detail else "lightweight original materials and lighting")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
+	if central_surface_toggle.disabled!=blocked: central_surface_toggle.disabled=blocked
+	if central_surface_toggle.text!=caption: central_surface_toggle.text=caption
+	if central_surface_toggle.accessibility_name!=spoken: central_surface_toggle.accessibility_name=spoken
+
+func _set_central_surface_detail(value:Variant) -> bool:
+	if not value is bool or not central_surface_controls.is_visible_in_tree() or not _central_surfaces_available() or (value and not City.TransitSurfaces.available()): return false
+	if not city.apply_central_high(value,true): return false
+	_central_surface_detail=value
+	_update_central_surface_label()
+	return true
+
+func _clear_central_surface_focus() -> void:
+	if archive_button.focus_next==archive_button.get_path_to(central_surface_toggle): archive_button.focus_next=NodePath()
+	if card_button.focus_previous==card_button.get_path_to(central_surface_toggle): card_button.focus_previous=NodePath()
+	central_surface_toggle.focus_previous=NodePath()
+	central_surface_toggle.focus_next=NodePath()
+
+func _suspend_central_surfaces() -> void:
+	if not is_instance_valid(central_surface_controls): return
+	central_surface_controls.hide()
+	_clear_central_surface_focus()
+	if not city.apply_central_high(_central_surface_detail,false):
+		_central_surface_detail=false
+		_update_central_surface_label()
+
+func _update_central_surfaces() -> void:
+	if not is_instance_valid(central_surface_controls): return
+	if not _central_surfaces_available():
+		_suspend_central_surfaces()
+		return
+	if not city.apply_central_high(_central_surface_detail,true):
+		_central_surface_detail=false
+		city.apply_central_high(false,true)
+	_update_central_surface_label()
+	central_surface_controls.show()
+	if central_surface_toggle.disabled:
+		_clear_central_surface_focus()
+		return
+	# Preserve the existing FOV/AA/turn/mist chain.
+	archive_button.focus_next=archive_button.get_path_to(central_surface_toggle)
+	central_surface_toggle.focus_previous=central_surface_toggle.get_path_to(archive_button)
+	central_surface_toggle.focus_next=central_surface_toggle.get_path_to(card_button)
+	card_button.focus_previous=card_button.get_path_to(central_surface_toggle)
 
 ## Session-only original station wall detail, independent of AA and
 ## other world settings. Never displace the existing lift control.

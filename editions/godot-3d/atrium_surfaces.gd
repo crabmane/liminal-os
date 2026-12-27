@@ -4,7 +4,7 @@ extends RefCounted
 ## for the existing meter-scale meshes, not a geometry or collision replacement.
 
 const SIZE := 256
-const KINDS := ["terrazzo","plaster","metal","water"]
+const KINDS := ["terrazzo","plaster","metal","water","asphalt","paving"]
 
 # StandardMaterial3D maps exist in these actual Godot renderers. This is
 # compatibility only, not a prediction of GPU speed or proof of pixels.
@@ -85,6 +85,29 @@ static func maps(kind: String) -> Dictionary:
 					tint=Vector3(grain*.97,grain,grain)
 					r=.34+_hash(0,y,71)*.25
 					h=.1+_hash(0,y,73)*.012+fine*.004
+				"asphalt":
+					# Coarse mineral aggregate bound by dark bitumen.
+					var aggregate:=_hash(x/2,y/2,83)
+					var stone:=.67+coarse*.12+medium*.08+fine*.055
+					if aggregate>.80: stone+=.14
+					elif aggregate<.10: stone-=.13
+					tint=Vector3(stone*.98,stone,stone*1.02)
+					r=.86+medium*.11
+					h=.08+fine*.04+aggregate*.055
+				"paving":
+					# Periodic concrete slabs, not indoor terrazzo.
+					var edge:=mini(mini(x%128,127-x%128),mini(y%128,127-y%128))
+					var slab:=.80+_hash(x/128,y/128,89)*.10+medium*.04+fine*.03
+					tint=Vector3(slab,slab*.99,slab*.96)
+					r=.75+medium*.17
+					h=.10+medium*.04+fine*.022
+					if edge<2:
+						tint*=.48
+						r=.94
+						h=.02
+					elif edge<4:
+						tint*=.82
+						h*=.63
 				"water":
 					# Quiet, still-water ripple normals; no animated surface,
 					# fake reflection, transparent sorting or current claim.

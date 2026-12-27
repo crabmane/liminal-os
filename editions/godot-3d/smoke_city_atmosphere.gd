@@ -37,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "central-high" in OS.get_cmdline_user_args():
+		await _central_high_tests(archive,camera,base)
+		_finish()
+		return
 	if "transit-high" in OS.get_cmdline_user_args():
 		await _transit_high_tests(archive,camera,base)
 		_finish()
@@ -1289,3 +1293,199 @@ func _transit_high_tests(archive: Node,camera: Camera3D,base: Environment) -> vo
 	await process_frame
 	check(reopened._transit_quality_mode==0 and reopened.city._transit_detail==null and reopened.city._transit_high_frames==null,"Station quality persisted on scene restart.")
 	OS.low_processor_usage_mode=original_low
+
+
+func _central_original(city:Node) -> bool:
+	for visual:MeshInstance3D in city._central_targets:
+		var spec:Dictionary=city._central_targets[visual]
+		if visual.material_override!=spec.original or visual.mesh!=spec.mesh or visual.global_transform!=spec.transform: return false
+	for light:SpotLight3D in city._central_lights:
+		if is_instance_valid(light) and light.visible: return false
+	return not city._central_active
+
+func _central_high_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
+	var old_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var city:Node=archive.city
+	var targets:Dictionary=city._central_targets
+	var toggle:Button=archive.central_surface_toggle
+	var old_aa:=root.msaa_3d
+	var old_fov:=camera.fov
+	var old_bg:=base.background_color
+	var old_energy:=base.ambient_light_energy
+	var registry:Dictionary=city.registry.duplicate(true)
+	var kiosks:Dictionary=city.kiosks.duplicate(true)
+	check(targets.size()==20 and city._central_fixtures.size()==2 and city._central_materials.is_empty() and city._central_lights.is_empty() and not archive._set_central_surface_detail(true),"Startup allocated resources or stale hidden action accepted.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(archive.active_room=="city" and toggle.is_visible_in_tree() and toggle.text=="City surfaces: Lightweight","Actual City route lacks quality control.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()),"Central control clipped.")
+	archive.archive_button.grab_focus()
+	key(KEY_TAB)
+	check(toggle.has_focus(),"Central quality not reachable after Archive.")
+	key(KEY_TAB)
+	check(archive.card_button.has_focus(),"Central quality trapped following focus.")
+	key(KEY_TAB,true)
+	check(toggle.has_focus(),"Reverse focus lost Central quality.")
+	var pose:Transform3D=archive.walker.global_transform
+	var facade_refs:Array=city.facade_materials.duplicate()
+	var facade_colors:Array=[]
+	for m:StandardMaterial3D in facade_refs: facade_colors.append(m.albedo_color)
+	var collisions:=city.find_children("*","CollisionShape3D",true,false).size()
+	var light_count:=city.find_children("*","Light3D",true,false).size()
+	var wall:=Transform3D(Basis.IDENTITY,Vector3(17.95,.9,67))
+	check(archive.walker.test_move(wall,Vector3.ZERO,null,.001,true),"Original wall collision absent.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(toggle.disabled and not archive._set_central_surface_detail(true) and city._central_materials.is_empty(),"Low power accepted high.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	var t:=Time.get_ticks_msec()
+	key(KEY_ENTER)
+	print("CITY_EXTERIOR_CPU_RESOURCE_MS ",Time.get_ticks_msec()-t)
+	check(city._central_active and archive._central_surface_detail and toggle.text=="City surfaces: High detail","Explicit high selection failed.")
+	var plans:Dictionary=city._central_materials.duplicate()
+	var lights:Array=city._central_lights.duplicate()
+	check(plans.size()==20 and lights.size()==2,"Expected exact20 targets and two lights.")
+	var kinds:Dictionary={}
+	var textures:Dictionary={}
+	var reps:Dictionary={}
+	for visual:MeshInstance3D in plans:
+		var spec:Dictionary=targets[visual]
+		var m:StandardMaterial3D=plans[visual]
+		var kind:String=spec.kind
+		kinds[kind]=kinds.get(kind,0)+1
+		reps[kind]=m
+		check(visual.material_override==m and visual.mesh==spec.mesh and visual.global_transform==spec.transform and m!=spec.original and m.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL and m.normal_enabled and m.uv1_triplanar and m.uv1_world_triplanar and m.metallic==0.0 and m.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED,"Original geometry or PBR contract violated.")
+		for map:Texture2D in [m.albedo_texture,m.roughness_texture,m.normal_texture]:
+			if map!=null: textures[map]=true
+	var bytes:=0
+	for map:Texture2D in textures:
+		var image:=map.get_image()
+		check(image!=null and image.get_size()==Vector2i(256,256) and image.get_format()==Image.FORMAT_RGB8 and image.has_mipmaps(),"Actual mapped texture invalid.")
+		bytes+=image.get_data().size()
+	check(kinds=={"paving":1,"asphalt":1,"plaster":18} and textures.size()==9 and bytes==2359287,"Exterior profile budget mismatch "+str(kinds)+" bytes="+str(bytes))
+	if reps.size()==3:
+		check(reps.paving.albedo_texture.get_image().get_data()!=reps.asphalt.albedo_texture.get_image().get_data(),"Paving and asphalt identical.")
+	for kind:String in reps:
+		var generated:Dictionary=city.TransitSurfaces.maps(kind)
+		var m:StandardMaterial3D=reps[kind]
+		check(generated.albedo.get_data()==m.albedo_texture.get_image().get_data() and generated.roughness.get_data()==m.roughness_texture.get_image().get_data() and generated.normal.get_data()==m.normal_texture.get_image().get_data(),"Mounted map differs from deterministic source "+kind)
+	var anchors:Dictionary={}
+	for light:SpotLight3D in lights:
+		anchors[roundi(light.position.x)]=true
+		check(light.get_parent()==city and light.visible and is_equal_approx(absf(light.position.x),7.6) and is_equal_approx(light.position.y,4.98) and is_equal_approx(light.position.z,62.9) and (-light.global_transform.basis.z).is_equal_approx(Vector3.DOWN) and light.shadow_enabled and light.spot_range==6.0 and light.spot_angle==37.0 and light.light_color==Color("#f3dfbc") and light.light_energy==1.25 and light.get_child_count()==0,"Spotlight differs from fixed diffuser anchor.")
+	check(anchors=={-8:true,8:true} and city.find_children("*","Light3D",true,false).size()==light_count+2 and city.find_children("*","CollisionShape3D",true,false).size()==collisions and archive.walker.global_transform==pose and archive.walker.test_move(wall,Vector3.ZERO,null,.001,true),"Added lights changed visitor/collision/resource count.")
+	check(city.facade_materials==facade_refs,"High replaced seeded facade identity.")
+	for i:int in facade_refs.size(): check(facade_refs[i].albedo_color==facade_colors[i],"High changed seeded facade color.")
+	var old_seed:int=city.seed
+	check(city.preview_layout((old_seed+1)%999999),"Seed preview failed.")
+	check(city.facade_materials==facade_refs and city._central_active and city._central_materials==plans,"Seed preview rebuilt high plan.")
+	check(city.preview_layout(old_seed),"Restore seed failed.")
+	for i:int in facade_refs.size(): check(facade_refs[i].albedo_color==facade_colors[i],"Seed color failed to restore.")
+	archive._toggle_city_atmosphere()
+	archive._toggle_city_palette()
+	archive._toggle_city_mist()
+	check(archive.city_atmosphere.enabled() and archive.city_atmosphere.warm() and archive.city_atmosphere.mist() and camera.environment!=null and camera.environment.fog_enabled and city._central_active,"Clock/Hotel/mist changed or lost high.")
+	archive._open_directory()
+	check(_central_original(city) and city._central_materials==plans and not toggle.is_visible_in_tree() and not archive._set_central_surface_detail(false),"Modal failed synchronous suspension or stale signal accepted.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._central_active and city._central_lights==lights and city._central_materials==plans,"Modal return lost profile.")
+	archive._toggle_overview()
+	check(archive.city_overview.active() and _central_original(city) and not toggle.is_visible_in_tree(),"Overview retained high profile.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._central_active,"Overview return failed.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	check(_central_original(city) and not toggle.is_visible_in_tree() and foreign.environment==null,"Foreign camera inherited high.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(city._central_active,"Original camera failed to restore profile.")
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	await process_frame
+	check(_central_original(city) and archive.active_room=="transit" and not toggle.is_visible_in_tree() and city._transit_high_materials.is_empty(),"Travel retained or duplicated Central high.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(city._central_active and city._central_materials==plans,"Central return lost profile.")
+	if plans.is_empty():
+		OS.low_processor_usage_mode=old_low
+		return
+	var target:MeshInstance3D=plans.keys()[0]
+	var independent:=StandardMaterial3D.new()
+	target.material_override=independent
+	await process_frame
+	await process_frame
+	check(not archive._central_surface_detail and city._central_materials.is_empty() and city._central_lights.is_empty() and target.material_override==independent,"Independent material overwritten or partial profile retained.")
+	target.material_override=targets[target].original
+	check(_central_original(city),"Original source restore failed.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._central_active,"Restart after ownership refusal failed.")
+	if city._central_lights.is_empty():
+		OS.low_processor_usage_mode=old_low
+		return
+	var escaped:SpotLight3D=city._central_lights[0]
+	escaped.reparent(archive,true)
+	await process_frame
+	await process_frame
+	check(not archive._central_surface_detail and not is_instance_valid(escaped) and _central_original(city),"Reparented light escaped owned teardown.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._central_active,"Fresh high after reparent refusal failed.")
+	var retained:SpotLight3D=city._central_lights[0]
+	var independent_child:=Node3D.new()
+	retained.add_child(independent_child)
+	await process_frame
+	await process_frame
+	check(is_instance_valid(independent_child) and independent_child.get_parent()==retained and not retained.visible and retained.light_energy==0.0 and not retained.shadow_enabled and city._central_materials.is_empty() and city._central_lights.is_empty() and not archive._set_central_surface_detail(true),"Foreign child destroyed, abandoned light enabled, or duplicate accepted.")
+	retained.queue_free()
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._central_active,"Explicit high failed after foreign cleanup.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(not archive._central_surface_detail and city._central_materials.is_empty() and city._central_lights.is_empty() and _central_original(city) and toggle.disabled and not archive._set_central_surface_detail(true),"Low-power failed to release high.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(not archive._central_surface_detail and city._central_lights.is_empty(),"Return from low power silently enabled high.")
+	for bad:Variant in [null,1,0,"true",[]]: check(not archive._set_central_surface_detail(bad),"Malformed quality accepted.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._central_active,"Fresh explicit high after low power failed.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(_central_original(city) and city._central_materials.is_empty() and city._central_lights.is_empty() and city.find_children("*","Light3D",true,false).size()==light_count,"Original reset retained resources.")
+	check(root.msaa_3d==old_aa and camera.fov==old_fov and base.background_color==old_bg and base.ambient_light_energy==old_energy and city.registry==registry and city.kiosks==kiosks,"Original camera/world registry changed.")
+	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"Exterior profile wrote persistent state.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened:Node=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(not reopened._central_surface_detail and reopened.city._central_lights.is_empty() and reopened.city._central_materials.is_empty(),"Exterior quality persisted on restart.")
+	OS.low_processor_usage_mode=old_low

@@ -427,3 +427,16 @@ source and packaged-resource evidence and remaining art/lighting work.
 Open **Mall directory → Roofline Express · flight simulation** from either room. Your courier leaves the mall for the print works, hotel and cold store before returning. Follow the white shuttle dot to the amber landing square on the north-up radar. Lift with Space, steer with WASD, release to brake, then hold Shift to descend within 4.2 metres of the destination at less than 2 m/s horizontal speed. Hover support prevents a wrong landing. Press P for assisted flight to the next stop. Steering manually takes over again. Tab pauses, R restarts and Escape returns to the same room and notebook draft.
 
 This optional four-stop game uses temporary fictional freight. It never opens a project, runs an agent or spends credits. The district is a bounded rooftop course. It has no ground traffic, persistent score or planetary travel. The existing Atrium rehearsal includes takeoff, bounds, pause, assisted deliveries, camera return and notebook isolation.
+
+### Central exterior high detail (optional)
+In Central first-person view, Tab from Open Archive to **City surfaces**.
+The original lightweight profile is still the initial setting. High detail
+adds original mapped asphalt, concrete slabs and unseeded building surfaces,
+and two real downward shadow-casting street lights below existing diffusers.
+It does not alter the seeded façade bands, street markings, collision,
+navigation, kiosk identity, camera or local-time/Hotel/mist controls.
+The session-only choice suspends outside Central or while a tool/view owns
+the visitor. Select Lightweight to release the optional resources. Low-power
+mode prevents selection and releases the high-detail profile immediately.
+This is a step toward the high-fidelity desktop default; actual native GPU
+visual and performance qualification is still required before changing it.

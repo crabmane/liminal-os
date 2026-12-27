@@ -470,3 +470,63 @@ cross-room high-detail cache and low-power cleanup. Mounted initial
 CPU resource construction measured 768 ms and 787 ms. Not a
 cross-filesystem reproducibility, native installer, GPU image or FPS
 result. No release or feature-manifest credit claimed.
+
+### Central exterior material and local street-light profile
+
+Central first-person now has a separate **City surfaces: Lightweight /
+High detail** session control in the existing HUD, following Open Archive
+and preceding Traveler card without changing the existing FOV/AA/turn/mist
+focus chain. It is not an automatic graphics detector or a new global theme.
+
+High detail uses the existing original StandardMaterial3D PBR map and
+meter-scale triplanar helpers on exactly 20 original visual instances:
+one paving ground surface, one asphalt road, six boundary segments,
+six building shells and six parapets. Original seeded façade bands, road
+markings and all operational/physical identifiers and colliders remain.
+Three original periodic families (outdoor concrete slab joints, dark
+mineral aggregate asphalt and existing plaster) share nine 256-square RGB8
+mipmapped textures (2,359,287 bytes of returned CPU image data in Godot;
+not VRAM usage). Nothing loads from arbitrary files or the network.
+
+Two actual SpotLight3D instances add restrained warm-neutral light below
+the middle pair of existing street diffusers, at x ±7.6, y 4.98, z 62.9 m,
+pointing down with six-metre range and 37-degree cone and shadows enabled.
+No new collision, geometry node, sun/weather behavior or claimed reflections
+are introduced. No high resources are allocated at startup. The profile
+is explicit until real desktop rendering/performance is qualified, with
+Lightweight preserved for limited devices. Context suspension restores only
+owned materials and hides its two lights; reset/low-power releases resources.
+A later independent owner change fails closed and is not overwritten.
+
+The mounted Godot 4.8 headless Central test verifies the control, compact
+keyboard focus, original collision, precise actual maps and spot parameters,
+deterministic texture bytes, seeded façade identity, clock/Hotel/mist,
+navigation, modal/overview/foreign camera suspension, low-power and
+independent ownership release and restart. It does not validate rendered
+pixels, native GPU shadow appearance, frame rates or complete AAA quality.
+
+**Exact exterior source evidence.** Detached source
+`e4c85089a306863e39f20b0a7c76339c8b0d5fff`, tree
+`ca9bdd064dd0c81810df6b77db902706415a0a86` (source-only independent review
+approved) was exercised with Godot 4.8 stable on Linux. The new Central
+focused source stage passed after reconstruction from the earlier exact
+Transit parent; that reconstruction replaced an interrupted unpreserved
+attempt, not another completed implementation. The full unchanged
+atmosphere/lighting/material progression including the new stage passed
+7/7; navigation 7/7 plus search persistence/refusal; overview 2/2;
+City real route and persistence passed. Distribution and native artifact
+structure tests 19/19, strict shared City registry 1/1. No script errors.
+Existing inexpensive Wall detail still returned 240 triangles with nodes
+2176→2176, peak 2197 and resources 59→59, including the new hidden HUD row.
+
+Two independently clean source-only sealed Linux Preview resource packs
+on the same filesystem were byte-identical, 1,798,388 bytes each, SHA-256
+`036fb03463dbf4196e611405ba638368313364287610bd8854915ad168d7bf6a`.
+The external actual Central smoke mounted both packs with successful
+keyboard selection, resource verification, ownership/low-power teardown
+and restart. Source creation times observed 966 and 831 ms; separately
+mounted pack CPU resource setup 772 and 799 ms. These are synchronous
+CPU measurements, not frame rates, GPU memory, native installer tests,
+screenshots, cross-filesystem reproducibility or final AAA verification.
+Neither the renderer configuration nor platform support/release gates
+changed. No native graphical session was available in this environment.
