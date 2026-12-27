@@ -660,11 +660,20 @@ def selected_glyph_diagnostic(evidence, refusal, stages=None):
         if not all(type(n[k]) in (int,float) and math.isfinite(n[k]) and 0<=n[k]<=1
                    for n in (x,y) for k in ("left","right","bottom","top","confidence","blue","modalBlue")):
             continue
-        note("confidence-view-overlap")
-        if (not .65<=x["confidence"] or not y["confidence"]<.65
-                or type(x["view"]) is not int or type(y["view"]) is not int or {x["view"],y["view"]}!={0,1}
-                or not (x["left"]<=y["left"]<y["right"]<=x["right"] and x["bottom"]<=y["bottom"]<y["top"]<=x["top"])
-                or not (band["left"]<=x["left"]<x["right"]<=band["right"] and band["bottom"]<=x["bottom"]<x["top"]<=band["top"])):
+        note("exact-confidence")
+        if not .65<=x["confidence"]:
+            continue
+        note("other-confidence")
+        if not y["confidence"]<.65:
+            continue
+        note("distinct-view")
+        if type(x["view"]) is not int or type(y["view"]) is not int or {x["view"],y["view"]}!={0,1}:
+            continue
+        note("weak-contained")
+        if not (x["left"]<=y["left"]<y["right"]<=x["right"] and x["bottom"]<=y["bottom"]<y["top"]<=x["top"]):
+            continue
+        note("exact-contained")
+        if not (band["left"]<=x["left"]<x["right"]<=band["right"] and band["bottom"]<=x["bottom"]<x["top"]<=band["top"]):
             continue
         note("scope")
         projected=dict(evidence,bands=[dict(b,names=[x]) if b is band else b for b in evidence["bands"]])
@@ -688,7 +697,8 @@ def selected_glyph_diagnostic(evidence, refusal, stages=None):
 def glyph_refusal_stage(stages):
     """Summarize only internal fixed stages, never observer values."""
     order=("name-pair","field-shape","exact-weak-pair","finite-fields",
-           "confidence-view-overlap","scope","crop-metadata","crop-dimensions",
+           "exact-confidence","other-confidence","distinct-view","weak-contained","exact-contained",
+           "scope","crop-metadata","crop-dimensions",
            "pixel-png","ambiguous")
     return next((stage for stage in reversed(order) if stage in stages),"scope")
 

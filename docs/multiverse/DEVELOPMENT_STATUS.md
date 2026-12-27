@@ -7409,3 +7409,83 @@ No green full suite, native installation/GPU/renderer/AAA or stable release.
 
 No acceptance credit: Next Frontier remains 79/400 (19.75%), broad 0/100,
 Master 0/8. No live ref/CI/main merge or release by this source work.
+
+### Native Intel Mac initial Directory recovery and Chosen diagnostic evidence
+
+Actual #227 Intel packaged Godot job `161277082993` on prior official
+head `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` failed three
+journeys. The Work run 1 first F6 left the initial Nexus visible;
+the previously permitted one non-saving F6 after positive Nexus
+proof succeeded, and all later run 1 Directory observations passed.
+Work run 2 step 1 then refused Directory (full/pane both 0/0 with
+Nexus heading, Comfort and scripted check vetoes) and did not replay.
+Busy's initial Nexus observation had all four exact unique witnesses
+in both passes. After its first F6, Directory was refused with the
+same three vetoes, before any Tab or hire. Actual exact-OCR-frame
+reduced JPEGs for both failures show the unchanged Nexus picker,
+heading, controls, no Directory/focus caption or modal. This is
+evidence the desired route did not arrive; it does not establish a
+specific native key-delivery or Godot focus cause. The product
+shortcut remains unchanged.
+
+Exact official source parent
+`ba049f3750af4f57735c753f895e795f88a3ad93`; independent source-only
+approved child `38f6c59770cfd68c09ae8d8ffdd2aa798b98cffc`
+(tree `d3bb1adc3d459cb16744f7853de883092764a438`) permits one
+additional **non-saving F6 only** for exact initial Work run 1/run 2
+step 1 and Busy run 1 step 1. The original F6 is preceded by complete
+existing strict full-frame Nexus evidence. Recovery requires complete
+same-panel before/after Nexus evidence, unchanged owner crop and
+co-located exact witnesses, distinct launched PID/run, process
+identity, uninterrupted foreground, acknowledged key count and no
+held keys, unchanged saved bytes and exact fixed disposable writer
+lease token/inode metadata. The lease token is never logged. The
+ordinary independent sidecar/profile checks remain. Uncertain
+observations, contradictions, a second failed F6, later F6, a reused
+launch and any mutating/navigation action other than that one initial
+non-saving F6 do not receive recovery. Busy still proves Directory
+again before its originally specified next Tab. No Return, type,
+save, approval, hire or other action is replayed. No confidence or
+geometry threshold, original native source fixture, product route,
+workflow or release gate was loosened. Focused author tests 24/24;
+independent source review and 17 additional in-memory refusal cases
+passed; independent temporary-directory fixtures unavailable on its
+restricted executor, not counted as a pass.
+
+The actual Chosen failure in the same job was
+`band-local-filename-invalid-or-weak-other`, diagnostic stage
+`confidence-view-overlap`, and the final selection Return was
+not sent. The independent reviewer found no safe additional positive
+proof from the available data. Diagnostic-only child
+`5de01d59775345c1dc18d56a0ede26cc43a0ba07` (tree
+`67d34334ee8906544855b12f01df6054883bf5e8`) preserves the exact
+ordered compound predicates but identifies the first failed condition
+as fixed `exact-confidence`, `other-confidence`, `distinct-view`,
+`weak-contained`, or `exact-contained`. There is no added input,
+AX traversal, capture, read, raw OCR value or acceptance path. The
+existing sanitized PNG boundary and all other refusal behavior are
+unchanged. Actual focused SelectedLongFileProof 14/14; independent
+connector review approved source-only. Chosen remains unresolved
+on native Intel, not repaired by a diagnostic label.
+
+After the cloud executor reset, recovered actual authorized detached
+`5de01d59775345c1dc18d56a0ede26cc43a0ba07` using its verified exact
+tree (matching both previously tested local diagnostic blob hashes).
+Lost previous broad outputs were not counted. Authenticated compare
+against ba049f3: ahead 2/behind 0, five changed driver/mock test files
+only; diagnostic child against 38f6c597: one commit, two files.
+Exact recovered combined source checks: 134/134 Mac driver helpers,
+579/579 generic expectations, 83/83 packaging/accessibility =
+796/796; all exit 0. Actual installed Godot 4.8 source rehearsals
+also exit 0: Work 209 presses, 8 saves, day 3, compact and Nexus
+preview; Busy 287 presses, 8 saves, two fixture requests, task/reply
+refusals, finished/cancelled/fired each 1 and compact; Chosen 169
+presses, 2 saves, four choices, one cancellation, two refusals.
+Source rehearsals do not emulate native Vision or macOS key delivery.
+No product source, workflow or native acceptance threshold changed.
+The earlier ba049f3 official Node evidence (671 total, 651 pass,
+1 skip, 19 restricted-host failures; CORE exit 0) is separate,
+not a new Node run on this driver/diagnostic-only tree.
+No native Swift/Vision compilation, platform package, stable release
+or new roadmap phase credit established. The next exact hosted native
+run remains required; no ref, CI, release or merge in this checkpoint.

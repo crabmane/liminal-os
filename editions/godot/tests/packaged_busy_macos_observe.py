@@ -2,7 +2,8 @@
 
 The real visible keyboard caption and the fixed fixture's page/control text
 must agree before navigation, entry, or Hire. This is not an AX substitute,
-not a persistence oracle, and never retries a key. The ordinary fixture
+not a persistence oracle, and never retries an action. Only the initial
+non-saving F6 may be repeated once after unchanged exact Nexus proof. The ordinary fixture
 continues to verify all saves and refusals. The open lead popup's two
 non-saving selection keys are unchanged; its closed, exact selected value
 is independently checked before the Hire control can be activated.
@@ -16,7 +17,7 @@ import time
 
 from packaged_work_macos_observe import (
     BOARD, DIRECTORY, FORM, HINT, NEXUS_HEADING, REQUIRED, foreign_labels, maximized_geometry, normalized,
-    observation_result, observed_state,
+    observation_result, observed_state, InitialDirectoryScope, same_initial_nexus,
 )
 
 CREW = "Crew Quarters · optional model chat"
@@ -244,24 +245,28 @@ def busy_desk(base):
             self.need(not self.desktop.held(), "A key remained held before Busy route observation.")
             self.need(self.saved() == self.kept, "The profile changed before Busy route observation.")
 
-        def _busy_observe(self, state):
-            self._busy_guard()
+        def _busy_observe(self, state, scope=None, allow_unchanged_nexus=False):
+            guard=scope.check if scope else self._busy_guard
+            guard()
             time.sleep(1.5)  # One bounded pre-observation draw interval, never a retry.
-            self._busy_guard()
+            guard()
             self._busy_refused = True
             self._busy_picture = None
             with tempfile.TemporaryDirectory(prefix="liminal-busy-visible-") as tmp:
                 frame = Path(tmp)/"busy.png"
                 self.need(self.desktop.screenshot(self.window, frame), "Could not capture the frontmost Busy route.")
                 observed = self.desktop.work_vision(frame, self.window)
-                self._busy_guard()
+                guard()
                 accepted = busy_proof(observed, state)
                 if not accepted:
                     self._busy_picture = self.desktop.work_picture(frame)
                 print(f"PACKAGED_BUSY_OBSERVATION {state}: " + ("accepted" if accepted else "refused"))
                 print(f"PACKAGED_BUSY_EVIDENCE {state}: {busy_observation_summary(observed, state)}")
+                if not accepted and allow_unchanged_nexus:
+                    return observed
                 self.need(accepted, f"Could not verify actual Busy route and focus: {state}. No action was sent.")
             self._busy_refused = False
+            return observed
 
         def send(self, step):
             self._busy_refused = False
@@ -273,6 +278,25 @@ def busy_desk(base):
                 if number <= len(STEPS):
                     expected, state = STEPS[number-1]
                     self.need(step["name"] == expected == match[2], "Busy fixture step identity changed.")
+                    if number==1:
+                        scope=InitialDirectoryScope(self,step,(1,))
+                        pre=self._busy_observe("nexus",scope)
+                        super().send(step)
+                        scope.sent()
+                        rows=self._busy_observe("directory",scope,allow_unchanged_nexus=True)
+                        if not busy_proof(rows,"directory"):
+                            self.need(same_initial_nexus(pre,rows),
+                                      "Could not verify World Directory after F6; no navigation or action was repeated.")
+                            scope.check()
+                            self.beside("before non-saving F6 recovery")
+                            scope.check()
+                            self.told_again("one non-saving F6 after positively observed unchanged initial Nexus")
+                            self._busy_refused=False
+                            self._busy_picture=None
+                            super().send(step)
+                            scope.sent()
+                            self._busy_observe("directory",scope)
+                        return
                     if state is not None:
                         self._busy_observe(state)
             super().send(step)
