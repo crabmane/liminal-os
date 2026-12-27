@@ -3311,3 +3311,72 @@ empty-body refusal and original 103 presses/two actual saves/seven lines.
 This is diagnostic evidence, not a claim that macOS paste is fixed.
 Fresh exact-head hosted testing is required for all prior gates; the
 separately reproduced Comfort gutter defect has a validated source fix.
+
+### Intel macOS packaged native result on f181585 and two observation repairs
+
+Exact PR #227 head f181585e4d9cfdb8f43b50f36fa068165401f907,
+tree19cb56372778e38f27fcc4e6178fd906b0398d0b, 19/22 checks passed;
+two Apple Silicon jobs canceled before setup, not product failures.
+Actual Intel Godot packaged-smoke job160844492979 in run52017384519
+([native log](https://github.com/crabmane/liminal-os/actions/runs/52017384519/job/160844492979))
+failed the real keyboard journeys step, 2026-12-27 00:05 UTC.
+Brought repair actually passed (324 keys, five saves, four chosen, one
+cancel); all other reported journeys except Chosen and Work passed,
+including keys, folder/large-file, Ride, Poolnet rest and pasted input.
+Two actual failures:
+- Chosen run1 step8, choose long.txt: Go To Folder path acceptance no
+  positive sheet transition; named diagnostic selected-row-or-folder-
+  not-unique after stable footer and positive active Open. Failed
+  screenshot visible File chooser blue selected long.txt and enabled
+  Open. Exact log image SHA-256
+  1bb9d447e5b65cc05d3ae6dbd4840a3922e840f6a4bdd0f1bc636852932f0c49.
+- Work run1 step1, open World Directory: could not verify Directory
+  after F6; no navigation/action repeated. Failed screenshot visibly
+  Multiverse World Directory, Keyboard focus: Traveler. Image SHA-256
+  b9f92c513fc69317f10f349f46986d7fbc2ba3c93a9d8dc22b7d860901b7758b.
+  Exact full-resolution original Vision observations were not retained;
+  the reduced JPEG is evidence of visible state, not forensic proof of
+  the underlying OCR failure.
+
+Chosen repair exact ee2c1f44f914c153c3e593c5f7cf1fcf8f9fcdf1,
+tree1ff27264aa8e02abb8b00347d006a89f2b8c11bf, preserved
+2f726285cad9b0c6bf63930af60b5720a59e9557. Independently actual reduced
+image sRGB mask found one qualifying band x368–456,y169–179 on 800×450,
+occupancy .951136, consistent with visible blue selection. New same-frame
+bounded actual blue component and localized exact OCR only after
+existing stable footer, active Open, modal/path/PID/fixture evidence
+checks; contradictory broad rows/titles, ambiguous or duplicated bands,
+unknown OCR and stale/outside evidence refuse. No guessed text or color-
+only inference, no new action replay and no reduced existing threshold.
+Author103/103 mock, independent128/128 targeted plus ten independent
+negative cases; actual author source chosen169/2 saves.
+
+Work repair exact eed2a30fd73d8e7e9ce0eaebf3a9a9abe960567f,
+treecbb893ac78ce6c42a12359480f2cf8e5862b261e, preserved
+41b07c29be3872142d19a933c6ccde5c8759fe67. Original full View Vision plus
+independent bounded enlarged right pane of the same captured frame in
+original coordinate space. Requires a complete exact named title and
+focus witness from one pass; never stitches partial positives. Contradictory
+Nexus/modal/title/focus, duplicate, out-of-pane, wrong case/dusk or
+coordinate drift refuse. Legacy single F6 recovery still requires
+complete original full-frame Nexus evidence; no new F6/typing/Return
+or save replay. Independent offline actual reduced JPEG probe recovered
+localized exact Directory title (confidence .956, x .6608 y .7356)
+but not exact focus; complete proof correctly refused. Masked title
+and unrelated Chosen image refused. This is offline diagnostic evidence
+only, not Apple Vision positive proof. Author78/78 mocked, independent
+129/129 broader mocked plus eight out-of-crop negatives, actual source
+work209 presses/8 saves/day3 + lost-F6 and compact focus.
+
+Integrated exact local source3b2832fd609f51bfd9c004b1afd95c56fc1826a1,
+treea2e6084086d502a6369d4cdb9964a232076235cf, independent131/131
+broader mocked platform driver, exact function/test AST union of shared
+files, disjoint changes, all other supplying blobs byte-identical.
+Root121/121 related Mac Python tests and actual chosen169/2, work209/8
+and day3 (lost-F6 repro and compact focus), brought307/5, keys restart
+source runs pass using external host fontconfig cache; no profile
+assertion removed. Native Swift/Vision compilation and actual live
+Mac transition are unverified in Linux source environment. Preserve all
+native gate thresholds, exact head check, and no merge or publication
+until fresh full validation. No retry of old failed or canceled jobs
+after a corrected head.

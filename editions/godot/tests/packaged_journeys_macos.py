@@ -590,6 +590,17 @@ class Mac:
         except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
             return None
 
+    def work_vision(self, path):
+        """Independent full-frame and enlarged right-pane OCR, Work only."""
+        try:
+            script = Path(__file__).resolve().with_name("observe_work_macos.swift")
+            seen = subprocess.run(["/usr/bin/swift", str(script), str(path)],
+                                  capture_output=True, timeout=30, check=False)
+            result = json.loads(seen.stdout) if seen.returncode == 0 else None
+            return result if isinstance(result, dict) else None
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
+            return None
+
     def selection_vision(self, before, modal, after):
         """Fixed-label OCR and blue-state evidence from the three screenshots."""
         try:

@@ -15,6 +15,14 @@ BOARD = "Command Mode · local recipes (not AI)"
 FORM = "Queue a Workbench task"
 HINT = "Keyboard focus: "
 FORBIDDEN = ("Crew Quarters · Local Identities", "Go to Folder")
+REQUIRED = {
+    "directory": (DIRECTORY, HINT+"Traveler"),
+    "command": (DIRECTORY, HINT+"Shared Command Mode", "Shared Command Mode"),
+    "new-task": (HINT+"Queue a new task", BOARD, "Queue a new task"),
+    "title": (HINT+"Task title", FORM, "Queue task"),
+    "queue": (HINT+"Queue task", FORM, "dusk", "Queue task"),
+    "nexus": ("Comfort and display", "Offline sample check (not AI)"),
+}
 
 
 def normalized(value):
@@ -48,13 +56,7 @@ def evidence(rows, state):
         required = ("Comfort and display", "Offline sample check (not AI)")
         first = min(titles, key=lambda r:r["y"])
     else:
-        required = {
-            "directory": (DIRECTORY, HINT+"Traveler"),
-            "command": (DIRECTORY, HINT+"Shared Command Mode", "Shared Command Mode"),
-            "new-task": (HINT+"Queue a new task", BOARD, "Queue a new task"),
-            "title": (HINT+"Task title", FORM, "Queue task"),
-            "queue": (HINT+"Queue task", FORM, "dusk", "Queue task"),
-        }.get(state)
+        required = REQUIRED.get(state)
         if required is None or len(hints) != 1:
             return False
         first = None
@@ -77,6 +79,91 @@ def evidence(rows, state):
     return items[0]["y"]-items[-1]["y"]<.70
 
 
+def observed_state(observed, state):
+    """Require one complete exact OCR pass, never pool partial witnesses.
+
+    The other same-frame pass can veto a duplicate label, conflicting focus,
+    modal or different known panel. An original-native-only complete Nexus
+    still controls the legacy one-F6 recovery, never a new localized fallback.
+    A low-confidence partial label alone is not positive proof.
+    """
+    if not isinstance(observed, dict) or set(observed) != {"full", "pane"} or state not in REQUIRED:
+        return False
+    groups = [observed["full"], observed["pane"]]
+    labels = REQUIRED[state]
+    expected_hint = next((v for v in labels if v.startswith(HINT)), None)
+    forbidden = (*FORBIDDEN, "Cancel", "Open")
+    forbidden += {
+        "directory": (BOARD, FORM), "command": (BOARD, FORM),
+        "new-task": (FORM,), "title": (BOARD,), "queue": (BOARD,),
+        "nexus": (DIRECTORY, BOARD, FORM),
+    }[state]
+    if state != "nexus":
+        forbidden += REQUIRED["nexus"]
+
+    def matching(rows, label):
+        return [r for r in rows if (r["text"] == label if label == "dusk"
+                                    else normalized(r["text"]) == normalized(label))]
+
+    for index, rows in enumerate(groups):
+        if not isinstance(rows, list) or len(rows) > 500:
+            return False
+        for row in rows:
+            if (not isinstance(row, dict) or not isinstance(row.get("text"), str)
+                    or len(row["text"]) > 8192
+                    or not all(type(row.get(k)) in (int, float) and math.isfinite(row[k])
+                               and 0 <= row[k] <= 1 for k in ("confidence", "x", "y"))):
+                return False
+            # The localized pass only observes this original screen rectangle.
+            # Allow the subpixel rounding of the integral crop, not arbitrary
+            # coordinates in an unrelated part of the desktop.
+            if index == 1 and not (.498 <= row["x"] <= .902 and .148 <= row["y"] <= .902):
+                return False
+        if any(matching(rows, label) for label in forbidden):
+            return False
+        if state == "queue" and any(normalized(r["text"]) == "dusk" and r["text"] != "dusk" for r in rows):
+            return False
+        hints = [r for r in rows if normalized(r["text"]).startswith(normalized(HINT))]
+        if len(hints) > 1 or any(normalized(h["text"]) != normalized(expected_hint) for h in hints):
+            return False
+        if any(len(matching(rows, label)) > 1 for label in labels):
+            return False
+        if state == "nexus" and len(matching(rows, "01 The Nexus")) > 2:
+            return False
+
+    # If both passes identified the same high-confidence witness, it must be
+    # co-located in the original screenshot. Never bless a duplicate visible
+    # control in a different position as interchangeable evidence.
+    for label in labels:
+        a,b = [matching(rows, label) for rows in groups]
+        if a and b and a[0]["confidence"] >= .65 and b[0]["confidence"] >= .65:
+            if abs(a[0]["x"]-b[0]["x"]) > .025 or abs(a[0]["y"]-b[0]["y"]) > .02:
+                return False
+    if state == "nexus":
+        return evidence(groups[0], state)
+    return any(evidence(rows, state) for rows in groups)
+
+
+def observation_summary(observed, state):
+    """Only fixed expected witness names/counts, never the OCR transcript."""
+    if not isinstance(observed,dict) or set(observed)!={"full","pane"} or state not in REQUIRED:
+        return "unavailable"
+    summary=[]
+    for key in ("full","pane"):
+        rows=observed[key]
+        if not isinstance(rows,list) or len(rows)>500:
+            summary.append(key+"=unavailable")
+            continue
+        labels=[]
+        for expected in REQUIRED[state]:
+            hits=[r for r in rows if isinstance(r,dict) and
+                  (r.get("text")==expected if expected=="dusk" else normalized(r.get("text"))==normalized(expected))]
+            good=sum(type(r.get("confidence")) in (int,float) and .65<=r["confidence"]<=1 for r in hits)
+            labels.append(f"{expected}:{good}/{len(hits)}")
+        summary.append(key+"=["+", ".join(labels)+"]")
+    return " ".join(summary)
+
+
 def work_desk(base):
     """Specialize only the normal work desk; all other Mac desks are unchanged."""
     class WorkDesk(base):
@@ -88,7 +175,7 @@ def work_desk(base):
                 picture = Path(tmp)/"work.png"
                 self.need(self.desktop.screenshot(self.window,picture),
                           "Could not capture a frontmost work route.")
-                rows = self.desktop.vision(picture)
+                rows = self.desktop.work_vision(picture)
             self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
                       "Work route changed while observing the screen.")
             return rows
@@ -98,7 +185,8 @@ def work_desk(base):
 
         def require_visible(self,state):
             rows=self.observation()
-            self.need(evidence(rows,state),f"Could not verify actual work route and keyboard focus: {state}. No action was sent.")
+            print(f"PACKAGED_WORK_OCR {state}: {observation_summary(rows,state)}")
+            self.need(observed_state(rows,state),f"Could not verify actual work route and keyboard focus: {state}. No action was sent.")
             self.unchanged()
             print(f"PACKAGED_WORK_VISIBLE {self.at}: {state}")
 
@@ -120,10 +208,11 @@ def work_desk(base):
                 return
             self.unchanged()
             rows=self.observation()
-            if not evidence(rows,"directory"):
+            print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
+            if not observed_state(rows,"directory"):
                 self.need(not self.recovered_directory and self.starts==1 and
                           self.at=="run 1, step 1, open the World Directory" and
-                          step["times"]==1 and evidence(rows,"nexus"),
+                          step["times"]==1 and observed_state(rows,"nexus"),
                           "Could not verify World Directory after F6; no navigation or action was repeated.")
                 self.unchanged()
                 self.beside("before non-saving F6 recovery")
@@ -132,7 +221,8 @@ def work_desk(base):
                 super().send(step)
                 self.unchanged()
                 rows=self.observation()
-                self.need(evidence(rows,"directory"),"The additional non-saving F6 did not show the World Directory; no action was sent.")
+                print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
+                self.need(observed_state(rows,"directory"),"The additional non-saving F6 did not show the World Directory; no action was sent.")
             self.unchanged()
             print(f"PACKAGED_WORK_VISIBLE {self.at}: directory")
     return WorkDesk

@@ -19,7 +19,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, work_desk, HINT, DIRECTORY, BOARD, FORM
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, work_desk, HINT, DIRECTORY, BOARD, FORM
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -68,7 +68,7 @@ class WorkObservationTests(unittest.TestCase):
                 this.process=types.SimpleNamespace(poll=lambda:None)
                 this.desktop=types.SimpleNamespace(
                     screenshot=lambda pid,_path:pid==4321,
-                    vision=lambda _path:next(it),
+                    work_vision=lambda _path: read_passes(),
                     front=lambda:(front,"app"))
             def alive(this): pass
             def need(this,ok,message):
@@ -78,7 +78,74 @@ class WorkObservationTests(unittest.TestCase):
             def told_again(this,what): this.notices.append(what)
             def send(this,step): this.sent.append(step["name"])
         it=iter(rows)
+        def read_passes():
+            value=next(it)
+            return value if isinstance(value,dict) else {"full":value,"pane":value}
         return work_desk(Base)()
+
+    def test_work_native_observer_uses_dedicated_read_only_script_and_rejects_invalid_output(self):
+        valid={"full":self.directory,"pane":self.directory}
+        with mock.patch.object(mac.subprocess,"run",return_value=types.SimpleNamespace(returncode=0,stdout=json.dumps(valid).encode())) as ran:
+            self.assertEqual(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")),valid)
+            argv=ran.call_args.args[0]
+            self.assertEqual(argv[0],"/usr/bin/swift")
+            self.assertEqual(Path(argv[1]).name,"observe_work_macos.swift")
+            self.assertEqual(argv[2:],["/tmp/current-screenshot.png"])
+            self.assertEqual(ran.call_args.kwargs["timeout"],30)
+            self.assertFalse(ran.call_args.kwargs["check"])
+        for code,out in ((2,b"{}"),(0,b"["),(0,b"[]")):
+            with mock.patch.object(mac.subprocess,"run",return_value=types.SimpleNamespace(returncode=code,stdout=out)):
+                self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")))
+        with mock.patch.object(mac.subprocess,"run",side_effect=subprocess.TimeoutExpired("swift",30)):
+            self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")))
+
+    def test_independent_localized_proof_never_stitches_or_overrides_conflicting_full_frame(self):
+        for state,rows in (("directory",self.directory),("command",self.command),
+                           ("new-task",self.board),("title",self.title),("queue",self.queue)):
+            self.assertTrue(observed_state({"full":rows,"pane":rows[:-1]},state))
+            self.assertTrue(observed_state({"full":rows[:-1],"pane":rows},state))
+            self.assertFalse(observed_state({"full":rows[:-1],"pane":rows[-1:]},state))
+            self.assertFalse(observed_state({"full":rows[:-1]+work_rows(HINT+"Other control"),"pane":rows},state))
+            for conflict in ("Crew Quarters · Local Identities","Go to Folder","Cancel","Open"):
+                self.assertFalse(observed_state({"full":work_rows(conflict),"pane":rows},state))
+                self.assertFalse(observed_state({"full":rows,"pane":work_rows(conflict)},state))
+            self.assertFalse(observed_state({"full":rows+[rows[0]],"pane":rows},state))
+            shifted=[{**r,"x":r["x"]+.03} for r in rows]
+            self.assertFalse(observed_state({"full":rows,"pane":shifted},state))
+            self.assertFalse(observed_state({"full":rows,"pane":[{"text":"","confidence":float("nan"),"x":.6,"y":.6}]},state))
+            self.assertFalse(observed_state({"full":None,"pane":rows},state))
+        self.assertTrue(observed_state({"full":self.nexus,"pane":[]}, "nexus"))
+        self.assertFalse(observed_state({"full":self.nexus[:-1],"pane":self.nexus}, "nexus"))
+        self.assertFalse(observed_state({"full":self.nexus,"pane":self.directory}, "nexus"))
+        self.assertFalse(observed_state({"full":self.command,"pane":self.directory}, "directory"))
+        self.assertFalse(observed_state({"full":self.board,"pane":self.queue}, "queue"))
+        self.assertFalse(observed_state({"full":[], "pane":[{**r,"x":.47} for r in self.directory]}, "directory"))
+        self.assertFalse(observed_state({"full":[{**r,"text":"DUSK"} if r["text"]=="dusk" else r for r in self.queue],"pane":self.queue},"queue"))
+        diagnostic=observation_summary({"full":self.directory+work_rows("PRIVATE unrelated screenshot text"),"pane":self.directory},"directory")
+        self.assertIn(DIRECTORY+":1/1", diagnostic)
+        self.assertNotIn("PRIVATE", diagnostic)
+
+    def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
+        f6={"name":"open the World Directory","key":"F6","times":1}
+        d=self.desk([{"full":self.directory[:-1],"pane":self.directory}]);d.send(f6)
+        self.assertEqual(d.sent,[f6["name"]]);self.assertFalse(d.recovered_directory)
+        d=self.desk([{"full":self.nexus[:-1],"pane":self.nexus}])
+        with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(f6)
+        self.assertEqual(d.sent,[f6["name"]])
+        d=self.desk([{"full":self.nexus,"pane":self.directory}])
+        with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(f6)
+        self.assertEqual(d.sent,[f6["name"]])
+        for step,rows in (({"name":"queue the task","key":"Return","times":1},self.queue),
+                          ({"name":"type the title","key":"type","times":4},self.title)):
+            mixed={"full":rows[:-1],"pane":rows}
+            d=self.desk([mixed]);d.send(step);self.assertEqual(d.sent,[step["name"]])
+            for kwargs in ({"changed":True},{"front":1111}):
+                d=self.desk([mixed],**kwargs)
+                with self.assertRaises(AssertionError):d.send(step)
+                self.assertEqual(d.sent,[])
+            d=self.desk([{"full":rows[:-1],"pane":rows[-1:]}])
+            with self.assertRaises(AssertionError):d.send(step)
+            self.assertEqual(d.sent,[])
 
     def test_one_safe_f6_after_exact_unmodified_nexus_only(self):
         step={"name":"open the World Directory","key":"F6","times":1}
