@@ -51,6 +51,19 @@ Short-lived or inaccessible processes can be missed. Missing values are unknown.
 
 For a first device check, visit the Archive, switch to Local view with C, open the Passage Gate, then preview Palm Court and wake it. Reopen with the standard launcher and confirm that your original lighting and motion choices return.
 
+### Compare two runs offline
+
+After quitting the app, pass one or two report paths to the launcher. Substitute the actual paths it printed. This also works over SSH on Linux without a running desktop.
+
+```sh
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl ~/liminal-pi-SECOND.jsonl
+```
+
+For a useful comparison, run the same route on the same Pi and build, with the same background apps and rendering choice. Try low power first and standard second. Keep both runs open for five minutes to collect 60 samples each. The summary lists peak resident memory, mean sampled CPU, lowest available system RAM and peak thermal zone 0 temperature. Counts in parentheses show how many readings went into each figure. Older reports will have gaps. `n/a` means there is no usable value.
+
+**B − A** subtracts the first report from the second. A positive CPU difference means the second run used more CPU, in percentage points. Differences require two successful exits, equal page sizes and software rendering requests, and at least two samples with equal counts and timestamps within one second of each other. Each metric needs readings at matching positions. The tool cannot check whether the device, saved settings or route were the same.
+
 ### Choose a display profile at launch
 
 Run `python3 liminal_pi.py --check --auto` to preview the choice without opening the app. Use `python3 liminal_pi.py --auto` to make the choice at launch. Each launch takes a fresh reading and keeps its choice for the whole session.

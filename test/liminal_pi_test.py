@@ -137,6 +137,73 @@ exit 7
         self.assertGreaterEqual(second['tree_cpu_pct'], 0)
         self.assertEqual(last['exit_code'], 6)
         self.assertNotIn('sleep', log.read_text())
+        self.assertIn('exit 6', self.command('--summarize', str(log)))
+
+    def report_file(self, name, samples, exit_code=0, **options):
+        path = self.folder / name
+        header = dict(seconds=0, page_bytes=4096, low_power=True, software_requested=False)
+        header.update(options)
+        rows = [header, *samples, dict(seconds=12, exit_code=exit_code)]
+        path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+        return str(path)
+
+    def test_offline_summary_legacy_report_and_no_sensor_data(self):
+        path = self.report_file('old', [dict(seconds=0), dict(seconds=5, MemAvailable_MiB=3072)])
+        with patch.object(pi, 'run') as run, patch.object(pi, 'sample') as sample, \
+                patch.object(pi, 'check') as check, patch.dict(os.environ, WAYLAND_DISPLAY=''):
+            summary = self.command('--summarize', path)
+            self.assertIn('3072.00 (1)', summary)
+            self.assertIn('2 samples through 5s, exit 0 at 12s', summary)
+            self.assertEqual(summary.count('n/a'), 3)
+            run.assert_not_called()
+            sample.assert_not_called()
+            check.assert_not_called()
+
+    def test_comparison_deltas_require_matching_samples(self):
+        samples = [dict(seconds=0, tree_rss_MiB=1, zone0_C=50),
+                   dict(seconds=5, tree_rss_MiB=60, tree_cpu_pct=120),
+                   dict(seconds=10, tree_rss_MiB=45, tree_cpu_pct=10)]
+        a = self.report_file('a', samples, automatic=True)
+        other = [dict(seconds=0, tree_rss_MiB=1),
+                 dict(seconds=5, tree_rss_MiB=70, tree_cpu_pct=100, zone0_C=55),
+                 dict(seconds=10, tree_rss_MiB=50, tree_cpu_pct=0)]
+        b = self.report_file('b', other, low_power=False)
+        out = self.command('--summarize', a, b)
+        self.assertIn('low power (auto)', out)
+        self.assertIn('standard', out)
+        self.assertIn('B - A', out)
+        self.assertIn('+10.00', out)
+        self.assertIn('65.00 (2)', out)
+        self.assertIn('-15.00', out)
+        self.assertNotIn('+5.00', out)  # temperature was recorded at different times
+        for rows, options in [(other[:1], {}), (other, {'exit_code': 1}),
+                              (other, {'page_bytes': 16384}), (other, {'software_requested': True}),
+                              ([other[0], dict(seconds=7), other[2]], {})]:
+            b = self.report_file('b', rows, **options)
+            out = self.command('--summarize', a, b)
+            self.assertIn('No differences shown', out)
+            self.assertNotIn('B - A', out)
+
+    def test_rejects_invalid_reports_and_launch_flags(self):
+        for args in [('--auto',), ('--standard',), ('--software',), ('--report',),
+                     ('--status',), ('b', 'c')]:
+            self.command('--summarize', 'a', *args, code=2)
+        path = self.folder / 'invalid'
+        for data in (b'not json', b'{}\n{}\n{}', b'\xff\n{}\n{}', b' ' * 65537):
+            path.write_bytes(data)
+            self.command('--summarize', str(path), code=1)
+        for rows in ([dict(seconds=1, tree_rss_MiB=True)], [dict(seconds=2), dict(seconds=1)],
+                     [dict(seconds=1, tree_cpu_pct=float('nan'))], [dict(seconds=0)] * 61,
+                     [dict(seconds=0, zone0_C=float('inf'))], [dict(seconds=0, note='never-report')]):
+            out = self.command('--summarize', self.report_file('invalid', rows), code=1)
+            self.assertNotIn('never-report', out)
+        path.unlink()
+        self.command('--summarize', str(path), code=1)
+        os.mkfifo(path)
+        self.command('--summarize', str(path), code=1)
+        path.unlink()
+        path.symlink_to(self.report_file('good', [dict(seconds=0)]))
+        self.command('--summarize', str(path), code=1)
 
     def test_auto_profiles_and_decision_report(self):
         good = {'MemAvailable_MiB': 2048, 'zone0_C': 64.9}

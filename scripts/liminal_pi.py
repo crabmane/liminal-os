@@ -1,4 +1,4 @@
-"""Launch the portable ARM64 desktop or manage its shortcuts. Low power is the default."""
+"""Launch the ARM64 desktop, manage shortcuts or summarize local reports. Low power is the default."""
 
 import argparse
 import json
@@ -252,6 +252,108 @@ def run(folder, software, report, standard=False, auto_readings=None):
             return code
 
 
+# Only read the small, local JSONL reports produced by this launcher.
+REPORT_LIMIT = 64 * 1024
+MEASUREMENTS = (
+    ('tree_rss_MiB', 'Peak tree RSS (MiB)', max),
+    ('tree_cpu_pct', 'Mean tree CPU (%)', lambda values: sum(values) / len(values)),
+    ('MemAvailable_MiB', 'Min available RAM (MiB)', min),
+    ('zone0_C', 'Peak zone 0 (C)', max),
+)
+
+
+def read_report(path):
+    """Accept complete old and new reports, including samples with no sensors."""
+    invalid = ValueError('Expected a complete LIMINAL Pi report with ordered, finite readings.')
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError('Choose a regular report file without links.')
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise invalid
+        data = stream.read(REPORT_LIMIT + 1)
+    if len(data) > REPORT_LIMIT:
+        raise ValueError('Report exceeds 64 KiB.')
+    lines = data.splitlines()
+    if not 3 <= len(lines) <= SAMPLES + 2:
+        raise invalid
+    try:
+        rows = [json.loads(line) for line in lines]
+    except (ValueError, RecursionError):
+        raise invalid from None
+    last = 0
+    for row in rows:
+        if not isinstance(row, dict):
+            raise invalid
+        seconds = row.get('seconds')
+        if type(seconds) not in (int, float) or not last <= seconds <= 1e12:
+            raise invalid
+        last = seconds
+    header, *samples, footer = rows
+    if header.keys() - {'seconds', 'low_power', 'software_requested', 'automatic', 'page_bytes'}:
+        raise invalid
+    if footer.keys() != {'seconds', 'exit_code'}:
+        raise invalid
+    for key in ('low_power', 'software_requested'):
+        if type(header.get(key)) is not bool:
+            raise invalid
+    if type(header.get('automatic', False)) is not bool:
+        raise invalid
+    if type(header.get('page_bytes')) is not int or not 0 < header['page_bytes'] <= 1048576:
+        raise invalid
+    if type(footer.get('exit_code')) is not int or not -255 <= footer['exit_code'] <= 255:
+        raise invalid
+    allowed = {'seconds', 'MemTotal_MiB', 'tree_processes'} | {key for key, _, _ in MEASUREMENTS}
+    for row in samples:
+        if row.keys() - allowed or any(type(v) not in (int, float) or not 0 <= v <= 1e12
+                                       for v in row.values()):
+            raise invalid
+    return header, samples, footer
+
+
+def summarize(paths):
+    reports = [read_report(Path(path)) for path in paths]
+    labels = 'AB'[:len(reports)]
+    for label, (header, rows, footer) in zip(labels, reports):
+        mode = 'low power' if header['low_power'] else 'standard'
+        if header.get('automatic'):
+            mode += ' (auto)'
+        gpu = 'software requested' if header['software_requested'] else 'no software request'
+        print(f"{label}  {mode}, {gpu}, {header['page_bytes']} byte pages")
+        print(f"   {len(rows)} samples through {rows[-1]['seconds']:g}s, "
+              f"exit {footer['exit_code']} at {footer['seconds']:g}s")
+
+    compare = len(reports) == 2
+    if compare:
+        (a, left, end_a), (b, right, end_b) = reports
+        if end_a['exit_code'] or end_b['exit_code']:
+            print('No differences shown. At least one launcher exited unsuccessfully.')
+            compare = False
+        elif a['page_bytes'] != b['page_bytes'] or a['software_requested'] != b['software_requested']:
+            print('No differences shown. Page sizes or software rendering requests differ.')
+            compare = False
+        elif len(left) < 2 or len(left) != len(right) or any(
+                abs(x['seconds'] - y['seconds']) > 1 for x, y in zip(left, right)):
+            print('No differences shown. Use equal sample counts and timing (at least two samples).')
+            compare = False
+
+    print(f"{'Measurement':<25}" + ''.join(f'{label:>14}' for label in labels)
+          + ('         B - A' if compare else ''))
+    for key, title, aggregate in MEASUREMENTS:
+        result = []
+        cells = []
+        for _, rows, _ in reports:
+            values = [r[key] for r in rows if key in r]
+            value = aggregate(values) if values else None
+            result.append(value)
+            cells.append(f'{value:.2f} ({len(values)})' if values else 'n/a')
+        if compare:
+            paired = [key in x for x in left] == [key in y for y in right]
+            cells.append(f'{result[1] - result[0]:+.2f}' if paired and None not in result else 'n/a')
+        print(f'{title:<25}' + ''.join(f'{cell:>14}' for cell in cells))
+    print('Counts in parentheses. RSS can count shared pages twice. CPU 100% = one core.')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     action = parser.add_mutually_exclusive_group()
@@ -259,12 +361,26 @@ def main(argv=None):
     action.add_argument('--menu', choices=['on', 'off'], help='add or remove the app menu shortcut')
     action.add_argument('--autostart', choices=['on', 'off'], help='open the app at desktop sign-in or turn this off')
     action.add_argument('--status', action='store_true', help='show both shortcuts without starting the app')
+    action.add_argument('--summarize', nargs='+', metavar='REPORT',
+                        help='summarize one local report or compare two, without launching')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--standard', action='store_true', help='use saved display choices')
     mode.add_argument('--auto', action='store_true', help='choose low power or saved settings once at launch')
     parser.add_argument('--software', action='store_true', help='request software rendering for this run')
     parser.add_argument('--report', action='store_true', help='record up to five minutes of system readings and the exit code')
     args = parser.parse_args(argv)
+    if args.summarize:
+        if len(args.summarize) > 2 or args.standard or args.auto or args.software or args.report:
+            parser.error('Use --summarize with one or two reports and no launch options.')
+        try:
+            summarize(args.summarize)
+        except OSError:
+            print('Could not read the selected report.', file=sys.stderr)
+            return 1
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 1
+        return 0
     setup = args.menu or args.autostart
     if args.report and (setup or args.status or args.check):
         parser.error('--report is only for an interactive launch')
