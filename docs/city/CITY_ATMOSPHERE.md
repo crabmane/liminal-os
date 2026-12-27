@@ -616,7 +616,7 @@ layout/station row (no extra long directory row). The compact settings
 panel uses the same existing review/Back/input ownership lifecycle and
 has a keyboard-accessible request, reset and close ring. It reads the
 four existing room request flags and actual active resource flags;
-there is no additional global graphics state. Opening it allocates no
+there is no additional live global graphics choice. Opening it allocates no
 high-detail world assets. Requesting high is explicit, applies only to
 mounted candidates, and checks both fixed original Curtain pins before
 request; each existing context still performs its own validation before
@@ -645,10 +645,9 @@ project default. Optional documented command-line method selection is
 a startup action performed by the user, not an automatic renderer switch
 or restart, and the original compatibility mode remains recoverable.
 No SSR, SSAO, SSIL, global illumination, TAA or other unmeasured
-renderer-specific feature is enabled. A durable high preference through
-an appropriate existing versioned appearance/display schema, with
-restart-safe lazy validation and a native hardware/rendering matrix,
-remains a next step before high becomes the supported default.
+renderer-specific feature is enabled. The optional device-local remembered preference is described below;
+a native hardware/rendering matrix remains necessary before high becomes
+the supported default.
 
 Actual mounted source verifies the shared four requests, requested
 versus active counts, keyboard compact menu and panel, no early maps,
@@ -689,3 +688,94 @@ both with all four actual room profiles and 36 maps. The smoke source
 was not shipped. No native executable, physical rendered screenshot,
 GPU/VRAM/FPS, cross-filesystem reproducibility, automatic default
 renderer, release or final AAA-quality claim is implied.
+
+
+### Explicitly remembered device-local high requests
+
+The user can independently select the shared high-detail request or an
+individual room preference, then explicitly press **Remember current
+requests for next start** in the existing Graphics review. The canonical
+local `user://display-v1.json` format `liminal-3d-display/1` is exactly
+the four named Boolean requests (Atrium, Transit, Central, Curtain), no
+arbitrary settings or values. This does not reuse a world or traveler
+record: Electron already owns its separate app-level `display.json`
+for its own presentation controls; Godot 2D owns its separate colony
+profile; the 3D `city-layout-v1.json` v1–v3 is world layout, not display.
+No old schema, identity, notebook, layout, portable appearance or
+operational data is migrated or written by this feature.
+
+Only an explicit save from the active Settings owner writes the fixed
+record; loading at normal startup, selecting high, opening/closing
+settings and changing rooms never save. Sixteen canonical byte strings
+are accepted without arbitrary JSON/UTF-8 decoding or raw input logs.
+Any other bytes, duplicate/unknown fields, invalid version, non-Boolean,
+overlong, malformed, symlink, directory or nonregular destination refuse.
+The saved file's exact prior bytes/presence are compared before replacing
+it; a fixed sibling temp directory is atomically created (any existing
+file, directory, link or FIFO there refuses rather than truncating it).
+The canonical bounded payload is written and verified, prior bytes
+rechecked, same-profile rename attempted and resulting exact bytes read
+back before reporting success. Ambiguous temp data is kept. Godot's
+path checks/byte-CAS are not an OS-level sandbox against same-user races
+or hardlinks. No arbitrary file path, provider, network or command.
+
+The visible remembered count is separate from effective session requests.
+Startup restores only requested flags for mounted candidates with zero
+new maps or lights allocated; actual eligible room entry still revalidates
+original geometry/pinned data. Low-power/unsupported renderer starts
+effective original, prevents Remember, leaves saved bytes untouched and
+does not automatically resume high when low power ends within that
+session. Independently selected Station Wall and Atrium accent lighting
+are not saved. Clear high then explicitly Remember to restore an original
+startup. An old 3D build can ignore this new separate presentation file
+without failing the existing layout or traveler schemas. The fresh-device
+default remains original pending actual GPU rendering and quality proof.
+
+The actual multi-process test harness verifies the isolated user
+directory before creating fixtures. It exercises canonical vectors,
+explicit normal save/reopen in independent processes, remembered vs
+ephemeral overrides, low power, lightweight save, malformed/unknown/
+duplicate/overlong bytes, changed/missing target and temp conflicts,
+links/directories/FIFOs where supported, plus missing and cached-tampered
+both original Curtain pins. It independently compares archived synthetic
+notebook/City layout/traveler bytes before and after. Headless tests do
+not establish native filesystem race safety, GPU performance or final
+AAA visual quality.
+
+**Exact remembered graphics evidence.** Independent review approved
+source `1d514a9b520e645b9636a6db48bf6ccb8fe596fc`, tree
+`9672731397b5c5cc547218954f1bbe7a4a6d0e30`, and separately ran the
+actual focused wrapper: 28/28 isolated application processes, no skips
+or script errors. The author also ran all 28/28, including the sixteen
+finite canonical vectors in each process, no arbitrary malformed-input
+Unicode/JSON diagnostics, normal independent process reopen, low-power
+and explicit remembered lightweight. Both runs verified ordinary,
+malformed, special path, stale and temp conflicts, each original Curtain
+pin missing and cached-tampered, and synthetic legacy bytes unchanged.
+Independent review approved export-only child
+`07d89926ff7ed41df35864fdfb467369e4b7bcb3`, tree
+`b0cb371b4b3f56438019ff3b1486eef907d1abff`: exactly the new
+`smoke_graphics_preferences.gd` and its UID are excluded from each
+existing strict shipping preset. All application source is unchanged
+from the reviewed parent.
+
+The exact production source additionally passed atmosphere 9/9 (including
+the updated keyboard ring with Remember and the original no-implicit-write
+group profile), original/pin 7/7, overview 2/2, navigation 7/7 plus
+search persistence/refusal and actual City route/persistence. Unchanged
+distribution/native artifact structure 19/19 and strict shared registry
+1/1 passed on the exclusion child. Old Station Wall lifecycle remained
+240 triangles, nodes 2178→2178, peak 2199, resources 61→61.
+
+Two independently clean sealed Linux Preview resource-only packs on the
+same filesystem were identical, 1,817,800 bytes, SHA-256
+`ebd62226898d7e8ebea7c1fcb78386b880b79a05837e8f06830548e061ae2744`.
+Both mounted the exact external group test (36 maps only after visiting
+the four areas) and the four independent external preference processes
+(write, low-power startup, normal read followed by explicit lightweight
+remember, then lightweight reopen). Both confirmed the shipped smoke
+scripts were absent and exact synthetic legacy bytes unchanged. This
+establishes the Linux resource-pack and independent process path, not
+native Windows/macOS filesystems, graphics performance, native GPU
+appearance, same-user race safety or final AAA quality. No release,
+automatic renderer restart or forced high default.
