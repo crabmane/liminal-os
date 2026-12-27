@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 12,
-      "Partially implemented": 74,
+      "Missing": 11,
+      "Partially implemented": 75,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 65,
+    "verifiedCriteria": 66,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 16.25
+    "criterionCompletionPercent": 16.5
   },
   "features": [
     {
@@ -1483,18 +1483,29 @@
       "name": "Research contradiction detection",
       "district": "Research Institute",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/curtain-retrieval.js",
-        "docs/civilization/CURTAIN_ARCHIVIST_RETRIEVAL.md"
+        "docs/civilization/CURTAIN_ARCHIVIST_RETRIEVAL.md",
+        "editions/godot-3d/research_panel.gd",
+        "editions/godot-3d/claim_source.gd",
+        "editions/godot-3d/smoke_research_panel.gd",
+        "editions/godot-3d/smoke_city_memory.gd"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Literal selected text review does not identify contradictory claims; require source-linked human review.",
+      "evidenceScope": "Godot 3D Research Evidence can compare two explicit owner-supplied declared numeric claims for identical key/context/unit, reporting equal/different/not-comparable with displayed-text hashes and line numbers. Exact authoritative raw-input validation and independent source/mounted checks. Not semantic extraction, verified source contradiction or native proof.",
+      "remainingWork": "General source-linked human review, semantic contradiction extraction, provenance/credibility and cross-source/cross-edition knowledge integration, native clipboard delivery and accessibility/performance validation remain open. Conflicting supplied values do not establish a verified contradiction or truth.",
       "acceptanceCriteria": [
         {
           "id": "NF-034-1",
           "requirement": "Implement and exercise one bounded useful operation for research contradiction detection, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "ed2753a3e4de850b70a7b5b29684c84fb02b9adf",
+            "tree": "d91a8cc13fed620cb5a71f44d2313645135998a0",
+            "observedAtUTC": "2026-12-27T13:50:10Z",
+            "testPath": "editions/godot-3d/smoke_research_panel.gd",
+            "scope": "Actual Godot 4.8 pure and mounted comparator with exact decimal strings, equal/different/unit/context/key refusal, duplicate/malformed lines and bounds, raw lone CR refused before display, explicit CRLF->LF and displayed digest, readonly draft divergence, hidden/close/reopen wipe, keyboard and compact route checks. Independently reproduced and fixed native engine normalization/hidden-state issues; final exact source review approved. Actual physical/conventional Research and reopen in smoke_city_memory.gd with unchanged notebook bytes. Native clipboard delivery and general contradiction/source truth unverified."
+          }
         },
         {
           "id": "NF-034-2",
