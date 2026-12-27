@@ -174,6 +174,79 @@ def go_to_visible(rows):
                for r in visible_text(rows, "Go to Folder"))
 
 
+def readiness_summary(rows):
+    """Diagnostic only: fixed categories from the already observed OCR rows.
+
+    Never accept input, inspect another frame, or emit a token/coordinate.
+    Unknown shapes or malformed unrelated rows are unavailable. Exact weak
+    or invalid witnesses take precedence over competing exact witnesses.
+    """
+    if type(rows) is not list or len(rows) > 500:
+        return "unavailable"
+    if not rows:
+        return "empty"
+    centered = outside = weak = False
+
+    def unit(value):
+        # Check range before isfinite (an enormous int cannot overflow it).
+        return type(value) in (int, float) and 0 <= value <= 1 and math.isfinite(value)
+
+    for row in rows:
+        if (type(row) is not dict or len(row) > 5 or
+                any(type(key) is not str or key not in ("text", "confidence", "x", "y", "luminance") for key in row)):
+            return "unavailable"
+        text = row.get("text")
+        if type(text) is not str or len(text) > 4096:
+            return "unavailable"
+        exact = text.strip().casefold() == "go to folder"
+        valid = (all(unit(row.get(k)) for k in ("confidence", "x", "y")) and
+                 ("luminance" not in row or unit(row["luminance"])))
+        if not valid:
+            if not exact:
+                return "unavailable"
+            weak = True
+            continue
+        if not exact:
+            continue
+        if row["confidence"] < 0.65:
+            weak = True
+        elif 0.25 < row["x"] < 0.75 and 0.25 < row["y"] < 0.75:
+            centered = True
+        else:
+            outside = True
+    return ("exact-weak-or-invalid" if weak else "exact-centered" if centered else
+            "exact-outside-center" if outside else "no-exact")
+
+
+def readiness_refusal_flags(before, observed, before_shape, modal_shape,
+                            before_windows, modal_windows, baseline_captured,
+                            modal_captured, ax_ready, sheet_ready):
+    """Fixed booleans of pre-existing observations, never their values."""
+    def field(value):
+        return type(value) is str and len(value) <= 4096 and (value == "" or value.startswith("field:"))
+
+    def shape(value):
+        return type(value) is str and 0 < len(value) <= 512 and re.fullmatch(r"(?::[0-9]+(?:\.[0-9]+)*)+", value) is not None
+
+    def windows(value):
+        return type(value) is str and 0 < len(value) <= 4096 and bool(value.strip())
+
+    ax_before, ax_modal = field(before), field(observed)
+    sheet_before, sheet_modal = shape(before_shape), shape(modal_shape)
+    window_before, window_modal = windows(before_windows), windows(modal_windows)
+    flags = (
+        ("baseline_capture", baseline_captured is True),
+        ("modal_capture", modal_captured is True),
+        ("ax_before", ax_before), ("ax_modal", ax_modal),
+        ("ax_focus_change", ax_ready is True and ax_modal),
+        ("sheet_before", sheet_before), ("sheet_modal", sheet_modal),
+        ("sheet_increment", sheet_ready is True and sheet_before and sheet_modal),
+        ("window_before", window_before), ("window_modal", window_modal),
+        ("window_change", window_before and window_modal and before_windows != modal_windows),
+    )
+    return " ".join(name + "=" + ("true" if value else "false") for name, value in flags)
+
+
 def visual_sheet_gone(before, modal, after, filename):
     """Positive visual transition, not merely absence of placeholder text.
 
@@ -1234,6 +1307,7 @@ class Chooser:
             modal_captured = self.desktop.screenshot(self.window, modal_file)
             visual_ready = False
             modal_rows = None
+            readiness_rows = []  # At most the two existing foreground-checked OCR frames.
             if not ax_ready and not sheet_ready and modal_captured:
                 # The Go To shortcut has already been sent exactly once.
                 # One additional read-only screenshot may settle an empty
@@ -1245,6 +1319,7 @@ class Chooser:
                     modal_rows = self.desktop.vision(modal_file)
                     self.need(self.desktop.front(patience=5)[0] == self.window,
                               "The Go To Folder field lost foreground during OCR.")
+                    readiness_rows.append(modal_rows)
                     if go_to_visible(modal_rows):
                         visual_ready = True
                         break
@@ -1255,6 +1330,20 @@ class Chooser:
                         modal_captured = self.desktop.screenshot(self.window, modal_file)
                         if not modal_captured:
                             break
+            if not (ax_ready or sheet_ready or visual_ready):
+                # Refusal remains the original gate below. Do not query the
+                # desktop, recapture, replay a key, or print any raw value.
+                # Optional diagnostics (including a failed log sink) cannot
+                # replace or alter an acceptance/refusal decision.
+                try:
+                    first = readiness_summary(readiness_rows[0]) if readiness_rows else "unavailable"
+                    recapture = readiness_summary(readiness_rows[1]) if len(readiness_rows) == 2 else "unavailable"
+                    print("PACKAGED_CHOOSER_READINESS_REFUSAL first=" + first +
+                          " recapture=" + recapture + " " + readiness_refusal_flags(
+                              before, observed, before_shape, modal_shape, before_windows,
+                              modal_windows, baseline_captured, modal_captured, ax_ready, sheet_ready))
+                except Exception:
+                    pass
             self.need(ax_ready or sheet_ready or visual_ready, "The Go To Folder field did not take focus or show its exact placeholder.")
             self.need(self.desktop.front(patience=5)[0] == self.window,
                       "The Go To Folder field lost foreground before typing the fixture path.")
