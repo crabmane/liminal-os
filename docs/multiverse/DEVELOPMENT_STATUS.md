@@ -3757,3 +3757,40 @@ actual source Work journey (209/8/day three plus lost-F6 and compact)
 passed again. The directory-draw timing explanation remains a hypothesis;
 the native Intel acceptance failure remains unresolved until the actual
 packaged run passes. No release or merge is claimed.
+
+### Native Busy: positive route checkpoints before hiring
+
+On the same exact failed Intel packaged job 161099992408, Busy run 1
+step 13 sent the hire Return and found no saved profile. The later 800x450
+diagnostic shows the World Directory with Traveler focus, not the HR form.
+This is evidence of a missing native route/focus proof, not a demonstrated
+persistence defect; the first diverging step is unknown. The actual exact
+previous-head source Busy rehearsal passed 287 presses, eight saves, two
+scripted local requests, both refusal gates, finish/cancel/fire.
+
+The desktop now exposes its existing non-interactive keyboard-focus
+caption for the Shared Crew Quarters, Crew Permissions, HR Department,
+name, lead and hire controls. It is a real user-visible caption tied to
+actual focus, never a hidden test success label. The native Busy rehearsal
+alone joins Work in requesting the application's supported maximized
+presentation and requires actual owner geometry. During the first hire
+sequence, fixed positive same-frame route/focus witnesses are required
+before initial navigation, Crew/HR entry, name entry, lead-menu entry,
+and the final Hire action. Unknown, weak, duplicate or contradictory OCR,
+wrong page/focus/name/lead, or changed foreground/profile refuses without
+sending that action. One bounded pre-observation draw interval does not
+retry input. The lead popup's two original non-saving selection keys are
+unchanged and are not separately visually certified; the exact closed
+selected lead and name are verified again before Hire. The original save,
+identity, permission, task and dismissal assertions remain unchanged.
+
+Linux source verification on this candidate: 117/117 Mac Python fixtures
+passed (including the two Busy guard tests); actual Busy source passed
+287 presses, eight saves, two requests and both refusal gates; actual
+960x600 compact source route reached the Hire focus caption and stopped
+before saving. Actual Work 209/8/day three with lost-F6 and compact,
+Crew 302/12 and Traveler 506/16 all passed; contrast source 16/16.
+The new checks expose the first unverified route instead of guessing a
+persistence fix. They are not proof that native Intel Busy navigation,
+the popup, or the previous default-size native layout now works. No
+native run, merge, release or live provider call is claimed here.

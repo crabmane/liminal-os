@@ -200,9 +200,9 @@ class WorkObservationTests(unittest.TestCase):
         def carry(_app,word,desktop,_table):
             selected.append((word,desktop.maximized))
         with mock.patch.object(mac.journeys,"carry",carry), mock.patch.object(mac,"refusal",return_value=None), \
-                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","chosen","ride"]):
+                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","busy","chosen","ride"]):
             mac.main()
-        self.assertEqual(selected,[("work",True),("chosen",False),("ride",False)])
+        self.assertEqual(selected,[("work",True),("busy",True),("chosen",False),("ride",False)])
 
     def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
         f6={"name":"open the World Directory","key":"F6","times":1}
@@ -314,6 +314,75 @@ class WorkObservationTests(unittest.TestCase):
         d=self.desk([self.queue],changed=True)
         with self.assertRaisesRegex(AssertionError,"profile changed"):d.send({"name":"queue the task","key":"Return","times":1})
         self.assertEqual(d.sent,[])
+
+
+class BusyObservationTests(unittest.TestCase):
+    def rows(self, state):
+        from packaged_busy_macos_observe import STATES
+        from packaged_work_macos_observe import REQUIRED
+        labels = STATES[state] if state in STATES else REQUIRED[state]
+        if state == "nexus":
+            labels = ("01 The Nexus", *labels)
+        return [{"text":label,"confidence":.9,"x":.72,"y":.85-i*.075} for i,label in enumerate(labels)]
+
+    def observation(self,state):
+        rows=self.rows(state)
+        return {"crop":{"left":.55,"right":.95,"bottom":.08,"top":.98},"full":rows,"pane":rows}
+
+    def test_exact_busy_checkpoints_require_complete_current_route_and_focus(self):
+        from packaged_busy_macos_observe import busy_proof, STATES
+        for state in ("directory", "nexus", *STATES):
+            actual=self.observation(state)
+            self.assertTrue(busy_proof(actual,state),state)
+            a=actual["full"]
+            self.assertFalse(busy_proof({**actual,"full":a[:-1],"pane":a[-1:]},state),state)
+            self.assertFalse(busy_proof({**actual,"pane":[*a,{**a[0],"text":"Open"}]},state),state)
+            # The existing Nexus proof allows its heading twice (directory
+            # picker and panel); ordinary required controls remain unique.
+            self.assertFalse(busy_proof({**actual,"pane":[*a,a[-1] if state=="nexus" else a[0]]},state),state)
+            weak=[{**row,"confidence":.5} for row in a]
+            self.assertFalse(busy_proof({**actual,"full":weak,"pane":weak},state),state)
+        hire=self.observation("hire")
+        for wrong in ("Reports to June", "Keyboard focus: Other control", "Wren"):
+            self.assertFalse(busy_proof({**hire,"pane":[*hire["pane"],{"text":wrong,"confidence":.9,"x":.72,"y":.22}]},"hire"))
+        self.assertFalse(busy_proof({**hire,"crop":{"left":.65,"right":.75,"bottom":.4,"top":.7}},"hire"))
+
+    def test_busy_driver_never_replays_or_hires_after_unverified_route(self):
+        from packaged_busy_macos_observe import busy_desk, STEPS
+        class Original:
+            def __init__(this):
+                this.starts=1;this.window=123;this.kept=None;this.sent=[]
+                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.desktop=types.SimpleNamespace(front=lambda:(123,"app"),held=lambda:[],
+                    screenshot=lambda _pid,path:bool(path.write_bytes(b"same-frame")),
+                    work_vision=lambda _path,_pid:rows,
+                    work_picture=lambda path:path.read_bytes())
+            def alive(this): pass
+            def saved(this): return this.kept
+            def need(this,ok,message):
+                if not ok:raise AssertionError(message)
+            def send(this,step):this.sent.append(step["name"])
+        with mock.patch("packaged_busy_macos_observe.time.sleep"):
+            for number,(name,state) in enumerate(STEPS,1):
+                if state is None:continue
+                rows=self.observation(state)
+                desk=busy_desk(Original)()
+                desk.at=f"run 1, step {number}, {name}"
+                desk.send({"name":name})
+                self.assertEqual(desk.sent,[name])
+                desk=busy_desk(Original)()
+                desk.at=f"run 1, step {number}, {name}"
+                rows={**rows,"full":[],"pane":[]}
+                with self.assertRaisesRegex(AssertionError,"No action was sent"):
+                    desk.send({"name":name})
+                self.assertEqual(desk.sent,[])
+                self.assertEqual(desk._busy_picture,b"same-frame")
+            name=STEPS[12][0];rows=self.observation("hire")
+            desk=busy_desk(Original)();desk.at=f"run 1, step 13, {name}"
+            desk.saved=lambda:b"changed"
+            with self.assertRaisesRegex(AssertionError,"profile changed"):
+                desk.send({"name":name})
+            self.assertEqual(desk.sent,[])
 
 
 class Process:

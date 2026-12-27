@@ -95,6 +95,7 @@ from paste_elsewhere import ended
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
 from packaged_work_macos_observe import work_desk
+from packaged_busy_macos_observe import busy_desk
 
 # The Windows desks name a key by its Windows virtual key. Each is one place on a Mac's US keyboard.
 PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
@@ -501,7 +502,7 @@ class Mac:
         self.maximized = maximized
 
     def launch(self, app, env, log):
-        # Work's native visual regression uses the application's real
+        # Work and Busy native visual regressions use the application's real
         # supported maximized presentation. No synthetic viewport, focus
         # action, repeated launch, or fallback if macOS ignores the flag.
         args = [app, "--audio-driver", "Dummy"]
@@ -649,7 +650,7 @@ class Mac:
             return None
 
     def work_vision(self, path, pid):
-        """Independent full-frame and enlarged right-pane OCR, Work only."""
+        """Independent full-frame and enlarged right-pane OCR, Work and Busy only."""
         try:
             script = Path(__file__).resolve().with_name("observe_work_macos.swift")
             seen = subprocess.run(["/usr/bin/swift", str(script), str(path), str(int(pid))],
@@ -1241,7 +1242,8 @@ def table():
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             native = on_mac(kind)
-            made[word] = (rule, saves, told, work_desk(native) if word == "work" else native, parts)
+            guarded = work_desk(native) if word == "work" else busy_desk(native) if word == "busy" else native
+            made[word] = (rule, saves, told, guarded, parts)
     return made
 
 
@@ -1282,7 +1284,7 @@ def main():
     for word in words:
         try:
             with model(JOURNEYS[word][3]):
-                journeys.carry(app, word, Mac(maximized=word == "work"), JOURNEYS)
+                journeys.carry(app, word, Mac(maximized=word in ("work", "busy")), JOURNEYS)
         except AssertionError as wrong:
             failed.append(word)
             print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
