@@ -79,3 +79,45 @@ a symlink). CORE scripted offline rehearsal exited 0. Full Node suite:
 `listen EPERM` failures (both message and code counts 19). The full suite is
 not green. No live model, remote worker device, native packaging or release
 validation occurred; no branch or CI state was changed.
+
+### Protocol-1 frame boundaries (source candidate)
+
+The same frame reader handles both coordinator and worker directions,
+including enrollment. It receives raw TLS bytes and validates strict
+UTF-8 incrementally (split Unicode scalars are valid; malformed or truncated
+ones are not). Each LF-delimited JSON line retains protocol 1's existing
+4 Mi UTF-16 code-unit limit. Its additional raw limit is 12 MiB, the maximum
+UTF-8 representation allowed by the old sender's unit ceiling, so legitimate
+multibyte frames are not made incompatible. The sender checks both limits.
+Raw LF is the delimiter; a JSON-escaped newline in text is not. A CR in legal
+JSON whitespace counts toward the limits as before.
+
+The reader checks byte length before retaining segments, validates in bounded
+blocks, checks decoded units before copying more bytes, and parses only a
+complete within-limit line. It never silently evicts framing data. A malformed
+or oversized frame, callback failure or synchronous reentry is terminal for
+that link; no following frame in the same or a later chunk is dispatched.
+A callback that destroys or ends the link also stops further dispatch. The
+bounds describe one retained line, not the size of a raw chunk already supplied
+by TLS or the full process's memory. This is a shared transport framing change,
+not a new JSON schema, duplicate-key validator, permission, or protocol version.
+The existing authenticated TLS/PSK, enrollment and lease rules are unchanged.
+
+Verified exact Linux source `9f8d270f5ec14dae623e03e2948a8ce67e4755fa`
+(tree `ea2f21d538f35b5d03e19360760c4e50f34d4c6c`, parent
+`11f8482b8e3337d29232ea9399c9d3f359c0fec9`; preserved detached as
+`89e440f520776ce70ad76922452716262a399107`). Independent source review
+approved after preservation and passed 35/35 framing, lease and actual
+local scripted TLS/private-worker tests. Author 40/40 focused tests
+including eight new frame-boundary groups plus worker capacity. Exact
+and one-over byte/unit ceilings, complete and fragmented messages, old
+multibyte sender compatibility, malformed UTF-8 and incomplete scalars at
+LF, valid prefix followed by malformed/oversized suffix, sticky failure,
+callback reentry and end/close were exercised. Actual local TLS enrollment,
+scripted execution/requeue, cancellation, revocation and CLI remain covered.
+Full Node suite: 1689 tests, 1639 passed, 31 skipped, 19 existing Discord
+Unix-domain socket `listen EPERM` environment failures (both message and
+code counts 19), no other failures. CORE offline rehearsal exit 0. The suite
+is not green; no native package, actual model/provider, remote worker,
+release or production-device evidence is claimed. No branch/ref/CI was
+changed by this detached source candidate.

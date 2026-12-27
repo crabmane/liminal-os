@@ -14,7 +14,7 @@ class FakeSocket extends EventEmitter {
   constructor(){super();this.writable=true;this.destroyed=false;this.sent=[];}
   setTimeout(){} setNoDelay(){} setEncoding(){}
   write(line){this.sent.push(JSON.parse(line));return true;}
-  receive(frame){this.emit('data',JSON.stringify(frame)+'\n');}
+  receive(frame){this.emit('data',Buffer.from(JSON.stringify(frame)+'\n','utf8'));}
   destroy(){if(this.destroyed)return;this.destroyed=true;this.writable=false;this.emit('close');}
   results(){return this.sent.filter(f=>f.t==='result');}
 }
