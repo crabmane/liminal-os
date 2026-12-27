@@ -80,6 +80,8 @@ The first command checks the system architecture, desktop environment variables,
 
 Station Finder searches the entire existing catalog but renders only 25 matching rows at a time. Previous/Next matches or Page Up/Page Down reach other pages; the arrow keys still select and wrap across the full result set. The count reports the complete match total and displayed range. The source DOM fixture verifies all 1,000 synthetic crew results are reachable with no more than 25 mounted rows, including keyboard and pointer navigation. This limits list rendering work; it is not a measured Pi memory, latency or FPS result. Native assistive technology remains unverified.
 
+Source evidence: detached `eb7088c356428201fd25adc4b6114734e19e14b7`, tree `8c3fdc349bf2fd5dcdde6b30e9aa07efd9cbf6ae`. Focused Finder, shortcut and Pi low-power fixtures: 11/11. Independent exact review: 7/7 focused plus 1,003-row full-order, partial-page, ARIA, stale modal/world/trip negative fixture. Full source (default optional-fixture settings): 1,690 tests, 1,640 passed, 31 skips, 19 existing Discord local AF_UNIX listen EPERM sandbox failures; offline CORE rehearsal exit 0. No native renderer or physical Pi performance claim.
+
 While the window is hidden or Palm Court is showing, low power skips clock updates and periodic colony refreshes. On return the clock catches up and the map requests one fresh reading if needed. Agent work continues and approval requests can still wake Palm Court. With less motion, the train updates at stops.
 
 - To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
