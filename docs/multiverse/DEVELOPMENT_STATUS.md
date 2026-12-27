@@ -3454,3 +3454,46 @@ day three; lost-F6 and compact-focus checks passed. First source attempt
 found host Fontconfig cache files in the isolated profile; the unchanged
 test passed using a separate writable external Fontconfig cache. No actual
 Mac native execution or Chosen correction is claimed.
+
+### Combined Work and Chosen repairs — source evidence (2026-12-27)
+
+Exact PR #227 head b1a2d6eea26cc7ee58ba02820f04731f56b1df6d
+finished 19/22: Intel and Apple Silicon Godot smoke had actual failures,
+Electron Apple Silicon canceled before setup. Intel Chosen step 8
+failed with band-local filename evidence not unique; Intel Work first
+F6 reported no Directory/focus witnesses in either pass, though the
+reduced image visibly shows the centered app's Directory/Traveler.
+Apple Silicon Work step 3 reported all three required full-frame labels
+at high confidence but lacked pane title/focus; the reduced image shows
+Shared Command Mode focused. The underlying native Vision veto reason
+is not established by those reduced screenshots. No user input was
+repeated to repair the observation.
+
+Work source 3d902b75295c45818aaac83570d7099530137a1c (tree
+416aa753a913be194a7c6bfc979eef151ec90f6c), exact detached
+6ad56747b767b66e3fc523c10a16c884d541f90d, derives the right-pane crop
+from a uniquely identified normal window of the actual foreground PID
+on a single display, uses the same-frame independent full OCR, verifies
+stable window ID/geometry and exact crop row membership, and retains
+all original confidence, label, order/contradiction and action gates.
+Chosen source 50e10692bf24cf7a145951c689e2396a839a1a9e (tree
+c9c86d0f014811f5af483ffdb7c0db1777351979), exact detached
+01a16a532c699f0e304768a71ffe669ccff6d03a, allows one read-only fresh
+capture only after successful complete localization with genuinely zero
+filename witnesses and all other gates clean. Failed/unavailable,
+weak/conflicting/duplicated evidence cannot authorize a recapture;
+exact fixture and foreground binding and the prior positive gates are
+re-established, no Go To, typing or Return replay.
+
+Each independently reconstructed patch matched its exact source tree
+and 81/81 Mac driver tests passed. Root combined a48133b83ecb0c938262a711e9672a1203d9b9eb
+(tree d22597ba4ac4cfd1583dd94e6d1f4bed1ff5c583; remote detached
+ab31ecc9c5d38b8bc9cccd3143f4e25a293155c6) with no shared AST function
+conflict or wrong supplying parent. Root combined 123/123 Python
+Mac/packaging helpers and four actual Linux headless Godot source
+journeys passed: Work209 presses/8 saves/day3 plus lost-F6/compact focus,
+Chosen169/2 saves/4 selected/1 canceled, Brought307/5, Keys restart.
+Native macOS compilation, Vision and window-coordinate support are
+unverified. This is source-only evidence, not stable release or native
+passing status. Synchronize latest main and repeat relevant verification
+before a new exact-head hosted matrix; never retry the obsolete head.
