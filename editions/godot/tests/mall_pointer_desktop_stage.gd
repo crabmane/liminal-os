@@ -9,7 +9,7 @@ extends SceneTree
 
 const Station = preload("res://Main.tscn")
 const DIRECTORY := "Multiverse World Directory"
-const TOOLS := {"Shared Command Mode":"Command Mode · local recipes (not AI)",
+const TOOLS := {"Shared Command Mode":"Command Mode local scripted recipes",
 	"Shared Crew Quarters":"Crew Quarters · optional model chat",
 	"Shared Archive":"Archive · stored in this Godot profile"}
 const DOOR := "SOMNIA field journal"
@@ -92,7 +92,8 @@ func _walk(station: Node) -> bool:
 	for district: Dictionary in station.atlas.data.districts:
 		if mapped and district.id != station.selected:
 			if not await _click(station,station.map,station.map.global_position + station.map.point(district.at)): return false
-			chosen = station.selected == district.id and station.title.text == str(district.n) + "  " + str(district.name)
+			var expected_title := "Nexus station" if district.id == "nexus" else str(district.n) + "  " + str(district.name)
+			chosen = station.selected == district.id and station.title.text == expected_title
 			break
 	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"stopped":stopped,"walked":walked,"rooms":rooms,"titles":titles,"mapped":mapped,"chosen":chosen}))
 	return true

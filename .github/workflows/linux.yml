@@ -40,6 +40,9 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
+      - name: Full dependency audit (including development dependencies)
+        if: matrix.arch == 'x64'
+        run: npm run release:audit
       - run: npm test
       - run: npm run rehearse
       - name: Install the pinned Electron runtime

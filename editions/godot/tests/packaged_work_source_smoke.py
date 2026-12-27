@@ -55,6 +55,15 @@ def main():
                 presses += step["times"]
                 for field in ("focus", "title", "status"):
                     assert got[field] == step[field], (step, got)
+                # The real, non-focusable visible caption is tied to the
+                # same fixed controls verified by the native Mac camera.
+                hint = {"picker": "Traveler", "Shared Command Mode": "Shared Command Mode",
+                        "Queue a new task": "Queue a new task", "LineEdit": "Task title",
+                        "Queue task": "Queue task"}.get(step["focus"])
+                if hint and step["title"] == "Multiverse World Directory":
+                    assert got["hint"] == "Keyboard focus: " + hint, (step, got)
+                if step["title"] in ("AFTERHOURS · Operations Floor", "SOMNIA · Field Station"):
+                    assert got["hint"] == "", (step, got)
                 saved = got["saved"]
                 if "saves" not in step:
                     assert saved == now, (step["name"], differences(now or {}, saved or {}))
@@ -72,6 +81,28 @@ def main():
             check_beside(home, reported, part)
     if not count:
         assert saves == 8 and reported
+        with tempfile.TemporaryDirectory(prefix="liminal-work-lost-f6-") as tmp:
+            env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            fault = subprocess.run(engine + ["lost-f6"], env=env, capture_output=True, text=True, timeout=60)
+            assert fault.returncode == 0 and "PACKAGED_WORK_STAGE_OK:lost-f6" in fault.stdout and not any(line.startswith("SCRIPT ERROR") for line in (fault.stdout+fault.stderr).splitlines()), fault.stdout+fault.stderr
+            states = [json.loads(line.split(":",1)[1]) for line in fault.stdout.splitlines() if line.startswith("PACKAGED_WORK_SEEN:")]
+            assert len(states) == 9 and states[0]["times"] == 0 and states[-1]["title"] == "Crew Quarters · Local Identities" and states[-1]["saved"] is None
+            assert not list(Path(tmp).rglob(PROFILE))
+            print("GODOT_PACKAGED_WORK_LOST_F6_REPRO_OK")
+        with tempfile.TemporaryDirectory(prefix="liminal-work-compact-") as tmp:
+            env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            compact = subprocess.run(engine + ["compact"], env=env, capture_output=True, text=True, timeout=60)
+            assert compact.returncode == 0 and "PACKAGED_WORK_STAGE_OK:compact" in compact.stdout and not any(line.startswith("SCRIPT ERROR") for line in (compact.stdout+compact.stderr).splitlines()), compact.stdout+compact.stderr
+            states = [json.loads(line.split(":",1)[1]) for line in compact.stdout.splitlines() if line.startswith("PACKAGED_WORK_SEEN:")]
+            assert len(states)==8 and states[-1]["focus"]=="Queue task" and states[-1]["hint"]=="Keyboard focus: Queue task"
+            assert not list(Path(tmp).rglob(PROFILE))
+            print("GODOT_PACKAGED_WORK_COMPACT_FOCUS_OK")
+        with tempfile.TemporaryDirectory(prefix="liminal-work-nexus-preview-") as tmp:
+            env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            nexus = subprocess.run(engine + ["nexus"], env=env, capture_output=True, text=True, timeout=60)
+            assert nexus.returncode == 0 and "PACKAGED_WORK_STAGE_OK:nexus" in nexus.stdout and not any(line.startswith("SCRIPT ERROR") for line in (nexus.stdout+nexus.stderr).splitlines()), nexus.stdout+nexus.stderr
+            assert not list(Path(tmp).rglob(PROFILE))
+            print("GODOT_PACKAGED_WORK_NEXUS_PREVIEW_OK")
         print("GODOT_PACKAGED_WORK_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, "day": int(now["somnia_life"]["day"])}))
 
 

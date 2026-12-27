@@ -125,7 +125,7 @@ func _screen(station: Node) -> void:
 	_need(panel.PLOT in _reads(station) and _list(station).item_count == 6 and not station.profile.state.has(Buildings.SECTION),"The wing reads " + str(_reads(station)))
 	_need("Still in the Electron edition, because this one lacks what they open: Project Lab, Automation Plant, Engineering Lab, Plugin Store, Relay Tower." in _reads(station),"What is left out is not told.")
 	# Every building opens the page it stands for, and the wing is where it was afterwards.
-	var opens := {"command_office":"Command Mode · local recipes (not AI)", "approval_desk":"Command Mode · local recipes (not AI)", "hr_department":"Hire a sub-agent", "server_room":ServerRoom.HEADING,
+	var opens := {"command_office":"Command Mode local scripted recipes", "approval_desk":"Command Mode local scripted recipes", "hr_department":"Hire a sub-agent", "server_room":ServerRoom.HEADING,
 		"workflow_hall":station.guide_check_panel.flow.HEADING, "commons":station.colony_panel.HEADING}
 	var before: Dictionary = station.profile.state.duplicate(true)
 	for kind: String in opens:

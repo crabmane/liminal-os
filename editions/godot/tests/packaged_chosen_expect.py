@@ -7,7 +7,7 @@ packaged_chosen_linux.py and packaged_chosen_windows.py, which run it on the pac
 one of these files in it, cancel it, and name files that are deleted once the step is done.
 
 Two of the four files are kept in some way: harbor.py is counted by DEAD SIGNAL, and letter.md
-becomes a note in the Archive through ABYSSAL. long.txt is one byte too long to read, and
+becomes a note in the Archive through ABYSSAL. HUGEDATA.txt is one byte too long to read, and
 gone.txt is deleted between the choice and the reading, so both must be refused with nothing
 saved. The first two are deleted before the restart, which must not miss them.
 
@@ -26,7 +26,7 @@ from packaged_upgrade import exact
 import packaged_work_expect as work
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-chosen.json").read_text(encoding="utf-8"))
-COUNTED, KEPT, LONG, GONE = "harbor.py", "letter.md", "long.txt", "gone.txt"
+COUNTED, KEPT, LONG, GONE = "harbor.py", "letter.md", "HUGEDATA.txt", "gone.txt"
 FILES = {
     COUNTED: ('# Count the lanterns\nlanterns = 4\n# TODO: mend the pier light, todo: paint it\nprint(lanterns)  # FIXME: one is out\n'
               'chart = "http://chart.example"\ntide = "' + "wave " * 20 + '"\n'),

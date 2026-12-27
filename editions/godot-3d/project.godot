@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="LIMINAL OS 3D Archive Preview"
+config/version="0.48.1"
 run/main_scene="res://archive.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/use_custom_user_dir=true

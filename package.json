@@ -23,11 +23,17 @@
     "accept:native": "node scripts/accept-native.js",
     "drill": "node scripts/recovery-drill.js",
     "bench": "node scripts/bench.js",
-    "release:check": "node scripts/release-check.js"
+    "release:check": "node scripts/release-check.js",
+    "release:audit": "node scripts/release-audit.js"
   },
   "devDependencies": {
     "electron": "45.6.1",
     "linkedom": "0.18.15",
     "playwright-core": "1.63.0"
+  },
+  "overrides": {
+    "linkedom": {
+      "htmlparser2": "12.0.0"
+    }
   }
 }

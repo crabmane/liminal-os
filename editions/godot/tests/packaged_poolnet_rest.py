@@ -35,7 +35,11 @@ drawn at all, because then nothing was compared.
 The run also fails if a key is not delivered as named, if a step that should save does not,
 if any other step writes the profile, if the app ends by itself, does not close when its
 window is asked to, leaves its writer lease, or prints an error, if the counter miscounts
-its own drawing, or if the app's window is not wholly in view when the counting begins.
+its own drawing, or if the app's window is not wholly in view when the counting begins. Before
+measurement, the drawing observer requires bounded stable whole-visible
+geometry and the running app's PID. Its registration briefly isolates the
+initial DAMAGE report from live app paints. No grab or retry occurs during
+a measured interval, and geometry changes during the readings fail.
 
 Linux only, software drawing on a hosted runner's virtual display. No graphics card,
 battery, Raspberry Pi, Windows or macOS is measured, and nobody hears a sound: the Play
@@ -136,7 +140,7 @@ def main():
     from packaged_keys_linux import Listener
     from packaged_work_linux import PATIENCE, QUIET, Packaged
     from poolnet_load_sample import read
-    from x11_drawn import Drawn, paint
+    from x11_drawn import geometry_whole, paint, ready_drawn
     steps = route()
     known = paint(*KNOWN)
     print("PACKAGED_POOLNET_REST_COUNTER " + json.dumps({"drew": {"whole": KNOWN[2], "halves": KNOWN[3]}, "counted": known}, sort_keys=True))
@@ -151,13 +155,23 @@ def main():
             desk.at = f"reading {state}"
             time.sleep(STILL)
             rows = []
-            for _ in range(READINGS):
+            for number in range(READINGS):
                 desk.alive()
-                eyes["drawn"].read()  # What was drawn before this reading is not counted in it.
+                counter = eyes["drawn"]
+                before = counter.geometry()
+                desk.need(before == counter.initial_geometry and geometry_whole(before, desk.ear.window, desk.process.pid),
+                          "Window geometry changed before a reading: " + json.dumps({"initial": counter.initial_geometry, "before": before}))
+                counter.read()  # What was drawn before this reading is not counted in it.
                 began = time.monotonic()
                 row = read(desk.process.pid)
-                seen = eyes["drawn"].read()
+                seen = counter.read()
                 elapsed = time.monotonic() - began
+                after = counter.geometry()
+                print("PACKAGED_POOLNET_REST_GEOMETRY " + json.dumps({"state": state, "reading": number + 1,
+                      "before": before, "after": after}, sort_keys=True), flush=True)
+                desk.alive()
+                desk.need(after == before and geometry_whole(after, desk.ear.window, desk.process.pid),
+                          "Window geometry changed during a reading; no measurement retry.")
                 rows.append(dict(row, shown=seen["windows"] / elapsed, pieces=seen["rectangles"] / elapsed))
             desk.alive()
             desk.need(desk.saved() == desk.kept, "The saved profile changed while the state was held still.")
@@ -169,7 +183,11 @@ def main():
         first = Listener(None)
         try:
             desk.start()
-            eyes["drawn"] = Drawn(desk.ear.window)
+            try:
+                eyes["drawn"], geometry = ready_drawn(desk.ear.window, desk.process.pid, desk.alive)
+            except AssertionError as wrong:
+                desk.need(False, str(wrong))
+            print("PACKAGED_POOLNET_REST_READY " + json.dumps(geometry, sort_keys=True), flush=True)
             desk.need(eyes["drawn"].whole, "The app's window was not wholly in view when the counting began.")
             hold("mall")
             for number, step in enumerate(steps, 1):

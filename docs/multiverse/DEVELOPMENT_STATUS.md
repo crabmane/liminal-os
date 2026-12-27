@@ -3019,6 +3019,33 @@ On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among th
 
 The rehearsal now has a second way to see a window: macOS's own list of what is drawn, which needs no such permission. It is used only on that refusal, only after it has told of a window System Events named too earlier in the same run, and only for a window of the app's own process, at least 200 points a side, under the app's title where macOS tells the title. The log then has a line with the refusal and with the answer about another app, so that a next time says whether every app was refused or one. Journeys that work the system's file chooser still need System Events and stop with its reason. 21 faults planted in this are each caught. Nothing asked of the app changed.
 
+**First-start refusal (hosted Intel job 160152738456).** The chosen-file
+journey stopped before sending a key on stable `98bdef`: its writer
+lease was present, and the actual failed desktop picture shows the
+normal titled LIMINAL OS Godot window and active application menu.
+System Events returned its assistive-access refusal. The first journey
+had no preceding AX/CoreGraphics calibration, so the old observer
+would not even query the drawn windows. Later in the same job at
+15:13:53 UTC both observers named LIMINAL OS Godot (1060 × 708); the
+next AX refusal was answered by that already-calibrated fallback and
+the later journeys passed. This supports an observer-gate defect;
+the exact first-start CoreGraphics response was not logged.
+
+The revised cold fallback runs only on the explicit AX refusal. It
+requires the actual launched process's ordinary on-screen CoreGraphics
+window with the **exact known application title**, existing minimum
+width and height, and a separate positive native frontmost PID
+observation. Nameless windows still require prior AX/CoreGraphics
+calibration, and a cold fallback cannot establish that calibration.
+Unanswered AX queries, wrong titles, small windows, foreign/unknown
+frontmost PID or dead processes cannot qualify. The same writer lease,
+bounded opening budget, keyboard guards and all post-step/save/close
+checks remain mandatory. A full made-up journey reproduces the old
+first-start failure and exercises the correction plus refusal cases.
+This is a test-only observer repair, not a native Mac result; the
+actual corrected hosted rehearsal remains to be run.
+
+
 Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
 
 Limits. The new lead and the new owner are chosen from short lists. Nobody is on a train or answering when the staff files change, no model task is handed down, and no report has a token count in it. What a page says and where the focus is are read on the source scene only.
@@ -3182,3 +3209,1056 @@ The office's earlier backup restoration gap is fixed in source: restore still er
 Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
 
 Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
+
+### macOS packaged chooser harness guard recovery
+
+PR #227 head `197ad3e` Intel macOS packaged smoke job 159895569243
+reported `LIMINAL_NOT_FRONT 1 (-2700)` during the chosen journey's
+second run, before the path command could be sent. This is a recorded
+foreground guard refusal, not evidence that the underlying app rejected
+the file. Apple Silicon packaged upgrade was cancelled without logs.
+
+The chooser harness now reacquires foreground and verifies that a chooser
+is still open before dispatch. Only an exact, bounded AppleScript guard
+marker identifies commands not sent: the known unsent suffix is sent after
+the existing bounded foreground recovery, never the already-sent prefix.
+An ambiguous error, held modifier, closed chooser or exhausted interruption
+limit still fails. Profile/actual journey assertions and existing timeouts
+are unchanged. Source regression reproduces the logged partial dispatch and
+tests refusal of unknown/closed-dialog failures; 53 focused Python tests pass.
+Actual native macOS CI still required; no rerun or merge claimed.
+
+### System Update Center native gate repair and current-main integration
+
+PR #227 exact head `197ad3e` passed 20 of 22 checks. Intel Mac
+packaged-smoke failed in the chosen-file journey: foreground guard
+`LIMINAL_NOT_FRONT 1 (-2700)` reported one sent key before the chooser
+lost foreground. The harness now resumes only the verified unsent
+suffix after bounded foreground recovery with the chooser still open;
+unknown/ambiguous errors or a closed chooser remain failures. Existing
+journey assertions and timing limits are preserved. Godot Apple Silicon
+upgrade was cancelled before any steps/logs; it does not count as passed.
+
+Main `f9b2c635` introduced the arrival/orientation experience, whose
+native tests failed because the modal intercepted pointer inputs while
+underlying keyboard handling remained active. Integrating main preserves
+the cinematic and Update Center. The corrected modal makes the workspace
+inert, guards map keys, restores focus, persists reviewed dismissal, and
+opens real orientation tools after modal closure. Native acceptance now
+exercises the actual keyboard arrival/partial tutorial/skip and persisted
+relaunch before the original unchanged map journeys. Native graphics
+verification remains pending.
+
+The scoped development parser dependency fix and fail-closed full dependency
+audit check are included; ordinary audit reports zero and the original
+offline release:check remains separate. No omitted development checks,
+advisory exclusions, or automatic publication.
+
+### Godot Comfort scrolling layout and Update Center return focus
+
+PR #227 exact head `95e6efb`, Godot Intel macOS other-system
+[job 159947318211](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318211),
+verified archive SHA-256 and all four cross-machine repeated archives.
+The source contrast rehearsal then failed its no-rewrap assertion
+(`contrast_x11_smoke.py:522`): only the initial standard-size Comfort and
+display page was flagged `rewrapped: true` (47 measured texts). The stage
+reports this when the supposedly settled frame changes after the first
+text-colour-only theme cycle; it is not a recorded contrast-ratio failure.
+The exact Mac pixel mismatch cannot be reproduced in this Linux headless
+environment.
+
+The real source layout did demonstrate the underlying instability: the
+AUTO vertical scrollbar changed a 360px feature column to 347px when it
+appeared, and the long Motion description at 150% changed from 277px to
+312px high in the resulting narrower layout. Comfort and its Update
+Center now reserve the vertical scrollbar gutter before creating any
+wrapped controls, so appearing/disappearing scrollbars cannot change
+their width. Other pages retain AUTO, and Back to comfort settings
+restores focus to the Update Center entry. No font, colour, contrast
+threshold, screenshot or native gate is changed.
+
+The existing export-workflow `update_center_smoke.gd` now exercises actual
+headless Control geometry at 100% and 150%, standard/compact logical
+window shapes and a deliberately tall window with a hidden scrollbar.
+It checks stable geometry across scrollbar visibility and the same
+text-only theme toggle, focus/scroll reachability, offline entry,
+return and restored scrolling mode; saved profile bytes and the fixture
+request counter are unchanged. The separate geometry rehearsal failed
+32 assertions against the exact old source and passes 138 after the
+fix; integrated Update Center 224 assertions pass, including the original
+84. Existing headless pointer desktop rehearsal passed all 53 real
+scene pointer clicks; contrast arithmetic/display helper unit tests
+21/21 and Motion source smoke pass. Actual graphical/native macOS
+validation and exact-head hosted checks remain required. No release or
+merge is claimed.
+
+Main advanced to `3341c8b` (owner-side merge #224) during the prior
+hosted run. The pending updater repair was synchronized without discarding
+its explicit once-only Escape/Command+Q recovery or the existing
+unsent-suffix focus guard. The merged test initially failed because its
+unknown-window fixture reported no chooser *before* the initial key,
+where the guard now correctly refuses to send. The fixture now models
+loss of the window report after the first press, preserving its no-replay
+assertion, and a separate before-press test verifies no key is sent when
+window state is unknown. All 46 macOS journey helper tests, 224 actual
+headless Godot Update/Comfort assertions and 15 focused Electron tests
+passed locally. Native macOS behavior still requires fresh exact-head
+hosted checks; no release readiness claimed.
+
+### Intel macOS pasted-source journey: diagnostic follow-up
+
+The exact prior #227 head `95e6efb` finished at 18 of 22 checks:
+Intel Mac packaged-smoke [job 159947318294](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318294)
+reported `pasted, run 1, step 14, save the source: Nothing was saved.`
+The actual job screenshot shows ABYSSAL Import source, title `harbor`,
+and an empty body placeholder. Earlier native journeys passed, including
+file choice and crew; the later independent clipboard and POOLNET rest
+checks passed. The native failure is not proof of a database save defect,
+and its actual cause is unconfirmed. Two Apple Silicon jobs were cancelled
+without a passing result; Intel contrast rewrap remains the other failure.
+
+The macOS journey now reads the exact synthetic TextEdit clipboard text
+immediately before and after the single native Command+V. It fails closed
+if the expected fixture is absent, without logging its contents, writing
+the clipboard, replaying a sent key, or bypassing the real save assertion.
+A source rehearsal uses actual keyboard events to confirm title→Tab
+focuses the editable empty source field and Preview refuses empty input
+without saving. This supplements (does not replace) the original source
+fixture and native clipboard journey. The new harness diagnostics passed
+47 local Python helper tests; the Godot source paste rehearsal passes the
+empty-body refusal and original 103 presses/two actual saves/seven lines.
+This is diagnostic evidence, not a claim that macOS paste is fixed.
+Fresh exact-head hosted testing is required for all prior gates; the
+separately reproduced Comfort gutter defect has a validated source fix.
+
+### Intel macOS packaged native result on f181585 and two observation repairs
+
+Exact PR #227 head f181585e4d9cfdb8f43b50f36fa068165401f907,
+tree19cb56372778e38f27fcc4e6178fd906b0398d0b, 19/22 checks passed;
+two Apple Silicon jobs canceled before setup, not product failures.
+Actual Intel Godot packaged-smoke job160844492979 in run52017384519
+([native log](https://github.com/crabmane/liminal-os/actions/runs/52017384519/job/160844492979))
+failed the real keyboard journeys step, 2026-12-27 00:05 UTC.
+Brought repair actually passed (324 keys, five saves, four chosen, one
+cancel); all other reported journeys except Chosen and Work passed,
+including keys, folder/large-file, Ride, Poolnet rest and pasted input.
+Two actual failures:
+- Chosen run1 step8, choose long.txt: Go To Folder path acceptance no
+  positive sheet transition; named diagnostic selected-row-or-folder-
+  not-unique after stable footer and positive active Open. Failed
+  screenshot visible File chooser blue selected long.txt and enabled
+  Open. Exact log image SHA-256
+  1bb9d447e5b65cc05d3ae6dbd4840a3922e840f6a4bdd0f1bc636852932f0c49.
+- Work run1 step1, open World Directory: could not verify Directory
+  after F6; no navigation/action repeated. Failed screenshot visibly
+  Multiverse World Directory, Keyboard focus: Traveler. Image SHA-256
+  b9f92c513fc69317f10f349f46986d7fbc2ba3c93a9d8dc22b7d860901b7758b.
+  Exact full-resolution original Vision observations were not retained;
+  the reduced JPEG is evidence of visible state, not forensic proof of
+  the underlying OCR failure.
+
+Chosen repair exact ee2c1f44f914c153c3e593c5f7cf1fcf8f9fcdf1,
+tree1ff27264aa8e02abb8b00347d006a89f2b8c11bf, preserved
+2f726285cad9b0c6bf63930af60b5720a59e9557. Independently actual reduced
+image sRGB mask found one qualifying band x368–456,y169–179 on 800×450,
+occupancy .951136, consistent with visible blue selection. New same-frame
+bounded actual blue component and localized exact OCR only after
+existing stable footer, active Open, modal/path/PID/fixture evidence
+checks; contradictory broad rows/titles, ambiguous or duplicated bands,
+unknown OCR and stale/outside evidence refuse. No guessed text or color-
+only inference, no new action replay and no reduced existing threshold.
+Author103/103 mock, independent128/128 targeted plus ten independent
+negative cases; actual author source chosen169/2 saves.
+
+Work repair exact eed2a30fd73d8e7e9ce0eaebf3a9a9abe960567f,
+treecbb893ac78ce6c42a12359480f2cf8e5862b261e, preserved
+41b07c29be3872142d19a933c6ccde5c8759fe67. Original full View Vision plus
+independent bounded enlarged right pane of the same captured frame in
+original coordinate space. Requires a complete exact named title and
+focus witness from one pass; never stitches partial positives. Contradictory
+Nexus/modal/title/focus, duplicate, out-of-pane, wrong case/dusk or
+coordinate drift refuse. Legacy single F6 recovery still requires
+complete original full-frame Nexus evidence; no new F6/typing/Return
+or save replay. Independent offline actual reduced JPEG probe recovered
+localized exact Directory title (confidence .956, x .6608 y .7356)
+but not exact focus; complete proof correctly refused. Masked title
+and unrelated Chosen image refused. This is offline diagnostic evidence
+only, not Apple Vision positive proof. Author78/78 mocked, independent
+129/129 broader mocked plus eight out-of-crop negatives, actual source
+work209 presses/8 saves/day3 + lost-F6 and compact focus.
+
+Integrated exact local source3b2832fd609f51bfd9c004b1afd95c56fc1826a1,
+treea2e6084086d502a6369d4cdb9964a232076235cf, independent131/131
+broader mocked platform driver, exact function/test AST union of shared
+files, disjoint changes, all other supplying blobs byte-identical.
+Root121/121 related Mac Python tests and actual chosen169/2, work209/8
+and day3 (lost-F6 repro and compact focus), brought307/5, keys restart
+source runs pass using external host fontconfig cache; no profile
+assertion removed. Native Swift/Vision compilation and actual live
+Mac transition are unverified in Linux source environment. Preserve all
+native gate thresholds, exact head check, and no merge or publication
+until fresh full validation. No retry of old failed or canceled jobs
+after a corrected head.
+
+### Synchronization with Raspberry Pi desktop changes (2026-12-27)
+
+The reviewed two-observation repair (416e3f2cf6a16fe84661379f4cee2ad031dd6eb2,
+tree 2cfc3094e5891f5ff633c7782a5b047fbbfe1283) was integrated with main
+7174735fe633f41fcda837c6689c7e49942237ad, including merged PRs #239 and
+#240, at local merge 7f12d3b3cdd4ba05115b87bf9f393e50353af285 (tree
+2d5beebe5c67583de8cb93cbeb9d53da7f620557). The sole conflict,
+scripts/accept-ui.js, preserves the complete Update Center acceptance
+block and the Linux packaged Pi close/relaunch lifecycle; only the
+redundant unconditional app close was removed. All Godot blobs match
+the independently reviewed repair. Syntax and diff checks passed.
+
+On that exact integrated source, 166/166 focused Python Mac driver,
+fixture, and packaging helper tests passed. Headless Godot source
+journeys passed: Chosen 169 presses/two saves/four chosen/one cancel/two
+refusals; Work 209 presses/eight saves/day three, including lost-F6 and
+compact-focus probes; Brought 307 presses/five saves/two writes/one
+traveler taken in/one room/two refusals/four chosen/one cancel; Keys
+first/restart persisted preferences. Linux source verification also passed
+41/41 focused Node Pi/display/update/packaging/release tests, 8/8 Python
+Pi launcher tests, and the CORE rehearsal. Full Node suite: 645 tests,
+625 passed, one skipped, 19 failed, all 19 with the known sandbox
+Discord Unix-domain socket listen EPERM (not a green full suite).
+No native macOS Swift/Vision compilation, graphical/native package
+acceptance, or physical Pi operation was verified in this Linux
+environment. The merged candidate still requires a fresh all-platform
+exact-head hosted matrix; no prior native gate is waived.
+
+### 2026-12-27 – Mac Work observer: actual window layouts (source candidate)
+
+On exact PR #227 head b1a2d6eea26cc7ee58ba02820f04731f56b1df6d, Apple
+Silicon job 160969569908 stopped Work at step 3 before Return, although
+the reduced diagnostic image (800×600, SHA-256
+eb0bf1afad4e11dcbce4dea2132bad87a875b665bb480036d6ae9a70a9c1404b)
+shows Directory, Shared Command Mode focus, and the selected control.
+The log reports full exact title/focus/control 1/1 each but the old pane
+only the control. Intel job 160969569927 stopped Work at F6 step 1: both
+passes reported 0/0 title and focus, though the 800×450 diagnostic image
+(SHA-256 a1fa2e9c113b2420e6541046f3bd8e133de881c2b6f19bf38cfa807f07e0b8ad)
+shows a smaller centered app window, correct Directory and Traveler focus.
+No original full-resolution Vision coordinates remain in those logs; the
+precise veto cause is not established. Intel Chosen independently failed
+its native sheet transition; this Work-only change does not fix Chosen.
+
+The proposed test helper derives the crop from the unique visible layer-zero
+window of the exact foreground PID on a single display, with matching
+logical/image aspect and bounded scale. It refuses ambiguous/offscreen/tiny
+geometry, rechecks the same window number and crop after recognition and retains independent
+full-frame recognition. Crop is the right 40% of the app window, top 6%
+through bottom 96%, bounded to the screenshot; the local row screen
+envelope is the exact normalized geometry returned by the native helper; Python requires finite bounded dimensions and every localized row to fall inside it. Missing, malformed, too narrow, oversized and out-of-crop geometry fail closed. The original confidence,
+required exact labels, full-screen positive label bounds/order, cross-pass
+position tolerances, conflicting focus/panel/modal/duplicate veto, and
+one-complete-pass requirement remain unchanged. Veto diagnostics contain
+fixed category labels only, never raw OCR text. No key or user action is
+retried; the original initial unchanged Nexus one-F6 recovery is unchanged.
+
+Offline Tesseract on the reduced images with manually observed window
+rectangles (Intel x179–621,y59–354; Apple x0–800,y20–554) recovered all
+three Apple exact labels at 3x, Intel title only (Traveler caption remained
+misread). This is not a native Vision result, nor proof of actual geometry
+query support on the Mac runner. Source-only tests and native validation
+are separate. Actual Swift/CoreGraphics compilation and Vision, both
+Mac packaged Work journeys, and the Intel Chosen failure remain release
+gates. Do not bypass or merge based on this source diagnostic.
+
+Linux source verification: 81 Mac-driver unittest fixtures passed, including
+reduced-layout centers and exact contradiction/partial/out-of-envelope
+negatives. Actual headless Work source ran 209 presses, eight saves and
+day three; lost-F6 and compact-focus checks passed. First source attempt
+found host Fontconfig cache files in the isolated profile; the unchanged
+test passed using a separate writable external Fontconfig cache. No actual
+Mac native execution or Chosen correction is claimed.
+
+### Combined Work and Chosen repairs — source evidence (2026-12-27)
+
+Exact PR #227 head b1a2d6eea26cc7ee58ba02820f04731f56b1df6d
+finished 19/22: Intel and Apple Silicon Godot smoke had actual failures,
+Electron Apple Silicon canceled before setup. Intel Chosen step 8
+failed with band-local filename evidence not unique; Intel Work first
+F6 reported no Directory/focus witnesses in either pass, though the
+reduced image visibly shows the centered app's Directory/Traveler.
+Apple Silicon Work step 3 reported all three required full-frame labels
+at high confidence but lacked pane title/focus; the reduced image shows
+Shared Command Mode focused. The underlying native Vision veto reason
+is not established by those reduced screenshots. No user input was
+repeated to repair the observation.
+
+Work source 3d902b75295c45818aaac83570d7099530137a1c (tree
+416aa753a913be194a7c6bfc979eef151ec90f6c), exact detached
+6ad56747b767b66e3fc523c10a16c884d541f90d, derives the right-pane crop
+from a uniquely identified normal window of the actual foreground PID
+on a single display, uses the same-frame independent full OCR, verifies
+stable window ID/geometry and exact crop row membership, and retains
+all original confidence, label, order/contradiction and action gates.
+Chosen source 50e10692bf24cf7a145951c689e2396a839a1a9e (tree
+c9c86d0f014811f5af483ffdb7c0db1777351979), exact detached
+01a16a532c699f0e304768a71ffe669ccff6d03a, allows one read-only fresh
+capture only after successful complete localization with genuinely zero
+filename witnesses and all other gates clean. Failed/unavailable,
+weak/conflicting/duplicated evidence cannot authorize a recapture;
+exact fixture and foreground binding and the prior positive gates are
+re-established, no Go To, typing or Return replay.
+
+Each independently reconstructed patch matched its exact source tree
+and 81/81 Mac driver tests passed. Root combined a48133b83ecb0c938262a711e9672a1203d9b9eb
+(tree d22597ba4ac4cfd1583dd94e6d1f4bed1ff5c583; remote detached
+ab31ecc9c5d38b8bc9cccd3143f4e25a293155c6) with no shared AST function
+conflict or wrong supplying parent. Root combined 123/123 Python
+Mac/packaging helpers and four actual Linux headless Godot source
+journeys passed: Work209 presses/8 saves/day3 plus lost-F6/compact focus,
+Chosen169/2 saves/4 selected/1 canceled, Brought307/5, Keys restart.
+Native macOS compilation, Vision and window-coordinate support are
+unverified. This is source-only evidence, not stable release or native
+passing status. Synchronize latest main and repeat relevant verification
+before a new exact-head hosted matrix; never retry the obsolete head.
+
+The combined source was synchronized with main a33901fdb7e06df8524d7b9da1623f4adce102f6
+at local9c3bd42879b82d59d1f3cf69d84ebc97e240c791, tree
+380be781d0d404a4e860e31cabac70e0c22816dd, detached exact
+831d236999c0a47a237bfcf28762c9f25339a483. Preserved the latest
+main hard-cap/task-context, Pi and Scout changes. Sole manual conflict
+contrast_x11_stage.gd retains main's frozen visible clock and prior
+pixel/focus diagnostics; explicit visible Label reference (not invisible
+spare), strengthened original exact freeze assertion and real headless
+regression verified. Independent final review approved source only;
+26/26 contrast tests passed independently and in root final, and actual
+headless CONTRAST_DIAGNOSTIC_OK with visible/spare distinction.
+Root 149/149 Mac and contrast helper tests on the synchronized source
+before the diagnostic-only correction; exact final changed contrast
+assertions rerun 26/26 and Godot parse/actual diagnostic pass. Four actual
+source journeys again Work209/8/day3 + lost-F6 and compact, Chosen169/2,
+Brought307/5, Keys restart. All Node source bytes unchanged by the final
+three diagnostic-only commits. Full Node 662 tests: 642 pass, one skip,
+19 unchanged AF_UNIX Discord listen EPERM failures (both counts 19),
+CORE0; not a green full suite. Current exact native check remains pending.
+No branch/ref changed; do not start CI until competing runs finish and
+main/head still match this candidate, and only merge with all required
+exact-head checks successful. No release or native-device claim.
+
+Additional synchronization with current main 95259f4e627dff0b501797867365d8973e5cd164
+for #247 preserved all previously reviewed Mac/Godot files unchanged.
+Local source 95ff9e7e7cfc143eddc023786ad01de5e9d87e6e, tree
+e41961af96222fb4879b7bd457adec223a8f68c7, exact detached
+7b5c9d1d9a36347fb4f2bd3c4367774c9344a4cc. Independent review
+confirmed automatic conflict-free merge and exact four new Scout files
+from main, Scout helper tests 6/6; those surfaces are not mounted or
+production-ready. Root full Node 668 tests: 648 passed, one designed
+skip, 19 existing Discord Unix socket listen EPERM failures (both counts
+19), CORE0. Godot source tree identical to prior reviewed candidate;
+no new native runtime, live provider or stable acceptance claim. No
+branch/ref dispatch until current competing CI terminal, live main and
+PR #227 head rechecked and every fresh exact-head requirement met.
+
+### 2026-12-27 – Mac Work board heading (source candidate)
+
+On exact PR #227 head deb8157aa8e8929f7fe20adcacb2d67660faf88d,
+Apple Silicon packaged Work job 161054950179 reached the Directory and
+Command Mode with both OCR passes confirming every exact witness. It then
+stopped before step 5's Return (new-task) with both passes observing the
+exact Queue a new task focus caption and button (1/1 each), but neither
+observing the exact old board title (0/0). The reduced log image
+(800×600, SHA-256
+e9e60e63aa0599b68d9f590470825b454bdc97eabcdb5c25665619c141db91ae)
+shows the actual unwrapped visible title, focus and selected button.
+Offline Tesseract 3x on the reduced right pane read
+`Command Mode - local recipes (not Al)`, substituting dash for middle
+dot and lowercase l for uppercase I. This is not the original Vision
+transcript, and the precise cause of native recognition failure is
+unproven.
+
+The user-facing board now reads `Command Mode local scripted recipes`,
+avoiding the two fragile glyphs. The adjacent actual body retains explicit
+non-AI wording (`Queue bounded offline work, not AI.`). All prior exact
+heading checks use the new heading, including the app smoke, work route,
+building, mall hub/pointer and wing journey fixtures. The observer retains
+exact normalized title, two independent full/pane witnesses with the same
+confidence, geometry and contradiction veto, exact focus and action label,
+and no replay. The old title is refused; tests refuse truncated/substituted
+headings and conflicting old/new titles. This is an actual user-facing
+wording change, not an OCR alias or an authorization change.
+
+Linux source verification: 83 Mac-driver fixtures passed; actual Godot
+Work source 209 presses, eight saves, day three, unchanged lost-F6 and
+compact focus. Work stage also verifies the actual title and adjacent
+non-AI notice are visible and fully enclosed by the normal-sized scroll
+view at the observed Queue a new task action (compact focus test retains
+its existing rule). Mall hub desktop, mall pointer desktop (53 clicks,
+53 hovers), Wings (171 presses, twelve saves), building parity and app
+smoke passed. Tests use separate external Fontconfig cache, no native
+Mac Swift/Vision or screenshot rendering proof. The native matrix still
+must run again on reviewed exact head; this source result is not a
+native pass or stable release.
+
+### 2026-12-27 – Intel Chosen filename refusal (diagnostic-only source candidate)
+
+On exact PR #227 head deb8157aa8e8929f7fe20adcacb2d67660faf88d,
+Intel packaged Godot job 161054950155, Chosen run 1 step 8 (choose
+long.txt), verified the exact copied fixture path. The unavailable native
+focused-field query was not treated as success. The actual localized
+selection veto was `band-local-filename-contradiction`; no final Return
+was sent because positive sheet transition was not established. The
+800×450 reduced log JPEG SHA-256
+`6d982fecf668c3b31daa7ddeeecce7ba8367e70a5b7fa5c3058ccff6ec87be7f`
+visibly shows a blue selected-looking long.txt row and active Open.
+Offline enlargement of the reduced row, including its leading-icon-free
+crop and inverted red channel, does not independently yield the exact
+filename. The original full-resolution Vision observations were not
+logged; the precise cause remains unknown.
+
+The existing contradiction refusal now reports only fixed categories:
+credible other visible text, invalid list, weak exact observation,
+invalid or weak other observation, ineligible box, outside band, or
+inactive pixels. Ambiguous and genuinely absent evidence retain their
+separate existing categories. No raw OCR text, path, arbitrary metadata
+or coordinates enter these new logs. No acceptance condition, bounds,
+threshold, focus/path/fixture binding, action sequence or recapture policy
+is changed. Only an entirely absent witness with all prior gates clean
+can authorize the same single read-only reobservation. Contradictory,
+malformed, weak and inactive proof remains a hard veto. This is a
+diagnostic change, not a native fix: do not mark Chosen or release green.
+
+Linux verification: all 110 packaged Mac Python fixture tests passed;
+actual Godot source Chosen 169 presses, two saves, four selected files,
+one cancellation, two refusals; Work 209 presses, eight saves, day three,
+both lost-F6 and compact-focus regression checks passed. Independent
+differential fixture testing compared 5,000 deterministic mutated and
+malformed filename reports against the prior predicate: identical
+acceptance and absence-only recapture decisions. These are source and
+synthetic fixtures, not native macOS screenshot/Vision results.
+
+### 2026-12-27 – Native Work supported maximized presentation (source candidate)
+
+Intel Godot job 161054950155 on the exact previous PR #227 head
+deb8157aa8e8929f7fe20adcacb2d67660faf88d failed Work step 1 after its
+single F6, with both exact Directory/Traveler OCR witnesses absent (0/0)
+and reason `foreign-panel`. No action was repeated. The reduced diagnostic
+image (800×450, SHA-256
+f6a33997810adf6110e837b7d288524ad64a6fb7e061160c7aa0b2d9b10da4e6)
+shows the correct Directory and Traveler focus, no visually evident modal,
+in a centered app window spanning approximately 55% of the display width.
+The earlier Intel failure had the same small-window presentation; Apple
+Silicon Work reached the later task-form step in a screen-filling window.
+Offline Tesseract 3x on the manually cropped right pane of the latest
+reduced Intel image recovered the exact Directory title, but read the
+focus caption as `Reybourd focus Treveter`. The visible Open ETERNAL
+TRANSIT control was not read as standalone Open by that offline run.
+The original full-resolution Vision foreign witness is not retained,
+so its specific cause is unknown and none of the existing vetoes is
+removed or relaxed. The Intel Chosen failure is separate.
+
+The native Work rehearsal now asks Godot for its documented
+`--maximized` launch mode (Godot 4.8 CLI help: request a maximized window).
+Only Work gets this flag, on each original launch; no new window input,
+action replay, resizing after launch, hidden app hook, or fallback if the
+window manager ignores the request. The actual unique normal window for
+the same foreground owner must occupy at least 80% of available display
+width and 65% height; Swift verifies this from actual one-display Quartz
+geometry before same-frame recognition and rechecks the same window
+number and crop after recognition. Python also checks the resulting
+40%-wide/90%-high normalized crop minimum of .32 width/.585 height.
+The original two separate exact OCR passes, all witness/focus/title
+confidence/order/position checks, cross-pass contradictions, all modal and
+foreign-panel vetoes, profile assertions and original bounded F6 recovery
+remain unchanged. Geometry failure stops before any further action. New
+diagnostics identify only fixed public veto categories per pass and the
+normalized crop dimensions; raw OCR text is never printed.
+
+This is actual supported maximized-window native test coverage, not a
+claim that default smaller Intel Work presentation is native-verified.
+Existing compact/default headless source scenarios and other native
+journeys remain unchanged. No new product launch default is imposed.
+Linux verification: 85/85 Mac-driver fixture tests passed, including
+Work-only launch arguments, wrong geometry, no further Return or repeat
+F6 on refusal, fixed-veto diagnostics and no raw OCR. Unchanged actual
+headless Work209 presses, eight saves, day three, lost-F6 and compact
+focus checks passed with an external Fontconfig cache. Actual native
+maximized geometry support and Vision remain unverified until a fresh
+exact-head native matrix passes; no merge or stable claim.
+
+### 2026-12-27 – Combined PR #227 macOS source preflight
+
+Both previously reviewed narrow candidates retain their actual parent
+commits, the Chosen diagnostics `503f57df4aff9b035ff1318fd36880cd1ac2199c`
+and Work maximized mode `a24ece3e2a0dbee095ece82e8adf870d31b52d29`.
+Their common Apple Work title correction remains in the history. The only
+merge conflict was this status document; both earlier evidence reports are
+retained verbatim. Driver and test additions merged without overlap. The
+combined source tree `707f6723f9670b1a2026f00a22ef6afeaf5a83ad` was
+independently reviewed: disjoint AST changes, unchanged Chosen
+absence-only read, unchanged exact focus/path/filename/geometry vetoes,
+and 21/21 targeted fixtures passed. No gate is disabled or relaxed.
+
+Linux exact combined source verification: 112/112 packaged Mac Python
+fixtures passed; Godot 4.8 headless Work passed 209 presses, eight saves,
+day three, lost-F6 and compact-focus scenarios; Chosen passed 169 presses,
+two saves, four selections, one cancellation and two refusals; Brought
+passed 307 presses, five saves, four selections, one cancellation and two
+refusals; Keys source and restart passed. An external temporary Fontconfig
+cache kept generated fonts out of the fixture profiles. These are real
+local source journeys and synthetic Mac observer fixtures, not native
+macOS Vision, AppKit, window-manager or packaged-runtime verification.
+Intel Chosen remains unresolved: diagnostics only, no new action or retry
+authority; the new native Work maximized test and Apple title remain
+unverified on an exact fresh native matrix. No merge, release or platform
+completion claim follows from this source preflight.
+
+### Native Work: bounded draw settling and exact refused frame
+
+On exact PR #227 head `c93e91aee5be7238ba602663e4b5ddc8f6f2f9e8`,
+Intel Mac job 161099992408 reached maximized Work run 1, step 1.
+The actual two-pass OCR crop was 0.400 by 0.809; both passes reported
+zero exact Directory/Traveler witnesses and the fixed `nexus-comfort`
+veto. The driver sent exactly one F6 and no subsequent action. Its later
+diagnostic 800x450 JPEG (SHA-256
+`e8839762b7623aa47f77bfc7e001b1f365351312790b4d483c1f5752297475f1`)
+visibly shows the expected World Directory and Traveler focus. That JPEG
+was a separate capture after the refused observation, so it does not
+establish what the OCR frame showed or prove an OCR recognition defect.
+
+Only native Work now waits 1.5 seconds after each originally authorized
+F6 and before its first OCR screenshot. Same foreground process, no held
+keys and exact unchanged saved bytes are checked on both sides of the
+wait. The actual unique owner-window geometry, independent full/pane
+proof and every existing contradictory-label veto remain mandatory.
+The previously approved initial complete unchanged-Nexus exception is
+unchanged; an incomplete Nexus such as the observed failure cannot
+authorize it. No new input replay or post-veto OCR polling is added.
+The wait addresses a possible asynchronous native drawing delay; not a
+proven diagnosis. When a valid foreground OCR observation refuses, the
+failure JPEG is reduced from the exact already-captured PNG, never a
+later recapture, and marked `exact-ocr-frame`. No OCR transcript is
+printed. The app and default-size native layout are unchanged.
+
+The first local variant passed 88 driver fixtures and Godot headless Work
+(209 presses, 8 saves, day 3, including lost-F6 and compact focus). The
+executor disconnected before the source was committed, and the candidate
+was reconstructed from the exact base and recorded edits. The reconstructed
+candidate still requires focused tests and independent review. Native
+Intel and Apple results remain unverified on this change.
+
+The exact reconstructed detached candidate `31ae7e67a5e6278c31f8ef6279daa3d233c1f3a3`
+was fetched into a fresh Linux checkout. Its 88 driver fixtures and all 114
+packaged Mac Python fixtures passed; the actual Godot source Work journey
+also passed with 209 presses, eight saves and day three, including lost-F6
+and compact focus. An independent source review identified one diagnostic
+lifecycle issue: the already-authorized initial complete-Nexus recovery
+could report the previous frame if the second F6 or its settling guard
+failed before a new capture. Clear the retained OCR diagnostic immediately
+before that recovery, without changing the recovery authorization or any
+action or acceptance rule. The added regression confirms the second
+settling guard failure sends no further key and retains no stale frame.
+On this corrected source, all 115 packaged Mac Python fixtures and the
+actual source Work journey (209/8/day three plus lost-F6 and compact)
+passed again. The directory-draw timing explanation remains a hypothesis;
+the native Intel acceptance failure remains unresolved until the actual
+packaged run passes. No release or merge is claimed.
+
+### Native Busy: positive route checkpoints before hiring
+
+On the same exact failed Intel packaged job 161099992408, Busy run 1
+step 13 sent the hire Return and found no saved profile. The later 800x450
+diagnostic shows the World Directory with Traveler focus, not the HR form.
+This is evidence of a missing native route/focus proof, not a demonstrated
+persistence defect; the first diverging step is unknown. The actual exact
+previous-head source Busy rehearsal passed 287 presses, eight saves, two
+scripted local requests, both refusal gates, finish/cancel/fire.
+
+The desktop now exposes its existing non-interactive keyboard-focus
+caption for the Shared Crew Quarters, Crew Permissions, HR Department,
+name, lead and hire controls. It is a real user-visible caption tied to
+actual focus, never a hidden test success label. The native Busy rehearsal
+alone joins Work in requesting the application's supported maximized
+presentation and requires actual owner geometry. During the first hire
+sequence, fixed positive same-frame route/focus witnesses are required
+before initial navigation, Crew/HR entry, name entry, lead-menu entry,
+and the final Hire action. Unknown, weak, duplicate or contradictory OCR,
+wrong page/focus/name/lead, or changed foreground/profile refuses without
+sending that action. One bounded pre-observation draw interval does not
+retry input. The lead popup's two original non-saving selection keys are
+unchanged and are not separately visually certified; the exact closed
+selected lead and name are verified again before Hire. The original save,
+identity, permission, task and dismissal assertions remain unchanged.
+
+Linux source verification on this candidate: 117/117 Mac Python fixtures
+passed (including the two Busy guard tests); actual Busy source passed
+287 presses, eight saves, two requests and both refusal gates; actual
+960x600 compact source route reached the Hire focus caption and stopped
+before saving. Actual Work 209/8/day three with lost-F6 and compact,
+Crew 302/12 and Traveler 506/16 all passed; contrast source 16/16.
+The new checks expose the first unverified route instead of guessing a
+persistence fix. They are not proof that native Intel Busy navigation,
+the popup, or the previous default-size native layout now works. No
+native run, merge, release or live provider call is claimed here.
+
+Independent review of the initial Busy checkpoint identified a narrow
+contradiction issue: a full-frame Kit witness could coexist with a
+pane-only Moss witness. That source was blocked. The corrected rule vetoes
+any differing `Reports to` label in either same-frame pass when an exact
+lead is required, including a partial alternate or low-confidence Moss.
+The focused Busy fixtures passed with cross-pass replacement and same-pass
+alternate lead negatives for both June and Kit. No source hire behavior,
+permission, profile expectation or original key sequence was changed.
+
+### Native Chosen: optional exact-frame glyph diagnosis, not acceptance
+
+Fresh Intel job 161099992408 on `c93e91a` again stopped at the first
+`long.txt` choice, now classified `band-local-filename-invalid-or-weak-other`.
+The reduced later JPEG visibly suggests a selected file, but it does not
+provide independent exact filename evidence. All existing exact path,
+owner/dialog, selection geometry, depth/color, title and contradiction
+rules remain unchanged; the weak/invalid-other refusal still does not
+permit a recapture or another Return. Native Chosen is unresolved.
+
+An optional lossless diagnostic is derived from the actual localized OCR
+frame only when there is a strong exact synthetic filename witness and a
+single weak contrasting view wholly confined within that same glyph box.
+The diagnostic-only projection of the exact witness must pass the old
+independent selection constraints; it is never used to accept an action.
+The crop is inward-clipped to the verified glyph, not the full band or
+window; no other file, path, screen area or raw transcript is emitted. If
+fixture/path/foreground/dialog or evidence scope is uncertain, no crop is
+emitted. The disposable test runner bounds dimensions, pixels and encoded
+bytes, validates PNG chunk structure, CRC and exact decompressed image
+length, and discards known non-pixel metadata before output. Other formats,
+unknown chunks, unrelated geometry or invalid evidence are unavailable.
+This does not imply an actual failure will have sufficient diagnostic scope.
+
+Final Linux source validation of the combined Work, Busy, and Chooser
+candidate: 119/119 packaged Mac Python fixtures passed, including glyph
+privacy, scope, unchanged refusal/recapture and corrected lead-contradiction
+checks. Actual Godot source Work 209/8/day three (lost-F6 and compact), Busy
+287/8 with two refusal gates plus compact no-save hire focus, Chosen 169/2
+with four selections/one cancellation/two refusals, Brought 307/5 with four
+selections/one cancellation/two refusals, Keys/restart, and contrast 16/16
+passed. The earlier adjacent Crew 302/12 and Traveler 506/16 passed on the
+same production focus-caption changes. The added Swift glyph diagnostic
+cannot be compiled or executed by this Linux host. Native macOS, the
+actual Intel filename and route failures, default small-window coverage,
+and public release remain unverified; no merge follows from source tests.
+
+The exact combined repair source was independently reviewed in three
+parts (settling/diagnostic recovery lifecycle; Busy route and alternate
+lead veto; chooser glyph privacy). The final actual Node source suite on
+this narrow PR branch completed 668 tests: 648 passed, one skipped and
+19 established Discord socket sandbox failures, all `listen EPERM` in
+`test/presence.test.js`; zero canceled. CORE's actual scripted-offline
+rehearsal exited zero with zero reported cloud cost. The locked dependency
+install ran without lifecycle scripts or audit, using an isolated cache;
+an earlier install with the unavailable default cache was not a test run.
+This is source evidence, not successful native Swift/Vision or Intel
+packaged acceptance. Chosen remains diagnostic-only and Busy adds a
+positive pre-hire check rather than asserting the native route is fixed.
+
+### Native Work: make the actual offline Nexus check label clear
+
+Exact PR #227 head `997ff5c36412746f3c1ab9c4566f073d267d3643`,
+Intel job 161154624708 failed at Work run 1 step 1 after exactly
+one F6. Maximized owner crop 0.400 × 0.809 passed geometry. The full
+and pane OCR both found zero Directory/Traveler witnesses, and only
+`nexus-comfort` as a fixed veto. The newly preserved **same OCR frame**
+800 × 450 JPEG (SHA-256
+`3bb9915e41df137d6cb09277b568ea72751e1f8c0156ad3300faec20ee8da2bc`)
+shows the actual unchanged Nexus, both district/title and the controls
+Comfort and display and Offline sample check (not AI). It is not a
+later screenshot. The expected second exact Nexus witness was missed
+in both passes; the precise Vision recognition cause and why native
+F6 had not changed the view are not established. No navigation
+or other action was repeated.
+
+The real Nexus control is now titled **Offline scripted sample check**
+without punctuation. Immediately underneath, the separate visible
+notice, tooltip and accessibility description explicitly say **Uses
+scripted samples, not AI.** The button's original offline fixture
+preview and approval path are unchanged. The native full-frame
+unchanged-Nexus positive proof now requires the new exact label; the
+old label is rejected, including as a hard foreign-label veto. Both
+old and new labels veto a non-Nexus route. No alternate matching,
+confidence relaxation, geometry change, new input replay or recovery
+after an incomplete/ambiguous Nexus is authorized. The previously
+approved single non-saving F6 recovery still requires the original
+complete unchanged initial Nexus proof, foreground and unmodified
+disposable profile. This targets a plausible missed text witness, not
+a demonstrated native fix.
+
+Verified locally: 94 driver fixtures passed, including exact new
+label, clipped/old/foreign labels, no repeat on partial evidence and
+existing one bounded recovery. Actual headless Godot Work passed
+209 presses, eight saves, day 3, including lost-F6 and compact focus.
+The new source stage asserts the actual visible Nexus label and
+non-focusable accessible notice fit the scroll area, opens the real
+offline preview and returns unchanged to Nexus without saving.
+The native contrast route fixture uses its exact new caption; native
+Mac Vision and graphical contrast execution remain unverified here.
+
+### Combined PR #227 Work, Busy and Chosen evidence correction (source preflight)
+
+The exact narrow Work source `cb90ebee6eb2d7504239c1899c4c48761d08900c`
+was combined with the exact independently reviewed Busy diagnostic source
+`226b39e8622cd05f5d5c89ce634230a524a3fec1`, both based on the prior real
+PR head `997ff5c36412746f3c1ab9c4566f073d267d3643`. The actual detached
+merge `2e88ab9e6bda26ec47309b9d17788e511b9b1c77` retains both parents and
+all three Busy blobs, including the single additive CI fixture invocation.
+The previously used Busy later-route foreign-label list did not recognize
+the changed real Nexus sample caption. The Busy correction now rejects
+both old and new exact labels in either OCR pass, even at low confidence,
+for every later Busy proof state; shared initial Nexus/Directory proof
+uses the corrected Work rule. Fixed diagnostic counts, categories, bounded
+geometry and malformed data refusal add no raw OCR text or action authority.
+No screenshot/query/key/retry is added by those diagnostics. The same
+original exact owner frame, focus and save/refusal boundaries remain.
+
+The independently reviewed Chosen readiness diagnostic source
+`72e9af09a15c7bba79d025bc9f4022f69d85f435` was then combined as the actual
+second parent of detached `ff48268b3a3096486bf6b798f5bc339d48018dc7`
+(tree `479595dae7840e4cca1c0c10da5c4f5e6dcb2e9f`). Two Chosen files are
+byte-identical to that parent; shared test file is the exact disjoint
+three-way union with the Work tests. Chosen readiness diagnostics use only
+fixed categories and booleans from already captured observations; no new
+OS query/capture/action or accepted path. The original positive readiness,
+exact fixture path/focus/filename, and selection/close/profile verification
+are unchanged. Independent exact combined source review approved these
+boundaries. In particular, the Chosen Intel readiness failure is still
+unresolved: diagnostic-only, not authorization for a blind retry or an
+assertion of native success.
+
+Independent 113 conflicting-label probes across Busy states and both OCR
+passes (including weak/zero confidence and exact Hire witnesses), shared
+Directory/Nexus and unrecognized private OCR omission passed. Exact local
+Linux source verification: **124/124 packaged Mac Python fixtures** and
+**26/26 contrast fixtures** passed. Actual Godot 4.8 headless source
+journeys all exited 0: Work 209 presses, eight saves, day three and
+lost-F6, compact focus and real Nexus sample preview/Back with no save;
+Busy 287 presses, eight saves, two requests, two refusals, one finished,
+one cancelled, one fired and compact focus; Chosen 169 presses, two saves,
+four selections, one cancellation, two refusals; Brought 307 presses, five
+saves, four selections, one cancellation, two refusals; Keys source and
+restart. External temporary Fontconfig cache kept generated font files out
+of disposable profile assertions. These are actual source journeys and
+synthetic Mac observer/driver checks, not native Vision/AppKit/Swift or
+packaged OS/window manager behavior.
+
+`npm ci --ignore-scripts --no-audit --no-fund` installed 29 pinned
+packages. Exact full Node regression: **668 tests, 648 passed, 1 skipped,
+19 established restricted-host Discord Unix-domain `listen EPERM`
+failures** (message/code counts each 19), zero cancelled, exit 1. CORE
+scripted offline rehearsal exit 0, zero cloud cost. No failure threshold
+changed; suite is not fully green. Native contrast rendering is still
+unverified. No branch/ref, CI dispatch, main merge, signing or publication
+was performed in this source-only preflight. Fresh hosted checks against
+an authorized exact current PR head remain necessary.
+
+### Native Work and Busy: distinguish the three actual Nexus visual roles
+
+Exact PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`,
+Intel native job 161203952610: Work step 1 after its first F6 again
+refused (both passes zero Directory/Traveler witnesses, both exact
+Nexus-control vetoes now recognized). Its exact OCR frame
+SHA-256 `009230e7ed6f60db981e4d8b4e597f84a927ab7ab8aec4c30a8449df4c99c11b`
+shows the unchanged Nexus. Busy refused its initial Nexus observation
+before any navigation. Its separate exact OCR-frame SHA-256
+`d565de36b33b66f643b7eabaca03535a19cf6e10ab4ffc2e28bbf2483bcde8a8`
+and fixed diagnostic establish the actual distinction: the world picker,
+panel heading, and painted map sign are three physically present labels
+that normalized to 01 The Nexus. Native Busy full OCR counted 2/3 (two
+confident of three); the pane counted 2/2 and recognized both controls
+1/1 in both passes, but full proof refused duplicate-nexus. This is a
+real ambiguous visual vocabulary, not evidence of a Vision defect.
+The Work driver's precise initial F6 delivery/render delay remains
+unestablished; neither run repeated an action after the refusal.
+
+The production panel heading is now **Nexus station**, the painted map
+sign is **01 NEXUS**, and the picker remains **01 The Nexus**. This
+changes presentation only: the atlas id, number, name, short name,
+click target, routes, accessibility map identity and saved profile
+records are unchanged. At the map's 11 and 12 pixel font sizes,
+measured Godot 4.8 fallback-font caption widths shrink from 75/82 px to
+52/56 px; same text paint, color, background, border and size rules
+remain. These are local font measurements, not native rendered
+contrast or pixel-spacing evidence.
+
+The shared Work/Busy initial Nexus proof now requires four distinct
+unique exact full-frame labels: picker, new heading, Comfort and
+display, and Offline scripted sample check. Each must lie in the
+actual owner-window right pane, meet the original confidence, be
+ordered and co-located. Either same-frame pass vetoes any duplicate
+of any of the four, even a low-confidence duplicate or one outside
+the owner pane. No old three-witness or duplicate-title allowance
+remains. The full frame alone must be complete; pane-only or stitched
+positive proofs are refused. Cross-pass positions, foreign/modal
+and focus vetoes, ownership, unchanged saved bytes and the original
+bounded positive-only, non-saving initial Work F6 recovery remain.
+The unique new heading is also a hard foreign veto on all non-Nexus
+Work and Busy states; ordinary picker/map captions may be present
+on other legitimate views. No new keys, replay, or recovery after
+partial/ambiguous evidence are authorized. Busy uses the same proof
+and reports only fixed witnesses, not raw OCR.
+
+Final local tests: 104 Work/Busy native-driver fixtures passed, actual
+headless Work 209 presses/eight saves/day 3 including lost-F6, compact
+and no-save Nexus preview/Back; actual Busy 287 presses/eight saves,
+hiring, requests, refusals, completion, cancellation and dismissal
+with compact focus; Mall hub and 53/53 confirmed pointer clicks
+(seven wheel turns, no asked-twice) passed. The actual painted map
+regression now asserts the distinct sign on its own plate; its Godot
+script parses headlessly. Updated native screen-reader expectation
+reflects the new heading, not a change in the canonical arrival
+announcement. Native map rendering/contrast, screen-reader execution,
+Mac Vision and native keyboard delivery are not verified here.
+
+### Combined native source-repair preflight (Work, Busy, Chosen)
+
+The actual isolated source merge combines exact independently reviewed
+Work/Busy `528c48016e0f068ec232057091f2ba81070cd238` and corrected
+Chosen `6e4432b0a77c5311714627fc7ae1c6bd97c7232b`, each descended
+from the same native PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`.
+The detached merged source is `889b66a82778dca52b51479c6a8b9c25d6199c5d`,
+tree `f607fa2712889b836f66b9afef83d5b1631d748b`. Only the
+shared Mac journey test file needed an automatic disjoint hunk union;
+all remaining changed paths are exact parent blobs. Both parent diffs
+are whitespace-clean; independent combined source review approved.
+The reviewed corrections and underlying native failure evidence remain
+in the existing history and MACOS_CHOOSER_EVIDENCE.md. No change to
+the actual fixture content/coverage or native acceptance matrix was
+introduced beyond the reviewed parent changes.
+
+Exact combined local source validation (Godot 4.8, Node 24.24.0):
+147/147 Mac helper unit fixtures (`test_*macos*.py`), 579/579 generic
+packaged expectation fixtures, 26/26 contrast fixtures and the actual
+headless stopped-clock/focus contrast diagnostic passed. These are
+separate fixture groups; they do not represent native operating-system
+test counts. Actual source Work ran 209 presses/eight saves/day 3,
+including lost-F6 reproduction, compact focus and no-save Nexus sample
+preview/Back. Busy ran 287 presses/eight saves, two requests, two
+refusals, one finish, one cancellation, one dismissal and compact focus.
+The execution transport disconnected during the first Chosen rehearsal;
+that interrupted run is not counted. After reattaching the same clean
+exact source tree, Chosen passed 169 presses/two saves/four choices/one
+cancel/two refusals and the seven-line harbor.py count; Brought passed
+307 presses/five saves/four choices/one cancel/two refusals and the
+expected retained writes/import/room. Keys passed first launch and
+restart with exact saved focus and light settings. Mall hub passed and
+Mall pointer passed 53/53 confirmed clicks, seven wheel turns and zero
+asked twice. No native system chooser, Vision, Swift compilation,
+screen-reader output, native rendered contrast or OS keyboard delivery
+is claimed from these headless source checks.
+
+Full exact Node source regression at concurrency two: 668 tests,
+648 passed, one skipped, 19 failures, zero cancellations. All 19
+failures are the established sandbox AF_UNIX Discord presence fixture
+bind restriction (`listen EPERM`, matching error/code counts);
+the full suite is not green. CORE rehearsal exited zero. No test gate,
+threshold or permission was weakened. No live ref, hosted CI dispatch,
+main merge, release or native success is claimed by this source-only
+preflight. New exact-head hosted validation and remaining native
+release gates are still necessary.
+
+### Screen-reader train rehearsal: preserve the exact unordered assertion
+
+On official PR #227 head `2c728b0b50e294b772896e3cbc0e352fe76dad60`,
+Godot export job 161244908097 failed the actual X11 rehearsal after
+two trains at once, although the runner heard both exact expected
+announcements: `Arrived at The Nexus. June arrived at ETERNAL TRANSIT.`
+and `Nexus station`. The original fixture explicitly permits these
+simultaneous messages in either order, but sorted only the actual
+sequence before comparison. The former numeric heading sorted
+before Arrived; the new alphabetic heading sorts after it. This is a
+deterministic assertion mismatch, not proof of a screen-reader
+delivery-order defect.
+
+The comparator sorts both exact sequences, preserving message
+strings, counts, rejection of extras/duplicates/omissions, the
+unchanged observation interval, and all 84 existing screen assertions.
+No product source, pause, replay, accessibility event lifecycle or
+native acceptance requirement changed.
+
+Earlier detached candidate `ec9d247f8dd655c69ee3506777e80bc667e0588b`
+with identical comparator and two regression methods passed source
+tests; the attempted official ref update returned an unknown error
+and did not change the ref. This separate source-only equivalent
+places those same two methods in the existing accessibility
+`test_saved_work_told.py` unit suite, already registered before
+both real native X11 stages. The workflow is byte-for-byte unchanged.
+The existing suite now discovers 15 tests (13 original plus both
+new), exercises both exact permutations and all train cases, and
+rejects missing, duplicate, extra, wrong-case/whitespace, old-heading
+and intermediate-stop messages.
+
+Verified locally on this source-only candidate: 132/132 packaged Mac
+helper fixtures, 579/579 generic packaged expectations and 83/83
+accessibility/packaging/clipboard/release fixtures (794 executions,
+all passed), including the existing registered 15/15 accessibility
+suite. Registration guard confirmed exact comparator blob
+`e64da876d62bdbb19bf93c4fd78992540dfb20af` equals the earlier
+candidate and the unchanged workflow invokes the existing suite and
+both actual X11 screens. On the earlier test-only candidate, the
+same product tree passed actual headless Work, Busy, Chosen, Mall
+hub and pointer regressions. There are no product changes between
+these two test candidates. Local Xvfb, xvfb-run and xdotool remain
+unavailable, so no fresh native X11 or Mac acceptance claim follows.
+All hosted release checks must still run and pass on the exact
+official head before merge.
+
+### Synchronization with current main: Scout registration and scoped UI completion
+
+Live main advanced to `d2fb5c2f2f8d6791c798a1e01a145010b051e4b7`
+(PR #249) from `95259f4e627dff0b501797867365d8973e5cd164` while
+official #227 `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` was
+checking. The actual fetched local two-parent merge had exactly one
+conflicting file, app.mjs (panel modules and captions); desktop
+main.js and colony-map.mjs merged cleanly. Both prior Update Center
+and new Scout registrations, conventional Station and Observatory
+entry points, sealed-receipt clears, existing IPC sender and world
+checks, and the four new Scout clears (Stop All, world switch,
+archive and quit) are retained. No preload, root allowlist or
+workflow change.
+
+Actual DOM plus real local Scout factory reproduced a non-native
+renderer scope race on the initial union: when world B's summary
+arrived but its casebook request was held, a still-connected old
+world A Scout button issued a budget action into B. The first
+guarded candidate `996f658381f42299b54c72f45f090de2030c9402` blocked
+that dispatch but independent held-response testing found that a
+legitimate A action resolving after a backend switch while busy
+could report stale success in B. This earlier candidate is
+superseded, not a merge recommendation.
+
+The corrected true local two-parent merge
+`68f3541fe4be8ccd4f2253cf4732259657dd1145`, exact detached
+`761f87a204ec5c349f4f574b248c9b8f26f66998`
+(tree `7bd51295d61bdd742daeacff53e44bb44edfe8c4`, ordered parents
+official `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` and main
+`d2fb5c2f2f8d6791c798a1e01a145010b051e4b7`), adds a Scout-only
+mounted-world/generation guard and exact three-operation panel
+allowlist. Existing root lifecycle requests revoke old controls
+before sending; summary changes and remounts revoke the prior scope.
+The existing action helper's optional scope defaults to unchanged
+unscoped behaviour. Scout notices are buffered until a fresh
+summary verifies the same scope; a stale route completion neither
+refreshes nor focuses nor reports a notice, while a newly observed
+actual world refresh displays only the fresh scope. Delayed errors
+also require a fresh unchanged scope before being shown. Previously
+authorized local actions are not replayed or pretended rolled back.
+Main retains only the incoming registration and current scope
+checks; no extra privileged operation or wider authorization.
+
+Exact independent source review approved the corrected candidate,
+including actual stale connected world, Stop, detached route,
+held reply, held successful mutation/backend-switch and held
+rejected mutation/backend-switch rehearsals. Current mounted
+actions remain functional. The Scout factory is a single local
+in-memory active-world helper; its $0 envelope authorizes only its
+own local budget, not actual provider spending/global Stop All.
+Watchtower reports caller-recorded results and never runs or
+verifies a live probe. The existing Scout helper-only milestone
+and manual-registration instructions predate #249; the Electron
+source now mounts the panel, but no full persistent Scout,
+actual telemetry, Godot parity or native device claim follows.
+
+Actual exact corrected local verification: 42/42 focused Scout,
+Update Center, sealed receipt and registry/core tests, including
+9/9 Scout-specific fixtures and the actual renderer DOM/local-core
+rehearsal. Syntax checks passed. Full isolated
+`node --test --test-concurrency=2 "test/*.test.*"` with the same
+verified lockfile dependency versions: **671 tests, 651 passed,
+one skip, 19 established restricted-host Discord Unix-domain
+`listen EPERM` failures**, exact same failure locations in
+test/presence.test.js and message/code counts 19 each, zero
+cancelled, exit 1. Actual exact prior official head baseline
+668/648/1/19; three additional passing tests, no new failures.
+The superseded guard candidate's equal source count does not replace
+the corrected run. CORE scripted-offline rehearsal exit 0.
+Unchanged Godot packaging/native-driver source fixtures: 132/132
+Mac helper, 579/579 generic expectation, 83/83 accessibility and
+packaging, total 794 passed. No new native/X11 run, provider charges,
+live device monitoring, package or public release verification.
+No workflow file or native acceptance threshold was changed.
+Every fresh hosted check must pass on the exact synchronized head
+and latest main must be rechecked before merging; future staging
+has broader lifecycle/mount registries and must be separately
+unioned after its ongoing independently reviewed work, not replaced
+with these three official files.
+
+### Native Intel Mac initial Directory recovery and Chosen diagnostic evidence
+
+Actual #227 Intel packaged Godot job `161277082993` on prior official
+head `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` failed three
+journeys. The Work run 1 first F6 left the initial Nexus visible;
+the previously permitted one non-saving F6 after positive Nexus
+proof succeeded, and all later run 1 Directory observations passed.
+Work run 2 step 1 then refused Directory (full/pane both 0/0 with
+Nexus heading, Comfort and scripted check vetoes) and did not replay.
+Busy's initial Nexus observation had all four exact unique witnesses
+in both passes. After its first F6, Directory was refused with the
+same three vetoes, before any Tab or hire. Actual exact-OCR-frame
+reduced JPEGs for both failures show the unchanged Nexus picker,
+heading, controls, no Directory/focus caption or modal. This is
+evidence the desired route did not arrive; it does not establish a
+specific native key-delivery or Godot focus cause. The product
+shortcut remains unchanged.
+
+Exact official source parent
+`ba049f3750af4f57735c753f895e795f88a3ad93`; independent source-only
+approved child `38f6c59770cfd68c09ae8d8ffdd2aa798b98cffc`
+(tree `d3bb1adc3d459cb16744f7853de883092764a438`) permits one
+additional **non-saving F6 only** for exact initial Work run 1/run 2
+step 1 and Busy run 1 step 1. The original F6 is preceded by complete
+existing strict full-frame Nexus evidence. Recovery requires complete
+same-panel before/after Nexus evidence, unchanged owner crop and
+co-located exact witnesses, distinct launched PID/run, process
+identity, uninterrupted foreground, acknowledged key count and no
+held keys, unchanged saved bytes and exact fixed disposable writer
+lease token/inode metadata. The lease token is never logged. The
+ordinary independent sidecar/profile checks remain. Uncertain
+observations, contradictions, a second failed F6, later F6, a reused
+launch and any mutating/navigation action other than that one initial
+non-saving F6 do not receive recovery. Busy still proves Directory
+again before its originally specified next Tab. No Return, type,
+save, approval, hire or other action is replayed. No confidence or
+geometry threshold, original native source fixture, product route,
+workflow or release gate was loosened. Focused author tests 24/24;
+independent source review and 17 additional in-memory refusal cases
+passed; independent temporary-directory fixtures unavailable on its
+restricted executor, not counted as a pass.
+
+The actual Chosen failure in the same job was
+`band-local-filename-invalid-or-weak-other`, diagnostic stage
+`confidence-view-overlap`, and the final selection Return was
+not sent. The independent reviewer found no safe additional positive
+proof from the available data. Diagnostic-only child
+`5de01d59775345c1dc18d56a0ede26cc43a0ba07` (tree
+`67d34334ee8906544855b12f01df6054883bf5e8`) preserves the exact
+ordered compound predicates but identifies the first failed condition
+as fixed `exact-confidence`, `other-confidence`, `distinct-view`,
+`weak-contained`, or `exact-contained`. There is no added input,
+AX traversal, capture, read, raw OCR value or acceptance path. The
+existing sanitized PNG boundary and all other refusal behavior are
+unchanged. Actual focused SelectedLongFileProof 14/14; independent
+connector review approved source-only. Chosen remains unresolved
+on native Intel, not repaired by a diagnostic label.
+
+After the cloud executor reset, recovered actual authorized detached
+`5de01d59775345c1dc18d56a0ede26cc43a0ba07` using its verified exact
+tree (matching both previously tested local diagnostic blob hashes).
+Lost previous broad outputs were not counted. Authenticated compare
+against ba049f3: ahead 2/behind 0, five changed driver/mock test files
+only; diagnostic child against 38f6c597: one commit, two files.
+Exact recovered combined source checks: 134/134 Mac driver helpers,
+579/579 generic expectations, 83/83 packaging/accessibility =
+796/796; all exit 0. Actual installed Godot 4.8 source rehearsals
+also exit 0: Work 209 presses, 8 saves, day 3, compact and Nexus
+preview; Busy 287 presses, 8 saves, two fixture requests, task/reply
+refusals, finished/cancelled/fired each 1 and compact; Chosen 169
+presses, 2 saves, four choices, one cancellation, two refusals.
+Source rehearsals do not emulate native Vision or macOS key delivery.
+No product source, workflow or native acceptance threshold changed.
+The earlier ba049f3 official Node evidence (671 total, 651 pass,
+1 skip, 19 restricted-host failures; CORE exit 0) is separate,
+not a new Node run on this driver/diagnostic-only tree.
+No native Swift/Vision compilation, platform package, stable release
+or new roadmap phase credit established. The next exact hosted native
+run remains required; no ref, CI, release or merge in this checkpoint.

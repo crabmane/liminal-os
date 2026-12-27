@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -81,6 +82,12 @@ def main():
         raise
     assert saves == SAVES == 8, saves
     print("GODOT_PACKAGED_BUSY_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **told(now, model)}))
+    with tempfile.TemporaryDirectory(prefix="liminal-busy-compact-") as folder:
+        env = dict(os.environ, TZ="UTC", **{key:folder for key in ("XDG_DATA_HOME","XDG_CONFIG_HOME","XDG_CACHE_HOME")})
+        compact = subprocess.run(engine+["compact-hire"],env=env,capture_output=True,text=True,timeout=60)
+        assert compact.returncode == 0 and "GODOT_PACKAGED_BUSY_COMPACT_FOCUS_OK" in compact.stdout and not any(line.startswith("SCRIPT ERROR") for line in (compact.stdout+compact.stderr).splitlines()), compact.stdout+compact.stderr
+        assert not list(Path(folder).rglob("colony-v1.json"))
+        print("GODOT_PACKAGED_BUSY_COMPACT_FOCUS_OK")
 
 
 if __name__ == "__main__":

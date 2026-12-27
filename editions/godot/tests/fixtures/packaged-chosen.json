@@ -8,7 +8,7 @@
     {"name": "ask for a file", "key": "Return", "times": 1, "focus": "Choose one local source file", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile", "asks": "DEAD SIGNAL"},
     {"name": "cancel the chooser", "key": "cancel", "times": 0, "focus": "Choose one local source file", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile"},
     {"name": "ask for a file", "key": "Return", "times": 1, "focus": "Choose one local source file", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile", "asks": "DEAD SIGNAL"},
-    {"name": "choose long.txt", "key": "choose", "times": 0, "file": "long.txt", "focus": "nothing", "title": "DEAD SIGNAL · Review selected source file", "status": "Godot preview · Own local profile", "shows": ["long.txt"]},
+    {"name": "choose HUGEDATA.txt", "key": "choose", "times": 0, "file": "HUGEDATA.txt", "focus": "nothing", "title": "DEAD SIGNAL · Review selected source file", "status": "Godot preview · Own local profile", "shows": ["HUGEDATA.txt"]},
     {"name": "to the reading", "key": "Tab", "times": 8, "focus": "Read selected file for local review", "title": "DEAD SIGNAL · Review selected source file", "status": "Godot preview · Own local profile"},
     {"name": "read the long file", "key": "Return", "times": 1, "focus": "Read selected file for local review", "title": "DEAD SIGNAL · Review selected source file", "status": "This file is larger than the 8 KiB review limit."},
     {"name": "to the way back", "key": "Tab", "times": 1, "focus": "Back without reading", "title": "DEAD SIGNAL · Review selected source file", "status": "This file is larger than the 8 KiB review limit."},
@@ -38,7 +38,7 @@
     {"name": "preview the import", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Confirm source import", "status": "Saved a redacted local source report.", "shows": ["Imported letter.md", "The ferry leaves at dusk.\nBring the café key.\nLanterns: four.\n"]},
     {"name": "to the reviewed letter", "key": "Tab", "times": 8, "focus": "TextEdit", "title": "ABYSSAL · Confirm source import", "status": "Saved a redacted local source report."},
     {"name": "to the button", "key": "Tab", "times": 1, "focus": "Save source locally", "title": "ABYSSAL · Confirm source import", "status": "Saved a redacted local source report."},
-    {"name": "save the letter", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive", "status": "Source saved locally. Text matches do not verify claims.", "saves": "keep", "removes": ["harbor.py", "letter.md", "long.txt"]}
+    {"name": "save the letter", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive", "status": "Source saved locally. Text matches do not verify claims.", "saves": "keep", "removes": ["harbor.py", "letter.md", "HUGEDATA.txt"]}
   ],
   "restart": [
     {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
