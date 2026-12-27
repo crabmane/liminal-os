@@ -1,6 +1,8 @@
 // Command Mode: the Dream Colony's AI agents. Everything here is read from the harness (agents,
 // tasks, tool calls, approvals, events); nothing is drawn as progress that the harness did not
 // record. State lives at module scope because every action re-renders the panel.
+import { projectTerritories } from './territories.mjs';
+import { focusPlant } from './automation-panel.mjs';
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 
@@ -272,11 +274,15 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
 
   // The task board: every task of the world in columns, highest priority first. Agents take
   // queued tasks in that order; only a queued task can change priority.
+  const b=cmd.board;
+  if(b.projectId&&!state.projects.some((p)=>p.id===b.projectId))b.projectId='';
+  if(b.departmentId&&!deptNames[b.departmentId])b.departmentId='';
+  const use=state.tasks.length?await call('harnessUsage'):{projects:{}};
+  if(state.projects.length)out.append(projectTerritories({node,button,text,row,projects:state.projects,usage:use.projects,names,selected:b.projectId,
+    select:id=>act(async()=>{b.projectId=id;b.departmentId='';}),
+    plant:id=>{focusPlant(id);open('automation');}}));
   if(state.tasks.length){
     out.append(node('h3','Task board'));
-    const b=cmd.board;
-    if(b.projectId&&!state.projects.some((p)=>p.id===b.projectId))b.projectId='';
-    if(b.departmentId&&!deptNames[b.departmentId])b.departmentId='';
     out.append(row(pick('Board project',[['','All projects'],...state.projects.map((p)=>[p.id,p.name])],b.projectId,(v)=>act(async()=>{b.projectId=v;})),
       pick('Board department',[['','All departments'],...state.departments.map((d)=>[d.id,d.name])],b.departmentId,(v)=>act(async()=>{b.departmentId=v;}))));
     const columns=await call('harnessBoard',{projectId:b.projectId||null,departmentId:b.departmentId||null});
@@ -301,7 +307,6 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     out.append(board);
 
     // Resource use as the harness recorded it, per agent and per department.
-    const use=await call('harnessUsage');
     const table=node('table',null,{class:'usage'}), head=node('tr');
     for(const h of ['Who','Tasks','Done','Stopped','Open','Tokens in','Tokens out','Model time'])head.append(node('th',h));
     table.append(head);

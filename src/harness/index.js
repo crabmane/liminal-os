@@ -546,8 +546,8 @@ class Harness {
   }
   // Resource use from the recorded tasks: per agent, per department and per project. Token
   // counts are what the providers reported (estimated where one did not), never invented.
-  usage() {
-    const rows = this.all(`SELECT t.agent_id, t.project_id, a.department_id, t.status,
+  usage({ territories = false } = {}) {
+    const rows = this.all(`SELECT t.agent_id, t.project_id, a.department_id, t.status, t.updated_at,
       COALESCE(json_extract(t.usage,'$.tokensIn'),0) i, COALESCE(json_extract(t.usage,'$.tokensOut'),0) o,
       COALESCE(json_extract(t.usage,'$.ms'),0) ms, COALESCE(json_extract(t.usage,'$.steps'),0) steps,
       COALESCE(json_extract(t.usage,'$.estimated'),0) est
@@ -562,7 +562,23 @@ class Harness {
       for (const e of Object.values(out)) e.modelSeconds = Math.round(e.modelSeconds * 10) / 10;
       return out;
     };
-    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id'), historicalLedger: historicalLedger(this) };
+    // Count every persisted task, independent of the capped recent list and board.
+    const projects = sum('project_id');
+    if (territories) {
+      for (const e of Object.values(projects)) {
+        Object.assign(e, { queued: 0, running: 0, approval: 0, waiting: 0, assigned: new Set(), lastActivity: 0 });
+      }
+      for (const r of rows) {
+        const e = projects[r.project_id];
+        e.lastActivity = Math.max(e.lastActivity, r.updated_at);
+        if (['queued', 'running', 'approval', 'waiting'].includes(r.status)) {
+          e[r.status]++;
+          e.assigned.add(r.agent_id);
+        }
+      }
+      for (const e of Object.values(projects)) e.assigned = [...e.assigned];
+    }
+    return { agents: sum('agent_id'), departments: sum('department_id'), projects, historicalLedger: historicalLedger(this) };
   }
 
   state() {

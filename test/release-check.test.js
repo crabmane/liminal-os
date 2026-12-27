@@ -235,7 +235,7 @@ test('M13: the package made twice names a missing licence and rewritten line end
   put(dist + 'version', '45.6.1\n');
   put('package.json', JSON.stringify({ name: 'liminal-test', version: '0.2.0', main: 'src/desktop/main.js', devDependencies: { electron: '45.6.1' } }));
   put('package-lock.json', JSON.stringify({ packages: { 'node_modules/electron': { version: '45.6.1' } } }));
-  for (const f of ['LICENSE', 'docs/RASPBERRY-PI.md', 'src/core/shift.js', 'src/harness/index.js', 'src/harness/worker-cli.js', 'src/plugins/demo/liminal-plugin.json', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/ui/index.html']) put(f);
+  for (const f of ['LICENSE', 'scripts/liminal_pi.py', 'docs/RASPBERRY-PI.md', 'src/core/shift.js', 'src/harness/index.js', 'src/harness/worker-cli.js', 'src/plugins/demo/liminal-plugin.json', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/ui/index.html']) put(f);
   process.env.SOURCE_DATE_EPOCH = '1700000000';
   try {
     assert.deepStrictEqual((await rc.repro(root)).problems, [], "Electron's own files may have any line ends");

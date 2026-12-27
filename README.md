@@ -4,17 +4,23 @@
 
 LIMINAL OS brings project work, AI agents, memory, task approvals and automation into a persistent, interconnected world inspired by empty shopping malls, retro computing, dreamcore, and PS1/PS2-era environments. Tools are available through both the world and conventional menus; nobody has to complete a game objective to access essential work.
 
-This is a free, MIT-licensed desktop project in active development. No account, paid subscription, or cloud service is needed for offline scripted workflows. Optional AI models require your own configured runtime or API access; provider fees and data handling depend on that choice.
+This is a free, MIT-licensed desktop project in active development. The Electron edition is at **version 0.48.1** (a source candidate — see [build status](docs/BUILD_STATUS.md)); there is **no published GitHub release yet** and this is **not a production-ready 1.0**. Build from source using the quick starts below, or use the preview artifacts described in the installation guide where available. No account, paid subscription, or cloud service is needed for offline scripted workflows. Optional AI models require your own configured runtime or API access; provider fees and data handling depend on that choice.
+
+**Station Finder (Electron)** opens with **Find** or **Ctrl+K** (**⌘K** on Mac). Search by name, app code, landmark or crew role. Try `>mem` for Memory Archive, `#11` for the Backrooms or `@June` to inspect June if she is on your roster. Press Enter to open the selection, or choose **Show boarding card** to plan a train ride to its district. Your five most recent Finder destinations clear on world change or restart.
+
+Try the [Brief foundry](docs/INDUSTRIAL_DISTRICT.md) in Electron under **Command Mode → Automation Plant**. Follow a brief through five agent tasks, inspect the split and merge on the conveyor map and decide whether to archive the result.
 
 ## Choose an edition
 
 | Edition | What is available | Start here |
 | --- | --- | --- |
 | **Electron — Closing Shift (2D)** | The existing isometric desktop app and broadest feature set: persistent agents, project/receipt workflows, local memory, custom worlds, HR, crew quarters and more. | [Installation](docs/INSTALL.md) · [Development](docs/DEVELOPING.md) |
-| **Godot 4 — isometric 2D** | Separate native preview with mall navigation, world tools, task board, permissions, identity exchange, HR and optional model chat. Full parity is still in progress. | [Godot port and controls](docs/GODOT-PORT.md) · `editions/godot` |
-| **Godot 4 — 3D** | Separate Archive 01 source preview with first-person exploration, local notebook and explicit traveler identity import. Follow the 3D development links below for the expanding atrium, CORE desk and Crew Quarters. | [3D preview guide](editions/godot-3d/README.md) · `editions/godot-3d` |
+| **Godot 4.8 — isometric 2D** | Separate native preview with mall navigation, world tools, task board, permissions, identity exchange, HR and optional model chat. Full parity is still in progress. | [Godot port and controls](docs/GODOT-PORT.md) · `editions/godot` |
+| **Godot 4.8 — 3D** | Separate source preview with first-person exploration of Archive 01 and the Central Atrium, a CORE observation desk (imported snapshots, plus an opt-in, local-only live observer), local notebook and explicit traveler identity import. It renders and observes; it does not run models or own the agent runtime. Crew Quarters remains an Electron/2D feature, not a 3D one. | [3D preview guide](editions/godot-3d/README.md) · `editions/godot-3d` |
 
 Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
+
+The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
 
 ## What you can explore
 
@@ -34,6 +40,8 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 
 The station clock shows this device’s local time, including seconds. In **Comfort and display → Light**, **Follow local time** changes the map lighting at 6 a.m. (dawn), 7 a.m. (day), 6 p.m. (dusk), and 8 p.m. (night). No network or location access is needed. Previously saved fixed lighting modes still work, and the live clock stays on in every mode.
 
+**Palm Court screensaver** (Electron) starts after five minutes of inactivity in the focused app. Open **Comfort and display → Idle screensaver → Preview Palm Court** for a continuous walk past shuttered shops, palms and lanterns. Choose Off or a delay from 1 to 30 minutes. Less motion and Low effects hold one frame. Move the pointer, tap, scroll or press a key to return. Approval requests wake the view. It draws offline inside the app window and leaves the computer’s lock and sleep settings alone.
+
 ## Windows quick start
 
 1. Install **Node.js 24** (includes npm). Git is recommended so the test suite can verify that the exported patch is accepted by Git.
@@ -48,6 +56,8 @@ The app opens on the **colony map**: twelve numbered districts on floating islan
 On the local floor the map fills the window and you look down on the colony like an overseer. Drag or use WASD to pan, the mouse wheel or + and − to zoom, and H to come back over the atrium. Click a tile or a colonist to open its inspect card; the arrow keys move the selection cursor a tile at a time, and E (or Go in on the card) enters a room at a doorway. The colonist bar along the top shows every crew member's job and lamp, and the bottom bar holds the room directory (keyboard-accessible direct travel) and the Command Mode, Colony, Overview and Console windows. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
 
 ## Linux and Raspberry Pi 5
+
+The ARM64 portable build includes an optional [Pi launcher](docs/RASPBERRY-PI.md#low-power-2d-launcher). Run `python3 liminal_pi.py` for a low-power session or add `--auto` to choose a profile at launch. You can enable the [app menu and desktop sign-in shortcuts](docs/RASPBERRY-PI.md#app-menu-and-desktop-sign-in) separately.
 
 The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
 
@@ -91,9 +101,9 @@ The station is an open world: walk out through the **Passage Gate**, or any door
 
 The project is **not yet a production-ready 1.0 release**. Use the [live GitHub Actions results](https://github.com/crabmane/liminal-os/actions), [Multiverse roadmap](docs/multiverse/ROADMAP.md), [development status](docs/multiverse/DEVELOPMENT_STATUS.md), and [release checklist](docs/RELEASE_CHECKLIST.md) to distinguish implementation from verified packaging and remaining work.
 
-As of 24 December 2026, [PR #214](https://github.com/crabmane/liminal-os/pull/214) merged after all 22 applicable hosted checks passed on its exact head. That includes Godot exports, package startup and upgrade rehearsals, and Electron acceptance across Windows x64, Linux x64/ARM64 and macOS Intel/Apple Silicon. The evidence is from hosted test environments, not a claim of testing every physical computer. The 3D archive preview has its own tests and remains separate from those 2D acceptance gates.
+As of 25 December 2026, the Electron edition is version **0.48.1** and there is **no published GitHub release**; the current build is a source candidate (see [build status](docs/BUILD_STATUS.md), including the Living Hypernet candidate notes). Recent merges to `main` include the Godot 3D Central Atrium and CORE observation desk ([PR #213](https://github.com/crabmane/liminal-os/pull/213)), the opt-in local-only live observer for that desk ([PR #215](https://github.com/crabmane/liminal-os/pull/215)), packaged-app paste/limits/Wayland checks ([PR #222](https://github.com/crabmane/liminal-os/pull/222)), text-contrast measurement on Windows, macOS and Wayland ([PR #223](https://github.com/crabmane/liminal-os/pull/223)), a roadmap status refresh ([PR #225](https://github.com/crabmane/liminal-os/pull/225)), macOS Escape/Command+Q handling ([PR #224](https://github.com/crabmane/liminal-os/pull/224)), and the Electron Arrival / Employee Orientation experience. Earlier, [PR #214](https://github.com/crabmane/liminal-os/pull/214) merged after all 22 applicable hosted checks passed on its exact head, including Godot exports, package startup and upgrade rehearsals, and Electron acceptance across Windows x64, Linux x64/ARM64 and macOS Intel/Apple Silicon. That evidence is from hosted test environments, not a claim of testing every physical computer. The 3D preview has its own tests and remains separate from those 2D acceptance gates.
 
-The current 3D expansion is being developed in focused changes: [atrium and CORE snapshot](https://github.com/crabmane/liminal-os/pull/213), [local-only live observer](https://github.com/crabmane/liminal-os/pull/215), and Crew Quarters. Follow the PRs for their actual review and test status, rather than treating in-progress work as shipped.
+Work in draft pull requests is **not shipped** until it merges: at the time of writing that includes full-screen large-text contrast measurement ([PR #226](https://github.com/crabmane/liminal-os/pull/226)) and a secure System Update Center ([PR #227](https://github.com/crabmane/liminal-os/pull/227)) — there is no in-app updater on `main` today. Follow the PRs for their actual review and test status, rather than treating in-progress work as shipped. The one open roadmap issue tracks optional Discord Rich Presence ([#32](https://github.com/crabmane/liminal-os/issues/32)); Discord support remains opt-in and unverified with a real Discord client, as noted above.
 
 Still open: full Electron–Godot parity and migration evidence, expanded 3D worlds and scoped runtime actions, real-device performance/accessibility, physical Raspberry Pi testing, signing/notarization and authorized live model/provider testing. No claim of live paid-provider inference is made from synthetic fixtures.
 

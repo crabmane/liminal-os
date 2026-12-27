@@ -96,6 +96,28 @@ test('Command Mode manages departments, task priority, the task board and usage'
   assert.equal(actions.harnessState().departments.length, 0);
   assert.equal(actions.harnessState().agents.find((a) => a.name === 'Kit').departmentId, null);
   await until(() => queued().length === 3, 'filter dropped with the department');
+  const garden=actions.harnessState().projects[0];
+  const hotel=actions.harnessProjectCreate({name:'Hotel'});
+  const make=(projectId,name)=>actions.harnessWorkflowFromTemplate({projectId,name,agentId:id('Kit'),templateId:'brief-foundry'});
+  const one=make(garden.id,'Garden plan'),two=make(hotel.id,'Hotel plan');
+  field('Task goal','Keep this draft');
+  await acted(()=>panel.querySelector('[data-territory]').click(),'show territory');
+  await until(()=>panel.querySelector('[data-project-report]'),'territory detail');
+  assert.equal(panel.querySelectorAll('[data-territory]').length,2);
+  assert.match(panel.querySelector('[data-project-report]').textContent,/3 queued/);
+  assert.equal(panel.querySelector('[aria-label="Task goal"]').value,'Keep this draft');
+  await acted(()=>panel.querySelector('[data-territory="'+hotel.id+'"]').click(),'filter to empty territory');
+  assert.deepEqual(queued(),[]);
+  assert.match(panel.querySelector('[data-project-report]').textContent,/No task history/);
+  assert.equal(panel.querySelector('[aria-label="Task project"]').value,garden.id);
   // accept-ui reads the first "#<number>" on the page as a receipt id; the board and usage add none.
   assert.doesNotMatch(panel.querySelector('.task-board').textContent + panel.querySelector('table.usage').textContent, /#\d/);
+  btn('View production lines').click();
+  await until(()=>panel.querySelector('[data-workflow]'),'filtered plant');
+  assert.equal(panel.querySelector('[data-workflow]').dataset.workflow,two.id);
+  assert.equal(panel.querySelectorAll('[data-workflow]').length,1);
+  await acted(()=>btn('Show all production lines').click(),'all lines');
+  await until(()=>panel.querySelector('[data-workflow="'+one.id+'"]'),'restored list');
+  assert.equal(actions.harnessState().tasks.length,3);
+  assert.equal(actions.harnessWorkflowRuns(null).length,0);
 });

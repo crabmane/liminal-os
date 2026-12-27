@@ -11,6 +11,7 @@ const MACHINE={x64:0x3e,arm64:0xb7};
 const LAUNCH='liminal-os';
 const WORKER='liminal-worker';
 const README='PORTABLE-READ-ME.md';
+const PI='liminal_pi.py';
 const REQUIRED=['electron','icudtl.dat','resources/app/package.json','resources/app/src/desktop/main.js',
   'resources/app/src/desktop/preload.js','resources/app/src/ui/index.html','resources/app/src/harness/worker-cli.js',LAUNCH,WORKER,README];
 // Started by the launchers or by Electron itself; each has to stay executable.
@@ -109,6 +110,7 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
     write(staged,WORKER,WORKER_LAUNCHER);
     fs.chmodSync(join(staged,WORKER),0o755);
     if(fs.existsSync(path.join(root,'scripts','mcp-receipts.js')))copy(path.join(root,'scripts','mcp-receipts.js'),staged,'resources/app/scripts/mcp-receipts.js');
+    if(arch==='arm64')copy(path.join(root,'scripts',PI),staged,PI);
     copy(path.join(root,'docs','RASPBERRY-PI.md'),staged,README);
     if(fs.existsSync(path.join(root,'LICENSE')))copy(path.join(root,'LICENSE'),staged,'resources/app/LICENSE');
     for(const name of MUST_RUN) if(fs.existsSync(join(staged,name))&&!runnable(join(staged,name)))

@@ -4,6 +4,20 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Raspberry Pi · 2D Electron
+
+The [ARM64 launcher](RASPBERRY-PI.md#low-power-2d-launcher) opts into a temporary display profile and offers a bounded local hardware report. The standard desktop launcher and headless worker stay independent. Map tests check the selectable districts and tiles with fewer SVG nodes. Linux packaged-window acceptance exercises the session override and the ARM64 job checks the bundled helper. Physical Pi graphics, temperature and power use still need device testing.
+
+The Pi launcher now supports separate, optional [app menu and sign-in shortcuts](RASPBERRY-PI.md#app-menu-and-desktop-sign-in). Its optional `--auto` mode picks a display profile once per launch from available RAM and processor temperature, falling back to low power. Python tests cover the thresholds, argument handling, edited entries and removal without a display. Packaged ARM64 acceptance checks both shortcuts in isolated XDG directories. Actual Raspberry Pi OS sign-in and the startup thresholds still need a hardware trial.
+
+## Station Finder · Electron
+
+Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
+
+The renderer reuses the desktop catalog, roster, district map and existing display preferences. No new permissions, IPC actions, database or Godot profile changes. The shared first-arrival fix from f29a984 keeps the station shortcuts inactive during orientation. Local checks cover the three Finder cases in `test/station-finder.test.mjs` and the existing launcher and comfort tests. Native keyboard, focus return and boarding are checked in `scripts/accept-ui.js` on hosted runners. Local Unix sockets are unavailable in the development container, which prevents local Electron and Discord socket checks.
+
+Design references include [Raycast favorites](https://manual.raycast.com/search-bar), [VS Code Quick Open](https://code.visualstudio.com/docs/editing/getting-started/userinterface), [transit directions](https://support.google.com/maps/answer/144339?hl=en) and the [W3C combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). Search and route planning work offline.
+
 ## HR Department · private update
 
 The Residential District and a buildable wing office use the current world's Command Mode roster. An existing independent agent can lead a new hire. A hire inherits a desktop-compatible provider and starts with a new identity. It starts no work. A lead is a reporting relationship. Other agents in the same world can also delegate to that hire.
@@ -439,3 +453,21 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   `accept:ui` passes on Linux where this was built.
 - Known issues: never seen in a real Discord app. The deliberate breaks and the limits are in
   `docs/multiverse/DEVELOPMENT_STATUS.md` under "An optional Discord status, off by default".
+
+## Industrial district · blueprint recovery
+
+The [Automation Plant recovery control](INDUSTRIAL_DISTRICT.md#recover-a-saved-layout) compares the saved run with the current workflow. The scoped Harness action loads the original stations by run ID, checks workflow, project and version, and passes them through normal workflow creation. No extra database, execution permissions or automatic starts. Local Harness and DOM tests exercise stale requests, duplicate names, approval isolation, persistence and editing after recovery. The packaged UI journey also saves a copy and checks it on relaunch.
+
+## Industrial district · production floor
+
+[Brief foundry and conveyor inspection](INDUSTRIAL_DISTRICT.md) extend M7 on the existing Harness. Linux source checks passed 13 focused automation tests with scripted agents (not AI), including both gates, archive refusal, blueprint reuse, retry accounting and revision isolation. The offline rehearsal and Linux x64 portable verification passed. The local suite had the same 19 Discord socket permission failures as the clean baseline. Local Electron startup was also denied a Unix socket. See exact-commit CI for native acceptance. No live inference, installation, other edition parity or release is claimed.
+
+## Project territories · Command Mode
+
+The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territories) connects existing project records to the board and production lines. Focused Node tests cover draft preservation, filters, unchanged task counts, 54 tasks across two projects and ledger equality on reopen. The public usage API and database schema are unchanged. Native acceptance remains a separate check.
+
+## Dream Radio · local playback in the 2D app
+
+Open Comfort and display → Dream Radio, or search Station Finder for a genre. Choose Commercial Vaporwave, Mallsoft, Weatherwave, Synthwave, Eccojams, Broken Transmission, Slushwave, Frutiger Aero, Dreampunk or Bossa Nova. Use Add music to select your own audio files, then press Play. Each genre has its own looping queue. Changing stations stops playback. Leaving settings keeps audio running. Clear station drops that queue and quitting clears every queue.
+
+No bundled tracks or streams. Playback uses a local blob URL for one selected file at a time. No file paths, uploads, new IPC methods or profile writes. Notification settings are independent. Queue and settings behavior are covered by `test/dream-radio.test.mjs` using a stand-in audio device. Native audio output still needs device verification.

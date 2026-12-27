@@ -15,12 +15,15 @@ import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
+import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
+import { idleCourt } from './idle-court.mjs';
+import { createArrival } from './cinematic.mjs';
 import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
@@ -39,8 +42,13 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
 const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
-let live=0;
+let live=0, desktopPins=[];
 async function call(name,...args){
+  if(name==='displayGet'||name==='displaySet'){
+    const view=await rawCall(name,...args);
+    desktopPins=Array.isArray(view?.prefs?.desktopPins)?view.prefs.desktopPins:[];
+    return view;
+  }
   if(!RUN_CALLS.has(name))return rawCall(name,...args);
   live++;renderRunState();
   try{return await rawCall(name,...args);}finally{live--;renderRunState();}
@@ -56,6 +64,8 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let screensaver;
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
@@ -133,6 +143,7 @@ function renderShell(){
   const drawn=JSON.stringify([picked,selected,crew]);
   if(roster&&drawn!==rosterDrawn){
     rosterDrawn=drawn;
+    finder.refresh();
     // Rebuilt rows are new elements. The row, or its button, that held the keyboard holds it again.
     const on=document.activeElement, was=on&&roster.contains(on)?on.closest?.('li[data-member]'):null;
     const held=was?{id:was.dataset.member,button:on!==was}:null;
@@ -193,6 +204,7 @@ function tick(){
     if(el.textContent!==local)el.textContent=local;
   }
   updateLighting(now);
+  screensaver?.tick();
 }
 tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
@@ -202,6 +214,7 @@ async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
   if(prior && prior!==data.worldId){
+    finder.forget();
     expansion=null; if(overlay==='expansion')overlay=null;
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
@@ -521,6 +534,7 @@ function arriveRide(){
   const {plan}=ride, active=document.activeElement, inCard=!!active&&!!$('ride-card')?.contains?.(active);
   endRide();
   chooseDistrict(plan.to);
+  finder.refresh();
   say('Arrived at '+stopName(plan.to)+' after '+plan.stops+(plan.stops===1?' stop.':' stops.'));
   if(inCard&&!overlay)focusTitle();
 }
@@ -792,7 +806,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call,act,say,expansion,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -987,6 +1001,28 @@ function render(live=false){
 $('colony-open')?.addEventListener('click',()=>openPanel('colony'));
 $('map-toggle')?.addEventListener('click',()=>setMode(mode==='colony'?'local':'colony'));
 $('command-open')?.addEventListener('click',()=>openPanel('command'));
+const finder=stationFinder({
+  node,
+  snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
+    from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
+  navigate(item,trip){
+    if(!trip&&item.kind==='App'){openPanel(item.id);return;}
+    picked=null;
+    showDesk();
+    if(trip){
+      rideTo=item.stop.id;
+      goDistrict(item.plan.from);
+      $('ride-board')?.focus();
+      return;
+    }
+    goDistrict(item.stop.id);
+    if(item.kind==='Crew'){
+      pickCrew(item.id,true);
+      $('inspect')?.querySelector('button')?.focus();
+    }
+  },
+});
+$('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
@@ -1061,7 +1097,11 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
-  if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
+  if(message&&message.worldId===data.worldId){
+    const cue=cueFor(message.event);
+    if(cue)playCue(cue);
+    if(cue==='approval')screensaver?.wake();
+  }
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
@@ -1100,6 +1140,10 @@ function cycleRegion(dir){
 }
 const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])');
 window.addEventListener('keydown',(e)=>{
+  if(arrival.active()||finder.active()) return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
+    e.preventDefault();finder.open();return;
+  }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   if(k==='F6'){e.preventDefault();cycleRegion(e.shiftKey?-1:1);return;}
@@ -1181,5 +1225,10 @@ if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
-try { await refresh(); render(); fit(); }
+try {
+  await refresh(); render(); fit();
+  screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length);
+  await arrival.start();
+}
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

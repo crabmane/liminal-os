@@ -47,6 +47,7 @@ if (process.platform !== 'win32') {
   process.exit(0);
 }
 
+const { completeFirstArrival } = require('./accept-arrival');
 const { _electron } = require('playwright-core');
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -345,6 +346,7 @@ async function main() {
   p.on('pageerror', (e) => errors.push(e.message));
   // The app opens on the colony map (v0.43.0); the way to a receipt below is on the local floor.
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await completeFirstArrival(p, check);
   await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
