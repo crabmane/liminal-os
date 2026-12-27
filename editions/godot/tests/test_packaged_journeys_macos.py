@@ -20,7 +20,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK, NEXUS_PICKER, NEXUS_HEADING, owner_lease, same_initial_nexus
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK, NEXUS_PICKER, NEXUS_HEADING, owner_lease, same_initial_nexus, initial_work_nexus_mode
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -296,6 +296,104 @@ class WorkObservationTests(unittest.TestCase):
         failed=self.desk([self.nexus,self.nexus,self.nexus],initial=True)
         with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
         self.assertEqual(failed.sent,[step["name"]]*2)
+
+    def initial_nexus_observations(self):
+        from copy import deepcopy
+        full={"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},
+              "full":deepcopy(self.nexus),"pane":deepcopy(self.nexus)}
+        weak=deepcopy(full);weak["full"][0]["confidence"]=.64
+        return full,weak
+
+    def test_work_weak_picker_exact_pane_first_original_f6_only(self):
+        full,weak=self.initial_nexus_observations()
+        step={"name":"open the World Directory","key":"F6","times":1}
+        self.assertEqual(initial_work_nexus_mode(full),"full")
+        self.assertEqual(initial_work_nexus_mode(weak),"first-only")
+        self.assertFalse(observed_state(weak,"nexus"))
+        self.assertFalse(same_initial_nexus(weak,full))
+        self.assertFalse(same_initial_nexus(full,weak))
+        for run in (1,2):
+            d=self.desk([weak,self.directory],starts=run,initial=True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:d.send(step)
+            self.assertIn("PACKAGED_WORK_INITIAL_NEXUS first-only",out.getvalue())
+            self.assertEqual(d.sent,[step["name"]])
+            self.assertFalse(d.recovered_directory)
+            self.assertEqual(d.notices,[])
+            self.assertFalse(d._ocr_failure)
+            self.assertIsNone(d._ocr_picture)
+            d=self.desk([weak,full,self.directory],starts=run,initial=True)
+            d.desktop.work_vision=mock.Mock(wraps=d.desktop.work_vision)
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+            self.assertEqual(d.desktop.work_vision.call_count,2)
+            self.assertFalse(d.recovered_directory)
+            self.assertEqual(d.notices,[])
+            self.assertEqual(d._ocr_picture,b"exact capture")
+            d=self.desk([full,weak,self.directory],starts=run,initial=True)
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+        # Original later F6 and third launch never get recovery from this.
+        for run in (1,2,3):
+            d=self.desk([weak,self.directory],starts=run)
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+
+    def test_work_first_only_refuses_all_incomplete_or_conflicting_preproof(self):
+        from copy import deepcopy
+        _full,weak=self.initial_nexus_observations()
+        step={"name":"open the World Directory","key":"F6","times":1}
+        changes={
+            "wrong-weak":lambda q:(q["full"][0].update(confidence=.98),q["full"][1].update(confidence=.64)),
+            "two-weak":lambda q:q["full"][1].update(confidence=.64),
+            "missing-picker":lambda q:q["full"].pop(0),
+            "wrong-alias":lambda q:q["full"][0].update(text="01 NEXUS"),
+            "shift-x":lambda q:q["full"][0].update(x=.70),
+            "shift-y":lambda q:q["full"][0].update(y=.81),
+            "partial-pane":lambda q:q["pane"].pop(0),
+            "weak-pane":lambda q:q["pane"][0].update(confidence=.64),
+            "duplicate-pane":lambda q:q["pane"].append(dict(q["pane"][0])),
+            "duplicate-full":lambda q:q["full"].append(dict(q["full"][0])),
+            "cancel":lambda q:q["full"].append(dict(q["full"][0],text="Cancel")),
+            "open":lambda q:q["pane"].append(dict(q["pane"][0],text="Open")),
+            "foreign-focus":lambda q:q["pane"].append(dict(q["pane"][0],text=HINT+"Traveler")),
+            "foreign-title":lambda q:q["full"].append(dict(q["full"][0],text=DIRECTORY)),
+            "crop":lambda q:q["crop"].update(right=.71),
+            "outside-pane":lambda q:q["full"][0].update(x=.47),
+            "descending":lambda q:(q["full"][0].update(y=.68),q["pane"][0].update(y=.68)),
+            "spread":lambda q:(q["full"][0].update(x=.90),q["pane"][0].update(x=.90),q["full"][1].update(x=.51),q["pane"][1].update(x=.51)),
+            "negative":lambda q:q["full"][0].update(confidence=-.01),
+            "nan":lambda q:q["full"][0].update(confidence=float("nan")),
+        }
+        for name,mutate in changes.items():
+            with self.subTest(name=name):
+                value=deepcopy(weak);mutate(value)
+                self.assertIsNone(initial_work_nexus_mode(value))
+                d=self.desk([value],initial=True)
+                with self.assertRaises(AssertionError):d.send(step)
+                self.assertEqual(d.sent,[])
+
+    def test_work_first_only_retains_same_launch_pre_and_post_guards(self):
+        _full,weak=self.initial_nexus_observations()
+        step={"name":"open the World Directory","key":"F6","times":1}
+        for after in (False,True):
+            for field in ("foreground","held","profile","token","interrupted","keys"):
+                with self.subTest(after=after,field=field):
+                    d=self.desk([weak,self.directory],initial=True)
+                    original=d.desktop.work_vision
+                    def mutate(path,pid):
+                        result=original(path,pid)
+                        if bool(d.sent)==after:
+                            if field=="foreground":d.desktop.front=lambda:(999,"other")
+                            elif field=="held":d.desktop.held=lambda:["Shift"]
+                            elif field=="profile":d.saved=lambda:b"changed"
+                            elif field=="token":next(d.data.rglob("owner")).write_bytes(b"b"*48)
+                            elif field=="interrupted":d.interrupted+=1
+                            else:d.keys+=1
+                        return result
+                    d.desktop.work_vision=mutate
+                    with self.assertRaises(AssertionError):d.send(step)
+                    self.assertEqual(d.sent,[step["name"]] if after else [])
+                    self.assertFalse(d.recovered_directory)
 
     def test_initial_recovery_requires_distinct_process_profile_and_lease(self):
         step={"name":"open the World Directory","key":"F6","times":1}

@@ -136,6 +136,8 @@ Read the [installation guide](docs/INSTALL.md) for backup and recovery and the [
 
 ## Contributing
 
+The [master roadmap](docs/master-roadmap/README.md) collects proposed improvements, an eight-phase implementation prompt, acceptance criteria and visual briefs.
+
 Start with [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the [development guide](docs/DEVELOPING.md), and the [roadmap](docs/multiverse/ROADMAP.md). Keep changes focused, preserve both desktop editions, use disposable profiles and actual test evidence, and keep optional services opt-in. Bugs and suggestions belong in [GitHub Issues](https://github.com/crabmane/liminal-os/issues).
 
 Licensed under the [MIT License](LICENSE).
