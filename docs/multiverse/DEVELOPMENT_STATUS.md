@@ -7347,3 +7347,65 @@ FPS/AAA performance claim, green full suite or stable release.
 Next Frontier remains 79/400 (19.75%), broad 0/100, Master 0/8.
 No graphics/other acceptance gate credited; manifest and Master unchanged.
 No ref update, CI, main merge or release by this source work.
+
+### Integrated fourth graphics pass: Central exterior materials and spot lights
+
+Independent approved exterior source
+`e4c85089a306863e39f20b0a7c76339c8b0d5fff` (tree
+`ca9bdd064dd0c81810df6b77db902706415a0a86`) and root-reviewed source
+evidence child `00b3f5b6d7d175980f22309d3b6c0985e6021ae9` (tree
+`87184dde64d2c78e898aa9acddae0063ba6a4c13`) integrated in actual
+detached merge `dfb62c5b365d8bb33e0ad22fecbda2f7d073c048`, tree
+`b6ef50ccbc674bcf63ea23123ae21e1fd51977d4`, ordered parents verified
+staging `5d40a920b7fa1669f599de83de1c81cbf0b3f7aa` and source evidence
+`00b3f5b6d7d175980f22309d3b6c0985e6021ae9`, actual common
+`eee198fa298d68ae2fb97637dfc7f7c2410e971f`. Independently approved exact
+union: 22 previous staging-only and seven exterior-only disjoint paths
+byte-exact; workflow, manifest and Master gates unchanged.
+
+Existing Central first-person HUD adds explicit session City surfaces
+Lightweight/High detail control. Twenty original unseeded visual targets
+(paving, asphalt, six boundary segments, six building shells and six
+parapets) use nine shared original 256-square mipmapped texture maps,
+2,359,287 raw returned CPU bytes. Original road markings, seeded façade,
+geometry, colliders, operational IDs, clock/weather and routes unchanged.
+Two real owned downward warm-neutral SpotLight3D instances add restrained
+light below the existing middle street diffusers, six-metre range /
+37-degree cone. Existing five Transit lights untouched. Independent
+material ownership, modal/foreign camera and overview suspension,
+low-power release, restart and original Lightweight remain tested.
+Nothing loads arbitrary user assets or network data, no high-detail
+startup allocation, global renderer switch or automatic quality claim.
+Integrated actual mounted Godot4.8 CPU resource setup 822ms for Central;
+Atrium 1,131ms and Transit 798ms with their established resource budgets.
+Earlier Wall detail retained exact 240 triangles and headless node counts
+2176→2176 (peak2197), resources59→59 including the new hidden HUD row.
+These are actual returned CPU resource data and setup measurements, not
+GPU memory, FPS, frame time or rendered image evidence.
+
+Separate prior exact exterior source evidence records two normal
+same-filesystem sealed Linux Preview resource-only PCKs byte-identical,
+1,798,388 bytes, SHA-256
+`036fb03463dbf4196e611405ba638368313364287610bd8854915ad168d7bf6a`,
+both externally mounted actual Central tests passed (source distribution
+and native artifact structure19/19, strict City registry1/1). That is
+original reviewed source evidence documented in CITY_ATMOSPHERE, not a
+fresh integrated native installer or graphical validation. Native display
+and GPU remain unavailable; no AAA/render-quality or release claim.
+
+First exact integrated test attempt disconnected before any results
+could be recovered; restored snapshot lacked checkout/logs. No result
+from that attempt asserted. Recovered preserved exact source/tree and a
+physical copy of matching locked dependencies, not symlink. Actual
+recovered retry mounted atmosphere7/7, navigation7/7 plus search
+persistence/refusal, overview2/2 and actual City real route/persistence,
+all wrapper exit 0. Then separate exact expanded regression on
+Node24.24/Godot4.8, same six fixture opt-ins, external Fontconfig cache,
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total, 1751 pass,
+3 skipped, 19 established restricted-host Discord AF_UNIX listen EPERM
+failures only (both exact counts 19), zero cancelled, exit 1. Immediate
+prior expanded baseline unchanged. CORE offline rehearsal exit 0/cloudUsd0.
+No green full suite, native installation/GPU/renderer/AAA or stable release.
+
+No acceptance credit: Next Frontier remains 79/400 (19.75%), broad 0/100,
+Master 0/8. No live ref/CI/main merge or release by this source work.
