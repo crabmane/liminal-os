@@ -4815,3 +4815,46 @@ The source remains subject to an actual native dialog and loopback fixture,
 3D discovery, live-provider consent and exact packaged-platform tests.
 Master phase acceptance gates remain open. No branch update, competing CI,
 main merge or release occurred from this detached combination.
+
+### Godot 3D owner-bound installed-model inventory parity — integrated source (2026-12-27)
+
+Merged independently reviewed final Godot 3D inventory source
+`39baea5d12edb7d0af76d08115959c93a05bac8e` (tree
+`31219eb791a34f477fa4d3fdddd01fe9af1f678c`) into the reviewed future/2D
+candidate `6e6bfc5d0ce8e6f3f212a119e7bbf9d6871471be`. Conflict-free
+exact local `b84286179415137da277c4005546298fbf16c4e3`, tree
+`aad61de1d9149784c936b74bef90e637c2b9d0a7`, independent source and
+fixture-only approval; preserved detached
+`f73b65576702b016bc058fa4ff00daec21a13258`. Ten of eleven changed paths
+byte-identical to reviewed 3D parent, sole workflow modification adds its
+mounted read/reopen fixture without removing any prior gate. Existing 2D
+smoke, strict export test, Mac diagnostics and Scout/harness code unchanged.
+Shared inventory service copies byte-identical, enforced by existing
+cross-edition test. The actual main base `95259f4e627dff0b501797867365d8973e5cd164`
+remains an ancestor.
+
+Author and independent integration actual Godot 4.8 3D mounted inventory
+`GODOT_3D_LOCAL_AI_INVENTORY_OK:read` and `:reopen` both passed against
+an existing disposable city layout and Archive record with unchanged
+profile bytes and timestamps checked by the wrapper. Independent earlier
+3D source review included additional observed transform A→B→A permanent
+revocation after the visitor returned to the original transform. Old actual
+2D inventory marker `LOCAL_AI_INVENTORY_OK` passed author and independent;
+3D hardware review read/reopen passed author; contrast helpers 26/26 and
+3D package distribution/native verifier fixtures 19/19. Author focused
+43/43 with actual raw parser, 59 catalog and 86 estimator vector tests.
+Exact full Node rerun 1675 tests: 1625 passed, 31 skipped, 19 established
+Discord Unix-domain-socket `listen EPERM` environment failures (both
+message and code counts 19), no other failures, CORE exit 0. Optional
+Godot vectors/raw tests separately enabled and actually passed. The full
+suite is not green.
+
+3D is a scene-owned preview of the same source service and does not
+import another edition's Core, dispatch/pause or permissions. Both native
+confirmation paths fail closed in shipping headless mode; mounted tests
+inject final socket replies and count calls unconditionally. No real
+socket opened; no native OS confirmation, live daemon, model installation,
+profile mutation, model execution or cross-edition permission/authority
+was verified. Master phase acceptance gates remain open. This detached
+future checkpoint does not change the live PR native matrix, branch or
+release, and has not dispatched competing hosted CI.
