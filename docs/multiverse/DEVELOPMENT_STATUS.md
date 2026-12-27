@@ -7489,3 +7489,51 @@ not a new Node run on this driver/diagnostic-only tree.
 No native Swift/Vision compilation, platform package, stable release
 or new roadmap phase credit established. The next exact hosted native
 run remains required; no ref, CI, release or merge in this checkpoint.
+
+### Future source synchronization: guarded initial Mac Directory and Chosen diagnostic
+
+Fetched the actual current future first parent
+`13f2f7ec3cdd83dcdbbb216d83ba331743485576`
+(tree `81bb9f252561993ff19407cae08e0a3ed27ef574`) and reviewed
+official second parent `c8f6cabcc3ec72ef31b05a1aaf4ac431d52b69e5`
+(tree `02d2517f4459015e3baf2c8df2b2c6d83f55f18e`).
+Deepened actual shallow ancestry until Git verified common base
+`ba049f3750af4f57735c753f895e795f88a3ad93`. Genuine two-parent
+detached synchronization `a62c982e3556d1c8feb3572a7e5da1bb4a84d9d6`
+(tree `ca6e46cc3c9021bbf0b5c343f6ba9b10b4f6f724`) has only the
+five byte-identical reviewed official Mac driver/mock blobs and
+this status history. Exactly one documentation conflict: preserved
+all 966205 bytes of the existing future first-parent status and
+appended the official 4830-byte/80-line evidence suffix, without
+dropping or rewriting prior history. Authenticated compare against
+future parent ahead 4/behind 0, six changed paths; against official
+parent ahead 479/behind 0. Independent exact-source union approval.
+No change to production source, Godot scenes/assets, workflows,
+lockfile, CORE/Harness, feature manifests or Master release gates.
+The earlier official source evidence and limited native refusal
+remain as recorded above; this is not new native evidence.
+
+Exact future combined source checks: 134/134 Mac driver helpers,
+579/579 generic expectations, 88/88 packaging/accessibility
+(including five existing future extra fixtures) = 801/801, all
+exit 0. Actual installed Godot 4.8 source rehearsals also exit 0:
+Work 209 presses/8 saves/day 3, compact focus and Nexus preview;
+Busy 287 presses/8 saves, two fixture requests, task/reply refusals,
+finished/cancelled/fired each 1, compact focus; Chosen 169 presses/
+2 saves, four choices, one cancellation, two refusals. No native
+Swift/Vision, macOS input, or runtime package proof follows.
+
+Exact expanded Node v24.24.0 and Godot 4.8, real local copy of prior
+verified lockfile dependency directory (not a symlink), same six
+opt-ins (three Godot executables, disposable IPv4 loopback/Docker/
+Home Assistant fixtures), external Fontconfig cache, and
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total,
+1751 passed, 3 skipped, 19 failures, zero cancelled, exit 1. All
+19 unchanged restricted-host Discord AF_UNIX `listen EPERM` in
+`test/presence.test.js` (19 exact code and message witnesses);
+same counts as prior future first parent. CORE
+`node src/core/rehearse.js` exit 0, scripted offline, cloudUsd 0.
+No green full suite, native graphics/FPS, native Chosen repair,
+platform package, live provider, or stable-release claim. Next
+Frontier 79/400 (19.75%), broad 0/100, Master 0/8 unchanged;
+no new criterion. No branch update, CI or release by this sync.
