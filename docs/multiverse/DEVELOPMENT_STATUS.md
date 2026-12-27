@@ -4262,3 +4262,62 @@ not a new Node run on this driver/diagnostic-only tree.
 No native Swift/Vision compilation, platform package, stable release
 or new roadmap phase credit established. The next exact hosted native
 run remains required; no ref, CI, release or merge in this checkpoint.
+
+### Apple Silicon Work: corroborated initial picker, original first F6 only
+
+Actual Apple Silicon packaged Godot job `161326018183` on official
+head `c8f6cabcc3ec72ef31b05a1aaf4ac431d52b69e5` failed Work run 1
+step 1 before sending the original F6. Exact maximized owner crop
+width .400 / height .799. Fixed OCR diagnostics: full picker
+`01 The Nexus` 0/1, other three exact Nexus witnesses 1/1 each;
+pane all four exact 1/1, neither pass any veto, result
+`no-complete-full-nexus`. The actual 28-chunk exact OCR-frame
+reduced screenshot shows the Nexus picker, heading, Comfort and
+scripted check, no Directory or modal. The previous newly strict
+initial pre-F6 gate therefore correctly refused under its then
+rules; no action was sent. Actual Ride 17 keys/8 saves and Evidence
+363 keys/7 saves passed in that job. Why full picker OCR confidence
+was low is not established; there is no repaired native run yet.
+
+Exact source-only independently approved
+`af77ec325baf170850e5516b0b6379f76c20dddd`
+(tree `b89e908dbea5f67e86497d14cf1f02b6cc17a52d`),
+parent actual c8f6cab. Only the original first non-saving Work F6
+on exact initial run 1/run 2 step 1 may use a complete, exact pane
+Nexus proof if the existing result is precisely
+`no-complete-full-nexus`, all four full and pane labels remain
+unique and co-located, only full picker confidence is weak, the
+other three full witnesses remain confident, all full coordinates,
+ordering, spread and height satisfy existing limits, and all four
+positions (including the weak picker) agree within existing
+cross-pass tolerances. All existing foreground, held-key, key-count,
+process/run, profile and writer-lease guards remain required. The
+new fixed diagnostic reports only `full` or `first-only`; no raw
+OCR values. The first-only mode never qualifies for recovery even
+if the next screenshot is a complete Nexus. A strict Directory
+proof remains mandatory after the original F6; recovery still
+requires the existing complete before/after full-frame Nexus proof.
+Busy, subsequent route, focus, Return, typing, save, approval,
+input, native observation, workflow and shipping gates are unchanged.
+
+Focused author actual source tests 27/27; both initial Work runs
+accept only the original F6 on the corroborated weak-picker proof,
+no replay on strict post-Nexus, 20 contradictory pre-proof
+mutations refuse before input, 12 pre/post process/scope guard
+cases refuse, existing strict full recovery remains covered.
+Independent source approval: 14 helper negative and 10 exact
+mock-driver branch cases passed (no native environment).
+Authenticated c8f6cab→af77ec32 ahead 1/behind 0 exactly two driver
+and mock test paths. Broad exact run 137/137 Mac helper, 579/579
+generic, 83/83 packaging/accessibility = 799/799, all exit 0.
+Actual installed Godot 4.8 headless Work 209 presses/8 saves/day 3,
+compact focus and Nexus preview; Busy 287/8, task and reply
+refusal, two fixture requests, finished/cancelled/fired each 1,
+compact focus; Chosen 169/2, four choices, one cancellation, two
+refusals, all exit 0. These are actual source journeys, not native
+Vision or input delivery. Product source unchanged; prior official
+Node 671/651 pass/1 skip/19 established restricted-host failures and
+CORE0 are separate earlier evidence, not a new Node run. No native,
+stable, package, branch or roadmap phase credit. The next exact
+hosted checks remain required; no ref, CI, merge or publication
+performed by this source checkpoint.
