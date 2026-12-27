@@ -16,7 +16,7 @@ const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
-const { execFile, spawn } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const { once } = require('node:events');
 const net = require('net');
 
@@ -71,7 +71,7 @@ const launch = (env = {}) => _electron.launch({
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
-  env: { ...process.env, LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
+  env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
 });
 // The full-relaunch case starts only after the old main process has released its
 // OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
@@ -1716,8 +1716,56 @@ let app;
   } catch (e) {
     check('System Update Center opens through the native desktop and Maintenance', false, String(e));
   }
-  await app.close();
+  const testPower = PACKAGE && process.platform === 'linux';
+  if (testPower) await closeForRelaunch(app);
+  else await app.close();
   stopWorker();
+
+  // Exercise the Linux session override in the actual packaged renderer.
+  // The hosted ARM runner can check the launch prerequisites, not Pi hardware.
+  if (testPower) {
+    if (process.arch === 'arm64') {
+      const home = fs.mkdtempSync(path.join(out, 'Pi home '));
+      const env = { ...process.env, HOME: home, XDG_DATA_HOME: path.join(home, 'data'), XDG_CONFIG_HOME: path.join(home, 'config') };
+      const pi = (...args) => execFileSync('/usr/bin/python3', ['-I', path.join(PACKAGE, 'liminal_pi.py'), ...args],
+        { env, encoding: 'utf8', timeout: 10000 });
+      const preflight = pi('--check', '--auto');
+      console.log(preflight.trim());
+      const entry = 'io.github.crabmane.LiminalOS.Pi.desktop';
+      const menu = path.join(env.XDG_DATA_HOME, 'applications', entry);
+      const login = path.join(env.XDG_CONFIG_HOME, 'autostart', entry);
+      const initial = pi('--status');
+      pi('--menu', 'on', '--auto');
+      const menuOnly = !fs.existsSync(login) && fs.readFileSync(menu, 'utf8').endsWith(' --auto\n');
+      pi('--autostart', 'on', '--software');
+      const both = pi('--status');
+      const software = fs.readFileSync(login, 'utf8').endsWith(' --software\n');
+      pi('--autostart', 'off');
+      const keptMenu = fs.existsSync(menu) && !fs.existsSync(login);
+      pi('--menu', 'off');
+      check('Packaged Pi shortcuts are opt-in, keep separate options and uninstall independently',
+        /Automatic display choice: (low|standard)/.test(preflight) && initial.includes('menu: off') && initial.includes('autostart: off') &&
+        menuOnly && software && both.includes('menu: on (auto)') && both.includes('autostart: on (low, software)') &&
+        keptMenu && !fs.existsSync(menu) && pi('--status') === initial);
+    }
+    const saved = fs.readFileSync(path.join(prof, 'display.json'), 'utf8');
+    app = await launch({ LIMINAL_LOW_POWER: '1' });
+    p = await app.firstWindow();
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    const power = await p.evaluate(() => ({
+      ...document.documentElement.dataset,
+      scenery: document.querySelectorAll('[data-colony="stars"], [data-colony="clouds"]').length,
+    }));
+    await p.keyboard.press('?');
+    await p.waitForSelector('#display-effects-low', { state: 'attached', timeout: 10000 });
+    const locked = await p.evaluate(() => document.querySelector('.settings')?.textContent.includes('Low-power session') &&
+      ['motion-reduce', 'effects-low', 'lighting-night'].every(id => document.getElementById('display-' + id)?.matches(':disabled:checked')));
+    check('Low-power session skips scenery, explains locked choices and keeps saved settings',
+      power.motion === 'reduce' && power.effects === 'low' && power.lighting === 'night' && power.scenery === 0 &&
+      locked && saved === fs.readFileSync(path.join(prof, 'display.json'), 'utf8'), { power, locked });
+    await closeForRelaunch(app);
+  }
 
   // Discord status, with a made-up application ID and a stand-in on the first name Discord would use. The
   // stand-in is not Discord. If something already listens there, the step is left out and says so.

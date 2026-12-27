@@ -28,6 +28,7 @@ function fixture(t,{machine=0xb7}={}){
   save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1'}}));
   save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
   save('project/docs/RASPBERRY-PI.md','# Pi');
+  save('project/scripts/liminal_pi.py',fs.readFileSync(path.join(ROOT,'scripts','liminal_pi.py')));
   for(const file of ['src/core/shift.js','src/harness/index.js','src/harness/worker-cli.js','src/plugins/demo/liminal-plugin.json','src/plugins/demo/tool.wasm','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
     save('project/'+file);
   return {base,projectRoot,electronDist,output,save,arch:'arm64'};
@@ -37,10 +38,11 @@ test('builds an arm64 folder with the launcher, the read-me and the run permissi
   const f=fixture(t);
   const built=assemblePortable(f);
   assert.equal(built.output,f.output);
-  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:18,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:19,electronVersion:'45.6.1',appVersion:'0.2.0'});
   const manifest=JSON.parse(fs.readFileSync(path.join(f.output,'SHA256SUMS.json'),'utf8'));
   const executable=manifest.files.filter(row=>row.executable).map(row=>row.file).sort();
   assert.deepEqual(executable,['chrome-sandbox','chrome_crashpad_handler','electron','liminal-os','liminal-worker']);
+  assert.deepEqual(fs.readFileSync(path.join(f.output,'liminal_pi.py')),fs.readFileSync(path.join(ROOT,'scripts','liminal_pi.py')));
   assert.equal(fs.readFileSync(path.join(f.output,'liminal-worker'),'utf8'),WORKER_LAUNCHER);
   assert.equal(fs.readFileSync(path.join(f.output,'PORTABLE-READ-ME.md'),'utf8'),'# Pi');
   assert.equal(fs.readFileSync(path.join(f.output,'liminal-os'),'utf8'),LAUNCHER);
@@ -128,4 +130,19 @@ test('LIMINAL_GPU=off or the saved choice turns the graphics card off, read befo
   assert.ok(main.indexOf('let shown = display.load(PROFILE);')<decide,'the saved choice is read first');
   assert.ok(off<main.indexOf('app.whenReady'),'the switch must come before the app is ready');
   assert.equal((main.match(/disableHardwareAcceleration/g)||[]).length,1);
+});
+
+test('x64 portable keeps the standard launcher without the Pi helper',{skip:!posix},t=>{
+  const f=fixture(t,{machine:0x3e});
+  assemblePortable({...f,arch:'x64'});
+  assert.equal(fs.existsSync(path.join(f.output,'liminal_pi.py')),false);
+  assert.equal(verifyPortable(f.output).arch,'x64');
+});
+
+test('Pi launcher preflight, session flags and private diagnostics',{skip:process.platform!=='linux'},t=>{
+  try { execFileSync('python3',['-B',path.join(__dirname,'liminal_pi_test.py')]); }
+  catch (error) {
+    if(error.code==='ENOENT')return t.skip('Python 3 is optional outside the Pi launcher.');
+    throw error;
+  }
 });

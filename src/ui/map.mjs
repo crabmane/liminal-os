@@ -1,3 +1,4 @@
+import { currentDisplay } from './comfort.mjs';
 import { SPRITES, CREW_SPRITES, PX, snap, stamp, avatarSprite } from './sprites.mjs';
 import { SIZE, NOOK, GOLD } from './expedition.mjs';
 import { iso, openWorld, frameOf, HOME, clampZoom, clampFocus, inAtrium, locate, wingsInView, tileOf, FOOTPRINT, inFootprint, VIEW } from './world.mjs';
@@ -280,6 +281,7 @@ function cursor(){
 export const still=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce'||d.effects==='low')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
 const scenes = new WeakMap();
 function buildScene(root){
+  const {lowPower}=currentDisplay();
   const floor=svg('g'), props=svg('g',{'data-layer':'depth-props'}), signs=svg('g'), land=ground(), sel=svg('g',{'data-layer':'selection'});
   // Everything that scrolls with the camera sits in one group; the vignette stays on the glass.
   const stage=svg('g',{'data-layer':'station'}), under=svg('g',{'pointer-events':'none','aria-hidden':'true'});
@@ -299,7 +301,7 @@ function buildScene(root){
     if((x*9+y*7)%3===0) shimmer(details,a-6,b+3,y>4);
     // Pixel strips suggest polished tile catching the kiosk and overhead lights.
     const seam=(x*5+y*3)%7;
-    if(seam===1||seam===4){
+    if(!lowPower && (seam===1||seam===4)){
       const tone=(x+y)%3===0?'#ffcaac':(x%3===0?'#b7e4e3':'#789aeb');
       const streak=svg('g',{'data-scenery':'floor-glint',opacity:seam===1?'.58':'.33'});
       square(streak,a-12,b-2,14,2,tone);square(streak,a-6,b,18,2,tone);square(streak,a+2,b+2,6,2,tone);
@@ -313,7 +315,11 @@ function buildScene(root){
   ordered.push([12.9,6,directoryKiosk()],[18.9,11,threshold()]);
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
-  stage.append(land,under,floor,decks,sel,nightLights(),props,dustMotes(),names,signs);
+  stage.append(land,under,floor,decks,sel);
+  if(!lowPower)stage.append(nightLights());
+  stage.append(props);
+  if(!lowPower)stage.append(dustMotes());
+  stage.append(names,signs);
   const mini=svg('g',{'data-layer':'minimap','aria-hidden':'true'});
   root.replaceChildren(stage,mini);
   return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null,

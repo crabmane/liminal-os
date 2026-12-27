@@ -57,10 +57,18 @@ function normalize(input = {}, base = DEFAULTS) {
   return out;
 }
 
-// Change some choices and keep the rest.
-function merge(current, change) {
+// A launch override, never a new saved preference. Keep the operator's choices
+// for normal launches even if a client sends the entire effective view back.
+const LOW_POWER = Object.freeze({ motion: 'reduce', effects: 'low', lighting: 'night' });
+function forSession(saved, lowPower) {
+  return lowPower ? { ...saved, ...LOW_POWER, lowPower: true } : saved;
+}
+
+function merge(current, change, lowPower = false) {
   const c = change && typeof change === 'object' ? change : {};
-  return normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  const next = normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  if (lowPower) for (const key of Object.keys(LOW_POWER)) next[key] = current[key];
+  return next;
 }
 
 function load(dir) {
@@ -78,4 +86,4 @@ function save(dir, prefs) {
   return value;
 }
 
-module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, forSession, merge, load, save };

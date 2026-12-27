@@ -86,8 +86,12 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
     catch (e) { say(e.message); return false; }
   };
 
+  if (view.prefs.lowPower) {
+    out.append(text('Low-power session · Less motion, Low effects and Night lighting are temporary. Close the app and start it normally to use your saved choices.'));
+  }
   for (const [field, legend, options] of GROUPS) {
     const set = node('fieldset', null, { 'data-setting': field });
+    if (view.prefs.lowPower && ['motion', 'effects', 'lighting'].includes(field)) set.disabled = true;
     set.append(node('legend', legend));
     for (const [value, label] of options) {
       const id = `display-${field}-${value}`;

@@ -1,0 +1,259 @@
+"""Launch the portable ARM64 desktop or manage its shortcuts. Low power is the default."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+SAMPLES = 60
+INTERVAL = 5
+DESKTOP_ID = 'io.github.crabmane.LiminalOS.Pi.desktop'
+# Launch heuristics for --auto, independent of firmware throttling limits.
+MIN_AVAILABLE_MIB = 2048
+MAX_START_C = 65
+
+
+def read(path):
+    try:
+        return Path(path).read_text().strip().rstrip('\0')
+    except (OSError, UnicodeError):
+        return ''
+
+
+def sample():
+    """System-wide measurements. Missing sensors stay absent."""
+    result = {}
+    for line in read('/proc/meminfo').splitlines():
+        fields = line.split()
+        if (len(fields) >= 3 and fields[0] in ('MemAvailable:', 'MemTotal:')
+                and fields[1].isdigit() and fields[2] == 'kB'):
+            result[fields[0][:-1] + '_MiB'] = int(fields[1]) // 1024
+    temp = read('/sys/class/thermal/thermal_zone0/temp')
+    if temp.isdigit():
+        result['zone0_C'] = int(temp) / 1000
+    return result
+
+
+def auto_profile(readings):
+    """Make one decision at launch. Leave preferences and running work alone."""
+    available = readings.get('MemAvailable_MiB')
+    temp = readings.get('zone0_C')
+    if available is None or available < MIN_AVAILABLE_MIB:
+        return 'low', 'available memory is unknown or below the startup target'
+    if read('/sys/class/thermal/thermal_zone0/type') not in ('cpu-thermal', 'cpu_thermal', 'soc-thermal'):
+        return 'low', 'thermal zone 0 is not a recognized processor sensor'
+    if temp is None or not 0 < temp < MAX_START_C:
+        return 'low', 'processor temperature is unknown or outside the startup range'
+    return 'standard', 'both readings meet the startup targets'
+
+
+def entry_paths():
+    def base(key, default):
+        path = Path(os.getenv(key) or '')
+        return path if path.is_absolute() else Path.home() / default
+
+    return {
+        'menu': base('XDG_DATA_HOME', '.local/share') / 'applications' / DESKTOP_ID,
+        'autostart': base('XDG_CONFIG_HOME', '.config') / 'autostart' / DESKTOP_ID,
+    }
+
+
+def desktop_entry(folder, profile, software):
+    """XDG desktop entry. No shell, inherited arguments or diagnostic flags."""
+    if not folder.is_absolute() or not str(folder).isprintable():
+        raise ValueError('Choose an absolute package path without control characters.')
+    # XDG unescapes the value before parsing quoted Exec arguments. Escape
+    # backslashes for both passes, and double literal percent field markers.
+    def value(path):
+        return str(path).replace('\\', '\\\\')
+
+    script = str(folder / 'liminal_pi.py')
+    quoted = ''.join('\\' + c if c in '\\"$`' else c for c in script)
+    argument = value(quoted).replace('%', '%%')
+    flags = {'low': '', 'standard': ' --standard', 'auto': ' --auto'}[profile]
+    if software:
+        flags += ' --software'
+    return (
+        '[Desktop Entry]\nType=Application\nName=LIMINAL OS\n'
+        'Comment=Open the 2D station and local agent workspace\n'
+        'Categories=Utility;\nTerminal=false\n'
+        f'Icon={value(folder / "resources/app/src/desktop/icon.png")}\n'
+        f'TryExec={value(folder / "liminal-os")}\n'
+        f'Exec=/usr/bin/python3 -I "{argument}"{flags}\n'
+    ).encode('utf-8')
+
+
+def entry_state(path, folder):
+    """Only recognize exact entries for this copy. Never follow entry links."""
+    if path.parent.is_symlink():
+        raise ValueError(f'Refusing a linked shortcut directory at {path.parent}')
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            if os.path.samestat(info, os.fstat(fd)):
+                data = stream.read(65536)
+                for profile in ('low', 'standard', 'auto'):
+                    for software in (False, True):
+                        if data == desktop_entry(folder, profile, software):
+                            return profile, software
+    raise ValueError(f'Unrecognized or edited shortcut at {path}. Check it manually. Nothing changed.')
+
+
+def shortcut(folder, name, action, profile, software):
+    path = entry_paths()[name]
+    existing = entry_state(path, folder)
+    if action == 'off' and existing:
+        path.unlink()
+        existing = None
+    if action == 'on' and existing != (profile, software):
+        if existing:
+            raise ValueError(f'Turn --{name} off first to change its launch options.')
+        data = desktop_entry(folder, profile, software)
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Publish a complete, private file without replacing anything at the
+        # destination, even if another setup is racing to create it.
+        with tempfile.NamedTemporaryFile(dir=path.parent) as tmp:
+            tmp.write(data)
+            tmp.flush()
+            os.link(tmp.name, path)
+        existing = profile, software
+    label = 'off' if not existing else 'on (' + existing[0] + (', software' if existing[1] else '') + ')'
+    print(f'{name}: {label}  {path}')
+
+
+def check(folder):
+    errors = []
+    if platform.system() != 'Linux' or platform.machine() not in ('aarch64', 'arm64'):
+        errors.append('Use 64-bit ARM Linux.')
+    if getattr(os, 'geteuid', lambda: None)() == 0:
+        errors.append('Run as your desktop user without sudo.')
+    if not (os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY')):
+        errors.append('Open a terminal in the desktop session.')
+    for name in ('liminal-os', 'electron'):
+        path = folder / name
+        if not path.is_file() or not os.access(path, os.X_OK):
+            errors.append('Missing or non-executable ' + name + '. Extract the portable tar.gz with tar.')
+    if not (folder / 'resources/app/src/desktop/main.js').is_file():
+        errors.append('Missing LIMINAL OS app. Run this script inside the unpacked ARM64 build.')
+    try:
+        with (folder / 'electron').open('rb') as stream:
+            header = stream.read(20)
+        if header[:6] != b'\x7fELF\x02\x01' or header[18:20] != b'\xb7\x00':
+            errors.append('Expected an ARM64 Electron binary.')
+    except OSError:
+        errors.append('Cannot read Electron binary.')
+    return errors
+
+
+def run(folder, software, report, standard=False, auto_readings=None):
+    env = os.environ.copy()
+    env.pop('ELECTRON_RUN_AS_NODE', None)
+    env['LIMINAL_LOW_POWER'] = '0' if standard else '1'
+    if software:
+        env['LIMINAL_GPU'] = 'off'
+    command = [str(folder / 'liminal-os')]
+    # The bundled launcher resolves its own path. Normal use needs no monitor.
+    if not report:
+        os.execve(command[0], command, env)
+
+    start = time.monotonic()
+    with tempfile.NamedTemporaryFile(mode='w', prefix='liminal-pi-', suffix='.jsonl',
+                                     dir=Path.home(), delete=False) as log:
+        print('Local report:', log.name, flush=True)
+
+        def record(**values):
+            print(json.dumps(dict(seconds=round(time.monotonic() - start, 2), **values)),
+                  file=log, flush=True)
+
+        record(page_bytes=os.sysconf('SC_PAGE_SIZE'), low_power=not standard,
+               automatic=auto_readings is not None, software_requested=env.get('LIMINAL_GPU') == 'off')
+        with subprocess.Popen(command, cwd=folder, env=env) as app:
+            # Bound SD card writes even if the station is left on for days.
+            for index in range(SAMPLES):
+                # Include the readings behind an automatic decision as the first sample.
+                record(**(auto_readings if index == 0 and auto_readings is not None else sample()))
+                try:
+                    app.wait(timeout=INTERVAL)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+            code = app.wait()
+            record(exit_code=code)
+            return code
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--check', action='store_true', help='check prerequisites and exit')
+    action.add_argument('--menu', choices=['on', 'off'], help='add or remove the app menu shortcut')
+    action.add_argument('--autostart', choices=['on', 'off'], help='open the app at desktop sign-in or turn this off')
+    action.add_argument('--status', action='store_true', help='show both shortcuts without starting the app')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--standard', action='store_true', help='use saved display choices')
+    mode.add_argument('--auto', action='store_true', help='choose low power or saved settings once at launch')
+    parser.add_argument('--software', action='store_true', help='request software rendering for this run')
+    parser.add_argument('--report', action='store_true', help='record up to five minutes of system readings and the exit code')
+    args = parser.parse_args(argv)
+    setup = args.menu or args.autostart
+    if args.report and (setup or args.status or args.check):
+        parser.error('--report is only for an interactive launch')
+    if (args.status or setup == 'off') and (args.software or args.auto or args.standard):
+        parser.error('Only specify a display mode when launching or enabling a shortcut')
+    folder = Path(__file__).resolve().parent
+    if args.status or setup:
+        if platform.system() != 'Linux' or os.geteuid() == 0:
+            parser.error('Manage shortcuts as your normal Linux desktop user.')
+        # Removal and inspection must also work over SSH and with a broken app.
+        if setup == 'on':
+            errors = check(folder)
+            if not os.access('/usr/bin/python3', os.X_OK):
+                errors.append('Shortcuts need /usr/bin/python3.')
+            if errors:
+                print(*errors, sep='\n', file=sys.stderr)
+                return 2
+        profile = 'auto' if args.auto else 'standard' if args.standard else 'low'
+        failed = False
+        for name in ('menu', 'autostart'):
+            if args.status or getattr(args, name):
+                try:
+                    shortcut(folder, name, setup, profile, args.software)
+                except (OSError, ValueError) as error:
+                    print(error, file=sys.stderr)
+                    failed = True
+        return int(failed)
+
+    readings = sample()
+    print(read('/proc/device-tree/model') or platform.machine(), readings)
+    if hasattr(os, 'sysconf') and os.sysconf('SC_PAGE_SIZE') != 4096:
+        print('Non-4K pages detected. For blank windows see PORTABLE-READ-ME.md.')
+    errors = check(folder)
+    if errors:
+        print(*errors, sep='\n', file=sys.stderr)
+        return 2
+    if args.auto:
+        profile, reason = auto_profile(readings)
+        print(f'Automatic display choice: {profile} ({reason}).')
+        args.standard = profile == 'standard'
+    print('ARM64 desktop preflight passed.', flush=True)
+    if args.check:
+        return 0
+    try:
+        return run(folder, args.software, args.report, args.standard, readings if args.auto else None)
+    except OSError as error:
+        print('Could not launch or write the report:', error, file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

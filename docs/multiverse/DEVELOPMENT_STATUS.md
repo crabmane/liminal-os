@@ -3380,3 +3380,31 @@ Mac transition are unverified in Linux source environment. Preserve all
 native gate thresholds, exact head check, and no merge or publication
 until fresh full validation. No retry of old failed or canceled jobs
 after a corrected head.
+
+### Synchronization with Raspberry Pi desktop changes (2026-12-27)
+
+The reviewed two-observation repair (416e3f2cf6a16fe84661379f4cee2ad031dd6eb2,
+tree 2cfc3094e5891f5ff633c7782a5b047fbbfe1283) was integrated with main
+7174735fe633f41fcda837c6689c7e49942237ad, including merged PRs #239 and
+#240, at local merge 7f12d3b3cdd4ba05115b87bf9f393e50353af285 (tree
+2d5beebe5c67583de8cb93cbeb9d53da7f620557). The sole conflict,
+scripts/accept-ui.js, preserves the complete Update Center acceptance
+block and the Linux packaged Pi close/relaunch lifecycle; only the
+redundant unconditional app close was removed. All Godot blobs match
+the independently reviewed repair. Syntax and diff checks passed.
+
+On that exact integrated source, 166/166 focused Python Mac driver,
+fixture, and packaging helper tests passed. Headless Godot source
+journeys passed: Chosen 169 presses/two saves/four chosen/one cancel/two
+refusals; Work 209 presses/eight saves/day three, including lost-F6 and
+compact-focus probes; Brought 307 presses/five saves/two writes/one
+traveler taken in/one room/two refusals/four chosen/one cancel; Keys
+first/restart persisted preferences. Linux source verification also passed
+41/41 focused Node Pi/display/update/packaging/release tests, 8/8 Python
+Pi launcher tests, and the CORE rehearsal. Full Node suite: 645 tests,
+625 passed, one skipped, 19 failed, all 19 with the known sandbox
+Discord Unix-domain socket listen EPERM (not a green full suite).
+No native macOS Swift/Vision compilation, graphical/native package
+acceptance, or physical Pi operation was verified in this Linux
+environment. The merged candidate still requires a fresh all-platform
+exact-head hosted matrix; no prior native gate is waived.
