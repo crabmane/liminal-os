@@ -576,3 +576,35 @@ bytes for each pin; original bytes remain unchanged. Native rendered
 pixels, appearance of the actual shadows, frame times and AAA quality
 remain unverified. The high-fidelity desktop-default goal still requires
 native hardware qualification; low-power is not forced on capable hardware.
+
+**Exact Curtain evidence.** Independent review approved production source
+`c3dcfd2566a8c2c5f2542a13a8187c847a641eac`, tree
+`284f3f83c43b905a8bbd47125df8173388722544`. The test-only exact child
+`2d75a57950d90292103e6d7830dd0bf8b211c495`, tree
+`cdfc4e38f48a5ce21995be06c67fbcdfc592de4d`, was independently approved.
+Production bytes are unchanged. The additional actual test demonstrates
+that a never-selected foreign shadow true survives frames, room entry and
+refusal of the high profile; independent false while high releases all
+other owned shadow flags; later foreign true survives frames and travel
+after release. The original active guard remained byte-identical.
+
+Godot 4.8 Linux source: atmosphere 8/8; original drape and new per-pin
+missing/cache-tampered cases 7/7; original seating asset cases 3/3;
+room ambience 1/1; finite Dream lifecycle 1/1 (nodes 2176→2176,
+resources 59→59); navigation 7/7 plus search persistence/refusal;
+overview 2/2; actual City route and persistence passed. Distribution and
+native artifact structure tests 19/19, strict shared City registry 1/1.
+The parent production source was used for the unchanged adjacent suite;
+the test-only child additionally passed its new source ownership cases.
+
+Two independent clean sealed Linux Preview resource packs built from the
+byte-identical production parent were identical, 1,803,652 bytes each,
+SHA-256
+`5827ff3b24255fe9270bbaecbfd88c0bf21bdfed0369abb69e931f08d90b66e9`.
+The final test-only child's external smoke (excluded from shipping copy)
+was mounted against both packs and passed, including the added independent
+shadow lifecycle. Actual CPU setup times were 542 ms in the final source
+test and 565/595 ms with the final external smoke; these are not GPU/VRAM
+or FPS measurements. No native rendered-scene screenshot, physical
+rendering/benchmark, cross-filesystem reproduction, changed platform
+claim, release, publisher action or automatic startup graphics mode.
