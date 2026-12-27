@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 64,
+    "verifiedCriteria": 65,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 16
+    "criterionCompletionPercent": 16.25
   },
   "features": [
     {
@@ -218,15 +218,24 @@
       "status": "Partially implemented",
       "referencePaths": [
         "src/harness/memory.js",
-        "test/knowledge-graph.test.mjs"
+        "test/knowledge-graph.test.mjs",
+        "editions/godot/src/note_links.gd",
+        "editions/godot/tests/note_links_smoke.gd"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Scoped local memory links and graph present; activity history, persistent cross-source entity provenance and cross-edition parity absent.",
+      "evidenceScope": "Actual Godot 2D Archive saved-note literal one-hop outgoing/backlink graph, exact title matching, deduplication, bounds and source save/reopen; no semantic inference or native proof. Existing Electron scoped memory graph remains separate.",
+      "remainingWork": "Scoped Electron local memory graph and Godot 2D explicit saved note links exist. Activity history, persistent cross-source entity provenance, shared authoritative cross-edition graph, complete 3D integration and native/accessibility/performance validation remain open.",
       "acceptanceCriteria": [
         {
           "id": "NF-006-1",
           "requirement": "Implement and exercise one bounded useful operation for personal knowledge graphs, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "89818a3020074a9da0a03069370ece7c28066b0d",
+            "tree": "1d0877c0b6b3c45f31266916cffe19403c6680d1",
+            "observedAtUTC": "2026-12-27T13:39:38Z",
+            "testPath": "editions/godot/tests/note_links_smoke.gd",
+            "scope": "Actual Godot 4.8 source save/reopen through mounted Archive, explicit exact selected saved note, directed literal one-hop outgoing/incoming dedup and self/unresolved counts, no unsaved edits or detached-control action, 64 notes/256 KiB/128 references/4096 occurrences and invalid metadata refusal, byte-identical saved profile on read. Independently replayed both stages; strict package exclusion gate 16/16. Not native or semantic/cross-edition acceptance."
+          }
         },
         {
           "id": "NF-006-2",
