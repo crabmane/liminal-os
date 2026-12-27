@@ -51,15 +51,16 @@ def path_valid(name: str) -> bool:
     return len(name) <= 200 and NAME.fullmatch(name) is not None and all(part not in (".", "..") and not part.endswith(".") and part.split(".", 1)[0].upper() not in reserved for part in name.split("/"))
 
 
-def parse_pack(data: bytes) -> dict[str, bytes]:
-    """Validate exact observed standalone pack layout. Untrusted input never mounted."""
+def _parse_pack(data: bytes, expected_count: int) -> tuple[dict[str, bytes], dict[str, int]]:
+    """Internal seam for the two explicitly reviewed standalone layouts."""
+    refuse(type(expected_count) is int and expected_count in (COUNT, 157), "Unsupported expected member count")
     refuse(type(data) is bytes and BASE + 4 <= len(data) <= MAX_PACK, "Unsupported pack size/type")
     header = struct.unpack_from("<6I2Q", data)
     refuse(header[:6] == HEADER and header[6] == BASE, "Unsupported PCK format, version, flags or file base")
     directory = header[7]
     refuse(BASE <= directory <= len(data) - 4 and directory % ALIGN == 0 and not any(data[40:BASE]), "Bad directory offset or reserved header")
     count, = struct.unpack_from("<I", data, directory)
-    refuse(count == COUNT, "Unexpected member count")
+    refuse(count == expected_count, "Unexpected member count")
     pos = directory + 4
     result: dict[str, bytes] = {}
     intervals: list[tuple[int, int, str]] = []
@@ -96,7 +97,12 @@ def parse_pack(data: bytes) -> dict[str, bytes]:
         cursor = align(end, ALIGN)
         refuse(cursor <= directory and not any(data[end:cursor]), "Nonzero member padding")
     refuse(cursor == directory, "Unexpected data before directory")
-    return result
+    return result, {name: start - BASE for start, _, name in intervals}
+
+
+def parse_pack(data: bytes) -> dict[str, bytes]:
+    """Validate the legacy exact 109-member layout; never mount input."""
+    return _parse_pack(data, COUNT)[0]
 
 
 def manifest_of(members: dict[str, bytes]) -> dict:
