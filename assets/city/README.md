@@ -86,3 +86,71 @@ commit 1ab4972 with these asset-only files: 593/613 pass, one designed skip,
 The kit and its source are original LIMINAL OS contributions under the
 repository's existing MIT license. Preserve attribution/license when
 redistributing.
+
+### Optional Blender-to-Retail consistency receipt
+
+For the trusted original kit, Blender 4.3.2 can emit a compact,
+versioned, unsigned data receipt after the existing full byte validator,
+actual editable-library checks and clean GLB reimports succeed:
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python assets/city/validate_blender.py -- assets/city/generated --receipt
+```
+
+Copy only the compact JSON following `CITY_KIT_BLENDER_RECEIPT ` from
+stdout. No output file is written by this optional mode. The original
+command without `--receipt` still performs its previous checks. Only
+run this developer command in the reviewed source checkout with the
+trusted original kit; opening arbitrary .blend files is not a supported
+workbench operation.
+
+In Godot 3D, open Retail → Bundled City Kit (physical counter or
+conventional directory) and choose **Paste Blender receipt**. The desk
+compares all four asset IDs, actual byte sizes and SHA-256 pins, triangle
+counts, sorted material names, and asset-local metre bounds against a
+fresh passive decode of the four existing bundled original GLBs. Both
+editable-library and imported values must agree; meter-space bounds
+are encoded as canonical signed micrometre strings in glTF/Godot
+X,Y,Z axes (Blender X,Z,-Y), with at most 100 µm (0.1 mm) tolerance
+for engine floating-point differences. Matching bytes are exact.
+Missing/corrupt pinned bytes or failed decode make the asset Unavailable.
+A different supplied value produces Mismatch.
+
+The initial accepted receipt format is exactly
+`liminal-city-blender-receipt/1` with reported Blender version 4.3.2,
+fixed order/IDs, compact sorted-key ASCII JSON, canonical integer
+strings, no extra or duplicate fields, and a maximum 8192 UTF-8 bytes
+(including an optional single LF or CRLF). No general Blender import,
+path, command, application launch, external source or receipt file is
+provided. The OS clipboard is read only by the explicit Paste action;
+the supplied content is neither displayed nor retained. Only fixed
+asset names and categorical results are shown, cleared on selection, replacement Verify/Inspect/Paste,
+Share/document subview changes and exit.
+
+The receipt is **unsigned supplied data**. Matching the fixed geometry
+does not authenticate that somebody ran Blender, certify their .blend
+file, attest original authorship or grant authority. No new geometry is
+inserted into the world; the existing independently available Inspect
+geometry and Verify selected bundled asset actions are unchanged.
+No saved layout, data, user files, network or credentials are touched.
+
+Source validation uses:
+
+```sh
+python3 editions/godot-3d/smoke-blender-receipt.py /path/to/godot --blender /path/to/blender
+```
+
+The checked-in test fixture was generated from actual Blender 4.3.2
+using the original kit. With `--blender`, the wrapper reruns actual
+Blender and requires exact receipt equality, separately verifies the
+old validator path and missing receipt on corrupt GLB or invalid
+editable library, then exercises real mounted Godot Retail, compact
+layouts, stale/hostile inputs, restart, cache tampering and missing
+assets. Without `--blender`, CI exercises the captured fixture only;
+it is not a fresh Blender run. The headless Godot display in this
+environment cannot provide a clipboard; the explicit button safely
+refuses it and the tests pass the exact generated receipt into the
+same scoped mounted review boundary. Native clipboard, native graphics,
+Blender launch from the application, other Blender versions, Electron,
+Godot 2D and platform packaging are not validated by this bridge.

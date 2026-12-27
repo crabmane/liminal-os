@@ -142,9 +142,13 @@ func _test() -> void:
 		need(panel.share_is_open() and panel._share_notice.text.contains("invalid or changed") and FileAccess.get_file_as_string(path)==original,"Invalid existing layout accepted import.")
 		_finish()
 		return
-	# Existing keyboard ring preserved; new share action appended after all 11.
-	for i in 11: key(KEY_TAB)
-	need(panel._share_button.has_focus(),"New share action not appended to old catalogue keyboard ring.")
+	# The earlier independently verified geometry action was added before
+	# the report. Assert the entire current existing sequence, not its old
+	# pre-Inspect tab count (which reached Expedition instead of Share).
+	for control: Control in [panel._verify,panel._inspect,panel._report,panel._seed,panel._preview,panel._save,panel._room_choice,panel._room_preview,panel._room_cancel,panel._close_button,panel._expedition_button,panel._share_button]:
+		key(KEY_TAB)
+		need(control.has_focus(),"Existing catalogue focus order changed at "+control.get_class()+" "+str(control.get_path()))
+	need(panel._share_button.has_focus(),"Share action missing after existing catalogue keyboard ring.")
 	key(KEY_ENTER)
 	need(panel.share_is_open() and panel._share_export.has_focus() and panel._share_export.text.is_empty() and not panel._share_export.editable,"Unsaved default exported or read-only share focus failed.")
 	await compact(panel)

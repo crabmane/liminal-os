@@ -6,6 +6,7 @@ signal expedition_requested(total: int)
 signal recovery_requested
 
 const Assets = preload("res://city_assets.gd")
+const BlenderReceipt = preload("res://blender_receipt.gd")
 const EvidenceReview = preload("res://research_panel.gd")
 const Expedition = preload("res://retail_expedition.gd")
 const SHARE_LIMIT := 128
@@ -14,6 +15,7 @@ var _catalogue_board: VBoxContainer
 var _document_panel: Control
 var _document_button: Button
 var _recovery_button: Button
+var _blender_receipt_button: Button
 var _share_board: VBoxContainer
 var _share_button: Button
 var _share_export: TextEdit
@@ -102,6 +104,12 @@ func _ready() -> void:
 	_recovery_button.accessibility_name="Open fixed local notebook recovery snapshot (no file chooser)"
 	_recovery_button.pressed.connect(func(): recovery_requested.emit())
 	verify_row.add_child(_recovery_button)
+	_blender_receipt_button=Button.new()
+	_blender_receipt_button.text="Paste Blender receipt"
+	_blender_receipt_button.accessibility_name="Paste supplied Blender validation receipt and compare to original bundled City Kit"
+	_blender_receipt_button.tooltip_text="Paste only the exact compact JSON receipt. Unsigned consistency check, no Blender launch or user file access."
+	_blender_receipt_button.pressed.connect(_paste_blender_receipt)
+	verify_row.add_child(_blender_receipt_button)
 	_report = TextEdit.new()
 	_report.accessibility_name = "Bundled asset verification result"
 	_report.editable = false
@@ -181,7 +189,7 @@ func _ready() -> void:
 	_document_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_document_panel)
 	_document_panel.close_requested.connect(close_document)
-	var ring: Array[Control] = [_choice,_verify,_inspect,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length,_recovery_button]
+	var ring: Array[Control] = [_choice,_verify,_inspect,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length,_recovery_button,_blender_receipt_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -239,6 +247,21 @@ func _verify_asset() -> void:
 		_report.text = "Selected bundled asset unavailable or mismatched. No integrity or availability inferred."
 	else:
 		_report.text = "Verified exact reviewed bundled bytes\n%s\nBytes: %d\nSHA-256: %s\nOriginal city kit sample only; no user files inspected." % [entry.id,entry.bytes,entry.sha256]
+	_report.clear_undo_history()
+
+func _blender_receipt_current() -> bool:
+	return is_open() and _catalogue_board.is_visible_in_tree() and _blender_receipt_button.is_visible_in_tree() and not _blender_receipt_button.disabled and not share_is_open() and not document_is_open()
+
+func _paste_blender_receipt() -> void:
+	if not _blender_receipt_current(): return
+	# Explicit button only. Never automatically read, edit, copy or retain
+	# the OS clipboard, and never display the untrusted pasted receipt.
+	_review_blender_receipt(DisplayServer.clipboard_get() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else "")
+
+func _review_blender_receipt(raw: String) -> void:
+	if not _blender_receipt_current(): return
+	_clear_report()
+	_report.text=BlenderReceipt.render(BlenderReceipt.compare_receipt(raw))
 	_report.clear_undo_history()
 
 func _inspect_geometry() -> void:
@@ -490,7 +513,7 @@ func configure_expedition(running: bool,total: int) -> void:
 	_expedition_length.select(index if index>=0 else 0)
 	_expedition_length.disabled=running
 	_document_button.focus_next=_document_button.get_path_to(_recovery_button if running else _expedition_length)
-	_choice.focus_previous=_choice.get_path_to(_recovery_button)
+	_choice.focus_previous=_choice.get_path_to(_blender_receipt_button)
 	_recovery_button.focus_previous=_recovery_button.get_path_to(_document_button if running else _expedition_length)
 	_expedition_caption()
 
