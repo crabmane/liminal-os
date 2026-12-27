@@ -43,6 +43,23 @@ export function renderWavClip(buffer,first,end){
  return {bytes:output.buffer,frames,start,end:stop,sampleRate:info.sampleRate,channels:info.channels};
 }
 
+// Explicit LF-separated frame pairs; no inferred ranges, duplicate jobs,
+// whole-file copies or coercion. No rendering/allocation until all validate.
+export function parseWavIntervals(buffer,draft){
+ const info=inspectCanonicalWav(buffer);
+ if(typeof draft!=='string'||draft.length>64)throw Error('Invalid frame intervals.');
+ const lines=draft.split('\n'),seen=new Set();
+ if(lines.length<1||lines.length>4)throw Error('Choose one to four intervals.');
+ return Object.freeze(lines.map(line=>{
+  const pair=line.split(':');
+  if(pair.length!==2)throw Error('Invalid frame interval.');
+  const [first,end]=pair,start=frameNumber(first),stop=frameNumber(end);
+  if(start===null||stop===null||start>=stop||stop>info.frames||start===0&&stop===info.frames||seen.has(line))throw Error('Invalid or duplicate frame interval.');
+  seen.add(line);
+  return Object.freeze({first,end});
+ }));
+}
+
 // The real File picker supplies an immutable Blob; use browser intrinsics
 // rather than reading source paths, names or caller-provided accessors.
 function pickedFile(file){
@@ -60,7 +77,10 @@ export function localAudioTrimPanel({node,button,row,text,radio,isCurrent}){
  const end=node('input',null,{type:'text',inputmode:'numeric',maxlength:7,id:'local-wav-end-frame','aria-label':'End sample frame exclusive'});
  const status=node('p','Choose a local WAV to prepare a clip.',{role:'status','aria-live':'polite'});
  const description=node('p','No local clip selected.',{'aria-live':'polite'});
- let turn=0,source=null,reviewed=null,loadingScope=null;
+ const batchDraft=node('textarea',null,{id:'local-wav-batch-intervals','aria-label':'WAV render intervals',maxlength:64,rows:4});
+ const batchStatus=node('p','No render jobs.',{role:'status','aria-live':'polite'});
+ const receipts=node('ol',null,{'aria-label':'WAV render receipts'});
+ let turn=0,source=null,reviewed=null,loadingScope=null,batch=null,timer=null;
  const live=(el=section)=>{
   if(!section.isConnected||!el?.isConnected||!section.contains(el)||!isCurrent())return false;
   for(let p=el;p;p=p.parentElement)if(p.inert||p.hasAttribute('inert'))return false;
@@ -68,13 +88,27 @@ export function localAudioTrimPanel({node,button,row,text,radio,isCurrent}){
  };
  const scopeCurrent=scope=>scope!==null&&radio.clipScope()===scope;
  const activeSource=()=>live()&&source&&scopeCurrent(source.scope);
+ const renderReceipts=jobs=>{
+  receipts.replaceChildren(...jobs.map(j=>node('li','['+j.first+', '+j.end+') · '+j.state+(j.state==='rendered'?' · '+j.frames+' frames · '+j.size+' bytes':''))));
+ };
+ const stopBatch=(message='No render jobs.',retain=false)=>{
+  if(timer!==null){clearTimeout(timer);timer=null;}
+  if(batch){
+   for(const j of batch.jobs){j.bytes=null;if(j.state==='queued')j.state='cancelled';}
+   renderReceipts(retain?batch.jobs:[]);
+  }else if(!retain)renderReceipts([]);
+  batch=null;batchAdd.disabled=true;batchCancel.disabled=true;
+  batchStatus.textContent=message;
+ };
  const reset=(message='Choose a local WAV to prepare a clip.')=>{
-  turn++;source=null;reviewed=null;loadingScope=null;picker.value='';first.value='';end.value='';
+  turn++;source=null;reviewed=null;loadingScope=null;picker.value='';first.value='';end.value='';batchDraft.value='';
+  stopBatch();batchDraft.disabled=true;batchStart.disabled=true;
   first.disabled=true;end.disabled=true;review.disabled=true;add.disabled=true;
   description.textContent='No local clip selected.';status.textContent=message;
  };
  const invalidateReview=()=>{
   turn++;reviewed=null;add.disabled=true;
+  stopBatch();
   status.textContent='Review the selected frame interval before adding.';
  };
  const choose=button('Choose local WAV',()=>{if(live(choose))picker.click();});
@@ -102,6 +136,50 @@ export function localAudioTrimPanel({node,button,row,text,radio,isCurrent}){
    reset('Trimmed copy added to '+p.scope.genre+'. Press the station Play control to listen; nothing started automatically.');
   }else if(live(add)){status.textContent='The station changed or the session clip limit was reached. No clip was added.';}
  },true);
+ const batchCurrent=b=>batch===b&&live()&&activeSource()&&b.source===source&&b.scope===radio.clipScope()&&b.turn===turn&&batchDraft.value===b.draft;
+ const scheduleNext=b=>{
+  timer=setTimeout(()=>{
+   timer=null;
+   if(!batchCurrent(b)){if(batch===b)stopBatch('Render selection changed; previews discarded.',true);return;}
+   const j=b.jobs.find(job=>job.state==='queued');
+   if(!j)return;
+   try{
+    const rendered=renderWavClip(b.source.buffer,j.first,j.end);
+    if(!batchCurrent(b)){if(batch===b)stopBatch('Render selection changed; previews discarded.',true);return;}
+    j.bytes=rendered.bytes;j.frames=rendered.frames;j.size=rendered.bytes.byteLength;j.state='rendered';
+   }catch{
+    j.state='failed';stopBatch('A render failed. No copies added; remaining jobs cancelled.',true);return;
+   }
+   renderReceipts(b.jobs);
+   if(b.jobs.some(job=>job.state==='queued'))scheduleNext(b);
+   else{batchStatus.textContent='All '+b.jobs.length+' copies rendered. Review these receipts, then add all explicitly. Nothing played or added.';batchAdd.disabled=false;}
+  },0);
+ };
+ const batchStart=button('Render WAV intervals',()=>{
+  if(!live(batchStart)||!activeSource())return;
+  invalidateReview();
+  let intervals;
+  try{intervals=parseWavIntervals(source.buffer,batchDraft.value);}
+  catch{batchStatus.textContent='Enter 1–4 unique smaller nonempty frame intervals, one first:end pair per line.';return;}
+  const b={source,scope:source.scope,turn,draft:batchDraft.value,jobs:intervals.map(x=>({...x,state:'queued',bytes:null}))};
+  batch=b;batchCancel.disabled=false;renderReceipts(b.jobs);batchStatus.textContent='Rendering queued local copies. Nothing added or played.';
+  scheduleNext(b);
+ });
+ const batchCancel=button('Cancel render queue',()=>{
+  if(live(batchCancel)&&batch){turn++;stopBatch('Cancelled; rendered previews discarded. No copies added.',true);}
+ },true);
+ const batchAdd=button('Add all rendered copies to station',()=>{
+  const b=batch;
+  if(!b)return;
+  if(!live(batchAdd)||!batchCurrent(b)){stopBatch('Render selection changed; previews discarded.',true);return;}
+  if(!b.jobs.every(j=>j.state==='rendered'&&j.bytes))return;
+  const outputs=b.jobs.map(j=>j.bytes);
+  // Consume the one review before the radio's redraw callback.
+  stopBatch();turn++;
+  if(radio.addClips(outputs,b.scope)){reset('Rendered batch added to '+b.scope.genre+'. Nothing started automatically.');batchStatus.textContent='All '+outputs.length+' rendered copies added. Nothing started automatically.';}
+  else if(live(batchAdd))batchStatus.textContent='Station changed or session clip limit reached. No copies added.';
+ },true);
+ batchDraft.addEventListener('input',()=>{if(live(batchDraft)&&activeSource())invalidateReview();});
  picker.addEventListener('change',async()=>{
   if(!live(picker)){picker.value='';return;}
   const file=picker.files?.length===1?picker.files[0]:null;
@@ -118,7 +196,7 @@ export function localAudioTrimPanel({node,button,row,text,radio,isCurrent}){
    if(!live(picker)||turn!==g||loadingScope!==scope||!scopeCurrent(scope))return;
    source={buffer,info,scope};loadingScope=null;
    first.value='0';end.value=String(info.frames);
-   first.disabled=false;end.disabled=false;review.disabled=false;
+   first.disabled=false;end.disabled=false;review.disabled=false;batchDraft.disabled=false;batchStart.disabled=false;
    description.textContent=info.channels+' channel(s) · '+info.sampleRate+' Hz · '+info.frames+' sample frames · '+(info.frames/info.sampleRate).toFixed(3)+' s.';
    status.textContent='Choose a smaller interval of whole sample frames. End is exclusive.';
   }catch{if(live(picker)&&turn===g&&loadingScope===scope&&scopeCurrent(scope))reset('Unsupported or unreadable WAV. Use canonical PCM16 mono/stereo, 8–48 kHz, at most 4 MiB, without extra metadata chunks.');}
@@ -128,9 +206,12 @@ export function localAudioTrimPanel({node,button,row,text,radio,isCurrent}){
  section.addEventListener('liminal-local-audio-trim-close',()=>reset('Selection cleared. Reopen the clip editor to choose a local WAV.'));
  section.append(node('legend','Local WAV clip editor'),text('Trim an owner-selected PCM16 WAV without changing the original. Only a session copy can be added to the current radio station. No save, autoplay or network.',true),
    row(choose,picker,cancel),description,row(node('label','First frame (0-based)',{for:'local-wav-first-frame'}),first,node('label','End frame (exclusive)',{for:'local-wav-end-frame'}),end),row(review,add),status,
+   node('h3','Local WAV render queue'),text('Enter up to four unique first:end frame pairs, one per line. Local jobs render in order; cancel pending work or review and add all copies together. Session only.',true),
+   node('label','Frame intervals (first:end, end exclusive)',{for:'local-wav-batch-intervals'}),batchDraft,row(batchStart,batchCancel,batchAdd),batchStatus,receipts,
    text('At most 16 generated clips or 32 MiB across stations this session. The normal local-file queues and playback controls are unchanged.',true));
  reset();
  return {section,refresh(){
   if((source&&!scopeCurrent(source.scope))||(loadingScope&&!scopeCurrent(loadingScope)))reset('Station or playback session changed. Choose the local WAV again.');
+  else if(batch&&!batchCurrent(batch))stopBatch('Render selection changed; previews discarded.',true);
  }};
 }

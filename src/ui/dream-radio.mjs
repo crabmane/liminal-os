@@ -65,24 +65,38 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     else notify();
   }
   const active = () => state === 'Playing' || state === 'Loading';
+  function addClips(batch,scope){
+      if(scope!==clipScope)return false;
+      const files=[];let bytes=0;
+      try{
+        if(!Array.isArray(batch)||batch.length<1||batch.length>4)return false;
+        const count=batch.length;
+        for(let i=0;i<count;i++){
+          const d=Object.getOwnPropertyDescriptor(batch,String(i));
+          if(!d||!('value' in d))return false;
+          const info=inspectCanonicalWav(d.value);
+          bytes+=info.bytes;
+          if(bytes>16*1024*1024)return false;
+          const file=new File([d.value],CLIP_NAME,{type:'audio/wav',lastModified:0});
+          if(file.size!==info.bytes||file.type!=='audio/wav'||file.name!==CLIP_NAME||file.lastModified!==0)return false;
+          files.push(file);
+        }
+        if(scope!==clipScope||clipFiles.size+files.length>16||
+           [...clipFiles].reduce((n,f)=>n+f.size,0)+bytes>32*1024*1024)return false;
+      }catch{return false;}
+      // All files validated before touching the one existing queue. Consume
+      // the exact station session once before any renderer notification.
+      invalidateClip();
+      for(const file of files)clipFiles.add(file);
+      queue().files.push(...files);
+      try{notify();}catch{} // A failed redraw cannot undo the actual add.
+      return true;
+  }
   return {
     stop(){invalidateClip();release();notify();},
     clipScope:()=>clipScope,
-    addClip(bytes,scope){
-      if(scope!==clipScope)return false;
-      let info,file;
-      try{
-        info=inspectCanonicalWav(bytes);
-        if(clipFiles.size>=16||[...clipFiles].reduce((n,f)=>n+f.size,0)+info.bytes>32*1024*1024)return false;
-        file=new File([bytes],CLIP_NAME,{type:'audio/wav',lastModified:0});
-        if(file.size!==info.bytes||file.type!=='audio/wav'||file.name!==CLIP_NAME||file.lastModified!==0||scope!==clipScope)return false;
-      }catch{return false;}
-      // Same existing queue, no new player or automatic playback. Consume
-      // this exact station session before notifying any renderer listeners.
-      invalidateClip();clipFiles.add(file);queue().files.push(file);
-      try{notify();}catch{} // A failed redraw cannot undo the actual add.
-      return true;
-    },
+    addClip:(bytes,scope)=>addClips([bytes],scope),
+    addClips,
     snapshot() {
       const { files, at } = queue();
       return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };

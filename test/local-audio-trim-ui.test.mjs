@@ -16,9 +16,10 @@ function pcm(values){
 const file=(name,values=[0,1,2,3],type='audio/wav')=>new File([pcm(values)],name,{type,lastModified:9876});
 test('actual mounted settings trims selected PCM into same local queue, one-use, no autoplay, old controls/read/station/world/Stop inert',async t=>{
  keepGlobals(t,'window','document','Audio');
- const realRead=Blob.prototype.arrayBuffer;let heldFile=null,rejectFile=null,release=null,reads=0;
+ const realRead=Blob.prototype.arrayBuffer;let heldFile=null,rejectFile=null,detachableFile=null,detachableBuffer=null,release=null,reads=0;
  // Only this exact mounted fixture's owner-selected blobs may hold or fail.
  Blob.prototype.arrayBuffer=function(){
+  if(this===detachableFile){reads++;return realRead.call(this).then(buffer=>(detachableBuffer=buffer));}
   if(this===rejectFile){reads++;return Promise.reject(Error('PRIVATE_READ_SENTINEL'));}
   if(this===heldFile){reads++;const pending=this;return new Promise(resolve=>{release=()=>resolve(realRead.call(pending));});}
   reads++;return realRead.call(this);
@@ -116,5 +117,44 @@ test('actual mounted settings trims selected PCM into same local queue, one-use,
  await loaded(file('second',[5,6,7,8]),view);add=preview(view);add.click();
  assert.match(queueStatus(),/1\/2 · liminal-local-clip.wav/);assert.equal(players.length,1);assert.equal(players[0].count,1);
  btn('Clear station',radio()).click();assert.equal(players[0].paused,true);assert.match(queueStatus(),/No tracks yet/);
+ // Actual multi-job renderer: one timer per job, ordered receipts,
+ // cancellation discards prior result and never adds implicitly.
+ const receipt=()=>[...view.querySelector('[aria-label="WAV render receipts"]').children].map(n=>n.textContent);
+ const batch=(draft='0:1\n1:3\n3:4')=>{set('WAV render intervals',draft,view);btn('Render WAV intervals',view).click();};
+ await loaded(original,view);batch('0:1\n0:1');assert.deepEqual(receipt(),[]);
+ batch();assert.deepEqual(receipt(),['[0, 1) · queued','[1, 3) · queued','[3, 4) · queued']);
+ await new Promise(r=>setTimeout(r,0));
+ assert.match(receipt()[0],/rendered · 1 frames · 46 bytes/);assert.match(receipt()[1],/queued/);
+ btn('Cancel render queue',view).click();assert.match(receipt()[1],/cancelled/);assert.match(receipt()[2],/cancelled/);
+ await new Promise(r=>setTimeout(r,20));assert.match(queueStatus(),/No tracks yet/);assert.equal(btn('Add all rendered copies to station',view).disabled,true);
+ // A synthetic runtime read failure between serial jobs must not invent
+ // success or add any already-rendered result.
+ detachableFile=original;await loaded(original,view);batch();
+ await new Promise(r=>setTimeout(r,0));assert.match(receipt()[0],/rendered/);
+ structuredClone(detachableBuffer,{transfer:[detachableBuffer]});detachableFile=null;
+ await until(()=>receipt()[1]?.includes('failed'),'actual failed render');
+ assert.match(receipt()[2],/cancelled/);assert.equal(btn('Add all rendered copies to station',view).disabled,true);assert.match(queueStatus(),/No tracks yet/);
+ await loaded(original,view);
+ batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'render queue complete');
+ assert.deepEqual(receipt(),['[0, 1) · rendered · 1 frames · 46 bytes','[1, 3) · rendered · 2 frames · 48 bytes','[3, 4) · rendered · 1 frames · 46 bytes']);
+ let batchAdd=btn('Add all rendered copies to station',view);
+ field('WAV render intervals',view).value='1:2';batchAdd.click();assert.match(queueStatus(),/No tracks yet/);
+ batch();await until(()=>!batchAdd.disabled,'fresh render');tune('Bossa Nova');tune('Commercial Vaporwave');batchAdd.click();assert.match(queueStatus(),/No tracks yet/);
+ await loaded(original,view);batch();view.setAttribute('inert','');await new Promise(r=>setTimeout(r,20));view.removeAttribute('inert');batchAdd.click();assert.match(queueStatus(),/No tracks yet/);
+ await loaded(original,view);batch();await until(()=>!batchAdd.disabled,'fresh render after inert');document.getElementById('stop').click();batchAdd.click();await until(()=>paused,'Stop batch');await new Promise(r=>setTimeout(r,30));assert.match(queueStatus(),/No tracks yet/);
+ document.getElementById('stop').click();await until(()=>!paused,'Resume after batch');await new Promise(r=>setTimeout(r,30));
+ view=await settings();await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'world batch');
+ batchAdd=btn('Add all rendered copies to station',view);world='other-batch';await update();world='audio-world';await update();batchAdd.click();view=await settings();assert.match(queueStatus(),/No tracks yet/);
+ await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'route batch');
+ const detachedBatchAdd=btn('Add all rendered copies to station',view);document.getElementById('desktop-open').click();await until(()=>!view.isConnected,'batch route detached');view=await settings();detachedBatchAdd.click();assert.match(queueStatus(),/No tracks yet/);
+ await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'final actual batch');
+ batchAdd=btn('Add all rendered copies to station',view);batchAdd.click();batchAdd.click();
+ assert.match(queueStatus(),/1\/3 · liminal-local-clip.wav/);assert.equal(players.length,1);
+ for(let i=0;i<3;i++){
+  btn(i===0?'Play':'Next',radio()).click();await until(()=>players.length===i+2,'batch player');
+  assert.deepEqual(Buffer.from(await realRead.call(resolveObjectURL(players[i+1].src))),pcm([[0],[-32768,32767],[12]][i]));
+ }
+ assert.deepEqual(Buffer.from(await realRead.call(original)),before);
+ btn('Clear station',radio()).click();
  assert(!calls.some(([name])=>/radio|clip|displaySet/i.test(name)),'no file, generation, radio IPC or preference write');
 });

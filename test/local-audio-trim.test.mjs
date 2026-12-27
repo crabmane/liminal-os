@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resolveObjectURL} from 'node:buffer';
-import {inspectCanonicalWav,renderWavClip,MAX_WAV_BYTES,CLIP_NAME} from '../src/ui/local-audio-trim.mjs';
+import {inspectCanonicalWav,renderWavClip,parseWavIntervals,MAX_WAV_BYTES,CLIP_NAME} from '../src/ui/local-audio-trim.mjs';
 import {createRadio} from '../src/ui/dream-radio.mjs';
 
 // Inert PCM test vectors, not music. Every byte is checked.
@@ -73,4 +73,33 @@ test('generated clip count and byte limits bound session copies without limiting
  assert.equal(r.addClip(clip,r.clipScope()),false,'32 MiB maximum');
  r.tune('Bossa Nova');assert.equal(r.addClip(clip,r.clipScope()),false,'session-wide cap');
  r.tune('Commercial Vaporwave');r.clear();assert.equal(r.addClip(clip,r.clipScope()),true);
+});
+
+test('bounded render intervals reject malformed, duplicate and whole-file jobs before any render',()=>{
+ const src=wav([0,1,2,3]);
+ assert.deepEqual(parseWavIntervals(src,'0:1\n1:3\n3:4'),[{first:'0',end:'1'},{first:'1',end:'3'},{first:'3',end:'4'}]);
+ for(const draft of [null,undefined,{},'','0:4','1:1','1:5','1:2\n1:2','1:2\n',' 1:2','01:2','1:2\r\n2:3','1:2:3','1:2\n2:3\n0:1\n3:4\n0:3','1:2\u0000','1:99999999'])assert.throws(()=>parseWavIntervals(src,draft));
+});
+test('atomic clip batch preserves existing player and queue, no partial add on malformed/capacity/stale input',async()=>{
+ const players=[];const r=createRadio(()=>{},url=>{const a={url,paused:true,play(){this.paused=false;this.onplaying();return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},load(){}};players.push(a);return a;});
+ const source=wav([0,1,2,3]),clips=['0','1','2','3'].map((x,i)=>renderWavClip(source,x,String(i+1)).bytes);
+ const token=r.clipScope();let getterCalls=0;const bad=[clips[0],clips[1]];Object.defineProperty(bad,'1',{get(){getterCalls++;return clips[1];}});
+ for(const batch of [null,[],Array(2),bad,[clips[0],new ArrayBuffer(48)],[...clips,clips[0]]]){assert.equal(r.addClips(batch,token),false);assert.equal(r.snapshot().count,0);assert.equal(r.clipScope(),token);}
+ assert.equal(getterCalls,0);
+ assert.equal(r.addClips(clips,token),true);assert.equal(r.addClips(clips,token),false);assert.equal(players.length,0);
+ for(let i=0;i<4;i++){
+  if(i===0)await r.toggle();else r.next();
+  const player=players[i],blob=resolveObjectURL(player.url);assert.ok(blob);assert.deepEqual(raw(await blob.arrayBuffer()),raw(wav([i])));
+ }
+ assert.equal(players.length,4);
+ for(let i=0;i<11;i++)assert.equal(r.addClip(clips[0],r.clipScope()),true);
+ const live=r.clipScope();assert.equal(r.addClips(clips.slice(0,2),live),false);assert.equal(r.snapshot().count,15);assert.equal(r.snapshot().at,3);assert.equal(r.clipScope(),live);
+ assert.equal(r.addClip(clips[0],live),true);assert.equal(r.snapshot().count,16);
+ r.tune('Bossa Nova');assert.equal(r.addClips(clips,r.clipScope()),false);assert.equal(r.snapshot().count,0);
+ r.tune('Commercial Vaporwave');assert.equal(r.snapshot().count,16);r.stop();r.clear();
+ const max=new ArrayBuffer(MAX_WAV_BYTES),v=new DataView(max);new Uint8Array(max).set(new Uint8Array(wav([0,0],{channels:2})).slice(0,44));v.setUint32(4,max.byteLength-8,true);v.setUint32(40,max.byteLength-44,true);
+ assert.equal(r.addClips([max,max,max,max],r.clipScope()),true);
+ assert.equal(r.addClips([max,max,max],r.clipScope()),true);
+ assert.equal(r.addClips([max,clips[0]],r.clipScope()),false);assert.equal(r.snapshot().count,7);
+ assert.equal(r.addClip(max,r.clipScope()),true);assert.equal(r.snapshot().count,8);
 });
