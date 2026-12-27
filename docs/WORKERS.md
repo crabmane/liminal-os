@@ -65,3 +65,17 @@ may continue consuming resources; a fresh retry on another device may be
 needed. A nonsettling provider can hold a slot and cause bounded busy
 refusals rather than silently starting additional work. No protocol or
 credential changes were introduced.
+
+Linux source evidence on exact corrected `1b15460160e1949bb068113609db2c883ce733ea`
+(tree `f359f4c8241a88092f57dae9f6b5bb206c36e6b4`, detached GitHub
+`e97dc011be4bd3525df8571649763f342d645561`): 27/27 focused worker/private
+worker tests passed, including six new fake-socket/deferred-executor tests
+and the unchanged real localhost scripted TLS fixtures. Independent review
+passed 32/32 worker-focused tests plus separate replay, stale-link,
+settlement and bounded-evidence probes. The exact npm lockfile installed
+with scripts disabled; pinned `ws` 8.23.4 was a real package directory (not
+a symlink). CORE scripted offline rehearsal exited 0. Full Node suite:
+1,681 tests, 1,631 passed, 31 skipped, 19 existing Discord Unix-domain socket
+`listen EPERM` failures (both message and code counts 19). The full suite is
+not green. No live model, remote worker device, native packaging or release
+validation occurred; no branch or CI state was changed.
