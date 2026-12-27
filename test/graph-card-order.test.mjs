@@ -276,9 +276,17 @@ test('fresh list failure, duplicate/bad shape, fingerprint or definition mismatc
   d=>({...d,versions:d.versions.map(v=>({...v,sha:'0'.repeat(64)}))}),
   d=>({...d,versions:d.versions.map(v=>({...v,definition:{...v.definition,name:'Other definition'}}))}),
   d=>({...d,versions:d.versions.map(v=>({...v,id:0}))}),
-  d=>({...d,versions:d.versions.map(v=>({...v,sha:v.sha+'\n'}))})
+  d=>({...d,versions:d.versions.map(v=>({...v,sha:v.sha+'\n'}))}),
+  d=>({...d,versions:[{...d.versions[0],revision:0},...d.versions.slice(1)]}),
+  d=>({...d,versions:[{...d.versions[0],parent:'x'},...d.versions.slice(1)]}),
+  d=>({...d,versions:[{...d.versions[0],definition:{...d.versions[0].definition,steps:[{id:'forged',kind:'shell',after:[]}]}},...d.versions.slice(1)]}),
+  d=>({...d,versions:[{...d.versions[0],definition:{...d.versions[0].definition,steps:d.versions[0].definition.steps.map((s,i)=>i===1?{...s,after:['owner-review']}:s)}},...d.versions.slice(1)]}),
+  d=>({...d,template:{name:'invalid',steps:[]}}),
+  d=>({...d,runs:[{id:1,graph:1,project:'foreign',receipt:null,status:'waiting',created:0}]})
  ]){
   const x=setup(t);await x.render();await x.click('Save new graph');await x.click('Preview scope');
+  const prior=x.graphs().list(x.project.id).versions[0];x.externalVersions(1);
+  assert.equal(x.graphs().list(x.project.id).versions[1].id,prior.id);
   const draft=x.editor().value,old=x.byText('Approve and run this graph'),n=x.calls.length;
   x.overrideList(corrupt);await x.click(old);
   assert.deepEqual(x.calls.slice(n),['graphList','graphList']);

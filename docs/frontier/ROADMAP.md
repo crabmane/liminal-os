@@ -323,6 +323,9 @@ The editor now re-reads the existing latest-20 list before Preview, Approve
 and Save new revision; it binds the same route, accepted operation epoch, visible selection, fingerprint,
 draft generation, entered definition and preview, and refuses before the
 requested action if the reading is unavailable, malformed or mismatched.
+The bounded list must contain canonical graph definitions and valid version
+and run metadata throughout, including unrelated rows; the selected
+definition and fingerprint must exactly match the displayed selection.
 The old preview and selected parent are cleared; the draft remains local
 and can be explicitly saved as a new graph or replaced by a newly selected
 visible revision. An actual two-handle SQLite mounted fixture verifies the

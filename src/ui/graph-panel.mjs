@@ -1,7 +1,29 @@
-import {labels,visualGraphEditor} from './graph-editor.mjs';
+import {labels,visualGraphEditor,reorderableSteps} from './graph-editor.mjs';
 const cache=new Map();
 const missingSelection='The previously selected saved revision is outside the latest 20. The old preview was discarded. Select a visible saved revision or save the current draft as a new graph.';
 const recheckSelection='The selected saved revision could not be confirmed in the latest 20. The old preview was discarded. Select a visible saved revision or save the current draft as a new graph.';
+const exact=(value,fields)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===fields.length&&fields.every(k=>Object.hasOwn(value,k));
+const id=value=>Number.isSafeInteger(value)&&value>0;
+const canonicalDefinition=value=>reorderableSteps(value)&&value.name===value.name.trim();
+function validGraphList(fresh,project){
+  if(!exact(fresh,['template','versions','runs'])||!canonicalDefinition(fresh.template)||
+    !Array.isArray(fresh.versions)||fresh.versions.length>20||!Array.isArray(fresh.runs)||fresh.runs.length>20)return false;
+  let previous=Infinity;
+  for(const v of fresh.versions){
+    if(!exact(v,['id','parent','revision','definition','sha','created'])||!id(v.id)||v.id>=previous||
+      !(v.parent===null||id(v.parent))||!id(v.revision)||!Number.isSafeInteger(v.created)||
+      typeof v.sha!=='string'||v.sha.length!==64||!/^[0-9a-f]{64}$/.test(v.sha)||!canonicalDefinition(v.definition))return false;
+    previous=v.id;
+  }
+  previous=Infinity;
+  for(const run of fresh.runs){
+    if(!exact(run,['id','graph','project','receipt','status','created'])||!id(run.id)||run.id>=previous||!id(run.graph)||
+      run.project!==project||!(run.receipt===null||id(run.receipt))||!['running','waiting','complete','blocked'].includes(run.status)||
+      !Number.isSafeInteger(run.created))return false;
+    previous=run.id;
+  }
+  return true;
+}
 export async function graphPanel({call,act,say,node,button,row,text,box,projectId,worldId,graphRoute,isCurrent,registerCleanup}){
   const el=node('section',null,{'aria-label':'Workflow Graph'});
   if(!projectId){el.append(text('Claim a storefront first.'));return el;}
@@ -93,17 +115,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     catch{if(unchanged(snapshot))discardSelection(recheckSelection);return false;}
     if(!unchanged(snapshot))return false;
     try{
-      if(!fresh||!Array.isArray(fresh.versions)||fresh.versions.length>20||!Array.isArray(fresh.runs)||
-        !fresh.template||typeof fresh.template!=='object'||Array.isArray(fresh.template))throw Error('Invalid graph list.');
-      const ids=new Set();
-      let previous=Infinity;
-      for(const v of fresh.versions){
-        if(!v||typeof v!=='object'||Array.isArray(v)||!Number.isSafeInteger(v.id)||v.id<1||v.id>=previous||ids.has(v.id)||
-          typeof v.sha!=='string'||v.sha.length!==64||!/^[0-9a-f]{64}$/.test(v.sha)||!v.definition||
-          typeof v.definition!=='object'||Array.isArray(v.definition)||typeof v.definition.name!=='string'||
-          !Array.isArray(v.definition.steps))throw Error('Invalid graph version list.');
-        ids.add(v.id);previous=v.id;
-      }
+      if(!validGraphList(fresh,projectId))throw Error('Invalid graph list.');
       const saved=fresh.versions.find(v=>v.id===snapshot.version);
       if(!saved){if(unchanged(snapshot))discardSelection(missingSelection);return false;}
       if(saved.sha!==snapshot.sha||JSON.stringify(saved.definition,null,2)!==snapshot.canonical){
