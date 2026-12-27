@@ -65,25 +65,37 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     else notify();
   }
   const active = () => state === 'Playing' || state === 'Loading';
+  let addingClips=false;
   function addClips(batch,scope){
+    if(scope!==clipScope||addingClips)return false;
+    addingClips=true;
+    try{
+      if(!Array.isArray(batch))return false;
+      // Snapshot a bounded dense data-only list once. Browser code cannot
+      // identify every Proxy; a trap may run but cannot enlarge this loop or
+      // reenter the clip add. No ordinary length/index getter is invoked.
+      const length=Object.getOwnPropertyDescriptor(batch,'length'),count=length?.value;
+      if(!Number.isSafeInteger(count)||count<1||count>4||length.enumerable)return false;
+      const keys=Reflect.ownKeys(batch);
+      if(keys.length!==count+1||!keys.includes('length'))return false;
+      const inputs=[];
+      for(let i=0;i<count;i++){
+        const key=String(i),d=Object.getOwnPropertyDescriptor(batch,key);
+        if(!keys.includes(key)||!d||!d.enumerable||!('value' in d))return false;
+        inputs.push(d.value);
+      }
       if(scope!==clipScope)return false;
       const files=[];let bytes=0;
-      try{
-        if(!Array.isArray(batch)||batch.length<1||batch.length>4)return false;
-        const count=batch.length;
-        for(let i=0;i<count;i++){
-          const d=Object.getOwnPropertyDescriptor(batch,String(i));
-          if(!d||!('value' in d))return false;
-          const info=inspectCanonicalWav(d.value);
-          bytes+=info.bytes;
-          if(bytes>16*1024*1024)return false;
-          const file=new File([d.value],CLIP_NAME,{type:'audio/wav',lastModified:0});
-          if(file.size!==info.bytes||file.type!=='audio/wav'||file.name!==CLIP_NAME||file.lastModified!==0)return false;
-          files.push(file);
-        }
-        if(scope!==clipScope||clipFiles.size+files.length>16||
-           [...clipFiles].reduce((n,f)=>n+f.size,0)+bytes>32*1024*1024)return false;
-      }catch{return false;}
+      for(const input of inputs){
+        const info=inspectCanonicalWav(input);
+        bytes+=info.bytes;
+        if(bytes>16*1024*1024)return false;
+        const file=new File([input],CLIP_NAME,{type:'audio/wav',lastModified:0});
+        if(file.size!==info.bytes||file.type!=='audio/wav'||file.name!==CLIP_NAME||file.lastModified!==0)return false;
+        files.push(file);
+      }
+      if(scope!==clipScope||clipFiles.size+files.length>16||
+         [...clipFiles].reduce((n,f)=>n+f.size,0)+bytes>32*1024*1024)return false;
       // All files validated before touching the one existing queue. Consume
       // the exact station session once before any renderer notification.
       invalidateClip();
@@ -91,6 +103,8 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       queue().files.push(...files);
       try{notify();}catch{} // A failed redraw cannot undo the actual add.
       return true;
+    }catch{return false;}
+    finally{addingClips=false;}
   }
   return {
     stop(){invalidateClip();release();notify();},

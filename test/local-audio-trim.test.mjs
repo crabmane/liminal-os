@@ -103,3 +103,32 @@ test('atomic clip batch preserves existing player and queue, no partial add on m
  assert.equal(r.addClips([max,clips[0]],r.clipScope()),false);assert.equal(r.snapshot().count,7);
  assert.equal(r.addClip(max,r.clipScope()),true);assert.equal(r.snapshot().count,8);
 });
+
+test('batch accepts only a bounded dense own-data snapshot; hostile Proxy cannot enlarge or reenter clip add',()=>{
+ const r=createRadio(()=>{}),clip=renderWavClip(wav([0,1]),'0','1').bytes,scope=r.clipScope();
+ let lengthGets=0,descriptorReads=0,attempted=false;
+ const fluctuating=new Proxy([clip,clip,clip,clip,clip],{get(target,key,receiver){
+  if(key==='length')return ++lengthGets<3?4:5;
+  return Reflect.get(target,key,receiver);
+ }});
+ const extras=[clip];extras.extra=true;
+ const symbols=[clip];symbols[Symbol('extra')]=true;
+ const hidden=[clip];Object.defineProperty(hidden,'0',{enumerable:false});
+ const syntheticTooLong=new Proxy([clip],{getOwnPropertyDescriptor(target,key){if(key==='length')return {value:1000000,writable:true,enumerable:false,configurable:false};return Reflect.getOwnPropertyDescriptor(target,key);}});
+ const omitted=new Proxy([clip,clip],{ownKeys(){return ['length','0'];}});
+ const extraKeys=new Proxy([clip],{ownKeys(){return ['length','0','other'];}});
+ const accessor=new Proxy([clip],{getOwnPropertyDescriptor(target,key){if(key==='0')return {get(){assert.fail('must not invoke getter');},enumerable:true,configurable:true};return Reflect.getOwnPropertyDescriptor(target,key);}});
+ for(const x of [fluctuating,extras,symbols,hidden,syntheticTooLong,omitted,extraKeys,accessor,[,clip]]){assert.equal(r.addClips(x,scope),false);assert.equal(r.snapshot().count,0);assert.equal(r.clipScope(),scope);}
+ assert.equal(lengthGets,0);
+ const current=new Proxy([clip,clip],{getOwnPropertyDescriptor(target,key){
+  if(key==='length')descriptorReads++;
+  if(key==='0'){attempted=true;assert.equal(r.addClip(clip,scope),false);}
+  return Reflect.getOwnPropertyDescriptor(target,key);
+ }});
+ assert.equal(r.addClips(current,scope),true);assert.equal(descriptorReads,1);assert.equal(attempted,true);assert.equal(r.snapshot().count,2);
+ const old=r.clipScope(),stale=new Proxy([clip],{getOwnPropertyDescriptor(target,key){
+  if(key==='0'){r.tune('Bossa Nova');r.tune('Commercial Vaporwave');}
+  return Reflect.getOwnPropertyDescriptor(target,key);
+ }});
+ assert.equal(r.addClips(stale,old),false);assert.equal(r.snapshot().count,2);assert.notEqual(r.clipScope(),old);
+});
