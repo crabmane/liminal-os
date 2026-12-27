@@ -8227,3 +8227,95 @@ docs/frontier/LOCAL_SPEECH_PREVIEW.md for the exact user entry point.
 Only NF-075-1 false to true, Missing to Partially implemented.
 Next Frontier **81/400 (20.25%)** narrow criteria, broad 0/100,
 Master 0/8 unchanged. No main merge, external CI or release.
+
+### Staged Research and Enterprise native 3D console appearance
+
+The bounded original cabinet/bezel refinement of the existing actual
+Research evidence and Enterprise operations consoles is source-only
+visual work; no new logic, data, authority, setting, workflow or fake
+screen activity. It leaves the two existing registered F review routes,
+collision/pose/identifiers, signs and Enterprise radio unchanged. One
+eligible installed pair reuses the previously verified original furniture
+geometry routine with 228 body and 60 blank-display triangles (288 total,
+20,736 returned CPU vertex/normal bytes). Both exact old AABBs, actual
+recessed geometry and original source owners are checked. Low-power,
+modal, foreign camera/ownership or room exit releases owned resources.
+No native GPU render/FPS/AAA qualification. See `docs/city/CITY_ATMOSPHERE.md`.
+
+Independent reviewed source `a77b8b08d4273f7d4c40362f754588990ecd454e`
+(tree `40e59a84a82109969b9b4190499d050bb2a0138e`) and its evidence-only
+child `e88dad6cc49293c288a2d664b79f1506f3983afe`
+(tree `8f3610a276929747b19a127267eab5ccd755887c`) retain author actual
+focused 2/2 fresh processes, each both functional F routes; full Memory
+40/40 + related panel 3/3, Notebook Recovery 13/13, Lounge Radio 6/6,
+atmosphere 9/9, navigation 7/7 plus search, overview 2/2 and City actual
+routing/layout migration/refusal. Author two separately sealed resource
+packs were identical 2,663,120 bytes SHA-256
+`319138ef417a389e1d5915585ffb2dc953aa6795aea3bf396aea05d172078f07`, external
+console 4/4 plus member checks 2/2. These are original source evidence,
+not a substitute for integrated checks.
+
+Actual true detached merge `f2a2d8f5b94cd0a7048d43f86ff0cbd1b503fef2`,
+tree `23a017dec5e5892b6fbec3600fa8275efadf12da`, ordered parents
+`1b2d0f0f474133dd4e049855c16a6e18aa89bd7f` (verified speech/Master stage)
+and `e88dad6cc49293c288a2d664b79f1506f3983afe` (console evidence), common
+`7af2fd577964ce70ddff226da1c2d703efa32cc5`. Both actual Git parents
+fetched; exact disjoint union 13 first-parent and 8 reviewed console
+paths (21 paths, no conflict), corresponding Git blobs independently
+approved. All prior speech/OCR/Memory/graphics/native tooling, manifest,
+Master criteria, strict export gates and other source remain untouched.
+First attempted dependency installation did not start due cloud transport
+recovery timeout; no count. Reconnected retained whole exact tree,
+physical locked dependency install completed 30 packages with scripts,
+audit and funding disabled. Actual integrated focused console 2/2 fresh
+processes (both real F routes each, actual supplied local aggregate
+review/hash, exact blank geometry and original owners), Memory shared
+shelf actual note save/reopen 2/2, strict distribution/native artifact
+structure 21/21 and registry exact 1/1.
+
+Actual expanded Node 24.24/Godot 4.8 on exact integrated source, physical
+locked dependencies, external Fontconfig cache, same six opt-ins
+(three actual headless Godot executables, disposable local IPv4
+loopback/Docker/Home Assistant TCP fixtures), Unix Docker/native Electron
+RSS off; `node --test --test-concurrency=2 'test/*.test.*'` exit1:
+**1,800 total, 1,778 pass, 3 skipped, 19 failed, zero cancelled**,
+all 19 established Discord AF_UNIX `listen EPERM` failures in
+`test/presence.test.js` (exact 19 error-code and message witnesses), no
+new failed locations. CORE scripted offline rehearsal exit0/cloudUsd0.
+Not a green full suite or a native release. No new narrow criterion;
+Next Frontier **81/400 (20.25%)**, broad 0/100, Master 0/8 unchanged.
+
+Additional actual integrated PCK check: two clean sealed Linux Preview
+resource-only packs from this integrated checkout were byte-identical to
+one another at 2,663,120 bytes, SHA-256
+`8e3e4f33edcf149890a63885b92c8482b725bebec97bdd5593b6bd63e5360509`.
+Both mounted the external actual two-console F/geometry fixture (2/2
+processes, four functional routes). Actual v4 PCK directory parsing
+and member bytes verified all 157 names, lengths, flags, stored MD5 and
+recomputed SHA-256. New production console and reused Memory sources
+are present, smoke sources absent and registry pin exact. Compared
+with the original author's equally sized PCK pair SHA-256
+`319138ef417a389e1d5915585ffb2dc953aa6795aea3bf396aea05d172078f07`,
+all 157 member names/lengths/flags/actual MD5 and SHA-256 content were
+identical; 88 member offsets differed (placement order). Thus we have
+byte-identical pairs within each checkout and exact cross-checkout
+member content equality, **not cross-checkout whole-file reproducibility**.
+The existing headless editor snapshot-directory/null-image diagnostics
+were observed, but all exports returned success and external test mounts
+passed. No pack production algorithm, security or release gate changed.
+
+Actual broader integrated offline Godot source sequence completed exit0:
+Memory/district/review/persistence 40/40 plus related Research,
+Operations and Broadcast panel 3/3; Notebook Recovery 13/13 including
+real physical restore and repeated cabinet visits (84 original cabinet
+triangles, nodes 2178→2178, resources 64→64); original Lounge Radio
+physical/pin/cache/audio/registry 6/6 including Enterprise F; atmosphere
+9/9, navigation 7/7 with search persistence/refusal, overview 2/2 and
+actual City route/layout migration/reopen/refusal. Original Station Wall
+240 triangles, nodes2178→2178, peak2199, resources64→64; shared existing
+four-area profile 36 map resources and 11,796,444 CPU mip bytes. No new
+source regression in these actual integrated checks. Native display/GPU,
+AA/high-end quality, cross-checkout whole-file package reproduction,
+signing, exact native install/upgrade and stable release remain separate
+unverified gates. No stage reference, main merge, CI or release action
+was taken by this isolated integration.
