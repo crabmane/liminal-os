@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 61,
+    "verifiedCriteria": 62,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 15.25
+    "criterionCompletionPercent": 15.5
   },
   "features": [
     {
@@ -3475,15 +3475,26 @@
       "status": "Partially implemented",
       "referencePaths": [
         "src/ui/desktop-panel.mjs",
-        "test/desktop-launcher.test.mjs"
+        "test/desktop-launcher.test.mjs",
+        "src/ui/station-finder.mjs",
+        "test/station-finder.test.mjs",
+        "src/ui/finder-shortcut.mjs",
+        "docs/frontier/FINDER_SHORTCUT.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Main #233 separately implements Station Finder; integrate and test latest source, no all-edition command palette or arbitrary action authority.",
+      "evidenceScope": "Integrated navigation-only Station Finder uses real application/district catalogs and current roster, supports direct panel and crew navigation, route preparation, pinned/recent search, fixed application-window shortcut and a 25-row visible window without truncating reachable results. Actual mounted source/DOM tests and independent review; no arbitrary command execution, native GUI or physical performance proof.",
+      "remainingWork": "Broader all-edition command palette, accessible native interaction and verified resource/platform behavior remain open. Navigation-only source scope does not grant arbitrary action authority.",
       "acceptanceCriteria": [
         {
           "id": "NF-081-1",
           "requirement": "Implement and exercise one bounded useful operation for global command palette, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "eb7088c356428201fd25adc4b6114734e19e14b7",
+            "tree": "8c3fdc349bf2fd5dcdde6b30e9aa07efd9cbf6ae",
+            "observedAtUTC": "2026-12-27T12:12:00Z",
+            "testPath": "test/station-finder.test.mjs",
+            "scope": "Author 11/11 focused; independent 7/7 Finder/shortcut and hostile 1003-result mounted DOM reachability, ARIA, stale world/modal/ride refusal. Actual mounted Station opens real app panels, inspects current roster and prepares existing routes without dispatch or arbitrary query/IPC action. Bounded visible window 25 rows, all 1000 fixture matches reachable. Exact evidence checkpoint 3e037eeca0363ff31ba0396f1d9b362fade1cd51 (tree 7530b17620b2d0043d972f70114bc07b54226efd): full 1690 total / 1640 pass / 31 skips / 19 established restricted-host Discord AF_UNIX listen EPERM failures; CORE rehearsal exit 0. Evidence reconciled against current source; source/DOM only, no native packaged, Godot parity, physical Pi performance or arbitrary command authority."
+          }
         },
         {
           "id": "NF-081-2",
