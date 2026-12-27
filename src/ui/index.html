@@ -31,10 +31,12 @@
   <input id="finder-query" role="combobox" aria-label="Find an app, district or crew member" autofocus
     placeholder="Search the station…" maxlength="100" autocomplete="off" spellcheck="false"
     aria-expanded="true" aria-autocomplete="list" aria-controls="finder-results" aria-describedby="finder-help">
-  <p id="finder-help">&gt; Apps　 # Districts　 @ Crew　 ↑ ↓ Select　 Enter Open　 Esc Close</p>
+  <p id="finder-help">&gt; Apps　 # Districts　 @ Crew　 ↑ ↓ Select　 Page Up/Down Browse　 Enter Open　 Esc Close</p>
   <ul id="finder-results" role="listbox" aria-label="Station matches"></ul>
   <p id="finder-preview" aria-live="polite"></p>
   <div class="finder-actions">
+    <button id="finder-previous" type="button" hidden>Previous matches</button>
+    <button id="finder-next" type="button" hidden>Next matches</button>
     <button id="finder-route" type="button" hidden>Show boarding card</button>
     <button id="finder-clear" type="button" hidden>Clear recent stops</button>
   </div>

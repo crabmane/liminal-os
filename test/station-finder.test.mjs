@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
-import { directory, matches } from '../src/ui/station-finder.mjs';
+import { directory, matches, stationFinder } from '../src/ui/station-finder.mjs';
 import { DESKTOP_APP_IDS } from '../src/ui/desktop-panel.mjs';
 import { DISTRICTS } from '../src/ui/colony-map.mjs';
 
@@ -116,4 +116,97 @@ test('real app opens panels, inspects crew, prepares trips and clears local hist
   dialog.dispatchEvent(new window.Event('cancel', { cancelable: true }));
   assert.equal(dialog.open, false);
   assert.ok(!calls.some(name => /Set$|^run|Approve|Assign|Create/.test(name)));
+});
+
+
+test('mounted Finder renders at most 25 of 1,000 matches and all results remain reachable', t => {
+  keepGlobals(t, 'window', 'document');
+  const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
+  Object.assign(globalThis, { window, document: window.document });
+  const get = id => document.getElementById('finder-' + id);
+  const dialog = get('dialog'), input = get('query'), list = get('results');
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; };
+  const node = (tag, text, attrs = {}) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,String(v));
+    return el;
+  };
+  let state = { world: 'one', from: 'nexus', crew: Array.from({ length: 1000 }, (_, i) => ({
+    id: 'employee-' + i, label: i === 999 ? '夜間研究員' : 'Crew ' + i, role: 'Reviewer', status: 'idle',
+  })) };
+  const actions = [];
+  const finder = stationFinder({ node, snapshot: () => state, navigate: (item,trip) => actions.push([item.key,trip]) });
+  const key = (key, extra={}) => input.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true,cancelable:true}),{key,...extra}));
+  const type = value => { input.value=value; input.dispatchEvent(new window.Event('input')); };
+  const active = () => document.getElementById(input.getAttribute('aria-activedescendant'));
+  const check = (first, position, total=1000) => {
+    assert.ok(list.children.length <= 25);
+    assert.equal(Number(active().getAttribute('aria-posinset')),position);
+    assert.equal(active().getAttribute('aria-selected'),'true');
+    assert.equal(list.querySelectorAll('[aria-selected="true"]').length,1);
+    assert.equal(active().parentNode,list);
+    assert.equal(Number(list.firstElementChild.getAttribute('aria-posinset')),first);
+    assert.ok([...list.children].every(el => Number(el.getAttribute('aria-setsize')) === total));
+  };
+  finder.open();
+  type('@');
+  check(1,1);
+  assert.equal(get('count').textContent,'1000 matches · Showing 1–25 of 1000');
+  assert.ok(get('previous').disabled);
+  const firstPageRow=list.firstElementChild;
+  const visited=[];
+  for(let page=0;page<40;page++){
+    check(page*25+1,page*25+1);
+    visited.push(...[...list.children].map(el=>Number(el.getAttribute('aria-posinset'))));
+    if(page<39)get('next').click();
+  }
+  assert.deepEqual(visited,Array.from({length:1000},(_,i)=>i+1));
+  assert.ok(get('next').disabled);
+  firstPageRow.click();
+  assert.deepEqual(actions,[]);
+  key('ArrowUp'); check(951,975);
+  key('PageDown'); check(976,1000);
+  key('ArrowDown'); check(1,1);
+  key('ArrowUp'); check(976,1000);
+  key('PageUp'); check(951,975);
+  key('PageUp',{isComposing:true}); check(951,975);
+  key('Home'); check(951,975); // native text caret keys are not intercepted
+  // Preserve stable item identity when accepted same-world roster changes rank.
+  const selectedLabel=active().querySelector('strong').textContent;
+  const oldRow=active();
+  state={...state,crew:[{id:'additional',label:'New crew',role:'Reviewer',status:'idle'},...state.crew]};
+  finder.refresh();
+  check(976,976,1001);
+  assert.equal(active().querySelector('strong').textContent,selectedLabel);
+  oldRow.click();
+  assert.deepEqual(actions,[]);
+  type('夜間');
+  check(1,1,1);
+  assert.equal(get('count').textContent,'1 match');
+  assert.ok(get('previous').hidden && get('next').hidden);
+  const oldJapanese=active();
+  type('never a match');
+  assert.equal(list.children.length,0);
+  assert.equal(input.getAttribute('aria-activedescendant'),null);
+  assert.equal(get('count').textContent,'0 matches');
+  oldJapanese.click();
+  assert.deepEqual(actions,[]);
+  type('夜間'); key('Enter');
+  assert.deepEqual(actions,[['Crew:employee-999',false]]);
+  finder.open(); type('@'); key('ArrowUp');
+  const oldWorldRow=active();
+  state={...state,world:'two'};
+  finder.refresh();
+  assert.equal(dialog.open,false);
+  assert.equal(list.children.length,0);
+  finder.open(); type('@');
+  oldWorldRow.click();
+  assert.deepEqual(actions,[['Crew:employee-999',false]]);
+  const pending=active();
+  state={...state,world:'three'}; // no accepted refresh yet
+  pending.click();
+  assert.equal(dialog.open,false);
+  assert.deepEqual(actions,[['Crew:employee-999',false]]);
 });
