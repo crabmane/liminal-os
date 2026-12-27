@@ -1121,6 +1121,12 @@ func _curtain_high_sources_ok(hall:Node3D,applied:bool) -> bool:
 		if not is_instance_valid(lamp) or lamp.get_parent()!=hall or not lamp.is_visible_in_tree() or lamp.global_transform!=_curtain_lights[lamp].transform or lamp.light_color!=Color("#d4b5a0") or not is_equal_approx(lamp.light_energy,.7) or not is_equal_approx(lamp.omni_range,7.0) or lamp.shadow_enabled!=(true if applied else _curtain_lights[lamp].shadow): return false
 	return true
 
+# Same exact two pin checks reused by the explicit shared request.
+# No disk probing occurs merely by opening or observing graphics settings.
+func curtain_high_pins_current() -> bool:
+	var assets=preload("res://city_assets.gd")
+	return _curtain_pins.size()==2 and _curtain_pins[0]!=null and _curtain_pins[1]!=null and assets.load_curtain_drape()==_curtain_pins[0] and assets.load_curtain_banquette()==_curtain_pins[1]
+
 func apply_curtain_high(enabled:Variant,context:bool) -> bool:
 	if not enabled is bool: return false
 	if not enabled or not TransitSurfaces.available():
@@ -1135,8 +1141,7 @@ func apply_curtain_high(enabled:Variant,context:bool) -> bool:
 	if _curtain_high_active: return true
 	# Revalidate fixed raw files on explicit selection or context resume;
 	# never poll disk/frame or accept a stale cached decode.
-	var assets=preload("res://city_assets.gd")
-	if _curtain_pins.size()!=2 or _curtain_pins[0]==null or _curtain_pins[1]==null or assets.load_curtain_drape()!=_curtain_pins[0] or assets.load_curtain_banquette()!=_curtain_pins[1]:
+	if not curtain_high_pins_current():
 		_curtain_high_release()
 		return false
 	if _curtain_plans.is_empty():
