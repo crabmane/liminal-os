@@ -79,7 +79,7 @@ def evidence(rows, state):
     return items[0]["y"]-items[-1]["y"]<.70
 
 
-def observed_state(observed, state):
+def observation_result(observed, state):
     """Require one complete exact OCR pass, never pool partial witnesses.
 
     The other same-frame pass can veto a duplicate label, conflicting focus,
@@ -87,8 +87,14 @@ def observed_state(observed, state):
     still controls the legacy one-F6 recovery, never a new localized fallback.
     A low-confidence partial label alone is not positive proof.
     """
-    if not isinstance(observed, dict) or set(observed) != {"full", "pane"} or state not in REQUIRED:
-        return False
+    if not isinstance(observed, dict) or set(observed) != {"full", "pane", "crop"} or state not in REQUIRED:
+        return "shape"
+    crop = observed["crop"]
+    if (not isinstance(crop,dict) or set(crop)!={"left","right","bottom","top"} or
+        not all(type(v) in (int,float) and math.isfinite(v) and 0<=v<=1 for v in crop.values()) or
+        not .03 <= crop["right"]-crop["left"] <= .42 or
+        not .05 <= crop["top"]-crop["bottom"] <= .93):
+        return "crop-geometry"
     groups = [observed["full"], observed["pane"]]
     labels = REQUIRED[state]
     expected_hint = next((v for v in labels if v.startswith(HINT)), None)
@@ -107,29 +113,29 @@ def observed_state(observed, state):
 
     for index, rows in enumerate(groups):
         if not isinstance(rows, list) or len(rows) > 500:
-            return False
+            return "rows"
         for row in rows:
             if (not isinstance(row, dict) or not isinstance(row.get("text"), str)
                     or len(row["text"]) > 8192
                     or not all(type(row.get(k)) in (int, float) and math.isfinite(row[k])
                                and 0 <= row[k] <= 1 for k in ("confidence", "x", "y"))):
-                return False
+                return "coordinate"
             # The localized pass only observes this original screen rectangle.
             # Allow the subpixel rounding of the integral crop, not arbitrary
             # coordinates in an unrelated part of the desktop.
-            if index == 1 and not (.498 <= row["x"] <= .902 and .148 <= row["y"] <= .902):
-                return False
+            if index == 1 and not (crop["left"] <= row["x"] <= crop["right"] and crop["bottom"] <= row["y"] <= crop["top"]):
+                return "pane-coordinate"
         if any(matching(rows, label) for label in forbidden):
-            return False
+            return "foreign-panel"
         if state == "queue" and any(normalized(r["text"]) == "dusk" and r["text"] != "dusk" for r in rows):
-            return False
+            return "title-case"
         hints = [r for r in rows if normalized(r["text"]).startswith(normalized(HINT))]
         if len(hints) > 1 or any(normalized(h["text"]) != normalized(expected_hint) for h in hints):
-            return False
+            return "focus-contradiction"
         if any(len(matching(rows, label)) > 1 for label in labels):
-            return False
+            return "duplicate-witness"
         if state == "nexus" and len(matching(rows, "01 The Nexus")) > 2:
-            return False
+            return "duplicate-nexus"
 
     # If both passes identified the same high-confidence witness, it must be
     # co-located in the original screenshot. Never bless a duplicate visible
@@ -138,15 +144,19 @@ def observed_state(observed, state):
         a,b = [matching(rows, label) for rows in groups]
         if a and b and a[0]["confidence"] >= .65 and b[0]["confidence"] >= .65:
             if abs(a[0]["x"]-b[0]["x"]) > .025 or abs(a[0]["y"]-b[0]["y"]) > .02:
-                return False
+                return "witness-position"
     if state == "nexus":
-        return evidence(groups[0], state)
-    return any(evidence(rows, state) for rows in groups)
+        return "accepted" if evidence(groups[0], state) else "no-complete-full-nexus"
+    return "accepted" if any(evidence(rows, state) for rows in groups) else "no-complete-proof"
 
+
+
+def observed_state(observed, state):
+    return observation_result(observed,state)=="accepted"
 
 def observation_summary(observed, state):
     """Only fixed expected witness names/counts, never the OCR transcript."""
-    if not isinstance(observed,dict) or set(observed)!={"full","pane"} or state not in REQUIRED:
+    if not isinstance(observed,dict) or set(observed)!={"full","pane","crop"} or state not in REQUIRED:
         return "unavailable"
     summary=[]
     for key in ("full","pane"):
@@ -161,7 +171,7 @@ def observation_summary(observed, state):
             good=sum(type(r.get("confidence")) in (int,float) and .65<=r["confidence"]<=1 for r in hits)
             labels.append(f"{expected}:{good}/{len(hits)}")
         summary.append(key+"=["+", ".join(labels)+"]")
-    return " ".join(summary)
+    return " ".join(summary)+" result="+observation_result(observed,state)
 
 
 def work_desk(base):
@@ -175,7 +185,7 @@ def work_desk(base):
                 picture = Path(tmp)/"work.png"
                 self.need(self.desktop.screenshot(self.window,picture),
                           "Could not capture a frontmost work route.")
-                rows = self.desktop.work_vision(picture)
+                rows = self.desktop.work_vision(picture,self.window)
             self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
                       "Work route changed while observing the screen.")
             return rows
