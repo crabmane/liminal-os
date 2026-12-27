@@ -335,6 +335,28 @@ writer can change the list after the check, and the existing backend exact
 immutable version/SHA and approval rules remain unchanged. No backend,
 scheduler, tool, permission or new authority is introduced.
 
+Exact corrected source `ed30633592be60210ba45b8d18fa317944ae792a`,
+tree `12bd1223f1b6a398b387fab75311cf5e15d29032`. The original mounted
+pre-action candidate was independently blocked on a legacy fixture's
+non-browser boolean attributes and incomplete unrelated-row validation;
+the corrected fixture mirrors the production element builder, and every
+version definition uses the existing canonical topological validator.
+The selected exact fingerprint and definition are matched; unrelated
+fingerprint authenticity remains the responsibility of the unchanged
+main-process immutable-version check, not an independent renderer database
+attestation. Author 40/40 focused tests passed, including actual Station and
+two SQLite handles, explicit retained twentieth-version approval, malformed
+whole list, edit/selection/operation/route changes, and legacy full
+preview/run/review/collect/revision flow. Independent review 18/18 plus
+720 backend-normalized order permutations passed. Full exact source
+(default optional fixtures): 1,706 tests, 1,655 passed, 32 skipped,
+19 previously established Discord local AF_UNIX listen EPERM sandbox
+failures only; offline CORE rehearsal exit 0. The earlier blocked source
+run was intentionally stopped and is not reported as a complete result.
+No threshold was relaxed. No native GUI, new broad NF acceptance,
+exactly-once or transaction claim.
+
+
 
 ### Scoped task links, worker capacity, and City destination guide (26 December, 13:27 UTC)
 
