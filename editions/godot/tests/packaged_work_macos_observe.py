@@ -291,6 +291,50 @@ class InitialDirectoryScope:
         d.need(owner_lease(d)==self.lease,"Initial Directory writer lease changed. No further action was sent.")
 
 
+def initial_work_nexus_mode(observed):
+    """Only the first original non-saving Work F6 may use this proof.
+
+    A complete exact full pass retains the strict recovery eligibility.
+    The narrower first-only witness addresses one weak full-frame picker
+    with a complete exact pane and co-located corroborating full labels;
+    it NEVER authorizes a second F6 or changes the shared Nexus proof.
+    """
+    if not maximized_geometry(observed):
+        return None
+    result=observation_result(observed,"nexus")
+    if result=="accepted":
+        return "full"
+    if result!="no-complete-full-nexus" or not evidence(observed["pane"],"nexus"):
+        return None
+    witnesses=[]
+    for label in REQUIRED["nexus"]:
+        matches=lambda rows:[r for r in rows if normalized(r["text"])==normalized(label)]
+        full,pane=(matches(observed[key]) for key in ("full","pane"))
+        if len(full)!=1 or len(pane)!=1:
+            return None
+        a,b=full[0],pane[0]
+        if label==NEXUS_PICKER:
+            if not 0<=a["confidence"]<.65:
+                return None
+        elif not .65<=a["confidence"]<=1:
+            return None
+        if not (.05<a["x"]<.95 and .05<a["y"]<.95):
+            return None
+        # Including the weak picker: the localized pass may not replace
+        # a different full-frame label/location. The same strict spatial
+        # tolerances apply even when the full picker confidence is low.
+        if abs(a["x"]-b["x"])>.025 or abs(a["y"]-b["y"])>.02:
+            return None
+        witnesses.append(a)
+    if max(r["x"] for r in witnesses)-min(r["x"] for r in witnesses)>.25:
+        return None
+    if not all(a["y"]>b["y"]+.002 for a,b in zip(witnesses,witnesses[1:])):
+        return None
+    if not witnesses[0]["y"]-witnesses[-1]["y"]<.70:
+        return None
+    return "first-only"
+
+
 def same_initial_nexus(before,after):
     # Existing complete, contradiction-free full Nexus proof in BOTH
     # captures. The actual owner crop and all four labels must stay put.
@@ -381,6 +425,7 @@ def work_desk(base):
             initial = self.starts in (1,2) and self.at==f"run {self.starts}, step 1, {INITIAL_DIRECTORY}"
             scope = InitialDirectoryScope(self,step,(1,2)) if initial else None
             pre = None
+            pre_mode = None
             if scope:
                 scope.check()
                 time.sleep(1.5)
@@ -388,7 +433,14 @@ def work_desk(base):
                 pre=self.observation("nexus")
                 print(f"PACKAGED_WORK_OCR nexus: {observation_summary(pre,'nexus')}")
                 scope.check()
-                self.need(observed_state(pre,"nexus"),"Could not verify initial Nexus before F6. No action was sent.")
+                pre_mode=initial_work_nexus_mode(pre)
+                self.need(pre_mode is not None,"Could not verify initial Nexus before F6. No action was sent.")
+                print(f"PACKAGED_WORK_INITIAL_NEXUS {pre_mode}")
+                # A positive first-only proof must not be reported as a
+                # refused OCR frame if the independently guarded key fails.
+                self._ocr_failure = False
+                self._ocr_picture = None
+                scope.check()
             super().send(step)
             if scope:
                 scope.sent()
@@ -404,7 +456,7 @@ def work_desk(base):
             guard()
             print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
             if not observed_state(rows,"directory"):
-                self.need(scope is not None and same_initial_nexus(pre,rows),
+                self.need(scope is not None and pre_mode=="full" and same_initial_nexus(pre,rows),
                           "Could not verify World Directory after F6; no navigation or action was repeated.")
                 scope.check()
                 self.beside("before non-saving F6 recovery")
