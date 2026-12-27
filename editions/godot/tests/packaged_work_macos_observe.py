@@ -11,10 +11,11 @@ from pathlib import Path
 import tempfile
 
 DIRECTORY = "Multiverse World Directory"
-BOARD = "Command Mode · local recipes (not AI)"
+BOARD = "Command Mode local scripted recipes"
 FORM = "Queue a Workbench task"
 HINT = "Keyboard focus: "
-FORBIDDEN = ("Crew Quarters · Local Identities", "Go to Folder")
+FORBIDDEN = ("Crew Quarters · Local Identities", "Go to Folder",
+             "Command Mode · local recipes (not AI)")
 REQUIRED = {
     "directory": (DIRECTORY, HINT+"Traveler"),
     "command": (DIRECTORY, HINT+"Shared Command Mode", "Shared Command Mode"),

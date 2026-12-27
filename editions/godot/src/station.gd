@@ -2839,12 +2839,12 @@ func _usage_panel() -> void:
 func _task_board() -> void:
 	_clear_details()
 	_show_keyboard_hint()
-	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	features.add_child(_label("Command Mode local scripted recipes", 18))
 	if workbench.unreadable:
 		features.add_child(_label("The saved task board uses a format this build cannot read. It is shown empty and nothing will be saved over it."))
 	_btn("Crew chat · optional local model", _crew_roster)
 	_btn("Usage and request limits", _usage_panel)
-	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
+	features.add_child(_label("Queue bounded offline work, not AI. Choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
 		_board_result(core.pause_dispatch(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
@@ -3370,7 +3370,7 @@ func _smoke() -> void:
 		if button is Button and button.text == "Command Mode · task board":
 			button.pressed.emit()
 			break
-	ok = ok and features.get_child(0).text == "Command Mode · local recipes (not AI)"
+	ok = ok and features.get_child(0).text == "Command Mode local scripted recipes"
 	var first: Dictionary = workbench.add("Count an Archive note", "note", "June", "Smoke note")
 	var second: Dictionary = workbench.add("Run a check after the note", "fixture", "Kit", "", 1)
 	ok = ok and first.get("ok",false) and second.get("ok",false) and workbench.preview(2).has("error")

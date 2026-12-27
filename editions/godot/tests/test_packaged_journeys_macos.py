@@ -38,6 +38,15 @@ class WorkObservationTests(unittest.TestCase):
     title = work_rows(HINT+"Task title",FORM,"Queue task")
     queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
 
+    def test_scripted_board_title_requires_exact_visible_witness(self):
+        rows=self.board
+        for wrong in ("Command Mode · local recipes (not AI)", "Command Mode - local recipes (not Al)",
+                      "Command Mode", "Command Mode local", "Command Mode local scripted recipe"):
+            partial=[{**r,"text":wrong} if r["text"]==BOARD else r for r in rows]
+            self.assertFalse(evidence(partial,"new-task"))
+        self.assertTrue(evidence(rows,"new-task"))
+        self.assertFalse(evidence(rows+work_rows("Command Mode · local recipes (not AI)"),"new-task"))
+
     def test_exact_visible_states_and_foreign_or_ambiguous_evidence(self):
         for state,rows in (("directory",self.directory),("nexus",self.nexus),("command",self.command),
                            ("new-task",self.board),("title",self.title),("queue",self.queue)):
