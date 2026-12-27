@@ -51,6 +51,9 @@ func _run() -> void:
 	var maximal: PackedByteArray="é".repeat(4096).to_utf8_buffer()
 	need(Recovery.decode(Recovery.encode(maximal)).bytes==maximal and Recovery.encode("a".repeat(8193).to_utf8_buffer()).is_empty(),"Maximum UTF-8 snapshot boundary failed.")
 	var args:=OS.get_cmdline_user_args()
+	if "physical-vault" in args:
+		await _physical_vault(scene,raw)
+		_finish();return
 	if "unsafe" in args:
 		open_retail(scene)
 		key(KEY_ENTER)
@@ -182,3 +185,130 @@ func _finish() -> void:
 	for fail in failures:printerr(fail)
 	if failures.is_empty():print("GODOT_3D_NOTEBOOK_RECOVERY_OK")
 	quit(0 if failures.is_empty() else 1)
+
+func _physical_vault(scene:Node,raw:String) -> void:
+	var panel:Control=scene.recovery_panel
+	var path:=Recovery.NOTE
+	var original_bytes:=FileAccess.get_file_as_bytes(path)
+	var original_stamp:=FileAccess.get_modified_time(path)
+	var original_registry:Dictionary=scene.city.registry.duplicate(true)
+	var original_kiosks:Dictionary=scene.city.kiosks.duplicate(true)
+	scene._open_city_map()
+	scene._travel_city_kiosk("memory.notebook")
+	await settle()
+	need(scene.active_room=="memory" and scene.city.interact_at(scene.walker.position)==scene.city.MEMORY_SERVICE,"Old signed Memory notebook kiosk missing.")
+	key(KEY_V)
+	need(not panel.is_open(),"Notebook kiosk triggered distant cabinet.")
+	key(KEY_F)
+	need(scene.panel.visible and scene.note.text==ORIGINAL,"Original signed F notebook route failed.")
+	scene.note.text="unsaved physical cabinet draft"
+	scene._close()
+	var cabinet:Node3D=scene.city.get_node("MemoryAnnex/NotebookRecoveryCabinet")
+	need(cabinet.get_child_count()==9 and cabinet.get_children().all(func(n):return n is MeshInstance3D or n is Label3D) and cabinet.get_children().filter(func(n):return n is Label3D).size()==2,"Cabinet not bounded passive original geometry.")
+	var triangles:=0
+	for child:Node in cabinet.get_children():
+		if child is MeshInstance3D: triangles+=child.mesh.get_faces().size()/3
+	need(triangles==84 and scene.location_label.text.contains("press V"),"Measured geometry or accessible physical instructions missing.")
+	scene.walker.position=Vector3(37.98,.9,114.55)
+	scene.walker.rotation.y=PI/2
+	await settle()
+	key(KEY_V)
+	need(not panel.is_open(),"Wrong facing accepted.")
+	scene.walker.rotation.y=-PI/2
+	await settle()
+	var physical:Vector3=scene.walker.position
+	need(scene._physical_recovery_available() and scene._city_approach_clear(Vector3(37.98,.9,114.55)),"Cabinet approach blocked.")
+	key(KEY_V,true)
+	need(not panel.is_open(),"Modified V accepted.")
+	scene._open_directory()
+	key(KEY_V)
+	scene._open_physical_recovery()
+	need(not panel.is_open(),"Modal allowed cabinet.")
+	scene._close_directory()
+	var foreign:=Camera3D.new()
+	root.add_child(foreign)
+	foreign.make_current()
+	key(KEY_V)
+	scene._open_physical_recovery()
+	need(not panel.is_open() and foreign.is_current(),"Foreign camera seized.")
+	scene.first_person_camera.make_current()
+	foreign.queue_free()
+	cabinet.hide()
+	key(KEY_V)
+	need(not panel.is_open() and cabinet.get_children().all(func(n):return not n.is_visible_in_tree()),"Hidden cabinet/signs retained route.")
+	cabinet.show()
+	var anchor:=cabinet.transform
+	cabinet.position.x-=.3
+	key(KEY_V)
+	need(not panel.is_open(),"Relocated cabinet accepted.")
+	cabinet.transform=anchor
+	cabinet.rotation.y=.1
+	key(KEY_V)
+	need(not panel.is_open(),"Rotated cabinet accepted.")
+	cabinet.transform=anchor
+	cabinet.name="DetachedCabinet"
+	var substitute:=Node3D.new()
+	substitute.name="NotebookRecoveryCabinet"
+	substitute.position=cabinet.position
+	cabinet.get_parent().add_child(substitute)
+	key(KEY_V)
+	need(not panel.is_open(),"Same-name substitute accepted.")
+	cabinet.get_parent().remove_child(substitute)
+	substitute.queue_free()
+	cabinet.name="NotebookRecoveryCabinet"
+	var registry:Dictionary=scene.city.registry
+	scene.city.registry={}
+	key(KEY_V)
+	need(not panel.is_open(),"Invalid registry offered recovery.")
+	scene.city.registry=registry
+	key(KEY_V)
+	need(panel.is_open() and panel._read_button.has_focus() and panel._export.text.is_empty() and panel._paste.text.is_empty() and panel._preview.text.is_empty() and panel._restore.disabled and panel._status.text=="No snapshot read or previewed." and panel._expected.is_empty() and FileAccess.get_file_as_bytes(path)==original_bytes and FileAccess.get_modified_time(path)==original_stamp,"Opening cabinet read/previewed/wrote or lost focus.")
+	key(KEY_ENTER)
+	need(panel._export.text==Recovery.encode(original_bytes) and scene.note.text=="unsaved physical cabinet draft","Explicit read exposed draft instead of saved revision.")
+	await paste_review(panel,raw)
+	need(panel._restore.disabled and panel._status.text.contains("draft") and FileAccess.get_file_as_bytes(path)==original_bytes,"Physical route bypassed dirty draft guard.")
+	key(KEY_ESCAPE)
+	need(not panel.is_open() and scene.directory_button.has_focus() and scene.walker.position.distance_to(physical)<.02 and scene.note.text=="unsaved physical cabinet draft","Escape lost visitor/draft.")
+	# Existing controls are permanent, not detached; when hidden they must
+	# not read, review, restore, close a later unrelated panel or mutate data.
+	panel._read_button.pressed.emit()
+	panel._preview_button.pressed.emit()
+	panel._restore.pressed.emit()
+	panel._back.pressed.emit()
+	need(panel._export.text.is_empty() and panel._paste.text.is_empty() and panel._preview.text.is_empty() and FileAccess.get_file_as_bytes(path)==original_bytes,"Hidden recovery callbacks retained data or wrote.")
+	scene.note.text=ORIGINAL
+	key(KEY_V)
+	await paste_review(panel,raw)
+	need(not panel._restore.disabled,"Physical reviewed incoming snapshot refused.")
+	var external:=FileAccess.open(path,FileAccess.WRITE)
+	external.store_string("external physical fixture")
+	external.close()
+	panel._restore.grab_focus()
+	key(KEY_ENTER)
+	need(FileAccess.get_file_as_string(path)=="external physical fixture" and panel._status.text.contains("refused"),"Physical route bypassed exact revision guard.")
+	await paste_review(panel,raw)
+	need(not panel._restore.disabled,"Explicit rereview after external edit unavailable.")
+	panel._restore.grab_focus()
+	key(KEY_ENTER)
+	need(FileAccess.get_file_as_string(path)==INCOMING and scene.note.text==INCOMING and scene.saved_text==INCOMING and not scene._has_draft(),"Explicit physical restore did not verify and synchronize editor.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await settle()
+		for control:Control in [panel._read_button,panel._export,panel._paste,panel._preview_button,panel._preview,panel._restore,panel._back]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Physical recovery controls clipped.")
+	panel._back.grab_focus()
+	key(KEY_ENTER)
+	need(not panel.is_open() and scene.directory_button.has_focus() and scene.walker.position.distance_to(physical)<.02 and panel._export.text.is_empty() and panel._paste.text.is_empty() and panel._preview.text.is_empty() and not panel._export.has_undo() and not panel._paste.has_undo() and not panel._preview.has_undo(),"Physical Close failed scrub/focus/return.")
+	await settle()
+	var nodes_before:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_before:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	for i:int in 10:
+		key(KEY_V)
+		need(panel.is_open() and panel._export.text.is_empty() and panel._expected.is_empty() and panel._restore.disabled,"Repeat physical cabinet open retained state.")
+		key(KEY_ESCAPE)
+		await settle()
+	var nodes_after:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var resources_after:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	need(nodes_after==nodes_before and resources_after==resources_before,"Repeat cabinet review retained objects.")
+	print("RECOVERY_CABINET_LIFETIME triangles=",triangles," nodes=",nodes_before,"->",nodes_after," resources=",resources_before,"->",resources_after)
+	need(scene.city.registry==original_registry and scene.city.kiosks==original_kiosks and not FileAccess.file_exists("user://city-layout-v1.json") and not FileAccess.file_exists("user://curtain-journal-v1.txt") and not FileAccess.file_exists(scene.Traveler.CARD),"Cabinet modified route or unrelated profile.")

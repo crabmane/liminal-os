@@ -64,4 +64,11 @@ with tempfile.TemporaryDirectory(prefix="liminal-notebook-recovery-") as temp:
     os.link(outside,path)
     run(env,"alias")
     assert path.read_bytes()==expected and outside.read_bytes()==b"outside fixture" and path.stat().st_ino!=outside.stat().st_ino
+    env,path=profile("physical-vault")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"Original local notebook.")
+    run(env,"physical-vault")
+    assert path.read_bytes()==expected and set(p.name for p in path.parent.iterdir() if p.is_file())=={path.name}
+    run(env,"reopen")
+    assert path.read_bytes()==expected
 print("GODOT_3D_NOTEBOOK_RECOVERY_RESTART_AND_REFUSAL_OK")

@@ -4067,3 +4067,21 @@ tree521e720af579eccc36b8d8e1f97125c832076dab, author43/43 independent66/66,
 full1,590/1,543 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
 listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero broad.
 No live capture, external identity verification or native/platform claim.
+
+### Physical Memory local notebook recovery cabinet
+
+Exact f7aa2b6/tree9523156a preserved cb18e2aa; plain V close/facing
+visible owned original cabinet opens existing fixed local recovery empty,
+no automatic read/restore, unchanged signed Notebook F/conventional/
+Retail and original draft/revision/pending-file guards. Author and
+independent actual thirteen source stages and mounted recovery/reopen
+and unsafe symlink refusal, only existing note file unchanged elsewhere;
+author two identical clean 1,696,256-byte packs, five adjacent hostile
+fixtures ignored; independent separate pack actual walk/wall collider/
+retained callback and focus. Headless 84 triangles, ten open/close
+cycles2,112→2,112 nodes, resources43→43. No new authority or native
+graphics/device/FPS claim. No extra narrow Frontier criterion credit.
+
+Root combined actual source recovery driver 13/13 and City navigation
+6/6 passed on the exact supplying City bytes; earlier private webpage
+archive source unchanged.

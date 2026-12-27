@@ -485,3 +485,36 @@ test/editor resources remains open. The exact changed source needs
 independent review and fresh applicable native/export/reproducibility
 gates. Do not mark stable, publish or treat previous archive tests as
 current native proof solely from this audit.
+
+#### Memory Annex physical recovery cabinet
+
+The original render-only local notebook recovery cabinet opens the same
+existing recovery panel via plain **V**, only while close to and facing
+the exact visible owned fixed-transform cabinet in the Memory Annex.
+The signed Notebook F route and conventional/Retail entry remain intact.
+Opening only clears prior recovery contents; it does not read, preview,
+restore or modify the saved file. Existing explicit Read/Preview/Restore,
+unsaved draft and current revision/pending-file guards remain unchanged.
+Physical Back/Escape clears source/result/undo and returns to HUD; hidden
+or retained callbacks cannot affect another panel. No new I/O path, new
+permission, network, shared AI memory or automatic backup. The portable
+local file boundaries above remain applicable.
+
+Exact f7aa2b65d3761327a5fc11abef163d1155e94e04,
+tree9523156a1204cfc95e432c61f6614daf5cc44f46 preserved
+cb18e2aa8ef3c4583e31405e14f6a93722614176. Author actual source recovery
+13 stages and prior City route/atmosphere/device/history regressions pass.
+Two clean independently archived author runtime PCKs identical
+1,696,256 bytes SHA-256
+c84517f31515c0b327f0ee8eb25938f8bf020ff9db5ab065562126000230d27a,
+both mounted explicit disposable recovery/reopen, no smoke scripts and
+five adjacent hostile fixtures ignored. Separate independent mounted
+same-size PCK SHA-256
+28eca3f6e446602ba9e9ee2cb22fa55b0b385d9d563cf94501eda2343de08c7e,
+actual stored UTF-8 recovery and restart, unsafe symlink refusal with
+inert outside target untouched. Original signed notebook F, actual walk
+to cabinet, wall ray original collider x39.8, hidden/moved/foreign/
+substituted/invalid registry and retained callbacks refused. Actual
+84 triangles, headless ten sessions 2,112→2,112 nodes and 43→43
+resources. Different export procedures have different checksums.
+Not a native device/graphical/accessibility/FPS or OS sandbox claim.

@@ -1381,3 +1381,18 @@ full1,590/1,543 pass/28 skip/19 unchanged restricted-host AF_UNIX
 Discord listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero
 broad. Live authorized capture, original HTML/assets, comprehensive
 archive management and native/Godot/platform checks remain open.
+
+### Memory Annex local recovery cabinet
+
+Original physical V cabinet opens [existing local notebook recovery](../city/SECURITY.md#memory-annex-physical-recovery-cabinet)
+empty, with exact visible owned anchor and no automatic read/restore.
+Prior signed F, conventional and Retail routes unchanged. Explicit
+read/preview/revision/draft/restore safeguards remain the same.
+Exact source f7aa2b65/tree9523156a preserved cb18e2aa; author and
+independent 13-stage source, actual mounted disposable UTF-8 restore/
+restart and unsafe refusal pass; two clean author identical 1,696,256B
+packs, separate independent mounted pack, original wall collider/actual
+walk/hidden/moved/substitute/stale checks. Headless 84 triangles and
+10 cycles 2,112→2,112 nodes, resources43→43. No added Frontier
+criterion credit; 59/400 narrow (14.75%), 0/100 broad. Native platform,
+actual shared memory and stable release remain open.
