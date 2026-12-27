@@ -16,7 +16,7 @@ const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
-const { execFile, spawn } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const { once } = require('node:events');
 const net = require('net');
 
@@ -71,7 +71,7 @@ const launch = (env = {}) => _electron.launch({
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
-  env: { ...process.env, LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
+  env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
 });
 // The full-relaunch case starts only after the old main process has released its
 // OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
@@ -1662,8 +1662,35 @@ let app;
   await p.waitForFunction(() => document.getElementById('notice')?.textContent === 'No crew file was chosen.', null, { timeout: 10000 }).catch(() => {});
   const crewCancelNote = await p.locator('#notice').textContent().catch(() => '');
   check('A cancelled crew file dialog takes no one in', crewCancelNote === 'No crew file was chosen.' && (await hrState()).agents.length === crewAfter.agents.length, crewCancelNote);
-  await app.close();
+  const testPower = PACKAGE && process.platform === 'linux';
+  if (testPower) await closeForRelaunch(app);
+  else await app.close();
   stopWorker();
+
+  // Exercise the Linux session override in the actual packaged renderer.
+  // The hosted ARM runner can check the launch prerequisites, not Pi hardware.
+  if (testPower) {
+    if (process.arch === 'arm64') {
+      execFileSync('python3', [path.join(PACKAGE, 'liminal_pi.py'), '--check'], { stdio: 'inherit' });
+    }
+    const saved = fs.readFileSync(path.join(prof, 'display.json'), 'utf8');
+    app = await launch({ LIMINAL_LOW_POWER: '1' });
+    p = await app.firstWindow();
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    const power = await p.evaluate(() => ({
+      ...document.documentElement.dataset,
+      scenery: document.querySelectorAll('[data-colony="stars"], [data-colony="clouds"]').length,
+    }));
+    await p.keyboard.press('?');
+    await p.waitForSelector('#display-effects-low', { state: 'attached', timeout: 10000 });
+    const locked = await p.evaluate(() => document.querySelector('.settings')?.textContent.includes('Low-power session') &&
+      ['motion-reduce', 'effects-low', 'lighting-night'].every(id => document.getElementById('display-' + id)?.matches(':disabled:checked')));
+    check('Low-power session skips scenery, explains locked choices and keeps saved settings',
+      power.motion === 'reduce' && power.effects === 'low' && power.lighting === 'night' && power.scenery === 0 &&
+      locked && saved === fs.readFileSync(path.join(prof, 'display.json'), 'utf8'), { power, locked });
+    await closeForRelaunch(app);
+  }
 
   // Discord status, with a made-up application ID and a stand-in on the first name Discord would use. The
   // stand-in is not Discord. If something already listens there, the step is left out and says so.

@@ -1,6 +1,6 @@
 # LIMINAL OS on a Raspberry Pi 5
 
-LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in the app is Windows-only except the Windows launch scripts and the Windows packager. The app has no native npm modules (its database is Node's built-in SQLite), so the same source runs on arm64.
+The 2D Electron workspace targets 64-bit Raspberry Pi OS. It uses the same maps, local storage and agent tools as the Linux desktop edition.
 
 **Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
 
@@ -23,6 +23,26 @@ LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in 
 
 3. To check the copy is whole: `node scripts/package-linux.js --verify <folder>` from a source checkout, or compare files with `SHA256SUMS.json` in the folder.
 
+### Low-power 2D launcher
+
+Quit any running LIMINAL OS window first. In the unpacked ARM64 folder, use your normal desktop account and Python 3. No extra Python packages are needed.
+
+```sh
+python3 liminal_pi.py --check
+python3 liminal_pi.py
+```
+
+The first command checks the system architecture, desktop environment variables, user, executable permissions, Electron header and app entry point. It does not open a window or verify the graphics driver. The second starts the app. The normal `./liminal-os` launcher works without Python.
+
+**Comfort and display** shows a low-power notice and holds three settings for this run. Less motion and Low effects keep Palm Court still. Night lighting avoids the daylight filter. The maps skip building hidden clouds, stars, glints, light pools and dust. You can still use the districts, local floor, transit and station tools. Size, sound, idle delay and pins still save as usual.
+
+- To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
+- If the driver has trouble, try `python3 liminal_pi.py --software`. Software drawing may increase CPU use.
+- For a device trial, use `python3 liminal_pi.py --report`. Try the same route with `python3 liminal_pi.py --standard --report` after quitting. Each run writes a private `liminal-pi-*.jsonl` file in your home folder. The terminal prints its path.
+- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The readings do not measure app-only memory, frames per second or watts.
+
+For a first device check, visit the Archive, switch to Local view with C, open the Passage Gate, then preview Palm Court and wake it. Reopen with the standard launcher and confirm that your original lighting and motion choices return.
+
 ## Way 2: from source
 
 Needs Node.js 24 and git. Raspberry Pi OS ships an older Node, so install Node 24 first: the **Linux ARM64** build from [nodejs.org](https://nodejs.org/en/download), or NodeSource's `setup_24.x` package.
@@ -33,6 +53,8 @@ cd liminal-os
 ./setup-linux.sh      # npm ci, fetches Electron for this machine, runs the tests
 ./start-liminal.sh
 ```
+
+For the same temporary display settings from a Linux checkout, run `LIMINAL_LOW_POWER=1 ./start-liminal.sh`.
 
 ## Way 3: build the portable folder yourself
 
