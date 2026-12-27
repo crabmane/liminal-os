@@ -60,6 +60,7 @@ const {createDockerInventorySession,createDockerNativeConsent}=require('./docker
 const {createHomeAssistantSession,createHomeAssistantNativeConsent}=require('./home-assistant-session');
 const {createWorkforcePrivateNative}=require('./workforce-private-native');
 const {createResourceMcpSession,createResourceMcpNativeConsent}=require('./resource-mcp-session');
+const {createLocalOcrSession}=require('./local-ocr-session');
 const {createOllamaVersionSession,createOllamaVersionNativeConsent,createLmStudioInventorySession,createLmStudioNativeConsent}=require('./ollama-version-session');
 function incomingTransfer(id){
   const now=Date.now();
@@ -152,6 +153,16 @@ const hostGraphics=createGraphicsCapabilityAction({app,current:()=>{
 }});
 app.on('gpu-info-update',hostGraphics.readyEvent);
 app.on('child-process-gone',(_event,details)=>{if(details?.type==='GPU')hostGraphics.lostEvent();});
+const localOcr=createLocalOcrSession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  choose:async owner=>{
+    const v=await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showOpenDialog(w,{title:'Choose your own BMP or PGM image for local OCR',properties:['openFile'],filters:[{name:'Canonical images (BMP or PGM)',extensions:['bmp','pgm']}]}):null);
+    return v?.canceled===false&&Array.isArray(v.filePaths)&&v.filePaths.length===1?v.filePaths[0]:null;
+  },
+  confirm:async(owner,v)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{type:'question',title:'Approve selected-image local OCR?',
+    message:'Read text from this one selected image?',
+    detail:'Selected image: '+v.width+' × '+v.height+', '+v.bytes+' bytes. SHA-256 '+v.digest+'. Fixed locally installed Linux Tesseract English OCR; image pixels travel only through standard input. Recognized text may be inaccurate or sensitive. No automatic recording, clipboard, file modification, memory save, network request or model call. Missing support refuses.',
+    buttons:['Cancel','Run this one local OCR'],defaultId:0,cancelId:0,noLink:true}):null))?.response===1});
 const ollamaVersion=createOllamaVersionSession({scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
   canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
   confirm:createOllamaVersionNativeConsent({guard:broadcastGuard,dialog})});
@@ -167,12 +178,12 @@ const academySkillLibrary=require('../core/academy-skill-library').createAcademy
 const layoutProfiles=createLayoutProfileSession({current:()=>{
   const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?layoutProfileScope(modules,{...s,paused:s.instance.isPaused()}):null;
 }});
-const clearBroadcast=()=>{let failed=false;try{scout.clear();}catch{failed=true;}try{layoutProfiles.clear();}catch{failed=true;}try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
-const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
+const clearBroadcast=()=>{let failed=false;try{localOcr.clear();}catch{failed=true;}try{scout.clear();}catch{failed=true;}try{layoutProfiles.clear();}catch{failed=true;}try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory,localOcr),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
-    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, local GPU or network-counter read, listener or remote Kick subscription may still need review.',
-      detail:'Local intake, HTTP cancellation, local device read cancellation and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
+    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP or OCR subprocess, one-time local HTTP request, local GPU or network-counter read, listener or remote Kick subscription may still need review.',
+      detail:'Local intake, HTTP cancellation, local device read cancellation and MCP/OCR stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
       buttons:owner?['Keep app open','Quit with cleanup unverified']:['Quit with cleanup unverified'],defaultId:0,cancelId:0,noLink:true};
     try{const choice=owner?await dialog.showMessageBox(owner,options):await dialog.showMessageBox(options);return choice.response===(owner?1:0);}
     catch{if(owner)return false;try{dialog.showErrorBox(options.title,options.detail);}catch{console.warn('Broadcast cleanup could not be verified; manual review required.');}return true;}
@@ -351,6 +362,7 @@ const api = {
   ...homeAssistant.actions,
   ...resourceMcp.actions,
   ...ollamaVersion.actions,
+  ...localOcr.actions,
   ...lmStudioInventory.actions,
   timeHistoryPrivateReview:(...args)=>{if(args.length!==3)throw Error('Private Time History unavailable.');return workforcePrivate.reviewTimeHistory(...args);},
   timeHistoryPrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.dispatchTimeHistory(args[0]);},
@@ -415,7 +427,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){scout.clear();layoutProfiles.clear();hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){localOcr.clear();scout.clear();layoutProfiles.clear();hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },

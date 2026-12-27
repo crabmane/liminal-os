@@ -1,3 +1,4 @@
+import {localOcrPanel} from './local-ocr-panel.mjs';
 import {webpageArchivePanel} from './webpage-archive-panel.mjs';
 import {rssSnapshotPanel} from './rss-snapshot-panel.mjs';
 import {researchCollectionPanel} from './research-collection-panel.mjs';
@@ -13,7 +14,7 @@ const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
 
 export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
 
-export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,researchCurrent=isCurrent,researchCall=call,publicationCurrent=researchCurrent,briefingCurrent=publicationCurrent,webpageCurrent,webpageCall}){
+export async function memoryPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,researchCurrent=isCurrent,researchCall=call,publicationCurrent=researchCurrent,briefingCurrent=publicationCurrent,webpageCurrent,webpageCall,ocrCurrent,ocrCall}){
   const out=node('div',null,{class:'memory-archive'});
   out.append(text('The colony’s long-term memory, kept in this world on this device. An agent can recall colony memory, its own, its department’s and its task’s project memory, and it reads them as quoted data with their source, never as instructions. Agents ask to remember things and you approve each save; finished tasks file their report under their project.',true));
   const state=await call('harnessState');
@@ -54,7 +55,8 @@ export async function memoryPanel({call,act,say,node,button,row,text,box,isCurre
   try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
   const body=node('div');let renderEpoch=0;
   out.append(body,coreProjectReplayPanel({call,node,button,row,text,isCurrent}),researchCollectionPanel({call:researchCall,node,button,row,text,isCurrent:researchCurrent,reportCurrent:briefingCurrent}),rssSnapshotPanel({node,button,row,text,isCurrent:publicationCurrent}));
-  if(webpageCurrent&&webpageCall)out.append(webpageArchivePanel({node,button,row,text,webpageCurrent,webpageCall}));
+  if(ocrCurrent&&ocrCall)out.append(localOcrPanel({node,button,row,text,ocrCurrent,ocrCall}));
+  if(webpageCurrent&&webpageCall)out.append(webpageArchivePanel({node,button,row,text,webpageCurrent,webpageCall,ocrCurrent,ocrCall}));
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
     const epoch=++renderEpoch;
