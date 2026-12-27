@@ -555,6 +555,43 @@ class BusyObservationTests(unittest.TestCase):
             self.assertFalse(busy_proof({**actual,"full":[*actual["full"],{"text":"Reports to Moss","confidence":.6,"x":.72,"y":.22}]},state),state)
         self.assertFalse(busy_proof({**hire,"crop":{"left":.65,"right":.75,"bottom":.4,"top":.7}},"hire"))
 
+    def test_crew_heading_is_exact_and_old_route_veto_remains_universal(self):
+        from packaged_busy_macos_observe import CREW, OLD_CREW, STATES, busy_proof, busy_observation_summary
+        self.assertEqual(CREW, "Crew Quarters optional chat")
+        self.assertEqual(OLD_CREW, "Crew Quarters · optional model chat")
+        for state in ("crew-permissions", "crew-hr"):
+            actual=self.observation(state)
+            self.assertTrue(busy_proof(actual,state))
+            rows=actual["full"]
+            label=next(r for r in rows if r["text"]==CREW)
+            for wrong in (OLD_CREW,"Crew Quarters optional model chat","Crew Quarters: optional chat","Crew Quarters optional chat now"):
+                changed=[{**r,"text":wrong} if r["text"]==CREW else r for r in rows]
+                self.assertFalse(busy_proof({**actual,"full":changed,"pane":changed},state),wrong)
+            missing=[r for r in rows if r["text"]!=CREW]
+            self.assertFalse(busy_proof({**actual,"full":missing,"pane":missing},state))
+            for pass_name in ("full","pane"):
+                self.assertFalse(busy_proof({**actual,pass_name:[*rows,label]},state))
+                foreign={**actual,pass_name:[*rows,{**label,"text":OLD_CREW}]}
+                self.assertFalse(busy_proof(foreign,state))
+                self.assertIn("old-crew",busy_observation_summary(foreign,state))
+            order=[{**r,"y":rows[0]["y"]+.05} if r["text"]==CREW else r for r in rows]
+            self.assertFalse(busy_proof({**actual,"full":order,"pane":order},state))
+            for axis in ("x","y"):
+                shifted=[{**r,axis:r[axis]+.04} if r["text"]==CREW else r for r in rows]
+                self.assertFalse(busy_proof({**actual,"pane":shifted},state))
+            wrong_focus=[{**r,"text":"Keyboard focus: Other control"} if r["text"].startswith("Keyboard focus:") else r for r in rows]
+            self.assertFalse(busy_proof({**actual,"pane":wrong_focus},state))
+        for state in ("directory","nexus",*STATES):
+            if state in ("crew-permissions","crew-hr"): continue
+            actual=self.observation(state)
+            for foreign_heading,category in ((CREW,"crew"),(OLD_CREW,"old-crew")):
+                for pass_name in ("full","pane"):
+                    foreign={**actual,pass_name:[*actual[pass_name],{"text":foreign_heading,"confidence":.4,"x":.73,"y":.21}]}
+                    self.assertFalse(busy_proof(foreign,state),(state,foreign_heading,pass_name))
+                    summary=busy_observation_summary(foreign,state)
+                    self.assertIn("veto="+category,summary)
+                    self.assertNotIn("result=accepted",summary)
+
     def test_busy_driver_never_replays_or_hires_after_unverified_route(self):
         from packaged_busy_macos_observe import busy_desk, STEPS
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
@@ -590,6 +627,15 @@ class BusyObservationTests(unittest.TestCase):
                     desk.send(exact_step)
                 self.assertEqual(desk.sent,[])
                 self.assertEqual(desk._busy_picture,b"same-frame")
+            from packaged_busy_macos_observe import CREW, OLD_CREW
+            name=STEPS[3][0]; rows=self.observation("crew-permissions")
+            wrong=[{**r,"text":OLD_CREW} if r["text"]==CREW else r for r in rows["full"]]
+            desk=busy_desk(Original)();desk.at=f"run 1, step 4, {name}"
+            desk.observations=iter([{**rows,"full":wrong,"pane":wrong}])
+            with self.assertRaisesRegex(AssertionError,"No action was sent"):
+                desk.send({"name":name})
+            self.assertEqual(desk.sent,[])
+            self.assertEqual(desk._busy_picture,b"same-frame")
             name=STEPS[12][0];rows=self.observation("hire")
             desk=busy_desk(Original)();desk.at=f"run 1, step 13, {name}"
             desk.saved=lambda:b"changed"

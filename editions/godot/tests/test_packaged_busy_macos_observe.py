@@ -178,6 +178,16 @@ class BusyDiagnostic(unittest.TestCase):
                 d=desk([observation("nexus"),bad])
                 with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
                 self.assertEqual(d.sent,[name])
+            from packaged_busy_macos_observe import CREW, OLD_CREW
+            for heading in (CREW, OLD_CREW):
+                for group in ("full", "pane"):
+                    mixed=observation("nexus")
+                    mixed[group].append({**mixed[group][0],"text":heading,"confidence":.4})
+                    d=desk([observation("nexus"),mixed,observation("directory")])
+                    with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+                    self.assertEqual(d.sent,[name])
+                    self.assertEqual(d.notices,[])
+                    self.assertEqual(d.trace,[("screen",123),("ocr",123),("screen",123),("ocr",123),("picture",b"exact OCR frame")])
             d=desk([observation("nexus"),observation("nexus"),observation("nexus")])
             with self.assertRaisesRegex(AssertionError,"No action was sent"):d.send(step)
             self.assertEqual(d.sent,[name,name])

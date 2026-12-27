@@ -10,7 +10,7 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const DIRECTORY := "Multiverse World Directory"
 const TOOLS := {"Shared Command Mode":"Command Mode local scripted recipes",
-	"Shared Crew Quarters":"Crew Quarters · optional model chat",
+	"Shared Crew Quarters":"Crew Quarters optional chat",
 	"Shared Archive":"Archive · stored in this Godot profile"}
 const DOOR := "SOMNIA field journal"
 const DOOR_TITLE := "SOMNIA · Field Station"

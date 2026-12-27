@@ -34,7 +34,7 @@ SEEN = "Seen from the mall: ROOM_MARKER_29."
 KEPT = "Kept at the mall: DESK_MARKER_41."
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
-CREW = "Crew Quarters · optional model chat"
+CREW = "Crew Quarters optional chat"
 # The Greenhouse opens the SOMNIA outpost planner and the Passage Gate the Community Catalog.
 # A new profile has the default seed and no installed worlds, so the catalog shows no line of
 # text; these two rooms are told apart by the screen's title.
