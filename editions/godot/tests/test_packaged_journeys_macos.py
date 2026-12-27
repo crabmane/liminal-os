@@ -19,7 +19,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, work_desk, HINT, DIRECTORY, BOARD, FORM
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -156,6 +156,48 @@ class WorkObservationTests(unittest.TestCase):
                      {"left":.5,"right":.9,"bottom":.8,"top":.2}):
             self.assertFalse(observed_state({"crop":crop,"full":filling,"pane":filling},"command"))
         self.assertFalse(observed_state({"full":filling,"pane":filling},"command"))
+
+    def test_work_native_maximized_geometry_and_veto_diagnostics(self):
+        wide={"crop":{"left":.60,"right":.99,"bottom":.10,"top":.914},
+              "full":self.directory,"pane":self.directory}
+        self.assertTrue(maximized_geometry(wide))
+        for crop in (None,{},{"left":.55,"right":.78,"bottom":.23,"top":.83},
+                     {"left":.60,"right":.99,"bottom":.4,"top":.9},
+                     {"left":.60,"right":float("nan"),"bottom":.1,"top":.9}):
+            self.assertFalse(maximized_geometry({**wide,"crop":crop}))
+        centered={**wide,"crop":{"left":.554,"right":.776,"bottom":.237,"top":.829}}
+        d=self.desk([centered])
+        with self.assertRaisesRegex(AssertionError,"maximized owner geometry"):
+            d.send({"name":"open Command Mode","key":"Return","times":1})
+        self.assertEqual(d.sent,[])
+        d=self.desk([centered])
+        with self.assertRaisesRegex(AssertionError,"maximized owner geometry"):
+            d.send({"name":"open the World Directory","key":"F6","times":1})
+        self.assertEqual(d.sent,["open the World Directory"])
+        self.assertFalse(d.recovered_directory)
+        for label,slug in (("Open","modal-open"),("Cancel","modal-cancel"),
+                           ("Crew Quarters · Local Identities","crew-quarters"),(BOARD,"board")):
+            foreign={**wide,"full":self.directory+work_rows(label,"PRIVATE unrelated")}
+            self.assertFalse(observed_state(foreign,"directory"))
+            summary=observation_summary(foreign,"directory")
+            self.assertIn("veto="+slug,summary)
+            self.assertIn("result=foreign-panel",summary)
+            self.assertNotIn("PRIVATE",summary)
+
+    def test_only_work_requests_real_maximized_app_launch(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mac.subprocess,"Popen") as launch:
+            log=Path(tmp)/"app.log"
+            mac.Mac().launch("app",{},log)
+            self.assertEqual(launch.call_args.args[0],["app","--audio-driver","Dummy"])
+            mac.Mac(maximized=True).launch("app",{},log)
+            self.assertEqual(launch.call_args.args[0],["app","--audio-driver","Dummy","--maximized"])
+        selected=[]
+        def carry(_app,word,desktop,_table):
+            selected.append((word,desktop.maximized))
+        with mock.patch.object(mac.journeys,"carry",carry), mock.patch.object(mac,"refusal",return_value=None), \
+                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","chosen","ride"]):
+            mac.main()
+        self.assertEqual(selected,[("work",True),("chosen",False),("ride",False)])
 
     def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
         f6={"name":"open the World Directory","key":"F6","times":1}
