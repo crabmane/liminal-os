@@ -280,6 +280,26 @@ class WorkObservationTests(unittest.TestCase):
             self.assertEqual(d.sent,[step["name"]])
             d.desktop.screenshot.assert_not_called()
 
+    def test_legacy_f6_recovery_guard_failure_does_not_reuse_prior_ocr_frame(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        d=self.desk([self.nexus,self.directory])
+        original_capture=d.desktop.screenshot
+        d.desktop.screenshot=mock.Mock(side_effect=original_capture)
+        waits=[]
+        def change(seconds):
+            waits.append(seconds)
+            if len(waits)==2:
+                d.desktop.front=lambda:(999,"other")
+        with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=change):
+            with self.assertRaisesRegex(AssertionError,"foreground changed"):
+                d.send(step)
+        self.assertTrue(d.recovered_directory)
+        self.assertEqual(d.sent,[step["name"]]*2)
+        self.assertEqual(waits,[1.5,1.5])
+        self.assertEqual(d.desktop.screenshot.call_count,1)
+        self.assertFalse(d._ocr_failure)
+        self.assertIsNone(d._ocr_picture)
+
     def test_no_return_or_typed_title_on_unverified_focus(self):
         guarded=(("open Command Mode","Return",self.command),("open Command Mode again","Return",self.command),
                  ("open the task form","Return",self.board),("type the title","type",self.title),

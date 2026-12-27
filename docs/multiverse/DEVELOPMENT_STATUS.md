@@ -3740,3 +3740,20 @@ executor disconnected before the source was committed, and the candidate
 was reconstructed from the exact base and recorded edits. The reconstructed
 candidate still requires focused tests and independent review. Native
 Intel and Apple results remain unverified on this change.
+
+The exact reconstructed detached candidate `31ae7e67a5e6278c31f8ef6279daa3d233c1f3a3`
+was fetched into a fresh Linux checkout. Its 88 driver fixtures and all 114
+packaged Mac Python fixtures passed; the actual Godot source Work journey
+also passed with 209 presses, eight saves and day three, including lost-F6
+and compact focus. An independent source review identified one diagnostic
+lifecycle issue: the already-authorized initial complete-Nexus recovery
+could report the previous frame if the second F6 or its settling guard
+failed before a new capture. Clear the retained OCR diagnostic immediately
+before that recovery, without changing the recovery authorization or any
+action or acceptance rule. The added regression confirms the second
+settling guard failure sends no further key and retains no stale frame.
+On this corrected source, all 115 packaged Mac Python fixtures and the
+actual source Work journey (209/8/day three plus lost-F6 and compact)
+passed again. The directory-draw timing explanation remains a hypothesis;
+the native Intel acceptance failure remains unresolved until the actual
+packaged run passes. No release or merge is claimed.

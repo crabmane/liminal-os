@@ -301,6 +301,12 @@ def work_desk(base):
                 self.beside("before non-saving F6 recovery")
                 self.recovered_directory=True
                 self.told_again("one non-saving F6 after positively observed unchanged initial Nexus")
+                # The exact refused directory frame belongs to the first
+                # observation. A failure while sending or settling this
+                # separately authorized key must not report that old image
+                # as the current OCR failure.
+                self._ocr_failure = False
+                self._ocr_picture = None
                 super().send(step)
                 self.settle_guard()
                 time.sleep(1.5)
