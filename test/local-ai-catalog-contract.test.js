@@ -80,6 +80,7 @@ test('Godot strict raw catalog reader refuses malformed bytes in each edition',{
   const two=path.join(ROOT,'editions/godot'),three=path.join(ROOT,'editions/godot-3d');
   assert.deepEqual(fs.readFileSync(path.join(two,'src/local_ai_catalog_bytes.gd')),fs.readFileSync(path.join(three,'local_ai_catalog_bytes.gd')));
   assert.deepEqual(fs.readFileSync(path.join(two,'src/local_ai_inventory.gd')),fs.readFileSync(path.join(three,'local_ai_inventory.gd')));
+  assert.deepEqual(fs.readFileSync(path.join(two,'src/local_ai_catalog_fit.gd')),fs.readFileSync(path.join(three,'local_ai_catalog_fit.gd')));
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-catalog-bytes-'));
   try{
     for(const [project,script] of [[two,'res://tests/local_ai_catalog_bytes_smoke.gd'],[three,'res://smoke_local_ai_catalog_bytes.gd']]){

@@ -16,6 +16,8 @@ const ReplyWait = preload("res://src/reply_wait.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const LocalAIReview = preload("res://src/local_ai_review.gd")
+const LocalAICatalogFit = preload("res://src/local_ai_catalog_fit.gd")
+const LocalAIHost = preload("res://src/server_room.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
@@ -1899,10 +1901,17 @@ func _local_ai_catalog() -> void:
 	var bound:Dictionary={"valid":true}
 	var scope:=func()->bool:
 		return bound.valid and get_tree().current_scene==self and is_instance_valid(output) and output.is_inside_tree() and output.get_parent()==features and output.is_visible_in_tree() and profile==profile_at_open and core.profile==profile_at_open and not profile.read_only and profile.load_error.is_empty() and not workbench.unreadable and not workbench.board.paused and crew_chat.running.is_empty() and world==multiverse.visitor("you") and world.get("ride",{}).is_empty()
+	var fit:=LocalAICatalogFit.new()
+	fit.name="LocalAICatalogFit"
+	fit.bind(scope,LocalAIHost.host_memory)
 	var present:=func(outcome:Dictionary):
 		if not scope.call(): return
+		fit.clear()
 		if outcome.has("error"):
 			output.text=outcome.error
+			return
+		if not fit.replace(outcome.get("models")):
+			output.text="Invalid local catalog metadata."
 			return
 		var lines:=PackedStringArray(["Daemon-reported local GGUF metadata (not proof of installation, capability or permission)."])
 		for row:Dictionary in outcome.models:
@@ -1913,15 +1922,18 @@ func _local_ai_catalog() -> void:
 		if not scope.call():
 			if output.is_inside_tree(): output.text="Inventory unavailable in this scope or while dispatch is paused."
 			return
+		fit.clear()
 		output.text="Awaiting explicit native approval…"
 		if not core.local_ai_inventory.begin(self,scope,present) and core.local_ai_inventory.active():
 			output.text="Another inventory review is pending. Cancel or finish it first.")
 	features.add_child(output)
+	features.add_child(fit)
 	var inventory:Node=core.local_ai_inventory
 	var invalidate:=func():
 		if not bound.valid: return
 		bound.valid=false
 		set_process(false)
+		fit.clear()
 		if is_instance_valid(output) and output.is_inside_tree():
 			output.text="Inventory scope changed. Reopen the review before checking again."
 			scan.disabled=true
@@ -1942,6 +1954,7 @@ func _local_ai_catalog() -> void:
 			if inventory.revoked.is_connected(invalidate): inventory.revoked.disconnect(invalidate),CONNECT_ONE_SHOT)
 	_btn("Cancel inventory review",func():
 		if output.is_inside_tree():
+			fit.clear()
 			core.local_ai_inventory.cancel_owner(self)
 			output.text="Inventory review cancelled. Already transmitted requests cannot be recalled.")
 	_btn("Back to local hardware review",_local_ai_review)

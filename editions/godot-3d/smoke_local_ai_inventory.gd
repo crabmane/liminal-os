@@ -84,14 +84,56 @@ func _run()->void:
 	panel.scan_button.pressed.emit()
 	approve(fixture)
 	need(fixture.outgoing==1 and fixture.reading(),"Fresh approval did not reach intercepted socket")
-	var body:PackedByteArray=('{"models":[{"name":"model:1","model":"model:1","digest":"'+'a'.repeat(64)+'","size":1048576,"details":{"format":"gguf"},"private":"secret"}]}').to_utf8_buffer()
+	var body:PackedByteArray=('{"models":[{"name":"model:1","model":"model:1","digest":"'+'a'.repeat(64)+'","size":1048576,"details":{"format":"gguf"},"private":"secret"},{"name":"unknown:1","model":"unknown:1","digest":"'+ 'b'.repeat(64) +'","details":{"format":"gguf"}}]}').to_utf8_buffer()
 	var ticket:int=fixture._epoch
 	complete(fixture,body,ticket)
 	need(not fixture.active() and panel.result.text.contains("model:1 · 1048576 disk bytes") and not panel.result.text.contains("secret") and not panel.result.text.contains('a'.repeat(64)),"Projection leaked or omitted metadata")
+	var fit:Control=panel.fit
+	for size:Vector2i in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		fit.choice.grab_focus()
+		await process_frame
+		await process_frame
+		need(root.get_visible_rect().encloses(fit.choice.get_global_rect()),"Selected model control clipped")
+	need(fit.choice.item_count==3 and fit.choice.selected==0 and fit.review_button.disabled and fit.result.text==fit.EMPTY,"Catalog preselected or measured")
+	var measure:Callable=fit._measure
+	var counter:Dictionary={"reads":0}
+	fit._measure=func()->Dictionary:
+		counter.reads+=1
+		return measure.call()
+	fit.review_button.pressed.emit()
+	need(counter.reads==0,"Unselected review read device")
+	fit.choice.select(1)
+	fit.choice.item_selected.emit(1)
+	need(counter.reads==0,"Selection measured on its own")
+	fit.review_button.pressed.emit()
+	need(counter.reads==1 and fit.result.text.contains("Daemon-reported model metadata (not verified): model:1") and fit.result.text.contains("514 MiB – 1026 MiB") and fit.result.text.contains("GPU, VRAM and acceleration: unknown"),"Explicit actual fit result missing")
+	fit.choice.select(2)
+	fit.choice.item_selected.emit(2)
+	need(fit.result.text==fit.EMPTY and counter.reads==1,"Selection left stale result")
+	fit.review_button.pressed.emit()
+	need(fit.result.text.contains("unknown:1") and fit.result.text.contains("Estimated fit in this snapshot: unknown"),"Unknown size became known")
+	fit.choice.select(1)
+	fit.choice.item_selected.emit(1)
+	fit._measure=func()->Dictionary:
+		var host:Dictionary=measure.call()
+		fit.choice.select(2)
+		fit.choice.item_selected.emit(2)
+		fit.choice.select(1)
+		fit.choice.item_selected.emit(1)
+		return host
+	fit.review_button.pressed.emit()
+	need(fit.result.text==fit.EMPTY,"A-B-A stale result")
+	fit._measure=measure
+	fit.choice.select(1)
+	fit.choice.item_selected.emit(1)
+	fit.review_button.pressed.emit()
+	need(fixture.outgoing==1 and fit.result.text.contains("model:1"),"Fit refetched or not displayed")
+
 	scene.active_room="archive"
 	await process_frame
 	await process_frame
-	need(panel.scan_button.disabled and not panel.result.text.contains("model:1"),"Completed result survived world change")
+	need(panel.scan_button.disabled and not panel.result.text.contains("model:1") and fit.result.text==fit.EMPTY and fit.choice.disabled,"Completed catalog or fit survived world change")
 	scene.active_room="atrium"
 	panel.scan_button.pressed.emit()
 	need(fixture.outgoing==1 and not fixture.active(),"World A-B-A restored consent")
