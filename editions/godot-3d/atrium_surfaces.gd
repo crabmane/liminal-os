@@ -4,7 +4,7 @@ extends RefCounted
 ## for the existing meter-scale meshes, not a geometry or collision replacement.
 
 const SIZE := 256
-const KINDS := ["terrazzo","plaster","metal","water","asphalt","paving"]
+const KINDS := ["terrazzo","plaster","metal","water","asphalt","paving","fabric"]
 
 # StandardMaterial3D maps exist in these actual Godot renderers. This is
 # compatibility only, not a prediction of GPU speed or proof of pixels.
@@ -108,6 +108,15 @@ static func maps(kind: String) -> Dictionary:
 					elif edge<4:
 						tint*=.82
 						h*=.63
+				"fabric":
+					# Original periodic fine cross-weave, no source image.
+					var warp:=.5+.5*cos(TAU*float(x%4)/4.0)
+					var weft:=.5+.5*cos(TAU*float(y%4)/4.0)
+					var thread:=warp if ((x/4+y/4)%2==0) else weft
+					var fibre:=.86+thread*.07+medium*.03+fine*.025
+					tint=Vector3(fibre,fibre,fibre)
+					r=.84+medium*.10
+					h=.05+thread*.025+fine*.012
 				"water":
 					# Quiet, still-water ripple normals; no animated surface,
 					# fake reflection, transparent sorting or current claim.
@@ -154,20 +163,20 @@ static func finish(original: StandardMaterial3D,kind: String,textured: Dictionar
 	var surface := original.duplicate() as StandardMaterial3D
 	if surface==null: return null
 	surface.shading_mode=BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	surface.albedo_color=original.albedo_color.lightened(.075)
+	surface.albedo_color=original.albedo_color if kind=="fabric" else original.albedo_color.lightened(.075)
 	surface.albedo_texture=textured.albedo
 	surface.roughness=1.0
 	surface.roughness_texture=textured.roughness
 	surface.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
 	surface.normal_enabled=true
 	surface.normal_texture=textured.normal
-	surface.normal_scale=.8
+	surface.normal_scale=.35 if kind=="fabric" else .8
 	surface.metallic=.58 if kind=="metal" else 0.0
 	surface.metallic_specular=.65 if kind=="water" else .48
 	surface.uv1_triplanar=true
 	surface.uv1_world_triplanar=true
 	# A single tile across roughly a metre, not stretched to each wall.
-	var scale := .85 if kind=="terrazzo" else 1.1
+	var scale := 6.0 if kind=="fabric" else (.85 if kind=="terrazzo" else 1.1)
 	surface.uv1_scale=Vector3.ONE*scale
 	surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return surface

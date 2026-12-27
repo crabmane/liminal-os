@@ -55,6 +55,15 @@ var _central_fixtures:Dictionary={}
 var _central_materials:Dictionary={}
 var _central_lights:Array[SpotLight3D]=[]
 var _central_active:=false
+# Fixed original imported surface slots, never mutate their shared mesh.
+const CURTAIN_DRAPE_SLOTS:=["CURTAIN_Brass","CURTAIN_DarkTrim","CURTAIN_FoldShadow","CURTAIN_HemTeal","CURTAIN_Maroon","CURTAIN_Wine"]
+const CURTAIN_SEAT_SLOTS:=["SEATING_Arm","SEATING_Back","SEATING_Brass","SEATING_Dark","SEATING_Plinth","SEATING_Seam","SEATING_Upholstery"]
+const CURTAIN_KEEP:=["CURTAIN_DarkTrim","SEATING_Dark","SEATING_Plinth"]
+var _curtain_models:Dictionary={}
+var _curtain_lights:Dictionary={}
+var _curtain_plans:Dictionary={}
+var _curtain_pins:Array=[]
+var _curtain_high_active:=false
 # One bounded local station lift; registry lower service coordinate stays fixed.
 const LIFT_LOWER := Vector3(28,0.9,101.5)
 const LIFT_UPPER := Vector3(28,5.2,101.5)
@@ -1009,6 +1018,7 @@ func _build_curtain_annex() -> void:
 		_box(Vector3(area.x,4.1,22),Vector3(size.x,0.4,size.z),Color("#46353e"),true,false,hall)
 	var drape_scene := preload("res://city_assets.gd").load_curtain_drape()
 	var bench_scene := preload("res://city_assets.gd").load_curtain_banquette()
+	_curtain_pins=[drape_scene,bench_scene]
 	for side in [-1,1]:
 		_box(Vector3(-16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#62555b"),true,false,hall)
 		_box(Vector3(-33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#5b3e54"),true,false,hall)
@@ -1026,6 +1036,7 @@ func _build_curtain_annex() -> void:
 					drape.set_meta("curtain_kit_asset","CURTAIN_DRAPE")
 					drape.set_meta("decorative_only",true)
 					hall.add_child(drape)
+					_curtain_register(drape,CURTAIN_DRAPE_SLOTS,268)
 					continue
 			# Exact previous render-only fold if the reviewed asset is unavailable.
 			var fold := _box(Vector3(-23.5-i,2.05,22+side*7.65),Vector3(0.52,4.0,0.16),Color("#6b445e") if i%2==0 else Color("#4d3149"),false,false,hall)
@@ -1046,6 +1057,7 @@ func _build_curtain_annex() -> void:
 				bench.set_meta("seating_kit_asset","CURTAIN_BANQUETTE")
 				bench.set_meta("decorative_only",true)
 				hall.add_child(bench)
+				_curtain_register(bench,CURTAIN_SEAT_SLOTS,568)
 				# The old physical body, shape and layer remain exactly as before.
 				bench_visual.hide()
 	_box(Vector3(-43,2.1,22),Vector3(0.4,4.2,16),Color("#5b3e54"),true,false,hall)
@@ -1057,9 +1069,109 @@ func _build_curtain_annex() -> void:
 		lamp.omni_range = 7.0
 		lamp.position = Vector3(x,3.5,22)
 		hall.add_child(lamp)
+		if x<=-27.0: _curtain_lights[lamp]={"transform":lamp.global_transform,"shadow":lamp.shadow_enabled}
 	_sign("CURTAIN ARCHIVE / REFLECTION",Vector3(-9.36,3.25,22),0.005,PI/2)
 	_sign("ATRIUM RETURN",Vector3(-23.24,3.3,22),0.005,-PI/2)
 	_sign("PERSONAL WRITING · FICTIONAL THEATRE",Vector3(-42.65,3.22,22),0.005,PI/2)
+
+## Register only the actual verified original scene instances.
+func _curtain_register(model:Node3D,names:Array,triangles:int) -> void:
+	if model.get_child_count()!=1 or not model.get_child(0) is MeshInstance3D: return
+	var visual:MeshInstance3D=model.get_child(0)
+	if visual.mesh==null or visual.material_override!=null or visual.mesh.get_surface_count()!=names.size() or visual.mesh.get_faces().size()!=triangles*3: return
+	var originals:Array[StandardMaterial3D]=[]
+	var colors:Array[Color]=[]
+	var rough:Array[float]=[]
+	var metal:Array[float]=[]
+	for j:int in names.size():
+		var mat:=visual.mesh.surface_get_material(j) as StandardMaterial3D
+		if mat==null or mat.resource_name!=names[j] or visual.get_surface_override_material(j)!=null or mat.albedo_texture!=null or mat.emission_enabled: return
+		originals.append(mat)
+		colors.append(mat.albedo_color)
+		rough.append(mat.roughness)
+		metal.append(mat.metallic)
+	_curtain_models[visual]={"model":model,"root_transform":model.global_transform,"transform":visual.global_transform,"mesh":visual.mesh,"originals":originals,"colors":colors,"rough":rough,"metal":metal,"names":names,"triangles":triangles}
+
+func _curtain_high_restore() -> void:
+	if _curtain_high_active:
+		for visual:MeshInstance3D in _curtain_plans:
+			if not is_instance_valid(visual): continue
+			for j:int in _curtain_plans[visual]:
+				if j<visual.get_surface_override_material_count() and visual.get_surface_override_material(j)==_curtain_plans[visual][j]:
+					visual.set_surface_override_material(j,null)
+		for lamp:OmniLight3D in _curtain_lights:
+			if is_instance_valid(lamp) and lamp.shadow_enabled: lamp.shadow_enabled=_curtain_lights[lamp].shadow
+	_curtain_high_active=false
+
+func _curtain_high_release() -> void:
+	_curtain_high_restore()
+	_curtain_plans.clear()
+
+func _curtain_high_sources_ok(hall:Node3D,applied:bool) -> bool:
+	if hall==null or hall.get_parent()!=self or hall.transform!=Transform3D.IDENTITY or not hall.is_visible_in_tree() or registry.is_empty() or not kiosks.has(CURTAIN_SERVICE) or _curtain_models.size()!=42 or _curtain_lights.size()!=3: return false
+	for visual:MeshInstance3D in _curtain_models:
+		if not is_instance_valid(visual): return false
+		var spec:Dictionary=_curtain_models[visual]
+		var model:Node3D=spec.model
+		if not is_instance_valid(model) or model.get_parent()!=hall or model.get_child_count()!=1 or visual.get_parent()!=model or not visual.is_visible_in_tree() or model.global_transform!=spec.root_transform or visual.global_transform!=spec.transform or visual.mesh!=spec.mesh or visual.material_override!=null or visual.mesh.get_surface_count()!=spec.names.size(): return false
+		for j:int in spec.names.size():
+			var base:=visual.mesh.surface_get_material(j) as StandardMaterial3D
+			if base==null or base!=spec.originals[j] or base.resource_name!=spec.names[j] or base.albedo_color!=spec.colors[j] or base.roughness!=spec.rough[j] or base.metallic!=spec.metal[j] or base.albedo_texture!=null or base.emission_enabled or visual.get_surface_override_material(j)!=(_curtain_plans.get(visual,{}).get(j) if applied else null): return false
+	for lamp:OmniLight3D in _curtain_lights:
+		if not is_instance_valid(lamp) or lamp.get_parent()!=hall or not lamp.is_visible_in_tree() or lamp.global_transform!=_curtain_lights[lamp].transform or lamp.light_color!=Color("#d4b5a0") or not is_equal_approx(lamp.light_energy,.7) or not is_equal_approx(lamp.omni_range,7.0) or lamp.shadow_enabled!=(true if applied else _curtain_lights[lamp].shadow): return false
+	return true
+
+func apply_curtain_high(enabled:Variant,context:bool) -> bool:
+	if not enabled is bool: return false
+	if not enabled or not TransitSurfaces.available():
+		_curtain_high_release()
+		return not enabled
+	if not context:
+		_curtain_high_restore()
+		return true
+	if not _curtain_high_sources_ok(get_node_or_null("CurtainAnnex") as Node3D,_curtain_high_active):
+		_curtain_high_release()
+		return false
+	if _curtain_high_active: return true
+	# Revalidate fixed raw files on explicit selection or context resume;
+	# never poll disk/frame or accept a stale cached decode.
+	var assets=preload("res://city_assets.gd")
+	if _curtain_pins.size()!=2 or _curtain_pins[0]==null or _curtain_pins[1]==null or assets.load_curtain_drape()!=_curtain_pins[0] or assets.load_curtain_banquette()!=_curtain_pins[1]:
+		_curtain_high_release()
+		return false
+	if _curtain_plans.is_empty():
+		var textures:Dictionary={}
+		for kind:String in ["fabric","metal"]:
+			var maps:=TransitSurfaces.textures(kind)
+			if maps.is_empty(): return false
+			textures[kind]=maps
+		var by_source:Dictionary={}
+		var plans:Dictionary={}
+		for visual:MeshInstance3D in _curtain_models:
+			var spec:Dictionary=_curtain_models[visual]
+			var slots:Dictionary={}
+			for j:int in spec.names.size():
+				if spec.names[j] in CURTAIN_KEEP: continue
+				var base:StandardMaterial3D=spec.originals[j]
+				var kind:="metal" if spec.names[j].ends_with("_Brass") else "fabric"
+				if not by_source.has(base):
+					var finish:=TransitSurfaces.finish(base,kind,textures[kind])
+					if finish==null: return false
+					finish.albedo_color=base.albedo_color
+					by_source[base]=finish
+				slots[j]=by_source[base]
+			if slots.size()!=5: return false
+			plans[visual]=slots
+		if plans.size()!=42 or by_source.size()!=10: return false
+		_curtain_plans=plans
+	if not _curtain_high_sources_ok(get_node_or_null("CurtainAnnex") as Node3D,false):
+		_curtain_high_release()
+		return false
+	for visual:MeshInstance3D in _curtain_plans:
+		for j:int in _curtain_plans[visual]: visual.set_surface_override_material(j,_curtain_plans[visual][j])
+	for lamp:OmniLight3D in _curtain_lights: lamp.shadow_enabled=true
+	_curtain_high_active=true
+	return true
 
 ## Original bounded station; the hall is a route terminal, no operational telemetry.
 static func in_transit_annex(position: Vector3) -> bool:

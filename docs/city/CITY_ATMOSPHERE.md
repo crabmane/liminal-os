@@ -530,3 +530,81 @@ CPU measurements, not frame rates, GPU memory, native installer tests,
 screenshots, cross-filesystem reproducibility or final AAA verification.
 Neither the renderer configuration nor platform support/release gates
 changed. No native graphical session was available in this environment.
+
+### Curtain Archive original textile and brass surfaces
+
+The existing Central quality row is reused in the actual fixed Curtain
+Archive as **Curtain surfaces: Lightweight / High detail**, separately
+selected per context without a second global control. Existing directory,
+reflection journal, Dream and room hum interactions and their prior
+keyboard chains remain. The optional profile does not create a hotel or
+alter the finite procedural Dream rooms.
+
+The exact existing pinned original mesh instances are preserved:
+40 pleated drapes × 268 triangles and two banquettes × 568 triangles =
+11,856 rendered triangles, two shared mesh resources. High detail only
+overrides five named surfaces per model (210 surface overrides; ten shared
+material variants), retaining every original wine, teal and brass base
+color and explicitly excluding the 44 existing dark-trim and plinth surface
+slots. The shared mesh materials and raw assets are never mutated. The
+original periodic fabric cross-weave has fine diffuse variation, matte
+roughness and subtle micro-normal response, sharing the existing PBR
+texture factory with brushed metal. Six 256-square RGB8 mipmapped maps
+(1,572,858 returned CPU image bytes, not measured VRAM) are allocated only
+for explicit selection. No imported/copyrighted texture, new lighting
+node, collision or world geometry is added. The three existing main hall
+OmniLight3D lamps at x=-27,-33,-39 enable real shadows only in this mode;
+both passage lights and original lamp positions, colors and energy stay.
+
+The two fixed drape and banquette raw pins are checked on explicit enable
+and context resume, even with cached decoded geometry. The original
+lightweight fallback remains when either raw asset is missing. A mismatch
+or independent surface/light ownership change refuses high and visibly
+retains Lightweight; only the exact installed overrides and owned shadow
+flags are restored, not other owners' state. A modal, foreign camera,
+travel or finite Dream suspends the profile; low-power or explicit
+Lightweight releases the resource plan. Session end leaves nothing saved.
+
+Actual mounted headless Godot 4.8 checks verify compact keyboard focus,
+exact original mesh identities and triangles, 210 mapped slots/44
+untouched, all original colors, deterministic map bytes, five unchanged
+lamps with exactly three shadow-enabled, collision and pose, reflection
+journal F/Esc, actual Dream entry/return, foreign camera, shared Central
+control and both selected caches, ownership refusal and restart. A
+disposable-only fixture independently tests missing and cache-tampered raw
+bytes for each pin; original bytes remain unchanged. Native rendered
+pixels, appearance of the actual shadows, frame times and AAA quality
+remain unverified. The high-fidelity desktop-default goal still requires
+native hardware qualification; low-power is not forced on capable hardware.
+
+**Exact Curtain evidence.** Independent review approved production source
+`c3dcfd2566a8c2c5f2542a13a8187c847a641eac`, tree
+`284f3f83c43b905a8bbd47125df8173388722544`. The test-only exact child
+`2d75a57950d90292103e6d7830dd0bf8b211c495`, tree
+`cdfc4e38f48a5ce21995be06c67fbcdfc592de4d`, was independently approved.
+Production bytes are unchanged. The additional actual test demonstrates
+that a never-selected foreign shadow true survives frames, room entry and
+refusal of the high profile; independent false while high releases all
+other owned shadow flags; later foreign true survives frames and travel
+after release. The original active guard remained byte-identical.
+
+Godot 4.8 Linux source: atmosphere 8/8; original drape and new per-pin
+missing/cache-tampered cases 7/7; original seating asset cases 3/3;
+room ambience 1/1; finite Dream lifecycle 1/1 (nodes 2176→2176,
+resources 59→59); navigation 7/7 plus search persistence/refusal;
+overview 2/2; actual City route and persistence passed. Distribution and
+native artifact structure tests 19/19, strict shared City registry 1/1.
+The parent production source was used for the unchanged adjacent suite;
+the test-only child additionally passed its new source ownership cases.
+
+Two independent clean sealed Linux Preview resource packs built from the
+byte-identical production parent were identical, 1,803,652 bytes each,
+SHA-256
+`5827ff3b24255fe9270bbaecbfd88c0bf21bdfed0369abb69e931f08d90b66e9`.
+The final test-only child's external smoke (excluded from shipping copy)
+was mounted against both packs and passed, including the added independent
+shadow lifecycle. Actual CPU setup times were 542 ms in the final source
+test and 565/595 ms with the final external smoke; these are not GPU/VRAM
+or FPS measurements. No native rendered-scene screenshot, physical
+rendering/benchmark, cross-filesystem reproduction, changed platform
+claim, release, publisher action or automatic startup graphics mode.
