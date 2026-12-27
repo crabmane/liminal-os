@@ -40,6 +40,61 @@ def sample():
     return result
 
 
+def process_snapshot(root, proc=Path('/proc')):
+    """Find the launcher and its current descendants using Linux procfs.
+
+    Keep only numeric counters in memory. The launch script execs Electron
+    in place. Its children can include renderers, workers and external tools.
+    """
+    counters, children = {}, {}
+    try:
+        for index, entry in enumerate(proc.iterdir()):
+            if index >= 4096:
+                return {}  # Don't report a truncated process list.
+            if not entry.name.isdecimal():
+                continue
+            try:
+                if entry.stat().st_uid != os.getuid():
+                    continue
+                # The comm field can contain spaces, ')' and non-UTF8 bytes.
+                fields = (entry / 'stat').read_bytes().rsplit(b') ', 1)[1].split()
+                pid = int(entry.name)
+                parent = int(fields[1])
+                # stat fields 14/15, 22 and 24, with state (field 3) at index 0.
+                ticks = int(fields[11]) + int(fields[12])
+                started, pages = int(fields[19]), int(fields[21])
+                if fields[0] == b'Z' or min(ticks, started, pages) < 0:
+                    continue
+            except (OSError, IndexError, ValueError):
+                continue  # A process may have exited while we were reading.
+            counters[pid] = (started, ticks, pages)
+            children.setdefault(parent, []).append(pid)
+    except OSError:
+        return {}
+
+    found, pending = {}, [root]
+    while pending:
+        pid = pending.pop()
+        if pid in counters and pid not in found:
+            found[pid] = counters[pid]
+            pending.extend(children.get(pid, ()))
+    return found
+
+
+def process_metrics(current, previous, elapsed):
+    """Sum resident pages and compare CPU counters only for surviving processes."""
+    if not current:
+        return {}
+    pages = sum(row[2] for row in current.values())
+    result = {'tree_processes': len(current),
+              'tree_rss_MiB': round(pages * os.sysconf('SC_PAGE_SIZE') / 1048576, 2)}
+    deltas = [ticks - previous[pid][1] for pid, (start, ticks, _) in current.items()
+              if pid in previous and previous[pid][0] == start and ticks >= previous[pid][1]]
+    if deltas and elapsed > 0:
+        result['tree_cpu_pct'] = round(100 * sum(deltas) / os.sysconf('SC_CLK_TCK') / elapsed, 2)
+    return result
+
+
 def auto_profile(readings):
     """Make one decision at launch. Leave preferences and running work alone."""
     available = readings.get('MemAvailable_MiB')
@@ -179,9 +234,14 @@ def run(folder, software, report, standard=False, auto_readings=None):
                automatic=auto_readings is not None, software_requested=env.get('LIMINAL_GPU') == 'off')
         with subprocess.Popen(command, cwd=folder, env=env) as app:
             # Bound SD card writes even if the station is left on for days.
+            previous, last = {}, start
             for index in range(SAMPLES):
                 # Include the readings behind an automatic decision as the first sample.
-                record(**(auto_readings if index == 0 and auto_readings is not None else sample()))
+                readings = auto_readings if index == 0 and auto_readings is not None else sample()
+                current = process_snapshot(app.pid)
+                now = time.monotonic()
+                record(**readings, **process_metrics(current, previous, now - last))
+                previous, last = current, now
                 try:
                     app.wait(timeout=INTERVAL)
                     break
