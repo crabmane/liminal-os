@@ -6295,3 +6295,79 @@ Godot checklist parity claimed; loopback traffic was test fixtures only. Broader
 artifacts and live inference remain open. Only NF088-1 changes:
 72/400 narrow (18%), broad 0/100 and Master 0/8 unchanged. No branch,
 hosted CI, main merge, signing or release by this detached workstream.
+
+### Next Frontier NF090 — contextual model routing dry run
+
+The existing Electron Executive HQ Model Research Laboratory now
+evaluates actual current configured employee model revisions against an
+owner-selected review policy. It excludes scripted/non-AI candidates,
+incompatible configured route boundaries, unsafe or unspecified labels,
+unknown mandatory privacy/tool/context evidence, and unknown or
+over-limit manual cost estimates when an exact optional cap is supplied.
+A fixed reason code describes each exclusion. Exact integer 10^-12
+dollar units distinguish equal, over, zero and unknown manual estimates
+without floating-point approximation. The first eligible candidate in
+the existing presentation order is identified for **owner review only**,
+not selected for execution. A loopback address is not proof of private
+on-device processing. No model/worker is queried, dispatched, selected
+or changed, no fallback executes, no credential value or raw endpoint
+is newly disclosed, and no permission/billing guarantee is made. The
+legacy three-field model comparison, result ordering and output remain
+unchanged. No additional backend or IPC capability was introduced.
+
+The contextual request binds actual current configurations in one
+read-only SQLite snapshot with the existing unique physical Harness
+identity and scope. Its exact version/world, input, result/admissions
+and review recommendation are verified in the mounted HQ panel before
+display. Edited inputs or selection, world/route/Finder changes, refresh
+and Stop/Resume revoke held results, including a failed pause. Detached
+fields cannot alter a newer review. This is a session-only preliminary
+policy review, not live model capability, privacy, availability, context,
+latency, actual billing or production runtime routing.
+
+Initial exact source `cb8db9abe1bf18809c27261bc2d518034e76d0fa`,
+tree `9c689f0a2ca5fa536b5e8bef81529418406d2935`, parent
+`09b89ac9ca47f29c99baf273e69534ae24ee9b1a`, authored focused
+8/8. Independent direct local HarnessHub review reproduced a getter
+that could change the requested strict route to an unexpected value,
+yielding an incorrect review recommendation even though execution
+authorization was still false. Corrected exact child
+`0a0ac6a9895be448775bd3478db3a61f5148fce1`, tree
+`8e6a4d6e3df863160c2675e972a8f7804a18ac28` independently approved,
+focused 9/9. The new contextual-only boundary rejects Proxy objects,
+accessors, non-enumerable/extra/symbol keys, invalid prototypes and
+non-dense arrays; a branded frozen exact data snapshot is copied
+before any world callback or SQLite operation and enum validation
+fails closed. Thirty-four hostile envelopes through actual direct
+HarnessHub plus direct model comparison refused with zero getter/
+Proxy trap invocations, world callbacks or DB transactions; a
+legitimate scope callback mutating the original caller data could not
+relax the immutable strict policy. The previous source/legacy
+comparison and actual mounted route tests remained intact. These are
+direct local input robustness tests, not a demonstrated native
+transport exploit. See `docs/frontier/CONTEXTUAL_ROUTING_REVIEW.md`.
+
+Exact expanded Node regression with the same local AI, decimal,
+civilization Godot4.8 plus disposable IPv4 loopback/Docker/Home Assistant
+TCP fixture opt-ins: first run externally interrupted by cloud executor
+reset after 403 output lines, with no summary or CORE result. Exact
+default-concurrency retry **1740 tests, 1717 passed, 3 skipped, 20 failed**:
+19 established restricted-host Discord AF_UNIX listen EPERM plus one
+unchanged 2D civilization subprocess timed out at its existing
+30-second limit (null process exit status after engine banner, test
+elapsed 34.85s, no script assertion). CORE exit 0. Exact isolated
+civilization fixture then passed 2/2 (both editions actual journey,
+9.35s total); Godot and census sources/tests were unchanged. Final exact
+same expanded selection with `--test-concurrency=2` (no changed test,
+threshold, or disabled coverage) completed **1740 tests, 1718 passed,
+3 skipped, 19 established restricted-host Discord AF_UNIX listen
+EPERM failures** (message and code counts each 19, all in presence
+fixture, zero cancelled, exit 1). CORE exit 0; three new passing tests
+over 1737/1715 prior expanded baseline. Full duration 475.7s. Full
+suite is not green; native Electron RSS, Unix Docker and Windows-only
+process tree remain skipped. No native graphical, live provider,
+actual billing, privacy/capability proof, runtime fallback or Godot
+routing parity verified. Only NF090-1 changes: narrow evidence
+73/400 (18.25%), broad 0/100 and Master phase gates 0/8 unchanged.
+No branch update, hosted CI, main merge, signing or release from
+this detached source workstream.

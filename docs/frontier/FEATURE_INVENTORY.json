@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 72,
+    "verifiedCriteria": 73,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 18
+    "criterionCompletionPercent": 18.25
   },
   "features": [
     {
@@ -4030,15 +4030,27 @@
       "referencePaths": [
         "src/harness/advisory-route.js",
         "src/harness/model-lab.js",
-        "test/advisory-route.test.js"
+        "test/advisory-route.test.js",
+        "src/core/model-routing.mjs",
+        "src/ui/model-lab-panel.mjs",
+        "test/model-routing-review.test.js",
+        "test/model-routing-review-ui.test.mjs",
+        "docs/frontier/CONTEXTUAL_ROUTING_REVIEW.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Explicit selected provider/advisory scope; no verified dynamic cost/privacy/hardware fallback routing.",
+      "evidenceScope": "Actual read-only contextual model routing dry run in the existing Electron Executive HQ Model Research Laboratory. Current configured candidate revisions, explicit route/privacy/tool/context requirements and exact optional manual cost cap determine bounded eligible-for-review admissions, fixed rejection reasons and first review candidate. Unknown mandatory capabilities fail closed. No dispatch, fallback, live model call, permission, configuration mutation or actual billing.",
+      "remainingWork": "Verified live model context/tool/privacy/capability measurements, hardware and availability-aware runtime selection, actual billing/budget enforcement and explicitly approved fallback dispatch, other-edition integration and native platform/resource evidence remain open. Configured loopback address is not a guarantee of local private processing.",
       "acceptanceCriteria": [
         {
           "id": "NF-090-1",
           "requirement": "Implement and exercise one bounded useful operation for context-aware model routing, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "0a0ac6a9895be448775bd3478db3a61f5148fce1",
+            "tree": "8e6a4d6e3df863160c2675e972a8f7804a18ac28",
+            "observedAtUTC": "2026-12-27T16:58:20Z",
+            "testPath": "test/model-routing-review-ui.test.mjs",
+            "scope": "Actual current SQLite configuration revision and unique physical Harness read snapshot, explicit route policy, fail-closed unknown privacy/tool/context, exact integer manual cap including equal/over/zero/unknown, no scripted AI eligibility, fixed rejection reasons and review-only recommendation. Corrected strict own data snapshot rejects 34 hostile contextual inputs before world callbacks/getters/proxy traps/DB transactions; scope mutation cannot relax immutable policy. Actual mounted HQ checks exact response, stale input/selection/world/route/Finder/refresh/Stop/Resume and held responses; no task/event/approval/tool invocation mutation. Independent corrected focused 9/9. Full first interrupted after 403 lines; exact default-concurrency retry 1740/1717 pass/3 skip/20 fail (19 known EPERM plus unchanged 2D civilization subprocess 30-second timeout); focused census 2/2; exact same expanded opt-in selection at concurrency two 1740/1718 pass/3 skip/19 known Discord AF_UNIX listen EPERM, CORE0. No live model dispatch, privacy guarantee, capability proof, actual billing or native/other-edition claim."
+          }
         },
         {
           "id": "NF-090-2",
