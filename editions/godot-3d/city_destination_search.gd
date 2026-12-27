@@ -4,6 +4,7 @@ extends VBoxContainer
 signal travel_requested(id: String)
 signal guide_requested(id: String)
 signal marker_guide_requested(id: String)
+signal raised_guide_requested(id: String)
 signal back_requested
 const MAX_QUERY:=80
 const MAX_WORDS:=8
@@ -13,6 +14,7 @@ var detail: Label
 var travel: Button
 var guide: Button
 var marker_guide: Button
+var raised_guide: Button
 var back: Button
 var _rows: Array[Dictionary]=[]
 var _visible_rows: Array[Dictionary]=[]
@@ -93,6 +95,13 @@ func _ready() -> void:
 	marker_guide.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	marker_guide.pressed.connect(func() -> void: _request_guide(true))
 	guide_actions.add_child(marker_guide)
+	# Keep the three guide actions in one compact row.
+	raised_guide=Button.new()
+	raised_guide.text="Raised marker"
+	raised_guide.accessibility_name="Show straight-line direction and a static raised destination marker without moving"
+	raised_guide.tooltip_text="A narrow upright amber diamond over the ground ring. Normal depth: walls may hide it. No path, tracking, or travel."
+	raised_guide.pressed.connect(func() -> void: _request_guide(true,true))
+	guide_actions.add_child(raised_guide)
 	_wire_ring()
 	hide()
 
@@ -111,7 +120,7 @@ func _make_query() -> LineEdit:
 	return field
 
 func _wire_ring() -> void:
-	var ring:Array[Control]=[query,matches_list,travel,back,guide,marker_guide]
+	var ring:Array[Control]=[query,matches_list,travel,back,guide,marker_guide,raised_guide]
 	for i in ring.size():
 		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
@@ -141,6 +150,7 @@ func close() -> void:
 	travel.disabled=true
 	guide.disabled=true
 	marker_guide.disabled=true
+	raised_guide.disabled=true
 	detail.text=""
 	hide()
 
@@ -158,12 +168,14 @@ func _refresh() -> void:
 		travel.disabled=true
 		guide.disabled=true
 		marker_guide.disabled=true
+		raised_guide.disabled=true
 		return
 	if _visible_rows.is_empty():
 		detail.text="No matching built destinations. Try another search; no travel."
 		travel.disabled=true
 		guide.disabled=true
 		marker_guide.disabled=true
+		raised_guide.disabled=true
 		return
 	matches_list.select(0)
 	_selection()
@@ -191,6 +203,7 @@ func _selection() -> void:
 	travel.disabled=not _query_valid or indices.size()!=1 or indices[0]>=_visible_rows.size()
 	guide.disabled=travel.disabled
 	marker_guide.disabled=travel.disabled
+	raised_guide.disabled=travel.disabled
 	if travel.disabled: return
 	detail.text="%d matching destinations. Selected: %s. Travel or show direction to this signed approach."%[_visible_rows.size(),_visible_rows[indices[0]].label]
 
@@ -210,16 +223,18 @@ func selected_guide_id() -> String:
 	if indices.size()!=1 or indices[0]>=_visible_rows.size(): return ""
 	return _visible_rows[indices[0]].id
 
-func _request_guide(with_marker:=false) -> void:
+func _request_guide(with_marker:=false,raised:=false) -> void:
 	if not is_visible_in_tree(): return
 	if query.text!=_rendered_query:
 		_refresh()
 		refuse("Search changed. Review the selected result and choose Guide again.")
 		return
-	if with_marker and marker_guide.disabled: return
+	if raised and (not with_marker or raised_guide.disabled): return
+	if with_marker and not raised and marker_guide.disabled: return
 	var id:=selected_guide_id()
 	if id.is_empty(): return
-	if with_marker: marker_guide_requested.emit(id)
+	if raised: raised_guide_requested.emit(id)
+	elif with_marker: marker_guide_requested.emit(id)
 	else: guide_requested.emit(id)
 
 func refuse(message: String) -> void:

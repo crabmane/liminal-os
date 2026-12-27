@@ -318,6 +318,19 @@ fixtures. All 19 3D packaging Python checks passed. This verifies runtime
 resource-pack reproducibility and headless behavior, not a native installer,
 GPU rendering, or an AAA graphical benchmark.
 
+### Optional raised destination marker
+
+In **City map → Search destinations**, select an existing registered
+approach, then use **Raised marker** (Tab after **Guide + target ring**).
+This keeps the original straight-line guide and adds a narrow, static
+amber diamond/stem above the original floor ring. One mesh, 176 triangles,
+normal depth (walls may hide it), no collision, shadow, light, animation,
+pathfinding, automatic travel, tracking or persistent setting. Selecting
+an original guide style or Clear removes/replaces the mesh. The original
+text and ring choices remain available; modal views and generated scenes
+suspend the same guide. This is an optional wayfinding aid, not a verified
+native visual/performance or AAA graphics claim.
+
 ### Optional 3D edge antialiasing (session only)
 
 In Central's conventional first-person HUD, Tab after **Reset FOV** reaches

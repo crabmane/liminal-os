@@ -119,6 +119,7 @@ var guide_label: Label
 var guide_clear: Button
 var _guide_id := ""
 var _guide_marker_wanted:=false
+var _guide_marker_raised:=false
 var _guide_marker: MeshInstance3D
 var _guide_name := ""
 var _guide_elapsed := 0.0
@@ -2505,6 +2506,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_search.travel_requested.connect(_travel_city_search)
 	city_search.guide_requested.connect(_guide_city_search)
 	city_search.marker_guide_requested.connect(_guide_city_search.bind(true))
+	city_search.raised_guide_requested.connect(_guide_city_search.bind(true,true))
 	city_search.back_requested.connect(_close_city_search)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -2602,14 +2604,16 @@ func _travel_city_search(id: String) -> void:
 
 ## Same registered fixed approach as conventional Travel; no new route or
 ## caller coordinates. No automatic movement and no persistent state.
-func _guide_city_search(id: String,with_marker:=false) -> void:
+func _guide_city_search(id: String,with_marker:=false,raised:=false) -> void:
 	if not city_map_panel.is_visible_in_tree() or not city_search.is_visible_in_tree() or id!=city_search.selected_guide_id(): return
+	if raised and (not with_marker or city_search.raised_guide.disabled): return
 	for row: Dictionary in _city_search_rows():
 		if row.id!=id: continue
 		if not _city_destination(id).is_finite(): return
 		_guide_id=id
+		if not with_marker or raised!=_guide_marker_raised: _release_guide_marker()
 		_guide_marker_wanted=with_marker
-		if not with_marker: _release_guide_marker()
+		_guide_marker_raised=raised
 		_guide_name=row.label
 		_guide_live=false
 		_guide_elapsed=0.0
@@ -2623,6 +2627,7 @@ func _clear_city_guide() -> void:
 	if not guide_controls.is_visible_in_tree() or not _guide_visible(): return
 	_guide_id=""
 	_guide_marker_wanted=false
+	_guide_marker_raised=false
 	_release_guide_marker()
 	_guide_name=""
 	_guide_live=false
@@ -2666,7 +2671,7 @@ func _insert_guide_focus() -> void:
 ## Original passive, two-tone target ring. The only input is an exact
 ## resolved existing approach; no navigation mesh, bodies, or collision.
 ## The standard opaque material retains the normal depth test (no x-ray).
-func _make_guide_marker() -> MeshInstance3D:
+func _make_guide_marker(raised:=false) -> MeshInstance3D:
 	var surface:=SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const RADII := [.40,.45,.57,.62]
@@ -2683,6 +2688,7 @@ func _make_guide_marker() -> MeshInstance3D:
 				surface.set_color(TINTS[band])
 				surface.set_normal(Vector3.UP)
 				surface.add_vertex(point)
+	if raised: _add_raised_guide_shape(surface)
 	var material:=StandardMaterial3D.new()
 	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo=true
@@ -2696,6 +2702,36 @@ func _make_guide_marker() -> MeshInstance3D:
 	ring.hide()
 	add_child(ring)
 	return ring
+
+## Two crossed double-sided planes, 16 triangles each. A narrow amber
+## diamond and stem with dark border remain inside the floor ring bounds.
+## No overlapping coplanar fills, no additional nodes, no collision/light.
+func _add_raised_guide_shape(surface: SurfaceTool) -> void:
+	const DARK:=Color("#263b38")
+	const AMBER:=Color("#ffe0a1")
+	const STEM_BOUNDS:=[-.12,-.07,.07,.12]
+	const OUTER:=[Vector2(0,1.2),Vector2(.18,1.0),Vector2(0,.8),Vector2(-.18,1.0)]
+	const INNER:=[Vector2(0,1.12),Vector2(.10,1.0),Vector2(0,.88),Vector2(-.10,1.0)]
+	for axis: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+		var normal:=axis.cross(Vector3.UP)
+		for band in range(3):
+			var left: float=STEM_BOUNDS[band]
+			var right: float=STEM_BOUNDS[band+1]
+			var a:=Vector2(left,.04)
+			var b:=Vector2(right,.04)
+			var c:=Vector2(right,.8)
+			var d:=Vector2(left,.8)
+			_guide_plane_points(surface,[a,b,c,c,d,a],axis,normal,AMBER if band==1 else DARK)
+		for part in range(4):
+			var next: int=(part+1)%4
+			_guide_plane_points(surface,[OUTER[part],OUTER[next],INNER[next],INNER[next],INNER[part],OUTER[part]],axis,normal,DARK)
+		_guide_plane_points(surface,[INNER[0],INNER[1],INNER[2],INNER[2],INNER[3],INNER[0]],axis,normal,AMBER)
+
+func _guide_plane_points(surface: SurfaceTool,points: Array,axis: Vector3,normal: Vector3,tint: Color) -> void:
+	for point: Vector2 in points:
+		surface.set_color(tint)
+		surface.set_normal(normal)
+		surface.add_vertex(axis*point.x+Vector3.UP*point.y)
 
 func _hide_guide_marker() -> void:
 	if is_instance_valid(_guide_marker): _guide_marker.hide()
@@ -2711,7 +2747,7 @@ func _show_guide_marker(destination: Vector3) -> void:
 	if not _guide_marker_wanted or not destination.is_finite() or not walker.global_position.is_finite() or not walker.global_transform.basis.z.is_finite():
 		_hide_guide_marker()
 		return
-	if not is_instance_valid(_guide_marker): _guide_marker=_make_guide_marker()
+	if not is_instance_valid(_guide_marker): _guide_marker=_make_guide_marker(_guide_marker_raised)
 	var floor_point:=destination-Vector3(0,.9-.024,0)
 	if not _guide_marker.global_position.is_equal_approx(floor_point): _guide_marker.global_position=floor_point
 	_guide_marker.show()
@@ -2755,7 +2791,7 @@ func _update_city_guide(delta: float) -> void:
 		return
 	var direction: String="same horizontal position" if planar.length()<.25 else ["ahead","ahead right","right","behind right","behind","behind left","left","ahead left"][posmod(roundi(rad_to_deg(facing.angle_to(planar))/45.0),8)]
 	# In X/Z, forward -Z to +X is a positive angle (visitor right).
-	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\n%s"%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical"),"Straight line only; target ring, not a route." if _guide_marker_wanted else "Straight line only; not a walking route."]
+	guide_label.text="Guide: %s\n%.1f m horizontal · %s · %.1f m %s\n%s"%[_guide_name,planar.length(),direction,absf(offset.y),"above" if offset.y>.25 else ("below" if offset.y<-.25 else "vertical"),("Straight line only; raised marker, not a route." if _guide_marker_raised else "Straight line only; target ring, not a route.") if _guide_marker_wanted else "Straight line only; not a walking route."]
 
 func _open_city_map() -> void:
 	if freight != null: return

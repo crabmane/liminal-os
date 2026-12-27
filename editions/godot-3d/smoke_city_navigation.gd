@@ -33,8 +33,8 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	var args:=OS.get_cmdline_user_args()
-	if "marker-guide" in args:
-		await _marker_tests(scene)
+	if "marker-guide" in args or "marker-guide-raised" in args:
+		await _marker_tests(scene,"marker-guide-raised" in args)
 		_finish()
 		return
 	if "all-sites" in args:
@@ -362,12 +362,15 @@ func _search_invalid(scene: Node) -> void:
 	need(scene._guide_id.is_empty() and not scene.guide_controls.visible,"Tampered registry enabled destination guide.")
 	scene.city_search.marker_guide.pressed.emit()
 	scene._guide_city_search("arrival",true)
+	scene.city_search.raised_guide.pressed.emit()
+	scene._guide_city_search("arrival",true,true)
+	need(not scene._guide_marker_raised,"Tampered registry enabled raised guide.")
 	need(scene._guide_id.is_empty() and not scene._guide_marker_wanted and scene._guide_marker==null,"Tampered registry enabled marker guide.")
 	need(not scene.city_search.visible and scene.walker.position==at and scene.city_map_panel.visible,"Tampered registry search routed a visitor.")
 	key(KEY_ESCAPE)
 	need(scene.directory_panel.visible and scene.city_map_entry.has_focus(),"Old map return lost on malformed registry.")
 
-func _marker_tests(scene: Node) -> void:
+func _marker_tests(scene: Node,raised_lifecycle: bool) -> void:
 	var city=scene.city
 	var original: Transform3D=scene.walker.global_transform
 	var original_registry: Dictionary=city.registry.duplicate(true)
@@ -378,11 +381,12 @@ func _marker_tests(scene: Node) -> void:
 		root.size=size
 		await process_frame
 		await process_frame
-		for item: Control in [search.query,search.matches_list,search.detail,search.guide,search.marker_guide,search.back,search.travel]:
+		for item: Control in [search.query,search.matches_list,search.detail,search.guide,search.marker_guide,search.raised_guide,search.back,search.travel]:
 			need(root.get_visible_rect().encloses(item.get_global_rect()),"Target search control clipped "+str(size)+": "+str(item.get_global_rect()))
 	await search_for(scene,"creative")
-	need(search.marker_guide.disabled,"Unmatched destination enabled marker action.")
+	need(search.marker_guide.disabled and search.raised_guide.disabled,"Unmatched destination enabled marker action.")
 	search.marker_guide.pressed.emit()
+	search.raised_guide.pressed.emit()
 	need(scene._guide_marker==null and scene.walker.global_transform==original,"Unmatched marker moved visitor or allocated ring.")
 	await search_for(scene,"central.archive")
 	search.guide.grab_focus()
@@ -391,6 +395,13 @@ func _marker_tests(scene: Node) -> void:
 	search.query.text="central.core"
 	key(KEY_ENTER)
 	need(scene._guide_marker==null and search.visible and search.detail.text.contains("Search changed"),"Stale query installed marker.")
+	await search_for(scene,"central.archive")
+	search.marker_guide.grab_focus()
+	key(KEY_TAB)
+	need(search.raised_guide.has_focus() and search.raised_guide.accessibility_name.contains("without moving"),"Raised marker keyboard/accessibility route missing.")
+	search.query.text="central.core"
+	key(KEY_ENTER)
+	need(scene._guide_marker==null and search.visible and search.detail.text.contains("Search changed"),"Stale search installed raised marker.")
 	var ids: Array[String]=[]
 	for building: Dictionary in city.registry.buildings: ids.append(building.id)
 	ids.append_array(["arrival","courtyard"])
@@ -435,6 +446,53 @@ func _marker_tests(scene: Node) -> void:
 			need(ring==first,"Replacing destination rebuilt or retained extra ring.")
 		search.marker_guide.pressed.emit()
 		need(scene._guide_id==id and scene._guide_marker==ring,"Retained hidden search callback changed marker.")
+	# Same exact signed destinations; the optional raised marker replaces
+	# instead of stacking and never changes the original collision outcomes.
+	var original_faces: PackedVector3Array=first.mesh.get_faces()
+	var raised_mesh: MeshInstance3D
+	for id in ids:
+		await _show_search(scene)
+		await search_for(scene,id)
+		var at: Vector3=scene._city_destination(id)
+		var pose: Transform3D=scene.walker.global_transform
+		var velocity: Vector3=scene.walker.velocity
+		var blocked: bool=scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,.001,true)
+		search.raised_guide.grab_focus()
+		key(KEY_ENTER)
+		await process_frame
+		var ring: MeshInstance3D=scene._guide_marker
+		need(ring!=null and ring.is_visible_in_tree() and scene._guide_marker_raised and scene._guide_id==id and not is_instance_valid(first),"Raised marker did not replace old ring: "+id)
+		if ring==null: continue
+		need(ring.global_position.is_equal_approx(at-Vector3(0,.876,0)) and ring.get_child_count()==0 and ring.get_meta("decorative_only",false) and scene.get_node_or_null("GuideTargetRing")==ring,"Raised marker is not one passive exact approach mesh.")
+		need(scene.walker.global_transform==pose and scene.walker.velocity==velocity and scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,.001,true)==blocked,"Raised marker changed visitor or collision.")
+		need(scene.guide_label.text.contains("raised marker, not a route") and scene.directory_button.has_focus(),"Raised marker not clearly labeled/focused.")
+		if raised_mesh==null:
+			raised_mesh=ring
+			var material:=ring.material_override as StandardMaterial3D
+			need(material!=null and material.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and material.vertex_color_use_as_albedo and not material.no_depth_test and material.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and material.cull_mode==BaseMaterial3D.CULL_DISABLED and ring.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Raised marker material is not passive normal-depth opaque.")
+			var points: PackedVector3Array=ring.mesh.get_faces()
+			need(points.size()==528 and points.slice(0,432)==original_faces,"Raised marker changed the 144-triangle ground ring or exceeded the 176-triangle cap.")
+			var bounds: AABB=ring.mesh.get_aabb()
+			need(absf(bounds.position.x+.62)<.0001 and absf(bounds.position.z+.62)<.0001 and absf(bounds.position.y)<.0001 and absf(bounds.end.x-.62)<.0001 and absf(bounds.end.z-.62)<.0001 and absf(bounds.end.y-1.2)<.0001,"Raised marker AABB exceeds fixed shape.")
+			var raised_vertices:=0
+			for point in points:
+				if point.y<.00001: continue
+				raised_vertices+=1
+				need(point.y>=.0399 and point.y<=1.2001 and absf(point.x)<=.1801 and absf(point.z)<=.1801 and (absf(point.x)<.0001 or absf(point.z)<.0001),"Raised point escaped the two fixed planes.")
+			need(raised_vertices==96,"Raised vertex count changed.")
+			var colors: PackedColorArray=ring.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			need(colors.size()==528 and colors.slice(432).has(Color("#ffe0a1")) and colors.slice(432).has(Color("#263b38")),"Raised mesh lacks two-tone shape.")
+		else: need(ring==raised_mesh,"Raised destination replacement rebuilt or stacked a mesh.")
+		search.raised_guide.pressed.emit()
+		need(scene._guide_id==id and scene._guide_marker==ring,"Retained hidden raised callback changed marker.")
+	# Switch back to the unmodified floor-ring style, then text-only.
+	await _show_search(scene)
+	await search_for(scene,"central.archive")
+	search.marker_guide.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	first=scene._guide_marker
+	need(first!=null and not scene._guide_marker_raised and not is_instance_valid(raised_mesh) and first.mesh.get_faces()==original_faces,"Reset to original ring did not replace the raised mesh exactly.")
 	# Existing text-only action replaces the guide and releases the optional mesh.
 	await _show_search(scene)
 	await search_for(scene,"central.archive")
@@ -447,9 +505,11 @@ func _marker_tests(scene: Node) -> void:
 	# hides the ring immediately before further process frames.
 	await _show_search(scene)
 	await search_for(scene,"central.archive")
-	search.marker_guide.grab_focus()
+	var lifecycle_button: Button=search.raised_guide if raised_lifecycle else search.marker_guide
+	lifecycle_button.grab_focus()
 	key(KEY_ENTER)
 	await process_frame
+	need(scene._guide_marker_raised==raised_lifecycle,"Lifecycle marker did not use requested style.")
 	var active_ring: MeshInstance3D=scene._guide_marker
 	var target: Vector3=scene._city_destination("central.archive")
 	scene._visit_city_approach(target)
@@ -522,6 +582,7 @@ func _marker_tests(scene: Node) -> void:
 	await process_frame
 	need(scene.freight!=null and not active_ring.is_visible_in_tree(),"Flight retained target ring or failed to start.")
 	search.marker_guide.pressed.emit()
+	search.raised_guide.pressed.emit()
 	need(scene.freight!=null and scene._guide_marker==active_ring and not active_ring.is_visible_in_tree(),"Retained marker control affected flight.")
 	key(KEY_ESCAPE)
 	await process_frame
@@ -533,7 +594,7 @@ func _marker_tests(scene: Node) -> void:
 	need(scene.guide_clear.has_focus(),"Marker guide changed Clear keyboard index.")
 	key(KEY_ENTER)
 	await process_frame
-	need(scene.directory_button.has_focus() and scene._guide_id.is_empty() and scene._guide_marker==null and not is_instance_valid(active_ring),"Clear did not release ring/guide or restore focus.")
+	need(scene.directory_button.has_focus() and scene._guide_id.is_empty() and not scene._guide_marker_raised and scene._guide_marker==null and not is_instance_valid(active_ring),"Clear did not release ring/guide or restore focus.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and city.registry==original_registry and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Marker changed profile/registry or started operational request.")
 	scene.queue_free()
 	await process_frame
@@ -541,7 +602,7 @@ func _marker_tests(scene: Node) -> void:
 	var reopened=load("res://archive.tscn").instantiate()
 	root.add_child(reopened)
 	await process_frame
-	need(reopened._guide_id.is_empty() and not reopened._guide_marker_wanted and reopened._guide_marker==null,"Marker persisted across scene restart.")
+	need(reopened._guide_id.is_empty() and not reopened._guide_marker_wanted and not reopened._guide_marker_raised and reopened._guide_marker==null,"Marker persisted across scene restart.")
 
 func _pin_guide(scene: Node) -> void:
 	await _show_search(scene)

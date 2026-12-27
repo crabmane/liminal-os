@@ -942,6 +942,21 @@ courtyard). The ring is not a path, visibility test or guarantee of clear
 travel; ordinary depth testing allows walls to hide it. Color-independent
 ring shape and the existing text guide remain the information cues.
 
+**Raised marker** is an additional explicit keyboard/pointer choice after
+**Guide + target ring**. It adds a small two-tone upright diamond/stem to
+the same ground mesh, making the destination easier to identify when the
+ground is hard to see. The fixed height is 1.2 m above the ring, width
+0.36 m per crossed plane; 32 added triangles, 176 total in one opaque,
+unshaded, normal-depth mesh. The raised geometry is static, no shadows,
+lights, colliders, animation, pathfinding, tracking, x-ray or guarantee
+of visibility. The existing guide text remains the nonvisual cue. The
+original ring and text-only choices remain unchanged; switching style
+replaces rather than stacks the mesh, switching destination in one style
+reuses it. Modal/camera/fictional-scene/flight pause, Clear, invalid
+registry and scene restart use the same guide lifecycle. No saved setting,
+profile read/write or operational state is added. Native rendered contrast,
+FPS and visual/accessibility claims still require hardware validation.
+
 The original passive geometry is lazily created only on use: one unlit
 opaque mesh with 144 triangles, no shadows, collision shapes, physics body,
 lights, scripts from assets, triggers or animation. Its radial bands span
