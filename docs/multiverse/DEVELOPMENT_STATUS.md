@@ -7157,3 +7157,65 @@ and latest main must be rechecked before merging; future staging
 has broader lifecycle/mount registries and must be separately
 unioned after its ongoing independently reviewed work, not replaced
 with these three official files.
+
+### Future synchronization: Scout scoped Electron registration (source only)
+
+Fetched actual future `17340a4220951362577a45ab12b994a36de8bbc2` and
+official `ba049f3750af4f57735c753f895e795f88a3ad93` parents; actual
+merge base `0dc4a4477612d3ae6538a65fb44dba55adbe9c59`. Resolved four
+expected conflicts (main, renderer, colony map, development status)
+as genuine two-parent source `da37f4d985af920618a027d11c842caaf73032b1`
+(tree `9947b224fa4997efbaafb30c0f415d1cf0b43fc3`). Authenticated
+comparison against future first parent: ahead 6, behind 0, seven
+changed paths; against official parent: ahead 464, behind 0. Retains
+all future services and registrations, all existing Update Center
+and sealed-receipt routes, and incoming Scout. No preload, generic
+IPC handler, CORE/Harness, Godot, lockfile, workflow or manifests
+changed. The registration wrapper checks current active organization,
+window owner and shutdown without granting new authority; accepted
+organization selection and existing shared lifecycle cleanup clear
+Scout alongside existing services. Current local paused controls
+remain allowed without resuming dispatch. The mounted Scout scope
+refuses stale world/route/Stop/availability/modal/idle controls and
+held success/error notices; current legitimate actions still work.
+The actual mounted DOM uses real local Scout stores; actual extracted
+IPC handler tests exercise wrong sender/frame/world/organization and
+active success. Budget and recorded monitoring outputs remain local
+caller-provided values, not real spend or independent device telemetry.
+
+Exact isolated adjacent source tests 75/75 before final direct IPC
+assertions; final Scout 10/10 and cleanup+Scout 17/17. An initial
+expanded run of da37f4d9 had 1773 total, 1748 pass, 3 skips, 22 failures:
+19 known environment Discord AF_UNIX failures, two existing exact
+cleanup fixture expectations missing the additional Scout clear, and
+one unchanged pinned ws verifier correctly rejecting a symlinked
+dependency directory. CORE exit 0. No success claim for that run.
+The test-only independently reviewed child
+`ad5f4babbccf53975282cd2aea3bd0ddf08b368d` (tree
+`51f18a5fd82d73f747a894d3e2f583fedf14c7e4`) retains all previous
+cleanup assertions and adds the Scout clear to both exact sequences
+and every-service failure-injection witnesses; authenticated
+comparison only three existing test lines expanded, no product
+change. The existing pinned loader suite passed 10/10 using the
+actual local copy of the already verified lockfile dependency
+directory, not a symlink or relaxed pin. Both source and test-only
+child independently approved; no live ref changed by this work.
+
+Exact revised expanded Node v24.24.0/Godot 4.8 run with the same
+six opt-ins (three Godot executables, disposable local IPv4 loopback,
+Docker and Home Assistant test fixtures), external Fontconfig cache,
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total,
+1751 pass, 3 skips, 19 failures, zero cancelled, exit 1. All 19
+are unchanged restricted-host Discord AF_UNIX `listen EPERM`
+in `test/presence.test.js` (19 exact code and message witnesses).
+The prior future baseline 1769/1747/3/19 gains four passing tests.
+The unchanged pinned loader, actual scoped IPC, mounted Scout and
+exact cleanup tests passed in this final run. CORE
+`node src/core/rehearse.js` exit 0, scripted offline, cloudUsd 0.
+No green full suite, native GUI, actual inference, device telemetry,
+package, platform acceptance or stable-release claim.
+
+This sync adds no new acceptance criterion: Next Frontier 79/400
+(19.75%), broad 0/100, Master 0/8 unchanged. All release gates and
+native proof remain required. No live ref/CI/merge/publication by
+this source checkpoint.

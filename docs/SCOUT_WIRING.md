@@ -155,3 +155,28 @@ rehearsal passed and full Node tests had 668 total, 648 passed, 1 skipped,
 19 failed solely from existing Discord Unix-domain-socket `listen EPERM`
 restrictions. The suite is not green. No mounted UI, authenticated receipt,
 transport, live service or platform release verification is claimed.
+
+### Future integration scope (source verification)
+
+The later integrated future source retains the actual official Scout
+registration while keeping its broader organization, modal, background
+cleanup and route registries. Each Scout method is wrapped at registration
+with active owner/organization/not-shutting-down checks; the unchanged
+generic IPC handler still enforces exact sender, main frame and active
+world. The ordinary summary reports only a boolean Scout availability,
+not hardware or provider telemetry. The next-organization chooser blocks
+Scout while open; accepted selection clears local Scout state and keeps it
+unavailable until the selected organization is actually opened. Existing
+Stop All/world/archive and window close/navigation/process-loss/shutdown
+cleanup continues attempting all services independently, now including Scout.
+Fresh paused-world Scout local controls remain available; their budget and
+patrol changes are not actual provider calls and do not resume dispatch.
+
+The actual mounted Scout scope includes current accepted world/availability,
+route, operation, mount and modal generations. Finder, arrival and Palm
+Court covers close the temporary Scout desk; explicit reopening restores
+current controls. Held results cannot rebind to a new world or republish
+old success/errors; notices are verified after a current summary. Source
+tests exercise real local Scout stores and the actual extracted IPC
+handler. This is not native GUI, live monitoring, spend, provider or
+cross-edition parity evidence.
