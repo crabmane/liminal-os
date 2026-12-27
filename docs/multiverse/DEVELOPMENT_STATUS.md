@@ -3894,3 +3894,60 @@ non-focusable accessible notice fit the scroll area, opens the real
 offline preview and returns unchanged to Nexus without saving.
 The native contrast route fixture uses its exact new caption; native
 Mac Vision and graphical contrast execution remain unverified here.
+
+### Combined PR #227 Work, Busy and Chosen evidence correction (source preflight)
+
+The exact narrow Work source `cb90ebee6eb2d7504239c1899c4c48761d08900c`
+was combined with the exact independently reviewed Busy diagnostic source
+`226b39e8622cd05f5d5c89ce634230a524a3fec1`, both based on the prior real
+PR head `997ff5c36412746f3c1ab9c4566f073d267d3643`. The actual detached
+merge `2e88ab9e6bda26ec47309b9d17788e511b9b1c77` retains both parents and
+all three Busy blobs, including the single additive CI fixture invocation.
+The previously used Busy later-route foreign-label list did not recognize
+the changed real Nexus sample caption. The Busy correction now rejects
+both old and new exact labels in either OCR pass, even at low confidence,
+for every later Busy proof state; shared initial Nexus/Directory proof
+uses the corrected Work rule. Fixed diagnostic counts, categories, bounded
+geometry and malformed data refusal add no raw OCR text or action authority.
+No screenshot/query/key/retry is added by those diagnostics. The same
+original exact owner frame, focus and save/refusal boundaries remain.
+
+The independently reviewed Chosen readiness diagnostic source
+`72e9af09a15c7bba79d025bc9f4022f69d85f435` was then combined as the actual
+second parent of detached `ff48268b3a3096486bf6b798f5bc339d48018dc7`
+(tree `479595dae7840e4cca1c0c10da5c4f5e6dcb2e9f`). Two Chosen files are
+byte-identical to that parent; shared test file is the exact disjoint
+three-way union with the Work tests. Chosen readiness diagnostics use only
+fixed categories and booleans from already captured observations; no new
+OS query/capture/action or accepted path. The original positive readiness,
+exact fixture path/focus/filename, and selection/close/profile verification
+are unchanged. Independent exact combined source review approved these
+boundaries. In particular, the Chosen Intel readiness failure is still
+unresolved: diagnostic-only, not authorization for a blind retry or an
+assertion of native success.
+
+Independent 113 conflicting-label probes across Busy states and both OCR
+passes (including weak/zero confidence and exact Hire witnesses), shared
+Directory/Nexus and unrecognized private OCR omission passed. Exact local
+Linux source verification: **124/124 packaged Mac Python fixtures** and
+**26/26 contrast fixtures** passed. Actual Godot 4.8 headless source
+journeys all exited 0: Work 209 presses, eight saves, day three and
+lost-F6, compact focus and real Nexus sample preview/Back with no save;
+Busy 287 presses, eight saves, two requests, two refusals, one finished,
+one cancelled, one fired and compact focus; Chosen 169 presses, two saves,
+four selections, one cancellation, two refusals; Brought 307 presses, five
+saves, four selections, one cancellation, two refusals; Keys source and
+restart. External temporary Fontconfig cache kept generated font files out
+of disposable profile assertions. These are actual source journeys and
+synthetic Mac observer/driver checks, not native Vision/AppKit/Swift or
+packaged OS/window manager behavior.
+
+`npm ci --ignore-scripts --no-audit --no-fund` installed 29 pinned
+packages. Exact full Node regression: **668 tests, 648 passed, 1 skipped,
+19 established restricted-host Discord Unix-domain `listen EPERM`
+failures** (message/code counts each 19), zero cancelled, exit 1. CORE
+scripted offline rehearsal exit 0, zero cloud cost. No failure threshold
+changed; suite is not fully green. Native contrast rendering is still
+unverified. No branch/ref, CI dispatch, main merge, signing or publication
+was performed in this source-only preflight. Fresh hosted checks against
+an authorized exact current PR head remain necessary.
