@@ -60,7 +60,8 @@ function parseResult(result,expected){
  if(!exactObject(deps,DEPENDENCIES)||!DEPENDENCIES.every(k=>Number.isSafeInteger(deps[k])&&deps[k]>=0)||
     deps.dev<1||deps.total<1||deps.total>LIMIT.packages||DEPENDENCIES.slice(0,-1).some(k=>deps[k]>deps.total+1)||
     DEPENDENCIES.slice(0,-1).reduce((n,k)=>n+deps[k],0)<deps.total||
-    (expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||deps.total!==expected)))
+    (expected!==undefined&&(typeof expected==='number'?(!Number.isSafeInteger(expected)||expected<1||deps.total!==expected):
+      !exactObject(expected,DEPENDENCIES)||!DEPENDENCIES.every(k=>Number.isSafeInteger(own(expected,k))&&deps[k]===own(expected,k)))))
   throw fail('npm audit dependency coverage is missing or malformed (development dependencies required).');
  return {dependencies:{...deps},vulnerabilities:{...report.metadata.vulnerabilities}};
 }
@@ -91,7 +92,7 @@ function sameMap(a,b){const aa=depMap(a),bb=depMap(b);return Object.keys(aa).len
 function overrides(v,depth=0){
  if(v===undefined)return;
  if(!plain(v)||depth>4||Object.keys(v).length>LIMIT.packages)throw fail('Unsupported dependency override.');
- for(const [k,x] of Object.entries(v)){if(!nameOk(k))throw fail('Unsupported dependency override.');if(typeof x==='string'){if(!specOk(x))throw fail('Unsupported dependency override.');}else overrides(x,depth+1);}
+ for(const [k,x] of Object.entries(v)){if(!nameOk(k))throw fail('Unsupported dependency override.');if(typeof x==='string'){if(!versionOk(x))throw fail('Unsupported dependency override.');}else overrides(x,depth+1);}
 }
 function packageNameAt(p){
  if(typeof p!=='string'||p.length>1024||!p.startsWith('node_modules/'))throw fail('Unsupported lock package path.');
@@ -105,9 +106,16 @@ function inspectSnapshot(manifestBytes,lockBytes){
     !exactObject(lock,['name','version','lockfileVersion','requires','packages'])||lock.name!==pkg.name||lock.version!==pkg.version||lock.lockfileVersion!==3||lock.requires!==true||!plain(lock.packages))
   throw fail('Unsupported public dependency snapshot.');
  overrides(pkg.overrides);
- const root=lock.packages[''];if(!plain(root)||root.name!==pkg.name||root.version!==pkg.version||!depFields.every(k=>sameMap(root[k],pkg[k]))||!Object.keys(depMap(pkg.devDependencies)).length)
-  throw fail('Public lock root differs from package declarations.');
+ const rootFields=['name','version','license','engines','dependencies','devDependencies','optionalDependencies','peerDependencies','peerDependenciesMeta'];
+ const root=lock.packages[''];if(!plain(root)||!Object.keys(root).every(k=>rootFields.includes(k))||root.name!==pkg.name||root.version!==pkg.version||!depFields.every(k=>sameMap(root[k],pkg[k]))||!Object.keys(depMap(pkg.devDependencies)).length||
+    !depFields.every(k=>Object.values(depMap(pkg[k])).every(versionOk)))
+  throw fail('Public lock root differs from exact pinned package declarations.');
  const rows=Object.entries(lock.packages);if(rows.length<2||rows.length>LIMIT.packages+1)throw fail('Public lock package count unavailable.');
+ for(const k of depFields)for(const [name,version] of Object.entries(depMap(pkg[k])))if(lock.packages['node_modules/'+name]?.version!==version)throw fail('Pinned direct dependency differs from lock.');
+ // npm audit's version-2 dependency metadata counts the virtual root in
+ // the category tallies but excludes it from total; category flags overlap.
+ // Compare every reported count, not merely a nonzero development count.
+ const dependencies={prod:1,dev:0,optional:0,peer:0,peerOptional:0,total:rows.length-1};
  const allowed=['name','version','resolved','integrity','license','dev','optional','peer','peerOptional','devOptional','dependencies','optionalDependencies','peerDependencies','peerDependenciesMeta','engines','bin','funding','hasInstallScript','os','cpu','libc'];
  for(const [key,r] of rows){
   if(key==='')continue;
@@ -116,8 +124,9 @@ function inspectSnapshot(manifestBytes,lockBytes){
     r.resolved!==REGISTRY+name+'/-/'+short+'-'+r.version+'.tgz'||!digestOk(r.integrity)||
     ['dev','optional','peer','peerOptional','devOptional','hasInstallScript'].some(k=>r[k]!==undefined&&typeof r[k]!=='boolean'))throw fail('Only pinned public registry lock rows are supported.');
   for(const k of depFields)depMap(r[k]);
+  let prod=true;for(const k of ['dev','optional','peer','peerOptional'])if(r[k]===true){dependencies[k]++;prod=false;}if(prod)dependencies.prod++;
  }
- return {packages:rows.length-1};
+ return {packages:rows.length-1,dependencies};
 }
 function fixedTools(){
  const node=fs.realpathSync(process.execPath),bin=path.dirname(node);
@@ -172,7 +181,7 @@ function gitSnapshot(root,tools,work,run){
   throw fail('Public package and lock must exactly match the committed Git revision.');
  const inspected=inspectSnapshot(manifest.bytes,lock.bytes);
  if(getRevision()!==revision||!sameFile(manifest,readRegular(path.join(root,'package.json'),LIMIT.manifest))||!sameFile(lock,readRegular(path.join(root,'package-lock.json'),LIMIT.lock)))throw fail('Public dependency snapshot changed.');
- return {revision,manifest,lock,packages:inspected.packages};
+ return {revision,manifest,lock,packages:inspected.packages,dependencies:inspected.dependencies};
 }
 const sameFile=(a,b)=>a.identity===b.identity&&a.sha256===b.sha256&&a.bytes.equals(b.bytes);
 const unchanged=(a,b)=>a.revision===b.revision&&a.packages===b.packages&&['manifest','lock'].every(k=>sameFile(a[k],b[k]));
@@ -205,7 +214,7 @@ function runAudit({root=path.join(__dirname,'..'),run=spawnSync,tools=fixedTools
   const configs=checkIsolation(work);
   const args=[tools.cli,...ARGS,'--userconfig='+work.userconfig,'--globalconfig='+work.globalconfig,'--cache='+work.cache];
   const result=run(tools.node,args,{cwd:work.project,env:minimalEnv(work,tools),timeout:LIMIT.timeout,maxBuffer:LIMIT.output,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
-  const report=parseResult(result,initial.packages);
+  const report=parseResult(result,initial.dependencies);
   const stamp=now();if(!clock(stamp))throw fail('Audit receipt identity unavailable.');
   const final=gitSnapshot(root,tools,work,run);
   const after=[readRegular(pm,LIMIT.manifest),readRegular(pl,LIMIT.lock)];
@@ -213,7 +222,7 @@ function runAudit({root=path.join(__dirname,'..'),run=spawnSync,tools=fixedTools
      !initial.manifest.bytes.equals(after[0].bytes)||!initial.lock.bytes.equals(after[1].bytes)||!unchanged(initial,final))
    throw fail('Public dependency snapshot changed during audit.');
   return {schema:'liminal-npm-audit/1',status:'zero-reported-vulnerabilities',revision:initial.revision,packageSha256:initial.manifest.sha256,lockSha256:initial.lock.sha256,
-    registry:REGISTRY,lockPackages:initial.packages,reportedDependencies:report.dependencies,reportedVulnerabilities:report.vulnerabilities,npmVersion:tools.npmVersion,nodeVersion:tools.nodeVersion,observedAtUTC:new Date(stamp).toISOString()};
+    registry:REGISTRY,lockPackages:initial.packages,lockDependencies:initial.dependencies,reportedDependencies:report.dependencies,reportedVulnerabilities:report.vulnerabilities,npmVersion:tools.npmVersion,nodeVersion:tools.nodeVersion,observedAtUTC:new Date(stamp).toISOString()};
  }finally{fs.rmSync(work.dir,{recursive:true,force:true});}
 }
 function main(){

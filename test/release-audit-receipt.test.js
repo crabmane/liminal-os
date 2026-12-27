@@ -1,0 +1,139 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),cp=require('node:child_process'),{createHash}=require('node:crypto');
+const {runAudit,inspectSnapshot,parseResult,fixedTools,ARGS,REGISTRY,LIMIT}=require('../scripts/release-audit');
+const root=path.resolve(__dirname,'..'),manifest=fs.readFileSync(path.join(root,'package.json')),lock=fs.readFileSync(path.join(root,'package-lock.json'));
+const inspected=inspectSnapshot(manifest,lock),count=inspected.packages;
+const sha=b=>createHash('sha256').update(b).digest('hex'),json=v=>Buffer.from(JSON.stringify(v,null,2)+'\n');
+const git=process.platform==='win32'?'C:\\Program Files\\Git\\cmd\\git.exe':'/usr/bin/git';
+const now=Date.UTC(2026,11,27,12,0,0);
+function report(total=count){return {auditReportVersion:2,vulnerabilities:{},metadata:{vulnerabilities:{info:0,low:0,moderate:0,high:0,critical:0,total:0},dependencies:{...inspected.dependencies,total}}};}
+const response=(v=report())=>({status:0,signal:null,stdout:Buffer.from(JSON.stringify(v))});
+function fixture(t,{manifestBytes=manifest,lockBytes=lock}={}){
+ const folder=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-audit-receipt-')));t.after(()=>fs.rmSync(folder,{recursive:true,force:true}));
+ const env={HOME:folder,USERPROFILE:folder,PATH:path.dirname(git),GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(folder,'empty-gitconfig'),GIT_TERMINAL_PROMPT:'0'};
+ fs.writeFileSync(env.GIT_CONFIG_GLOBAL,'');
+ if(process.platform==='win32'){env.SystemRoot='C:\\Windows';env.WINDIR='C:\\Windows';}
+ const command=(...args)=>cp.execFileSync(git,['--no-pager','--no-replace-objects','-C',folder,...args],{env,encoding:'utf8'});
+ command('init','-q');fs.writeFileSync(path.join(folder,'package.json'),manifestBytes);fs.writeFileSync(path.join(folder,'package-lock.json'),lockBytes);
+ command('add','package.json','package-lock.json');command('-c','user.name=synthetic fixture','-c','user.email=fixture@example.invalid','commit','-qm','public lock fixture');
+ const privateConfig='//registry.example.invalid/:_authToken=SYNTHETIC_NOT_REAL_CREDENTIAL\nregistry=https://registry.example.invalid/\n';
+ fs.writeFileSync(path.join(folder,'.npmrc'),privateConfig);
+ const revision=command('rev-parse','HEAD').trim(),tools={node:process.execPath,cli:path.join(folder,'synthetic-npm-cli.js'),git,npmVersion:'11.21.3',nodeVersion:process.version};
+ let requests=0,work=null,customGit=null;
+ const run=({audit=()=>response(),gitHook=null}={})=>{
+  customGit=gitHook;
+  return runAudit({root:folder,tools,now:()=>now,run:(file,args,opts)=>{
+   if(file===git){
+    a.ok(args.includes('--no-replace-objects'));a.ok(args.includes('--no-pager'));a.equal(opts.env.GIT_TERMINAL_PROMPT,'0');
+    if(customGit)customGit(args,opts);
+    return cp.spawnSync(file,args,opts);
+   }
+   a.equal(file,tools.node);requests++;work=path.dirname(opts.cwd);return audit(args,opts);
+  }});
+ };
+ return {folder,command,revision,tools,run,requests:()=>requests,work:()=>work,privateConfig};
+}
+test('actual committed public lock inventory and strict canonical parser, no external calls',()=>{
+ a.equal(count,Object.keys(JSON.parse(lock).packages).length-1);a.ok(count>0);
+ const p=JSON.parse(manifest),l=JSON.parse(lock),keys=Object.keys(l.packages).filter(x=>x);
+ for(const change of [
+  x=>{x.packages[keys[0]].resolved='https://registry.example.invalid/tarball.tgz';},
+  x=>{x.packages[keys[0]].resolved='https://u:p@registry.npmjs.org/tarball.tgz';},
+  x=>{x.packages[keys[0]].resolved+='?x=1';},
+  x=>{x.packages[keys[0]].version+='\n';},
+  x=>{x.packages[keys[0]].integrity='sha512-bad';},
+  x=>{x.packages[keys[0]].link=true;},
+  x=>{x.packages['node_modules/../foreign']=x.packages[keys[0]];},
+  x=>{x.packages[''].name='foreign';},
+  x=>{x.packages[''].workspaces=['private'];},
+  x=>{x.packages[''].devDependencies.electron='file:/private';},
+  x=>{x.packages['node_modules/ws'].version='1.0.0';x.packages['node_modules/ws'].resolved=REGISTRY+'ws/-/ws-1.0.0.tgz';},
+  x=>{x.packages[keys[0]].dependencies={bad:'git+https://external.invalid/repo'};},
+  x=>{x.lockfileVersion=2;}
+ ]){const x=structuredClone(l);change(x);a.throws(()=>inspectSnapshot(manifest,json(x)));}
+ for(const mutate of [x=>{x.workspaces=['private'];},x=>{x.publishConfig={registry:'https://other.invalid'};},x=>{x.dependencies.ws='file:/private';},x=>{x.overrides.linkedom.htmlparser2='git+https://external.invalid';}]){const x=structuredClone(p);mutate(x);a.throws(()=>inspectSnapshot(json(x),lock));}
+ a.throws(()=>inspectSnapshot(manifest,Buffer.from(lock.toString().replace('"name":','"name":"duplicate","name":'))));
+ a.throws(()=>inspectSnapshot(manifest,Buffer.concat([lock,Buffer.from(' ')])));a.throws(()=>inspectSnapshot(manifest,Buffer.alloc(LIMIT.lock+1,65)));
+});
+test('real local Git + exact isolated npm wire: no inherited credentials/config, exact revision/hashes, stdout receipt only via fixture',t=>{
+ const f=fixture(t);const saved=Object.fromEntries(['NPM_TOKEN','NODE_AUTH_TOKEN','NPM_CONFIG_REGISTRY','HTTPS_PROXY','NODE_OPTIONS'].map(k=>[k,process.env[k]]));
+ for(const k of Object.keys(saved))process.env[k]='SYNTHETIC_PRIVATE_ENV';
+ t.after(()=>{for(const [k,v] of Object.entries(saved)){if(v===undefined)delete process.env[k];else process.env[k]=v;}});
+ const receipt=f.run({audit:(args,opts)=>{
+  a.deepEqual(args.slice(0,1+ARGS.length),[f.tools.cli,...ARGS]);
+  for(const flag of ['--include=prod','--include=dev','--include=optional','--include=peer','--audit-level=low','--package-lock-only=true','--ignore-scripts=true','--registry='+REGISTRY,'--strict-ssl=true'])a.ok(args.includes(flag));
+  a.ok(!args.includes('fix')&&!args.some(x=>x.startsWith('--omit')));
+  a.equal(opts.shell,false);a.equal(opts.timeout,120000);a.equal(opts.maxBuffer,8*1024*1024);a.deepEqual(opts.stdio,['ignore','pipe','pipe']);
+  for(const k of Object.keys(saved))a.equal(Object.hasOwn(opts.env,k),false);
+  a.deepEqual(fs.readdirSync(opts.cwd).sort(),['package-lock.json','package.json']);
+  a.deepEqual(fs.readFileSync(path.join(opts.cwd,'package.json')),manifest);a.deepEqual(fs.readFileSync(path.join(opts.cwd,'package-lock.json')),lock);
+  for(const flag of ['--userconfig=','--globalconfig=']){const config=args.find(x=>x.startsWith(flag)).slice(flag.length);a.equal(fs.readFileSync(config).length,0);a.ok(config.startsWith(path.dirname(opts.cwd)+path.sep));}
+  a.ok(opts.env.HOME.startsWith(path.dirname(opts.cwd)+path.sep));a.deepEqual(fs.readdirSync(opts.env.HOME),[]);
+  a.equal(fs.existsSync(path.join(opts.cwd,'.npmrc')),false);a.equal(fs.existsSync(path.join(opts.cwd,'node_modules')),false);
+  return response();
+ }});
+ a.equal(f.requests(),1);a.equal(fs.existsSync(f.work()),false);a.equal(fs.readFileSync(path.join(f.folder,'.npmrc'),'utf8'),f.privateConfig);
+ a.deepEqual(receipt,{schema:'liminal-npm-audit/1',status:'zero-reported-vulnerabilities',revision:f.revision,packageSha256:sha(manifest),lockSha256:sha(lock),registry:REGISTRY,lockPackages:count,lockDependencies:inspected.dependencies,
+  reportedDependencies:report().metadata.dependencies,reportedVulnerabilities:report().metadata.vulnerabilities,npmVersion:'11.21.3',nodeVersion:process.version,observedAtUTC:new Date(now).toISOString()});
+ a.ok(!JSON.stringify(receipt).includes(f.folder));a.ok(!JSON.stringify(receipt).includes('SYNTHETIC_PRIVATE_ENV'));
+});
+test('strict audit output coverage, malformed/unknown/finding/timeout and accessors refuse',()=>{
+ let traps=0;
+ for(const v of [
+  response(report(count-1)),response(report(count+1)),response({...report(),unexpected:true}),
+  {...response(),status:1},{...response(),error:Object.assign(Error('synthetic timeout'),{code:'ETIMEDOUT'})},
+  {...response(),signal:'SIGTERM'}, {...response(),stdout:Buffer.alloc(LIMIT.output+1,65)},
+  {...response(),stdout:Buffer.from([0xff])}, {...response(),stdout:Buffer.from('{"unknown":true}')},
+  new Proxy(response(),{get(){traps++;return 0;}}),
+  {status:0,signal:null,get stdout(){traps++;return response().stdout;}},
+  {status:0,signal:null,stdout:response().stdout,get error(){traps++;return null;}}
+ ])a.throws(()=>parseResult(v,count));a.equal(traps,0);
+ const finding=report();finding.metadata.vulnerabilities.high=1;finding.metadata.vulnerabilities.total=1;finding.vulnerabilities.synthetic={severity:'high'};a.throws(()=>parseResult(response(finding),count));
+ const duplicate=response();duplicate.stdout=Buffer.from(duplicate.stdout.toString().replace('"high":0','"high":1,"high":0'));a.throws(()=>parseResult(duplicate,count));
+ a.equal(parseResult(response(),count).dependencies.total,count);
+ const wrong=report();wrong.metadata.dependencies.dev--;wrong.metadata.dependencies.prod++;a.throws(()=>parseResult(response(wrong),inspected.dependencies));
+});
+test('committed mismatched, symlinked, hardlinked or non-public lock/config refusal before injected npm launch',t=>{
+ const changed=fixture(t);fs.appendFileSync(path.join(changed.folder,'package-lock.json'),' ');a.throws(()=>changed.run());a.equal(changed.requests(),0);
+ const linked=fixture(t),p=path.join(linked.folder,'package-lock.json'),alias=path.join(linked.folder,'alias.json');fs.renameSync(p,alias);
+ try{fs.symlinkSync(alias,p);a.throws(()=>linked.run());a.equal(linked.requests(),0);fs.unlinkSync(p);}
+ catch(e){if(process.platform!=='win32'||!['EPERM','EACCES'].includes(e.code))throw e;}
+ fs.linkSync(alias,p);a.throws(()=>linked.run());a.equal(linked.requests(),0);
+ const invalid=JSON.parse(lock);invalid.packages['node_modules/ws'].resolved='https://other.invalid/ws.tgz';const foreign=fixture(t,{lockBytes:json(invalid)});a.throws(()=>foreign.run());a.equal(foreign.requests(),0);
+ const altered=fixture(t);a.throws(()=>altered.run({gitHook:(_args,opts)=>{
+  const dir=path.dirname(opts.env.GIT_CONFIG_GLOBAL);fs.writeFileSync(path.join(dir,'user.npmrc'),'registry=https://other.invalid/\n');
+ }}));a.equal(altered.requests(),0);
+});
+test('real Git HEAD, selected bytes/inode, copied bytes and empty config change during audit never emit receipt',t=>{
+ for(const which of ['head','lock','same-bytes-new-inode','copy','config','project-npmrc']){
+  const f=fixture(t);
+  a.throws(()=>f.run({audit:(args,opts)=>{
+   if(which==='head')f.command('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','--allow-empty','-qm','new revision');
+   if(which==='lock')fs.appendFileSync(path.join(f.folder,'package-lock.json'),' ');
+   if(which==='same-bytes-new-inode'){const p=path.join(f.folder,'package.json');fs.renameSync(p,p+'.old');fs.writeFileSync(p,manifest);}
+   if(which==='copy')fs.appendFileSync(path.join(opts.cwd,'package-lock.json'),' ');
+   if(which==='config')fs.writeFileSync(args.find(a=>a.startsWith('--globalconfig=')).slice('--globalconfig='.length),'registry=https://other.invalid/\n');
+   if(which==='project-npmrc')fs.writeFileSync(path.join(opts.cwd,'.npmrc'),'registry=https://other.invalid/\n');
+   return response();
+  }}));
+  a.equal(f.requests(),1);a.equal(fs.existsSync(f.work()),false);
+ }
+});
+test('failed injected audit never emits receipt and always removes temporary environment',t=>{
+ for(const v of [{...response(),status:1},{...response(),signal:'SIGTERM'},{...response(),error:{code:'ETIMEDOUT'}},response(report(count-1))]){
+  const f=fixture(t);a.throws(()=>f.run({audit:()=>v}));a.equal(f.requests(),1);a.equal(fs.existsSync(f.work()),false);
+ }
+});
+test('actual local bundled npm identity and virtual lock count, no audit call or registry request',async t=>{
+ const node=fs.realpathSync(process.execPath),cli=process.platform==='win32'?path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js'):path.resolve(path.dirname(node),'../lib/node_modules/npm/bin/npm-cli.js');
+ if(!fs.existsSync(cli)){t.skip('Standard bundled npm path unavailable');return;}
+ const prior=process.env.npm_execpath;process.env.npm_execpath=cli;t.after(()=>{if(prior===undefined)delete process.env.npm_execpath;else process.env.npm_execpath=prior;});
+ let tools;try{tools=fixedTools();}catch{t.skip('Supported standard bundled npm identity unavailable');return;}
+ a.equal(tools.cli,cli);
+ const Arborist=require(path.join(path.dirname(path.dirname(cli)),'node_modules','@npmcli','arborist'));
+ // Actual local virtual lock parsing only. Never call audit(), reify(),
+ // registry APIs or install methods in this test.
+ const tree=await new Arborist({path:root,packageLock:true}).loadVirtual();a.equal(tree.inventory.size-1,count);
+ const d={prod:0,dev:0,optional:0,peer:0,peerOptional:0,total:tree.inventory.size-1};for(const node of tree.inventory.values()){let prod=true;for(const k of ['dev','optional','peer','peerOptional'])if(node[k]){d[k]++;prod=false;}if(prod)d.prod++;}a.deepEqual(d,inspected.dependencies);
+});
