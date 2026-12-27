@@ -4366,3 +4366,47 @@ Godot parity, stable package or release gate is claimed. Do not advance
 the roadmap branch or dispatch competing hosted checks while PR #227's
 exact current native matrix remains unresolved. Sync actual main again
 before any approved branch integration/merge.
+
+### Master roadmap historical-base source preflight (2026-12-27)
+
+Synchronized reviewed future source `8e5047c156924c543227e0e127a0e7c486b0ed37`
+with historical main `24cdf4aa2904c5ec54985265bcb581b090e039a5`.
+Seven textual conflicts were resolved; no production permission or existing
+test threshold was relaxed. The aggregate parent/sub-task recorded token
+guard, prospective request estimate and supported-provider reply cap
+coexist with the durable attempt reservation, per-call timeout, private
+review and per-agent tool-policy controls. A truncated capped reply is
+recorded but cannot request tools. The context inspector counts currently
+authorized project knowledge and tool schemas, refuses private-review
+projection, and writes no events. This is not a guarantee of provider
+billing, concurrent token reservations or actual model tokenization.
+The employee office retains both aggregate remaining recorded tokens and
+dispatch attempt details. Pi covered rendering deferral and still transit
+preserve current accepted-state refresh generations. Contrast keeps the
+stable-clock measurement and exact frame-difference diagnostics; the
+exact runtime exclusion gate now expects the three preexisting Pi test
+exclusions as well, still rejecting any omitted or extra entry.
+
+Independent source reviewer approved exact local
+`550d215976896963ba26cf00b37e54580e4e3ab7` (tree
+`a8ab3d2ad84fcbf5d5c3491d836ff465e03517a9`), preserved as detached
+`9a4e3d7cce3e15289ac6095e0300e1e899356192`. The two exact master audit
+documents were then added without changing code or tests:
+`adccd8655b768412639ff5230e249e3d28029794`, tree
+`ee0e402f2f14b4f38cadb4aadbbd4c4a8847dd8b`. Independent 49/49 focused
+Node, 16/16 contrast displays and standalone context regression passed.
+Author 45/45 focused Node, context regression 1/1, Pi launcher 13/13,
+contrast displays 16/16, contrast judge 10/10, isolated Godot script
+check-only exit 0; no actual rendered contrast or native gate claimed.
+
+First full Node run was interrupted by executor replacement and is not
+counted. Exact rerun on the preserved production/test tree: 1649 tests,
+1602 passed, 28 skipped, 19 existing Discord Unix-domain socket
+`listen EPERM` failures (both error-message and code counts 19), no
+other failures; CORE rehearsal exit 0 and Frontier manifest 2/2.
+Master phase exits remain 0/8; the older 61/400 narrow criteria apply only
+to the Next Frontier source scope, not the new master release. Main has
+since advanced; this detached preflight is not a tested merge to current
+main, a current native-check pass, a live inference result or stable
+release. Reconcile actual main and reviewed Mac fixes before any ref
+update, wait for existing CI, and require fresh exact-head native gates.
