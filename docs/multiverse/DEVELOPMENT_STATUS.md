@@ -8053,3 +8053,42 @@ No native Apple/Intel Vision or input proof, package validation,
 stable release or new Master/Next Frontier acceptance credit.
 No reference update, CI dispatch or publication by this checkpoint.
 Fresh exact hosted validation and live-main recheck remain mandatory.
+### Future staging synchronization: Apple Work and main master documentation
+
+Actual source merge `5acdbaab002519caeb714dd6ccfabaf37b1fb7ab`
+(tree `31a50092273f92566ad60e7b5cff416cfc8201bf`) has exact parents
+future `4b09cabe56a8c3f5d1f4f30bd24f41feff3b56e3` and reviewed official
+`37f9344293e666a0ae922eb1fb602a89294fdca7`; actual common ancestor
+`c8f6cabcc3ec72ef31b05a1aaf4ac431d52b69e5` verified by Git and
+an authenticated comparison. Nine changed leaves relative to future:
+exact two Work source/mock blobs, five main PR #250 roadmap documents,
+additive two-line README link preserving prior future text, and sole
+status append conflict resolved by retaining all 998875 first-parent
+bytes followed by exact 5652 official-only bytes (95 lines). Previous
+c8 official suffix was already retained. No product, workflows, native
+acceptance, inventory, Master audit or GATES changes; all prior local
+OCR, graphics, benchmark and other staged evidence remains intact.
+Independent connector source union review approved exact tree.
+
+A cloud executor reset removed the initial local checkout after the
+detached merge was preserved. Supported reconnect and actual authorized
+Git fetch recovered the exact remote merge with both actual parents,
+matching tree and a clean checkout. Fresh exact integrated test run:
+137/137 Mac helper, 579/579 generic, 88/88 future packaging/accessibility,
+804/804 total, all exit 0. Actual installed Godot 4.8 headless Work
+209 presses/8 saves/day 3, lost-F6/compact/Nexus preview tests; Busy
+287/8, two requests, task/reply refusal, finished/cancelled/fired each
+one, compact focus; Chosen 169/2, four choices, one cancellation and two
+refusals; all exit 0. Node 24.24.0 actual locked 30 physical dependencies,
+existing six opt-in local fixtures at concurrency 2: 1784 total,
+1762 passed, three skipped, 19 failed, zero cancelled, exit 1. The 19
+failures were the established Discord presence restricted-host AF_UNIX
+listen EPERM (19 matching errors and codes); same first-parent baseline,
+not a green suite. Actual offline CORE exit 0, scripted, cloudUsd 0.
+Existing Frontier structural manifest checks 3/3, shared context 1/1;
+Master GATES and audit blobs unchanged. Frontier 80/400 narrow criteria
+(20%), full feature acceptance 0/100, Master phase exits 0/8 unchanged;
+proposed roadmap effort weights are not completion. This sync adds no
+new criterion or native platform validation. Source-only test evidence
+is not a native product/graphics/installer/Apple repair or stable
+release claim. No reference, CI or publication action in this checkpoint.
