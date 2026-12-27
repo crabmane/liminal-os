@@ -659,3 +659,33 @@ independent Wall/accent settings, stale closed control and restart. The
 existing original raw asset fixture additionally checks the group request
 refuses both missing or cached-tampered Curtain assets while retaining
 the other three valid requests.
+
+**Exact unified graphics source evidence.** Independent source review
+approved `3b7648a00c19515d2842d8b6d62174ea21b5604c`, tree
+`79ed528131acac0fe85bc9374e0efd90a0ef8f55`. Final actual Godot 4.8 Linux
+source passed the complete atmosphere progression 9/9; both fixed Curtain
+missing/cache-tamper and original drape cases 7/7; overview 2/2;
+navigation 7/7 plus search persistence/refusal; actual City route and
+persistence passed. Distribution/native artifact structure tests 19/19,
+strict shared City registry 1/1. Existing inexpensive station Wall mode
+still had 240 triangles, nodes 2178→2178, peak 2199 and resources
+60→60, including the new inactive settings panel. No script errors.
+
+The exact shared profile also passed actual headless tests under the
+explicit Forward+ and Mobile method arguments. Actual headless renderer
+metadata probes returned GL Compatibility/opengl3, Forward+/vulkan and
+Mobile/vulkan; that does not mean an actual native device rendered anything.
+The user-visible status correctly says headless/no rendered output. All
+actual mounted modes verified 36 retained map resources and 9,437,148
+returned CPU image bytes only after visiting all four supported rooms.
+All owner, compact keyboard, low-power, independent preferences, pin
+failure and stale close/reopen assertions ran with the final source.
+
+Two independent clean sealed Linux Preview resource-only packs on the
+same filesystem were byte-identical, 1,811,616 bytes each, SHA-256
+`c953a9993451eb5a3a5c7ef73ea10502f75ea679575f48fdc08b9f5b93e1c770`.
+The exact external shared-profile smoke was mounted successfully against
+both with all four actual room profiles and 36 maps. The smoke source
+was not shipped. No native executable, physical rendered screenshot,
+GPU/VRAM/FPS, cross-filesystem reproducibility, automatic default
+renderer, release or final AAA-quality claim is implied.
