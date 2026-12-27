@@ -78,6 +78,20 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
         assert (shelves/"data"/"liminal-os-3d-preview"/"archive-preview-v1.txt").read_text()=="Original shelves, real notebook."
         assert note.read_text()=="Memory annex continuity."
 
+    # Existing Research/Operations sources are manually reviewed on the
+    # exact registered physical consoles; no live provider, no note writes.
+    consoles = base / "consoles"
+    for name in ("data", "config", "cache"):
+        (consoles / name).mkdir(parents=True)
+    console_env = dict(env, XDG_DATA_HOME=str(consoles/"data"), XDG_CONFIG_HOME=str(consoles/"config"), XDG_CACHE_HOME=str(consoles/"cache"))
+    for _run in range(2):
+        result = subprocess.run(command+["--","work-consoles",first],env=console_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert result.stdout.count("body=228 display=60 raw_vertex_normal_bytes=20736")==2
+        assert not list((consoles/"data"/"liminal-os-3d-preview").glob("*.txt"))
+        assert note.read_text()=="Memory annex continuity."
+
     # The retail Save test uses its own disposable profile, leaving the
     # previously verified Memory note and no-layout fixture untouched.
     retail = base / "retail"
