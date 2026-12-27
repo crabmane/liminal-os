@@ -181,6 +181,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_journeys_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_busy_macos_observe.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
           python3 -m unittest discover -s "$project/tests" -p test_paste_elsewhere.py
           python3 -m unittest discover -s "$project/tests" -p test_wayland_session.py
