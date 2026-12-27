@@ -120,9 +120,11 @@ test('Server Room distinguishes observed zero, missing counters and malformed IP
   assert.match(panel.textContent,/GPU · CPU unavailable · Working set unavailable/);
   assert.match(panel.textContent,/2 processes · Total working set unavailable/);
   assert.match(panel.textContent,/Memory in use: \d+ of \d+ MB/);
-  data={...data,system:{...data.system,cpus:-1,totalMB:4,freeMB:5,load:[0,'0',0],uptimeHours:Infinity},app:{processes:[{type:'GPU',cpu:'0',memoryMB:NaN}],memoryMB:0},measuredAt:'invalid'};
+  assert.match(panel.textContent,new RegExp('Estimated parallelism available to this process: '+os.availableParallelism()+'\\. OS estimate'));
+  data={...data,system:{...data.system,cpus:-1,availableParallelism:-1,totalMB:4,freeMB:5,load:[0,'0',0],uptimeHours:Infinity},app:{processes:[{type:'GPU',cpu:'0',memoryMB:NaN}],memoryMB:0},measuredAt:'invalid'};
   panel=await serverPanel(ctx);x.document.body.append(panel);
   assert.match(panel.textContent,/CPU thread count unavailable/);
+  assert.match(panel.textContent,/Estimated parallelism available to this process: unavailable/);
   assert.match(panel.textContent,/Memory in use: unavailable/);
   assert.match(panel.textContent,/Load average: unavailable/);
   assert.match(panel.textContent,/Measurement time unavailable/);
@@ -133,4 +135,26 @@ test('Server Room distinguishes observed zero, missing counters and malformed IP
   data=machineTelemetry({os});
   panel=await serverPanel(ctx);assert.match(panel.textContent,/Process count unavailable · Total working set unavailable/);
   assert.equal(x.calls.length,4);assert.deepEqual(fs.readdirSync(x.root),[]);
+});
+
+test('mounted Server Room displays the independent process estimate and refuses malformed or missing readings',async t=>{
+  const x=fixture(t);
+  let system={...machineTelemetry({os}).system,cpus:16,availableParallelism:3};
+  const ctx={...x.ctx,call:async(name,...args)=>{x.calls.push([name,args]);assert.equal(name,'serverRoom');return {system};}};
+  let panel=await serverPanel(ctx);x.document.body.append(panel);
+  assert.match(panel.textContent,/16 CPU threads/);
+  assert.match(panel.textContent,/Estimated parallelism available to this process: 3\. OS estimate, not physical CPU count, CPU quota, model concurrency or guaranteed capacity/);
+  for(const value of [undefined,null,0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1,'3',true,{}]){
+    system={...system,availableParallelism:value};
+    panel=await serverPanel(ctx);
+    assert.match(panel.textContent,/16 CPU threads/);
+    assert.match(panel.textContent,/Estimated parallelism available to this process: unavailable/);
+  }
+  system={...system,cpus:null,availableParallelism:20};
+  panel=await serverPanel(ctx);
+  assert.match(panel.textContent,/CPU thread count unavailable/);
+  assert.match(panel.textContent,/Estimated parallelism available to this process: 20\. OS estimate/);
+  assert.equal(x.calls.length,13);
+  assert.ok(x.calls.every(([name,args])=>name==='serverRoom'&&args.length===0));
+  assert.deepEqual(fs.readdirSync(x.root),[]);
 });

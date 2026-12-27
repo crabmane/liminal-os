@@ -34,6 +34,7 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   const load=Array.isArray(s.load)&&s.load.length===3&&Array.from(s.load).every(valid);
   out.append(box(node('h3','This machine'),
     text((name(s.platform)??'Platform unavailable')+' · '+(name(s.arch)??'Architecture unavailable')+' · '+(whole(s.cpus)&&s.cpus>0&&s.cpus<=10000?s.cpus+' CPU threads':'CPU thread count unavailable')+' · up '+shown(s.uptimeHours,' h')),
+    text('Estimated parallelism available to this process: '+(whole(s.availableParallelism)&&s.availableParallelism>0?s.availableParallelism:'unavailable')+'. OS estimate, not physical CPU count, CPU quota, model concurrency or guaranteed capacity.',true),
     text(machineMemory?'Memory in use: '+(s.totalMB-s.freeMB)+' of '+s.totalMB+' MB ('+pct(s.totalMB-s.freeMB,s.totalMB)+')':'Memory in use: unavailable'),
     text(load?'Load average (1, 5, 15 min): '+s.load.join(', '):s.platform==='win32'?'Load average: not reported on Windows.':'Load average: unavailable')));
   // Optional host CPU sample: only the explicit button makes two counter

@@ -31,6 +31,9 @@ function machineTelemetry({ os, metrics = null, harness = null, now = Date.now()
   const platform = name(get(() => os.platform()));
   const arch = name(get(() => os.arch()));
   const cpus = get(() => os.cpus());
+  // As in Local AI Setup, this is a separate OS estimate, not the
+  // logical CPU count or an application execution limit.
+  const parallelism = get(() => os.availableParallelism?.());
   const total = get(() => os.totalmem()), free = get(() => os.freemem());
   const load = platform === 'win32' ? null : get(() => os.loadavg());
   const uptime = get(() => os.uptime());
@@ -38,6 +41,7 @@ function machineTelemetry({ os, metrics = null, harness = null, now = Date.now()
     measuredAt: typeof now === "number" && Number.isFinite(now) ? get(() => new Date(now).toISOString()) : null,
     system: {
       platform, arch, cpus: Array.isArray(cpus) && cpus.length > 0 && cpus.length <= MAX_PROCESSES ? cpus.length : null,
+      availableParallelism: integer(parallelism) && parallelism > 0 ? parallelism : null,
       totalMB: integer(total) && total > 0 ? mb(total) : null,
       freeMB: integer(total) && total > 0 && integer(free) && free <= total ? mb(free) : null,
       load: Array.isArray(load) && load.length === 3 && Array.from(load).every(n => rounded(n, 100) !== null) ? load.map(n => rounded(n, 100)) : null,
