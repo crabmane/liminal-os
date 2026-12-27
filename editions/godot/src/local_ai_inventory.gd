@@ -31,10 +31,23 @@ func _current()->bool:
 	var owner:Variant=_owner.get_ref() if _owner!=null else null
 	return is_instance_valid(owner) and owner.is_inside_tree() and owner.is_visible_in_tree() and get_tree().current_scene==owner and _window!=null and _window.get_ref()==owner.get_window() and _scope.is_valid() and _scope.call()
 
+func _same(ticket:int,phase:String)->bool:
+	return ticket==_epoch and _phase==phase
+
+func _scope_ok(ticket:int,phase:String)->bool:
+	if not _same(ticket,phase): return false
+	var okay:=_current()
+	return _same(ticket,phase) and okay
+
+func _cancel_if_same(ticket:int,phase:String)->void:
+	if _same(ticket,phase): cancel()
+
 func _process(_elapsed:float)->void:
 	if not active(): return
-	if not _current():
-		cancel()
+	var ticket:=_epoch
+	var phase:=_phase
+	if not _scope_ok(ticket,phase):
+		_cancel_if_same(ticket,phase)
 	elif Time.get_ticks_msec()>=_expires:
 		_finish({"error":"Local inventory review expired."})
 	elif _phase=="approval" and (not is_instance_valid(_dialog) or not _dialog.visible):
@@ -46,13 +59,13 @@ func begin(owner:Control,scope:Callable,present:Callable)->bool:
 	_window=weakref(owner.get_window())
 	_scope=scope
 	_present=present
-	if not _current():
-		cancel()
-		return false
 	_epoch+=1
 	var ticket:=_epoch
 	_phase="approval"
 	_expires=Time.get_ticks_msec()+APPROVAL_MS
+	if not _scope_ok(ticket,"approval"):
+		_cancel_if_same(ticket,"approval")
+		return false
 	var dialog:=ConfirmationDialog.new()
 	_dialog=dialog
 	dialog.title="Approve local model inventory"
@@ -66,11 +79,20 @@ func begin(owner:Control,scope:Callable,present:Callable)->bool:
 	dialog.transient=true
 	dialog.exclusive=true
 	owner.add_child(dialog)
+	if not _same(ticket,"approval") or not is_instance_valid(dialog) or dialog.is_queued_for_deletion() or _dialog!=dialog:
+		_cancel_if_same(ticket,"approval")
+		return false
 	dialog.confirmed.connect(_approve.bind(ticket,dialog),CONNECT_ONE_SHOT)
 	dialog.canceled.connect(_deny.bind(ticket,dialog),CONNECT_ONE_SHOT)
 	dialog.close_requested.connect(_deny.bind(ticket,dialog),CONNECT_ONE_SHOT)
 	dialog.popup_centered(Vector2i(480,230))
+	if not _same(ticket,"approval") or not is_instance_valid(dialog) or dialog.is_queued_for_deletion() or _dialog!=dialog:
+		_cancel_if_same(ticket,"approval")
+		return false
 	dialog.get_cancel_button().grab_focus()
+	if not _scope_ok(ticket,"approval"):
+		_cancel_if_same(ticket,"approval")
+		return false
 	if not _native_ready(dialog):
 		_finish({"error":"A native Cancel-default approval dialog is unavailable; no request sent."})
 		return false
@@ -89,8 +111,8 @@ func _deny(ticket:int,dialog:ConfirmationDialog)->void:
 
 func _approve(ticket:int,dialog:ConfirmationDialog)->void:
 	if _phase!="approval" or ticket!=_epoch or dialog!=_dialog: return
-	if not _current() or Time.get_ticks_msec()>=_expires or not _confirm_ready(dialog):
-		cancel()
+	if not _scope_ok(ticket,"approval") or Time.get_ticks_msec()>=_expires or not is_instance_valid(dialog) or dialog.is_queued_for_deletion() or not _confirm_ready(dialog):
+		_cancel_if_same(ticket,"approval")
 		return
 	# Consume the approval before request construction. Detached or repeated
 	# signals cannot initiate another request.
@@ -100,8 +122,8 @@ func _approve(ticket:int,dialog:ConfirmationDialog)->void:
 	dialog.hide()
 	dialog.queue_free()
 	if ticket!=_epoch or _phase!="reading": return
-	if not _current():
-		cancel()
+	if not _scope_ok(ticket,"reading"):
+		_cancel_if_same(ticket,"reading")
 		return
 	changed.emit()
 	_start_http(ticket)
@@ -117,20 +139,33 @@ static func configured_request()->HTTPRequest:
 
 func _start_http(ticket:int)->void:
 	if _phase!="reading" or ticket!=_epoch: return
-	if not _current() or Time.get_ticks_msec()>=_expires:
-		cancel()
+	if not _scope_ok(ticket,"reading") or Time.get_ticks_msec()>=_expires:
+		_cancel_if_same(ticket,"reading")
 		return
 	var http:=configured_request()
 	_http=http
 	add_child(http)
+	if not _same(ticket,"reading") or not is_instance_valid(http) or http.is_queued_for_deletion() or _http!=http:
+		_cancel_if_same(ticket,"reading")
+		return
 	http.request_completed.connect(_complete.bind(ticket),CONNECT_ONE_SHOT)
-	if http.request(ENDPOINT,PackedStringArray(HEADERS),HTTPClient.METHOD_GET,"")!=OK:
-		_finish({"error":"Could not start local inventory read."})
+	# Child attachment and scope evaluation may synchronously revoke/reenter.
+	# Check the current epoch and exact live request again at the egress edge.
+	if not _scope_ok(ticket,"reading") or Time.get_ticks_msec()>=_expires or not is_instance_valid(http) or http.is_queued_for_deletion() or _http!=http or not http.is_inside_tree():
+		_cancel_if_same(ticket,"reading")
+		return
+	var err:=_request_http(http)
+	if err!=OK and _same(ticket,"reading"): _finish({"error":"Could not start local inventory read."})
+
+## A test-only subclass may intercept this exact final call; no shipping
+## caller can supply a route, headers, method, or body.
+func _request_http(http:HTTPRequest)->Error:
+	return http.request(ENDPOINT,PackedStringArray(HEADERS),HTTPClient.METHOD_GET,"")
 
 func _complete(result:int,code:int,headers:PackedStringArray,body:PackedByteArray,ticket:int)->void:
 	if _phase!="reading" or ticket!=_epoch: return
-	if not _current():
-		cancel()
+	if not _scope_ok(ticket,"reading"):
+		_cancel_if_same(ticket,"reading")
 		return
 	if Time.get_ticks_msec()>=_expires:
 		_finish({"error":"Local inventory review expired."})
@@ -150,14 +185,17 @@ func _complete(result:int,code:int,headers:PackedStringArray,body:PackedByteArra
 		var models:=[]
 		for row:Dictionary in decoded.models: models.append({"name":row.name,"sizeBytes":row.sizeBytes})
 		decoded={"models":models}
-	if not _current() or Time.get_ticks_msec()>=_expires:
-		cancel()
+	if not _scope_ok(ticket,"reading") or Time.get_ticks_msec()>=_expires:
+		_cancel_if_same(ticket,"reading")
 		return
 	_finish(decoded)
 
 func _finish(outcome:Dictionary)->void:
-	var display:=_present if _current() else Callable()
-	var ended_epoch:=_epoch+1
+	var ticket:=_epoch
+	var phase:=_phase
+	var display:=_present if _scope_ok(ticket,phase) else Callable()
+	if not _same(ticket,phase): return
+	var ended_epoch:=ticket+1
 	cancel()
 	# A listener may begin a new review synchronously on idle. Never
 	# deliver the completed result into that newer page/session.
@@ -176,6 +214,10 @@ func cancel_owner(owner:Node)->void:
 
 func cancel()->void:
 	var was_active:=active()
+	var old:=_dialog
+	var http:=_http
+	_dialog=null
+	_http=null
 	_epoch+=1
 	_phase="idle"
 	_scope=Callable()
@@ -184,13 +226,9 @@ func cancel()->void:
 	_window=null
 	_expires=0
 	set_process(false)
-	var old:=_dialog
-	_dialog=null
 	if is_instance_valid(old):
 		old.hide()
 		old.queue_free()
-	var http:=_http
-	_http=null
 	if is_instance_valid(http):
 		http.cancel_request()
 		http.queue_free()

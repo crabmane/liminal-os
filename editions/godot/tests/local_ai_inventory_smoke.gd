@@ -13,6 +13,17 @@ class Fixture extends Inventory:
 		if _phase=="reading" and ticket==_epoch and _current(): requests.append(ticket)
 	func attempt_stale(ticket:int)->void:
 		if ticket!=_epoch: super._start_http(ticket)
+# Runs the production base _start_http and actual HTTPRequest attachment,
+# intercepting only the last socket call. This proves zero egress on revoke.
+class AttachFixture extends Inventory:
+	var outgoing:=0
+	func _native_ready(dialog:ConfirmationDialog)->bool:
+		return dialog.visible and dialog.get_cancel_button().has_focus()
+	func _confirm_ready(dialog:ConfirmationDialog)->bool:
+		return dialog.visible and dialog.get_ok_button().has_focus()
+	func _request_http(http:HTTPRequest)->Error:
+		if http.is_inside_tree() and not http.is_queued_for_deletion(): outgoing+=1
+		return OK
 var failures:=PackedStringArray()
 func need(ok:bool,why:String)->void:
 	if not ok: failures.append(why)
@@ -32,8 +43,8 @@ func open_page(app:Node)->void:
 	button(app,"Comfort and display").pressed.emit()
 	button(app,"Local AI · hardware-fit review").pressed.emit()
 	button(app,"Review installed local model metadata…").pressed.emit()
-func approve(fixture:Fixture)->ConfirmationDialog:
-	var d:=fixture._dialog
+func approve(fixture:Node)->ConfirmationDialog:
+	var d:ConfirmationDialog=fixture._dialog
 	d.get_ok_button().grab_focus()
 	d.get_ok_button().pressed.emit()
 	return d
@@ -231,10 +242,37 @@ func _run()->void:
 	scan=button(app,"Review one local inventory read")
 	scan.pressed.emit()
 	approve(fixture)
+	# Replacing the fixture with the base transport construction path
+	# still guarantees zero real sockets; only the exact request call is intercepted.
+	fixture.cancel()
+	core.remove_child(fixture)
+	fixture.queue_free()
+	var attach_fixture:=AttachFixture.new()
+	core.local_ai_inventory=attach_fixture
+	core.add_child(attach_fixture)
+	open_page(app)
+	scan=button(app,"Review one local inventory read")
+	var cancel_attach:=func(child:Node):
+		if child is HTTPRequest: attach_fixture.cancel()
+	attach_fixture.child_entered_tree.connect(cancel_attach,CONNECT_ONE_SHOT)
+	scan.pressed.emit()
+	approve(attach_fixture)
+	need(attach_fixture.outgoing==0 and not attach_fixture.active(),"Revoking at HTTP child attach reached egress")
+	# Reenter with a newer owner-approved dialog while the old child attaches.
+	var reenter_attach:=func(child:Node):
+		if child is HTTPRequest:
+			attach_fixture.cancel()
+			scan.pressed.emit()
+	attach_fixture.child_entered_tree.connect(reenter_attach,CONNECT_ONE_SHOT)
+	scan.pressed.emit()
+	approve(attach_fixture)
+	need(attach_fixture.outgoing==0 and attach_fixture.active() and not attach_fixture.reading(),"Stale attach sent or cancelled newer review")
+	approve(attach_fixture)
+	need(attach_fixture.outgoing==1 and attach_fixture.reading(),"Fresh approved base request did not reach intercepted final call")
 	app.queue_free()
 	await process_frame
 	await process_frame
-	need(not fixture.active(),"Scene exit retained request")
+	need(not attach_fixture.active(),"Scene exit retained request")
 	if failures.is_empty():
 		print("LOCAL_AI_INVENTORY_OK")
 		quit()
