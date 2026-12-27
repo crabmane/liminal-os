@@ -6239,3 +6239,59 @@ operation, complete review, persistent review or other-edition parity
 verified. Only NF038-1 receives narrow source credit: 71/400 (17.75%),
 broad 0/100 and Master 0/8 unchanged. No remote ref, hosted CI,
 main merge, signing or release from this detached workstream.
+
+### Next Frontier NF088 — retained task-report interactive checklist
+
+The existing Electron Command Mode task board offers an explicit
+**Review checklist** action for the exact selected completed task's
+retained reply when the whole report uses `liminal-checklist/1` and
+`end-checklist` markers, strict LF-only bounded plain-text labels
+(1–20, <=240 UTF-8 bytes each, <=8 KiB packet). The original report
+remains untouched and visible. The optional viewer marks/reverts local
+review selections, counts labels marked, resets and closes without
+treating labels or marks as instructions, actual task completion,
+verified facts, approval, permissions, earned experience, or an
+independent provenance guarantee. No network, provider, tool, clipboard,
+filesystem, database, task status, approval or execution operation is
+added by the viewer. Scope is exact selected task and current world,
+route, operation and mounted generation; stale/detached/inert/refresh/
+Stop controls cannot act, and a newly entered world requires explicit
+task selection. See `docs/frontier/RETAINED_TASK_CHECKLIST.md`.
+
+Initial source `01aec32f2348419ee4c58b06468569c3754ae929`, tree
+`f9163f815b74de78e14af6ca22f93abd65f2db19`, actual parent
+`e3756fa28b39e6038412851801a5e5d9113a52da`, was independently blocked
+for accepting visually ignorable Unicode and obvious markup/scheme
+patterns. Corrected exact source
+`36fd0e3db2dea405fea07f0fcd449690d111e201`, tree
+`7d1f73bcccbc7d64509ede8511b2aa596b2a7efa`, actual parent `01aec32f2348419ee4c58b06468569c3754ae929`, rejects
+Unicode Default_Ignorable_Code_Point, category C, mark-only labels,
+obvious Markdown and URI-scheme patterns. Remaining accepted strings
+are literal plain-text labels, not a universal confusable/URL classifier.
+Author 11/11 focused checklist, Command board/UI and triage tests:
+actual injected provider fixture through real Runner, two exact
+completed replies persisted across SQLite close/reopen, mounted marks
+and reset/close, malformed/duplicates/truncation/inert/world/route/
+refresh/Stop/foreign identity refusal, unchanged task/event/approval/
+tool-call snapshots and no viewer IPC. Independent reviewer approved
+corrected exact source with 9/9 focused, all 4,174 Unicode default-
+ignorable code points refused in both singleton and duplicate packets
+(8,348 cases), 18 syntax negatives, visible multilingual controls and
+20 valid packets.
+
+Exact expanded Node suite with local AI, decimal, civilization Godot
+4.8 and disposable IPv4 loopback/Docker/Home Assistant TCP fixture
+opt-ins: first run externally interrupted by cloud executor reset
+without a summary after 1,035 log lines, no completion asserted;
+reattached, exact unchanged default-concurrency retry completed
+**1737 tests, 1715 passed, 3 skipped, 19 established restricted-host
+Discord AF_UNIX listen EPERM failures** (all failure locations
+`test/presence.test.js`; message/code counts 19 each; zero cancelled,
+exit 1). Two added passing tests, same preceding 1735/1713 baseline
+failures/skips. Native Electron RSS, Unix Docker and Windows-only
+process tree remain skipped. CORE scripted-offline rehearsal exit 0,
+zero cloud charge. No live external provider or device-service request, native desktop or
+Godot checklist parity claimed; loopback traffic was test fixtures only. Broader persistent/interactive
+artifacts and live inference remain open. Only NF088-1 changes:
+72/400 narrow (18%), broad 0/100 and Master 0/8 unchanged. No branch,
+hosted CI, main merge, signing or release by this detached workstream.

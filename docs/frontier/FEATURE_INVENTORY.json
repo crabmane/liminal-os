@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 71,
+    "verifiedCriteria": 72,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 17.75
+    "criterionCompletionPercent": 18
   },
   "features": [
     {
@@ -3934,15 +3934,26 @@
         "src/harness/runner.js",
         "src/core/studio-artifact.js",
         "src/harness/website-draft.js",
-        "test/enterprise-website.test.js"
+        "test/enterprise-website.test.js",
+        "src/ui/task-report-checklist.mjs",
+        "src/ui/command-panel.mjs",
+        "test/task-report-checklist.test.mjs",
+        "docs/frontier/RETAINED_TASK_CHECKLIST.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual local artifact generation and preview approved; not arbitrary model-generated executable artifacts or live inference validation.",
+      "evidenceScope": "Actual bounded interactive review of a selected completed task's retained versioned checklist reply in existing Electron Command Mode. Explicit data-only labels, session-only review marks/reset/close, strict scope and input validation, original task and retained report unchanged. Actual Runner and persisted SQLite exercised with injected provider fixture; no live inference or independent output provenance claim.",
+      "remainingWork": "Arbitrary model-generated executable artifacts, richer interactive artifact kinds, durable artifact editing/recovery, live inference validation, native accessibility/performance, and Godot edition parity remain open. Review marks never execute, approve or change a task.",
       "acceptanceCriteria": [
         {
           "id": "NF-088-1",
           "requirement": "Implement and exercise one bounded useful operation for interactive ai-generated artifacts, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "36fd0e3db2dea405fea07f0fcd449690d111e201",
+            "tree": "7d1f73bcccbc7d64509ede8511b2aa596b2a7efa",
+            "observedAtUTC": "2026-12-27T16:19:13Z",
+            "testPath": "test/task-report-checklist.test.mjs",
+            "scope": "Actual injected provider fixture through real Runner, SQLite close/reopen and mounted Command task board, strict whole bounded LF checklist and end marker, case/normalized duplicate and Unicode default-ignorable/control/obvious markup refusal, session-only marks/reset/close and stale scope/route/world/refresh/Stop refusal, unchanged task/events/approval/tool-call snapshots and zero viewer IPC. Author exact 11/11 focused; independent 9/9 mounted Command/triage plus 8,348 hidden/duplicate refusals across 4,174 default-ignorable code points, 18 syntax negatives, visible controls and 20 valid packets. Exact expanded full 1737/1715 pass/3 skip/19 established AF_UNIX listen EPERM, CORE0. No live inference, independent truth/provenance, native or cross-edition claim."
+          }
         },
         {
           "id": "NF-088-2",
