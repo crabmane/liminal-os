@@ -14,6 +14,8 @@ Manual Pi reports include sampled resident memory and interval CPU use for the v
 
 The launcher can summarize one completed report or compare two offline from Linux. It displays missing readings explicitly and withholds differences for incompatible runs. Python tests cover earlier reports, matching intervals, failed launches, malformed files and the no-launch path.
 
+Low power defers periodic colony reads and clock painting while the window is hidden or Palm Court covers it. On return, one refresh catches up on missed polls. Harness event delivery and approval wake-up remain independent. Still train rides schedule the next stop instead of drawing an unmoving car every 40 ms. Renderer tests cover recovery, delayed stops and cancellation. Linux packaged acceptance checks the clock and keyboard focus across Palm Court.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.
