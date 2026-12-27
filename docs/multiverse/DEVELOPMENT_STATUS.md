@@ -4410,3 +4410,34 @@ since advanced; this detached preflight is not a tested merge to current
 main, a current native-check pass, a live inference result or stable
 release. Reconcile actual main and reviewed Mac fixes before any ref
 update, wait for existing CI, and require fresh exact-head native gates.
+
+### Shared estimator historical-source integration (2026-12-27)
+
+Merged the separately reviewed versioned Local AI estimate contract
+`58c23f60ac631e93f7701a0e8ae8d6ead91e1aca` into the historical-main
+master-roadmap source preflight `f7b7423e7367ae5d30fdef3f9ce9033e460362cb`.
+Exact local `02bad247467006afb8016aff081ac78b63d6598b`, tree
+`9f3a0e47e577f4e121e192cb61b199f265d6b170`, preserved detached as
+`9d6220dc1534602453f7f79074725c4427010e1b`. Only one textual conflict:
+the strict contrast runtime exclusion test now expects both estimator
+test entries in addition to the three prior Pi entries; exact equality
+remains required. The workflow adds the estimator vector check without
+removing earlier gates. The two Godot estimator implementations are
+byte-identical to the reviewed parent; existing Electron estimator,
+Ollama and persistence are unchanged.
+
+Independent source review: 86 shared vectors compared through actual
+Node reference and headless Godot 2D and 3D contract execution, 16/16
+contrast helper tests and 16/16 3D distribution tests passed, strict
+exclusions and exact parent blobs confirmed. Author: 16/16 focused Node
+with actual 86-vector Godot branches enabled, 16/16 contrast displays,
+10/10 contrast judge, 16/16 3D distribution and 3/3 native verifier
+helper fixtures. No GUI/cross-device or live provider evidence.
+Full regression rerun (default opt-in Godot vector test skipped in this
+full run, enabled separately above): 1651 tests, 1603 passed, 29 skipped,
+19 existing Discord Unix-domain socket `listen EPERM` failures
+(both message and code counts 19), no other failures; CORE exit 0.
+No new phase exit or broad completion is claimed. The preflight is based
+on historical main `24cdf4aa`; the live branch has advanced. Preserve both
+parents and synchronize actual main only after independent Mac repair
+validation and current native CI gates. No publication or release claim.
