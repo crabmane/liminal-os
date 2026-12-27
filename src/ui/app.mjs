@@ -25,7 +25,7 @@ import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
 import { idleCourt } from './idle-court.mjs';
 import { createArrival } from './cinematic.mjs';
-import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
+import { applyDisplay, currentDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -193,10 +193,14 @@ function renderShell(){
   set('colony-stats',c?'Tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:selected?'No colony yet.':'Claim a storefront to found a colony.');
 }
 const clockDocument=document;
+const court=$('idle-court');
+const covered=()=>currentDisplay().lowPower && (clockDocument.hidden || court?.open);
 let ticker;
 function tick(){
   // A renderer that has been replaced must not leave a clock callback behind.
   if(globalThis.document!==clockDocument){clearInterval(ticker);return;}
+  // Keep the saver responsive to approvals even while the clock is covered.
+  if(covered()){screensaver?.tick();return;}
   // Read the wall clock every time, rather than counting seconds, so resume and clock changes
   // cannot leave the display running on an old time. Use the same sample for light and the clock.
   const now=new Date(), el=$('station-clock-value');
@@ -209,7 +213,8 @@ function tick(){
 }
 tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
-clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)tick();});
+clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)resumeDesk();});
+court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;
@@ -269,11 +274,25 @@ async function crewFor(project){
   }catch{return agents;}
 }
 // Colony ticks are owed by elapsed time; refresh the dock and floor (never an open panel) twice a tick.
-const colonyTimer=setInterval(()=>{
+let refreshOwed=false;
+function resumeDesk(){
+  tick();
+  if(refreshOwed&&!covered())pollColony();
+}
+function pollColony(){
+  if(globalThis.document!==clockDocument){clearInterval(colonyTimer);return;}
   if(!selected||busy||overlay)return;
+  // Only the periodic view refresh can wait. Leave harness events and jobs alone.
+  refreshOwed=!!covered();
+  if(refreshOwed)return;
   const d=data, project=selected;
-  crewFor(project).then((crew)=>{if(data!==d||selected!==project||busy||overlay)return;data.crew=crew;renderShell();renderMap();}).catch(()=>{});
-},15000);colonyTimer?.unref?.();
+  crewFor(project).then((crew)=>{
+    if(globalThis.document!==clockDocument||data!==d||selected!==project||busy||overlay)return;
+    if(covered()){refreshOwed=true;return;}
+    data.crew=crew;renderShell();renderMap();
+  }).catch(()=>{});
+}
+const colonyTimer=setInterval(pollColony,15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
 async function act(fn){
   if(busy) return;
@@ -501,8 +520,18 @@ function drawTrain(){
   moveTrain(picture,{service:hop.service,from:hop.from,to:hop.to,p:p*p*(3-2*p),ahead:hop.to});
 }
 function endRide(){
-  if(rideTimer)clearInterval(rideTimer);
+  if(rideTimer){
+    if(ride?.calm)clearTimeout(rideTimer);
+    else clearInterval(rideTimer);
+  }
   rideTimer=null;ride=null;rideNote=null;moveTrain(picture,null);
+}
+// A stationary car only changes at a stop. Schedule against the original
+// departure so a delayed callback never extends the following leg.
+function nextStop(){
+  const remaining=ride.t0+(ride.i+1)*ride.span-rideClock();
+  rideTimer=setTimeout(tickRide,Math.max(1,Math.ceil(remaining)));
+  rideTimer?.unref?.();
 }
 function tickRide(){
   if(!ride)return;
@@ -516,6 +545,7 @@ function tickRide(){
     if(changed)say('Changed to the '+ride.hops[i].service.name+' at '+stopName(ride.hops[i].from)+'.');
   }
   drawTrain();
+  if(ride.calm)nextStop();
 }
 function boardRide(){
   const plan=planRide(chosen,rideTo);
@@ -525,7 +555,8 @@ function boardRide(){
   const calm=still();
   ride={plan,hops,i:0,t0:rideClock(),calm,span:calm?CALM_HOP_MS:HOP_MS+DWELL_MS};
   if(!layers.has('transit'))setLayer('transit',true);
-  rideTimer=setInterval(tickRide,40);rideTimer?.unref?.(); // never hold a test process open
+  if(calm)nextStop();
+  else {rideTimer=setInterval(tickRide,40);rideTimer?.unref?.();}
   render();
   say('Boarded the '+hops[0].service.name+' at '+stopName(plan.from)+' for '+stopName(plan.to)+'. No task waits for this ride.');
   $('ride-arrive')?.focus?.();

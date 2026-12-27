@@ -36,12 +36,35 @@ The first command checks the system architecture, desktop environment variables,
 
 **Comfort and display** shows a low-power notice and holds three settings for this run. Less motion and Low effects keep Palm Court still. Night lighting avoids the daylight filter. The maps skip building hidden clouds, stars, glints, light pools and dust. You can still use the districts, local floor, transit and station tools. Size, sound, idle delay and pins still save as usual.
 
+While the window is hidden or Palm Court is showing, low power skips clock updates and periodic colony refreshes. On return the clock catches up and the map requests one fresh reading if needed. Agent work continues and approval requests can still wake Palm Court. With less motion, the train updates at stops.
+
 - To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
 - If the driver has trouble, try `python3 liminal_pi.py --software`. Software drawing may increase CPU use.
 - For a device trial, use `python3 liminal_pi.py --report`. Try the same route with `python3 liminal_pi.py --standard --report` after quitting. Each run writes a private `liminal-pi-*.jsonl` file in your home folder. The terminal prints its path.
-- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The readings do not measure app-only memory, frames per second or watts.
+- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The report also samples the launched process tree when Linux exposes it. No process names, IDs, command lines or environment variables are logged.
+
+| Measurement | How to read it |
+| --- | --- |
+| `tree_processes` | Count of visible processes under the launcher, including Electron and any child tools running as your user. |
+| `tree_rss_MiB` | Sum of their resident memory. Shared pages can count more than once. This is not unique RAM usage. |
+| `tree_cpu_pct` | CPU time used since the previous sample by processes present in both readings. One fully occupied core is 100%. The first sample has no CPU reading. |
+
+Short-lived or inaccessible processes can be missed. Missing values are unknown. The first sample can catch the shell before Electron has started. These figures do not measure frames per second or watts.
 
 For a first device check, visit the Archive, switch to Local view with C, open the Passage Gate, then preview Palm Court and wake it. Reopen with the standard launcher and confirm that your original lighting and motion choices return.
+
+### Compare two runs offline
+
+After quitting the app, pass one or two report paths to the launcher. Substitute the actual paths it printed. This also works over SSH on Linux without a running desktop.
+
+```sh
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl ~/liminal-pi-SECOND.jsonl
+```
+
+For a useful comparison, run the same route on the same Pi and build, with the same background apps and rendering choice. Try low power first and standard second. Keep both runs open for five minutes to collect 60 samples each. The summary lists peak resident memory, mean sampled CPU, lowest available system RAM and peak thermal zone 0 temperature. Counts in parentheses show how many readings went into each figure. Older reports will have gaps. `n/a` means there is no usable value.
+
+**B − A** subtracts the first report from the second. A positive CPU difference means the second run used more CPU, in percentage points. Differences require two successful exits, equal page sizes and software rendering requests, and at least two samples with equal counts and timestamps within one second of each other. Each metric needs readings at matching positions. The tool cannot check whether the device, saved settings or route were the same.
 
 ### Choose a display profile at launch
 

@@ -166,3 +166,29 @@ test('smoke finds a native claude on PATH and refuses a shim', { skip: process.p
     assert.match(text, /Claude Code did not answer|SMOKE FAILED/);
   } finally { process.env.PATH = saved; fs.rmSync(bin, { recursive: true, force: true }); }
 });
+
+test('task context lists what the next model call would hold, as estimates, and changes nothing', async t => {
+  const dir = tmp(t), world = path.join(dir, 'world');
+  const script = path.join(dir, 'turns.json');
+  fs.writeFileSync(script, JSON.stringify([{ say: 'Looking.', tool: { name: 'list_files', arguments: {} } }, { say: 'Done.' }]));
+  await cli('agent', 'add', '--dir', world, '--name', 'Ada', '--provider', 'scripted', '--script', script);
+  await cli('project', 'add', '--dir', world, '--name', 'Garden');
+  const id = /Queued ([0-9a-f-]{36})/.exec((await cli('task', 'add', '--dir', world, '--project', 'garden', '--agent', 'ada', '--title', 'Look', '--goal', 'List the files')).text)[1];
+  const before = await cli('task', 'context', id, '--dir', world);
+  assert.equal(before.code, 0);
+  assert.match(before.text, /estimates/);
+  assert.match(before.text, /^\s+\d+\s+system prompt$/m);
+  assert.match(before.text, /^\s+\d+\s+goal$/m);
+  assert.match(before.text, /^\s+\d+\s+tool definition: list_files$/m);
+  assert.match(before.text, /Token budget: 0 of 60000 used, 60000 left\./);
+  await cli('run', '--dir', world);
+  const read = () => { const h = new Harness(world); try { return [h.events.list({ limit: 1000 }).length, h.task(id).updatedAt]; } finally { h.close(); } };
+  const was = read();
+  const after = await cli('task', 'context', id, '--dir', world);
+  assert.match(after.text, /^\s+\d+\s+reply 1$/m);
+  assert.match(after.text, /^\s+\d+\s+result 1: list_files$/m);
+  assert.deepEqual(read(), was);
+  const rows = [...after.text.matchAll(/^\s+(\d+)\s+\S/gm)].map(m => Number(m[1]));
+  assert.equal(rows.reduce((a, b) => a + b, 0), Number(/About (\d+) tokens in all/.exec(after.text)[1]));
+  await assert.rejects(main(['task', 'context', '--dir', world]), /task context <task id>/);
+});
