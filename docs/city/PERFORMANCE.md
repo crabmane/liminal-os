@@ -191,3 +191,109 @@ extended traversal and return the Godot monitor counts were 1939→1939
 nodes and 25→25 resources. No elapsed-time speedup, native FPS, device
 or long-running physical-hardware benchmark is claimed; the extra
 instance-ID/physics assertions alter the headless test cost.
+
+## Optional native Atrium draw-cadence check (external source tooling)
+
+This explicit, user-operated tool is separate from the packaged smoke
+journeys and headless lifecycle probe above. It is not run at startup,
+not included in release packages, not an auto-upgrade decision and not a
+GPU stress test or a test of every city district. It makes a bounded
+paired measurement at the existing Central Atrium directory arrival,
+original lightweight visuals followed by the actual 512 high-detail
+material/rounded geometry path, on the same device, same renderer and
+fixed 960×600 application viewport. No actual user profile, provider,
+credential, network operation, global settings, GPU clocks or hardware
+configuration is accessed or changed.
+
+Run from a reviewed clean checkout of this source on your desktop, with
+Python 3 and official Godot 4.8 stable installed. Keep the resulting
+window visible, focused, windowed, at its initial size and do not enter
+controls or move during the roughly two short measurement phases. The
+harness will close the temporary window. For a first conservative check:
+
+```sh
+python docs/city/measure_native_graphics.py /path/to/godot
+```
+
+On Windows replace `/path/to/godot` with the quoted path to the official
+Godot console executable. On macOS use the quoted executable inside the
+Godot app's `Contents/MacOS` directory. On a supported desktop, separately
+run an explicit Forward+ comparison; the harness refuses a fallback
+renderer instead of silently relabeling it:
+
+```sh
+python docs/city/measure_native_graphics.py /path/to/godot --renderer forward_plus
+```
+
+To save the JSON report in a **new** local directory instead of relying
+on terminal output, add `--output-dir my-atrium-proof`. Optional explicit
+`--screenshots` with that option also saves `original.png` and
+`high512.png`, captured directly from the isolated application's own
+viewport **after** the timed portion of each phase. These are not desktop
+screenshots: no other windows, screen-capture APIs or real account data
+are accessed. There are no images by default and no automatic uploads.
+The local report includes engine-reported hardware adapter and driver
+information and viewport/cadence; review it before sharing. If a launch
+or native renderer fails, close it and retry the default GL Compatibility
+command (without `--renderer forward_plus`). Do not bypass refusal or
+change drivers, clock speeds, power limits or thermal settings to get a
+report. The normal LIMINAL OS defaults and remembered preferences are
+unchanged.
+
+The wrapper uses a fresh disposable set of all supported platform user
+data environment roots and a random fixed marker. The script checks the
+engine's actual `user://` root and marker and refuses a foreign record
+before loading the scene. If a platform ignores the temporary data root,
+no benchmark runs. It rejects headless, known software/dummy driver,
+missing adapter identity or renderer mismatch, low power, fixed-fps
+and rendering overrides, focus loss or resize, a changed pose, a modal,
+unexpected profile mutation and 256 fallback falsely labeled 512. These
+checks are a bounded ordinary local QA boundary, not a same-user race or
+GPU identity attestation sandbox. A real native display is necessary:
+headless and known software paths intentionally emit no numeric results.
+
+Each phase discards 60 real post-draw callback intervals as warmup, then
+measures 240 consecutive `RenderingServer.frame_post_draw` notifications
+with the monotonic microsecond clock and increasing actual drawn-frame
+count. No render time is fabricated from process delta or `--fixed-fps`.
+The sample window is bounded to 35 seconds per phase; the complete child
+process has a 90-second timeout. A partial/interrupted measurement yields
+no completed report. The report retains all intervals, the nearest-rank
+P50/P95/P99, min/max and elapsed-time-derived observed draws per second.
+These are end-to-end observed draw-callback cadence (including CPU,
+scheduler and VSync), **not GPU frame execution time**, display scan-out,
+input latency or a general FPS promise. Actual renderer, display backend,
+reported adapter, vendor/API version when available, viewport, reported
+refresh rate, VSync and max FPS are included; unavailable optional fields
+are null. Positive actual last-frame object/primitive/draw-call counters
+are included when reported, not fabricated zeroes. The source Git HEAD
+and tracked-change state, when locally available, are metadata, not a
+cryptographic attestation of every source or asset. A native result must
+still be reviewed for hardware identity, exact revision, settings and
+visual quality. Repeat on the same idle device before comparison.
+
+**Verified locally, not a native benchmark result.** The external Python
+contract test checks malformed/duplicate/oversized receipts, nonfinite and
+invalid counts, fixed 240-sample bounds, nearest-rank percentiles with an
+outlier retained, unknown vs reported data, known software refusal, new
+output directory and all three platform-specific expected paths. With the
+opt-in executable below, the actual Godot 4.8 headless launch refuses in
+both requested renderer modes (including screenshot request), and the
+separate actual source prerequisite mounts the shared native probe's
+existing directory arrival, exact 64 material targets, 21 rounded targets
+and five mesh types; it verifies original→actual 512→restored original,
+rejects movement and falsely substituted 256 status, and checks the actual
+fresh marker against wrong nonce/path/foreign profile records. None of
+these tests time displayed pixels or produce native screenshots.
+
+```sh
+cd docs/city
+LIMINAL_NATIVE_GRAPHICS_GODOT=/path/to/godot python -m unittest -v test_measure_native_graphics
+```
+
+Actual native adapter identity, frame-post-draw timing, viewport image
+capture, cross-platform native profile behavior, AAA art quality and
+60/30 FPS goals remain unverified until a real owner-operated desktop run
+succeeds. No synthetic fixture is counted as a real renderer report. No
+high-detail default, renderer-specific visual effects, release gate or
+criterion credit is implied by this tool's implementation.

@@ -21,7 +21,7 @@ func _refuse(reason: String) -> void:
 	print("NATIVE_GRAPHICS_REFUSED ",reason)
 	quit(2)
 
-func _profile_checked() -> bool:
+static func profile_checked() -> bool:
 	var expected := OS.get_environment("LIMINAL_GRAPHICS_QA_PROFILE").simplify_path()
 	var nonce := OS.get_environment("LIMINAL_GRAPHICS_QA_NONCE")
 	if expected.is_empty() or not expected.is_absolute_path() or nonce.length()!=32: return false
@@ -54,7 +54,8 @@ func _forbidden_launch() -> bool:
 	return false
 
 func _window_ok() -> bool:
-	return root.visible and root.has_focus() and root.mode==Window.MODE_WINDOWED and root.size==SIZE and DisplayServer.window_get_size()==SIZE and not OS.low_processor_usage_mode
+	var texture := root.get_texture()
+	return root.visible and root.has_focus() and root.mode==Window.MODE_WINDOWED and root.size==SIZE and DisplayServer.window_get_size()==SIZE and texture!=null and texture.get_size()==Vector2(SIZE) and not OS.low_processor_usage_mode
 
 static func enter_atrium(scene: Node) -> bool:
 	scene._open_directory()
@@ -150,7 +151,7 @@ func _run() -> void:
 		_refuse("headless")
 		return
 	var args := OS.get_cmdline_user_args()
-	if args not in [["native-graphics-proof"],["native-graphics-proof","capture-viewport"]] or _forbidden_launch() or not _profile_checked():
+	if args not in [["native-graphics-proof"],["native-graphics-proof","capture-viewport"]] or _forbidden_launch() or not profile_checked():
 		_refuse("isolated-scope")
 		return
 	captures=args.size()==2
@@ -227,5 +228,5 @@ func _run() -> void:
 			_refuse("unexpected-profile-write")
 			return
 	var refresh := DisplayServer.screen_get_refresh_rate(root.current_screen)
-	print("NATIVE_GRAPHICS_RAW ",JSON.stringify({"schema":"liminal-native-graphics-raw/1","platform":OS.get_name(),"method":method,"driver":driver,"adapter":adapter,"vendor":vendor,"api_version":_label(RenderingServer.get_video_adapter_api_version()),"width":SIZE.x,"height":SIZE.y,"refresh_hz":refresh if is_finite(refresh) and refresh>0 else null,"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"captures":captures,"original":original,"high512":high}))
+	print("NATIVE_GRAPHICS_RAW ",JSON.stringify({"schema":"liminal-native-graphics-raw/1","platform":OS.get_name(),"display_server":DisplayServer.get_name(),"method":method,"driver":driver,"adapter":adapter,"vendor":vendor,"api_version":_label(RenderingServer.get_video_adapter_api_version()),"width":SIZE.x,"height":SIZE.y,"refresh_hz":refresh if is_finite(refresh) and refresh>0 else null,"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"captures":captures,"original":original,"high512":high}))
 	quit(0)

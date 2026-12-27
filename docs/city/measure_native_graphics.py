@@ -19,7 +19,7 @@ SIZE = (960, 600)
 SAMPLES = 240
 SOFTWARE = ("llvmpipe", "softpipe", "swiftshader", "lavapipe", "swrast", "software", "gdi generic", "basic render driver", "warp", "osmesa", "dummy")
 REFUSALS = {"headless", "isolated-scope", "renderer-unavailable", "software-renderer", "low-power", "window-scope", "scene-unavailable", "route-unavailable", "original-state", "original-interrupted", "high512-unavailable", "high512-interrupted", "unexpected-profile-write"}
-RAW_KEYS = set("schema platform method driver adapter vendor api_version width height refresh_hz vsync max_fps captures original high512".split())
+RAW_KEYS = set("schema platform display_server method driver adapter vendor api_version width height refresh_hz vsync max_fps captures original high512".split())
 
 
 class Refused(Exception):
@@ -70,10 +70,10 @@ def validate_raw(text, renderer, captures):
     require(type(row) is dict and set(row) == RAW_KEYS and row["schema"] == "liminal-native-graphics-raw/1")
     require(row["platform"] in ("Linux", "Windows", "macOS"))
     require(renderer in ("gl_compatibility", "forward_plus") and row["method"] == renderer)
-    for name in ("driver", "adapter", "vendor", "api_version"):
+    for name in ("display_server", "driver", "adapter", "vendor", "api_version"):
         hardware_label(row[name], optional=name in ("vendor", "api_version"))
-    description = f'{row["driver"]} {row["adapter"]} {row["vendor"]}'.lower()
-    require(not any(word in description for word in SOFTWARE), "software-renderer")
+    description = f'{row["display_server"]} {row["driver"]} {row["adapter"]} {row["vendor"]}'.lower()
+    require("headless" not in description and not any(word in description for word in SOFTWARE), "software-renderer")
     require(type(row["width"]) is int and type(row["height"]) is int and (row["width"], row["height"]) == SIZE)
     refresh = row["refresh_hz"]
     require(refresh is None or (type(refresh) in (int, float) and 0 < refresh <= 2000 and math.isfinite(refresh)))
@@ -153,20 +153,27 @@ def run(editor, renderer, captures=False, *, headless_refusal_test=False):
             args.append("--headless")
         args.extend(["--", "native-graphics-proof"] + (["capture-viewport"] if captures else []))
         try:
-            result = subprocess.run(args, env=env, capture_output=True, text=True, encoding="utf-8", errors="strict", timeout=90)
+            # Keep raw native logs off the public report and bound in-memory reads.
+            stdout_path, stderr_path = Path(temp) / "stdout", Path(temp) / "stderr"
+            with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
+                result = subprocess.run(args, env=env, stdout=stdout, stderr=stderr, timeout=90)
+            require(stdout_path.stat().st_size <= 262_144 and stderr_path.stat().st_size <= 262_144, "native-output-too-large")
+            stdout = stdout_path.read_bytes().decode("utf-8", errors="strict")
+            stderr = stderr_path.read_bytes().decode("utf-8", errors="strict")
         except subprocess.TimeoutExpired:
             raise Refused("native-timeout") from None
         except (OSError, UnicodeError):
             raise Refused("native-launch-unavailable") from None
-        lines = result.stdout.splitlines()
+        lines = stdout.splitlines()
         refusals = [line.removeprefix("NATIVE_GRAPHICS_REFUSED ") for line in lines if line.startswith("NATIVE_GRAPHICS_REFUSED ")]
         rows = [line.removeprefix("NATIVE_GRAPHICS_RAW ") for line in lines if line.startswith("NATIVE_GRAPHICS_RAW ")]
-        require("SCRIPT ERROR" not in result.stderr and "SCRIPT ERROR" not in result.stdout, "native-script-error")
+        require("ERROR:" not in stderr and "ERROR:" not in stdout, "native-engine-error")
         if result.returncode or refusals:
             require(not rows and len(refusals) == 1 and refusals[0] in REFUSALS, "native-run-refused")
             raise Refused(refusals[0])
         require(result.returncode == 0 and len(rows) == 1 and not refusals)
         row = validate_raw(rows[0], renderer, captures)
+        require(row["platform"] == {"linux": "Linux", "win32": "Windows", "darwin": "macOS"}[sys.platform], "platform-mismatch")
         images = {name: checked_png(profile / name) for name in ("original.png", "high512.png")} if captures else {}
         if not captures:
             require(not (profile / "original.png").exists() and not (profile / "high512.png").exists(), "unexpected-capture")
