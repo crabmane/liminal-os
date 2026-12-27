@@ -76,3 +76,26 @@ test('actual timeout holds lane until close even when kill is ignored',async t=>
  const {file}=fixture(t),c=fakeChild();const {s}=session(file,{launch:()=>c}),p=s.actions.localOcrRun(input());
  a.equal((await p).status,'unavailable');a.equal(c.kills,1);a.equal(s.observeCleanup().pending,true);await a.rejects(s.actions.localOcrRun(input()));c.finish();a.equal(s.observeCleanup().pending,false);
 });
+test('normal quit waits for OCR process actual close before declaring cleanup',async t=>{
+ const {file}=fixture(t),c=fakeChild(),{s}=session(file,{launch:()=>c});
+ const {createBroadcastShutdown,observeBroadcastCleanup}=require('../src/desktop/broadcast-shutdown');
+ let waited=0,quit=0,warned=0,prevented=0;
+ const barrier=createBroadcastShutdown({clear:s.clear,observe:()=>observeBroadcastCleanup(s),quit:()=>{quit++;},warn:async()=>{warned++;return false;},now:()=>waited*50,sleep:async()=>{waited++;c.finish();}});
+ const pending=s.actions.localOcrRun(input());await immediate();a.equal(s.observeCleanup().active,true);
+ a.equal(barrier.beforeQuit({preventDefault(){prevented++;}}),false);a.equal((await pending).status,'unavailable');await immediate();
+ a.equal(prevented,1);a.equal(waited,1);a.equal(quit,1);a.equal(warned,0);a.equal(c.kills,1);a.equal(s.observeCleanup().pending,false);
+});
+test('actual native main and preload scope + Cancel-default binding contain only selected-file metadata',async t=>{
+ const vm=require('node:vm'),main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8'),preload=fs.readFileSync(path.join(__dirname,'../src/desktop/preload.js'),'utf8');
+ const start=main.indexOf('const localOcr=createLocalOcrSession('),end=main.indexOf('const ollamaVersion=',start),owner={},calls=[];let options,dialogAnswer={response:0},captured;
+ const sandbox={createLocalOcrSession:v=>{captured=v;return {};},organizations:{selectedId:'x'},ACTIVE_ORGANIZATION:'x',broadcastScope:()=>({owner}),broadcastGuard:{dialog:async(p,fn)=>{calls.push(p);return fn(owner);},canProceed:()=>true},mall:()=>({isPaused:()=>false}),dialog:{showOpenDialog:async(w,v)=>{a.equal(w,owner);a.deepEqual(Array.from(v.properties),['openFile']);return {canceled:false,filePaths:['/fixture/selected.pgm']};},showMessageBox:async(w,v)=>{a.equal(w,owner);options=v;return dialogAnswer;}}};
+ vm.runInNewContext(main.slice(start,end),sandbox);
+ a.equal(await captured.choose(owner),'/fixture/selected.pgm');a.equal(await captured.confirm(owner,{width:1,height:2,bytes:13,digest:'a'.repeat(64)}),false);
+ a.equal(options.defaultId,0);a.equal(options.cancelId,0);a.doesNotMatch(options.detail,/\/fixture|selected\.pgm/);a.match(options.detail,/a{64}/);
+ dialogAnswer={response:1};a.equal(await captured.confirm(owner,{width:1,height:2,bytes:13,digest:'a'.repeat(64)}),true);a.deepEqual(calls,['advisory','advisory','advisory']);
+ const {file}=fixture(t),{s}=session(file,{confirm:async()=>false}),i=main.indexOf("  ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {"),j=main.indexOf('\n  });',i),win={webContents:{mainFrame:{}}},event={sender:win.webContents,senderFrame:win.webContents.mainFrame};let handler,bridge;
+ vm.runInNewContext(main.slice(i,j+6),{api:s.actions,win,worlds:{activeId:'w'},ipcMain:{handle:(_c,fn)=>handler=fn}});
+ vm.runInNewContext(preload,{require:()=>({contextBridge:{exposeInMainWorld:(_n,v)=>bridge=v},ipcRenderer:{invoke:(_ch,...args)=>handler(event,...args)}})});
+ await a.rejects(bridge.call('localOcrRun',input()));await a.rejects(bridge.scopedCall('wrong','localOcrRun',input()));a.equal((await handler({sender:win.webContents,senderFrame:{}},'localOcrRun',[input()],'w')).error,'Invalid sender.');
+ a.equal((await bridge.scopedCall('w','localOcrRun',input())).status,'unavailable');
+});
