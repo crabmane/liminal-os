@@ -82,8 +82,9 @@ func _ready() -> void:
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	status.accessibility_live=AccessibilityServer.LIVE_POLITE
 	add_child(status)
-	result=TextEdit.new()
-	result.accessibility_name="Historical workforce counts"
+	var named_result := TextEdit.new()
+	named_result.accessibility_name = "Historical workforce counts"
+	result = named_result
 	result.editable=false
 	result.tab_input_mode=false
 	result.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
@@ -102,12 +103,12 @@ func _ready() -> void:
 	hide()
 
 func _make_source() -> LineEdit:
-	var input:=LineEdit.new()
+	var input := LineEdit.new()
 	input.secret=true
 	input.context_menu_enabled=false
 	input.max_length=MAX_URL+1 # oversize sentinel cannot truncate to valid URL
-	input.placeholder_text="Approved one-time local URL (hidden)"
-	input.accessibility_name="Owner provided local workforce capability URL, hidden"
+	input.placeholder_text = "Approved one-time local URL (hidden)"
+	input.accessibility_name = "Owner provided local workforce capability URL, hidden"
 	input.focus_entered.connect(func():
 		if _peer==null:
 			_clear_result()
