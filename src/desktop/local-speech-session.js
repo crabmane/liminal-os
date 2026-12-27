@@ -53,7 +53,7 @@ function anonymousText(s){
  try{
   // Linux O_TMPFILE = 020000000 | O_DIRECTORY. No named fallback.
   fd=fs.openSync(directory,0o20000000|fs.constants.O_DIRECTORY|fs.constants.O_RDWR,0o600);
-  const check=size=>{const a=fs.fstatSync(fd,{bigint:true});if(!a.isFile()||a.nlink!==0n||a.ino===0n||a.dev!==d.dev||a.uid!==BigInt(process.getuid())||(a.mode&0o777n)!==0o600n||a.size!==BigInt(size)||fs.statfsSync('/proc/self/fd/'+fd,{bigint:true}).type!==TMPFS||dirStamp(fs.lstatSync(directory,{bigint:true}))!==dirStamp(d)||fs.realpathSync(directory)!==directory)throw fail();return a;};
+  const check=size=>{const a=fs.fstatSync(fd,{bigint:true});if(!a.isFile()||a.nlink!==0n||a.ino===0n||a.dev!==d.dev||a.uid!==BigInt(process.getuid())||(a.mode&0o7777n)!==0o600n||a.size!==BigInt(size)||fs.statfsSync('/proc/self/fd/'+fd,{bigint:true}).type!==TMPFS||dirStamp(fs.lstatSync(directory,{bigint:true}))!==dirStamp(d)||fs.realpathSync(directory)!==directory)throw fail();return a;};
   check(0);
   if(fs.writeSync(fd,payload,0,payload.length,0)!==payload.length)throw fail();
   const written=check(payload.length),back=Buffer.alloc(payload.length);
@@ -86,8 +86,9 @@ function createLocalSpeechSession({scope,canProceed,confirm,launch=spawn,engine=
      if(!valid(i)||engine()!==identity)throw fail();
      anon=openText(phrase);anon.verify();
      if(!valid(i)||engine()!==identity)throw fail();
-     anon.verify();
      if(!valid(i))throw fail();
+     anon.verify();
+     if(slot!==i||i.cancelled||failed)throw fail();
      i.child=true;
      child=launch(executable,[...ARGS],{cwd:'/',env:{...ENV},shell:false,stdio:['ignore','pipe','pipe',anon.fd]});
      child.once('close',(code,signal)=>{clearTimeout(timer);try{if(code!==0||signal!==null||!stdoutEnd||!stderrEnd||!valid(i))throw fail();const wav=canonicalWav(Buffer.concat(out,size));if(!valid(i))throw fail();deliver({status:'rendered',ticket,sha256:digest,wav:new Uint8Array(wav)});}catch{deliver(unavailable());}out=[];i.abort=null;i.child=false;if(slot===i)slot=null;});

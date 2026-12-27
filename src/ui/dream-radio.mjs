@@ -154,7 +154,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     addClips,
     snapshot() {
       const { files, at } = queue();
-      return { genre, volume, state, active: active(), count: files.length, at, name: current?.speech?'Local speech preview':files[at]?.name };
+      return { genre, volume, state, active: active(), count: files.length, at, name: current?.speech?'Local speech preview':files[at]?.name, ...(current?.speech?{speech:true}:{}) };
     },
     tune(name) {
       if (!queues.has(name) || name === genre) return;
@@ -169,7 +169,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
       notify();
     },
     toggle() {
-      if(current?.speech){release();revokeSpeech();notify();return play();}
+      if(current?.speech){release();revokeSpeech();notify();return;}
       revokeSpeech();
       if (!active()) return play();
       revision++;
@@ -234,10 +234,10 @@ export function radioPanel({ node, button, row, text, localRadio=standaloneRadio
     const s = radio.snapshot();
     if (genre.value !== s.genre) genre.children[GENRES.indexOf(s.genre)].selected = true;
     volume.value = String(s.volume);
-    play.textContent = s.active ? 'Pause' : 'Play';
-    play.disabled = clear.disabled = !s.count;
-    next.disabled = s.count < 2;
-    status.textContent = s.count
+    play.textContent = s.speech ? 'Stop speech' : s.active ? 'Pause' : 'Play';
+    play.disabled = !s.count&&!s.speech;clear.disabled=!s.count;
+    next.disabled = !!s.speech || s.count < 2;
+    status.textContent = s.speech ? s.state+' · Local speech preview (not a station track)' : s.state.startsWith('Playback failed') ? s.state : s.count
       ? `${s.state} · ${s.at + 1}/${s.count} · ${s.name}`
       : `${s.genre} · No tracks yet`;
   }

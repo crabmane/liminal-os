@@ -113,8 +113,8 @@ test('actual merged registry keeps Scout, Update, sealed receipts, scoped IPC an
   assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*sealedReceipts\.clear\(\);clearBroadcast\(\);/);
   assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*sealedReceipts\.clear\(\);clearBroadcast\(\);hub\.close\(id\)/);
   assert.match(main,/app\.on\('will-quit'[\s\S]*?sealedReceipts\.clear\(\);scout\.clear\(\);hub\.closeAll\(\)/);
-  assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{localOcr\.clear\(\);\}catch\{failed=true;\}try\{scout\.clear\(\)/);
-  assert.match(main,/if\(choice\.response===1\)\{localOcr\.clear\(\);scout\.clear\(\);layoutProfiles\.clear\(\)/);
+  assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{localSpeech\.clear\(\);\}catch\{failed=true;\}try\{localOcr\.clear\(\);\}catch\{failed=true;\}try\{scout\.clear\(\)/);
+  assert.match(main,/if\(choice\.response===1\)\{localSpeech\.clear\(\);localOcr\.clear\(\);scout\.clear\(\);layoutProfiles\.clear\(\)/);
   for(const event of ['closed','render-process-gone','did-start-navigation','window-all-closed'])assert.match(main,new RegExp("'"+event+"'[^\\n]*clearBroadcast\\(\\)"));
   assert.match(main,/const scoutActions=Object\.fromEntries\(Object\.entries\(scout\.actions\)\.map/);
   assert.match(main,/if\(!scoutAvailable\(\)\)throw Error/);

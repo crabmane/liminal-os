@@ -33,13 +33,14 @@ export function localSpeechPanel({node,button,row,text,radio,speechCurrent,speec
    const v=await speechCall('localSpeechRun',{ticket:id,text:phrase});if(!live())return;
    if(!exact(v,['status','ticket','sha256','wav'])||v.status!=='rendered'||v.ticket!==id||v.sha256!==hash)throw Error();
    const result=speechWav(v.wav);if(!live())return;
-   held=result.bytes;status.textContent='Local speech rendered · '+result.seconds.toFixed(2)+' seconds. Press Play to hear it once.';play.disabled=false;
+   held={bytes:result.bytes,phrase};status.textContent='Local speech rendered · '+result.seconds.toFixed(2)+' seconds. Press Play to hear it once.';play.disabled=false;
   }catch{if(mine===epoch&&current()){held=null;status.textContent='Local speech unavailable, refused or stopped. Nothing saved.';}}
   finally{if(mine===epoch){ticket=null;render.disabled=obsolete;if(!live())clear({permanent:obsolete});}}
  });
  const play=button('Play local speech once',()=>{
-  if(!current()||!held||!permit||radio.speechScope()!==permit)return;
-  const bytes=held;held=null;play.disabled=true;
+  if(!current()||!held||!permit)return;
+  if(radio.speechScope()!==permit||input.value!==held.phrase){clear({notice:'Text or audio selection changed. Render a fresh preview.'});return;}
+  const bytes=held.bytes;held=null;play.disabled=true;
   if(radio.playSpeech(bytes,permit))status.textContent='Playback requested on the shared local audio player. Use Stop or Clear to discard.';
   else clear({notice:'Playback unavailable. Render a fresh preview.'});
  },false,true);
