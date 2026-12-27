@@ -94,7 +94,7 @@ function officeView(h) {
       const tasks = h.all('SELECT id FROM tasks WHERE agent_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?', id, RECENT)
         .map(({id}) => {
           const t = h.task(id);
-          return { id, projectId: t.projectId, title: t.title, status: t.status, budget: t.budget, usage: t.usage, dispatchBudget: dispatchBudget(h,t) };
+          return { id, projectId: t.projectId, title: t.title, status: t.status, budget: t.budget, usage: t.usage, dispatchBudget: dispatchBudget(h,t), tokensLeft: Math.max(0, h.tokenBudget(id).left) };
         });
       const memoryWhere = `m.source='task' AND m.agent_id=? AND t.agent_id=m.agent_id AND m.owner_id=t.project_id AND m.scope='project'`;
       const memoryCount = h.get(`SELECT COUNT(*) n FROM memories m JOIN tasks t ON t.id=m.task_id WHERE ${memoryWhere}`, id).n;

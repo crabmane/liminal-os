@@ -67,8 +67,10 @@ async function runModelJob(payload, { signal, timeoutMs, caps, claudeExecutable 
       messages.some(m => !m || typeof m !== 'object' || !ROLES.includes(m.role) || typeof (m.content ?? '') !== 'string')) throw Error('The job\'s messages were not valid.');
   if (!Array.isArray(tools) || tools.length > 64 || tools.some(t => !t || typeof t !== 'object' || Array.isArray(t))) throw Error('The job\'s tool list was not valid.');
   const ms = Number.isInteger(timeoutMs) ? Math.min(900000, Math.max(5000, timeoutMs)) : 180000;
-  const r = await chat(config, { messages, tools, signal, timeoutMs: ms, claudeExecutable, env: process.env });
-  return { text: r.text, toolCalls: r.toolCalls, model: r.model, usage: r.usage, ...(r.protocolError ? { protocolError: r.protocolError } : {}) };
+  const cap = payload.maxOutputTokens;
+  const maxOutputTokens = Number.isSafeInteger(cap) && cap > 0 ? Math.min(cap, 2000000) : undefined;
+  const r = await chat(config, { messages, tools, signal, timeoutMs: ms, maxOutputTokens, claudeExecutable, env: process.env });
+  return { text: r.text, toolCalls: r.toolCalls, model: r.model, usage: r.usage, ...(r.truncated ? { truncated: true } : {}), ...(r.protocolError ? { protocolError: r.protocolError } : {}) };
 }
 
 function connectError(e, where) {

@@ -380,6 +380,19 @@ class Harness {
     this.run('UPDATE tasks SET usage=?, updated_at=? WHERE id=?', JSON.stringify(next), this.now(), id);
     return next;
   }
+  // A task's token budget covers what it uses and what everything it hands off uses. Returns the
+  // tightest of the limits on this task: its own, and those of the tasks above it.
+  tokenBudget(id) {
+    let tightest = null;
+    for (let at = this.task(id); at; at = at.parentId ? this.task(at.parentId) : null) {
+      const { used } = this.get(`WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT t.id FROM tasks t JOIN tree ON t.parent_id=tree.id)
+        SELECT COALESCE(SUM(COALESCE(json_extract(usage,'$.tokensIn'),0)+COALESCE(json_extract(usage,'$.tokensOut'),0)),0) used
+        FROM tasks WHERE id IN (SELECT id FROM tree)`, at.id);
+      const left = at.budget.maxTokens - used;
+      if (!tightest || left < tightest.left) tightest = { used, max: at.budget.maxTokens, left };
+    }
+    return tightest;
+  }
   // Ends a task once. Pending approvals are voided, a waiting parent is woken.
   finish(id, status, { result = null, error = null } = {}) {
     let woke = false;

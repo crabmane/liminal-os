@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {Harness}=require('../src/harness');
+const {main}=require('../src/harness/cli');
+const {review,change}=require('../src/harness/agent-tool-policy');
+const {createKnowledge,createKnowledgeReview,reviewInput}=require('../src/harness/knowledge');
+test('combined task context counts authorized knowledge and policy without exposing private review or mutating tasks',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-master-context-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const h=new Harness(dir);
+ const a=h.createAgent({name:'Ada',provider:{kind:'scripted',script:[{say:'ok'}]}});
+ const p=h.createProject({name:'Garden'});
+ createKnowledge(h,{projectId:p.id,scope:'project',ownerId:p.id,kind:'brief',title:'Orchid reference',body:'Orchid project only secret body',approved:true});
+ createKnowledge(h,{projectId:p.id,scope:'agent',ownerId:a.id,kind:'sop',title:'Orchid private ref',body:'Orchid strictly private bytes',approved:true});
+ const normal=h.createTask({agentId:a.id,projectId:p.id,title:'Orchid',goal:'Read orchid'});
+ const input={projectId:p.id,agentId:a.id,goal:'Read orchid',approved:true};
+ const privateTask=createKnowledgeReview(h,input,reviewInput(h,input));
+ change(h,review(h,{agentId:a.id,employmentVersion:h.agent(a.id).employmentVersion}),'text-only');
+ const before=h.events.list({limit:1000}).length;
+ h.close();
+ const lines=[];
+ const run=async id=>{lines.length=0;const code=await main(['task','context',id,'--dir',dir],line=>lines.push(String(line)));return {code,text:lines.join('\n')};};
+ const actual=await run(normal.id);
+ assert.equal(actual.code,0);
+ assert.match(actual.text,/recalled memory/);
+ assert.doesNotMatch(actual.text,/tool definition|strictly private bytes|project only secret body/);
+ const refused=await run(privateTask.id);
+ assert.equal(refused.code,1);
+ assert.match(refused.text,/Private reference review context is not projected here/);
+ assert.doesNotMatch(refused.text,/secret body|private bytes|tool definition/);
+ const reopened=new Harness(dir);
+ try{assert.equal(reopened.events.list({limit:1000}).length,before);}finally{reopened.close();}
+});

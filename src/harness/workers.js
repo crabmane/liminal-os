@@ -131,6 +131,7 @@ function cleanReply(r, workerName) {
     arguments: t?.arguments && typeof t.arguments === 'object' && !Array.isArray(t.arguments) ? t.arguments : null }));
   const out = { text: typeof r.text === 'string' ? r.text.slice(0, 200000) : '', toolCalls, model: String(r.model || '').slice(0, 120),
     usage: { input: n(r.usage?.input), output: n(r.usage?.output), estimated: r.usage?.estimated !== false }, worker: workerName };
+  if (r.truncated === true) out.truncated = true;
   if (typeof r.protocolError === 'string' && r.protocolError) out.protocolError = r.protocolError.slice(0, 500);
   return out;
 }
@@ -380,12 +381,12 @@ class Workers {
 
   // Jobs. chat() has the shape of a provider call: the runner awaits it like a local model.
   offers(caps, job) { return caps.needs.includes(job.need) && (job.need !== 'model:ollama' || caps.models.includes(job.model)); }
-  chat(config, { messages, tools, signal, timeoutMs = 180000, taskId = null, agentId = null } = {}) {
+  chat(config, { messages, tools, signal, timeoutMs = 180000, maxOutputTokens, taskId = null, agentId = null } = {}) {
     if (signal?.aborted) return Promise.reject(stopped());
     if (config?.kind !== 'worker') return Promise.reject(Error('Not a worker provider.'));
     const need = 'model:' + config.provider.kind;
     const job = { id: randomUUID(), need, model: config.provider.model || null, target: config.worker, taskId, agentId, attempts: 0, worker: null, lease: null,
-      payload: { provider: config.provider, messages, tools }, timeoutMs, createdAt: this.h.now() };
+      payload: { provider: config.provider, messages, tools, maxOutputTokens }, timeoutMs, createdAt: this.h.now() };
     try { this.precheck(job); } catch (e) { return Promise.reject(e); }
     this.h.run("INSERT INTO worker_jobs(id,kind,need,target,task_id,agent_id,status,created_at) VALUES(?,'model',?,?,?,?,'queued',?)", job.id, need, job.target, taskId, agentId, job.createdAt);
     return new Promise((resolve, reject) => {

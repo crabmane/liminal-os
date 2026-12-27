@@ -110,7 +110,7 @@ export async function officePanel(ctx) {
   if(!view.tasks.length)out.append(text('No tasks for this employee yet.',true));
   for(const t of view.tasks)out.append(box(node('strong',t.title+' · '+t.status),
     text('Token limit: '+t.budget.maxTokens+' · Used: '+(t.usage.tokensIn+t.usage.tokensOut)+(t.usage.estimated?' (includes estimates)':'')+
-      ' · Recorded remaining: '+Math.max(0,t.budget.maxTokens-t.usage.tokensIn-t.usage.tokensOut)),
+      ' · Recorded remaining, counting sub-tasks: '+t.tokensLeft),
     text(t.dispatchBudget?.available?'Dispatch attempts: '+t.dispatchBudget.attemptsUsed+' / '+t.dispatchBudget.attemptLimit+' · '+t.dispatchBudget.recordedReplies+' recorded replies · '+t.dispatchBudget.unreturnedReservations+' without a recorded reply':(t.dispatchBudget?.reason??'Dispatch budget unavailable.'),true),
     text('Time guard: '+t.budget.maxMs+' ms · Recorded: '+t.usage.ms+' ms. Neither token nor time guard guarantees provider usage or cost.',true)));
   out.append(node('h3','Task reports in the Memory Archive ('+view.memories.length+' of '+view.memoryCount+')'));

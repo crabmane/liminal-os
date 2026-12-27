@@ -12,6 +12,10 @@ const { Runner } = require('./runner');
 const { dispatchBudget } = require('./task-budget');
 const { exportCivilization } = require('./civilization-report');
 const providers = require('./providers');
+const tools = require('./tools');
+const { createContextBom } = require('../core/context-bom');
+const { privateReview } = require('./knowledge');
+const { executionPolicy } = require('./agent-tool-policy');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes, observerRoutes, crewObserverScope } = require('./api');
@@ -39,6 +43,7 @@ Commands
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
   task budget <full task ID>        inspect saved dispatch attempts (not a token or cost cap)
+  task context <task id>          what the next model call would hold, part by part (estimates)
   priority <task id> low|normal|high   move a queued task in the queue
   civilization export --out F      counts-only offline report, no identifiers or authority
   department add --name N | department list
@@ -408,6 +413,36 @@ function line(h, e) {
   return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
 }
 
+// What the next model call for a task would hold. Reads only.
+function taskContext(h, id, out) {
+  const t = h.task(id), budget = h.tokenBudget(id);
+  if (privateReview(h,id)) {
+    out('Private reference review context is not projected here. No model call was made.');
+    return 1;
+  }
+  const agent=h.agent(t.agentId);
+  const policy=executionPolicy(h,agent.id);
+  const messages=h.messages(id);
+  const knowledge=h.memory.enterpriseContext(agent.id,t.projectId,t.title+'\n'+t.goal,{privateReview:false});
+  if(knowledge) messages.splice(2,0,{role:'user',content:knowledge.content});
+  const bom = createContextBom({ windowTokens: t.budget.maxTokens });
+  // Counted by bytes, as the runner counts before a call.
+  const add = (kind, label, value) => bom.addBlock({ kind, label, text: Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('latin1') });
+  let users = 0, replies = 0, results = 0;
+  for (const m of messages) {
+    if (m.role === 'system') add('system', 'system prompt', m.content);
+    else if (m.role === 'user') add(users++ ? 'memory' : 'user', users === 1 ? 'goal' : `recalled memory${users > 2 ? ' ' + (users - 1) : ''}`, m.content);
+    else if (m.role === 'assistant') add('history', `reply ${++replies}`, m.toolCalls?.length ? m.content + JSON.stringify(m.toolCalls) : m.content);
+    else add('history', `result ${++results}: ${m.toolName}`, m.content);
+  }
+  for (const d of policy.mode==='standard'?[...tools.definitions(), ...h.plugins.definitions()]:[]) add('tool-schema', `tool definition: ${d.function.name}`, d);
+  const report = bom.report();
+  out(`Next model call for “${t.title}” (${t.status}). Sizes are estimates in tokens, about 4 bytes each.`);
+  for (const b of report.blocks) out(`  ${String(b.tokens).padStart(6)}  ${b.label}`);
+  out(`About ${report.usedTokens} tokens in all. Token budget: ${budget.used} of ${budget.max} used, ${Math.max(0, budget.left)} left.`);
+  return 0;
+}
+
 // plugin validate|new need no world; the rest act on the world's installed plugins.
 function pluginDev(sub, rest, o, out) {
   const dir = rest[0];
@@ -688,7 +723,11 @@ async function main(argv, out = console.log) {
           out(`Next timeout request: ${view.attemptsRemaining ? view.nextTimeoutMs : 0} ms. Per-task coordinator attempts only; no hard token, elapsed-time or financial cap. API cost unknown.`);
           return 0;
         }
-        if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G');
+        if (sub === 'context') {
+          if (!rest[0]) throw Error('Use: task context <task id>');
+          return taskContext(h, rest[0], out);
+        }
+        if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G, or task context <task id>, or task budget <full task ID>');
         const budget = {};
         if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');
         if (o['max-tokens'] !== undefined) budget.maxTokens = whole(o['max-tokens'], 'max-tokens');

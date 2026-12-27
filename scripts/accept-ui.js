@@ -1764,6 +1764,19 @@ let app;
     check('Low-power session skips scenery, explains locked choices and keeps saved settings',
       power.motion === 'reduce' && power.effects === 'low' && power.lighting === 'night' && power.scenery === 0 &&
       locked && saved === fs.readFileSync(path.join(prof, 'display.json'), 'utf8'), { power, locked });
+    await p.bringToFront();
+    const lowPreview = p.getByRole('button', { name: 'Preview Palm Court', exact: true });
+    await lowPreview.press('Enter', { timeout: 10000 });
+    await p.waitForSelector('#idle-court[open] canvas', { timeout: 5000 });
+    const clock = p.locator('#station-clock-value');
+    const before = await clock.textContent();
+    await p.waitForTimeout(1500);
+    const held = await clock.textContent();
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(stamp => !document.getElementById('idle-court').open &&
+      document.getElementById('station-clock-value').textContent !== stamp, before, { timeout: 5000 });
+    check('Low power holds the covered clock and catches up on return from Palm Court',
+      !!before && before === held && await lowPreview.evaluate(el => document.activeElement === el));
     await closeForRelaunch(app);
   }
 

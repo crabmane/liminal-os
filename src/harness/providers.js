@@ -177,9 +177,10 @@ function parseArgs(raw) {
   return null; // the runner reports bad arguments back to the model as a tool error
 }
 
-async function ollamaChat(c, { messages, tools, signal, timeoutMs,advisoryMaxOutputTokens,advisoryCheck }) {
+async function ollamaChat(c, { messages, tools, signal, timeoutMs,maxOutputTokens,advisoryMaxOutputTokens,advisoryCheck }) {
   const body = {
     model: c.model, stream: false, tools,
+    ...(maxOutputTokens ? { options: { num_predict: maxOutputTokens } } : {}),
     messages: messages.map((m) => m.role === 'assistant'
       ? { role: 'assistant', content: m.content || '', ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ function: { name: t.name, arguments: t.arguments || {} } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_name: m.toolName, content: m.content } : { role: m.role, content: m.content }),
@@ -202,18 +203,22 @@ async function ollamaChat(c, { messages, tools, signal, timeoutMs,advisoryMaxOut
   const toolCalls = (Array.isArray(msg.tool_calls) ? msg.tool_calls : []).map((t, i) => ({ id: 'call_' + i, name: String(t?.function?.name || ''), arguments: parseArgs(t?.function?.arguments) }));
   const exact = Number.isSafeInteger(j.prompt_eval_count) && Number.isSafeInteger(j.eval_count);
   return { text: typeof msg.content === 'string' ? msg.content : '', toolCalls, model: String(j.model || c.model),
+    ...(j.done_reason === 'length' ? { truncated: true } : {}),
     usage: exact ? { input: j.prompt_eval_count, output: j.eval_count, estimated: false } : { input: estimate(body.messages), output: estimate(msg), estimated: true } };
 }
 
-async function openaiChat(c, { messages, tools, signal, timeoutMs, env, privateError = false }) {
+async function openaiChat(c, { messages, tools, signal, timeoutMs, env, maxOutputTokens, privateError = false }) {
   const headers = {};
   if (c.keyEnv) {
     const key = env[c.keyEnv];
     if (!key) throw Error(`Set the environment variable ${c.keyEnv} to this endpoint's key, then start LIMINAL OS again.`);
     headers.authorization = 'Bearer ' + key;
   }
+  // OpenAI's own API names the reply cap differently from the servers that copy it.
+  const capField = new URL(c.endpoint).hostname === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens';
   const body = {
     model: c.model, stream: false, tools,
+    ...(maxOutputTokens ? { [capField]: maxOutputTokens } : {}),
     messages: messages.map((m) => m.role === 'assistant'
       ? { role: 'assistant', content: m.content || null, ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ id: t.id, type: 'function', function: { name: t.name, arguments: JSON.stringify(t.arguments || {}) } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_call_id: m.toolCallId, content: m.content } : { role: m.role, content: m.content }),
@@ -225,6 +230,7 @@ async function openaiChat(c, { messages, tools, signal, timeoutMs, env, privateE
   const u = j.usage;
   const exact = Number.isSafeInteger(u?.prompt_tokens) && Number.isSafeInteger(u?.completion_tokens);
   return { text: typeof msg.content === 'string' ? msg.content : '', toolCalls, model: String(j.model || c.model),
+    ...(j.choices[0].finish_reason === 'length' ? { truncated: true } : {}),
     usage: exact ? { input: u.prompt_tokens, output: u.completion_tokens, estimated: false } : { input: estimate(body.messages), output: estimate(msg), estimated: true } };
 }
 

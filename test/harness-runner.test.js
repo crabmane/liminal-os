@@ -271,7 +271,8 @@ test('budgets end a task at the step or token limit and say which', async t => {
   w2.r.start();
   const b = w2.h.createTask({ projectId: w2.project.id, agentId: g.id, title: 'Spend', goal: 'Spend', budget: { maxTokens: 2000 } });
   await w2.r.idle();
-  assert.match(w2.h.task(b.id).error, /token budget \(2200 of 2000\)/);
+  // The second call's input cannot fit in the 900 left, so it is not sent.
+  assert.match(w2.h.task(b.id).error, /token budget \(1100 of 2000 used\)/);
 });
 
 test('a provider failure fails the task with the reason, recorded as an event', async t => {
