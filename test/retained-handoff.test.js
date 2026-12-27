@@ -2,10 +2,10 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID}=require('node:crypto');
 const {HarnessHub}=require('../src/harness/desktop'),providers=require('../src/harness/providers'),handoff=require('../src/harness/retained-handoff');
 const settle=async r=>{for(let i=0;i<8;i++){await r.idle();await new Promise(res=>setImmediate(res));}};
-async function fixture(t){
+async function fixture(t,{defaultAdapter=false}={}){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'handoff-'))),owner={},instance={};
  let selected={id:'world-a',root,paused:false},consent=true,hold=null,request=null,calls=0,dialogs=0,replyHook=null;
- const hub=new HarnessHub({advisoryScope:()=>({organizationId:'org',worldId:selected.id,owner,instance,allowRun:true}),confirmRetainedHandoff:async v=>{dialogs++;if(hold)return hold(v);return consent;},chat:async(config,r)=>{if(config.kind==='scripted')return providers.chat(config,r);calls++;request=r;if(replyHook)return replyHook(config,r);return {text:'Recipient fixture response',model:config.model,toolCalls:[],usage:{input:100,output:10,estimated:false}};}});
+ const hub=new HarnessHub({advisoryScope:()=>({organizationId:'org',worldId:selected.id,owner,instance,allowRun:true}),confirmRetainedHandoff:async v=>{dialogs++;if(hold)return hold(v);return consent;},chat:defaultAdapter?undefined:async(config,r)=>{if(config.kind==='scripted')return providers.chat(config,r);calls++;request=r;if(replyHook)return replyHook(config,r);return {text:'Recipient fixture response',model:config.model,toolCalls:[],usage:{input:100,output:10,estimated:false}};}});
  const api=hub.actions(()=>selected),w=hub.open(selected.id,root),h=w.harness,r=w.runner;
  t.after(()=>{hub.closeAll();fs.rmSync(root,{recursive:true,force:true});});
  const p=h.createProject({name:'Handoff project'}),other=h.createProject({name:'Foreign project'});
@@ -67,4 +67,59 @@ test('returned tool request is never stored or executed; actual reported usage k
  let release;f.replyHook(c=>new Promise(r=>release=()=>r({text:'late result',model:c.model,toolCalls:[],usage:{input:1,output:1,estimated:false}})));
  p=f.preview();q=await f.api.harnessRetainedHandoffApply(p.ticket);for(let i=0;i<10&&!release;i++)await new Promise(r=>setImmediate(r));a.ok(release);f.hub.stopAll();f.hub.resume('world-a');release();await settle(f.r);
  a.equal(f.h.task(q.id).status,'failed');a.equal(f.calls(),2);a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND type='step.dispatch'",q.id).n,1);a.doesNotMatch(JSON.stringify(f.h.messages(q.id)),/late result/);
+});
+test('actual default provider path intercept: fixed strict wire, no hidden trace/invalid tools/ambiguous model or completion',async t=>{
+ const original=global.fetch;let wire=null,calls=0,body;
+ t.after(()=>{global.fetch=original;});
+ global.fetch=async(url,opts)=>{calls++;a.equal(url,'http://127.0.0.1:11434/api/chat');a.equal(opts.redirect,'error');body=JSON.parse(opts.body);return new Response(wire,{status:200});};
+ const f=await fixture(t,{defaultAdapter:true}),valid={model:'fixture:v1',done:true,done_reason:'stop',message:{role:'assistant',content:'Actual visible fixture response'},prompt_eval_count:7,eval_count:2};
+ // Native preview may not show/log a secret-shaped configured model ID.
+ f.h.updateAgent(f.recipient.id,{provider:{kind:'ollama',model:'sk-ABCDEFGHIJKLMNOPQRSTUVWX:fixture'}});a.throws(()=>f.preview());a.equal(calls,0);
+ f.h.updateAgent(f.recipient.id,{provider:{kind:'ollama',model:'fixture:v1'}});
+ const hostile=[
+  JSON.stringify({done:false,message:{role:'assistant',content:'synthetic hidden trace',thinking:'synthetic hidden trace',tool_calls:{bad:'object'}},prompt_eval_count:7,eval_count:2}),
+  JSON.stringify({...valid,message:{...valid.message,content:'synthetic hidden trace',thinking:'synthetic hidden trace'}}),
+  JSON.stringify({...valid,message:{...valid.message,tool_calls:{bad:'object'}}}),
+  JSON.stringify({...valid,message:{...valid.message,tool_calls:[{function:{name:'write_file',arguments:{path:'x'}}}]}}),
+  JSON.stringify({...valid,model:'different:v1'}),JSON.stringify({...valid,done:false}),JSON.stringify({...valid,done_reason:'unknown'}),
+  JSON.stringify({...valid,unknown:'anything'}),JSON.stringify({...valid,prompt_eval_count:undefined}),
+  JSON.stringify(valid).replace('"done":true','"done":false,"done":true'),Buffer.from([0xff,0xfe,0x00])
+ ];
+ for(const response of hostile){
+  wire=response;const p=f.preview(),q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.task(q.id).result,null);
+  a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND type='step.dispatch'",q.id).n,1);
+  a.equal(f.h.messages(q.id).length,2);a.doesNotMatch(JSON.stringify(f.h.messages(q.id)),/synthetic hidden trace/);
+ }
+ wire=JSON.stringify(valid);const p=f.preview(),q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);
+ a.equal(f.h.task(q.id).result,valid.message.content);a.equal(f.h.task(q.id).status,'done');a.equal(f.h.task(q.id).usage.tokensIn,7);a.equal(f.h.task(q.id).usage.tokensOut,2);
+ a.equal(calls,hostile.length+1);a.equal(body.think,false);a.equal(body.stream,false);a.equal(body.options.num_predict,256);a.equal(Object.hasOwn(body,'tools'),false);a.equal(body.messages.length,2);a.equal(JSON.parse(body.messages[1].content).quote,p.quote);
+});
+test('actual ignored/mutated settlement writes roll back all assistant, usage and done events before fixed failure publication',async t=>{
+ const f=await fixture(t),cases=[
+  "BEFORE INSERT ON messages WHEN NEW.role='assistant' BEGIN SELECT RAISE(IGNORE); END",
+  "BEFORE UPDATE ON tasks WHEN NEW.status='done' BEGIN SELECT RAISE(IGNORE); END",
+  "BEFORE INSERT ON events WHEN NEW.type='step.model' BEGIN SELECT RAISE(IGNORE); END",
+  "BEFORE INSERT ON events WHEN NEW.type='task.state' AND json_extract(NEW.data,'$.status')='done' BEGIN SELECT RAISE(IGNORE); END",
+  "BEFORE UPDATE ON agents WHEN NEW.state='completed' BEGIN SELECT RAISE(IGNORE); END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE messages SET body='{}' WHERE task_id=NEW.id AND seq=2; END"
+ ];
+ let observed=[];const off=f.h.events.on(e=>observed.push(e));t.after(off);
+ for(const sql of cases){
+  const p=f.preview();f.h.db.exec('CREATE TEMP TRIGGER break_settlement '+sql);
+  const q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);f.h.db.exec('DROP TRIGGER break_settlement');
+  a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.task(q.id).result,null);a.equal(f.h.task(q.id).usage.steps,0);a.equal(f.h.messages(q.id).length,2);
+  a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND (type='step.model' OR (type='task.state' AND json_extract(data,'$.status')='done'))",q.id).n,0);
+  a.equal(observed.filter(e=>e.taskId===q.id&&(e.type==='step.model'||e.type==='task.state'&&e.data.status==='done')).length,0);
+ }
+ a.equal(f.calls(),cases.length);
+ // Actual wrong reservation employee cannot reach the adapter.
+ let p=f.preview();f.h.db.exec("CREATE TEMP TRIGGER wrong_agent AFTER INSERT ON events WHEN NEW.type='step.dispatch' BEGIN UPDATE events SET agent_id='"+f.source.id+"' WHERE id=NEW.id; END");
+ let q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);f.h.db.exec('DROP TRIGGER wrong_agent');a.equal(f.calls(),cases.length);a.equal(f.h.task(q.id).status,'failed');a.equal(observed.filter(e=>e.taskId===q.id&&e.type==='step.dispatch').length,0);
+ // If even fixed terminal failure is ignored, no false event and runner pauses.
+ p=f.preview();f.replyHook(()=>{throw Error('fixture error');});f.h.db.exec("CREATE TEMP TRIGGER ignored_failed BEFORE UPDATE ON tasks WHEN NEW.status='failed' BEGIN SELECT RAISE(IGNORE); END");
+ q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);f.h.db.exec('DROP TRIGGER ignored_failed');a.equal(f.h.task(q.id).status,'running');a.equal(f.r.paused,true);a.equal(observed.filter(e=>e.taskId===q.id&&e.type==='task.state'&&e.data.status==='failed').length,0);a.equal(f.calls(),cases.length+1);
+});
+test('actual synchronous dispatch-event subscriber drift is refused again immediately before egress',async t=>{
+ const f=await fixture(t),p=f.preview();const off=f.h.events.on(e=>{if(e.type==='step.dispatch'&&e.agentId===f.recipient.id)f.h.run('UPDATE tasks SET result=? WHERE id=?','changed after reservation',f.s.id);});
+ const q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);off();a.equal(f.calls(),0);a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND type='step.dispatch'",q.id).n,1);
 });

@@ -384,6 +384,16 @@ async function advisoryChat(config,request){
   }catch{stop.abort();throw Object.assign(advisoryError(),ownerSignal.aborted?{aborted:true}:{});}
 }
 
+// Dedicated retained handoff uses the already strict fixed-loopback
+// advisory wire adapter, not the permissive ordinary agent response parser.
+// Convert only complete reported/explicit visible-estimate/scripted usage
+// to the existing durable Runner ledger shape; partial usage stays unknown.
+async function retainedHandoffChat(config,{messages,maxOutputTokens,signal,timeoutMs}){
+  const r=await advisoryChat(config,{messages,maxOutputTokens,signal,timeoutMs});
+  if(!['stop','scripted'].includes(r.finish)||!['reported','estimated-visible','scripted'].includes(r.usage.kind))throw advisoryError();
+  return {text:r.text,toolCalls:[],model:r.model,usage:{input:r.usage.input,output:r.usage.output,estimated:r.usage.kind==='estimated-visible'}};
+}
+
 const ADAPTERS = { magnitude: magnitudeChat, ollama: ollamaChat, 'openai-compatible': openaiChat, 'claude-code': claudeChat, scripted: scriptedChat };
 function chat(config, request) {
   if (!Object.hasOwn(ADAPTERS, config.kind)) return Promise.reject(Error('A worker provider is run through the Relay Tower, not on this computer.'));
@@ -392,4 +402,4 @@ function chat(config, request) {
   return ADAPTERS[config.kind](config, { env: process.env, ...ordinary });
 }
 
-module.exports = { KINDS, ON_WORKER, MAX_WORKER_FREE_MIB, workerMemoryFloor, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate,ADVISORY,advisoryConfig,advisoryChat };
+module.exports = { KINDS, ON_WORKER, MAX_WORKER_FREE_MIB, workerMemoryFloor, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate,ADVISORY,advisoryConfig,advisoryChat,retainedHandoffChat };

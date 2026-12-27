@@ -31,6 +31,7 @@ class Runner {
     this.h = harness;
     this.concurrency = Math.max(1, Math.min(8, concurrency | 0));
     this.chat = chat;
+    this.handoffChat=chat===providers.chat?providers.retainedHandoffChat:chat;
     this.callOptions = { claudeExecutable, launch, env };
     this.running = new Map();
     this.paused = false;
@@ -123,8 +124,8 @@ class Runner {
     let t = h.task(id);
     const review=privateReview(h,id),isPrivateReview=!!review;
     if (t.status !== 'queued') return;
-    h.events.transaction(() => { h.setStatus(id, 'running'); h.agentState(t.agentId, 'planning', id); });
     if(handoff.isHandoff(h,t))return this.runHandoff(id,signal);
+    h.events.transaction(() => { h.setStatus(id, 'running'); h.agentState(t.agentId, 'planning', id); });
     try {
       let last = null;
       for (;;) {
@@ -269,33 +270,54 @@ class Runner {
     const h=this.h,fail=()=>Error('Retained agent handoff failed; no action executed.');
     try{
       if(signal.aborted||this.paused)throw fail();
-      const selected=read(h,()=>handoff.current(h,h.task(id)));
-      if(h.task(id).status!=='running')throw fail();
+      const selected=h.events.transaction(()=>{
+        const t=h.task(id);if(t.status!=='queued')throw fail();
+        const v=handoff.current(h,t);handoff.advance(h,t,'running','planning');return v;
+      });
       const request={messages:selected.messages,tools:[],signal,maxOutputTokens:256};
       if(providers.estimate(request.messages)+providers.estimate(request.tools)+256>handoff.BUDGET.maxTokens)throw fail();
-      const permit=reserveDispatch(h,id,selected.provider.kind);
-      if(permit.stale||permit.blocked||permit.reason)throw fail();
-      request.timeoutMs=permit.timeoutMs;
-      h.agentState(selected.agent.id,'working',id);
-      const department=departmentSnapshot(h,selected.agent.id);
-      const reservation={...permit,provider:selected.provider.kind};
-      const fresh=read(h,()=>handoff.current(h,h.task(id),{reservation}));
-      if(signal.aborted||this.paused||h.task(id).status!=='running'||JSON.stringify(fresh.v)!==JSON.stringify(selected.v))throw fail();
-      const started=performance.now();
-      const reply=await this.chat(fresh.provider,{...request,...this.callOptions});
+      const {reservation,fresh,department}=h.events.transaction(()=>{
+        if(signal.aborted||this.paused||h.task(id).status!=='running')throw fail();
+        const afterId=handoff.lastEvent(h,id);
+        const permit=reserveDispatch(h,id,selected.provider.kind);
+        if(permit.stale||permit.blocked||permit.reason)throw fail();
+        const reservation={...permit,provider:selected.provider.kind,afterId};
+        handoff.advance(h,h.task(id),'running','working');
+        const fresh=handoff.current(h,h.task(id),{reservation});
+        if(JSON.stringify(fresh.v)!==JSON.stringify(selected.v))throw fail();
+        reservation.eventId=fresh.dispatchId;
+        return {reservation,fresh,department:departmentSnapshot(h,selected.agent.id)};
+      });
+      request.timeoutMs=reservation.timeoutMs;
       if(signal.aborted||this.paused||h.task(id).status!=='running')throw fail();
-      const settled=read(h,()=>handoff.current(h,h.task(id),{reservation}));
-      if(JSON.stringify(settled.v)!==JSON.stringify(selected.v)||reply?.model!==(fresh.provider.kind==='scripted'?'script':fresh.provider.model))throw fail();
-      const u=reply.usage,validUsage=u&&Number.isSafeInteger(u.input)&&u.input>=0&&Number.isSafeInteger(u.output)&&u.output>=0&&Number.isSafeInteger(u.input+u.output)&&typeof u.estimated==='boolean';
-      if(!validUsage)throw fail();
-      const refused=!Array.isArray(reply.toolCalls)||reply.toolCalls.length||reply.protocolError||reply.truncated||u.output>256||u.input+u.output>handoff.BUDGET.maxTokens||!handoff.safe(reply.text,2048);
-      // A returned usage report remains real even when the response is
-      // refused. Record a fixed refusal, never raw proposed tool arguments.
-      h.recordStep(id,fresh.agent,{text:refused?'Handoff answer refused; no action executed.':reply.text,model:reply.model,usage:u,toolCalls:[]},Math.round(performance.now()-started),department,permit.attemptId);
-      if(refused)throw fail();
-      h.finish(id,'done',{result:reply.text});
+      // Event subscribers run after commit. Re-read immediately before
+      // egress so a synchronous cancellation/config or source change during
+      // publication cannot use the reservation under stale authority.
+      const pre=read(h,()=>handoff.current(h,h.task(id),{reservation}));
+      if(signal.aborted||this.paused||h.task(id).status!=='running'||JSON.stringify(pre.v)!==JSON.stringify(fresh.v))throw fail();
+      const started=performance.now();
+      const reply=await this.handoffChat(pre.provider,{...request,messages:pre.messages});
+      if(signal.aborted||this.paused||h.task(id).status!=='running')throw fail();
+      h.events.transaction(()=>{
+        const t=h.task(id);if(signal.aborted||this.paused||t.status!=='running')throw fail();
+        const settled=handoff.current(h,t,{reservation});
+        if(JSON.stringify(settled.v)!==JSON.stringify(selected.v)||reply?.model!==(fresh.provider.kind==='scripted'?'script':fresh.provider.model))throw fail();
+        const u=reply.usage,validUsage=u&&Number.isSafeInteger(u.input)&&u.input>=0&&Number.isSafeInteger(u.output)&&u.output>=0&&Number.isSafeInteger(u.input+u.output)&&typeof u.estimated==='boolean';
+        if(!validUsage)throw fail();
+        const refused=!Array.isArray(reply.toolCalls)||reply.toolCalls.length||reply.protocolError||reply.truncated||u.output>256||u.input+u.output>handoff.BUDGET.maxTokens||!handoff.safe(reply.text,1024);
+        // Actual supported usage survives a refused body; never keep raw
+        // proposed tool arguments. Require complete durable settlement before
+        // any of its events can be published through the existing transaction.
+        handoff.settle(h,t,fresh.agent,{text:refused?'Handoff answer refused; no action executed.':reply.text,model:reply.model,usage:u,toolCalls:[]},Math.round(performance.now()-started),department,reservation,refused);
+      });
     }catch{
-      if(!TERMINAL.includes(h.task(id).status))h.finish(id,'failed',{error:'Retained agent handoff unavailable, changed or interrupted; it was not repeated.'});
+      try{h.events.transaction(()=>{
+        const t=h.task(id);if(!TERMINAL.includes(t.status))handoff.finish(h,t,'failed',{error:'Retained agent handoff unavailable, changed or interrupted; it was not repeated.'});
+      });}catch{
+        // A failed terminal write is also unconfirmed. Pause the existing
+        // runner rather than spin or advertise a fabricated terminal event.
+        this.stopAll({quiet:true});
+      }
     }
   }
 

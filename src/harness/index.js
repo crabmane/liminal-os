@@ -360,7 +360,7 @@ class Harness {
       if(privateKnowledgeReview)this.events.append('memory.private-review',{projectId:project.id,providerHash:privateKnowledgeReview.providerHash,
         departmentId:privateKnowledgeReview.departmentId,employmentVersion:privateKnowledgeReview.employmentVersion},{agentId:agent.id,taskId:id});
       this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
-      if(retainedHandoff)handoff.current(this,this.task(id));
+      if(retainedHandoff)handoff.verifyQueue(this,this.task(id),retainedHandoff);
     });
     this.changed();
     return this.task(id);

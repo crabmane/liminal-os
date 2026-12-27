@@ -8,7 +8,7 @@ must be one of the latest twenty completed root tasks in the same project
 one-turn answer proof used by the Model Research Laboratory. Private/business
 context, recalled messages, delegation, tool calls, ambiguous records, more
 than one dispatch and prior handoffs are ineligible. The exact visible answer
-is at most 2,048 UTF-8 bytes, with conservative secret/redaction, control,
+is at most 2,048 UTF-8 bytes (and at most 4,096 bytes in its exact quoted JSON), with conservative secret/redaction, control,
 invisible character and hidden-reasoning marker refusal. The quote is not
 verified truth or an instruction. Historical scripted answers are labelled.
 
@@ -31,6 +31,20 @@ visible in the existing task history; no new store is used. The task title
 and goal pair is reserved for this internal operation. A second explicitly
 approved fresh request can create another task; old review tickets cannot
 be replayed. Already authorized queueing is not undone by leaving the panel.
+
+The existing Runner's dedicated default provider route reuses the strict local
+advisory wire parser: complete nonstreaming response, exact model, bounded
+strict UTF-8/duplicate-free JSON, think:false, no offered tools, no malformed
+tool, hidden trace reflection or ambiguous completion/usage. The response
+limit is 1,024 UTF-8 bytes. Malformed wire data carries no trusted usage
+receipt; the durable dispatch reservation remains. Ordinary provider behavior
+is unchanged.
+
+The dedicated running/reservation and settlement transactions verify actual
+state/event employee identity, event IDs/chronology, exact message/usage,
+terminal row and agent state before existing event notifications. Ignored or
+altered writes roll back; if even the fixed failure cannot be committed, the
+Runner pauses rather than falsely publish a terminal or retry.
 
 The existing Runner reserves one durable dispatch slot before the provider
 call, rechecks the exact persisted source/recipient/physical store and
