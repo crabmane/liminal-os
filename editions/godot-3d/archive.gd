@@ -61,6 +61,8 @@ var _atrium_surface_detail:=false
 var central_surface_controls:HBoxContainer
 var central_surface_toggle:Button
 var _central_surface_detail:=false
+var _curtain_surface_detail:=false
+var _surface_control_room:=""
 var transit_detail_controls: HBoxContainer
 var transit_detail_toggle: Button
 var _transit_quality_mode:=0
@@ -507,7 +509,7 @@ func _build_ui() -> void:
 	hud.add_child(central_surface_controls)
 	central_surface_toggle=Button.new()
 	central_surface_toggle.tooltip_text="Optional original asphalt, concrete paving and building materials with two real shadow-casting street lights. Session only. Lightweight restores original visuals."
-	_connect_mall_button(central_surface_toggle,func() -> void: _set_central_surface_detail(not _central_surface_detail))
+	_connect_mall_button(central_surface_toggle,_toggle_context_surfaces)
 	central_surface_controls.add_child(central_surface_toggle)
 	_update_central_surface_label()
 	central_surface_controls.hide()
@@ -1125,7 +1127,7 @@ func _update_room() -> void:
 	active_room = next
 	if next!="atrium": _suspend_atrium_lighting()
 	if next!="transit": _suspend_transit_detail()
-	if next!="city": _suspend_central_surfaces()
+	_suspend_central_surfaces()
 	_update_ambience()
 	expedition_last = expedition.current if next=="expedition" else -1
 	city_atmosphere.refresh_local_time()
@@ -3291,18 +3293,41 @@ func _central_surfaces_available() -> bool:
 	var at:Vector3=walker.position
 	return freight==null and active_room=="city" and at.is_finite() and absf(at.x)<17.8 and at.z>City.THRESHOLD and at.z<City.COURTYARD_THRESHOLD and at.y>=.55 and at.y<=1.25 and not city.registry.is_empty() and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
 
+func _curtain_surfaces_available() -> bool:
+	var at:Vector3=walker.position
+	return freight==null and active_room=="curtain" and City.in_curtain_annex(at) and at.y>=.55 and at.y<=1.25 and not city.registry.is_empty() and city.kiosks.has(City.CURTAIN_SERVICE) and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+
 func _update_central_surface_label() -> void:
-	var blocked:=not City.TransitSurfaces.available()
-	var caption:="City surfaces: High detail" if _central_surface_detail else "City surfaces: Lightweight"
-	var spoken:="City surfaces: "+("high detail materials and two shadow-casting street lights" if _central_surface_detail else "lightweight original materials and lighting")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
+	var curtain:=_surface_control_room=="curtain"
+	var blocked:bool=not City.TransitSurfaces.available() or (curtain and city._curtain_models.size()!=42)
+	var selected:=_curtain_surface_detail if curtain else _central_surface_detail
+	var prefix:="Curtain surfaces: " if curtain else "City surfaces: "
+	var caption:=prefix+("High detail" if selected else "Lightweight")
+	var details:="original mapped fabric and brass with existing hall shadows" if curtain else "high detail materials and two shadow-casting street lights"
+	var spoken:=prefix+(details if selected else "lightweight original materials and lighting")+". "+("Unavailable: low-power mode, renderer or original assets." if blocked else "Session only. Select to toggle.")
 	if central_surface_toggle.disabled!=blocked: central_surface_toggle.disabled=blocked
 	if central_surface_toggle.text!=caption: central_surface_toggle.text=caption
 	if central_surface_toggle.accessibility_name!=spoken: central_surface_toggle.accessibility_name=spoken
+	central_surface_toggle.tooltip_text="Optional "+details+". Session only. Lightweight restores original visuals."
+
+func _toggle_context_surfaces() -> void:
+	if _surface_control_room=="city": _set_central_surface_detail(not _central_surface_detail)
+	elif _surface_control_room=="curtain": _set_curtain_surface_detail(not _curtain_surface_detail)
 
 func _set_central_surface_detail(value:Variant) -> bool:
-	if not value is bool or not central_surface_controls.is_visible_in_tree() or not _central_surfaces_available() or (value and not City.TransitSurfaces.available()): return false
+	if not value is bool or _surface_control_room!="city" or not central_surface_controls.is_visible_in_tree() or not _central_surfaces_available() or (value and not City.TransitSurfaces.available()): return false
 	if not city.apply_central_high(value,true): return false
 	_central_surface_detail=value
+	_update_central_surface_label()
+	return true
+
+func _set_curtain_surface_detail(value:Variant) -> bool:
+	if not value is bool or _surface_control_room!="curtain" or not central_surface_controls.is_visible_in_tree() or not _curtain_surfaces_available() or (value and not City.TransitSurfaces.available()): return false
+	if not city.apply_curtain_high(value,true):
+		_curtain_surface_detail=false
+		_update_central_surface_label()
+		return false
+	_curtain_surface_detail=value
 	_update_central_surface_label()
 	return true
 
@@ -3315,19 +3340,26 @@ func _clear_central_surface_focus() -> void:
 func _suspend_central_surfaces() -> void:
 	if not is_instance_valid(central_surface_controls): return
 	central_surface_controls.hide()
+	_surface_control_room=""
 	_clear_central_surface_focus()
-	if not city.apply_central_high(_central_surface_detail,false):
-		_central_surface_detail=false
-		_update_central_surface_label()
+	if not city.apply_central_high(_central_surface_detail,false): _central_surface_detail=false
+	if not city.apply_curtain_high(_curtain_surface_detail,false): _curtain_surface_detail=false
+	_update_central_surface_label()
 
 func _update_central_surfaces() -> void:
 	if not is_instance_valid(central_surface_controls): return
-	if not _central_surfaces_available():
+	var central:=_central_surfaces_available()
+	var curtain:=_curtain_surfaces_available()
+	if not central and not curtain:
 		_suspend_central_surfaces()
 		return
-	if not city.apply_central_high(_central_surface_detail,true):
+	_surface_control_room="city" if central else "curtain"
+	if not city.apply_central_high(_central_surface_detail,central):
 		_central_surface_detail=false
-		city.apply_central_high(false,true)
+		city.apply_central_high(false,central)
+	if not city.apply_curtain_high(_curtain_surface_detail,curtain):
+		_curtain_surface_detail=false
+		city.apply_curtain_high(false,curtain)
 	_update_central_surface_label()
 	central_surface_controls.show()
 	if central_surface_toggle.disabled:
