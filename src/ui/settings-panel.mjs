@@ -6,6 +6,7 @@ import {FINDER_SHORTCUT_CHOICES,finderShortcutMode,finderShortcutLabel} from './
 
 import { DISTRICTS } from './colony-map.mjs';
 import { radioPanel } from './dream-radio.mjs';
+import {powerProfilePanel,validPowerProfileApplied} from './power-profile-panel.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -72,7 +73,7 @@ function checkedJourney(value) {
 // Sequence display mutations across settings panel remounts. The app profile is
 // device-wide; stale asynchronous snapshots must not repaint a newer choice.
 let displaySequence=0, openingSequence=0;
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true }) {
   const out = node('div', null, { class: 'settings' });
   const openedAt=displaySequence, opening=++openingSequence;
   const surface = cinematicSurface(call);
@@ -93,13 +94,14 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
   if(isCurrent()&&openedAt===displaySequence&&opening===openingSequence)applyDisplay(view.prefs);
   const current=()=>isCurrent()&&out.isConnected&&out.parentElement?.inert!==true;
   out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it. Dream Radio queues are session only.', true));
-  let displayConfirmed=true;
+  let displayConfirmed=true,powerDesk=null;
   const displayStatus=node('p',null,{'role':'status','id':'display-save-status'});
   out.append(displayStatus);
-  const save = async (change) => {
+  const save = async (change,operation='displaySet',powerPlan=null) => {
     // No detached or superseded panel control is allowed to initiate a write.
     if(!current())return false;
     const sequence=++displaySequence;
+    if(operation==='displaySet')powerDesk?.invalidate('Display choices changed. Review the presentation tuple again.');
     if(reviewed||status.textContent==='Checking appearance JSON…'){
       invalidate();status.textContent='Display preferences changed. Preview the text again.';
     }
@@ -108,7 +110,8 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
     }
     displayStatus.textContent='Saving display preference…';
     try {
-      const next=await call('displaySet',change);
+      const next=await call(operation,change);
+      if(operation==='displayPowerProfileApply'&&!validPowerProfileApplied(next,powerPlan))throw Error('Reviewed presentation change was not confirmed.');
       if(sequence!==displaySequence)return false;
       applyDisplay(next.prefs);
       if(!current())return false;
@@ -142,6 +145,9 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
     }
   };
 
+  powerDesk=powerProfilePanel({node,row,text,button,call,current:()=>current()&&powerProfileCurrent(),getView:()=>({prefs:view.prefs,confirmed:displayConfirmed}),
+    epoch:()=>displaySequence,apply:plan=>current()&&powerProfileCurrent()?save(plan.ticket,'displayPowerProfileApply',plan):Promise.resolve(false)});
+  out.append(powerDesk.section);
   const savedField=field=>field==='finderShortcut'?finderShortcutMode(view.prefs[field]):view.prefs[field];
   for (const [field, legend, options] of GROUPS) {
     const set = node('fieldset', null, { 'data-setting': field });
@@ -383,7 +389,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
       out.querySelector('#display-sound-'+key).checked=view.prefs.sound[key];
     volume.value=String(view.prefs.sound.volume);
     out.querySelector('#display-gpu-off').checked=view.prefs.gpu==='off';
-    gpuNote.textContent=gpuText();sync();refreshLibrary();
+    gpuNote.textContent=gpuText();sync();refreshLibrary();powerDesk?.syncFromSaved();
   }
 
   const cinematic = node('fieldset', null, { 'data-setting': 'cinematics' });

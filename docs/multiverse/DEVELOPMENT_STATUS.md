@@ -4085,3 +4085,24 @@ graphics/device/FPS claim. No extra narrow Frontier criterion credit.
 Root combined actual source recovery driver 13/13 and City navigation
 6/6 passed on the exact supplying City bytes; earlier private webpage
 archive source unchanged.
+
+### Next Frontier NF-057 — local reversible low-power presentation
+
+Review and confirm Reduce motion, Low effects and automatic Palm Court Off in existing Comfort and display; original tuple persists for explicit restore or keep-current. Existing manual still preview, other preferences, projects and dispatch unaffected. Native scoped single-use review, strict canonical bounded disk inspection, unique exclusive settings temp and exact post-close bytes, real FIFO refusal, actual missing-root first-run creation and discarded passive redraw, stale same-route/Finder/Stop/Resume/world controls denied. Same profile restart only; existing selected-world backup does not include display.json; older app save may remove optional metadata. No OS power configuration or physical energy/FPS claims.
+
+Exact source6cd4472f4458ccf36bd124358a51f9ac39e4c090 tree01131beb3ffd19564762e36bd03772cc54ba26a5, author69/69 related (10 new), independent56/56 plus first startup/old temp link/separate process restore and mounted/FIFO tests. Full1,596 total /1,549 pass /28 skip /19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0. Standalone manifest59/400 narrow (14.75%) /0 full. Actual named Linux source scheduling evidence only, native Windows/macOS/Linux packages, Godot/Pi, power measurements and stable release unverified. See docs/frontier/LOW_POWER_PRESENTATION.md.
+
+Combined source9fbb0da/tree03542070 independently79/80 focused pass,
+one opt-in Chromium skip removed by executor reset, zero failures,
+both manifests4/4; root official pinned Electron restored and actual
+Chromium1/1. Shared main consent/route context union reviewed; all
+other supplying source/test blobs exact, first launch and safe writer
+plus private webpage approved record/held scope and stale controls.
+Combined manifest60/400 narrow (15%), 0/100 full; no native or
+measured hardware energy claim.
+
+Root exact combined1,601 / 1,554 pass /28 skip/19 known restricted-host
+socket EPERM failures (all confirmed), CORE0; separate50/50 actual
+power, Archive and prior lifecycle/permission tests, Chromium1/1 and
+manifest2/2. Source acceptance only, no stable/native or measured
+energy claim.

@@ -4,6 +4,7 @@
 // profile folder. Every field is checked; anything unknown falls back to its default.
 const fs = require('node:fs');
 const path = require('node:path');
+const {randomUUID}=require('node:crypto');
 
 const FILE = 'display.json';
 const CHOICES = Object.freeze({
@@ -22,6 +23,32 @@ const AESTHETIC_DISTRICTS = Object.freeze(['nexus','mall','engineering','archive
 const districtMap=value=>Object.fromEntries(AESTHETIC_DISTRICTS.filter(id=>
   value&&Object.hasOwn(value,id)&&CHOICES.aesthetic.includes(value[id])).map(id=>[id,value[id]]));
 const APPEARANCE_LIMIT=4096;
+const POWER_PROFILE_FORMAT='liminal-low-power-presentation/1';
+const POWER_FIELDS=Object.freeze(['motion','effects','idleMinutes']);
+const LOW_POWER=Object.freeze({motion:'reduce',effects:'low',idleMinutes:0});
+const ownData=(value,keys)=>value!==null&&typeof value==='object'&&!require('node:util').types.isProxy(value)&&!Array.isArray(value)&&
+  [Object.prototype,null].includes(Object.getPrototypeOf(value))&&Reflect.ownKeys(value).length===keys.length&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(value,k);return d?.enumerable===true&&Object.hasOwn(d,'value');});
+const powerTuple=value=>{
+  if(!ownData(value,POWER_FIELDS)||!POWER_FIELDS.every(k=>CHOICES[k].includes(value[k])))return null;
+  return Object.fromEntries(POWER_FIELDS.map(k=>[k,value[k]]));
+};
+function normalizePowerProfile(value){
+  if(value===null||value===undefined)return null;
+  if(!ownData(value,['version','previous'])||value.version!==1)return 'unavailable';
+  const previous=powerTuple(value.previous);return previous?{version:1,previous}:'unavailable';
+}
+function powerProfilePlan(prefs,op){
+  const current=powerTuple(Object.fromEntries(POWER_FIELDS.map(k=>[k,prefs?.[k]]))),snapshot=normalizePowerProfile(prefs?.powerProfile);
+  if(!current||snapshot==='unavailable'||!['apply','restore','keep'].includes(op)||op==='apply'&&snapshot!==null||op!=='apply'&&snapshot===null)
+    throw Error('Low-power presentation snapshot unavailable or already active. Review the current saved display choices.');
+  return {format:POWER_PROFILE_FORMAT,op,current,previous:op==='apply'?current:snapshot.previous,
+    target:op==='apply'?{...LOW_POWER}:op==='restore'?snapshot.previous:current};
+}
+function changePowerProfile(prefs,op){
+  const p=powerProfilePlan(prefs,op);
+  return normalize({...prefs,...p.target,powerProfile:op==='apply'?{version:1,previous:p.previous}:null},prefs);
+}
+
 const exactObject=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&
   (Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null)&&
   Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
@@ -107,6 +134,7 @@ const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_I
 const DEFAULTS = Object.freeze({
   motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, aesthetic: 'classic',
   finderShortcut: 'standard',
+  powerProfile: null,
   districtAesthetics: Object.freeze({}),
   appearanceLibrary: Object.freeze([]),
   desktopPins: Object.freeze([]),
@@ -125,6 +153,8 @@ function normalize(input = {}, base = DEFAULTS) {
   for (const field of Object.keys(CHOICES)) out[field] = pick(field in src ? src[field] : base[field], field, base);
   out.districtAesthetics=districtMap(Object.hasOwn(src,'districtAesthetics')?src.districtAesthetics:base.districtAesthetics);
   out.appearanceLibrary=appearanceLibrary(Object.hasOwn(src,'appearanceLibrary')?src.appearanceLibrary:base.appearanceLibrary);
+  const powerField=Object.getOwnPropertyDescriptor(src,'powerProfile');
+  out.powerProfile=normalizePowerProfile(powerField?Object.hasOwn(powerField,'value')?powerField.value:'unavailable':base.powerProfile);
   const s = src.sound && typeof src.sound === 'object' ? src.sound : {};
   const was = base.sound || DEFAULTS.sound;
   const volume = 'volume' in s ? Number(s.volume) : was.volume;
@@ -159,7 +189,7 @@ function merge(current, change) {
     if(rule.preset===null)delete districtAesthetics[rule.district];
     else if(CHOICES.aesthetic.includes(rule.preset))districtAesthetics[rule.district]=rule.preset;
   }
-  return normalize({ ...current, ...c, districtAesthetics, appearanceLibrary:appearanceLibrary(current.appearanceLibrary), sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  return normalize({ ...current, ...c, districtAesthetics, appearanceLibrary:appearanceLibrary(current.appearanceLibrary), powerProfile:normalizePowerProfile(current.powerProfile), sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
 }
 
 function load(dir) {
@@ -167,14 +197,54 @@ function load(dir) {
   catch { return normalize(); }
 }
 
-// Written to a temporary file and renamed, so a crash never leaves half a file.
+// Resolve permitted parent aliases (e.g. /var on macOS), but never accept
+// the profile directory itself as a symlink. Capture the physical identity.
+const displayError=()=>Error('Display profile unavailable or changed.');
+const sameDirectory=(a,b)=>a.isDirectory()&&b.isDirectory()&&a.dev>=0n&&a.ino>0n&&a.dev===b.dev&&a.ino===b.ino;
+function captureDisplayRoot(dir){
+  const requested=path.resolve(dir),first=fs.lstatSync(requested,{bigint:true}),root=fs.realpathSync(requested),actual=fs.lstatSync(root,{bigint:true});
+  if(!sameDirectory(first,actual))throw displayError();
+  return Object.freeze({requested,root,dev:actual.dev,ino:actual.ino});
+}
+function assertDisplayRoot(scope){
+  const now=captureDisplayRoot(scope.requested);if(now.root!==scope.root||now.dev!==scope.dev||now.ino!==scope.ino)throw displayError();return now;
+}
+const ordinaryFile=s=>s.isFile()&&s.nlink===1n&&s.dev>=0n&&s.ino>0n;
+const ownFile=(a,b)=>ordinaryFile(a)&&ordinaryFile(b)&&a.dev===b.dev&&a.ino===b.ino;
+const exactFile=(a,b)=>ownFile(a,b)&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+function fileState(file){try{const s=fs.lstatSync(file,{bigint:true});if(!ordinaryFile(s))throw displayError();return s;}catch(e){if(e.code==='ENOENT')return null;throw e;}}
+function sameTarget(a,b){return a===null&&b===null||a!==null&&b!==null&&exactFile(a,b);}
+// Written to a uniquely created private temporary file, with owned identity
+// and target checks before rename. Refuse aliases, do not clean up a name
+// replaced by someone else. This is not an OS-level same-user race sandbox.
 function save(dir, prefs) {
-  const value = normalize(prefs);
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, FILE), tmp = file + '.' + process.pid + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
-  fs.renameSync(tmp, file);
-  return value;
+  const value=normalize(prefs),bytes=Buffer.from(JSON.stringify(value,null,2)+'\n','utf8');fs.mkdirSync(dir,{recursive:true});
+  const scope=captureDisplayRoot(dir),file=path.join(scope.root,FILE),target=fileState(file);
+  const tmp=file+'.'+randomUUID()+'.tmp';let fd=null,owned=null,renamed=false;
+  try{
+    fd=fs.openSync(tmp,'wx',0o600);owned=fs.fstatSync(fd,{bigint:true});if(!ordinaryFile(owned))throw displayError();
+    fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);
+    const finished=fs.fstatSync(fd,{bigint:true});if(!ownFile(owned,finished))throw displayError();
+    fs.closeSync(fd);fd=null;assertDisplayRoot(scope);
+    // Windows may finalize write metadata when the writer closes. Pin the
+    // actual post-close identity and check the exact bytes, not timestamps
+    // captured while that handle was still open. Bound reads to the value
+    // already produced by our normalizer plus a single excess byte.
+    const tempNow=fileState(tmp);if(!tempNow||!ownFile(finished,tempNow)||tempNow.size!==BigInt(bytes.length)||fs.realpathSync(tmp)!==tmp)throw displayError();
+    fd=fs.openSync(tmp,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0)|(fs.constants.O_NONBLOCK??0));
+    if(!exactFile(tempNow,fs.fstatSync(fd,{bigint:true})))throw displayError();
+    const check=Buffer.alloc(bytes.length+1);let total=0;
+    while(total<check.length){const n=fs.readSync(fd,check,total,check.length-total,null);if(!n)break;total+=n;}
+    if(total!==bytes.length||!bytes.equals(check.subarray(0,total))||!exactFile(tempNow,fs.fstatSync(fd,{bigint:true})))throw displayError();
+    fs.closeSync(fd);fd=null;assertDisplayRoot(scope);
+    const verified=fileState(tmp);if(!verified||!exactFile(tempNow,verified)||fs.realpathSync(tmp)!==tmp||!sameTarget(target,fileState(file)))throw displayError();
+    fs.renameSync(tmp,file);renamed=true;assertDisplayRoot(scope);
+    const committed=fileState(file);if(!committed||!ownFile(finished,committed)||finished.size!==committed.size)throw displayError();
+    return value;
+  }finally{
+    if(fd!==null)try{fs.closeSync(fd);}catch{}
+    if(!renamed&&owned)try{assertDisplayRoot(scope);const tempNow=fileState(tmp);if(tempNow&&ownFile(owned,tempNow))fs.unlinkSync(tmp);}catch{/* leave uncertain/replaced names alone */}
+  }
 }
 
-module.exports = { FILE, CHOICES, CUES, AESTHETIC_DISTRICTS, DEFAULTS, DESKTOP_APP_IDS, appearanceText, parseAppearance, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, AESTHETIC_DISTRICTS, DEFAULTS, DESKTOP_APP_IDS, appearanceText, parseAppearance, normalize, merge, load, save, powerProfilePlan, changePowerProfile, POWER_PROFILE_FORMAT, captureDisplayRoot, assertDisplayRoot };

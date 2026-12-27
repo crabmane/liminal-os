@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 59,
+    "verifiedCriteria": 60,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 14.75
+    "criterionCompletionPercent": 15.0
   },
   "features": [
     {
@@ -2492,15 +2492,27 @@
         "src/core/display.js",
         "src/ui/comfort.mjs",
         "docs/AESTHETIC_ENGINE.md",
-        "docs/RASPBERRY-PI.md"
+        "docs/RASPBERRY-PI.md",
+        "src/desktop/display-power-profile.js",
+        "src/ui/power-profile-panel.mjs",
+        "src/ui/settings-panel.mjs",
+        "test/power-profile.test.mjs",
+        "docs/frontier/LOW_POWER_PRESENTATION.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Reduced-motion/display/lightweight choices, not measured host power profiles; no voltage/firmware/clock writes.",
+      "evidenceScope": "Explicit reversible local app presentation profile with exact motion/effects/automatic idle tuple preview and confirmation. Actual persisted original tuple, manual edits, same-profile restore/keep, strict current scope native bridge and mounted UI; real source idle-frame scheduling behavior only. Not an OS or hardware power plan or measured energy saving.",
+      "remainingWork": "Actual measured power/energy profiles and hardware resource performance, broad configurable profiles and safe scheduling, Godot/Raspberry Pi parity, native Electron Windows/macOS/Linux platform validation and corresponding migration/backup recovery remain open. No voltage/firmware/clock writes, application scheduling/dispatch changes or cross-profile restore claims.",
       "acceptanceCriteria": [
         {
           "id": "NF-057-1",
           "requirement": "Implement and exercise one bounded useful operation for configurable power-saving profiles, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "6cd4472f4458ccf36bd124358a51f9ac39e4c090",
+            "tree": "01131beb3ffd19564762e36bd03772cc54ba26a5",
+            "observedAtUTC": "2026-12-27T00:13:19Z",
+            "testPath": "test/power-profile.test.mjs",
+            "scope": "69/69 author related including10 new actual source/controller/mounted tests; Linux x86_64 Node24.24.0. Initial real missing legacy profile creation before controller, canonical native preview/apply, exact persistent original tuple/ordinary edits/restore/keep, no automatic writes, stale ticket/scope/disk/expiry/malformed/aliases refused, actual exclusive writer old temp links/owned cleanup, close-time timestamp simulated with exact bounded bytes, real nonblocking FIFO substitution refused both read seams, mounted passive typed redraw preserved, explicit held same-route/Stop/Resume/Finder/world lifecycle denies stale controls, unchanged broadcast hooks. Actual controlled idle schedule one frame request initially, no new request during 10 simulated idle minutes, manual still with no new frame request and restore resumes scheduling. Independent56/56 final exact plus actual missing-profile startup, old link target unchanged on Apply, separate Node process restore, mounted passive/held controls and FIFO/postclose negatives. Exact full1596 total/1549 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0. Same-profile restart only; no existing world-backup display.json recovery, native Windows/macOS/Linux package, hardware energy/FPS, Godot/Pi or stable release claim."
+          }
         },
         {
           "id": "NF-057-2",

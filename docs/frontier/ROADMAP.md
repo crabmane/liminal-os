@@ -1396,3 +1396,32 @@ walk/hidden/moved/substitute/stale checks. Headless 84 triangles and
 10 cycles 2,112→2,112 nodes, resources43→43. No added Frontier
 criterion credit; 59/400 narrow (14.75%), 0/100 broad. Native platform,
 actual shared memory and stable release remain open.
+
+### NF-057 — explicit reversible low-power presentation
+
+Existing Atrium Station tools and conventional Comfort and display now preview an exact three-setting local presentation tuple (Reduce motion, Low effects, automatic Palm Court Off) before a separate confirmation. Manual Palm Court remains a still preview; restore exactly the original tuple or keep current values and remove the snapshot after explicit review. Ordinary manual edits preserve the saved original; other display choices and runtime dispatch are untouched. Existing profile only, first real legacy launch supported, no separate store. Shared settings writer uses a unique exclusive temp, pinned physical identity and exact bounded post-close bytes; tested old temp alias/substitution, simulated close-time metadata and actual FIFO refusal. Same-profile restart, not selected-world backup/export restoration; older binaries may drop optional snapshot on save.
+
+Corrected exact source6cd4472f4458ccf36bd124358a51f9ac39e4c090 tree01131beb3ffd19564762e36bd03772cc54ba26a5; author69/69 related and independent56/56 incl real first launch, separate process restore/old alias, held lifecycle/discarded passive redraw and FIFO. Exact full1,596 / 1,549 pass /28 skip /19 unchanged Discord AF_UNIX listen EPERM restricted-host; CORE0. Linux x86_64 Node24.24.0 controlled production idle controller suppresses automatic frame scheduling and manual still remains, not a hardware energy or FPS benchmark. NF-057-1 only: standalone59/400 narrow (14.75%), zero full. Native packages, OS power profiles, Godot/Pi, measured energy and stable release remain open. See [Low-power presentation](LOW_POWER_PRESENTATION.md).
+
+### Integrated offline archive and low-power presentation
+
+Exact combined source9fbb0daea961a514961a2d9c9ec4ef575dce450c
+tree03542070ef75d21d9edb711ad797ec61d71730f3 independently
+79/80 focused pass, one explicit opt-in Chromium skip (binary absent
+after cloud reset), zero failures; both manifest suites4/4. Root
+separately restored the official pinned Electron using bundled
+checksums and actual native Chromium RSS1/1 passed. Exact supplying
+source/test paths unchanged except reviewed common native/main and
+renderer route union; first launch controller after profile creation,
+safe exclusive writer, retained private webpage exact scope and
+synchronous stale input clear verified. No unrelated settings, task
+dispatch, hardware power, native device or factual verification claim.
+Combined manifest60/400 narrow (15%), 0/100 full. Source only.
+
+Root exact combined suite: 1,601 total / 1,554 passed / 28 skips /
+19 unchanged restricted-host Discord AF_UNIX listen EPERM (all counted),
+zero cancellations, CORE0. Root separate50/50 actual power/display/
+Comfort, webpage/briefing and prior policy/idle tests plus actual pinned
+Chromium1/1 and manifest2/2. The restricted-host full suite is not green.
+Native platform, physical Pi, measured hardware energy and release
+validation remain outstanding.

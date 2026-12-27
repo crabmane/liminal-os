@@ -33,6 +33,7 @@ const { mcpEvidence } = require('../core/mcp-client');
 const {catalogForWorld}=require('../core/mcp-discovery');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
+const {createPowerProfileReview}=require('./display-power-profile');
 const { createUpdateCenter } = require('../core/system-update');
 const { Presence } = require('../core/presence');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
@@ -341,7 +342,10 @@ const api = {
   },
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
-  displaySet: (...args) => { if(args.length!==1)throw Error('Apply exactly one display change.'); shown = display.save(PROFILE, display.merge(shown, args[0])); applyScale(); return displayView(); },
+  displaySet: (...args) => { powerProfileReview?.clear();if(args.length!==1)throw Error('Apply exactly one display change.'); shown = display.save(PROFILE, display.merge(shown, args[0])); applyScale(); return displayView(); },
+  displayPowerProfilePreview: (...args)=>{if(args.length!==1)throw Error('Review exactly one low-power presentation change.');if(!powerProfileReview)throw Error('Low-power review unavailable.');return powerProfileReview.review(args[0]);},
+  displayPowerProfileApply: (...args)=>{if(args.length!==1)throw Error('Apply exactly one reviewed presentation change.');if(!powerProfileReview)throw Error('Low-power review unavailable.');return powerProfileReview.apply(args[0]);},
+  displayPowerProfileCancel: (...args)=>{if(args.length!==1)throw Error('Cancel exactly one presentation review.');if(!powerProfileReview)throw Error('Low-power review unavailable.');return powerProfileReview.cancel(args[0]);},
   cinematicGet: () => cinematicPrefs,
   cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
@@ -355,7 +359,7 @@ const api = {
   receipt: (id) => mall().receipt(id),
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
-    if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
+    powerProfileReview?.clear();if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
     if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();clearBroadcast();hub.stopAll();return worlds.stopAll();}
     layoutProfiles.clear();const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
@@ -372,7 +376,7 @@ const api = {
     if(!target)throw Error('Unknown organization.');
     if(id===organizations.selectedId)return organizationView();
     if(organizationPickerOpen)throw Error('An organization choice is already open.');
-    organizationPickerOpen=true;
+    powerProfileReview?.clear();organizationPickerOpen=true;
     try{
       const choice=await dialog.showMessageBox(win,{
         type:'question',title:'Select next organization',
@@ -385,16 +389,16 @@ const api = {
     }finally{organizationPickerOpen=false;}
   },
   worldsList:()=>worlds.list(),
-  worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();clearBroadcast();const next=worlds.switch(id);tellPresence();return next;},
+  worldsCreate:(label)=>{powerProfileReview?.clear();return worlds.create(label);},
+  worldsSwitch:(id)=>{powerProfileReview?.clear();chatAbort?.abort();sealedReceipts.clear();clearBroadcast();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();clearBroadcast();hub.close(id);
+    powerProfileReview?.clear();chatAbort?.abort();sealedReceipts.clear();clearBroadcast();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
     return next;
   },
-  worldsRestore:(id)=>worlds.restore(id),
+  worldsRestore:(id)=>{powerProfileReview?.clear();return worlds.restore(id);},
   worktree:(id,approved)=>mall().verifyWorktree(id,approved),
   mcpConnectorCatalog:(...args)=>catalogForWorld(args,()=>worlds.activeId),
   mcpEvidence:(receipt,approved)=>{
@@ -763,10 +767,16 @@ const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.g
 if (gpuOff) app.disableHardwareAcceleration();
 const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
 const displayView = () => ({ prefs: shown, appearance:display.appearanceText(shown), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
+let powerProfileReview=null;
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   const firstOrgLaunch=ACTIVE_ORGANIZATION!=='legacy' && !fs.existsSync(path.join(PROFILE,'mall.db'));
   worlds = new Multiverse(PROFILE);
+  powerProfileReview=createPowerProfileReview({root:PROFILE,prefs:()=>shown,
+  scope:()=>worlds&&win&&!win.isDestroyed()&&!organizationPickerOpen&&organizations.selectedId===ACTIVE_ORGANIZATION
+    ?JSON.stringify([ACTIVE_ORGANIZATION,worlds.activeId,dispatchEpoch,mall().isPaused(),win.webContents.id]):null,
+  commit:next=>{shown=display.save(PROFILE,next);applyScale();return displayView();}});
   if(firstOrgLaunch)worlds.active.pause(true);
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
@@ -779,8 +789,11 @@ else app.whenReady().then(() => {
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
   win.on('close',event=>broadcastShutdown.windowClose(event));
+  win.on('closed',()=>{powerProfileReview?.clear();});
   win.on('closed',()=>{clearBroadcast();});
+  win.webContents.on('render-process-gone',()=>{powerProfileReview?.clear();});
   win.webContents.on('render-process-gone',()=>{clearBroadcast();});
+  win.webContents.on('did-start-navigation',()=>{powerProfileReview?.clear();});
   win.webContents.on('did-start-navigation',()=>{clearBroadcast();});
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -810,7 +823,7 @@ else app.whenReady().then(() => {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
-app.on('window-all-closed', () => {clearBroadcast();app.quit();});
+app.on('window-all-closed', () => {powerProfileReview?.clear();clearBroadcast();app.quit();});
 app.on('before-quit',event=>broadcastShutdown.beforeQuit(event));
 app.on('will-quit', (event) => {
   if(!broadcastShutdown.beforeQuit(event))return;
