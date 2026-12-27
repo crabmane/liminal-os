@@ -4129,3 +4129,21 @@ actual pinned Chromium and graph/private archive/power lifecycle;
 full1,604/1,557 pass/28 skip/19 existing socket EPERM, CORE0,
 manifest2/2. Integrated source61/400 narrow (15.25%), zero full.
 Native package/release and live ComfyUI execution remain open.
+
+### Raspberry Pi lightweight Godot 2D foundation
+
+Exact39541c0/tree7128e853 preserved37144bb. Source opt-in
+--pi-lightweight actual cap30, retains lower17, uses Low effects in
+four views and locks session preference without persisting. Existing
+default and worker/unknown malformed refusal retained. Author and
+independent actual source + ARM64 preset data PCK mounted x64, seeded
+saved settings bytes/mtime intact; root actual source four cap runs,
+main entry/refusal and isolated worker line passed. Exact-source
+standalone ARM64 archive built twice with repository's official
+hash-pinned template, ELF+ZIP identical, AArch64 interpreter verified.
+Archive 30,871,134B SHA39729049238d5760cbb1188a7e3ddb2fd2510dfa7c21bc816fc140e17bde44f2,
+embedded PCK3,731,348B SHA37696ec098f61686386f75dc82704c594150c1573e0814f901b0c9c82f2f2a98
+verified actual x64 runtime startup/refusal. ARM executable unlaunched
+(no emulator/sysroot), physical Pi, graphic/FPS/CPU/RAM/thermal and
+signed release unchecked. Private experimental artifact only, no
+published stable release. No extra criterion credit.

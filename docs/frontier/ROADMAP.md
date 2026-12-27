@@ -1455,3 +1455,22 @@ Full1,604 /1,557 pass /28 skip /19 unchanged restricted-host Discord
 AF_UNIX listen EPERM (all counted), no new failure/cancellation, CORE0,
 manifest2/2. 61/400 narrow (15.25%), zero fully verified. No execution
 or installed model compatibility, native or stable release claim.
+
+### Raspberry Pi lightweight Godot 2D presentation
+
+[Pi lightweight mode](../RASPBERRY-PI.md) applies an explicit session
+cap of 30 FPS (keeps any lower cap) and Low effects in the existing four
+Godot 2D views, preserving its profile and default mode. No OS/hardware
+tuning, task limit or saved preference changes. Exact source39541c0/
+tree7128e853 preserved37144bb. Author and independent actual source
+and mounted data pack, prior mall and worker cases, unknown flag refusal,
+seeded settings bytes/mtime unchanged; target-specific ARM archive
+checksum verifies missing/duplicate/malformed/tampered refusal. Root
+combined actual standard/30/17/normal source runs and isolated worker
+line passed. Official hash-pinned ARM64 template produced separate
+actual AArch64 executable+ZIP verified byte-identical twice (exact
+source only), its embedded PCK ran under x64, native ARM/Pi unlaunched.
+Private preview only; no physical performance or stable release claim.
+This spatial/platform foundation strengthens the existing low-resource
+goal; 61/400 narrow (15.25%), zero broad gates; no additional narrow
+criterion credit without corresponding acceptance evidence.

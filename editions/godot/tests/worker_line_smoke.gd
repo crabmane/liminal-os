@@ -23,7 +23,9 @@ func _initialize() -> void:
 		["--headless", "--Worker-Preflight", true, true], ["--headless", "--smoke --more", true, true],
 		["", "", false, false], ["--headless", "", true, false], ["--headless", "--smoke", true, false], ["--headless", "--worker-preflight", true, false],
 		["--headless", "--runtime-status", true, false], ["--headless", "--task-trace 1", true, false], ["", "--woker-once", false, false],
-		["--headless --path worker-app", "--smoke", true, false]]:
+		["--headless", "--pi-lightweight", true, false], ["", "--pi-lightweight", false, false],
+		["--headless", "--pi-lightweight --woker-once", true, true], ["--headless", "--pi-lightweight --worker-once", true, true],
+		["--headless", "--pi-lightweigh", true, true], ["--headless --path worker-app", "--smoke", true, false]]:
 		if WorkerRun.asked(row[0].split(" ",false),row[1].split(" ",false),row[2]) != row[3]: wrong.append("wrong: " + str(row))
 	if WorkerRun.line() != "": wrong.append("a line outside a packaged app")
 	for said: String in wrong: printerr(said)
