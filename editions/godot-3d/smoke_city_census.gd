@@ -140,6 +140,22 @@ func _test() -> void:
 		for button in [scene.roster_choose,scene.roster_next,scene.roster_clear,scene.roster_live,scene.roster_close,scene.census_entry]:
 			need(bounds.encloses(button.get_global_rect()),"Largest roster inaccessible control: "+button.text)
 		need(scene.roster_status.text.contains(rows[i].id),"Scrolled identity not displayed.")
+	# Preserve the largest complete identity text, button labels and explicit
+	# focus ring in both compact landscape and portrait windows. No font-size
+	# or viewport-fit assertion is weakened to make the roster fit.
+	for size in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		var bounds: Rect2 = root.get_visible_rect()
+		need(bounds.encloses(scene.roster_panel.get_global_rect()),"Largest roster panel outside resized viewport: "+str(size))
+		need(bounds.encloses(scene.roster_status.get_global_rect()) and bounds.encloses(scene.roster_list.get_global_rect()),"Full roster description/list outside resized viewport: "+str(size))
+		need(scene.roster_status.text.contains(rows[15].name) and scene.roster_status.text.contains(rows[15].profession) and scene.roster_status.text.contains(rows[15].id),"Full selected identity text was changed.")
+		scene.roster_choose.grab_focus()
+		for button in [scene.roster_next,scene.roster_clear,scene.roster_live,scene.roster_close,scene.census_entry,scene.roster_choose]:
+			key(KEY_TAB)
+			need(bounds.encloses(button.get_global_rect()) and button.has_focus(),"Largest roster resized control inaccessible: "+button.text+" at "+str(size))
+	root.size = Vector2i(960,600)
 	scene.census_entry.grab_focus()
 	key(KEY_ENTER)
 	need(scene.census_panel.visible and scene.census_choose.has_focus(),"Maximum roster census inaccessible.")

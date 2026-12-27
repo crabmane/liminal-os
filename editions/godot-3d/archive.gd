@@ -1859,15 +1859,22 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_actions = VBoxContainer.new()
 	roster_actions.add_theme_constant_override("separation",1)
 	roster_panel.add_child(roster_actions)
+	# Keep both primary identity actions on one row so the full wrapped
+	# identity description, scrolling list and footer fit compact windows.
+	# The existing explicit keyboard ring remains Choose, Next, Clear, etc.
+	var identity_actions := HBoxContainer.new()
+	roster_actions.add_child(identity_actions)
 	roster_choose = Button.new()
 	roster_choose.text = "Choose crew roster…"
 	_connect_mall_button(roster_choose, _choose_roster)
-	roster_actions.add_child(roster_choose)
+	identity_actions.add_child(roster_choose)
+	roster_choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_next = Button.new()
 	roster_next.text = "Next identity"
 	_connect_mall_button(roster_next, func() -> void:
 		if not roster.is_empty(): _inspect_roster((roster_index+1)%roster.size()))
-	roster_actions.add_child(roster_next)
+	identity_actions.add_child(roster_next)
+	roster_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_clear = Button.new()
 	roster_clear.text = "Clear imported portraits"
 	_connect_mall_button(roster_clear, _clear_roster)
