@@ -30,6 +30,7 @@ const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
+const {scoutApi}=require('./scout-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -42,6 +43,7 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const scout=scoutApi();
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -97,6 +99,7 @@ const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...scout.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -115,16 +118,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();scout.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -501,7 +504,7 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });
