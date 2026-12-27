@@ -4,7 +4,7 @@ import {connectorCatalogPanel} from './mcp-discovery-panel.mjs';
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
 // animated from a script; a station's colour is the status the harness recorded.
-const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',check:'Check',commit:'Commit',archive:'Archive'};
+const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',check:'Check',commit:'Commit',archive:'Archive','activity-summary':'Recorded activity'};
 const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for you',done:'done',failed:'failed',skipped:'skipped',cancelled:'cancelled'};
 const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
   make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
@@ -23,26 +23,46 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,graphRoute}){
   const out=node('div',null,{class:'automation-plant'});
-  out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
+  if(auto.scopeWorld!==worldId||auto.scopeRoute!==graphRoute){auto.confirm=null;auto.scopeWorld=worldId;auto.scopeRoute=graphRoute;}
+  // Every control belongs to this exact mounted Plant instance. A retained
+  // button/input cannot arm, run, edit or delete after navigation/Stop/refresh.
+  const attached=(el=out)=>{
+    if(!out.isConnected||!el?.isConnected||!out.contains(el)||!isCurrent()||
+      typeof workflowCompareCurrent==='function'&&!workflowCompareCurrent())return false;
+    for(let p=el;p;p=p.parentElement)if(p.inert||p.hasAttribute('inert'))return false;
+    const workflow=el.closest?.('[data-open-workflow]'),run=el.closest?.('[data-open-run]');
+    if(workflow&&workflow.getAttribute('data-open-workflow')!==auto.open||run&&run.getAttribute('data-open-run')!==auto.run)return false;
+    return true;
+  };
+  const rawButton=button;
+  button=(label,handler,...args)=>{
+    let control;
+    control=rawButton(label,(...values)=>{if(attached(control))return handler(...values);},...args);
+    return control;
+  };
+  const rawAct=act;
+  act=fn=>{if(attached())return rawAct((...args)=>{if(attached())return fn(...args);});};
+
+  out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, an archive station files the run in project memory, and a recorded activity station counts retained task records for the previous UTC day. Schedules and triggers only fire while dispatch is running.',true));
   if(connectorCatalogCall&&workflowCompareCurrent)out.append(connectorCatalogPanel({call:connectorCatalogCall,current:workflowCompareCurrent,worldId,node,button,text}));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});
     for(const [value,name] of options)sel.append(node('option',name,{value,selected:value===current}));
-    sel.addEventListener('change',()=>onPick(sel.value));
+    sel.addEventListener('change',()=>{if(attached(sel))onPick(sel.value);});
     return sel;
   };
   const input=(label,value,onInput,attrs={})=>{
     const el=node('input',null,{type:'text','aria-label':label,value:value??'',placeholder:label,maxlength:'120',...attrs});
-    el.addEventListener('input',()=>onInput(el.value));
+    el.addEventListener('input',()=>{if(attached(el))onInput(el.value);});
     return el;
   };
   const area=(label,value,onInput,attrs={})=>{
     const el=node('textarea',null,{'aria-label':label,rows:'3',maxlength:'4000',placeholder:label,...attrs});
-    el.value=value??''; el.addEventListener('input',()=>onInput(el.value));
+    el.value=value??''; el.addEventListener('input',()=>{if(attached(el))onInput(el.value);});
     return el;
   };
   // Retained review gates do not require an active agent roster. The
@@ -69,10 +89,11 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
   }
   if(!canEdit){
-    out.append(box(text('Creating or editing workflows needs a project and at least one agent. Make them in Command Mode first. Existing review gates are available above.')));
-    return out;
+    out.append(box(text('Agent workflows need a project and an active agent. Existing review gates are available above. Daily recorded activity uses no agent.')));
+    if(!projects.length)return out;
   }
-  const all=await call('harnessWorkflows');
+  const saved=await call('harnessWorkflows');
+  const all=canEdit?saved:saved.filter(w=>w.steps.length===1&&w.steps[0].kind==='activity-summary');
   const territory=projects.find(([id])=>id===auto.territory);
   if(!territory||all.some(w=>w.id===auto.open&&w.projectId!==auto.territory))auto.territory=null;
   const workflows=auto.territory?all.filter(w=>w.projectId===auto.territory):all;
@@ -92,7 +113,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
   const open=workflows.find((w)=>w.id===auto.open);
   if(auto.open&&!open)auto.open=null;
   if(open)out.append(await detail(open));
-  out.append(makeForm());
+  out.append(canEdit?makeForm():summaryForm());
   return out;
 
   async function detail(w){
@@ -117,7 +138,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     view.append(node('h4','When it runs'),startControls(w));
     view.append(node('h4','Runs'),runList(runs));
     if(auto.step)view.append(stepEditor(w));
-    view.append(node('h4','Add a station'),row(pick('New station kind',Object.entries(KIND),auto.add,(v)=>{auto.add=v;}),
+    if(canEdit)view.append(node('h4','Add a station'),row(pick('New station kind',Object.entries(KIND),auto.add,(v)=>{auto.add=v;}),
       button('Add station',()=>act(async()=>{
         const steps=w.steps.map(strip), id=freeId(steps,auto.add), last=steps[steps.length-1];
         const s={id,kind:auto.add,title:KIND[auto.add],after:last?[last.id]:[]};
@@ -147,7 +168,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
         st.append(node('strong',s.title),node('span',who,{class:'muted'}),
           node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
           node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
-        st.addEventListener('click',()=>act(async()=>{auto.step=auto.step===s.id?null:s.id;}));
+        st.addEventListener('click',()=>{if(attached(st))act(async()=>{auto.step=auto.step===s.id?null:s.id;});});
         col.append(st);
       }
       line.append(col);
@@ -213,7 +234,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
       const copy=await (workflowRecoverCall?workflowRecoverCall(request):call('harnessRecoverBlueprint',worldId,request));
       say('Saved “'+copy.name+'”. No work started.');
     }),false,true);
-    name.addEventListener('input',()=>{save.disabled=!name.value.trim();});
+    name.addEventListener('input',()=>{if(attached(name))save.disabled=!name.value.trim();});
     review.append(row(name,save),text('Automatic starts are off. Run now is still a manual action.',true));
     return review;
   }
@@ -288,7 +309,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
       waits.append(node('legend','Waits for'));
       for(const o of others){
         const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+o.title,checked:s.after.includes(o.id)});
-        tick.addEventListener('change',()=>{s.after=tick.checked?[...s.after,o.id]:s.after.filter((x)=>x!==o.id);});
+        tick.addEventListener('change',()=>{if(!attached(tick))return;s.after=tick.checked?[...s.after,o.id]:s.after.filter((x)=>x!==o.id);});
         const l=node('label');l.append(tick,document.createTextNode(' '+o.title));waits.append(l);
       }
       ed.append(waits);
@@ -319,7 +340,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
       ed.append(input('Commit message',s.message,(v)=>{s.message=v;},{maxlength:'200'}),
         pick('If nothing can be committed',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}),
         text('Commits every change in the project repository, authored by this workflow. Put an approval station before it. Nothing is pushed.',true));
-    }else ed.append(text('Files the run’s station reports in the project’s memory, marked as a workflow record.',true));
+    }else if(s.kind==='activity-summary')ed.append(text('Counts retained task creations and terminal records for the previous UTC day, scoped to this run’s project. No AI, capture or archive by default.',true));
+    else ed.append(text('Files the run’s station reports in the project’s memory, marked as a workflow record.',true));
     ed.append(row(button('Save station',()=>act(async()=>{
       if(s.kind==='condition'&&s.test!=='contains')delete s.value;
       await call('harnessWorkflowSave',w.id,{steps:w.steps.map((x)=>x.id===s.id?s:strip(x))});auto.draft=null;say('Station saved.');
@@ -330,19 +352,42 @@ export async function automationPanel({call,act,say,node,button,row,text,box,isC
     })),button('Close',()=>act(async()=>{auto.step=null;auto.draft=null;}))));
     return ed;
   }
+  function summaryForm(){
+    const section=node('section',null,{'aria-label':'Daily recorded activity setup'});
+    const projectSelect=pick('Daily summary project',projects,projects[0][0],()=>{});
+    const nameField=input('Daily summary name','',()=>{},{placeholder:'Name (optional)'});
+    section.append(node('h3','Daily recorded project activity'),text('Previous UTC day counts only. No agent, screen capture, provider or archive. Scheduled workflow starts off.',true),
+      row(projectSelect,nameField),
+      row(button('Create daily activity summary',()=>act(async()=>{
+        if(!attached(section)||!attached(projectSelect)||!attached(nameField))return;
+        const projectId=projectSelect.value,name=nameField.value.trim();
+        if(!projects.some(([id])=>id===projectId))return;
+        const w=await call('harnessWorkflowFromTemplate',{templateId:'daily-recorded-activity',projectId,...(name?{name}:{})});
+        if(!attached(section))return;
+        openWorkflow(w.id);say('Created “'+w.name+'”. Turn it on only after review.');
+      }),true)));
+    return section;
+  }
   function makeForm(){
     const m=auto.make;
     if(!projects.some(([id])=>id===m.projectId))m.projectId=projects[0][0];
     if(!agents.some(([id])=>id===m.agentId))m.agentId=agents[0][0];
     if(!projects.some(([id])=>id===auto.importTo))auto.importTo=projects[0][0];
     const s=node('section',null,{class:'automation-new'});
+    const templateOptions=[['release-train','Release train'],['brief-foundry','Brief foundry'],['daily-digest','Daily digest'],['daily-recorded-activity','Daily recorded project activity'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']];
+    const templateSelect=pick('Template',templateOptions,m.templateId,v=>{m.templateId=v;});
+    const projectSelect=pick('Workflow project',projects,m.projectId,v=>{m.projectId=v;});
+    const agentSelect=pick('Agent for every station',agents,m.agentId,v=>{m.agentId=v;});
+    const nameField=input('Workflow name',m.name,v=>{m.name=v;},{placeholder:'Name (optional)'});
     s.append(node('h3','New workflow'),
-      text('Brief foundry: review intake, run five agent tasks with parallel scope and risk checks, then approve a summary for project memory. Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
-      row(pick('Template',[['release-train','Release train'],['brief-foundry','Brief foundry'],['daily-digest','Daily digest'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']],m.templateId,(v)=>{m.templateId=v;}),
-        pick('Workflow project',projects,m.projectId,(v)=>{m.projectId=v;}),pick('Agent for every station',agents,m.agentId,(v)=>{m.agentId=v;})),
-      row(input('Workflow name',m.name,(v)=>{m.name=v;},{placeholder:'Name (optional)'}),
-        button('Create workflow',()=>act(async()=>{
-          const w=await call('harnessWorkflowFromTemplate',{templateId:m.templateId,projectId:m.projectId,agentId:m.agentId,...(m.name.trim()?{name:m.name.trim()}:{})});
+      text('Brief foundry: review intake, run five agent tasks with parallel scope and risk checks, then approve a summary for project memory. Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: an agent’s morning summary to project memory. Daily recorded project activity: a deterministic count of the previous UTC day, no agent or capture. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
+      row(templateSelect,projectSelect,agentSelect),
+      row(nameField,button('Create workflow',()=>act(async()=>{
+          if(!attached(s)||![templateSelect,projectSelect,agentSelect,nameField].every(attached))return;
+          const templateId=templateSelect.value,projectId=projectSelect.value,agentId=agentSelect.value,name=nameField.value.trim();
+          if(!templateOptions.some(([id])=>id===templateId)||!projects.some(([id])=>id===projectId)||templateId!=='daily-recorded-activity'&&!agents.some(([id])=>id===agentId))return;
+          const w=await call('harnessWorkflowFromTemplate',{templateId,projectId,...(templateId==='daily-recorded-activity'?{}:{agentId}),...(name?{name}:{})});
+          if(!attached(s))return;
           m.name='';openWorkflow(w.id);say('Created “'+w.name+'”'+(w.enabled?'.':'. Turn it on when you are ready.'));
         }),true)),
       row(pick('Import into project',projects,auto.importTo,(v)=>{auto.importTo=v;}),

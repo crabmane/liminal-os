@@ -9,8 +9,9 @@ const { randomUUID, createHash } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
 const {safeRetry,stationHistory,BLOCK:RETRY_BLOCK}=require('./workflow-retry-evidence');
+const {summarizeProjectActivity,UNAVAILABLE:ACTIVITY_UNAVAILABLE,BOUND:ACTIVITY_BOUND}=require('./project-activity-summary');
 
-const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
+const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit', 'activity-summary']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -88,9 +89,9 @@ function step(s, i, agentExists) {
   plain(s, `step ${i + 1}`);
   if (typeof s.id !== 'string' || !STEP_ID.test(s.id)) throw Error(`Step ${i + 1}: its id is 1–32 lowercase letters, digits or dashes, starting with a letter.`);
   const label = `Step “${s.id}”`;
-  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition, archive, check or commit.`);
+  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition, archive, check, commit or activity-summary.`);
   const extra = { agent: ['agentId', 'goal', 'retries', 'timeoutMinutes', 'onFailure', 'priority'], approval: ['prompt', 'onFailure'],
-    condition: ['step', 'test', 'value'], archive: [], check: ['check', 'onFailure'], commit: ['message', 'onFailure'] }[s.kind];
+    condition: ['step', 'test', 'value'], archive: [], 'activity-summary': [], check: ['check', 'onFailure'], commit: ['message', 'onFailure'] }[s.kind];
   only(s, ['id', 'kind', 'title', 'after', 'when', ...extra], label);
   const out = { id: s.id, kind: s.kind, title: line(s.title ?? s.id, `${label}’s title`, 60), after: [] };
   if (s.after != null) {
@@ -218,6 +219,9 @@ const TEMPLATES = Object.freeze([
       { id: 'digest', kind: 'agent', title: 'Digest', goal: 'Summarise the project workspace for the team: what is there, what changed lately if you can tell, open questions. Keep it under 300 words.' },
       { id: 'archive', kind: 'archive', title: 'Archive the digest', after: ['digest'] },
     ] },
+  { id: 'daily-recorded-activity', name: 'Daily recorded project activity',
+    description: 'Daily counts of retained project task creations and terminal states for the previous UTC calendar day. Existing local run receipt only; no AI, capture, archive or external operation. Starts off until reviewed.',
+    schedule: { daily: '07:00' },steps: [{ id: 'activity', kind: 'activity-summary', title: 'Previous UTC day activity' }] },
   { id: 'review-on-done', name: 'Review finished work', description: 'When a task in the project finishes, a reviewer reads its report and the review is archived.', trigger: { on: 'task.done' },
     steps: [
       { id: 'review', kind: 'agent', title: 'Review', retries: 1, goal: 'A task in this project just finished. Review its report for gaps and risks, and say whether it needs follow-up.\n{{input}}' },
@@ -660,10 +664,13 @@ class Automation {
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
         : src.status === 'done' && (src.output || '').toLowerCase().includes(s.value.toLowerCase());
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
-    } else {
+    } else if (s.kind === 'activity-summary') {
+      try { this.setStep(r,s,'done',{output:summarizeProjectActivity(h,def.projectId,r.started_at)}); }
+      catch(e){ this.stepFailed(r,s,e?.message===ACTIVITY_BOUND?ACTIVITY_BOUND:ACTIVITY_UNAVAILABLE); }
+    } else if (s.kind === 'archive') {
       try { this.setStep(r, s, 'done', { output: this.archive(r, def, s, rows) }); }
       catch (e) { this.stepFailed(r, s, `Could not archive: ${e.message}`); }
-    }
+    } else this.stepFailed(r,s,'Unsupported workflow station.');
   }
   // An agent's goal with {{input}} and {{steps.id}} filled in. What another step produced is
   // fenced and labelled as data: an agent's output must not become the next agent's orders.

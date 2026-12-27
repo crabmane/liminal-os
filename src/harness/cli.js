@@ -59,7 +59,7 @@ Commands
   memory consolidate              remove exact duplicates in the same layer
   memory export --out F | memory import --file F
   workflow list | templates | show <name> | runs [<name>] | status <run id>
-  workflow new --template T --project N --agent N [--name N]   from a template
+  workflow new --template T --project N [--agent N] [--name N]   from a template; agent required except daily-recorded-activity
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
@@ -320,12 +320,14 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'status': {
       const x = a.run(run(rest[0]));
       out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
-      for (const s of x.steps) out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
+      for (const s of x.steps) { out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
+        if(s.kind==='activity-summary'&&s.status==='done'&&typeof s.output==='string'&&s.output.length<=1000&&/^[\x20-\x7e\n·—]+$/.test(s.output))out(s.output);
+      }
       return 0;
     }
     case 'new': {
-      if (!o.template) throw Error('Use: workflow new --template T --project N --agent N [--name N]');
-      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
+      if (!o.template) throw Error('Use: workflow new --template T --project N [--agent N] [--name N]');
+      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: o.template==='daily-recorded-activity'&&!o.agent?undefined:byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
       out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until review: workflow show, then workflow on'}).`);
       return 0;
     }
