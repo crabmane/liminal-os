@@ -443,3 +443,30 @@ evaluated hardware-specific quality, frame budgets, native
 installation, screenshots and real graphics tests exist. No
 Forward+ switch, actual reflection claim, complete AAA certification
 or native graphics validation is asserted.
+
+Exact reviewed Transit source
+`c864879b57979fcde37c528fe6a5b4a29f50b0b2`,
+tree `ecde5cbc26dfa89d34a8082e3b319bd0ab2dea9d`, passed final
+actual atmosphere 6/6 (original atmosphere, mist, Atrium light,
+old Wall detail in low-power, rounded Atrium, Transit High detail),
+navigation 7/7, overview 2/2, City real route and persistence,
+distribution source 16/16 and strict canonical registry/exclusions
+1/1. The old Wall kit retained 240 triangles, node count
+2174→2174 and resources 59→59 over its repeated headless
+lifecycle; normal-mode original Wall kit has the same exact
+geometry/material values. Independent source/math review approved
+the exact source and original geometry wrappers.
+
+Two independently created normal clean shipping source copies on this
+filesystem used unchanged existing sealed export and existing fixed
+resource UIDs. Both Linux resource-only PCKs were byte-identical,
+1,792,580 bytes, SHA-256
+`1ff02bbc4d5aba64fdea9b8f0c8b2212178f4a6716f350adeef84588b217752d`.
+Both excluded the smoke script from shipping and mounted the exact
+external old low-power Wall detail and new normal High detail tests
+from unrelated directories. Both passed including same source
+geometry/resource budgets, old Wall lifetime, actual lift/route,
+cross-room high-detail cache and low-power cleanup. Mounted initial
+CPU resource construction measured 768 ms and 787 ms. Not a
+cross-filesystem reproducibility, native installer, GPU image or FPS
+result. No release or feature-manifest credit claimed.
