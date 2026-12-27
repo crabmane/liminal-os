@@ -83,6 +83,8 @@ var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
 var core: Node
+var local_ai_scope: Callable
+var local_ai_revoke: Callable
 var open_chat := ""
 var pending_model := ""
 var pending_provider := "ollama"
@@ -1877,6 +1879,76 @@ func _settings(return_to_update_center: bool = false) -> void:
 
 func _local_ai_review() -> void:
 	LocalAIReview.open(self,_settings)
+	_btn("Review installed local model metadata…",_local_ai_catalog)
+
+func _process(_elapsed:float)->void:
+	# Only mounted catalog view state is checked; no background inventory
+	# request or hardware readings. An observed scope break is permanent.
+	if local_ai_scope.is_valid() and not local_ai_scope.call() and local_ai_revoke.is_valid():
+		local_ai_revoke.call()
+
+func _local_ai_catalog() -> void:
+	_clear_details(false,true)
+	features.add_child(_label("Local AI · installed model metadata",19))
+	features.add_child(_label("An optional, separately approved fixed local GET lists model metadata. No model runs or gets installed; the daemon can be absent or report inaccurate information. No credentials, prompts or profile content are sent. No automatic or cloud fallback."))
+	var output:=_label("Not checked. Choose review to open one native approval.")
+	output.accessibility_name="Local AI catalog results"
+	output.accessibility_live=AccessibilityServer.LIVE_POLITE
+	var world:Dictionary=multiverse.visitor("you").duplicate(true)
+	var profile_at_open:RefCounted=profile
+	var bound:Dictionary={"valid":true}
+	var scope:=func()->bool:
+		return bound.valid and get_tree().current_scene==self and is_instance_valid(output) and output.is_inside_tree() and output.get_parent()==features and output.is_visible_in_tree() and profile==profile_at_open and core.profile==profile_at_open and not profile.read_only and profile.load_error.is_empty() and not workbench.unreadable and not workbench.board.paused and crew_chat.running.is_empty() and world==multiverse.visitor("you") and world.get("ride",{}).is_empty()
+	var present:=func(outcome:Dictionary):
+		if not scope.call(): return
+		if outcome.has("error"):
+			output.text=outcome.error
+			return
+		var lines:=PackedStringArray(["Daemon-reported local GGUF metadata (not proof of installation, capability or permission)."])
+		for row:Dictionary in outcome.models:
+			lines.append("%s · %s" % [row.name,"unknown disk bytes" if row.sizeBytes==null else "%d disk bytes" % row.sizeBytes])
+		if outcome.models.is_empty(): lines.append("No eligible local GGUF metadata was reported.")
+		output.text="\n".join(lines)
+	var scan:=_btn("Review one local inventory read",func():
+		if not scope.call():
+			if output.is_inside_tree(): output.text="Inventory unavailable in this scope or while dispatch is paused."
+			return
+		output.text="Awaiting explicit native approval…"
+		if not core.local_ai_inventory.begin(self,scope,present) and core.local_ai_inventory.active():
+			output.text="Another inventory review is pending. Cancel or finish it first.")
+	features.add_child(output)
+	var inventory:Node=core.local_ai_inventory
+	var invalidate:=func():
+		if not bound.valid: return
+		bound.valid=false
+		set_process(false)
+		if is_instance_valid(output) and output.is_inside_tree():
+			output.text="Inventory scope changed. Reopen the review before checking again."
+			scan.disabled=true
+		inventory.cancel_owner(self)
+	local_ai_scope=scope
+	local_ai_revoke=invalidate
+	inventory.revoked.connect(invalidate)
+	set_process(true)
+	var on_change:=func():
+		if not output.is_inside_tree(): return
+		if inventory.owned_by(self) and inventory.reading(): output.text="Reading approved local inventory once…"
+		elif not inventory.active() and output.text in ["Awaiting explicit native approval…","Reading approved local inventory once…"]:
+			output.text="Inventory review ended or was cancelled."
+	inventory.changed.connect(on_change)
+	output.tree_exiting.connect(func():
+		if is_instance_valid(inventory):
+			if inventory.changed.is_connected(on_change): inventory.changed.disconnect(on_change)
+			if inventory.revoked.is_connected(invalidate): inventory.revoked.disconnect(invalidate),CONNECT_ONE_SHOT)
+	_btn("Cancel inventory review",func():
+		if output.is_inside_tree():
+			core.local_ai_inventory.cancel_owner(self)
+			output.text="Inventory review cancelled. Already transmitted requests cannot be recalled.")
+	_btn("Back to local hardware review",_local_ai_review)
+	scan.grab_focus()
+
+func _exit_tree() -> void:
+	if is_instance_valid(core) and is_instance_valid(core.local_ai_inventory): core.local_ai_inventory.cancel_owner(self)
 
 ## Opening the page never contacts the network. A single explicit Check press
 ## starts the one bounded metadata request, and leaving the page cancels it.
@@ -3150,6 +3222,10 @@ func _name_keyboard_focus(control: Control, caption: String) -> void:
 		if keyboard_hint.visible and keyboard_hint.text == label: keyboard_hint.text = "Keyboard focus: Other control")
 
 func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	local_ai_scope=Callable()
+	local_ai_revoke=Callable()
+	set_process(false)
+	if core!=null and core.local_ai_inventory!=null: core.local_ai_inventory.cancel_owner(self)
 	if is_instance_valid(keyboard_hint): keyboard_hint.hide()
 	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical
 	# gutter before building either so showing/hiding its scrollbar cannot change

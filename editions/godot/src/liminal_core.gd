@@ -15,10 +15,12 @@ const AgentPolicy = preload("res://src/agent_policy.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
+const LocalAIInventory = preload("res://src/local_ai_inventory.gd")
 const ReplyWait = preload("res://src/reply_wait.gd")
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
+var local_ai_inventory: Node
 var lease: RefCounted
 var usage: RefCounted
 var permissions: RefCounted
@@ -51,6 +53,10 @@ func _ready() -> void:
 	crew_chat.permissions = permissions
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
+	local_ai_inventory=LocalAIInventory.new()
+	add_child(local_ai_inventory)
+	crew_chat.changed.connect(func():
+		if not crew_chat.running.is_empty(): local_ai_inventory.revoke())
 	if worker:
 		var run := WorkerRun.new()
 		add_child(run)
@@ -369,6 +375,7 @@ func _worker_request(ticket: Dictionary) -> Dictionary:
 	return _validate_request(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,exact)
 
 func pause_dispatch(value: bool) -> Dictionary:
+	if value and local_ai_inventory!=null: local_ai_inventory.revoke()
 	if profile.read_only: return {"error":"This instance is read-only."}
 	# Stop active work even if the filesystem cannot persist the paused flag.
 	if value:
