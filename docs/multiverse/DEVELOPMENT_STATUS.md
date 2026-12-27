@@ -4009,3 +4009,50 @@ script parses headlessly. Updated native screen-reader expectation
 reflects the new heading, not a change in the canonical arrival
 announcement. Native map rendering/contrast, screen-reader execution,
 Mac Vision and native keyboard delivery are not verified here.
+
+### Combined native source-repair preflight (Work, Busy, Chosen)
+
+The actual isolated source merge combines exact independently reviewed
+Work/Busy `528c48016e0f068ec232057091f2ba81070cd238` and corrected
+Chosen `6e4432b0a77c5311714627fc7ae1c6bd97c7232b`, each descended
+from the same native PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`.
+The detached merged source is `889b66a82778dca52b51479c6a8b9c25d6199c5d`,
+tree `f607fa2712889b836f66b9afef83d5b1631d748b`. Only the
+shared Mac journey test file needed an automatic disjoint hunk union;
+all remaining changed paths are exact parent blobs. Both parent diffs
+are whitespace-clean; independent combined source review approved.
+The reviewed corrections and underlying native failure evidence remain
+in the existing history and MACOS_CHOOSER_EVIDENCE.md. No change to
+the actual fixture content/coverage or native acceptance matrix was
+introduced beyond the reviewed parent changes.
+
+Exact combined local source validation (Godot 4.8, Node 24.24.0):
+147/147 Mac helper unit fixtures (`test_*macos*.py`), 579/579 generic
+packaged expectation fixtures, 26/26 contrast fixtures and the actual
+headless stopped-clock/focus contrast diagnostic passed. These are
+separate fixture groups; they do not represent native operating-system
+test counts. Actual source Work ran 209 presses/eight saves/day 3,
+including lost-F6 reproduction, compact focus and no-save Nexus sample
+preview/Back. Busy ran 287 presses/eight saves, two requests, two
+refusals, one finish, one cancellation, one dismissal and compact focus.
+The execution transport disconnected during the first Chosen rehearsal;
+that interrupted run is not counted. After reattaching the same clean
+exact source tree, Chosen passed 169 presses/two saves/four choices/one
+cancel/two refusals and the seven-line harbor.py count; Brought passed
+307 presses/five saves/four choices/one cancel/two refusals and the
+expected retained writes/import/room. Keys passed first launch and
+restart with exact saved focus and light settings. Mall hub passed and
+Mall pointer passed 53/53 confirmed clicks, seven wheel turns and zero
+asked twice. No native system chooser, Vision, Swift compilation,
+screen-reader output, native rendered contrast or OS keyboard delivery
+is claimed from these headless source checks.
+
+Full exact Node source regression at concurrency two: 668 tests,
+648 passed, one skipped, 19 failures, zero cancellations. All 19
+failures are the established sandbox AF_UNIX Discord presence fixture
+bind restriction (`listen EPERM`, matching error/code counts);
+the full suite is not green. CORE rehearsal exited zero. No test gate,
+threshold or permission was weakened. No live ref, hosted CI dispatch,
+main merge, release or native success is claimed by this source-only
+preflight. New exact-head hosted validation and remaining native
+release gates are still necessary.
