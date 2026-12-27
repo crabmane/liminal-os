@@ -147,6 +147,26 @@ test('actual mounted settings trims selected PCM into same local queue, one-use,
  batchAdd=btn('Add all rendered copies to station',view);world='other-batch';await update();world='audio-world';await update();batchAdd.click();view=await settings();assert.match(queueStatus(),/No tracks yet/);
  await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'route batch');
  const detachedBatchAdd=btn('Add all rendered copies to station',view);document.getElementById('desktop-open').click();await until(()=>!view.isConnected,'batch route detached');view=await settings();detachedBatchAdd.click();assert.match(queueStatus(),/No tracks yet/);
+ // The real Employee Orientation can cover Settings without changing its
+ // route or station. Opening must revoke a completed preview, every pending
+ // timer and a held source read before the same Settings panel can reappear.
+ const arrival=document.getElementById('cinematic-overlay');
+ const resume=()=>btn('Resume Employee Orientation',panel);
+ const skipOrientation=async()=>{
+  await until(()=>!arrival.hidden&&arrival.dataset.mode==='tutorial','actual orientation open');
+  assert.equal(document.querySelector('main.station').hasAttribute('inert'),true);
+  btn('Skip orientation',arrival).click();
+  await until(()=>arrival.hidden,'actual orientation skipped');
+  assert.equal(editor(),view);assert.equal(document.querySelector('main.station').hasAttribute('inert'),false);
+ };
+ await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'pre-modal completed batch');
+ batchAdd=btn('Add all rendered copies to station',view);
+ resume().click();await skipOrientation();batchAdd.click();assert.deepEqual(receipt(),[]);assert.equal(batchAdd.disabled,true);assert.match(queueStatus(),/No tracks yet/);assert.equal(field('WAV render intervals',view).value,'');
+ await loaded(original,view);batch();assert.match(receipt()[0],/queued/);
+ resume().click();await skipOrientation();await new Promise(r=>setTimeout(r,20));batchAdd.click();assert.deepEqual(receipt(),[]);assert.match(queueStatus(),/No tracks yet/);
+ heldFile=original;release=null;choose(original,view);await until(()=>release,'orientation held read');const modalRelease=release;
+ resume().click();await skipOrientation();const readsBeforeModal=reads;choose(file('post-modal'),view);assert.equal(reads,readsBeforeModal);
+ heldFile=null;modalRelease();await new Promise(r=>setTimeout(r,20));assert.equal(btn('Render WAV intervals',view).disabled,true);assert.deepEqual(receipt(),[]);assert.match(queueStatus(),/No tracks yet/);
  await loaded(original,view);batch();await until(()=>!btn('Add all rendered copies to station',view).disabled,'final actual batch');
  batchAdd=btn('Add all rendered copies to station',view);batchAdd.click();batchAdd.click();
  assert.match(queueStatus(),/1\/3 · liminal-local-clip.wav/);assert.equal(players.length,1);
@@ -155,6 +175,11 @@ test('actual mounted settings trims selected PCM into same local queue, one-use,
   assert.deepEqual(Buffer.from(await realRead.call(resolveObjectURL(players[i+1].src))),pcm([[0],[-32768,32767],[12]][i]));
  }
  assert.deepEqual(Buffer.from(await realRead.call(original)),before);
+ const playing=players.at(-1),playingCount=players.length,playingCalls=playing.count,playingStatus=queueStatus();
+ await loaded(original,view);batch();await until(()=>!batchAdd.disabled,'playing pre-modal batch');
+ resume().click();await skipOrientation();batchAdd.click();
+ assert.equal(queueStatus(),playingStatus);assert.equal(players.length,playingCount);assert.equal(playing.count,playingCalls);assert.equal(playing.paused,false);
+ assert.deepEqual(receipt(),[]);
  btn('Clear station',radio()).click();
  assert(!calls.some(([name])=>/radio|clip|displaySet/i.test(name)),'no file, generation, radio IPC or preference write');
 });
