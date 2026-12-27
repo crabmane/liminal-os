@@ -19,15 +19,19 @@ test('focus cave: witnessed only with a real witness; unknown outcome stays unkn
   assert.throws(()=>cave.end(s.id,{now:5000}),/already ended/);
   assert.throws(()=>createFocusCave().start({goal:'x',host:'y'}),/never fabricated/);
 });
-test('quest board: only verified matching events complete; unknown backlog is null HP',()=>{
+test('quest board: caller assertions become reported proposals, never verified completion or HP',()=>{
   const b=createQuestBoard();
   b.addQuest({title:'merge',eventKind:'pr-merged',subject:'liminal-os'});
   assert.equal(b.boss().hp,null); assert.equal(b.boss().state,'unknown');
-  assert.equal(b.recordEvent({kind:'pr-merged',subject:'liminal-os'}).completed.length,0,'unverified ignored');
-  assert.equal(b.recordEvent({kind:'pr-merged',subject:'other',verified:true}).completed.length,0);
-  assert.equal(b.recordEvent({kind:'pr-merged',subject:'liminal-os',verified:true,ref:'#1'}).completed.length,1);
-  assert.equal(b.boss().openQuests,0);
-  b.setBacklog(0); assert.equal(b.boss().state,'defeated');
+  assert.equal(b.recordEvent({kind:'pr-merged',subject:'liminal-os'}).reported.length,0);
+  assert.equal(b.recordEvent({kind:'pr-merged',subject:'other',verified:true}).reported.length,0);
+  const matches=b.recordEvent({kind:'pr-merged',subject:'liminal-os',verified:true,ref:'#1'});
+  assert.deepEqual(matches.completed,[]);assert.equal(matches.reported.length,1);
+  assert.equal(matches.reported[0].status,'open');assert.equal(matches.reported[0].evidence,null);
+  assert.equal(matches.reported[0].reportedEvidence[0].verification,'caller-reported-unverified');
+  assert.equal(b.boss().openQuests,1);
+  b.setBacklog(0);assert.equal(b.boss().hp,null);assert.equal(b.boss().reportedHp,0);assert.equal(b.boss().state,'unknown');
+  assert.equal(b.boss().backlogVerification,'caller-reported-unverified');
   assert.throws(()=>b.setBacklog(-1),/non-negative/);
 });
 test('black box: unknown exit is not success; secrets redacted before storage',()=>{
@@ -39,12 +43,12 @@ test('black box: unknown exit is not success; secrets redacted before storage',(
   assert.equal(box.search('NPM').length,2);
   assert.throws(()=>box.record({command:'x',exitCode:1.5}),/integer or null/);
 });
-test('post office: queued is not delivered until transport confirms',()=>{
+test('post office: queued stays queued until a caller reports a terminal receipt, not verified transport',()=>{
   const po=createPostOffice(); po.subscribe('alerts','amric'); po.subscribe('alerts','june');
   const m=po.publish('alerts',{body:'build done',at:5});
-  assert.deepEqual(po.summary('alerts'),{topic:'alerts',messages:1,subscribers:2,queued:2,delivered:0,failed:0});
+  assert.deepEqual(po.summary('alerts'),{topic:'alerts',messages:1,subscribers:2,queued:2,reportedDelivered:0,reportedFailed:0,deliveryVerified:false});
   po.confirm('alerts',m.id,'amric',true); po.confirm('alerts',m.id,'june',false);
-  const s=po.summary('alerts'); assert.equal(s.delivered,1); assert.equal(s.failed,1); assert.equal(s.queued,0);
+  const s=po.summary('alerts'); assert.equal(s.reportedDelivered,1); assert.equal(s.reportedFailed,1); assert.equal(s.queued,0);assert.equal(s.deliveryVerified,false);
   assert.throws(()=>po.confirm('alerts',m.id,'mallory',true),/not a subscriber/);
 });
 test('heatmap: uncovered zone is unknown (null), covered empty zone is a real zero',()=>{
@@ -165,4 +169,67 @@ test('black box: data-only input refuses getters, proxies and unknown fields wit
   for(const input of [accessor,proxy,{command:'npm test',private:'SECRET'},[],Object.create({command:'npm test'})])assert.throws(()=>box.record(input));
   assert.equal(traps,0);assert.equal(box.summary().total,0);
   assert.equal(box.record({command:'npm test'}).id,1);
+});
+
+test('post office: data-only inputs and terminal immutability protect state',()=>{
+  const po=createPostOffice();let traps=0;
+  const getter={get body(){traps++;po.subscribe('unexpected','person');return 'hello';}};
+  const proxy=new Proxy({body:'hello'},{getPrototypeOf(){traps++;throw Error('trap');}});
+  for(const input of [getter,proxy,{body:'hello',extra:true},{body:'x'.repeat(2001)},{body:'bad\u0000value'},{body:'hello',at:Infinity}])assert.throws(()=>po.publish('uncreated',input));
+  assert.equal(traps,0);assert.deepEqual(po.inbox('unexpected'),[]);
+  assert.throws(()=>po.subscribe('uncreated','a'.repeat(129)),/bounded/);
+  assert.throws(()=>po.confirm('uncreated','msg-1','person',true),/No such message/);
+  assert.equal(po.summary('uncreated').messages,0);assert.deepEqual(po.unsubscribe('uncreated','person'),[]);
+  po.subscribe('alerts','person');const first=po.publish('alerts',{body:'hello\nworld',at:0});
+  first.receipts[0].status='made-up';assert.equal(po.inbox('alerts')[0].receipts[0].status,'queued');assert.equal(first.id,'msg-1');
+  const delivered=po.confirm('alerts',first.id,'person',true);assert.equal(delivered.receipts[0].status,'reported-delivered');
+  assert.deepEqual(po.confirm('alerts',first.id,'person',true),delivered);
+  const before=po.inbox('alerts');assert.throws(()=>po.confirm('alerts',first.id,'person',false),/terminal/);
+  assert.throws(()=>po.confirm('alerts',first.id,'person',1),/caller report/);assert.deepEqual(po.inbox('alerts'),before);
+  po.unsubscribe('alerts','person');assert.deepEqual(po.confirm('alerts',first.id,'person',true),delivered);
+  assert.equal(po.summary('alerts').deliveryVerified,false);
+});
+
+test('post office: independent topic, subscriber, message and receipt limits fail closed',()=>{
+  const {LIMITS:L}=require('../src/core/post-office');const topics=createPostOffice();
+  for(let i=0;i<L.topics+2;i++){
+    assert.deepEqual(topics.inbox('read'+i),[]);assert.equal(topics.summary('read'+i).messages,0);
+    assert.throws(()=>topics.publish('read'+i,{body:''}));
+  }
+  for(let i=0;i<L.topics;i++)topics.subscribe('topic'+i,'person');
+  assert.throws(()=>topics.subscribe('extra','person'),/Topic limit/);assert.throws(()=>topics.publish('extra',{body:'hello'}),/Topic limit/);
+  assert.deepEqual(topics.subscribers('extra'),[]);
+  const subs=createPostOffice();for(let i=0;i<L.subscribersPerTopic;i++)subs.subscribe('alerts','person'+i);
+  assert.equal(subs.subscribe('alerts','person0').length,L.subscribersPerTopic);assert.throws(()=>subs.subscribe('alerts','extra'),/Subscriber limit/);
+  for(let i=0;i<L.receipts/L.subscribersPerTopic;i++)subs.publish('alerts',{body:'one'});
+  const summary=subs.summary('alerts');assert.equal(summary.queued,L.receipts);
+  assert.throws(()=>subs.publish('alerts',{body:'extra'}),/Receipt limit/);assert.deepEqual(subs.summary('alerts'),summary);
+  assert.equal(subs.publish('empty',{body:'no recipients'}).id,`msg-${summary.messages+1}`);
+  const msgs=createPostOffice();for(let i=0;i<L.messages;i++)msgs.publish('empty',{body:'one'});
+  assert.throws(()=>msgs.publish('other',{body:'extra'}),/Message limit/);assert.equal(msgs.summary('empty').messages,L.messages);assert.deepEqual(msgs.inbox('other'),[]);
+});
+
+test('quest board: reported events are data-only, cloned, bounded, and cannot create actual evidence',()=>{
+  const q=createQuestBoard();let traps=0;const x=q.addQuest({title:'work',eventKind:'done',subject:'project'});const before=q.list();
+  const getter={get kind(){traps++;q.addQuest({title:'bad',eventKind:'done'});return 'done';}};
+  const proxy=new Proxy({kind:'done',reported:true},{get(){traps++;throw Error('trap');},getPrototypeOf(){traps++;throw Error('trap');}});
+  for(const input of [getter,proxy,{kind:'done',reported:true,verified:true},{kind:'done',verified:'true'},
+    {kind:'done',reported:true,permission:'grant'},{kind:'done',reported:true,ref:{secret:'x'}},
+    {kind:'done',reported:true,at:NaN},{kind:'done',reported:true,subject:'a'.repeat(129)}])assert.throws(()=>q.recordEvent(input));
+  assert.equal(traps,0);assert.deepEqual(q.list(),before);
+  const r=q.recordEvent({kind:'done',subject:'project',reported:true,at:0,ref:'task-reference'});
+  assert.deepEqual(r.completed,[]);assert.equal(r.reported[0].id,x.id);r.reported[0].status='complete';r.reported[0].reportedEvidence[0].verification='verified';
+  assert.equal(q.list()[0].status,'open');assert.equal(q.list()[0].evidence,null);assert.equal(q.list()[0].reportedEvidence[0].verification,'caller-reported-unverified');
+  assert.equal(q.boss().openQuests,1);assert.equal(q.setBacklog(0).state,'unknown');
+  assert.throws(()=>q.addQuest({title:'bad',eventKind:'done',status:'complete'}));assert.throws(()=>q.setBacklog({valueOf(){traps++;return 0;}}));assert.equal(traps,0);
+});
+
+test('quest board: report-cap refusal is atomic across all matches and never awards completion',()=>{
+  const {LIMITS:L}=require('../src/core/quest-board');const q=createQuestBoard();
+  for(let i=0;i<L.quests;i++)q.addQuest({title:'fixture'+i,eventKind:'done'});
+  assert.throws(()=>q.addQuest({title:'overflow',eventKind:'done'}),/Quest limit/);
+  for(let i=0;i<L.reports/L.quests;i++)assert.deepEqual(q.recordEvent({kind:'done',reported:true}).completed,[]);
+  const before=q.list();assert.equal(before.flatMap(x=>x.reportedEvidence).length,L.reports);
+  assert.throws(()=>q.recordEvent({kind:'done',verified:true}),/Quest report limit/);
+  assert.deepEqual(q.list(),before);assert.equal(q.boss().openQuests,L.quests);assert.equal(q.boss().hp,null);
 });
