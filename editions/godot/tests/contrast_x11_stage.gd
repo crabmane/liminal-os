@@ -438,12 +438,12 @@ func _repaint(node: Node) -> void:
 # A restored frame that differs may have rewrapped, or may have changed for
 # another reason. Keep the byte-difference gate, and report geometry, focus and
 # clock from the exact pair of captured frames so native failures can be diagnosed.
-func _capture_state() -> Dictionary:
+func _capture_state(visible_clock: Label) -> Dictionary:
 	var controls := {}
 	_control_state(station, controls)
 	var focused := root.gui_get_focus_owner()
 	return {"controls": controls, "focus": str(focused.get_path()) if focused != null else "",
-		"window_focused": root.has_focus(), "clock": station.time_label.text}
+		"window_focused": root.has_focus(), "clock": visible_clock.text}
 
 func _control_state(node: Node, state: Dictionary) -> void:
 	if node is CanvasItem and not node.is_visible_in_tree(): return
@@ -491,19 +491,20 @@ func _rewrap_evidence(page: int, first: Image, third: Image, before: Dictionary,
 		"focus_before": before.focus, "focus_after": after.focus,
 		"window_focused_before": before.window_focused, "window_focused_after": after.window_focused,
 		"clock_before": before.clock, "clock_after": after.clock}
+
 # The application sets its clock whenever it gets the keyboard, and a Mac can hand that over a while
 # after the start. Measured with the clock standing still: it moves on a label nobody sees until then.
 func _look(screen: String) -> void:
 	var clock: Label = station.time_label
 	var spare := Label.new()
 	station.time_label = spare
-	await _look_still(screen)
+	await _look_still(screen, clock)
 	station.time_label = clock
 	spare.free()
 
 # Measure every text that is whole on screen. The side panel is scrolled a page at a time
 # until everything in it has been on screen once.
-func _look_still(screen: String) -> void:
+func _look_still(screen: String, visible_clock: Label) -> void:
 	if not problem.is_empty() or (not only.is_empty() and not screen.contains(only)): return
 	var scroll := station.features.get_parent() as ScrollContainer
 	scroll.scroll_vertical = 0
@@ -525,14 +526,14 @@ func _look_still(screen: String) -> void:
 			if again.get_data() != first.get_data(): since = Time.get_ticks_msec()
 			first = again
 		var still := Time.get_ticks_msec() - since >= 250
-		var before := _capture_state()
+		var before := _capture_state(visible_clock)
 		_ink(false)
 		var second := await _frame()
 		_ink(true)
 		var third := await _frame()
 		if still and third.get_data() != first.get_data():
 			# Record the exact differing frame pair before measuring again.
-			var evidence := _rewrap_evidence(page, first, third, before, _capture_state())
+			var evidence := _rewrap_evidence(page, first, third, before, _capture_state(visible_clock))
 			if diagnostics.size() < 4:
 				diagnostics.append(evidence)
 				printerr("CONTRAST_FRAME_CHANGED:", screen, ": ", JSON.stringify(evidence))

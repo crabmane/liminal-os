@@ -68,7 +68,7 @@ class WorkObservationTests(unittest.TestCase):
                 this.process=types.SimpleNamespace(poll=lambda:None)
                 this.desktop=types.SimpleNamespace(
                     screenshot=lambda pid,_path:pid==4321,
-                    work_vision=lambda _path: read_passes(),
+                    work_vision=lambda _path,_pid: read_passes(),
                     front=lambda:(front,"app"))
             def alive(this): pass
             def need(this,ok,message):
@@ -80,70 +80,93 @@ class WorkObservationTests(unittest.TestCase):
         it=iter(rows)
         def read_passes():
             value=next(it)
-            return value if isinstance(value,dict) else {"full":value,"pane":value}
+            return value if isinstance(value,dict) else {"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":value,"pane":value}
         return work_desk(Base)()
 
     def test_work_native_observer_uses_dedicated_read_only_script_and_rejects_invalid_output(self):
-        valid={"full":self.directory,"pane":self.directory}
+        valid={"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.directory,"pane":self.directory}
         with mock.patch.object(mac.subprocess,"run",return_value=types.SimpleNamespace(returncode=0,stdout=json.dumps(valid).encode())) as ran:
-            self.assertEqual(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")),valid)
+            self.assertEqual(mac.Mac().work_vision(Path("/tmp/current-screenshot.png"),4321),valid)
             argv=ran.call_args.args[0]
             self.assertEqual(argv[0],"/usr/bin/swift")
             self.assertEqual(Path(argv[1]).name,"observe_work_macos.swift")
-            self.assertEqual(argv[2:],["/tmp/current-screenshot.png"])
+            self.assertEqual(argv[2:],["/tmp/current-screenshot.png","4321"])
             self.assertEqual(ran.call_args.kwargs["timeout"],30)
             self.assertFalse(ran.call_args.kwargs["check"])
         for code,out in ((2,b"{}"),(0,b"["),(0,b"[]")):
             with mock.patch.object(mac.subprocess,"run",return_value=types.SimpleNamespace(returncode=code,stdout=out)):
-                self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")))
+                self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png"),4321))
         with mock.patch.object(mac.subprocess,"run",side_effect=subprocess.TimeoutExpired("swift",30)):
-            self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png")))
+            self.assertIsNone(mac.Mac().work_vision(Path("/tmp/current-screenshot.png"),4321))
 
     def test_independent_localized_proof_never_stitches_or_overrides_conflicting_full_frame(self):
         for state,rows in (("directory",self.directory),("command",self.command),
                            ("new-task",self.board),("title",self.title),("queue",self.queue)):
-            self.assertTrue(observed_state({"full":rows,"pane":rows[:-1]},state))
-            self.assertTrue(observed_state({"full":rows[:-1],"pane":rows},state))
-            self.assertFalse(observed_state({"full":rows[:-1],"pane":rows[-1:]},state))
-            self.assertFalse(observed_state({"full":rows[:-1]+work_rows(HINT+"Other control"),"pane":rows},state))
+            self.assertTrue(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows,"pane":rows[:-1]},state))
+            self.assertTrue(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows[:-1],"pane":rows},state))
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows[:-1],"pane":rows[-1:]},state))
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows[:-1]+work_rows(HINT+"Other control"),"pane":rows},state))
             for conflict in ("Crew Quarters · Local Identities","Go to Folder","Cancel","Open"):
-                self.assertFalse(observed_state({"full":work_rows(conflict),"pane":rows},state))
-                self.assertFalse(observed_state({"full":rows,"pane":work_rows(conflict)},state))
-            self.assertFalse(observed_state({"full":rows+[rows[0]],"pane":rows},state))
+                self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":work_rows(conflict),"pane":rows},state))
+                self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows,"pane":work_rows(conflict)},state))
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows+[rows[0]],"pane":rows},state))
             shifted=[{**r,"x":r["x"]+.03} for r in rows]
-            self.assertFalse(observed_state({"full":rows,"pane":shifted},state))
-            self.assertFalse(observed_state({"full":rows,"pane":[{"text":"","confidence":float("nan"),"x":.6,"y":.6}]},state))
-            self.assertFalse(observed_state({"full":None,"pane":rows},state))
-        self.assertTrue(observed_state({"full":self.nexus,"pane":[]}, "nexus"))
-        self.assertFalse(observed_state({"full":self.nexus[:-1],"pane":self.nexus}, "nexus"))
-        self.assertFalse(observed_state({"full":self.nexus,"pane":self.directory}, "nexus"))
-        self.assertFalse(observed_state({"full":self.command,"pane":self.directory}, "directory"))
-        self.assertFalse(observed_state({"full":self.board,"pane":self.queue}, "queue"))
-        self.assertFalse(observed_state({"full":[], "pane":[{**r,"x":.47} for r in self.directory]}, "directory"))
-        self.assertFalse(observed_state({"full":[{**r,"text":"DUSK"} if r["text"]=="dusk" else r for r in self.queue],"pane":self.queue},"queue"))
-        diagnostic=observation_summary({"full":self.directory+work_rows("PRIVATE unrelated screenshot text"),"pane":self.directory},"directory")
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows,"pane":shifted},state))
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows,"pane":[{"text":"","confidence":float("nan"),"x":.6,"y":.6}]},state))
+            self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":None,"pane":rows},state))
+        self.assertTrue(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus,"pane":[]}, "nexus"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus[:-1],"pane":self.nexus}, "nexus"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus,"pane":self.directory}, "nexus"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.command,"pane":self.directory}, "directory"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.board,"pane":self.queue}, "queue"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":[], "pane":[{**r,"x":.47} for r in self.directory]}, "directory"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":[{**r,"text":"DUSK"} if r["text"]=="dusk" else r for r in self.queue],"pane":self.queue},"queue"))
+        diagnostic=observation_summary({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.directory+work_rows("PRIVATE unrelated screenshot text"),"pane":self.directory},"directory")
         self.assertIn(DIRECTORY+":1/1", diagnostic)
         self.assertNotIn("PRIVATE", diagnostic)
 
+    def test_two_actual_layouts_and_fixed_veto_diagnostics(self):
+        # Approximate centers from reduced CI screenshots, not actual Vision
+        # records. Keep the same exact labels, confidence and order gates.
+        centered=[{"text":DIRECTORY,"confidence":.9,"x":.661,"y":.738},
+                  {"text":HINT+"Traveler","confidence":.9,"x":.646,"y":.667}]
+        filling=[{"text":DIRECTORY,"confidence":.9,"x":.787,"y":.789},
+                 {"text":HINT+"Shared Command Mode","confidence":.9,"x":.800,"y":.694},
+                 {"text":"Shared Command Mode","confidence":.9,"x":.815,"y":.165}]
+        self.assertTrue(observed_state({"crop":{"left":.554,"right":.776,"bottom":.237,"top":.829},"full":[],"pane":centered},"directory"))
+        self.assertTrue(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":filling,"pane":filling},"command"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":[],"pane":[centered[0],{**centered[1],"text":"Keyboard focus: Trave"}]},"directory"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":filling,"pane":[{**filling[-1],"y":.13}]},"command"))
+        self.assertFalse(observed_state({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":filling,"pane":[{**filling[-1],"x":.99}]},"command"))
+        self.assertIn("result=witness-position",observation_summary({"crop":{"left":.60,"right":.99,"bottom":.10,"top":.914},"full":filling,"pane":[{**filling[-1],"y":.13}]},"command"))
+        self.assertFalse(observed_state({"crop":{"left":.554,"right":.776,"bottom":.237,"top":.829},"full":centered,"pane":[{**centered[0],"x":.80}]},"directory"))
+        self.assertIn("result=focus-contradiction",observation_summary({"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":filling,"pane":[{**filling[1],"text":"Keyboard focus: Other"}]},"command"))
+        for crop in (None,{},{"left":.5,"right":.51,"bottom":.2,"top":.8},
+                     {"left":.1,"right":.95,"bottom":.2,"top":.8},
+                     {"left":float("nan"),"right":.9,"bottom":.2,"top":.8},
+                     {"left":.5,"right":.9,"bottom":.8,"top":.2}):
+            self.assertFalse(observed_state({"crop":crop,"full":filling,"pane":filling},"command"))
+        self.assertFalse(observed_state({"full":filling,"pane":filling},"command"))
+
     def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
         f6={"name":"open the World Directory","key":"F6","times":1}
-        d=self.desk([{"full":self.directory[:-1],"pane":self.directory}]);d.send(f6)
+        d=self.desk([{"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.directory[:-1],"pane":self.directory}]);d.send(f6)
         self.assertEqual(d.sent,[f6["name"]]);self.assertFalse(d.recovered_directory)
-        d=self.desk([{"full":self.nexus[:-1],"pane":self.nexus}])
+        d=self.desk([{"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus[:-1],"pane":self.nexus}])
         with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(f6)
         self.assertEqual(d.sent,[f6["name"]])
-        d=self.desk([{"full":self.nexus,"pane":self.directory}])
+        d=self.desk([{"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus,"pane":self.directory}])
         with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(f6)
         self.assertEqual(d.sent,[f6["name"]])
         for step,rows in (({"name":"queue the task","key":"Return","times":1},self.queue),
                           ({"name":"type the title","key":"type","times":4},self.title)):
-            mixed={"full":rows[:-1],"pane":rows}
+            mixed={"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows[:-1],"pane":rows}
             d=self.desk([mixed]);d.send(step);self.assertEqual(d.sent,[step["name"]])
             for kwargs in ({"changed":True},{"front":1111}):
                 d=self.desk([mixed],**kwargs)
                 with self.assertRaises(AssertionError):d.send(step)
                 self.assertEqual(d.sent,[])
-            d=self.desk([{"full":rows[:-1],"pane":rows[-1:]}])
+            d=self.desk([{"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":rows[:-1],"pane":rows[-1:]}])
             with self.assertRaises(AssertionError):d.send(step)
             self.assertEqual(d.sent,[])
 
@@ -1146,7 +1169,7 @@ class SelectedLongFileProof(unittest.TestCase):
                 "after":[b("Cancel",.6375,.3611),b("Open",.6781,.3622,.996,.05),
                          dict(b("long.txt",.60125,.4711),view=2)],
                 "bands":[{"left":.46,"right":.57,"bottom":.602222,"top":.624444,
-                          "occupancy":.951136,"blue":.9921875,"modalBlue":.05,
+                          "occupancy":.951136,"blue":.9921875,"modalBlue":.05,"localizedComplete":True,
                           "names":[dict(b("long.txt",.4875,.6122,1.,.02,w=.0275,h=.013),view=0)],
                           "titles":[dict(b("Files",.5056,.7189,w=.018,h=.013),view=2)]}]}
 
@@ -1163,6 +1186,8 @@ class SelectedLongFileProof(unittest.TestCase):
         row=band["names"][0];title=band["titles"][0]
         negatives=[
           wrong("blue",.54),wrong("modalBlue",.26),wrong("occupancy",.54),
+          wrong("localizedComplete",False),wrong("localizedComplete",1),
+          wrong("localizedComplete",None),
           wrong("left",.56),wrong("bottom",.60-1),wrong("right",.80),
           wrong("names",[]),wrong("titles",[]),
           wrong("names",[dict(row,text="other-visible-text")]),
@@ -1332,6 +1357,52 @@ class SelectedLongFileProof(unittest.TestCase):
             path.unlink()
             path.symlink_to(desk.files/"letter.md")
             self.assertFalse(desk.exact_long_fixture(str(path)))
+
+    def test_empty_local_name_allows_only_one_read_only_recapture(self):
+        from copy import deepcopy
+        for mode in ("absent", "twice-absent", "weak", "duplicate", "conflicting", "crop",
+                     "broad-conflict", "modal", "title", "fixture", "foreground", "unavailable",
+                     "incomplete", "malformed-status", "observer-unavailable"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                base=self.band_evidence()
+                good=deepcopy(base);bands=good.pop("bands")
+                first=deepcopy(bands);row=first[0]["names"][0]
+                first[0]["names"]=[]
+                if mode=="weak":first[0]["names"]=[dict(row,confidence=.64)]
+                if mode=="duplicate":first[0]["names"]=[row,dict(row)]
+                if mode=="conflicting":first[0]["names"]=[row,dict(row,text="other-visible-text",view=1)]
+                if mode=="crop":first[0]["names"]=[dict(row,left=.42,right=.45)]
+                if mode=="broad-conflict":good["after"].append(dict(row,blue=0.,view=3))
+                if mode=="modal":good["after"].append(self.box("Go to Folder",.5,.6))
+                if mode=="title":first[0]["titles"]=[]
+                if mode=="unavailable":first[0].pop("localizedComplete")
+                if mode=="incomplete":first[0]["localizedComplete"]=False
+                if mode=="malformed-status":first[0]["localizedComplete"]=1
+                seen=[];captures=[]
+                desk.window=7
+                def local(modal,fresh):
+                    self.assertEqual(modal.name,"go-to.png")
+                    seen.append(fresh.name)
+                    if mode=="fixture":Path(path).write_bytes(b"wrong")
+                    if mode=="observer-unavailable":return None
+                    return first if len(seen)==1 or mode=="twice-absent" else bands
+                desk.desktop=types.SimpleNamespace(
+                    screenshot=lambda _pid,p:captures.append(p.name) or True,
+                    selection_vision=lambda *_args:good,selection_band_vision=local,
+                    front=lambda **_kw:(8 if mode=="foreground" and seen else 7,"app"))
+                desk.need=self.assertTrue;desk.dialog=lambda:True
+                # Any input, including Return, is prohibited here.
+                desk.hand=lambda *_:self.fail("observation sent keys")
+                if mode=="foreground":
+                    with self.assertRaises(AssertionError):
+                        desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path)
+                else:
+                    actual=desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path)
+                    self.assertEqual(actual,mode=="absent")
+                self.assertEqual(captures,["selected.png","selected-again.png"] if mode in ("absent","twice-absent") else ["selected.png"])
 
     def test_native_band_observation_is_read_only_same_frame_and_one_final_return(self):
         item=VisualPathReadiness.item

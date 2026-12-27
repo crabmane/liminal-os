@@ -62,6 +62,8 @@ def verify(image):
     full=rows_for(image,(0,0,*size),size)
     cropped,region=pane(image)
     local=rows_for(cropped,region,size)
+    x,y,w,h=region
+    crop={"left":x/size[0],"right":(x+w)/size[0],"bottom":1-(y+h)/size[1],"top":1-y/size[1]}
     names=[r for r in local if normalized(r["text"])==normalized(DIRECTORY) and r["confidence"]>=.65]
     assert len(names)==1, "No unique confident title recovered by local OCR."
     title=names[0]
@@ -74,10 +76,10 @@ def verify(image):
                                       min(altered.width,box[2]+3),min(altered.height,box[3]+3)),fill=(0,0,0))
     masked=rows_for(altered,region,size)
     assert not any(normalized(r["text"])==normalized(DIRECTORY) for r in masked)
-    assert not observed_state({"full":[],"pane":masked},"directory")
+    assert not observed_state({"full":[],"pane":masked,"crop":crop},"directory")
     exact_focus=any(normalized(r["text"])==normalized(HINT+"Traveler") and r["confidence"]>=.65 for r in local)
     exact_full=any(normalized(r["text"])==normalized(DIRECTORY) and r["confidence"]>=.65 for r in full)
-    complete=observed_state({"full":full,"pane":local},"directory")
+    complete=observed_state({"full":full,"pane":local,"crop":crop},"directory")
     assert not complete or any(normalized(r["text"])==normalized(HINT+"Traveler") and r["confidence"]>=.65 for r in full+local)
     print(f"WORK_DIAGNOSTIC actual title recovered at x={title['x']:.4f} y={title['y']:.4f}, confidence={title['confidence']:.3f}; "
           f"full-frame exact title={exact_full}; localized exact focus={exact_focus}; complete proof={complete}; actual masked title refused")

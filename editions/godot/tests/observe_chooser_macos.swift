@@ -212,14 +212,16 @@ func blueBands(_ frame: CGImage) -> [[String: Any]] {
 // without inventing information. For white lettering on blue, the second
 // view simply inverts the red channel: source white glyphs become dark,
 // source blue background becomes light; no new characters are drawn.
+private enum LocalizedObservationFailure: Error { case unavailable }
+
 func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ contrast:Bool, _ view:Int, preserveConflict:Bool=false) throws -> [[String:Any]] {
     let sw=CGFloat(frame.width), sh=CGFloat(frame.height)
     let screen=CGRect(x:0,y:0,width:sw,height:sh)
     let bounds=region.integral.intersection(screen)
-    guard bounds.width>0, bounds.height>0, let crop=frame.cropping(to:bounds) else { return [] }
+    guard bounds.width>0, bounds.height>0, let crop=frame.cropping(to:bounds) else { throw LocalizedObservationFailure.unavailable }
     let scale=min(6.0,2400.0/Double(max(crop.width,crop.height)))
     let w=Int((Double(crop.width)*scale).rounded()), h=Int((Double(crop.height)*scale).rounded())
-    guard w>0,h>0,w<=2400,h<=2400, let rgb=CGColorSpace(name:CGColorSpace.sRGB) else { return [] }
+    guard w>0,h>0,w<=2400,h<=2400, let rgb=CGColorSpace(name:CGColorSpace.sRGB) else { throw LocalizedObservationFailure.unavailable }
     var pixels=[UInt8](repeating:0,count:w*h*4)
     let ok=pixels.withUnsafeMutableBytes { raw -> Bool in
         guard let ctx=CGContext(data:raw.baseAddress,width:w,height:h,bitsPerComponent:8,
@@ -228,7 +230,7 @@ func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ 
         ctx.draw(crop,in:CGRect(x:0,y:0,width:CGFloat(w),height:CGFloat(h)))
         return true
     }
-    guard ok else { return [] }
+    guard ok else { throw LocalizedObservationFailure.unavailable }
     if contrast {
         for i in stride(from:0,to:pixels.count,by:4) {
             let value=UInt8(255-Int(pixels[i]))
@@ -238,10 +240,12 @@ func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ 
     guard let provider=CGDataProvider(data:Data(pixels) as CFData),
           let image=CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:rgb,
             bitmapInfo:CGBitmapInfo(rawValue:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent) else { return [] }
+            provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent) else { throw LocalizedObservationFailure.unavailable }
     var rows=[[String:Any]]()
     for observation in try recognize(image) {
-        guard let candidate=observation.topCandidates(1).first,candidate.confidence>=0.65 else { continue }
+        guard let candidate=observation.topCandidates(1).first else { throw LocalizedObservationFailure.unavailable }
+        // Preserve weak localized name observations as a refusal, never as absence.
+        if candidate.confidence < 0.65 && !preserveConflict { continue }
         let text=candidate.string.trimmingCharacters(in:.whitespacesAndNewlines)
         if !allowed.contains(text) && !preserveConflict { continue }
         let b=observation.boundingBox
@@ -260,7 +264,7 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
     for var band in blueBands(after) {
         guard let left=band["left"] as? CGFloat,let right=band["right"] as? CGFloat,
               let bottom=band["bottom"] as? CGFloat,let top=band["top"] as? CGFloat,
-              let dim=blueFraction(modal,band) else { continue }
+              let dim=blueFraction(modal,band) else { throw LocalizedObservationFailure.unavailable }
         band["modalBlue"]=dim
         // Report a non-transition band as evidence of ambiguity, but
         // do not spend OCR time when its original pixels cannot pass.
@@ -287,6 +291,9 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
                            width:(right-left+0.16)*w,height:0.225*h)
         let titles=try localizedLabels(after,toolbar,["Files","files"],false,2)
         band["names"]=names; band["titles"]=titles
+        // Both filename passes and the title pass completed; a true empty
+        // filename result may now be distinguished from failed capture/OCR.
+        band["localizedComplete"]=true
         result.append(band)
     }
     return result

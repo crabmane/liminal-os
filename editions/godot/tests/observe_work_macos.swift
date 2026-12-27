@@ -35,17 +35,40 @@ func recognize(_ frame: CGImage, region: CGRect, original: CGImage) throws -> [[
     }
 }
 
-func rightPane(_ original: CGImage) -> (CGImage, CGRect)? {
-    let width = CGFloat(original.width), height = CGFloat(original.height)
-    // The fixed packaged app normally appears centered; this broad region
-    // includes the right-side heading, keyboard focus caption, scrolled
-    // controls and surrounding UI. The original full frame is still checked
-    // for competing panel titles and modal/duplicate focus evidence.
-    // If the window is positioned otherwise the full-frame proof may still
-    // work; never guess or force a window position.
-    let region = CGRect(x: width * 0.50, y: height * 0.10,
-                        width: width * 0.40, height: height * 0.75).integral
-        .intersection(CGRect(x: 0, y: 0, width: width, height: height))
+// Observe a unique normal window belonging to the checked foreground PID.
+// Screenshot and Quartz logical geometry must describe one display with
+// consistent aspect/scale. Refuse ambiguous, offscreen, or tiny windows.
+func windowRegion(_ original: CGImage, pid: Int) -> (CGRect, UInt32)? {
+    var displayCount: UInt32 = 0
+    guard CGGetActiveDisplayList(0, nil, &displayCount) == .success, displayCount == 1 else { return nil }
+    let display = CGDisplayBounds(CGMainDisplayID())
+    let sx = CGFloat(original.width) / display.width
+    let sy = CGFloat(original.height) / display.height
+    guard sx >= 0.5, sx <= 4, sy >= 0.5, sy <= 4, abs(sx-sy) <= 0.01,
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                  kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let own = windows.filter {
+        ($0[kCGWindowOwnerPID as String] as? NSNumber)?.intValue == pid &&
+        ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
+    }
+    guard own.count == 1, let info = own.first,
+          let number = info[kCGWindowNumber as String] as? NSNumber, number.uint32Value != 0,
+          let bounds = info[kCGWindowBounds as String] as? [String: CGFloat],
+          let x = bounds["X"], let y = bounds["Y"],
+          let w = bounds["Width"], let h = bounds["Height"],
+          [x,y,w,h].allSatisfy({ $0.isFinite }), w >= 500, h >= 350 else { return nil }
+    let window = CGRect(x:x,y:y,width:w,height:h)
+    guard display.contains(window) else { return nil }
+    // Crop the app-relative right pane, not a fixed screen percentage.
+    // Include the complete scroll area and focus caption on both centered
+    // and screen-filling windows. Do not move/resize the app.
+    return (CGRect(x: (x-display.minX+w*0.60)*sx,
+                  y:(y-display.minY+h*0.06)*sy,
+                  width:w*0.40*sx,height:h*0.90*sy).integral, number.uint32Value)
+}
+
+func rightPane(_ original: CGImage, region: CGRect) -> (CGImage, CGRect)? {
+    guard CGRect(x:0,y:0,width:CGFloat(original.width),height:CGFloat(original.height)).contains(region) else { return nil }
     guard let crop = original.cropping(to: region), crop.width > 0, crop.height > 0 else { return nil }
     let scale = min(3.0, 2400.0 / Double(max(crop.width, crop.height)))
     guard scale >= 1 else { return nil }
@@ -60,12 +83,18 @@ func rightPane(_ original: CGImage) -> (CGImage, CGRect)? {
     return (enlarged, region)
 }
 
-guard CommandLine.arguments.count == 2, let image = boundedImage(CommandLine.arguments[1]) else { exit(2) }
+guard CommandLine.arguments.count == 3, let image = boundedImage(CommandLine.arguments[1]),
+      let pid = Int(CommandLine.arguments[2]), pid > 0, let (crop,windowNumber) = windowRegion(image,pid:pid) else { exit(2) }
 do {
     let screen = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
     let full = try recognize(image, region: screen, original: image)
-    guard let (pane, region) = rightPane(image) else { exit(2) }
+    guard let (pane, region) = rightPane(image,region:crop) else { exit(2) }
     let localized = try recognize(pane, region: region, original: image)
-    let data = try JSONSerialization.data(withJSONObject: ["full": full, "pane": localized])
+    guard let (currentCrop,currentWindow) = windowRegion(image,pid:pid),
+          currentCrop == crop, currentWindow == windowNumber else { exit(2) }
+    let result: [String: Any] = ["full": full, "pane": localized,
+        "crop": ["left": Double(region.minX / screen.width), "right": Double(region.maxX / screen.width),
+                 "bottom": Double(1-region.maxY / screen.height), "top": Double(1-region.minY / screen.height)]]
+    let data = try JSONSerialization.data(withJSONObject: result)
     FileHandle.standardOutput.write(data)
 } catch { exit(3) }

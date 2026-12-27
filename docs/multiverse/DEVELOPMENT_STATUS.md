@@ -4441,3 +4441,115 @@ No new phase exit or broad completion is claimed. The preflight is based
 on historical main `24cdf4aa`; the live branch has advanced. Preserve both
 parents and synchronize actual main only after independent Mac repair
 validation and current native CI gates. No publication or release claim.
+
+### 2026-12-27 – Mac Work observer: actual window layouts (source candidate)
+
+On exact PR #227 head b1a2d6eea26cc7ee58ba02820f04731f56b1df6d, Apple
+Silicon job 160969569908 stopped Work at step 3 before Return, although
+the reduced diagnostic image (800×600, SHA-256
+eb0bf1afad4e11dcbce4dea2132bad87a875b665bb480036d6ae9a70a9c1404b)
+shows Directory, Shared Command Mode focus, and the selected control.
+The log reports full exact title/focus/control 1/1 each but the old pane
+only the control. Intel job 160969569927 stopped Work at F6 step 1: both
+passes reported 0/0 title and focus, though the 800×450 diagnostic image
+(SHA-256 a1fa2e9c113b2420e6541046f3bd8e133de881c2b6f19bf38cfa807f07e0b8ad)
+shows a smaller centered app window, correct Directory and Traveler focus.
+No original full-resolution Vision coordinates remain in those logs; the
+precise veto cause is not established. Intel Chosen independently failed
+its native sheet transition; this Work-only change does not fix Chosen.
+
+The proposed test helper derives the crop from the unique visible layer-zero
+window of the exact foreground PID on a single display, with matching
+logical/image aspect and bounded scale. It refuses ambiguous/offscreen/tiny
+geometry, rechecks the same window number and crop after recognition and retains independent
+full-frame recognition. Crop is the right 40% of the app window, top 6%
+through bottom 96%, bounded to the screenshot; the local row screen
+envelope is the exact normalized geometry returned by the native helper; Python requires finite bounded dimensions and every localized row to fall inside it. Missing, malformed, too narrow, oversized and out-of-crop geometry fail closed. The original confidence,
+required exact labels, full-screen positive label bounds/order, cross-pass
+position tolerances, conflicting focus/panel/modal/duplicate veto, and
+one-complete-pass requirement remain unchanged. Veto diagnostics contain
+fixed category labels only, never raw OCR text. No key or user action is
+retried; the original initial unchanged Nexus one-F6 recovery is unchanged.
+
+Offline Tesseract on the reduced images with manually observed window
+rectangles (Intel x179–621,y59–354; Apple x0–800,y20–554) recovered all
+three Apple exact labels at 3x, Intel title only (Traveler caption remained
+misread). This is not a native Vision result, nor proof of actual geometry
+query support on the Mac runner. Source-only tests and native validation
+are separate. Actual Swift/CoreGraphics compilation and Vision, both
+Mac packaged Work journeys, and the Intel Chosen failure remain release
+gates. Do not bypass or merge based on this source diagnostic.
+
+Linux source verification: 81 Mac-driver unittest fixtures passed, including
+reduced-layout centers and exact contradiction/partial/out-of-envelope
+negatives. Actual headless Work source ran 209 presses, eight saves and
+day three; lost-F6 and compact-focus checks passed. First source attempt
+found host Fontconfig cache files in the isolated profile; the unchanged
+test passed using a separate writable external Fontconfig cache. No actual
+Mac native execution or Chosen correction is claimed.
+
+### Combined Work and Chosen repairs — source evidence (2026-12-27)
+
+Exact PR #227 head b1a2d6eea26cc7ee58ba02820f04731f56b1df6d
+finished 19/22: Intel and Apple Silicon Godot smoke had actual failures,
+Electron Apple Silicon canceled before setup. Intel Chosen step 8
+failed with band-local filename evidence not unique; Intel Work first
+F6 reported no Directory/focus witnesses in either pass, though the
+reduced image visibly shows the centered app's Directory/Traveler.
+Apple Silicon Work step 3 reported all three required full-frame labels
+at high confidence but lacked pane title/focus; the reduced image shows
+Shared Command Mode focused. The underlying native Vision veto reason
+is not established by those reduced screenshots. No user input was
+repeated to repair the observation.
+
+Work source 3d902b75295c45818aaac83570d7099530137a1c (tree
+416aa753a913be194a7c6bfc979eef151ec90f6c), exact detached
+6ad56747b767b66e3fc523c10a16c884d541f90d, derives the right-pane crop
+from a uniquely identified normal window of the actual foreground PID
+on a single display, uses the same-frame independent full OCR, verifies
+stable window ID/geometry and exact crop row membership, and retains
+all original confidence, label, order/contradiction and action gates.
+Chosen source 50e10692bf24cf7a145951c689e2396a839a1a9e (tree
+c9c86d0f014811f5af483ffdb7c0db1777351979), exact detached
+01a16a532c699f0e304768a71ffe669ccff6d03a, allows one read-only fresh
+capture only after successful complete localization with genuinely zero
+filename witnesses and all other gates clean. Failed/unavailable,
+weak/conflicting/duplicated evidence cannot authorize a recapture;
+exact fixture and foreground binding and the prior positive gates are
+re-established, no Go To, typing or Return replay.
+
+Each independently reconstructed patch matched its exact source tree
+and 81/81 Mac driver tests passed. Root combined a48133b83ecb0c938262a711e9672a1203d9b9eb
+(tree d22597ba4ac4cfd1583dd94e6d1f4bed1ff5c583; remote detached
+ab31ecc9c5d38b8bc9cccd3143f4e25a293155c6) with no shared AST function
+conflict or wrong supplying parent. Root combined 123/123 Python
+Mac/packaging helpers and four actual Linux headless Godot source
+journeys passed: Work209 presses/8 saves/day3 plus lost-F6/compact focus,
+Chosen169/2 saves/4 selected/1 canceled, Brought307/5, Keys restart.
+Native macOS compilation, Vision and window-coordinate support are
+unverified. This is source-only evidence, not stable release or native
+passing status. Synchronize latest main and repeat relevant verification
+before a new exact-head hosted matrix; never retry the obsolete head.
+
+The combined source was synchronized with main a33901fdb7e06df8524d7b9da1623f4adce102f6
+at local9c3bd42879b82d59d1f3cf69d84ebc97e240c791, tree
+380be781d0d404a4e860e31cabac70e0c22816dd, detached exact
+831d236999c0a47a237bfcf28762c9f25339a483. Preserved the latest
+main hard-cap/task-context, Pi and Scout changes. Sole manual conflict
+contrast_x11_stage.gd retains main's frozen visible clock and prior
+pixel/focus diagnostics; explicit visible Label reference (not invisible
+spare), strengthened original exact freeze assertion and real headless
+regression verified. Independent final review approved source only;
+26/26 contrast tests passed independently and in root final, and actual
+headless CONTRAST_DIAGNOSTIC_OK with visible/spare distinction.
+Root 149/149 Mac and contrast helper tests on the synchronized source
+before the diagnostic-only correction; exact final changed contrast
+assertions rerun 26/26 and Godot parse/actual diagnostic pass. Four actual
+source journeys again Work209/8/day3 + lost-F6 and compact, Chosen169/2,
+Brought307/5, Keys restart. All Node source bytes unchanged by the final
+three diagnostic-only commits. Full Node 662 tests: 642 pass, one skip,
+19 unchanged AF_UNIX Discord listen EPERM failures (both counts 19),
+CORE0; not a green full suite. Current exact native check remains pending.
+No branch/ref changed; do not start CI until competing runs finish and
+main/head still match this candidate, and only merge with all required
+exact-head checks successful. No release or native-device claim.

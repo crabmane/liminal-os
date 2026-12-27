@@ -139,7 +139,9 @@ class Displays(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\bfaults\.append\(", stage)), 3)
         self.assertIn("\tproblem = \"\\n\".join(faults)\n\tvar ok := problem.is_empty()", stage)
         # The clock moves when the application gets the keyboard, which can be in the middle of a screen.
-        self.assertIn("\tstation.time_label = spare\n\tawait _look_still(screen)\n\tstation.time_label = clock\n", stage)
+        self.assertIn("\tstation.time_label = spare\n\tawait _look_still(screen, clock)\n\tstation.time_label = clock\n", stage)
+        self.assertIn('"clock": visible_clock.text', stage)
+        self.assertIn("var before := _capture_state(visible_clock)", stage)
         self.assertEqual(stage.count("await _look_still("), 1)
         station = (HERE.parent / "src" / "station.gd").read_text(encoding="utf-8")
         self.assertIn("if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):\n\t\t_set_time()", station)
