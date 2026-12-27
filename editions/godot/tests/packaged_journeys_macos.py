@@ -387,7 +387,7 @@ def selected_long_file_refusal(evidence):
     if labels(after,("Go to Folder","Go To Folder")):
         return "modal-placeholder-remains"
     titles = labels(after, ("files","Files"))
-    raw_long = credible(after,("long.txt",))
+    raw_long = credible(after,("HUGEDATA.txt",))
     if any(not eligible(row) for row in raw_long):
         return "long-file-observation-outside-chooser"
     long_rows = chooser_view_duplicates(raw_long)
@@ -436,7 +436,7 @@ def selected_long_file_refusal(evidence):
         raw_names=band.get("names")
         if credible(raw_names,("other-visible-text",)):
             return "band-local-filename-other-visible-text"
-        names=credible(raw_names,("long.txt",))
+        names=credible(raw_names,("HUGEDATA.txt",))
         local_titles=credible(band.get("titles"),("files","Files"))
         if not isinstance(raw_names,list) or len(raw_names)>500:
             return "band-local-filename-invalid-list"
@@ -444,7 +444,7 @@ def selected_long_file_refusal(evidence):
             # Only classify this as weak exact evidence when the entire
             # rejected set actually has finite, ordered valid boxes and
             # exact text. Unknown/weak other labels remain a hard veto.
-            if all(isinstance(r,dict) and r.get("text")=="long.txt"
+            if all(isinstance(r,dict) and r.get("text")=="HUGEDATA.txt"
                    and all(type(r.get(k)) in (int,float) and math.isfinite(r[k]) and 0<=r[k]<=1
                            for k in ("left","right","bottom","top","confidence"))
                    and r["right"]>r["left"] and r["top"]>r["bottom"]
@@ -621,47 +621,71 @@ def _pixel_only_png(encoded, width, height):
     return base64.b64encode(b"".join(kept)).decode("ascii")
 
 
-def selected_glyph_diagnostic(evidence, refusal):
+def selected_glyph_diagnostic(evidence, refusal, stages=None):
     """Optional pixels from a strictly scoped fixture glyph; never acceptance.
 
     The actual refusal remains unchanged. The strong-only projection is
     exclusively a disclosure boundary: no other credible/unknown/malformed
     label, shifted box, same view or independent chooser veto may be present.
     """
+    # Fixed stage names are a diagnostic side channel only. They cannot
+    # authorize disclosure or change any independent selection predicate.
+    def note(stage):
+        if stages is not None: stages.append(stage)
     if refusal!="band-local-filename-invalid-or-weak-other" or selected_long_file_refusal(evidence)!=refusal:
+        note("scope")
         return None
     candidates=[]
     for band in evidence.get("bands",[]):
         if not isinstance(band,dict): return None
+        note("name-pair")
         names=band.get("names")
         fields={"text","left","right","bottom","top","confidence","view","blue","modalBlue"}
-        if not isinstance(names,list) or len(names)!=2 or not all(isinstance(n,dict) and set(n)==fields for n in names):
+        if not isinstance(names,list) or len(names)!=2:
             continue
-        exact=[n for n in names if n["text"]=="long.txt"]
+        note("field-shape")
+        if not all(isinstance(n,dict) and set(n)==fields for n in names):
+            continue
+        note("exact-weak-pair")
+        exact=[n for n in names if n["text"]=="HUGEDATA.txt"]
         weak=[n for n in names if n["text"]=="other-visible-text"]
         if len(exact)!=1 or len(weak)!=1: continue
         x,y=exact[0],weak[0]
+        note("finite-fields")
         if not all(type(n[k]) in (int,float) and math.isfinite(n[k]) and 0<=n[k]<=1
                    for n in (x,y) for k in ("left","right","bottom","top","confidence","blue","modalBlue")):
             continue
+        note("confidence-view-overlap")
         if (not .65<=x["confidence"] or not y["confidence"]<.65
                 or type(x["view"]) is not int or type(y["view"]) is not int or {x["view"],y["view"]}!={0,1}
                 or not (x["left"]<=y["left"]<y["right"]<=x["right"] and x["bottom"]<=y["bottom"]<y["top"]<=x["top"])
                 or not (band["left"]<=x["left"]<x["right"]<=band["right"] and band["bottom"]<=x["bottom"]<x["top"]<=band["top"])):
             continue
+        note("scope")
         projected=dict(evidence,bands=[dict(b,names=[x]) if b is band else b for b in evidence["bands"]])
         if selected_long_file_refusal(projected) is not None:
             continue
+        note("crop-metadata")
         d=band.get("diagnostic")
         if not isinstance(d,dict) or set(d)!={"frameWidth","frameHeight","png"}:continue
         fw,fh=d["frameWidth"],d["frameHeight"]
         if type(fw) is not int or type(fh) is not int or not 1<=fw<=8192 or not 1<=fh<=8192:continue
+        note("crop-dimensions")
         width=math.floor(x["right"]*fw)-math.ceil(x["left"]*fw)
         height=math.floor((1-x["bottom"])*fh)-math.ceil((1-x["top"])*fh)
         if not (1<=width<=512 and 1<=height<=128 and width*height<=32768):continue
+        note("pixel-png")
         diagnostic=_pixel_only_png(d["png"],width,height)
         if diagnostic: candidates.append(diagnostic)
+    if len(candidates)>1: note("ambiguous")
     return candidates[0] if len(candidates)==1 else None
+
+def glyph_refusal_stage(stages):
+    """Summarize only internal fixed stages, never observer values."""
+    order=("name-pair","field-shape","exact-weak-pair","finite-fields",
+           "confidence-view-overlap","scope","crop-metadata","crop-dimensions",
+           "pixel-png","ambiguous")
+    return next((stage for stage in reversed(order) if stage in stages),"scope")
 
 
 class Mac:
@@ -1152,7 +1176,7 @@ class Chooser:
             self.finish("key code 53")
             return
         self.need(re.fullmatch(r"[A-Za-z0-9_./-]+", path), f"This path cannot be typed as it stands: {path}")
-        if self.word != "chosen" or name != "choose long.txt":
+        if self.word != "chosen" or name != "choose HUGEDATA.txt":
             self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
             self.shot(name)
             self.finish("key code 36")
@@ -1249,15 +1273,25 @@ class Chooser:
                         # A fixed synthetic name's glyph crop may help
                         # diagnose the refusal, never authorize action. Use
                         # only this exact observed frame and recheck scope.
-                        diagnostic=selected_glyph_diagnostic(evidence,refusal)
-                        if (diagnostic and os.environ.get("LIMINAL_DISPOSABLE_DESKTOP")=="1"
-                                and self.dialog() and self.exact_long_fixture(path)
-                                and self.desktop.front(patience=5)[0]==self.window):
-                            print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC refused selection; synthetic glyph only")
-                            for index in range(0,len(diagnostic),3000):
-                                print(f"PACKAGED_CHOOSER_GLYPH_PNG {index//3000:04d} {diagnostic[index:index+3000]}")
-                        else:
-                            print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC unavailable or scope refused")
+                        stages=[]
+                        try:
+                            diagnostic=selected_glyph_diagnostic(evidence,refusal,stages)
+                            # Preserve the original scope observations exactly,
+                            # including short-circuiting and foreground check.
+                            if (diagnostic and os.environ.get("LIMINAL_DISPOSABLE_DESKTOP")=="1"
+                                    and self.dialog() and self.exact_long_fixture(path)
+                                    and self.desktop.front(patience=5)[0]==self.window):
+                                print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC refused selection; synthetic glyph only")
+                                for index in range(0,len(diagnostic),3000):
+                                    print(f"PACKAGED_CHOOSER_GLYPH_PNG {index//3000:04d} {diagnostic[index:index+3000]}")
+                            else:
+                                stage="binding-refused" if diagnostic else glyph_refusal_stage(stages)
+                                print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC unavailable or scope refused stage="+stage)
+                        except Exception:
+                            # Optional diagnosis or log failure does not
+                            # replace the original selected-row refusal.
+                            try: print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC unavailable or scope refused stage=diagnostic-error")
+                            except Exception: pass
                 else:
                     print("PACKAGED_CHOOSER_SELECTION_BAND unavailable")
             return refusal

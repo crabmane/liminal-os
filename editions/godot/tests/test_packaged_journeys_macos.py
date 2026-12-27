@@ -1126,16 +1126,16 @@ class FixturePathSpelling(unittest.TestCase):
                 desk = kind("unused", alias, "chosen", rule, object())
             self.assertEqual(desk.files, (real / "files").resolve(strict=True))
             self.assertTrue(desk.files.samefile(alias / "files"))
-            file = desk.files / "long.txt"
-            self.assertTrue(file.samefile(alias / "files" / "long.txt"))
-            self.assertEqual(file.read_bytes(), (alias / "files" / "long.txt").read_bytes())
+            file = desk.files / "HUGEDATA.txt"
+            self.assertTrue(file.samefile(alias / "files" / "HUGEDATA.txt"))
+            self.assertEqual(file.read_bytes(), (alias / "files" / "HUGEDATA.txt").read_bytes())
             self.assertIn("PACKAGED_CHOOSER_FIXTURE_SPELLING "
                           + mac.fixture_spelling(str(alias / "files")) + " -> "
                           + mac.fixture_spelling(str(desk.files)), log.getvalue())
             self.assertNotIn(tmp, log.getvalue())
 
     def test_diagnostic_classifies_only_fixed_alternatives_never_returns_raw_data(self):
-        expected = b"/private/var/folders/private-fixture/files/long.txt"
+        expected = b"/private/var/folders/private-fixture/files/HUGEDATA.txt"
         old = b"synthetic-sentinel"
         for data, kind in [
             (expected, "exact"), (old, "sentinel"), (b"", "empty"),
@@ -1143,7 +1143,7 @@ class FixturePathSpelling(unittest.TestCase):
             (expected+b"\n", "exact-plus-line-ending"),
             (b"file://"+expected, "file-url"),
             (b"file://"+expected[len(b"/private"):], "file-url-private-prefix-alias"),
-            (b"long.txt", "basename-only"), (b"/unknown/private-value", "different-absolute-path"),
+            (b"HUGEDATA.txt", "basename-only"), (b"/unknown/private-value", "different-absolute-path"),
             (b"\xff", "other-non-ascii"), (b"confidential-clipboard-data", "other"), (None, "unavailable")
         ]:
             self.assertEqual(mac.copy_observation(data, expected, old), kind)
@@ -1156,7 +1156,7 @@ class FixturePathSpelling(unittest.TestCase):
 
 class PathReadiness(unittest.TestCase):
     def test_long_path_confirmation_requires_focused_field_and_exact_text(self):
-        path = "/tmp/files/long.txt"
+        path = "/tmp/files/HUGEDATA.txt"
         for typed, submitted, error in ((path, "", None),
                                         (path[:-1], "", "exact fixture path"),
                                         (None, "", "exact fixture path"),
@@ -1183,10 +1183,10 @@ class PathReadiness(unittest.TestCase):
                 desk.finish = lambda key: sent.append("finish:" + key)
                 if error:
                     with self.assertRaisesRegex(AssertionError, error):
-                        desk.answer(path, "choose long.txt")
+                        desk.answer(path, "choose HUGEDATA.txt")
                     self.assertNotIn("finish:key code 36", sent)
                 else:
-                    desk.answer(path, "choose long.txt")
+                    desk.answer(path, "choose HUGEDATA.txt")
                     self.assertEqual(sent, [mac.GO_TO, f'keystroke "{path}"', "key code 36", "finish:key code 36"])
 
 
@@ -1247,7 +1247,7 @@ class VisualPathReadiness(unittest.TestCase):
 
     def test_readiness_refusal_logs_same_observations_only_and_never_sends_input(self):
         private="PRIVATE-FIXTURE-SENTINEL-DO-NOT-LOG"
-        path="/tmp/"+private+"/long.txt"
+        path="/tmp/"+private+"/HUGEDATA.txt"
         for diagnostic_failure in (None,"classification","print"):
             with self.subTest(diagnostic_failure=diagnostic_failure):
                 desk=object.__new__(mac.Chooser)
@@ -1276,7 +1276,7 @@ class VisualPathReadiness(unittest.TestCase):
                     if diagnostic_failure=="print":
                         stack.enter_context(mock.patch("builtins.print",side_effect=OSError(private)))
                     with self.assertRaisesRegex(AssertionError,"did not take focus or show its exact placeholder"):
-                        desk.answer(path,"choose long.txt")
+                        desk.answer(path,"choose HUGEDATA.txt")
                 self.assertEqual(sent,[mac.GO_TO]);self.assertEqual(copied,[])
                 self.assertEqual(shots,["chooser.png","go-to.png","go-to.png"])
                 self.assertEqual(visions,["go-to.png","go-to.png"])
@@ -1291,7 +1291,7 @@ class VisualPathReadiness(unittest.TestCase):
                     self.assertEqual(output.getvalue(),"")
 
     def test_readiness_refusal_without_modal_capture_never_observes_new_frame(self):
-        path="/tmp/private-fixture-sentinel/long.txt"
+        path="/tmp/private-fixture-sentinel/HUGEDATA.txt"
         desk=object.__new__(mac.Chooser)
         desk.word,desk.window,desk.again="chosen",7,4
         sent=[];shots=[]
@@ -1307,7 +1307,7 @@ class VisualPathReadiness(unittest.TestCase):
         out=io.StringIO()
         with contextlib.redirect_stdout(out):
             with self.assertRaisesRegex(AssertionError,"did not take focus or show its exact placeholder"):
-                desk.answer(path,"choose long.txt")
+                desk.answer(path,"choose HUGEDATA.txt")
         self.assertEqual(sent,[mac.GO_TO]);self.assertEqual(shots,["chooser.png","go-to.png"])
         self.assertEqual(out.getvalue(),"PACKAGED_CHOOSER_READINESS_REFUSAL first=unavailable recapture=unavailable "
                          "baseline_capture=true modal_capture=false ax_before=false ax_modal=false ax_focus_change=false "
@@ -1318,23 +1318,23 @@ class VisualPathReadiness(unittest.TestCase):
         item=self.item
         baseline=[item("Cancel",.63,.37,.92),item("Open",.69,.37)]
         modal=[item("Go to Folder",.42,.60),item("Cancel",.63,.37,.75)]
-        after=[item("Cancel",.63,.37,.91),item("Open",.69,.37),item("long.txt",.50,.55)]
+        after=[item("Cancel",.63,.37,.91),item("Open",.69,.37),item("HUGEDATA.txt",.50,.55)]
         self.assertTrue(mac.go_to_visible(modal))
         self.assertFalse(mac.go_to_visible([item("Go to Folder",.02,.95)]))
         self.assertFalse(mac.go_to_visible([item("Go to Folder",confidence=.1)]))
         self.assertFalse(mac.go_to_visible(None))
-        self.assertTrue(mac.visual_sheet_gone(baseline,modal,after,"long.txt"))
+        self.assertTrue(mac.visual_sheet_gone(baseline,modal,after,"HUGEDATA.txt"))
         for bad in ([*after,item("Go to Folder")], [*after,item("Cancel")],
                     [item("Cancel",.63,.37,.75),*after[1:]],after[:2],None,
                     [item("Cancel",.50,.37,.91),*after[1:]]):
-            self.assertFalse(mac.visual_sheet_gone(baseline,modal,bad,"long.txt"))
+            self.assertFalse(mac.visual_sheet_gone(baseline,modal,bad,"HUGEDATA.txt"))
 
     def test_ax_unavailable_requires_fresh_copy_and_positive_transition(self):
-        path="/tmp/files/long.txt"
+        path="/tmp/files/HUGEDATA.txt"
         item=self.item
         base=[item("Cancel",.63,.37,.92)]
         modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
-        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("HUGEDATA.txt")]
         for ready,copied,accepted,error in ((True,path,True,None),(False,path,True,"did not take focus"),
                                              (True,"sentinel",True,"exact fixture path"),
                                              (True,path,False,"no positive sheet transition")):
@@ -1355,20 +1355,20 @@ class VisualPathReadiness(unittest.TestCase):
                 desk.dialog=lambda:True
                 desk.finish=lambda key:sent.append("finish:"+key)
                 if error:
-                    with self.assertRaisesRegex(AssertionError,error):desk.answer(path,"choose long.txt")
+                    with self.assertRaisesRegex(AssertionError,error):desk.answer(path,"choose HUGEDATA.txt")
                     self.assertNotIn("finish:key code 36",sent)
                     if not ready:self.assertNotIn(f'keystroke "{path}"',sent)
                     if copied!=path:self.assertNotIn("key code 36",sent)
                 else:
-                    desk.answer(path,"choose long.txt")
+                    desk.answer(path,"choose HUGEDATA.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
 
     def test_one_read_only_recapture_can_establish_late_exact_readiness(self):
-        path="/tmp/files/long.txt"
+        path="/tmp/files/HUGEDATA.txt"
         item=self.item
         baseline=[item("Cancel",.63,.37,.92)]
         modal=[item("Go to Folder",.39,.61),item("Cancel",.63,.37,.75)]
-        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("HUGEDATA.txt")]
         wrong=[item("Go to Folders",.39,.61)]
         weak=[item("Go to Folder",.39,.61,confidence=.64)]
         outside=[item("Go to Folder",.10,.61)]
@@ -1415,23 +1415,23 @@ class VisualPathReadiness(unittest.TestCase):
                 desk.finish=lambda key:sent.append("finish:"+key)
                 with mock.patch.object(mac.time,"sleep"):
                     if succeeded:
-                        desk.answer(path,"choose long.txt")
+                        desk.answer(path,"choose HUGEDATA.txt")
                         self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
                         self.assertEqual(shots.count("go-to.png"),2)
                         self.assertEqual(visions.count("go-to.png"),2,"positive modal rows reused during transition")
                     else:
                         with self.assertRaisesRegex(AssertionError,error):
-                            desk.answer(path,"choose long.txt")
+                            desk.answer(path,"choose HUGEDATA.txt")
                         self.assertEqual(sent,[mac.GO_TO],"no path or Return without positive current evidence")
                     self.assertLessEqual(shots.count("go-to.png"),2)
                     self.assertLessEqual(visions.count("go-to.png"),2)
 
     def test_visual_delayed_copy_observed_without_replaying_keys(self):
-        path="/tmp/files/long.txt"
+        path="/tmp/files/HUGEDATA.txt"
         item=self.item
         base=[item("Cancel",.63,.37,.92)]
         modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
-        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("HUGEDATA.txt")]
         desk=object.__new__(mac.Chooser)
         desk.word,desk.window,desk.again="chosen",7,4
         sent=[]; reads=[]; seeded=[]; observations=[]
@@ -1461,7 +1461,7 @@ class VisualPathReadiness(unittest.TestCase):
         desk.dialog=lambda:True
         desk.finish=lambda key:sent.append("finish:"+key)
         with mock.patch.object(mac.time,"sleep"):
-            desk.answer(path,"choose long.txt")
+            desk.answer(path,"choose HUGEDATA.txt")
         self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
         self.assertEqual(observations,["front"]*3+["front","read","front"]*3)
 
@@ -1478,8 +1478,8 @@ class SelectedLongFileProof(unittest.TestCase):
         b=self.box
         return {"before":[b("Cancel",.635,.36),b("Open",.678,.36)],
                 "after":[b("Cancel",.635,.36),b("Open",.678,.36,.90,.05),
-                         b("Files",.505,.72),b("long.txt",.482,.614,.84,.02),
-                         b("long.txt",.601,.472)]}
+                         b("Files",.505,.72),b("HUGEDATA.txt",.482,.614,.84,.02),
+                         b("HUGEDATA.txt",.601,.472)]}
 
     def band_evidence(self):
         # Actual after-frame geometry measured from Intel job160844492979
@@ -1489,10 +1489,10 @@ class SelectedLongFileProof(unittest.TestCase):
         b=self.box
         return {"before":[b("Cancel",.6375,.3611),b("Open",.6781,.3622)],
                 "after":[b("Cancel",.6375,.3611),b("Open",.6781,.3622,.996,.05),
-                         dict(b("long.txt",.60125,.4711),view=2)],
+                         dict(b("HUGEDATA.txt",.60125,.4711),view=2)],
                 "bands":[{"left":.46,"right":.57,"bottom":.602222,"top":.624444,
                           "occupancy":.951136,"blue":.9921875,"modalBlue":.05,"localizedComplete":True,
-                          "names":[dict(b("long.txt",.4875,.6122,1.,.02,w=.0275,h=.013),view=0)],
+                          "names":[dict(b("HUGEDATA.txt",.4875,.6122,1.,.02,w=.0275,h=.013),view=0)],
                           "titles":[dict(b("Files",.5056,.7189,w=.018,h=.013),view=2)]}]}
 
     def test_actual_band_geometry_requires_localized_exact_filename_and_title(self):
@@ -1513,6 +1513,8 @@ class SelectedLongFileProof(unittest.TestCase):
           wrong("left",.56),wrong("bottom",.60-1),wrong("right",.80),
           wrong("names",[]),wrong("titles",[]),
           wrong("names",[dict(row,text="other-visible-text")]),
+          wrong("names",[dict(row,text="long.txt")]),
+          wrong("names",[dict(row,text="hugedata.txt")]),
           wrong("names",[dict(row,confidence=.64)]),
           wrong("names",[row,dict(row,text="other-visible-text",view=1)]),
           wrong("names",[row,dict(row,view=0)]),
@@ -1621,14 +1623,40 @@ class SelectedLongFileProof(unittest.TestCase):
                 self.assertIsNone(mac.selected_glyph_diagnostic(bad,refusal))
                 self.assertFalse(mac.selected_long_file(bad))
 
+    def test_glyph_refusal_stages_are_fixed_and_do_not_change_refusal(self):
+        from copy import deepcopy
+        good,*_=self.glyph_fixture()
+        refusal="band-local-filename-invalid-or-weak-other"
+        for stage in ("name-pair","field-shape","exact-weak-pair","finite-fields",
+                      "confidence-view-overlap","scope","crop-metadata","crop-dimensions","pixel-png"):
+            with self.subTest(stage=stage):
+                bad=deepcopy(good);band=bad["bands"][0];exact,weak=band["names"]
+                if stage=="name-pair": band["names"]=[weak]
+                elif stage=="field-shape": weak["PRIVATE-SENTINEL"]=True
+                elif stage=="exact-weak-pair": weak["text"]="PRIVATE-SENTINEL"
+                elif stage=="finite-fields": weak["blue"]=float("nan")
+                elif stage=="confidence-view-overlap": weak["view"]=exact["view"]
+                elif stage=="scope": band["titles"]=[]
+                elif stage=="crop-metadata": band.pop("diagnostic")
+                elif stage=="crop-dimensions": band["diagnostic"]["frameWidth"]=1
+                elif stage=="pixel-png": band["diagnostic"]["png"]="PRIVATE-SENTINEL"
+                stages=[]
+                self.assertEqual(mac.selected_long_file_refusal(bad),refusal)
+                self.assertIsNone(mac.selected_glyph_diagnostic(bad,refusal,stages))
+                self.assertEqual(mac.glyph_refusal_stage(stages),stage)
+                self.assertNotIn("PRIVATE-SENTINEL",str(stages))
+                self.assertFalse(mac.selected_long_file(bad))
+        self.assertEqual(mac.glyph_refusal_stage(["name-pair","scope","crop-metadata","field-shape"]),"crop-metadata")
+        self.assertEqual(mac.glyph_refusal_stage(["PRIVATE-SENTINEL"]),"scope")
+
     def test_scoped_glyph_export_does_not_change_refusal_or_recapture(self):
         import os
-        for mode in ("disposable","not-disposable","fixture-changed","dialog-gone","foreground-changed"):
+        for mode in ("disposable","not-disposable","fixture-changed","dialog-gone","foreground-changed","diagnostic-error","log-error"):
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.word,desk.window="chosen",7
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
-                path=str(desk.files/"long.txt")
+                path=str(desk.files/"HUGEDATA.txt")
                 evidence,core,*_=self.glyph_fixture();bands=evidence.pop("bands")
                 captures=[];seen=[];sent=[];checks=[]
                 exact=desk.exact_long_fixture
@@ -1648,14 +1676,26 @@ class SelectedLongFileProof(unittest.TestCase):
                     selection_vision=lambda *_args:evidence,selection_band_vision=local)
                 desk.hand=lambda keys:sent.extend(keys)
                 desk.need=self.assertTrue
-                with mock.patch.dict(os.environ,{"LIMINAL_DISPOSABLE_DESKTOP":"1" if mode!="not-disposable" else "0"}),contextlib.redirect_stdout(io.StringIO()) as output:
+                diagnostic=mac.selected_glyph_diagnostic
+                if mode=="diagnostic-error":
+                    def diagnostic(*_args): raise ValueError("PRIVATE-SENTINEL")
+                actual_print=print
+                def log(*args,**kwargs):
+                    if mode=="log-error" and str(args[0]).startswith("PACKAGED_CHOOSER_GLYPH_"):
+                        raise OSError("PRIVATE-SENTINEL")
+                    actual_print(*args,**kwargs)
+                with mock.patch("builtins.print",log),mock.patch.object(mac,"selected_glyph_diagnostic",diagnostic),mock.patch.dict(os.environ,{"LIMINAL_DISPOSABLE_DESKTOP":"1" if mode!="not-disposable" else "0"}),contextlib.redirect_stdout(io.StringIO()) as output:
                     self.assertFalse(desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path))
                 self.assertEqual(captures,["selected.png"])
                 self.assertEqual(sent,[])
                 self.assertIn("band-local-filename-invalid-or-weak-other",output.getvalue())
                 emitted=[line.split(" ",2)[2] for line in output.getvalue().splitlines() if line.startswith("PACKAGED_CHOOSER_GLYPH_PNG ")]
                 if mode=="disposable":self.assertEqual(base64.b64decode("".join(emitted)),core)
-                else:self.assertFalse(emitted)
+                else:
+                    self.assertFalse(emitted)
+                    if mode!="log-error":
+                        self.assertIn("stage="+("diagnostic-error" if mode=="diagnostic-error" else "binding-refused"),output.getvalue())
+                self.assertNotIn("PRIVATE-SENTINEL",output.getvalue())
 
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy
@@ -1666,7 +1706,8 @@ class SelectedLongFileProof(unittest.TestCase):
             if index is not None:result["after"][index].update(changes)
             return result
         negatives=[
-            mutated(3,text="long.tx"), mutated(3,confidence=.64),
+            mutated(3,text="HUGEDATA.tx"), mutated(3,text="long.txt"),
+            mutated(3,text="hugedata.txt"), mutated(3,confidence=.64),
             mutated(3,blue=.54), mutated(3,blue=.0), mutated(3,modalBlue=.6),
             mutated(1,blue=.54), mutated(1,modalBlue=.6),
             mutated(1,blue=float("nan")),mutated(1,blue=True),
@@ -1678,7 +1719,7 @@ class SelectedLongFileProof(unittest.TestCase):
         for index in range(4):
             result=deepcopy(good); result["after"].pop(index);negatives.append(result)
         result=deepcopy(good);result["after"].append(self.box("Go to Folder",.50,.60));negatives.append(result)
-        result=deepcopy(good);result["after"].append(self.box("long.txt",.52,.59,.95,0.));negatives.append(result)
+        result=deepcopy(good);result["after"].append(self.box("HUGEDATA.txt",.52,.59,.95,0.));negatives.append(result)
         result=deepcopy(good);result["before"][0].update(bottom=.20,top=.21);negatives.append(result)
         result=deepcopy(good);result["before"].pop();negatives.append(result)
         result=deepcopy(good);result["after"][3].pop("modalBlue");negatives.append(result)
@@ -1784,10 +1825,14 @@ class SelectedLongFileProof(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             desk=object.__new__(mac.Chooser)
             desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
-            path=desk.files/"long.txt"
+            path=desk.files/"HUGEDATA.txt"
             self.assertTrue(desk.exact_long_fixture(str(path)))
             self.assertFalse(desk.exact_long_fixture(str(desk.files/"letter.md")))
-            self.assertFalse(desk.exact_long_fixture(str(desk.files)+"/../files/long.txt"))
+            self.assertFalse(desk.exact_long_fixture(str(desk.files)+"/../files/HUGEDATA.txt"))
+            for wrong_name in ("long.txt", "hugedata.txt", "HUGEDATA.tx"):
+                wrong=desk.files/wrong_name
+                wrong.write_bytes(path.read_bytes())
+                self.assertFalse(desk.exact_long_fixture(str(wrong)))
             path.write_bytes(b"b"*8193)
             self.assertFalse(desk.exact_long_fixture(str(path)))
             path.unlink()
@@ -1803,7 +1848,7 @@ class SelectedLongFileProof(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
-                path=str(desk.files/"long.txt")
+                path=str(desk.files/"HUGEDATA.txt")
                 base=self.band_evidence()
                 good=deepcopy(base);bands=good.pop("bands")
                 first=deepcopy(bands);row=first[0]["names"][0]
@@ -1851,7 +1896,7 @@ class SelectedLongFileProof(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
-                path=str(desk.files/"long.txt")
+                path=str(desk.files/"HUGEDATA.txt")
                 evidence=self.band_evidence();bands=evidence.pop("bands")
                 if mode=="wrong-band":bands[0]["names"][0]["text"]="other-visible-text"
                 if mode=="wrong-fixture":Path(path).write_bytes(b"b"*8193)
@@ -1865,7 +1910,7 @@ class SelectedLongFileProof(unittest.TestCase):
                     screenshot=lambda _pid,_path:True,
                     vision=lambda file:{"chooser.png":[item("Cancel",.63,.37,.92)],
                         "go-to.png":[item("Go to Folder"),item("Cancel",.63,.37,.75)],
-                        "accepted.png":[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]}[file.name],
+                        "accepted.png":[item("Cancel",.63,.37,.75),item("Open"),item("HUGEDATA.txt")]}[file.name],
                     windows=lambda _pid:"chooser",sheet_shape=lambda _pid:None,
                     copy_sentinel=lambda _value:sent.append("sentinel") or True,
                     copy_text=lambda **_kw:path.encode("ascii"),
@@ -1877,11 +1922,11 @@ class SelectedLongFileProof(unittest.TestCase):
                 desk.gone=lambda:False;desk.dialog=lambda:True
                 desk.finish=lambda key:sent.append("finish:"+key)
                 if mode=="exact":
-                    desk.answer(path,"choose long.txt")
+                    desk.answer(path,"choose HUGEDATA.txt")
                     self.assertEqual(sent.count("key code 36"),2)
                     self.assertEqual(seen,[True])
                 else:
-                    with self.assertRaises(AssertionError):desk.answer(path,"choose long.txt")
+                    with self.assertRaises(AssertionError):desk.answer(path,"choose HUGEDATA.txt")
                     self.assertEqual(sent.count("key code 36"),1)
                     self.assertEqual(seen,[] if mode=="wrong-fixture" else [True])
                 self.assertNotIn("finish:key code 36",sent)
@@ -1892,12 +1937,12 @@ class SelectedLongFileProof(unittest.TestCase):
         modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
         # Force original dimming proof to refuse; new positive state is
         # independently observed only after the exact path was typed/copied.
-        after=[item("Cancel",.63,.37,.75),item("Open"),item("long.txt")]
+        after=[item("Cancel",.63,.37,.75),item("Open"),item("HUGEDATA.txt")]
         for mode in ("correct","footer-proof","wrong-copy","bad-fixture","wrong-selection","ambiguous-row","contradictory-open","foreground","stale-dialog"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
-                path=str(desk.files/"long.txt")
+                path=str(desk.files/"HUGEDATA.txt")
                 evidence=self.evidence()
                 sent=[];during=[];seen=[]
                 if mode=="bad-fixture":Path(path).write_bytes(b"b"*8193)
@@ -1932,18 +1977,18 @@ class SelectedLongFileProof(unittest.TestCase):
                 desk.dialog=lambda:not(mode=="stale-dialog" and seen)
                 desk.finish=lambda key:sent.append("finish:"+key)
                 if mode in ("correct","footer-proof"):
-                    desk.answer(path,"choose long.txt")
+                    desk.answer(path,"choose HUGEDATA.txt")
                     self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","key code 36"])
                     self.assertEqual(seen,[True])
                 else:
-                    with self.assertRaises(AssertionError):desk.answer(path,"choose long.txt")
+                    with self.assertRaises(AssertionError):desk.answer(path,"choose HUGEDATA.txt")
                     self.assertNotIn("finish:key code 36",sent)
                     self.assertEqual(sent.count("key code 36"),0 if mode=="wrong-copy" else 1)
                     if mode in ("wrong-copy","bad-fixture"):self.assertFalse(seen)
 
 
 class CopySettling(unittest.TestCase):
-    path = "/tmp/files/long.txt"
+    path = "/tmp/files/HUGEDATA.txt"
     sentinel = "liminal-chooser-unique"
 
     def desk(self, copied, fronts=None, advance=0., frozen=False):
@@ -1996,9 +2041,9 @@ class CopySettling(unittest.TestCase):
 
     def test_canonical_alias_uri_and_basename_are_diagnostic_failures_not_success(self):
         for raw, kind in [
-            (b"/private/tmp/files/long.txt", "private-prefix-alias"),
-            (b"file:///tmp/files/long.txt", "file-url"),
-            (b"long.txt", "basename-only"),
+            (b"/private/tmp/files/HUGEDATA.txt", "private-prefix-alias"),
+            (b"file:///tmp/files/HUGEDATA.txt", "file-url"),
+            (b"HUGEDATA.txt", "basename-only"),
             (self.path.encode()+b"\n", "exact-plus-line-ending"),
             (b"confidential-clipboard-data", "other"),
         ]:
