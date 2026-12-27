@@ -3840,3 +3840,16 @@ same production focus-caption changes. The added Swift glyph diagnostic
 cannot be compiled or executed by this Linux host. Native macOS, the
 actual Intel filename and route failures, default small-window coverage,
 and public release remain unverified; no merge follows from source tests.
+
+The exact combined repair source was independently reviewed in three
+parts (settling/diagnostic recovery lifecycle; Busy route and alternate
+lead veto; chooser glyph privacy). The final actual Node source suite on
+this narrow PR branch completed 668 tests: 648 passed, one skipped and
+19 established Discord socket sandbox failures, all `listen EPERM` in
+`test/presence.test.js`; zero canceled. CORE's actual scripted-offline
+rehearsal exited zero with zero reported cloud cost. The locked dependency
+install ran without lifecycle scripts or audit, using an isolated cache;
+an earlier install with the unavailable default cache was not a test run.
+This is source evidence, not successful native Swift/Vision or Intel
+packaged acceptance. Chosen remains diagnostic-only and Busy adds a
+positive pre-hire check rather than asserting the native route is fixed.
