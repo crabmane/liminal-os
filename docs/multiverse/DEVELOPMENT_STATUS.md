@@ -8116,8 +8116,10 @@ memory-shelves and memory-shelves-reopen both exit 0, each reports
 surface triangles [224,12,24], shared 260, six instances 1560,
 raw vertex-normal arrays 18720 bytes; exact persisted local note
 read after each process. The actual shelf tests retain six original
-boxes/colliders and 18 trim nodes, 16 ray checks, .96m aisle clearance,
-original transforms, no extra authority, scope/low-power release,
+boxes/colliders and 18 trim nodes, 16 ray checks, .96m ray-hit distance
+to the recessed central backing from local z=±1 (visual cubby
+openness, not collision or aisle-width proof), original transforms,
+no extra authority, scope/low-power release,
 foreign owner refusal and real F Notebook, V Recovery and restart.
 The wrapper also verifies the earlier independent note remains
 unchanged. No new record, texture, light or operational claim.
