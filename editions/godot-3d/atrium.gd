@@ -9,6 +9,7 @@ const LoungeRadio = preload("res://lounge_radio_asset.gd")
 const THRESHOLD := 5.0
 const DirectoryConsole = preload("res://calculator_asset.gd")
 const Surfaces = preload("res://atrium_surfaces.gd")
+const TerrazzoPack = preload("res://atrium_terrazzo_pack.gd")
 const Architecture = preload("res://atrium_architecture.gd")
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
@@ -25,6 +26,7 @@ var _surface_materials: Dictionary = {}
 var _bevel_targets: Dictionary = {}
 var _bevel_meshes: Dictionary = {}
 var _surface_active := false
+var _terrazzo_texels := 0
 
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
@@ -175,11 +177,18 @@ func apply_surface_detail(enabled: Variant,active: bool) -> bool:
 		_restore_surfaces()
 		_surface_materials.clear()
 		_bevel_meshes.clear()
+		_terrazzo_texels=0
 		return not enabled
 	if not active:
 		_restore_surfaces()
 		return true
 	if _surface_active: return true
+	# A retained verified 512 plan may resume only after the fixed raw
+	# pins still match. No disk poll while active or while suspended.
+	if _terrazzo_texels==TerrazzoPack.SIZE and not TerrazzoPack.pins_current():
+		_surface_materials.clear()
+		_bevel_meshes.clear()
+		_terrazzo_texels=0
 	if _surface_targets.is_empty() or _surface_targets.size()>100 or _bevel_targets.size()!=21: return false
 	for target: MeshInstance3D in _surface_targets:
 		if not is_instance_valid(target) or target.material_override!=_surface_targets[target].original: return false
@@ -199,13 +208,18 @@ func apply_surface_detail(enabled: Variant,active: bool) -> bool:
 		var textures_by_kind: Dictionary = {}
 		var finished_by_color: Dictionary = {}
 		var plans: Dictionary = {}
+		var terrazzo_texels:=0
 		for target: MeshInstance3D in _surface_targets:
 			var spec: Dictionary = _surface_targets[target]
 			var kind: String = spec.kind
 			var original: StandardMaterial3D = spec.original
 			if not textures_by_kind.has(kind):
-				var textures := Surfaces.textures(kind)
+				var textures:=TerrazzoPack.textures() if kind=="terrazzo" else Surfaces.textures(kind)
+				# Preserve the already working original procedural high-detail
+				# material if the optional higher-resolution family is absent.
+				if kind=="terrazzo" and textures.is_empty(): textures=Surfaces.textures(kind)
 				if textures.is_empty(): return false
+				if kind=="terrazzo": terrazzo_texels=textures.albedo.get_width()
 				textures_by_kind[kind]=textures
 			var color_key := kind+":"+original.albedo_color.to_html()
 			if not finished_by_color.has(color_key):
@@ -213,8 +227,10 @@ func apply_surface_detail(enabled: Variant,active: bool) -> bool:
 				if material==null: return false
 				finished_by_color[color_key]=material
 			plans[target]=finished_by_color[color_key]
+		if terrazzo_texels not in [Surfaces.SIZE,TerrazzoPack.SIZE]: return false
 		_surface_materials=plans
 		_bevel_meshes=bevel_plans
+		_terrazzo_texels=terrazzo_texels
 	if _surface_materials.size()!=_surface_targets.size() or _bevel_meshes.size()!=_bevel_targets.size(): return false
 	for target: MeshInstance3D in _surface_materials:
 		target.material_override=_surface_materials[target]

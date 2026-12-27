@@ -1,0 +1,24 @@
+{
+  "channels": "RGB8",
+  "format": "liminal-atrium-terrazzo/1",
+  "license": "MIT",
+  "maps": {
+    "albedo": {
+      "bytes": 342620,
+      "file": "atrium_terrazzo_512_albedo.png.raw",
+      "sha256": "0c4c104ed2c9237c666280724e897676f022baf13c99fda65dc01aff986f92db"
+    },
+    "normal": {
+      "bytes": 310735,
+      "file": "atrium_terrazzo_512_normal.png.raw",
+      "sha256": "5a5d761f629c5f175c59a73428c2ac84ee9251285b398939c61cd38de861998e"
+    },
+    "roughness": {
+      "bytes": 171551,
+      "file": "atrium_terrazzo_512_roughness.png.raw",
+      "sha256": "48efb7baf9f115af7cd1ecd6bf351c6d05df3aab83fd104b9589aa1f6d4441b3"
+    }
+  },
+  "resolution": 512,
+  "world_scale": 0.85
+}

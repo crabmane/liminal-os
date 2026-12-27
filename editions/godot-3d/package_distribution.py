@@ -230,8 +230,26 @@ def copy_seating_assets(source, originals, destination):
 def copy_fascia_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, FASCIA_ASSET_PINS, "Fascia")
 
-def copy_fixed_assets(source, originals, destination, pins, label):
-    for directory in (source, originals):
+SURFACE_MAP_PINS = {
+    "atrium_terrazzo_512_albedo.png.raw": "0c4c104ed2c9237c666280724e897676f022baf13c99fda65dc01aff986f92db",
+    "atrium_terrazzo_512_roughness.png.raw": "48efb7baf9f115af7cd1ecd6bf351c6d05df3aab83fd104b9589aa1f6d4441b3",
+    "atrium_terrazzo_512_normal.png.raw": "5a5d761f629c5f175c59a73428c2ac84ee9251285b398939c61cd38de861998e",
+    "manifest.json": "9ab9e9257f3f6fc3fe410cfa460bdf007ea9bd0d8601982e31ad4789359d6a93",
+}
+SURFACE_MAP_LENGTHS = {
+    "atrium_terrazzo_512_albedo.png.raw": 342620,
+    "atrium_terrazzo_512_roughness.png.raw": 171551,
+    "atrium_terrazzo_512_normal.png.raw": 310735,
+    "manifest.json": 695,
+}
+
+def copy_surface_maps(source, destination):
+    # Canonical generated raw bytes live only here, with the reproducible
+    # offline generator in assets/surface_maps. No duplicate image copies.
+    copy_fixed_assets(source, None, destination, SURFACE_MAP_PINS, "Surface maps", SURFACE_MAP_LENGTHS)
+
+def copy_fixed_assets(source, originals, destination, pins, label, lengths=None):
+    for directory in (source, originals) if originals is not None else (source,):
         if not stat.S_ISDIR(directory.lstat().st_mode):
             raise ValueError(label+" asset directory must be ordinary")
     if {item.name for item in source.iterdir()} != set(pins):
@@ -239,15 +257,17 @@ def copy_fixed_assets(source, originals, destination, pins, label):
     validated = {}
     for filename, expected in pins.items():
         file = source / filename
-        if not stat.S_ISREG(file.lstat().st_mode) or file.stat().st_size > 1_000_000:
+        if (not stat.S_ISREG(file.lstat().st_mode) or file.stat().st_size > 1_000_000
+                or (lengths is not None and file.stat().st_size != lengths[filename])):
             raise ValueError(label+" asset input must be bounded regular: " + filename)
         data = file.read_bytes()
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError(label+" asset input digest mismatch: " + filename)
-        original = originals / filename.removesuffix(".raw")
-        if (not stat.S_ISREG(original.lstat().st_mode)
-                or original.stat().st_size != len(data) or original.read_bytes() != data):
-            raise ValueError(label+" asset differs from original Blender output: " + filename)
+        if originals is not None:
+            original = originals / filename.removesuffix(".raw")
+            if (not stat.S_ISREG(original.lstat().st_mode)
+                    or original.stat().st_size != len(data) or original.read_bytes() != data):
+                raise ValueError(label+" asset differs from original Blender output: " + filename)
         validated[filename] = data
     destination.mkdir()
     for filename, data in validated.items():
@@ -341,6 +361,7 @@ def copy_project(destination):
     copy_catalogue_assets(PROJECT / "archive_catalogue_assets", CATALOGUE_ASSET_ORIGINALS, destination / "archive_catalogue_assets")
     copy_radio_asset(PROJECT, PROJECT.parent / "godot", destination)
     copy_lounge_radio_assets(PROJECT / "radio_assets", LOUNGE_RADIO_ASSET_ORIGINALS, destination / "radio_assets")
+    copy_surface_maps(PROJECT / "surface_maps", destination / "surface_maps")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
