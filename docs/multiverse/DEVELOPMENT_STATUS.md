@@ -5447,3 +5447,150 @@ operation for NF-077-1; no manifest predicate changed in this checkpoint.
 General secure user asset catalogue/import/export/provenance, cross-edition
 parity, native hardware/GPU/FPS/AAA graphics and all broad/master release
 gates remain open. No branch/ref, CI dispatch, main merge or release.
+
+### Native Work: bounded draw settling and exact refused frame
+
+On exact PR #227 head `c93e91aee5be7238ba602663e4b5ddc8f6f2f9e8`,
+Intel Mac job 161099992408 reached maximized Work run 1, step 1.
+The actual two-pass OCR crop was 0.400 by 0.809; both passes reported
+zero exact Directory/Traveler witnesses and the fixed `nexus-comfort`
+veto. The driver sent exactly one F6 and no subsequent action. Its later
+diagnostic 800x450 JPEG (SHA-256
+`e8839762b7623aa47f77bfc7e001b1f365351312790b4d483c1f5752297475f1`)
+visibly shows the expected World Directory and Traveler focus. That JPEG
+was a separate capture after the refused observation, so it does not
+establish what the OCR frame showed or prove an OCR recognition defect.
+
+Only native Work now waits 1.5 seconds after each originally authorized
+F6 and before its first OCR screenshot. Same foreground process, no held
+keys and exact unchanged saved bytes are checked on both sides of the
+wait. The actual unique owner-window geometry, independent full/pane
+proof and every existing contradictory-label veto remain mandatory.
+The previously approved initial complete unchanged-Nexus exception is
+unchanged; an incomplete Nexus such as the observed failure cannot
+authorize it. No new input replay or post-veto OCR polling is added.
+The wait addresses a possible asynchronous native drawing delay; not a
+proven diagnosis. When a valid foreground OCR observation refuses, the
+failure JPEG is reduced from the exact already-captured PNG, never a
+later recapture, and marked `exact-ocr-frame`. No OCR transcript is
+printed. The app and default-size native layout are unchanged.
+
+The first local variant passed 88 driver fixtures and Godot headless Work
+(209 presses, 8 saves, day 3, including lost-F6 and compact focus). The
+executor disconnected before the source was committed, and the candidate
+was reconstructed from the exact base and recorded edits. The reconstructed
+candidate still requires focused tests and independent review. Native
+Intel and Apple results remain unverified on this change.
+
+The exact reconstructed detached candidate `31ae7e67a5e6278c31f8ef6279daa3d233c1f3a3`
+was fetched into a fresh Linux checkout. Its 88 driver fixtures and all 114
+packaged Mac Python fixtures passed; the actual Godot source Work journey
+also passed with 209 presses, eight saves and day three, including lost-F6
+and compact focus. An independent source review identified one diagnostic
+lifecycle issue: the already-authorized initial complete-Nexus recovery
+could report the previous frame if the second F6 or its settling guard
+failed before a new capture. Clear the retained OCR diagnostic immediately
+before that recovery, without changing the recovery authorization or any
+action or acceptance rule. The added regression confirms the second
+settling guard failure sends no further key and retains no stale frame.
+On this corrected source, all 115 packaged Mac Python fixtures and the
+actual source Work journey (209/8/day three plus lost-F6 and compact)
+passed again. The directory-draw timing explanation remains a hypothesis;
+the native Intel acceptance failure remains unresolved until the actual
+packaged run passes. No release or merge is claimed.
+
+### Native Busy: positive route checkpoints before hiring
+
+On the same exact failed Intel packaged job 161099992408, Busy run 1
+step 13 sent the hire Return and found no saved profile. The later 800x450
+diagnostic shows the World Directory with Traveler focus, not the HR form.
+This is evidence of a missing native route/focus proof, not a demonstrated
+persistence defect; the first diverging step is unknown. The actual exact
+previous-head source Busy rehearsal passed 287 presses, eight saves, two
+scripted local requests, both refusal gates, finish/cancel/fire.
+
+The desktop now exposes its existing non-interactive keyboard-focus
+caption for the Shared Crew Quarters, Crew Permissions, HR Department,
+name, lead and hire controls. It is a real user-visible caption tied to
+actual focus, never a hidden test success label. The native Busy rehearsal
+alone joins Work in requesting the application's supported maximized
+presentation and requires actual owner geometry. During the first hire
+sequence, fixed positive same-frame route/focus witnesses are required
+before initial navigation, Crew/HR entry, name entry, lead-menu entry,
+and the final Hire action. Unknown, weak, duplicate or contradictory OCR,
+wrong page/focus/name/lead, or changed foreground/profile refuses without
+sending that action. One bounded pre-observation draw interval does not
+retry input. The lead popup's two original non-saving selection keys are
+unchanged and are not separately visually certified; the exact closed
+selected lead and name are verified again before Hire. The original save,
+identity, permission, task and dismissal assertions remain unchanged.
+
+Linux source verification on this candidate: 117/117 Mac Python fixtures
+passed (including the two Busy guard tests); actual Busy source passed
+287 presses, eight saves, two requests and both refusal gates; actual
+960x600 compact source route reached the Hire focus caption and stopped
+before saving. Actual Work 209/8/day three with lost-F6 and compact,
+Crew 302/12 and Traveler 506/16 all passed; contrast source 16/16.
+The new checks expose the first unverified route instead of guessing a
+persistence fix. They are not proof that native Intel Busy navigation,
+the popup, or the previous default-size native layout now works. No
+native run, merge, release or live provider call is claimed here.
+
+Independent review of the initial Busy checkpoint identified a narrow
+contradiction issue: a full-frame Kit witness could coexist with a
+pane-only Moss witness. That source was blocked. The corrected rule vetoes
+any differing `Reports to` label in either same-frame pass when an exact
+lead is required, including a partial alternate or low-confidence Moss.
+The focused Busy fixtures passed with cross-pass replacement and same-pass
+alternate lead negatives for both June and Kit. No source hire behavior,
+permission, profile expectation or original key sequence was changed.
+
+### Native Chosen: optional exact-frame glyph diagnosis, not acceptance
+
+Fresh Intel job 161099992408 on `c93e91a` again stopped at the first
+`long.txt` choice, now classified `band-local-filename-invalid-or-weak-other`.
+The reduced later JPEG visibly suggests a selected file, but it does not
+provide independent exact filename evidence. All existing exact path,
+owner/dialog, selection geometry, depth/color, title and contradiction
+rules remain unchanged; the weak/invalid-other refusal still does not
+permit a recapture or another Return. Native Chosen is unresolved.
+
+An optional lossless diagnostic is derived from the actual localized OCR
+frame only when there is a strong exact synthetic filename witness and a
+single weak contrasting view wholly confined within that same glyph box.
+The diagnostic-only projection of the exact witness must pass the old
+independent selection constraints; it is never used to accept an action.
+The crop is inward-clipped to the verified glyph, not the full band or
+window; no other file, path, screen area or raw transcript is emitted. If
+fixture/path/foreground/dialog or evidence scope is uncertain, no crop is
+emitted. The disposable test runner bounds dimensions, pixels and encoded
+bytes, validates PNG chunk structure, CRC and exact decompressed image
+length, and discards known non-pixel metadata before output. Other formats,
+unknown chunks, unrelated geometry or invalid evidence are unavailable.
+This does not imply an actual failure will have sufficient diagnostic scope.
+
+Final Linux source validation of the combined Work, Busy, and Chooser
+candidate: 119/119 packaged Mac Python fixtures passed, including glyph
+privacy, scope, unchanged refusal/recapture and corrected lead-contradiction
+checks. Actual Godot source Work 209/8/day three (lost-F6 and compact), Busy
+287/8 with two refusal gates plus compact no-save hire focus, Chosen 169/2
+with four selections/one cancellation/two refusals, Brought 307/5 with four
+selections/one cancellation/two refusals, Keys/restart, and contrast 16/16
+passed. The earlier adjacent Crew 302/12 and Traveler 506/16 passed on the
+same production focus-caption changes. The added Swift glyph diagnostic
+cannot be compiled or executed by this Linux host. Native macOS, the
+actual Intel filename and route failures, default small-window coverage,
+and public release remain unverified; no merge follows from source tests.
+
+The exact combined repair source was independently reviewed in three
+parts (settling/diagnostic recovery lifecycle; Busy route and alternate
+lead veto; chooser glyph privacy). The final actual Node source suite on
+this narrow PR branch completed 668 tests: 648 passed, one skipped and
+19 established Discord socket sandbox failures, all `listen EPERM` in
+`test/presence.test.js`; zero canceled. CORE's actual scripted-offline
+rehearsal exited zero with zero reported cloud cost. The locked dependency
+install ran without lifecycle scripts or audit, using an isolated cache;
+an earlier install with the unavailable default cache was not a test run.
+This is source evidence, not successful native Swift/Vision or Intel
+packaged acceptance. Chosen remains diagnostic-only and Busy adds a
+positive pre-hire check rather than asserting the native route is fixed.

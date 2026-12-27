@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import io
 import json
@@ -66,6 +67,8 @@ class WorkObservationTests(unittest.TestCase):
         self.assertFalse(evidence(self.directory,"queue"))
 
     def desk(self,rows,*,starts=1,changed=False,front=4321):
+        sleep=mock.patch("packaged_work_macos_observe.time.sleep")
+        sleep.start();self.addCleanup(sleep.stop)
         class Base:
             def __init__(this):
                 this.at="run 1, step 1, open the World Directory"
@@ -76,8 +79,10 @@ class WorkObservationTests(unittest.TestCase):
                 this.notices=[]
                 this.process=types.SimpleNamespace(poll=lambda:None)
                 this.desktop=types.SimpleNamespace(
-                    screenshot=lambda pid,_path:pid==4321,
+                    screenshot=lambda pid,path: (path.write_bytes(b"exact capture") and pid==4321),
                     work_vision=lambda _path,_pid: read_passes(),
+                    work_picture=lambda path: path.read_bytes(),
+                    held=lambda:[],
                     front=lambda:(front,"app"))
             def alive(this): pass
             def need(this,ok,message):
@@ -195,9 +200,9 @@ class WorkObservationTests(unittest.TestCase):
         def carry(_app,word,desktop,_table):
             selected.append((word,desktop.maximized))
         with mock.patch.object(mac.journeys,"carry",carry), mock.patch.object(mac,"refusal",return_value=None), \
-                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","chosen","ride"]):
+                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","busy","chosen","ride"]):
             mac.main()
-        self.assertEqual(selected,[("work",True),("chosen",False),("ride",False)])
+        self.assertEqual(selected,[("work",True),("busy",True),("chosen",False),("ride",False)])
 
     def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
         f6={"name":"open the World Directory","key":"F6","times":1}
@@ -238,6 +243,63 @@ class WorkObservationTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
         self.assertEqual(failed.sent,[step["name"]]*2)
 
+    def test_f6_settles_before_one_capture_and_keeps_exact_veto_frame(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        # A single Nexus comfort hit cannot prove the complete unchanged
+        # Nexus; a later directory frame must never be observed/replayed.
+        d=self.desk([work_rows("Comfort and display"),self.directory])
+        order=[]
+        orig=d.desktop.screenshot
+        d.desktop.screenshot=lambda pid,path: (order.append("capture"),orig(pid,path))[1]
+        original_observe=d.desktop.work_vision
+        d.desktop.work_vision=lambda path,pid: (order.append("ocr"),original_observe(path,pid))[1]
+        original_picture=d.desktop.work_picture
+        d.desktop.work_picture=lambda path:(order.append("same-frame-reduction"),original_picture(path))[1]
+        with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=lambda seconds:order.append(("settle",seconds))):
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+        self.assertEqual(d.sent,[step["name"]])
+        self.assertEqual(order,[("settle",1.5),"capture","ocr","same-frame-reduction"])
+        self.assertEqual(d._ocr_picture,b"exact capture")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            d.picture()
+        self.assertIn("exact-ocr-frame",out.getvalue())
+        self.assertIn(base64.b64encode(b"exact capture").decode(),out.getvalue())
+        self.assertEqual(order,[("settle",1.5),"capture","ocr","same-frame-reduction"])
+
+    def test_f6_settle_refuses_foreground_held_or_profile_change_before_capture(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        for mutation in ("foreground","held","profile"):
+            d=self.desk([self.directory])
+            def change(_seconds):
+                if mutation=="foreground": d.desktop.front=lambda:(999,"other")
+                elif mutation=="held": d.desktop.held=lambda:["Shift"]
+                else: d.saved=lambda:b"changed"
+            d.desktop.screenshot=mock.Mock(side_effect=AssertionError("must not capture"))
+            with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=change):
+                with self.assertRaises(AssertionError):d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+            d.desktop.screenshot.assert_not_called()
+
+    def test_legacy_f6_recovery_guard_failure_does_not_reuse_prior_ocr_frame(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        d=self.desk([self.nexus,self.directory])
+        original_capture=d.desktop.screenshot
+        d.desktop.screenshot=mock.Mock(side_effect=original_capture)
+        waits=[]
+        def change(seconds):
+            waits.append(seconds)
+            if len(waits)==2:
+                d.desktop.front=lambda:(999,"other")
+        with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=change):
+            with self.assertRaisesRegex(AssertionError,"foreground changed"):
+                d.send(step)
+        self.assertTrue(d.recovered_directory)
+        self.assertEqual(d.sent,[step["name"]]*2)
+        self.assertEqual(waits,[1.5,1.5])
+        self.assertEqual(d.desktop.screenshot.call_count,1)
+        self.assertFalse(d._ocr_failure)
+        self.assertIsNone(d._ocr_picture)
+
     def test_no_return_or_typed_title_on_unverified_focus(self):
         guarded=(("open Command Mode","Return",self.command),("open Command Mode again","Return",self.command),
                  ("open the task form","Return",self.board),("type the title","type",self.title),
@@ -252,6 +314,80 @@ class WorkObservationTests(unittest.TestCase):
         d=self.desk([self.queue],changed=True)
         with self.assertRaisesRegex(AssertionError,"profile changed"):d.send({"name":"queue the task","key":"Return","times":1})
         self.assertEqual(d.sent,[])
+
+
+class BusyObservationTests(unittest.TestCase):
+    def rows(self, state):
+        from packaged_busy_macos_observe import STATES
+        from packaged_work_macos_observe import REQUIRED
+        labels = STATES[state] if state in STATES else REQUIRED[state]
+        if state == "nexus":
+            labels = ("01 The Nexus", *labels)
+        return [{"text":label,"confidence":.9,"x":.72,"y":.85-i*.075} for i,label in enumerate(labels)]
+
+    def observation(self,state):
+        rows=self.rows(state)
+        return {"crop":{"left":.55,"right":.95,"bottom":.08,"top":.98},"full":rows,"pane":rows}
+
+    def test_exact_busy_checkpoints_require_complete_current_route_and_focus(self):
+        from packaged_busy_macos_observe import busy_proof, STATES
+        for state in ("directory", "nexus", *STATES):
+            actual=self.observation(state)
+            self.assertTrue(busy_proof(actual,state),state)
+            a=actual["full"]
+            self.assertFalse(busy_proof({**actual,"full":a[:-1],"pane":a[-1:]},state),state)
+            self.assertFalse(busy_proof({**actual,"pane":[*a,{**a[0],"text":"Open"}]},state),state)
+            # The existing Nexus proof allows its heading twice (directory
+            # picker and panel); ordinary required controls remain unique.
+            self.assertFalse(busy_proof({**actual,"pane":[*a,a[-1] if state=="nexus" else a[0]]},state),state)
+            weak=[{**row,"confidence":.5} for row in a]
+            self.assertFalse(busy_proof({**actual,"full":weak,"pane":weak},state),state)
+        hire=self.observation("hire")
+        for wrong in ("Reports to June", "Reports to Moss", "Reports to", "Keyboard focus: Other control", "Wren"):
+            self.assertFalse(busy_proof({**hire,"pane":[*hire["pane"],{"text":wrong,"confidence":.9,"x":.72,"y":.22}]},"hire"))
+        for state,selected in (("hire","Reports to Kit"),("lead","Reports to June"),("lead-chosen","Reports to Kit")):
+            actual=self.observation(state)
+            changed=[{**r,"text":"Reports to Moss"} if r["text"]==selected else r for r in actual["pane"]]
+            self.assertFalse(busy_proof({**actual,"pane":changed},state),state)
+            self.assertFalse(busy_proof({**actual,"full":[*actual["full"],{"text":"Reports to Moss","confidence":.6,"x":.72,"y":.22}]},state),state)
+        self.assertFalse(busy_proof({**hire,"crop":{"left":.65,"right":.75,"bottom":.4,"top":.7}},"hire"))
+
+    def test_busy_driver_never_replays_or_hires_after_unverified_route(self):
+        from packaged_busy_macos_observe import busy_desk, STEPS
+        class Original:
+            def __init__(this):
+                this.starts=1;this.window=123;this.kept=None;this.sent=[]
+                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.desktop=types.SimpleNamespace(front=lambda:(123,"app"),held=lambda:[],
+                    screenshot=lambda _pid,path:bool(path.write_bytes(b"same-frame")),
+                    work_vision=lambda _path,_pid:rows,
+                    work_picture=lambda path:path.read_bytes())
+            def alive(this): pass
+            def saved(this): return this.kept
+            def need(this,ok,message):
+                if not ok:raise AssertionError(message)
+            def send(this,step):this.sent.append(step["name"])
+        with mock.patch("packaged_busy_macos_observe.time.sleep"):
+            for number,(name,state) in enumerate(STEPS,1):
+                if state is None:continue
+                rows=self.observation(state)
+                desk=busy_desk(Original)()
+                desk.at=f"run 1, step {number}, {name}"
+                desk.send({"name":name})
+                self.assertEqual(desk.sent,[name])
+                desk=busy_desk(Original)()
+                desk.at=f"run 1, step {number}, {name}"
+                rows={**rows,"full":[],"pane":[]}
+                with self.assertRaisesRegex(AssertionError,"No action was sent"):
+                    desk.send({"name":name})
+                self.assertEqual(desk.sent,[])
+                self.assertEqual(desk._busy_picture,b"same-frame")
+            name=STEPS[12][0];rows=self.observation("hire")
+            desk=busy_desk(Original)();desk.at=f"run 1, step 13, {name}"
+            desk.saved=lambda:b"changed"
+            with self.assertRaisesRegex(AssertionError,"profile changed"):
+                desk.send({"name":name})
+            self.assertEqual(desk.sent,[])
 
 
 class Process:
@@ -1301,6 +1437,90 @@ class SelectedLongFileProof(unittest.TestCase):
                 self.assertNotIn("PRIVATE-SENTINEL",reason)
                 self.assertFalse(mac.selected_long_file(evidence))
         self.assertTrue(mac.selected_long_file(good))
+
+    def glyph_fixture(self):
+        import math,struct,zlib
+        evidence=self.band_evidence()
+        band=evidence["bands"][0];exact=band["names"][0]
+        band["names"].append(dict(exact,text="other-visible-text",confidence=.4,view=1))
+        fw,fh=800,450
+        w=math.floor(exact["right"]*fw)-math.ceil(exact["left"]*fw)
+        h=math.floor((1-exact["bottom"])*fh)-math.ceil((1-exact["top"])*fh)
+        def chunk(tag,data):
+            return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+        signature=b"\x89PNG\r\n\x1a\n"
+        ihdr=chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))
+        idat=chunk(b"IDAT",zlib.compress(bytes((1+w*3)*h)))
+        iend=chunk(b"IEND",b"")
+        core=signature+ihdr+idat+iend
+        annotated=signature+ihdr+chunk(b"iCCP",b"untrusted profile metadata")+idat+iend
+        band["diagnostic"]={"frameWidth":fw,"frameHeight":fh,"png":base64.b64encode(annotated).decode("ascii")}
+        return evidence,core,chunk,signature,ihdr,idat,iend
+
+    def test_exact_glyph_diagnostic_is_pixel_only_and_never_accepts_selection(self):
+        from copy import deepcopy
+        good,core,chunk,signature,ihdr,idat,iend=self.glyph_fixture()
+        refusal="band-local-filename-invalid-or-weak-other"
+        self.assertEqual(mac.selected_long_file_refusal(good),refusal)
+        self.assertEqual(base64.b64decode(mac.selected_glyph_diagnostic(good,refusal)),core)
+        self.assertFalse(mac.selected_long_file(good))
+        self.assertIsNone(mac.selected_glyph_diagnostic(good,"band-local-filename-absent"))
+        for change in ("no-exact","credible-other","outside","same-view","duplicate","malformed","unknown", "missing-title","missing-footer","wrong-dimensions","text-metadata","trailing","unknown-chunk","bad-crc","invalid-pixels"):
+            with self.subTest(change=change):
+                bad=deepcopy(good);band=bad["bands"][0];exact,weak=band["names"]
+                if change=="no-exact":band["names"]=[weak]
+                elif change=="credible-other":weak["confidence"]=.95
+                elif change=="outside":weak["left"]-=.002
+                elif change=="same-view":weak["view"]=exact["view"]
+                elif change=="duplicate":band["names"].append(dict(exact))
+                elif change=="malformed":weak["bottom"]=float("nan")
+                elif change=="unknown":weak["text"]="PRIVATE"
+                elif change=="missing-title":band["titles"]=[]
+                elif change=="missing-footer":bad["before"]=[]
+                elif change=="wrong-dimensions":band["diagnostic"]["frameWidth"]=1000
+                elif change=="text-metadata":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"tEXt",b"private")+idat+iend).decode()
+                elif change=="trailing":band["diagnostic"]["png"]=base64.b64encode(core+b"private").decode()
+                elif change=="unknown-chunk":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"abcd",b"private")+idat+iend).decode()
+                elif change=="bad-crc":band["diagnostic"]["png"]=base64.b64encode(core[:-1]+b"\0").decode()
+                elif change=="invalid-pixels":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"IDAT",b"not compressed")+iend).decode()
+                self.assertIsNone(mac.selected_glyph_diagnostic(bad,refusal))
+                self.assertFalse(mac.selected_long_file(bad))
+
+    def test_scoped_glyph_export_does_not_change_refusal_or_recapture(self):
+        import os
+        for mode in ("disposable","not-disposable","fixture-changed","dialog-gone","foreground-changed"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.word,desk.window="chosen",7
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                evidence,core,*_=self.glyph_fixture();bands=evidence.pop("bands")
+                captures=[];seen=[];sent=[];checks=[]
+                exact=desk.exact_long_fixture
+                def fixture(value):
+                    checks.append(value)
+                    return False if mode=="fixture-changed" and seen else exact(value)
+                desk.exact_long_fixture=fixture
+                desk.dialog=lambda:not(mode=="dialog-gone" and seen)
+                def local(_modal,_fresh):seen.append(True);return bands
+                # The foreground check immediately after OCR still passes;
+                # only the final diagnostic binding can become unavailable.
+                fronts=[]
+                def front(**_kw):
+                    fronts.append(bool(seen))
+                    return (8 if mode=="foreground-changed" and fronts.count(True)>1 else 7),"app"
+                desk.desktop=types.SimpleNamespace(front=front,screenshot=lambda _pid,p:captures.append(p.name) or True,
+                    selection_vision=lambda *_args:evidence,selection_band_vision=local)
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.need=self.assertTrue
+                with mock.patch.dict(os.environ,{"LIMINAL_DISPOSABLE_DESKTOP":"1" if mode!="not-disposable" else "0"}),contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertFalse(desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path))
+                self.assertEqual(captures,["selected.png"])
+                self.assertEqual(sent,[])
+                self.assertIn("band-local-filename-invalid-or-weak-other",output.getvalue())
+                emitted=[line.split(" ",2)[2] for line in output.getvalue().splitlines() if line.startswith("PACKAGED_CHOOSER_GLYPH_PNG ")]
+                if mode=="disposable":self.assertEqual(base64.b64decode("".join(emitted)),core)
+                else:self.assertFalse(emitted)
 
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy

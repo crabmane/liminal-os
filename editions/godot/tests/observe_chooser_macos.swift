@@ -3,6 +3,7 @@
 import Foundation
 import Darwin
 import CoreGraphics
+import CoreFoundation
 import ImageIO
 import Vision
 
@@ -258,6 +259,38 @@ func localizedLabels(_ frame:CGImage, _ region:CGRect, _ allowed:Set<String>, _ 
     return rows
 }
 
+// Diagnostic only, never a positive selection witness. Prepare pixels
+// solely from a strong exact synthetic filename glyph box in this exact
+// loaded frame, with a weak conflicting view confined inside that box.
+// The runner still requires all existing independent scope checks before
+// disclosing the bounded PNG; no further screenshot or input is involved.
+func glyphDiagnosticPNG(_ frame:CGImage, _ band:CGRect, _ names:[[String:Any]]) -> [String:Any]? {
+    guard names.count == 2,
+          let exact=names.first(where:{ $0["text"] as? String == "long.txt" && ($0["confidence"] as? Float ?? 0)>=0.65 }),
+          let weak=names.first(where:{ $0["text"] as? String == "other-visible-text" && ($0["confidence"] as? Float ?? 1)<0.65 }),
+          let ev=exact["view"] as? Int,let wv=weak["view"] as? Int,Set([ev,wv])==Set([0,1]) else { return nil }
+    let w=CGFloat(frame.width),h=CGFloat(frame.height)
+    func box(_ row:[String:Any]) -> CGRect? {
+        guard let l=row["left"] as? CGFloat,let r=row["right"] as? CGFloat,
+              let b=row["bottom"] as? CGFloat,let t=row["top"] as? CGFloat,
+              [l,r,b,t].allSatisfy({$0.isFinite && $0>=0 && $0<=1}),l<r,b<t else { return nil }
+        return CGRect(x:l*w,y:(1-t)*h,width:r*w-l*w,height:(1-b)*h-(1-t)*h)
+    }
+    guard let glyph=box(exact),let other=box(weak),band.contains(glyph),glyph.contains(other) else { return nil }
+    let left=ceil(glyph.minX),top=ceil(glyph.minY),right=floor(glyph.maxX),bottom=floor(glyph.maxY)
+    guard right>left,bottom>top,left>=0,top>=0,right<=w,bottom<=h,
+          right-left<=512,bottom-top<=128,(right-left)*(bottom-top)<=32768 else { return nil }
+    let rect=CGRect(x:left,y:top,width:right-left,height:bottom-top)
+    guard let crop=frame.cropping(to:rect),crop.width==Int(rect.width),crop.height==Int(rect.height) else { return nil }
+    guard let data=CFDataCreateMutable(nil,0),
+          let destination=CGImageDestinationCreateWithData(data,"public.png" as CFString,1,nil) else { return nil }
+    CGImageDestinationAddImage(destination,crop,nil)
+    guard CGImageDestinationFinalize(destination) else { return nil }
+    let length=CFDataGetLength(data)
+    guard length>0,length<=65536,let bytes=CFDataGetBytePtr(data) else { return nil }
+    return ["frameWidth":frame.width,"frameHeight":frame.height,"png":Data(bytes:bytes,count:length).base64EncodedString()]
+}
+
 func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:Any]] {
     let w=CGFloat(after.width), h=CGFloat(after.height)
     var result=[[String:Any]]()
@@ -294,6 +327,9 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
         // Both filename passes and the title pass completed; a true empty
         // filename result may now be distinguished from failed capture/OCR.
         band["localizedComplete"]=true
+        if let diagnostic=glyphDiagnosticPNG(after,row,names) {
+            band["diagnostic"]=diagnostic
+        }
         result.append(band)
     }
     return result

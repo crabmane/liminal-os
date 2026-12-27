@@ -333,7 +333,7 @@ func _layout() -> void:
 	info.self_modulate = Color("#c3c8e6")
 	side.add_child(info)
 	# A visible, non-interactive caption for key navigation in the world
-	# directory and the shared task board/form. Fixed controls only, never
+	# directory, staff tools and the shared task board/form. Fixed controls only, never
 	# draft titles, agent names or saved records.
 	keyboard_hint = _label("Keyboard focus: Other control",15)
 	keyboard_hint.focus_mode = Control.FOCUS_NONE
@@ -467,7 +467,7 @@ func _world_panel() -> void:
 	_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
 	_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
 	_name_keyboard_focus(_btn("Shared Command Mode", _open_shared_tool.bind(_task_board)),"Shared Command Mode")
-	_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster))
+	_name_keyboard_focus(_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster)),"Shared Crew Quarters")
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
@@ -2311,22 +2311,28 @@ func _hr_department() -> void:
 	_clear_details()
 	title.text = "07  HR Department"
 	info.text = "Personnel desk · Residential District"
+	_show_keyboard_hint()
 	features.add_child(_label("Hire a sub-agent",18))
 	features.add_child(_label("Choose a lead for the staff file. Enable local work in Crew Permissions, then assign a task in Command Mode. Hiring starts no jobs."))
 	var field := LineEdit.new()
 	field.placeholder_text = "Sub-agent name"
+	field.accessibility_name = "Sub-agent name"
 	field.max_length = 64
 	features.add_child(field)
+	_name_keyboard_focus(field,"Sub-agent name")
 	var lead := OptionButton.new()
 	lead.accessibility_name = "Lead agent"
 	for agent: String in CrewChat.ROLES:
 		lead.add_icon_item(portraits[agent],"Reports to " + agent)
 		lead.set_item_metadata(lead.item_count - 1,agent)
 	features.add_child(lead)
-	_btn("Hire sub-agent",func() -> void:
+	_name_keyboard_focus(lead,"Lead agent")
+	var hire := _btn("Hire sub-agent",func() -> void:
 		var result: Dictionary = multiverse.roster.hire(field.text,lead.get_item_metadata(lead.selected))
 		status.text = result.get("error","Hired. Local permissions are off.")
-		if result.get("ok",false): _hr_department()).disabled = profile.read_only
+		if result.get("ok",false): _hr_department())
+	hire.disabled = profile.read_only
+	_name_keyboard_focus(hire,"Hire sub-agent")
 	_btn("Crew Permissions", _crew_permissions)
 	_btn("Command Mode · task board", _task_board)
 	_btn("Teams and leads",_teams)
@@ -2495,9 +2501,10 @@ func _hr_review(id: String) -> void:
 func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
+	_show_keyboard_hint()
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
-	_btn("Crew Permissions", _crew_permissions)
-	_btn("HR Department", _hr_department)
+	_name_keyboard_focus(_btn("Crew Permissions", _crew_permissions),"Crew Permissions")
+	_name_keyboard_focus(_btn("HR Department", _hr_department),"HR Department")
 	_btn("Crew Memory", _memory_roster)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
