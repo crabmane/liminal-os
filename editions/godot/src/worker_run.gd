@@ -6,7 +6,7 @@ extends Node
 const OPTIONS := ["--worker-once","--worker-stop","--wait-until-due"]
 ## What else the app itself knows after the two dashes.
 const OTHERS := ["--smoke","--hr-smoke","--crew-http-smoke","--core-http-smoke","--runtime-status",
-	"--worker-preflight","--arcade-preflight","--core-summary","--task-trace"]
+	"--worker-preflight","--arcade-preflight","--core-summary","--task-trace","--pi-lightweight"]
 
 var _core: Node
 var _id := 0

@@ -4,6 +4,48 @@ LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in 
 
 **Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
 
+## Lightweight Godot 2D (separate edition)
+
+The existing Godot 4 2D ARM64 preview uses the GL Compatibility renderer
+and embeds its game data. This does not install a second database or
+change the Godot profile. It is a separate edition from Electron and 3D;
+the existing Electron setup instructions below are not prerequisites.
+
+Use the **64-bit** desktop OS; `uname -m` should report `aarch64`. If
+the ARM64 preview is available from a passing build, download the matching
+`LIMINAL-OS-Godot-linux-arm64.zip` and `SHA256SUMS.txt` from the same
+run, verify its entry, unpack and launch the actual binary:
+
+```sh
+# Only the exact ARM64 archive, with one canonical checksum entry.
+# Stop the launch sequence if the line is absent, duplicated or invalid.
+checksum=$(awk '$2 == "LIMINAL-OS-Godot-linux-arm64.zip" {
+    n++; if (length($1) == 64 && $1 !~ /[^0-9a-f]/ && $0 == $1 "  " $2) line=$0
+} END {if (n != 1 || line == "") exit 1; print line}' SHA256SUMS.txt) &&
+printf '%s\n' "$checksum" | sha256sum --check - &&
+unzip LIMINAL-OS-Godot-linux-arm64.zip -d liminal-godot &&
+(
+    cd liminal-godot &&
+    chmod u+x LiminalOS.arm64 &&
+    ./LiminalOS.arm64 -- --pi-lightweight
+)
+```
+
+The explicit `--pi-lightweight` user argument caps the app at **30 FPS**
+(or retains a lower already configured cap), activates its existing Low
+effects in all four 2D views, and locks that setting for the session.
+This is a cap, **not a benchmark or guarantee of 30 FPS**. The settings
+panel describes it; start without the argument to return to saved
+preferences. Navigation, task timestamps, tools and local profile remain
+the same. The flag neither enables a provider nor changes OS, GPU,
+firmware, or network settings. It also works for the x64 preview and
+source runs with Godot 4.8 (`godot --path editions/godot -- --pi-lightweight`).
+
+Physical Pi 5/4, graphics driver, measured CPU/RAM/frame times and
+sustained thermal behavior are still unverified. For a blank window, first
+check the extracted binary architecture, checksum and desktop session;
+do not change the kernel or bypass security just to try this Godot preview.
+
 ## What you need
 
 - Raspberry Pi 5 (4 GB or more is the safer choice).

@@ -136,6 +136,8 @@ var update_return_city := false
 var update_return_title := ""
 var update_return_info := ""
 
+## Explicit process-local lightweight launch. No stored preferences are changed.
+var pi_lightweight := false
 var dream_radio := preload("res://src/dream_radio.gd").new()
 
 func _ready() -> void:
@@ -145,6 +147,9 @@ func _ready() -> void:
 	if core.worker:
 		queue_free()
 		return
+	pi_lightweight = "--pi-lightweight" in OS.get_cmdline_user_args()
+	if pi_lightweight:
+		Engine.max_fps = mini(Engine.max_fps, 30) if Engine.max_fps > 0 else 30
 	profile = core.profile
 	multiverse = Multiverse.new(profile,world_registry)
 	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
@@ -279,7 +284,7 @@ func _layout() -> void:
 	left.add_child(concourse_view)
 	room_view = CommunityRoom.new()
 	room_view.reduce_motion = still()
-	room_view.low_effects = profile.state.low_effects
+	room_view.low_effects = _effective_low_effects()
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
 	room_view.walked.connect(func() -> void: world_packages_panel.walked(self))
@@ -1822,8 +1827,10 @@ func _settings(return_to_update_center: bool = false) -> void:
 	effects.text = _effects_caption()
 	effects.tooltip_text = "Low hides the map's stars, glows and floor tiles, the mall's pools of light and SOMNIA cloud bands. Navigation and motion settings are unchanged."
 	features.add_child(effects)
-	effects.disabled = profile.read_only or not profile.load_error.is_empty()
+	if pi_lightweight: features.add_child(_label("Lightweight launch: frame cap %d FPS (not measured frame rate), Low effects until restart. Saved settings are unchanged." % Engine.max_fps))
+	effects.disabled = pi_lightweight or profile.read_only or not profile.load_error.is_empty()
 	effects.pressed.connect(func() -> void:
+		if pi_lightweight: return
 		_write("low_effects","",not profile.state.low_effects,"Effects preference saved.")
 		_apply_effects()
 		effects.text = _effects_caption())
@@ -1971,14 +1978,18 @@ func _apply_keyboard_focus() -> void:
 		focus_theme.set_stylebox("focus", kind, outline)
 	theme = focus_theme
 
+func _effective_low_effects() -> bool:
+	return pi_lightweight or profile.state.low_effects
+
 func _effects_caption() -> String:
-	return "Effects: Low" if profile.state.low_effects else "Effects: Full"
+	if pi_lightweight: return "Effects: Low (lightweight launch)"
+	return "Effects: Low" if _effective_low_effects() else "Effects: Full"
 
 func _apply_effects() -> void:
-	map.low_effects = profile.state.low_effects
-	world_window.low_effects = profile.state.low_effects
-	room_view.low_effects = profile.state.low_effects
-	floor_view.low_effects = profile.state.low_effects
+	map.low_effects = _effective_low_effects()
+	world_window.low_effects = _effective_low_effects()
+	room_view.low_effects = _effective_low_effects()
+	floor_view.low_effects = _effective_low_effects()
 	floor_view.queue_redraw()
 	room_view.queue_redraw()
 	map.queue_redraw()
