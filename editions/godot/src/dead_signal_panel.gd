@@ -16,7 +16,10 @@ const UNCHECKED := "This report was saved before a set of files was checked agai
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
-const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them."
+## What one press does, in full. It stands in the scrolled part of the panel: above it, at the largest
+## reading size, it was taller than the window and pushed the boxes and buttons out of it.
+const SEARCH_RULES := "One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. No line of a file is kept or saved."
 const SEARCH_FILES_NAMED := 256
 const SEARCH_FOLDERS_OFFERED := 64
 const SEARCH_FILES_OFFERED := 64
@@ -209,6 +212,7 @@ func search_ask(ui: Control, path: String) -> void:
 	ui.title.text = "DEAD SIGNAL · Search whole folder"
 	ui.info.text = SEARCH_HELP
 	ui.features.add_child(ui._label(path))
+	ui.features.add_child(ui._label(SEARCH_RULES))
 	var box := LineEdit.new()
 	box.placeholder_text = "Word to look for"
 	box.accessibility_name = "Word to look for"

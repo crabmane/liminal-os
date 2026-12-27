@@ -3118,6 +3118,25 @@ The contrast check measured the frames the application draws on one display, X11
 
 Limits. The source scene and the official editor, not the packaged apps. The frame is what the application hands over, so the system's own colour filters, high-contrast settings and the monitor come after it. The Apple Silicon Mac does not run it. The other limits of the X11 section stand: one window size but for the first screen and the mall floor, standard reading size, no pointer-over state, tooltip, selection or focus outline.
 
+### Text contrast in a full screen window with the largest reading size
+
+The contrast check measured one window size at the standard reading size, and the first other window it met, on Windows, showed a real fault. `tests/contrast_x11_smoke.py --large` now runs both passes once more in a window of 1920 by 1080 with the reading size at 150%, the largest the comfort page offers.
+
+- Every page wraps its text anew at that size, so each text stands somewhere else than in the usual window. The rule stays 4.5 to 1. What counts as large text, where 3 to 1 is enough, is decided by the size the text would have in the usual window: a larger window makes no text easier to read for whoever sits before it.
+- The reading size is set in memory, as the comfort page would. Nothing is saved for it.
+- A text taller than the panel that shows it is never whole on screen. The stage measures it where it fills the panel from top to foot. At the usual size there is no such text.
+- A first letter such as J hangs out of its line to the left, by about a tenth of its size. The room the check allows for that grows with the letters now. The first hosted run, on `0ec6423`, stopped on one such letter.
+- A screen the stage cannot measure no longer hides the next one: the run goes on and names them all.
+- The application sets its clock when it gets the keyboard. On `82ee579` the hosted Intel Mac run saw one screen change once while it was measured, which this fits: a Mac can hand the keyboard over a while after the start. The clock now stands still while a screen is measured.
+- The read-only text on ABYSSAL's "file read" page wraps once more after it opens at this size, as the long bundle text does at the usual one. The stage measures it from the settled picture, and the driver allows it there by name.
+
+Found and fixed in the application: on DEAD SIGNAL's "Search whole folder" page the introduction was 1,022 letters long and stood above the scrolled part of the panel. At the 150% reading size it was taller than the window and pushed the two boxes, the list and all four buttons out of it. Three sentences of it stay there now; the full rules stand in the scrolled part, above the boxes. The hosted run on `82ee579` stopped on this page, and it was the only one it named. A unit test keeps every such introduction to 340 letters.
+- It runs on Linux ARM64, on an X11 display made for the run, after the Wayland measurement of the same job.
+
+15 unit tests hold the choice of run and the rest. 66 planted faults, each caught.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. One large window with one reading size, on Linux with software rendering. 125%, a window with a higher pixel density and the packaged apps were not measured, and no person has looked at it.
+
 ### Typed expenses with real keys in the packaged apps
 
 Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.
