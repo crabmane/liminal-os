@@ -18,6 +18,9 @@ const LOCK = 'harness.lock'; // the owner's pid, for messages only
 const MUTEX = 'harness.mutex'; // the lock itself
 const LOCK_WAIT_MS = 2000; // the OS may take a moment to drop a dead owner's lock
 
+// The most room for which a reply cap is sent to the model.
+const REPLY_CAP_FROM = 4096;
+
 class Runner {
   constructor(harness, { concurrency = 2, chat = providers.chat, claudeExecutable, launch, env = process.env } = {}) {
     this.h = harness;
@@ -140,9 +143,23 @@ class Runner {
         h.agentState(agent.id, 'working', id);
         const department = departmentSnapshot(h, agent.id);
         const started = Date.now();
+        const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
+        // The token budget is checked before the call too: what is left after this input is the
+        // most the reply may use. The input size is an estimate. A script costs nothing.
+        if (!providers.isScripted(agent.provider)) {
+          const used = t.usage.tokensIn + t.usage.tokensOut;
+          const input = providers.estimate(request.messages) + providers.estimate(request.tools);
+          const room = t.budget.maxTokens - used - input;
+          if (room < 1) {
+            h.events.append('task.budget', { limit: 'tokens', used, max: t.budget.maxTokens }, { agentId: t.agentId, taskId: id });
+            h.finish(id, 'failed', { error: `Stopped at the token budget (${used} of ${t.budget.maxTokens} used): the next call needs about ${input} for its input alone.` });
+            return;
+          }
+          // Sent only near the end of the budget: some endpoints refuse a cap above their model's own.
+          if (room <= REPLY_CAP_FROM) request.maxOutputTokens = room;
+        }
         let reply;
         try {
-          const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
           // A worker provider is answered by another machine through the Relay Tower.
           // Checked again on every turn, not only when the agent was saved: a stored setting
           // (say, from a restored backup) never reaches a model this app would refuse to set up.
@@ -156,7 +173,15 @@ class Runner {
         }
         if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true }); // a late reply is not kept
         if (TERMINAL.includes(h.task(id).status)) return; // cancelled by another process meanwhile
-        h.recordStep(id, agent, reply, Date.now() - started, department);
+        // A reply cut off by our cap is incomplete: count it, but act on none of it.
+        const cut = reply.truncated && reply.usage?.output >= request.maxOutputTokens;
+        h.recordStep(id, agent, cut ? { ...reply, toolCalls: [], protocolError: undefined } : reply, Date.now() - started, department);
+        if (cut) {
+          const { tokensIn, tokensOut } = h.task(id).usage;
+          h.events.append('task.budget', { limit: 'tokens', used: tokensIn + tokensOut, max: t.budget.maxTokens }, { agentId: t.agentId, taskId: id });
+          h.finish(id, 'failed', { error: `The reply was cut off at the token budget (${tokensIn + tokensOut} of ${t.budget.maxTokens}), so none of its actions were run.` });
+          return;
+        }
         if (!reply.toolCalls.length && !reply.protocolError) { h.finish(id, 'done', { result: String(reply.text || '').slice(0, 20000) }); return; }
       }
     } catch (e) {
