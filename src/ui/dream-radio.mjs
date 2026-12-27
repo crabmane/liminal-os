@@ -156,7 +156,7 @@ export function createRadio(refresh, makeAudio = url => new Audio(url), beforePl
     }
   }
   function clearSpeech(permit){
-    if(permit===speechScope)revokeSpeech();
+    if(permit===speechScope)speechScope=Object.freeze({});
     if(speechPending?.permit===permit)speechPending=null;
     if(current?.speech===permit&&permit){release();notify();}
   }

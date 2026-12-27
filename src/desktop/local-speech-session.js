@@ -88,7 +88,10 @@ function createLocalSpeechSession({scope,canProceed,confirm,launch=spawn,engine=
      if(!valid(i)||engine()!==identity)throw fail();
      if(!valid(i))throw fail();
      anon.verify();
-     if(slot!==i||i.cancelled||failed)throw fail();
+     // The final descriptor verification may outlast review or invalidate
+     // the selected world. Recheck the exact live scope/monotonic deadline
+     // immediately before creating the child; no further preparatory callback.
+     if(!valid(i))throw fail();
      i.child=true;
      child=launch(executable,[...ARGS],{cwd:'/',env:{...ENV},shell:false,stdio:['ignore','pipe','pipe',anon.fd]});
      child.once('close',(code,signal)=>{clearTimeout(timer);try{if(code!==0||signal!==null||!stdoutEnd||!stderrEnd||!valid(i))throw fail();const wav=canonicalWav(Buffer.concat(out,size));if(!valid(i))throw fail();deliver({status:'rendered',ticket,sha256:digest,wav:new Uint8Array(wav)});}catch{deliver(unavailable());}out=[];i.abort=null;i.child=false;if(slot===i)slot=null;});
