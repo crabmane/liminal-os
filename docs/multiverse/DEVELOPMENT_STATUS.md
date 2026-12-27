@@ -5810,3 +5810,62 @@ Source `c0216d516e880be861a4f3f0a9e1ef8fa004b88b` exact tree
 `9da1a347cdd10bd679207c64ca1f5cfbee72660f`; broader CPU/GPU/device
 scheduling, live inference, native client parity and measured resource
 fit remain open. Source staging is not a release.
+
+### Opt-in daily recorded project activity summary (NF-007-1)
+
+The existing Automation Plant has a deterministic new
+`daily-recorded-activity` template (schedule 07:00 local time,
+off until explicit reviewed arm) and `activity-summary` station.
+It counts retained task creations and terminal done/failed/cancelled
+records for the previous UTC calendar day of the immutable workflow
+run start, within the selected project only. A delayed approval
+does not shift the report to a later day's activity. The receipt
+is retained in the existing workflow_steps/run history, not
+archived into project memory by default. No AI provider, task
+dispatch, file access, OS activity capture, or new scheduler/database.
+These are recorded task counts, not computer activity, time at work
+or proof of live inference. A zero is a real retained-data zero;
+unavailable data cannot masquerade as one.
+
+The read operates inside the existing workflow transaction. It
+bounds the unindexed world task scan at 50,000 rows and matching
+daily records at 1,000. Invalid selected-project status/timestamp
+metadata fails the whole read; foreign rows are not projected.
+Exact UTC half-open boundaries prevent double counting. No
+labels, goals, results, provider output or other project data are
+included. The distinct existing agent-based daily-digest template
+and plugin template allowlist remain unchanged. CLI creation works
+without an agent, and status prints the actual retained report.
+
+The conventional Automation Plant now permits the dedicated local
+summary template and its standalone reports even with no active
+agent. Existing approval gates remain accessible in the same state.
+Independent review found detached old Turn on could arm a workflow
+and a detached project selector could change the next visible
+form's hidden project. Final Plant actions and draft events require
+the actual attached current panel, world, route, operation and
+selected workflow/run, with inert ancestors refused. The dedicated
+form uses its current displayed project/name rather than a shared
+hidden draft; ordinary template creation also reads its actual
+current controls. Former delete confirmation clears on navigation.
+The exact initial repros were independently rerun and refused.
+
+Actual source tests: five new tests passed, including real SQLite
+UTC boundaries, invalid and cap failures, project isolation,
+disabled default and separate arm, due/missed scheduling, Stop and
+Resume, disarming, delayed approval, persistence, CLI report and
+mounted no-agent real scheduled receipt. Detached cross-project
+input/creation/arm/run/schedule/trigger/save/remove/delete controls
+cannot mutate current records. Related 72/72; independent 46/46
+plus separate original hostile mounted regressions. Full source
+regression with both actual Godot oracles: 1,725 tests, 1,678 passed,
+28 skipped, 19 established Discord AF_UNIX sandbox listen EPERM
+failures (all test/presence.test.js), zero cancellations; CORE
+scripted-offline rehearsal exited zero. Manifest 3/3 independent:
+only NF007-1 false→true and row Missing→Partially implemented;
+68/400 narrow criteria (17%), 0/100 complete features, 0/8 Master
+gates unchanged. Exact source
+`da78e36bbf11069c206878184095d39c4847c3ae`, tree
+`29892a423d7493ebdc0333350f2ab3b3b7168fc4`.
+OS capture, general activity history/semantic summary, full
+cross-edition parity and native/performance/release gates remain open.
