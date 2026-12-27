@@ -20,7 +20,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK, NEXUS_PICKER, NEXUS_HEADING
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK, NEXUS_PICKER, NEXUS_HEADING, owner_lease, same_initial_nexus
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -104,18 +104,22 @@ class WorkObservationTests(unittest.TestCase):
         self.assertFalse(evidence(self.nexus+self.directory,"nexus"))
         self.assertFalse(evidence(self.directory,"queue"))
 
-    def desk(self,rows,*,starts=1,changed=False,front=4321):
+    def desk(self,rows,*,starts=1,changed=False,front=4321,initial=False):
         sleep=mock.patch("packaged_work_macos_observe.time.sleep")
         sleep.start();self.addCleanup(sleep.stop)
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        lease=Path(tmp.name)/"colony-v1.json.writer"/"owner";lease.parent.mkdir();lease.write_bytes(b"a"*48)
         class Base:
             def __init__(this):
-                this.at="run 1, step 1, open the World Directory"
+                this.at=f"run {starts}, step {1 if initial else 2}, open the World Directory"
+                this.data=Path(tmp.name)
+                this.keys=this.interrupted=0
                 this.starts=starts
                 this.kept=None
                 this.window=4321
                 this.sent=[]
                 this.notices=[]
-                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.process=types.SimpleNamespace(pid=4321,poll=lambda:None)
                 this.desktop=types.SimpleNamespace(
                     screenshot=lambda pid,path: (path.write_bytes(b"exact capture") and pid==4321),
                     work_vision=lambda _path,_pid: read_passes(),
@@ -128,7 +132,7 @@ class WorkObservationTests(unittest.TestCase):
             def saved(this): return b"changed" if changed else this.kept
             def beside(this,when): this.notices.append(when)
             def told_again(this,what): this.notices.append(what)
-            def send(this,step): this.sent.append(step["name"])
+            def send(this,step): this.sent.append(step["name"]);this.keys+=step["times"]
         it=iter(rows)
         def read_passes():
             value=next(it)
@@ -266,20 +270,86 @@ class WorkObservationTests(unittest.TestCase):
 
     def test_one_safe_f6_after_exact_unmodified_nexus_only(self):
         step={"name":"open the World Directory","key":"F6","times":1}
-        normal=self.desk([self.directory]);normal.send(step)
-        self.assertEqual(normal.sent,[step["name"]])
-        recovered=self.desk([self.nexus,self.directory]);recovered.send(step)
-        self.assertEqual(recovered.sent,[step["name"]]*2)
-        self.assertTrue(recovered.recovered_directory)
-        self.assertEqual(len(recovered.notices),2)
-        for rows,kwargs in [([self.nexus[:-1]],{}),([self.nexus],{"changed":True}),([self.nexus],{"starts":2}),
-                            ([self.nexus],{"front":999}),([work_rows("Crew Quarters · Local Identities")],{})]:
-            d=self.desk(rows,**kwargs)
+        for run in (1,2):
+            normal=self.desk([self.nexus,self.directory],starts=run,initial=True);normal.send(step)
+            self.assertEqual(normal.sent,[step["name"]])
+            recovered=self.desk([self.nexus,self.nexus,self.directory],starts=run,initial=True);recovered.send(step)
+            self.assertEqual(recovered.sent,[step["name"]]*2)
+            self.assertTrue(recovered.recovered_directory)
+            self.assertEqual(len(recovered.notices),2)
+            with self.assertRaisesRegex(AssertionError,"already used this launch"):recovered.send(step)
+            self.assertEqual(recovered.sent,[step["name"]]*2)
+        for rows in ([self.nexus[:-1]],[self.nexus,self.nexus[:-1]],
+                     [self.nexus,work_rows("Crew Quarters · Local Identities")],
+                     [self.nexus,{"crop":{"left":.498,"right":.902,"bottom":.148,"top":.902},"full":self.nexus,"pane":self.directory}]):
+            d=self.desk(rows,initial=True)
             with self.assertRaises(AssertionError): d.send(step)
+            self.assertLessEqual(len(d.sent),1)
+        for kwargs in ({"changed":True},{"front":999}):
+            d=self.desk([self.nexus],initial=True,**kwargs)
+            with self.assertRaises(AssertionError):d.send(step)
+            self.assertEqual(d.sent,[])
+        for run in (1,2,3):
+            d=self.desk([self.nexus],starts=run)
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
             self.assertEqual(d.sent,[step["name"]])
-        failed=self.desk([self.nexus,self.nexus])
+        failed=self.desk([self.nexus,self.nexus,self.nexus],initial=True)
         with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
         self.assertEqual(failed.sent,[step["name"]]*2)
+
+    def test_initial_recovery_requires_distinct_process_profile_and_lease(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        for field in ("process","pid","keys","interrupted","profile","kept","held","lease","lease-aba"):
+            d=self.desk([self.nexus,self.nexus,self.directory],initial=True)
+            old=d.desktop.work_vision
+            def mutate(path,pid):
+                result=old(path,pid)
+                if d.sent:
+                    if field=="process":d.process=types.SimpleNamespace(pid=4321,poll=lambda:None)
+                    elif field=="pid":d.process.pid=999
+                    elif field=="keys":d.keys+=1
+                    elif field=="interrupted":d.interrupted+=1
+                    elif field=="profile":d.saved=lambda:b"changed"
+                    elif field=="kept":d.kept=b"changed"
+                    elif field=="held":d.desktop.held=lambda:["Shift"]
+                    else:
+                        lease=next(d.data.rglob("owner"))
+                        if field=="lease":lease.write_bytes(b"b"*48)
+                        else:lease.unlink();lease.write_bytes(b"a"*48)
+                return result
+            d.desktop.work_vision=mutate
+            with self.assertRaises(AssertionError,msg=field):d.send(step)
+            self.assertEqual(d.sent,[step["name"]],field)
+        for extra in ({"times":True},{"times":2},{"saves":"queue"},{"reports":1},{"key":"Return"}):
+            d=self.desk([],initial=True)
+            with self.assertRaises(AssertionError):d.send({**step,**extra})
+            self.assertEqual(d.sent,[])
+        d=self.desk([self.nexus,self.nexus,self.directory]*2,initial=True)
+        d.send(step)
+        d.starts=2;d.at="run 2, step 1, open the World Directory"
+        with self.assertRaisesRegex(AssertionError,"already used this launch"):d.send(step)
+        d.process=types.SimpleNamespace(pid=4322,poll=lambda:None);d.window=4322
+        d.desktop.front=lambda:(4322,"app")
+        d.desktop.screenshot=lambda pid,path:(path.write_bytes(b"exact") and pid==4322)
+        d.send(step)
+        self.assertEqual(d.sent,[step["name"]]*4)
+
+    def test_owner_lease_exact_bounded_token_and_nexus_position(self):
+        d=self.desk([])
+        lease=next(d.data.rglob("owner"))
+        original=owner_lease(d);self.assertIsNotNone(original)
+        self.assertEqual(owner_lease(d),original)
+        for value in (b"a"*47,b"a"*49,b"z"*48):
+            lease.write_bytes(value);self.assertIsNone(owner_lease(d))
+        lease.write_bytes(b"a"*48);self.assertNotEqual(owner_lease(d),original)
+        other=lease.with_name("other");other.write_bytes(b"a"*48);lease.unlink();lease.symlink_to(other)
+        self.assertIsNone(owner_lease(d))
+        crop={"left":.498,"right":.902,"bottom":.148,"top":.902}
+        before={"crop":crop,"full":self.nexus,"pane":self.nexus}
+        self.assertTrue(same_initial_nexus(before,before))
+        shifted=[{**item,"x":item["x"]+.04} for item in self.nexus]
+        self.assertFalse(same_initial_nexus(before,{**before,"full":shifted,"pane":shifted}))
+        self.assertFalse(same_initial_nexus(before,{**before,"crop":{**crop,"right":.91}}))
 
     def test_f6_settles_before_one_capture_and_keeps_exact_veto_frame(self):
         step={"name":"open the World Directory","key":"F6","times":1}
@@ -320,21 +390,21 @@ class WorkObservationTests(unittest.TestCase):
 
     def test_legacy_f6_recovery_guard_failure_does_not_reuse_prior_ocr_frame(self):
         step={"name":"open the World Directory","key":"F6","times":1}
-        d=self.desk([self.nexus,self.directory])
+        d=self.desk([self.nexus,self.nexus,self.directory],initial=True)
         original_capture=d.desktop.screenshot
         d.desktop.screenshot=mock.Mock(side_effect=original_capture)
         waits=[]
         def change(seconds):
             waits.append(seconds)
-            if len(waits)==2:
+            if len(waits)==3:
                 d.desktop.front=lambda:(999,"other")
         with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=change):
-            with self.assertRaisesRegex(AssertionError,"foreground changed"):
+            with self.assertRaisesRegex(AssertionError,"foreground or launched PID changed"):
                 d.send(step)
         self.assertTrue(d.recovered_directory)
         self.assertEqual(d.sent,[step["name"]]*2)
-        self.assertEqual(waits,[1.5,1.5])
-        self.assertEqual(d.desktop.screenshot.call_count,1)
+        self.assertEqual(waits,[1.5,1.5,1.5])
+        self.assertEqual(d.desktop.screenshot.call_count,2)
         self.assertFalse(d._ocr_failure)
         self.assertIsNone(d._ocr_picture)
 
@@ -389,32 +459,37 @@ class BusyObservationTests(unittest.TestCase):
 
     def test_busy_driver_never_replays_or_hires_after_unverified_route(self):
         from packaged_busy_macos_observe import busy_desk, STEPS
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        lease=Path(tmp.name)/"colony-v1.json.writer"/"owner";lease.parent.mkdir();lease.write_bytes(b"a"*48)
         class Original:
             def __init__(this):
-                this.starts=1;this.window=123;this.kept=None;this.sent=[]
-                this.process=types.SimpleNamespace(poll=lambda:None)
+                this.starts=1;this.window=123;this.kept=None;this.sent=[];this.keys=this.interrupted=0;this.data=Path(tmp.name)
+                this.process=types.SimpleNamespace(pid=123,poll=lambda:None)
                 this.desktop=types.SimpleNamespace(front=lambda:(123,"app"),held=lambda:[],
                     screenshot=lambda _pid,path:bool(path.write_bytes(b"same-frame")),
-                    work_vision=lambda _path,_pid:rows,
+                    work_vision=lambda _path,_pid:next(this.observations),
                     work_picture=lambda path:path.read_bytes())
             def alive(this): pass
             def saved(this): return this.kept
             def need(this,ok,message):
                 if not ok:raise AssertionError(message)
-            def send(this,step):this.sent.append(step["name"])
+            def send(this,step):this.sent.append(step["name"]);this.keys+=step.get("times",1)
         with mock.patch("packaged_busy_macos_observe.time.sleep"):
             for number,(name,state) in enumerate(STEPS,1):
                 if state is None:continue
                 rows=self.observation(state)
                 desk=busy_desk(Original)()
                 desk.at=f"run 1, step {number}, {name}"
-                desk.send({"name":name})
+                exact_step={"name":name,"key":"F6","times":1} if number==1 else {"name":name}
+                desk.observations=iter([rows,self.observation("directory")] if number==1 else [rows])
+                desk.send(exact_step)
                 self.assertEqual(desk.sent,[name])
                 desk=busy_desk(Original)()
                 desk.at=f"run 1, step {number}, {name}"
                 rows={**rows,"full":[],"pane":[]}
+                desk.observations=iter([rows])
                 with self.assertRaisesRegex(AssertionError,"No action was sent"):
-                    desk.send({"name":name})
+                    desk.send(exact_step)
                 self.assertEqual(desk.sent,[])
                 self.assertEqual(desk._busy_picture,b"same-frame")
             name=STEPS[12][0];rows=self.observation("hire")

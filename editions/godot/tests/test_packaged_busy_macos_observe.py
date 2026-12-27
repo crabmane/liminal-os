@@ -3,6 +3,8 @@ import contextlib
 import io
 import math
 import types
+import tempfile
+from pathlib import Path
 import unittest
 from unittest import mock
 
@@ -114,61 +116,80 @@ class BusyDiagnostic(unittest.TestCase):
         self.assertFalse(busy_proof(valid,[]))
 
     def test_same_frame_diagnostic_does_not_replay_or_send_after_refusal(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        lease=Path(tmp.name)/"colony-v1.json.writer"/"owner";lease.parent.mkdir();lease.write_bytes(b"a"*48)
         class Original:
-            def __init__(self):
-                self.starts=1;self.window=123;self.kept="profile";self.sent=[];self.trace=[]
-                self.process=types.SimpleNamespace(poll=lambda:None)
+            def __init__(self,observations):
+                self.starts=1;self.window=123;self.kept="profile";self.sent=[];self.trace=[];self.keys=self.interrupted=0
+                self.data=Path(tmp.name);self.observations=iter(observations);self.notices=[]
+                self.process=types.SimpleNamespace(pid=123,poll=lambda:None)
                 self.desktop=types.SimpleNamespace(front=lambda:(123,"app"),held=lambda:[],
                     screenshot=self.screenshot,work_vision=self.vision,work_picture=self.picture_bytes)
             def screenshot(self,pid,path):
                 self.trace.append(("screen",pid));path.write_bytes(b"exact OCR frame");return True
             def vision(self,path,pid):
-                self.trace.append(("ocr",pid));assert path.read_bytes()==b"exact OCR frame";return observed
+                self.trace.append(("ocr",pid));assert path.read_bytes()==b"exact OCR frame";return next(self.observations)
             def picture_bytes(self,path):
                 self.trace.append(("picture",path.read_bytes()));return path.read_bytes()
             def alive(self): pass
             def saved(self): return self.kept
             def need(self,ok,message):
                 if not ok:raise AssertionError(message)
-            def send(self,step):self.sent.append(step["name"])
-
-        name=STEPS[0][0]
+            def send(self,step):self.sent.append(step["name"]);self.keys+=step["times"]
+            def beside(self,when):self.notices.append(when)
+            def told_again(self,what):self.notices.append(what)
+        name=STEPS[0][0];step={"name":name,"key":"F6","times":1}
+        def desk(observations):
+            result=busy_desk(Original)(observations);result.at=f"run 1, step 1, {name}";return result
         with mock.patch("packaged_busy_macos_observe.time.sleep") as sleep:
             observed=observation("nexus")
             observed["full"]=[{**observed["full"][0],"text":"PRIVATE_OCR_SENTINEL"}]
-            desk=busy_desk(Original)();desk.at=f"run 1, step 1, {name}"
-            output=io.StringIO()
+            d=desk([observed]);output=io.StringIO()
             with contextlib.redirect_stdout(output):
-                with self.assertRaisesRegex(AssertionError,"No action was sent"):
-                    desk.send({"name":name})
-            self.assertEqual(desk.sent,[])
-            self.assertEqual(desk.trace,[("screen",123),("ocr",123),("picture",b"exact OCR frame")])
-            self.assertEqual(desk._busy_picture,b"exact OCR frame")
+                with self.assertRaisesRegex(AssertionError,"No action was sent"): d.send(step)
+            self.assertEqual(d.sent,[])
+            self.assertEqual(d.trace,[("screen",123),("ocr",123),("picture",b"exact OCR frame")])
+            self.assertEqual(d._busy_picture,b"exact OCR frame")
             self.assertIn("PACKAGED_BUSY_OBSERVATION nexus: refused",output.getvalue())
             self.assertIn("PACKAGED_BUSY_EVIDENCE nexus: geometry=pass",output.getvalue())
             self.assertIn("result=no-complete-full-nexus",output.getvalue())
             self.assertNotIn("PRIVATE_OCR_SENTINEL",output.getvalue())
             sleep.assert_called_once_with(1.5)
-            # Malformation gets the same frame with one fixed unavailable
-            # diagnostic and no send, not an exception from coordinate math.
-            observed={"crop":{},"full":[],"pane":[]}
-            desk=busy_desk(Original)();desk.at=f"run 1, step 1, {name}"
-            output=io.StringIO()
+            d=desk([{"crop":{},"full":[],"pane":[]}]);output=io.StringIO()
             with contextlib.redirect_stdout(output):
-                with self.assertRaisesRegex(AssertionError,"No action was sent"):
-                    desk.send({"name":name})
+                with self.assertRaisesRegex(AssertionError,"No action was sent"):d.send(step)
             self.assertIn("PACKAGED_BUSY_EVIDENCE nexus: unavailable",output.getvalue())
-            self.assertEqual(desk.sent,[])
-            self.assertEqual(desk.trace,[("screen",123),("ocr",123),("picture",b"exact OCR frame")])
-            observed=observation("nexus")
-            desk=busy_desk(Original)();desk.at=f"run 1, step 1, {name}"
-            output=io.StringIO()
-            with contextlib.redirect_stdout(output):
-                desk.send({"name":name})
-            self.assertIn("result=accepted",output.getvalue())
-            self.assertEqual(desk.sent,[name])
-            self.assertEqual(desk.trace,[("screen",123),("ocr",123)])
-            self.assertIsNone(desk._busy_picture)
+            self.assertEqual(d.sent,[])
+            self.assertEqual(d.trace,[("screen",123),("ocr",123),("picture",b"exact OCR frame")])
+            d=desk([observation("nexus"),observation("directory")]);d.send(step)
+            self.assertEqual(d.sent,[name])
+            self.assertEqual(d.trace,[("screen",123),("ocr",123)]*2)
+            self.assertIsNone(d._busy_picture)
+
+            d=desk([observation("nexus"),observation("nexus"),observation("directory"),observation("directory")])
+            d.send(step);self.assertEqual(d.sent,[name,name]);self.assertEqual(len(d.notices),2)
+            self.assertEqual(d.trace,[("screen",123),("ocr",123),("screen",123),("ocr",123),("picture",b"exact OCR frame"),("screen",123),("ocr",123)])
+            d.at="run 1, step 2, to Crew Quarters"
+            d.send({"name":"to Crew Quarters","key":"Tab","times":11})
+            self.assertEqual(d.sent,[name,name,"to Crew Quarters"])
+            self.assertEqual(d.trace[-2:],[("screen",123),("ocr",123)])
+
+            for bad in (observation("crew-select"),{"crop":{},"full":[],"pane":[]}):
+                d=desk([observation("nexus"),bad])
+                with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+                self.assertEqual(d.sent,[name])
+            d=desk([observation("nexus"),observation("nexus"),observation("nexus")])
+            with self.assertRaisesRegex(AssertionError,"No action was sent"):d.send(step)
+            self.assertEqual(d.sent,[name,name])
+            d=desk([observation("nexus"),observation("nexus")])
+            original=d.desktop.work_vision
+            def changed(path,pid):
+                result=original(path,pid)
+                if d.sent:d.interrupted+=1
+                return result
+            d.desktop.work_vision=changed
+            with self.assertRaisesRegex(AssertionError,"foreground or launched PID changed"):d.send(step)
+            self.assertEqual(d.sent,[name])
 
 
 if __name__=="__main__":

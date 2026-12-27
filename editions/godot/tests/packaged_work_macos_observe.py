@@ -3,11 +3,15 @@
 Use the real focused-control caption shown to the user and fixed visible
 labels on the actual PID's screen, never an app hook or an AX assumption.
 No Return or typing is retried. The original positively observed unchanged
-initial Nexus alone may get one extra non-saving F6; both captures settle first.
+initial Nexus on each of the two distinct launched Work runs may get one extra
+non-saving F6 only after strict before/after proof; all captures settle first.
 All original journey steps and profile/report assertions remain in force.
 """
 import base64
 import math
+import os
+import re
+import stat
 import time
 from pathlib import Path
 import tempfile
@@ -212,6 +216,95 @@ def observation_summary(observed, state):
     return " ".join(summary)+" result="+observation_result(observed,state)
 
 
+INITIAL_DIRECTORY = "open the World Directory"
+
+
+def initial_directory_step(desk, step, starts):
+    return (desk.starts in starts and desk.at == f"run {desk.starts}, step 1, {INITIAL_DIRECTORY}"
+            and isinstance(step,dict) and step.get("name")==INITIAL_DIRECTORY
+            and step.get("key")=="F6" and type(step.get("times")) is int and step["times"]==1
+            and not any(k in step for k in ("saves","reports","wait","late","refused")))
+
+
+def owner_lease(desk):
+    # Only the disposable profile's own fixed writer owner, never logged.
+    # Compare inode and exact bounded token to refuse a replaced/ABA lease.
+    try:
+        paths=[p for p in desk.data.rglob("owner") if p.parent.name=="colony-v1.json.writer"]
+        if len(paths)!=1:
+            return None
+        path=paths[0]
+        before=path.lstat()
+        if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=48:
+            return None
+        with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),"rb") as source:
+            opened=os.fstat(source.fileno())
+            token=source.read(49)
+            after=os.fstat(source.fileno())
+        last=path.lstat()
+        identity=lambda item:(item.st_dev,item.st_ino,item.st_mode,item.st_nlink,item.st_size,item.st_mtime_ns,item.st_ctime_ns)
+        if not identity(before)==identity(opened)==identity(after)==identity(last) or re.fullmatch(b"[a-f0-9]{48}",token) is None:
+            return None
+        return (path,identity(last),token)
+    except (OSError,AttributeError):
+        return None
+
+
+class InitialDirectoryScope:
+    """One initial, non-saving F6 attempt per distinct run and launched PID."""
+    def __init__(self,desk,step,starts):
+        self.desk=desk
+        desk.need(initial_directory_step(desk,step,starts),"Initial Directory fixture step changed; no action was sent.")
+        self.run=desk.starts
+        self.at=desk.at
+        self.process=desk.process
+        self.pid=desk.window
+        self.kept=desk.kept
+        self.keys=desk.keys
+        self.interrupted=desk.interrupted
+        desk.need(self.process.pid==self.pid and type(self.pid) is int and self.pid>0,
+                  "Initial Directory launched PID could not be verified. No action was sent.")
+        self.lease=owner_lease(desk)
+        desk.need(self.lease is not None,"Initial Directory writer lease could not be verified. No action was sent.")
+        prior=getattr(desk,"_directory_launches",())
+        desk.need(not any(run==self.run or pid==self.pid for run,pid in prior),
+                  "Initial Directory attempt already used this launch. No action was sent.")
+        desk._directory_launches=(*prior,(self.run,self.pid))
+        self.presses=0
+        self.check()
+
+    def sent(self):
+        self.presses+=1
+        self.check()
+
+    def check(self):
+        d=self.desk
+        d.alive()
+        d.need(d.starts==self.run and d.at==self.at and d.process is self.process and
+               d.process.pid==self.pid and d.window==self.pid and d.process.poll() is None and
+               d.desktop.front()[0]==self.pid and d.interrupted==self.interrupted,
+               "Initial Directory foreground or launched PID changed. No further action was sent.")
+        d.need(d.keys==self.keys+self.presses,"Unexpected key count in initial Directory observation.")
+        d.need(not d.desktop.held(),"A key remained held during initial Directory observation.")
+        d.need(d.kept==self.kept and d.saved()==self.kept,
+               "The profile changed during initial Directory observation.")
+        d.need(owner_lease(d)==self.lease,"Initial Directory writer lease changed. No further action was sent.")
+
+
+def same_initial_nexus(before,after):
+    # Existing complete, contradiction-free full Nexus proof in BOTH
+    # captures. The actual owner crop and all four labels must stay put.
+    if not all(maximized_geometry(r) and observed_state(r,"nexus") for r in (before,after)):
+        return False
+    if before["crop"]!=after["crop"]:
+        return False
+    for label in REQUIRED["nexus"]:
+        a,b=[next(r for r in frame["full"] if normalized(r["text"])==normalized(label)) for frame in (before,after)]
+        if abs(a["x"]-b["x"])>.025 or abs(a["y"]-b["y"])>.02:
+            return False
+    return True
+
+
 def work_desk(base):
     """Specialize only the normal work desk; all other Mac desks are unchanged."""
     class WorkDesk(base):
@@ -285,37 +378,47 @@ def work_desk(base):
             }.get(step["name"])
             if before is not None:
                 self.require_visible(before)
+            initial = self.starts in (1,2) and self.at==f"run {self.starts}, step 1, {INITIAL_DIRECTORY}"
+            scope = InitialDirectoryScope(self,step,(1,2)) if initial else None
+            pre = None
+            if scope:
+                scope.check()
+                time.sleep(1.5)
+                scope.check()
+                pre=self.observation("nexus")
+                print(f"PACKAGED_WORK_OCR nexus: {observation_summary(pre,'nexus')}")
+                scope.check()
+                self.need(observed_state(pre,"nexus"),"Could not verify initial Nexus before F6. No action was sent.")
             super().send(step)
+            if scope:
+                scope.sent()
             if step["key"]!="F6":
                 return
-            # One bounded wait before the first observation, never after
-            # a veto. Input and persistence checks remain exact and no key
-            # is replayed if a slow/stale or foreign screen is observed.
-            self.settle_guard()
+            # One bounded wait before each authorized observation. No
+            # recovery after unknown/partial/foreign evidence.
+            guard = scope.check if scope else self.settle_guard
+            guard()
             time.sleep(1.5)
-            self.settle_guard()
+            guard()
             rows=self.observation("directory")
+            guard()
             print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
             if not observed_state(rows,"directory"):
-                self.need(not self.recovered_directory and self.starts==1 and
-                          self.at=="run 1, step 1, open the World Directory" and
-                          step["times"]==1 and observed_state(rows,"nexus"),
+                self.need(scope is not None and same_initial_nexus(pre,rows),
                           "Could not verify World Directory after F6; no navigation or action was repeated.")
-                self.unchanged()
+                scope.check()
                 self.beside("before non-saving F6 recovery")
+                scope.check()
                 self.recovered_directory=True
                 self.told_again("one non-saving F6 after positively observed unchanged initial Nexus")
-                # The exact refused directory frame belongs to the first
-                # observation. A failure while sending or settling this
-                # separately authorized key must not report that old image
-                # as the current OCR failure.
                 self._ocr_failure = False
                 self._ocr_picture = None
                 super().send(step)
-                self.settle_guard()
+                scope.sent()
                 time.sleep(1.5)
-                self.settle_guard()
+                scope.check()
                 rows=self.observation("directory")
+                scope.check()
                 print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
                 self.need(observed_state(rows,"directory"),"The additional non-saving F6 did not show the World Directory; no action was sent.")
             self.unchanged()
