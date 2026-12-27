@@ -62,6 +62,7 @@ var central_surface_controls:HBoxContainer
 var central_surface_toggle:Button
 var _central_surface_detail:=false
 var _curtain_surface_detail:=false
+var _curtain_surface_refused:=false
 var _surface_control_room:=""
 var transit_detail_controls: HBoxContainer
 var transit_detail_toggle: Button
@@ -3302,13 +3303,16 @@ func _update_central_surface_label() -> void:
 	var blocked:bool=not City.TransitSurfaces.available() or (curtain and city._curtain_models.size()!=42)
 	var selected:=_curtain_surface_detail if curtain else _central_surface_detail
 	var prefix:="Curtain surfaces: " if curtain else "City surfaces: "
-	var caption:=prefix+("High detail" if selected else "Lightweight")
+	var caption:=prefix+("High detail" if selected else ("Lightweight (retry high)" if curtain and _curtain_surface_refused and not blocked else "Lightweight"))
 	var details:="original mapped fabric and brass with existing hall shadows" if curtain else "high detail materials and two shadow-casting street lights"
 	var spoken:=prefix+(details if selected else "lightweight original materials and lighting")+". "+("Unavailable: low-power mode, renderer or original assets." if blocked else "Session only. Select to toggle.")
+	if curtain and _curtain_surface_refused and not blocked: spoken+=" High detail refused; original visuals retained. Retry only after restoring the original assets or ownership."
 	if central_surface_toggle.disabled!=blocked: central_surface_toggle.disabled=blocked
 	if central_surface_toggle.text!=caption: central_surface_toggle.text=caption
 	if central_surface_toggle.accessibility_name!=spoken: central_surface_toggle.accessibility_name=spoken
-	central_surface_toggle.tooltip_text="Optional "+details+". Session only. Lightweight restores original visuals."
+	var tooltip:="Optional "+details+". Session only. Lightweight restores original visuals."
+	if curtain and _curtain_surface_refused: tooltip+=" High detail refused; original assets or ownership did not match."
+	if central_surface_toggle.tooltip_text!=tooltip: central_surface_toggle.tooltip_text=tooltip
 
 func _toggle_context_surfaces() -> void:
 	if _surface_control_room=="city": _set_central_surface_detail(not _central_surface_detail)
@@ -3324,9 +3328,11 @@ func _set_central_surface_detail(value:Variant) -> bool:
 func _set_curtain_surface_detail(value:Variant) -> bool:
 	if not value is bool or _surface_control_room!="curtain" or not central_surface_controls.is_visible_in_tree() or not _curtain_surfaces_available() or (value and not City.TransitSurfaces.available()): return false
 	if not city.apply_curtain_high(value,true):
+		_curtain_surface_refused=true
 		_curtain_surface_detail=false
 		_update_central_surface_label()
 		return false
+	_curtain_surface_refused=false
 	_curtain_surface_detail=value
 	_update_central_surface_label()
 	return true
@@ -3358,6 +3364,7 @@ func _update_central_surfaces() -> void:
 		_central_surface_detail=false
 		city.apply_central_high(false,central)
 	if not city.apply_curtain_high(_curtain_surface_detail,curtain):
+		_curtain_surface_refused=curtain and City.TransitSurfaces.available()
 		_curtain_surface_detail=false
 		city.apply_curtain_high(false,curtain)
 	_update_central_surface_label()

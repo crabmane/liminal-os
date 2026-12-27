@@ -530,3 +530,49 @@ CPU measurements, not frame rates, GPU memory, native installer tests,
 screenshots, cross-filesystem reproducibility or final AAA verification.
 Neither the renderer configuration nor platform support/release gates
 changed. No native graphical session was available in this environment.
+
+### Curtain Archive original textile and brass surfaces
+
+The existing Central quality row is reused in the actual fixed Curtain
+Archive as **Curtain surfaces: Lightweight / High detail**, separately
+selected per context without a second global control. Existing directory,
+reflection journal, Dream and room hum interactions and their prior
+keyboard chains remain. The optional profile does not create a hotel or
+alter the finite procedural Dream rooms.
+
+The exact existing pinned original mesh instances are preserved:
+40 pleated drapes × 268 triangles and two banquettes × 568 triangles =
+11,856 rendered triangles, two shared mesh resources. High detail only
+overrides five named surfaces per model (210 surface overrides; ten shared
+material variants), retaining every original wine, teal and brass base
+color and explicitly excluding the 44 existing dark-trim and plinth surface
+slots. The shared mesh materials and raw assets are never mutated. The
+original periodic fabric cross-weave has fine diffuse variation, matte
+roughness and subtle micro-normal response, sharing the existing PBR
+texture factory with brushed metal. Six 256-square RGB8 mipmapped maps
+(1,572,858 returned CPU image bytes, not measured VRAM) are allocated only
+for explicit selection. No imported/copyrighted texture, new lighting
+node, collision or world geometry is added. The three existing main hall
+OmniLight3D lamps at x=-27,-33,-39 enable real shadows only in this mode;
+both passage lights and original lamp positions, colors and energy stay.
+
+The two fixed drape and banquette raw pins are checked on explicit enable
+and context resume, even with cached decoded geometry. The original
+lightweight fallback remains when either raw asset is missing. A mismatch
+or independent surface/light ownership change refuses high and visibly
+retains Lightweight; only the exact installed overrides and owned shadow
+flags are restored, not other owners' state. A modal, foreign camera,
+travel or finite Dream suspends the profile; low-power or explicit
+Lightweight releases the resource plan. Session end leaves nothing saved.
+
+Actual mounted headless Godot 4.8 checks verify compact keyboard focus,
+exact original mesh identities and triangles, 210 mapped slots/44
+untouched, all original colors, deterministic map bytes, five unchanged
+lamps with exactly three shadow-enabled, collision and pose, reflection
+journal F/Esc, actual Dream entry/return, foreign camera, shared Central
+control and both selected caches, ownership refusal and restart. A
+disposable-only fixture independently tests missing and cache-tampered raw
+bytes for each pin; original bytes remain unchanged. Native rendered
+pixels, appearance of the actual shadows, frame times and AAA quality
+remain unverified. The high-fidelity desktop-default goal still requires
+native hardware qualification; low-power is not forced on capable hardware.

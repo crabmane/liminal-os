@@ -37,6 +37,14 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "curtain-high" in OS.get_cmdline_user_args():
+		await _curtain_high_tests(archive,camera,base)
+		_finish()
+		return
+	if "curtain-high-pin" in OS.get_cmdline_user_args():
+		await _curtain_high_pin_tests(archive)
+		_finish()
+		return
 	if "central-high" in OS.get_cmdline_user_args():
 		await _central_high_tests(archive,camera,base)
 		_finish()
@@ -1488,4 +1496,241 @@ func _central_high_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
 	root.add_child(reopened)
 	await process_frame
 	check(not reopened._central_surface_detail and reopened.city._central_lights.is_empty() and reopened.city._central_materials.is_empty(),"Exterior quality persisted on restart.")
+	OS.low_processor_usage_mode=old_low
+
+
+func _curtain_original(city:Node) -> bool:
+	for visual:MeshInstance3D in city._curtain_models:
+		var spec:Dictionary=city._curtain_models[visual]
+		if visual.mesh!=spec.mesh or visual.global_transform!=spec.transform: return false
+		for j:int in spec.names.size():
+			if visual.get_surface_override_material(j)!=null or visual.mesh.surface_get_material(j)!=spec.originals[j]: return false
+	for lamp:OmniLight3D in city._curtain_lights:
+		if lamp.shadow_enabled!=city._curtain_lights[lamp].shadow: return false
+	return not city._curtain_high_active
+
+func _curtain_high_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
+	var old_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var city:Node=archive.city
+	var hall:Node3D=city.get_node("CurtainAnnex")
+	var toggle:Button=archive.central_surface_toggle
+	var old_fov:=camera.fov
+	var old_aa:=root.msaa_3d
+	var old_bg:=base.background_color
+	var old_energy:=base.ambient_light_energy
+	var registry:Dictionary=city.registry.duplicate(true)
+	var kiosks:Dictionary=city.kiosks.duplicate(true)
+	var collision_count:=hall.find_children("*","CollisionShape3D",true,false).size()
+	var lights:=hall.find_children("*","OmniLight3D",true,false)
+	check(city._curtain_models.size()==42 and city._curtain_lights.size()==3 and city._curtain_plans.is_empty() and lights.size()==5 and not archive._set_curtain_surface_detail(true),"Expected original asset/lights, no startup high resources.")
+	archive._open_directory()
+	archive._visit_curtain()
+	await process_frame
+	await process_frame
+	check(archive.active_room=="curtain" and toggle.is_visible_in_tree() and toggle.text=="Curtain surfaces: Lightweight" and archive.ambience_controls.is_visible_in_tree(),"Actual Curtain route or shared quality/hum control unavailable.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()),"Curtain quality clipped.")
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.ambience_toggle.has_focus(),"Existing hum keyboard route changed.")
+	archive.archive_button.grab_focus()
+	key(KEY_TAB)
+	check(toggle.has_focus(),"Curtain quality not reachable after Archive.")
+	key(KEY_TAB)
+	check(archive.card_button.has_focus(),"Curtain quality trapped following focus.")
+	key(KEY_TAB,true)
+	check(toggle.has_focus(),"Reverse focus lost Curtain quality.")
+	var pose:Transform3D=archive.walker.global_transform
+	var wall:=Transform3D(Basis.IDENTITY,Vector3(-33,.9,14))
+	var bench:=Transform3D(Basis.IDENTITY,Vector3(-31,.9,16.5))
+	check(archive.walker.test_move(wall,Vector3.ZERO,null,.001,true) and archive.walker.test_move(bench,Vector3.ZERO,null,.001,true),"Original wall/bench collision absent.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(toggle.disabled and not archive._set_curtain_surface_detail(true) and city._curtain_plans.is_empty(),"Low power accepted high.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	var t:=Time.get_ticks_msec()
+	key(KEY_ENTER)
+	print("CURTAIN_HIGH_CPU_RESOURCE_MS ",Time.get_ticks_msec()-t)
+	check(city._curtain_high_active and archive._curtain_surface_detail and toggle.text=="Curtain surfaces: High detail" and not archive._set_central_surface_detail(true),"Curtain high failed or mislabeled Central action accepted.")
+	var plans:Dictionary=city._curtain_plans.duplicate()
+	var meshes:Dictionary={}
+	var materials:Dictionary={}
+	var textures:Dictionary={}
+	var representatives:Dictionary={}
+	var count:=0
+	var triangles:=0
+	var untouched:=0
+	for visual:MeshInstance3D in city._curtain_models:
+		var spec:Dictionary=city._curtain_models[visual]
+		check(visual.mesh==spec.mesh and visual.global_transform==spec.transform and visual.mesh.get_faces().size()==spec.triangles*3,"Pinned mesh or pose changed.")
+		triangles+=spec.triangles
+		meshes[visual.mesh]=true
+		for j:int in spec.names.size():
+			var base_mat:StandardMaterial3D=spec.originals[j]
+			check(visual.mesh.surface_get_material(j)==base_mat and base_mat.albedo_color==spec.colors[j] and base_mat.albedo_texture==null and not base_mat.emission_enabled,"Original shared asset material mutated.")
+			var override:Material=visual.get_surface_override_material(j)
+			if spec.names[j] in city.CURTAIN_KEEP:
+				untouched+=1
+				check(override==null,"Dark trim/plinth changed.")
+				continue
+			count+=1
+			var m:=override as StandardMaterial3D
+			if m==null:
+				check(false,"Mapped surface absent.")
+				continue
+			var kind:="metal" if spec.names[j].ends_with("_Brass") else "fabric"
+			representatives[kind]=m
+			materials[m]=true
+			check(m==plans[visual][j] and m!=base_mat and m.albedo_color==base_mat.albedo_color and m.normal_enabled and m.uv1_triplanar and m.uv1_world_triplanar and m.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED and m.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL,"Physical material map/identity/color mismatch.")
+			check(is_equal_approx(m.metallic,.58 if kind=="metal" else 0.0) and is_equal_approx(m.normal_scale,.8 if kind=="metal" else .35),"Fabric/brass physical response mismatch.")
+			for map:Texture2D in [m.albedo_texture,m.roughness_texture,m.normal_texture]:
+				if map!=null: textures[map]=true
+	var bytes:=0
+	for map:Texture2D in textures:
+		var image:=map.get_image()
+		check(image!=null and image.get_size()==Vector2i(256,256) and image.get_format()==Image.FORMAT_RGB8 and image.has_mipmaps(),"Actual mapped texture invalid.")
+		bytes+=image.get_data().size()
+	check(plans.size()==42 and count==210 and untouched==44 and triangles==11856 and meshes.size()==2 and materials.size()==10 and textures.size()==6 and bytes==1572858,"Exact Curtain budget mismatch "+str([count,untouched,triangles,meshes.size(),materials.size(),textures.size(),bytes]))
+	for kind:String in representatives:
+		var generated:Dictionary=city.TransitSurfaces.maps(kind)
+		var m:StandardMaterial3D=representatives[kind]
+		check(generated.albedo.get_data()==m.albedo_texture.get_image().get_data() and generated.roughness.get_data()==m.roughness_texture.get_image().get_data() and generated.normal.get_data()==m.normal_texture.get_image().get_data(),"Mounted map differs from deterministic source "+kind)
+	var shadows:Array=[]
+	for lamp:OmniLight3D in lights:
+		check(lamp.get_parent()==hall and lamp.light_color==Color("#d4b5a0") and is_equal_approx(lamp.light_energy,.7) and lamp.omni_range==7.0,"Original light moved or changed.")
+		if lamp.shadow_enabled: shadows.append(roundi(lamp.position.x))
+	shadows.sort()
+	check(shadows==[-39,-33,-27] and hall.find_children("*","OmniLight3D",true,false).size()==5 and hall.find_children("*","CollisionShape3D",true,false).size()==collision_count and archive.walker.global_transform==pose and archive.walker.test_move(wall,Vector3.ZERO,null,.001,true),"Shadow count, visitor or collision changed.")
+	key(KEY_F)
+	check(archive.curtain_panel.is_open() and _curtain_original(city) and city._curtain_plans==plans and not toggle.is_visible_in_tree() and not archive._set_curtain_surface_detail(false),"Physical journal did not suspend high or rejected stale action.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._curtain_high_active and city._curtain_plans==plans,"Journal close lost retained profile.")
+	key(KEY_F)
+	archive.curtain_panel.dream_seed.text="42"
+	archive.curtain_panel.dream_button.grab_focus()
+	key(KEY_ENTER)
+	for j in 4: await physics_frame
+	await process_frame
+	check(archive.dream.running and archive.active_room=="dream" and _curtain_original(city) and not toggle.is_visible_in_tree() and archive.dream.find_children("*","OmniLight3D",true,false).is_empty(),"Finite Dream inherited high or failed actual entry.")
+	key(KEY_ESCAPE)
+	for j in 4: await physics_frame
+	await process_frame
+	check(not archive.dream.running and city._curtain_high_active,"Finite Dream return did not resume original theatre profile.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	check(_curtain_original(city) and not toggle.is_visible_in_tree(),"Foreign camera inherited Curtain profile.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(city._curtain_high_active,"Original camera did not restore.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(_curtain_original(city) and city._curtain_plans==plans and toggle.text=="City surfaces: Lightweight" and not archive._set_curtain_surface_detail(true),"Independent Central route retained Curtain visuals or stale action accepted.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._central_active and _curtain_original(city),"Central high affected suspended Curtain.")
+	archive._visit_city_approach(city.CURTAIN_START)
+	await process_frame
+	await process_frame
+	check(city._curtain_high_active and city._curtain_plans==plans and not city._central_active and toggle.text=="Curtain surfaces: High detail","Independent return lost profile or Central remained applied.")
+	if plans.is_empty():
+		OS.low_processor_usage_mode=old_low
+		return
+	var visual:MeshInstance3D=plans.keys()[0]
+	var slot:int=plans[visual].keys()[0]
+	var independent:=StandardMaterial3D.new()
+	visual.set_surface_override_material(slot,independent)
+	await process_frame
+	await process_frame
+	check(not archive._curtain_surface_detail and city._curtain_plans.is_empty() and visual.get_surface_override_material(slot)==independent and toggle.text.contains("retry high"),"Foreign override was overwritten or partial plan retained.")
+	visual.set_surface_override_material(slot,null)
+	check(_curtain_original(city),"Original material state not restored.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._curtain_high_active,"Explicit restart after independent change failed.")
+	var changed:OmniLight3D=city._curtain_lights.keys()[0]
+	changed.light_energy=.62
+	await process_frame
+	await process_frame
+	check(_curtain_original(city) and is_equal_approx(changed.light_energy,.62) and city._curtain_plans.is_empty(),"Independent light change overwritten or retained high.")
+	changed.light_energy=.7
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._curtain_high_active,"Retry after original light restored failed.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(not archive._curtain_surface_detail and not archive._central_surface_detail and city._curtain_plans.is_empty() and city._central_materials.is_empty() and city._central_lights.is_empty() and _curtain_original(city) and toggle.disabled and not archive._set_curtain_surface_detail(true),"Low power retained either selected cache.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(not archive._curtain_surface_detail and city._curtain_plans.is_empty(),"Low-power return silently enabled high.")
+	for bad:Variant in [null,1,0,"true",[]]: check(not archive._set_curtain_surface_detail(bad),"Malformed quality accepted.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._curtain_high_active,"Fresh high after low power failed.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(_curtain_original(city) and city._curtain_plans.is_empty(),"Original reset retained mapped resources.")
+	check(root.msaa_3d==old_aa and camera.fov==old_fov and base.background_color==old_bg and base.ambient_light_energy==old_energy and city.registry==registry and city.kiosks==kiosks,"Original camera/world state changed.")
+	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists("user://curtain-journal-v1.txt"),"Curtain profile wrote persistent state.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened:Node=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(not reopened._curtain_surface_detail and reopened.city._curtain_plans.is_empty(),"Curtain quality persisted on restart.")
+	OS.low_processor_usage_mode=old_low
+
+func _curtain_high_pin_tests(archive:Node) -> void:
+	var args:=OS.get_cmdline_user_args()
+	var old_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var city:Node=archive.city
+	archive._visit_city_approach(city.CURTAIN_START)
+	await process_frame
+	await process_frame
+	if "missing" in args:
+		check(city._curtain_models.size()<42 and archive.central_surface_toggle.disabled and not archive._set_curtain_surface_detail(true) and _curtain_original(city) and city._curtain_plans.is_empty(),"Missing raw pin did not retain original fallback.")
+	else:
+		# Tests may alter only a disposable marked project copy.
+		if FileAccess.get_file_as_string("res://.curtain-high-test-copy")!="disposable curtain high pin fixture":
+			check(false,"Missing disposable marker.")
+			OS.low_processor_usage_mode=old_low
+			return
+		var path:="res://seating_assets/CURTAIN_BANQUETTE.glb.raw" if "seat" in args else "res://curtain_assets/CURTAIN_DRAPE.glb.raw"
+		check(archive._set_curtain_surface_detail(true) and city._curtain_high_active,"Legitimate initial pinned profile refused.")
+		archive._open_directory()
+		check(_curtain_original(city),"Modal did not suspend pin test profile.")
+		var file:=FileAccess.open(path,FileAccess.READ_WRITE)
+		if file==null:
+			check(false,"Disposable pin mutation setup failed.")
+			OS.low_processor_usage_mode=old_low
+			return
+		file.seek(file.get_length()-1)
+		var old:=file.get_8()
+		file.seek(file.get_length()-1)
+		file.store_8(old^1)
+		file.close()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		check(_curtain_original(city) and city._curtain_plans.is_empty() and not archive._curtain_surface_detail and archive.central_surface_toggle.text.contains("retry high") and not archive._set_curtain_surface_detail(true),"Tampered raw pin resumed stale cached high plan.")
 	OS.low_processor_usage_mode=old_low

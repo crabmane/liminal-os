@@ -440,3 +440,16 @@ the visitor. Select Lightweight to release the optional resources. Low-power
 mode prevents selection and releases the high-detail profile immediately.
 This is a step toward the high-fidelity desktop default; actual native GPU
 visual and performance qualification is still required before changing it.
+
+### Curtain Archive high detail (optional)
+At the existing Curtain Archive, use the same contextual quality HUD row
+(Tab from Open Archive) now labeled **Curtain surfaces**. High detail
+uses original periodic micro-weave and brushed-metal maps on the exact
+pinned drape and banquette material slots, preserving their wine, teal,
+brass and dark trim colors and existing meshes. It enables shadows on the
+three existing main waiting-room lamps; no lights or colliders are added.
+The two original GLB pin checks are repeated on explicit activation and
+resume. Missing assets retain original fallbacks; a refused pin/ownership
+check leaves Lightweight with an explanatory retry label. Reflection journal
+and finite Dream routes do not inherit the profile. No settings are saved.
+This remains explicit pending native GPU rendering and performance proof.
