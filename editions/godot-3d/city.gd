@@ -48,6 +48,13 @@ var _transit_frame_nodes: Array[MeshInstance3D]=[]
 var _transit_frame_mesh: ArrayMesh
 var _transit_frame_material: StandardMaterial3D
 var _transit_high_active:=false
+# Optional fixed Central plaza materials; no generated facade, route,
+# registry, mesh, collision or persistence change.
+var _central_targets:Dictionary={}
+var _central_fixtures:Dictionary={}
+var _central_materials:Dictionary={}
+var _central_lights:Array[SpotLight3D]=[]
+var _central_active:=false
 # One bounded local station lift; registry lower service coordinate stays fixed.
 const LIFT_LOWER := Vector3(28,0.9,101.5)
 const LIFT_UPPER := Vector3(28,5.2,101.5)
@@ -355,18 +362,18 @@ func _build_transfer_stops() -> void:
 func _build() -> void:
 	# A continuous outdoor plaza, closed outer collision boundary. The central
 	# road is decoration only; vehicles and transit are not implemented here.
-	_box(Vector3(0,-0.15,67),Vector3(36,0.3,40),Color("#4e595b"),true)
-	_box(Vector3(0,0.012,67),Vector3(5.5,0.024,39.5),Color("#353e42"))
+	_central_register(_box(Vector3(0,-0.15,67),Vector3(36,0.3,40),Color("#4e595b"),true),"paving")
+	_central_register(_box(Vector3(0,0.012,67),Vector3(5.5,0.024,39.5),Color("#353e42")),"asphalt")
 	for side in [-1,1]:
-		_box(Vector3(side*18,2.1,67),Vector3(0.4,4.2,40),Color("#536060"),true)
+		_central_register(_box(Vector3(side*18,2.1,67),Vector3(0.4,4.2,40),Color("#536060"),true),"plaster")
 		# Crew wall spans x=-9..9; close the extra width of the plaza.
-		_box(Vector3(side*13.5,2.1,47),Vector3(9,4.2,0.4),Color("#68716e"),true)
+		_central_register(_box(Vector3(side*13.5,2.1,47),Vector3(9,4.2,0.4),Color("#68716e"),true),"plaster")
 		_box(Vector3(side*3.05,0.026,67),Vector3(0.38,0.052,39.5),Color("#a1a18e"))
 		_box(Vector3(side*9.3,0.02,67),Vector3(0.16,0.04,39.5),Color("#b2a88c"))
 		for i in range(3):
 			var z := 55.0+i*12.5
 			var height := 7.0 + float((i + (1 if side > 0 else 0))%3)*2
-			_box(Vector3(side*13.6,height*0.5,z),Vector3(7.0,height,9.5),Color("#596663"),true)
+			_central_register(_box(Vector3(side*13.6,height*0.5,z),Vector3(7.0,height,9.5),Color("#596663"),true),"plaster")
 			# Repeated façade bands/columns are original primitive geometry.
 			for row in range(3):
 				var y := 1.55 + row*2
@@ -374,13 +381,14 @@ func _build() -> void:
 				facade_materials.append(band.material_override)
 				for n in range(3):
 					_box(Vector3(side*10.00,y,z-3.1+n*3.1),Vector3(0.12,0.8,0.21),Color("#b1ada0"))
-			_box(Vector3(side*13.6,height+0.2,z),Vector3(7.4,0.4,9.8),Color("#7c837b"))
+			_central_register(_box(Vector3(side*13.6,height+0.2,z),Vector3(7.4,0.4,9.8),Color("#7c837b")),"plaster")
 			_box(Vector3(side*8.5,0.35,z+4.4),Vector3(1.7,0.7,0.6),Color("#555e59"),true)
 			_box(Vector3(side*7.6,2.6,z-4.6),Vector3(0.16,5.2,0.16),Color("#63716d"),true)
-			_box(Vector3(side*7.6,5.12,z-4.6),Vector3(0.56,0.18,0.72),Color("#c7caad"),false,true)
+			var fixture:=_box(Vector3(side*7.6,5.12,z-4.6),Vector3(0.56,0.18,0.72),Color("#c7caad"),false,true)
+			if i==1: _central_fixtures[fixture]=_central_snapshot(fixture)
 	# Split the former north wall around one bounded walking passage.
 	for side in [-1,1]:
-		_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true)
+		_central_register(_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true),"plaster")
 	_build_courtyard()
 	if not registry.is_empty():
 		_build_memory_annex()
@@ -1168,6 +1176,118 @@ func apply_transit_detail(detail: bool,context: bool) -> bool:
 ## The original small wall-kit remains its own existing lightweight
 ## operation. High detail reuses the same PBR helpers as Atrium here,
 ## with an independently owned and bounded lower-hall material plan.
+## The original visual and collision nodes remain authoritative.
+func _central_snapshot(visual:MeshInstance3D) -> Dictionary:
+	return {"parent":visual.get_parent(),"transform":visual.global_transform,"mesh":visual.mesh,"dimensions":visual.mesh.size,"original":visual.material_override}
+
+func _central_register(visual:MeshInstance3D,kind:String) -> void:
+	var spec:=_central_snapshot(visual)
+	spec.kind=kind
+	_central_targets[visual]=spec
+
+func _central_restore() -> void:
+	if _central_active:
+		for target:MeshInstance3D in _central_materials:
+			if is_instance_valid(target) and target.material_override==_central_materials[target]:
+				target.material_override=_central_targets[target].original
+	_central_active=false
+	for light:SpotLight3D in _central_lights:
+		if is_instance_valid(light): light.hide()
+
+func _central_release() -> void:
+	_central_restore()
+	_central_materials.clear()
+	for light:SpotLight3D in _central_lights:
+		if not is_instance_valid(light): continue
+		# Never free an independently attached child.
+		if light.get_child_count()!=0:
+			light.light_energy=0.0
+			light.shadow_enabled=false
+			continue
+		if light.get_parent()!=null: light.get_parent().remove_child(light)
+		light.queue_free()
+	_central_lights.clear()
+
+func _central_sources_ok(applied:bool) -> bool:
+	if transform!=Transform3D.IDENTITY or not is_visible_in_tree() or registry.is_empty() or _central_targets.size()!=20 or _central_fixtures.size()!=2: return false
+	for visual:MeshInstance3D in _central_targets:
+		if not _central_source_ok(visual,_central_targets[visual],_central_materials.get(visual) if applied else _central_targets[visual].original): return false
+	for visual:MeshInstance3D in _central_fixtures:
+		if not _central_source_ok(visual,_central_fixtures[visual],_central_fixtures[visual].original): return false
+	return true
+
+func _central_source_ok(visual:MeshInstance3D,spec:Dictionary,material:Material) -> bool:
+	return is_instance_valid(visual) and is_ancestor_of(visual) and visual.is_visible_in_tree() and visual.get_parent()==spec.parent and visual.global_transform==spec.transform and visual.mesh==spec.mesh and visual.mesh is BoxMesh and visual.mesh.size==spec.dimensions and visual.material_override==material
+
+func _central_lights_ok() -> bool:
+	if _central_lights.size()!=2: return false
+	var positions:Array=[]
+	for fixture:MeshInstance3D in _central_fixtures:
+		positions.append(_central_fixtures[fixture].transform.origin-Vector3(0,.14,0))
+	for light:SpotLight3D in _central_lights:
+		if not is_instance_valid(light) or light.get_parent()!=self or light.get_child_count()!=0 or not positions.has(light.position) or not light.rotation_degrees.is_equal_approx(Vector3(-90,0,0)) or light.scale!=Vector3.ONE or light.light_color!=Color("#f3dfbc") or not is_equal_approx(light.light_energy,1.25) or not is_equal_approx(light.spot_range,6.0) or not is_equal_approx(light.spot_angle,37.0) or not is_equal_approx(light.spot_attenuation,1.0) or not is_equal_approx(light.spot_angle_attenuation,1.0) or not light.shadow_enabled or light.light_negative: return false
+		positions.erase(light.position)
+	return positions.is_empty()
+
+func apply_central_high(enabled:Variant,context:bool) -> bool:
+	if not enabled is bool: return false
+	if not enabled or not TransitSurfaces.available():
+		_central_release()
+		return not enabled
+	if not context:
+		_central_restore()
+		return true
+	if not _central_sources_ok(_central_active):
+		_central_release()
+		return false
+	if _central_active:
+		if _central_lights_ok() and _central_lights[0].is_visible_in_tree() and _central_lights[1].is_visible_in_tree(): return true
+		_central_release()
+		return false
+	if _central_materials.is_empty() and _central_lights.is_empty():
+		if has_node("OptionalCentralStreetLight0") or has_node("OptionalCentralStreetLight1"): return false
+		var textures:Dictionary={}
+		for kind in ["paving","asphalt","plaster"]:
+			var maps:=TransitSurfaces.textures(kind)
+			if maps.is_empty(): return false
+			textures[kind]=maps
+		var plans:Dictionary={}
+		var by_color:Dictionary={}
+		for target:MeshInstance3D in _central_targets:
+			var spec:Dictionary=_central_targets[target]
+			var kind:String=spec.kind
+			var original:StandardMaterial3D=spec.original
+			var key:=kind+":"+original.albedo_color.to_html()
+			if not by_color.has(key):
+				var finish:=TransitSurfaces.finish(original,kind,textures[kind])
+				if finish==null: return false
+				by_color[key]=finish
+			plans[target]=by_color[key]
+		_central_materials=plans
+		for fixture:MeshInstance3D in _central_fixtures:
+			var light:=SpotLight3D.new()
+			light.name="OptionalCentralStreetLight%d"%_central_lights.size()
+			light.position=_central_fixtures[fixture].transform.origin-Vector3(0,.14,0)
+			light.rotation_degrees=Vector3(-90,0,0)
+			light.light_color=Color("#f3dfbc")
+			light.light_energy=1.25
+			light.spot_range=6.0
+			light.spot_angle=37.0
+			light.spot_attenuation=1.0
+			light.spot_angle_attenuation=1.0
+			light.shadow_enabled=true
+			light.set_meta("decorative_only",true)
+			light.hide()
+			_central_lights.append(light)
+			add_child(light)
+	if not _central_sources_ok(false) or not _central_lights_ok() or _central_materials.size()!=_central_targets.size():
+		_central_release()
+		return false
+	for target:MeshInstance3D in _central_materials: target.material_override=_central_materials[target]
+	for light:SpotLight3D in _central_lights: light.show()
+	_central_active=true
+	return true
+
 func _transit_high_restore() -> void:
 	if _transit_high_active:
 		for target: MeshInstance3D in _transit_high_materials:
