@@ -12,7 +12,7 @@ import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { hrPanel } from './hr-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
-import { chatPanel, chatWith } from './chat-panel.mjs';
+import { chatPanel, chatWith, forgetChatSelection } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
 import { fill, typingIn } from './mount.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
@@ -55,6 +55,7 @@ import { applyDisplay, currentDisplay, applyDistrictAesthetic, updateLighting, p
 import {finderShortcutMatches} from './finder-shortcut.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
+import { localAiPanel } from './local-ai-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate, HOME, VIEW, iso, inAtrium, clampZoom, panBy } from './world.mjs';
@@ -69,7 +70,7 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
     !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'].includes(name)
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
-const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
+const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat','localSetupChat']);
 let live=0, desktopPins=[];
 async function call(name,...args){
   if(name==='displayGet'||name==='displaySet'||name==='displayPowerProfileApply'){
@@ -196,7 +197,7 @@ function renderShell(){
         sim.append(swatch(document,m.color),'Sim: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy);
         li.querySelector('.who').append(sim);
       }
-      const talk=m.agent?button('Command',()=>{openCommand(m.agentId);openPanel('command');}):button('Talk',()=>{chatWith(m.id);openPanel('chat');});
+      const talk=m.agent?button('Command',()=>{openCommand(m.agentId);openPanel('command');}):button('Talk',()=>{talkTo(m.id);});
       talk.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label);talk.classList.add('talk');
       li.append(talk);
       roster.append(li);
@@ -257,6 +258,12 @@ async function refresh(){
     // their old holder before any later awaited crew/case/research calls.
     // Preserve ordinary passive redraws and existing pause semantics.
     const worldChanged=!!prior&&prior!==data.worldId;
+    // Do not leave old member details or a temporary model review in view
+    // while the next accepted world's crew/case/research refresh is held.
+    if(worldChanged||priorPaused!==data.paused){
+      discardLocalView(worldChanged);
+      if(worldChanged&&['localai','chat'].includes(overlay)){overlay=null;say('World changed. Reopen Local AI Setup or Crew Chat.');}
+    }
     if(worldChanged){clearPublicationComparison();resetStoryboardComparison();}
     if((worldChanged||priorPaused!==data.paused)&&shown?.overlay==='auditCheckpoint'){closeAuditDesk();if(overlay==='auditCheckpoint')overlay=null;}
     if(worldChanged||priorPaused!==data.paused){
@@ -310,7 +317,7 @@ async function refresh(){
     }
     if(!data.projects.some((p)=>p.id===selected)){
       const replacement=data.projects[0]?.id??null;
-      if(selected!==replacement){if(overlay==='graphs')advanceRoute();else resetComfyWorkflow();}
+      if(selected!==replacement){discardLocalView(true);if(overlay==='graphs')advanceRoute();else resetComfyWorkflow();}
       selected=replacement;
     }
     const d=data,project=selected;
@@ -850,7 +857,7 @@ function renderInspect(){
     if(m.agent)facts.append(node('li',m.job?jobLine(m.job):'Idle: no open task.',{'data-job':m.job?'open':'idle'}));
     if(m.offDuty)facts.append(node('li','Off duty (simulation): '+m.offDuty.doing+'.',{'data-off-duty':m.offDuty.district}));
     if(m.factionName!=null)facts.append(node('li','Simulation: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy+(m.duty?' · '+m.duty:'')));
-    const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{chatWith(m.id);openPanel('chat');},true);
+    const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{talkTo(m.id);},true);
     open.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label+' (inspect card)');
     card.append(facts,row(open,mode==='colony'?button('Show district',()=>chooseDistrict(districtOf(m),true)):button('Center',()=>{const at=crewTile(picture,m.id);if(at){view={focus:[at[0]+.5,at[1]+.5],zoom:view.zoom};viewMap(picture,view);}}),
       button('Close',()=>{picked=null;renderMap();renderShell();})));
@@ -909,7 +916,7 @@ function checklist(items){
 function projectOptions(){
   const list=node('select',null,{id:'project-select','aria-label':'Current rehearsal project'});
   for(const p of data.projects) list.append(node('option',p.label+' · '+p.id.slice(0,6),{value:p.id,selected:p.id===selected}));
-  list.addEventListener('change',()=>{if(selected!==list.value)advanceRoute();selected=list.value; render(); $('project-select')?.focus();});
+  list.addEventListener('change',()=>{if(selected!==list.value){discardLocalView(true);advanceRoute();}selected=list.value; render(); $('project-select')?.focus();});
   return list;
 }
 function receiptOptions(){
@@ -977,6 +984,10 @@ function resetStoryboardComparison(holder=shown?.overlay==='enterprise'?shown.ho
 function clearResearchSelection(){resetWebpageArchive();scrubResearchBriefing();resetStoryboardComparison();if(shown?.overlay==='memory')shown.holder.querySelector('[aria-label="Offline research collection"]')?.remove();clearPublicationComparison();}
 function linkedTaskCurrent(){return !!linkedTask&&overlay==='curtainArchive'&&linkedTask.worldId===data.worldId&&linkedTask.worldEpoch===notesWorldEpoch&&linkedTask.route===routeEpoch&&linkedTask.operation===operationEpoch;}
 const stablePanels=new Set(['auditCheckpoint','retailLayout','desktop','dreamRadio','calculator','spreadsheet','timeTracker','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
+function talkTo(id){
+  if(chatWith(id)&&overlay==='chat')void rawCall('localSetupCancel').catch(()=>{});
+  openPanel('chat');
+}
 function openPanel(name,linkedReport=null){
   closeAuditDesk();
   if(name==='server'&&shown?.overlay==='server'){shown.cleanup?.();shown.holder.replaceChildren();shown.holder.remove();shown=null;}
@@ -1222,8 +1233,18 @@ function mountSection(holder,id){
     !calendarTaskTransition&&!holder.inert&&!holder.hasAttribute('inert')&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open;
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
   const openTaskRetrospective=(report,filter,row)=>{if(!triageCurrent()||!validTriageRetrospective(report,mountedWorld,filter,row))return false;openPanel('curtainArchive',report);return true;};
-  const ctx={powerProfileCurrent,comfyCurrent,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={auditCheckpoint:auditCheckpointPanel,workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
+  const localScopeCurrent=()=>panelCurrent()&&selected===mountedProject&&routeEpoch===mountedRoute&&operationEpoch===mountedOperationEpoch&&!calendarTaskTransition&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open;
+  const localSetupCurrent=()=>localScopeCurrent()&&!holder.inert&&!holder.hasAttribute('inert');
+  const localPanelCall=(name,...args)=>{
+    // The mounted Crew Chat fills its read-only history and saved preference
+    // while the old section is inert. Only those local reads may use that turn.
+    const read=['localSetupRead','crewChatLog'].includes(name);
+    if(!(read?localScopeCurrent():localSetupCurrent()))return Promise.reject(Error('The local setup selection changed. Reopen it.'));
+    return call(name,...args);
+  };
+  const localPanel=['chat','localai'].includes(id);
+  const ctx={powerProfileCurrent,comfyCurrent,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={auditCheckpoint:auditCheckpointPanel,workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,localai:localAiPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -1300,6 +1321,18 @@ async function sourceShare(host,r){
       if(!current())return;say('Summary offered. Open World Directory in the destination and approve it there.');
     }),true)));
 }
+// Invalidate an open setup review when the user leaves it. IPC cannot
+// attest renderer mounting, so this is best-effort cancellation; native
+// consent remains the authority for any already-approved synthetic request.
+let setupView=null;
+function discardLocalView(forgetDraft=false){
+  if(setupView?.world===data.worldId)void rawCall('localSetupCancel').catch(()=>{});
+  if(['localai','chat'].includes(shown?.overlay)){
+    shown.cleanup?.();shown.holder.replaceChildren();shown.holder.remove();shown=null;
+  }
+  setupView=null;
+  if(forgetDraft)forgetChatSelection();
+}
 function render(live=false){
   if(shown?.overlay==='settings'&&overlay!==shown.overlay)resetPowerProfile(true);
   if(shown?.overlay==='auditCheckpoint'&&(overlay!==shown.overlay||shown.auditRoute!==routeEpoch)){closeAuditDesk();if(overlay==='auditCheckpoint')overlay=null;}
@@ -1312,6 +1345,11 @@ function render(live=false){
   if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){resetWorkloadPreview(true);resetToolPolicy();resetSpecializationHistory();revokeDelegationEvaluation();shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['workdayReview','approvalAttention','taskTriage','workerCapacity','graphs','retailLayout','calculator','spreadsheet','timeTracker','dreamRadio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  const nextSetupView=['localai','chat'].includes(overlay)?{overlay,world:data.worldId,project:selected,route:routeEpoch,operation:operationEpoch,paused:data.paused}:null;
+  if(setupView&&(!nextSetupView||setupView.overlay!==nextSetupView.overlay||setupView.world!==nextSetupView.world||setupView.project!==nextSetupView.project||setupView.route!==nextSetupView.route||setupView.operation!==nextSetupView.operation||setupView.paused!==nextSetupView.paused)){
+    discardLocalView(!!nextSetupView&&(setupView.world!==nextSetupView.world||setupView.project!==nextSetupView.project));
+  }
+  setupView=nextSetupView;
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -1322,11 +1360,11 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={auditCheckpoint:'Security Bureau · Retained audit checkpoint',workdayReview:'Nexus · Workday review',workerCapacity:'Observatory · Worker capacity preview',taskTriage:'Nexus · Task triage inbox',approvalAttention:'Nexus · Approval attention inbox',retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',dreamRadio:'Dream Radio · 88.7',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
+    const captions={auditCheckpoint:'Security Bureau · Retained audit checkpoint',workdayReview:'Nexus · Workday review',workerCapacity:'Observatory · Worker capacity preview',taskTriage:'Nexus · Task triage inbox',approvalAttention:'Nexus · Approval attention inbox',retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',localai:'Local AI Setup · local model review',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',dreamRadio:'Dream Radio · 88.7',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
-    const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
+    const kept=shown?.overlay===overlay&&(!['localai','chat'].includes(overlay)||(shown.world===data.worldId&&shown.project===selected))&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
     // HQ owns unsaved local desk state; Server Room owns its measured snapshot.
     // Preserve both on unsolicited redraws, but rebuild after an explicit action (act holds busy).
@@ -1334,7 +1372,7 @@ function render(live=false){
     const attentionScope=['workdayReview','approvalAttention','taskTriage','workerCapacity'].includes(overlay)?JSON.stringify([data.worldId,notesWorldEpoch,routeEpoch,overlay==='workdayReview'?operationEpoch:null]):null;
     if(kept&&['workdayReview','approvalAttention','taskTriage','workerCapacity'].includes(overlay)&&shown.attentionScope!==attentionScope)holder.replaceChildren();
     if(kept&&overlay==='graphs'&&shown.graphScope!==graphScope){shown.cleanup?.();shown.cleanup=null;holder.replaceChildren();}
-    const stable=stablePanels.has(overlay)||(['workdayReview','approvalAttention','taskTriage','workerCapacity'].includes(overlay)&&shown?.attentionScope===attentionScope)||(overlay==='graphs'&&!busy&&shown?.graphScope===graphScope)||(['enterprise','server'].includes(overlay)&&!busy)||(['hr','office'].includes(overlay)&&!busy&&!!holder.querySelector('[data-workforce-handoff-active="true"]'));
+    const stable=stablePanels.has(overlay)||(overlay==='localai'&&kept&&shown.paused===data.paused)||(['workdayReview','approvalAttention','taskTriage','workerCapacity'].includes(overlay)&&shown?.attentionScope===attentionScope)||(overlay==='graphs'&&!busy&&shown?.graphScope===graphScope)||(['enterprise','server'].includes(overlay)&&!busy)||(['hr','office'].includes(overlay)&&!busy&&!!holder.querySelector('[data-workforce-handoff-active="true"]'));
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
@@ -1344,7 +1382,7 @@ function render(live=false){
     // not reconstruct them or discard an unsaved draft or move keyboard focus.
     if(!((live===true||stable)&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
-    shown={overlay,holder,graphScope,attentionScope,auditRoute:overlay==='auditCheckpoint'?routeEpoch:null,caption:captions[overlay],way,paused:data.paused,cleanup:kept?shown.cleanup:null};
+    shown={overlay,holder,graphScope,attentionScope,auditRoute:overlay==='auditCheckpoint'?routeEpoch:null,caption:captions[overlay],way,world:data.worldId,project:selected,paused:data.paused,cleanup:kept?shown.cleanup:null};
     if(!stable||!kept){if(kept&&['hr','office'].includes(overlay)&&!typingIn(holder)){shown.cleanup?.();shown.cleanup=null;}mountSection(holder,overlay);}
     return;
   }
@@ -1364,9 +1402,9 @@ function render(live=false){
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
-      row(button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Claim sample',()=>act(async current=>{const result=await call('claim','single');if(!current())return;selected=result.id;say('Storefront claimed.');}),true),
-        button('Claim two-guide sample',()=>act(async current=>{const result=await call('claim','two');if(!current())return;selected=result.id;say('Two-guide storefront claimed.');})),
-        button('Claim varied sample',()=>act(async current=>{const result=await call('claim','varied');if(!current())return;selected=result.id;say('Directory Workshop claimed.');}))));
+      row(button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Claim sample',()=>act(async current=>{const result=await call('claim','single');if(!current())return;discardLocalView(true);selected=result.id;say('Storefront claimed.');}),true),
+        button('Claim two-guide sample',()=>act(async current=>{const result=await call('claim','two');if(!current())return;discardLocalView(true);selected=result.id;say('Two-guide storefront claimed.');})),
+        button('Claim varied sample',()=>act(async current=>{const result=await call('claim','varied');if(!current())return;discardLocalView(true);selected=result.id;say('Directory Workshop claimed.');}))));
     if(data.projects.length){
       content.push(node('h3','Current project'),projectOptions(),row(button('Go to Arcade QA',()=>go('arcade'),true),
         button('Open Staff Tower',()=>openPanel('staff')),button('Open Workflows',()=>openPanel('workflows'))));
@@ -1458,10 +1496,22 @@ const finder=stationFinder({
     }
   },
 });
-$('finder-open').addEventListener('click',()=>{if(!arrival.active()){scrubPublicationComparison();finder.open();}});
+function openFinder(){
+  if(!finder.active()){
+    // Finder itself does not change the current navigation route until a
+    // result is chosen. Revoke pending native setup approval on opening it.
+    if(['localai','chat'].includes(overlay)){
+      if(overlay==='localai')shown?.holder.querySelector('.local-ai-setup')?.dispatchEvent(new window.Event('liminal-local-setup-finder'));
+      void rawCall('localSetupCancel').catch(()=>{});
+    }
+    scrubPublicationComparison();
+  }
+  finder.open();
+}
+$('finder-open').addEventListener('click',()=>{if(!arrival.active())openFinder();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
-  calendarTaskTransition=true;operationEpoch++;resetPowerProfile(true);resetWorkloadPreview(true);if(shown?.overlay==='auditCheckpoint'){closeAuditDesk();if(overlay==='auditCheckpoint')overlay=null;}clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
+  calendarTaskTransition=true;operationEpoch++;discardLocalView();resetPowerProfile(true);resetWorkloadPreview(true);if(shown?.overlay==='auditCheckpoint'){closeAuditDesk();if(overlay==='auditCheckpoint')overlay=null;}clearAgentAllocation();if(shown?.overlay==='workdayReview'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}resetDailyAgenda();resetToolPolicy();resetSpecializationHistory(null,true);revokeDelegationEvaluation();clearLinkedTask();clearResearchSelection();if(shown?.overlay==='hr')for(const old of shown.holder.querySelectorAll('[aria-label="Academy practice recommendation"]'))old.remove();if(shown?.overlay==='layout')shown.holder.querySelector('[aria-label="Retained workspace profiles"]')?.remove();if(shown?.overlay==='automation'){shown.holder.querySelector('[aria-label="Retained station comparison"]')?.remove();shown.holder.querySelector('[aria-label="Bundled MCP connector capabilities"]')?.remove();}const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}
@@ -1584,7 +1634,7 @@ const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"
 window.addEventListener('keydown',(e)=>{
   if(arrival.active()||finder.active()||$('idle-court')?.open) return;
   if(finderShortcutMatches(e,currentDisplay().finderShortcut)){
-    e.preventDefault();scrubPublicationComparison();finder.open();return;
+    e.preventDefault();openFinder();return;
   }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;

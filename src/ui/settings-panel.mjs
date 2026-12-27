@@ -73,8 +73,9 @@ function checkedJourney(value) {
 // Sequence display mutations across settings panel remounts. The app profile is
 // device-wide; stale asynchronous snapshots must not repaint a newer choice.
 let displaySequence=0, openingSequence=0;
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true }) {
+export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true,open }) {
   const out = node('div', null, { class: 'settings' });
+  if(open)out.append(row(button('Local AI Setup',()=>{if(out.isConnected&&isCurrent())open('localai');})));
   const openedAt=displaySequence, opening=++openingSequence;
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using

@@ -23,9 +23,10 @@ const bytes=n=>{
   const unit=1073741824n,tenths=n*10n/unit;
   return `${tenths/10n}.${tenths%10n} GiB (${n.toLocaleString()} bytes)`;
 };
-export async function serverPanel({call,act,node,button,row,text,box,registerCleanup,isCurrent,paused,say,worldId,allocationCurrent,allocationCall}){
+export async function serverPanel({call,act,node,button,row,text,box,registerCleanup,isCurrent,paused,say,worldId,allocationCurrent,allocationCall,open}){
   const v=await call('serverRoom');
   const s=v?.system??{}, out=node('div',null,{class:'server-room'});
+  if(open)out.append(row(button('Local AI Setup',()=>{if(out.isConnected&&(typeof isCurrent!=='function'||isCurrent()))open('localai');})));
   const stamp=typeof v?.measuredAt==='string'&&Number.isFinite(Date.parse(v.measuredAt));
   out.append(text(stamp?'Measured '+new Date(v.measuredAt).toLocaleTimeString()+' on this device. Not a simulation.':'Measurement time unavailable. No missing readings were inferred.',true),
     row(button('Measure again',()=>act(async()=>{}))));

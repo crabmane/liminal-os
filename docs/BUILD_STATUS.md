@@ -1,5 +1,9 @@
 # Build status
 
+## Adaptive Local AI · first advisory source slice
+
+See [Local AI Setup](ADAPTIVE_LOCAL_AI.md) for the Electron device review, conservative recommendation, native-consent synthetic probe, fixture evidence and outstanding persisted assignment/native/live-model milestones. No model is installed or assigned by this slice.
+
 ## v0.48.1 · Living Hypernet source candidate
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.

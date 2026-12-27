@@ -494,3 +494,7 @@ connection operations remain independent.
 - AI University: [retained specialization history in HR](frontier/SPECIALIZATION_HISTORY.md) reviews the current saved descriptive class and its actual bounded class transitions without changing work, capability or authority.
 
 - AI University: [retained delegation practice evidence evaluation](frontier/DELEGATION_EVALUATION.md) compares one actual linked handoff against four fixed recorded-evidence criteria, including unsuccessful outcomes; no skill score, task, promotion or authority change.
+
+
+### Adaptive Local AI — saved Staff preference (source candidate)
+Local AI Setup's successful synthetic test may now be followed by a separate native review to save one actual Staff member's strict preference. Crew Chat explicitly selects the saved local route, revalidates current catalog/digest and estimated RAM, shows the exact bounded one-message request in a native Cancel-default dialog, and records only a complete real-route reply. The fixture uses actual reopened Staff/Colony databases with mocked model transport and native consent. No live inference, native app/device validation, Harness-agent assignment or Godot parity is claimed. See [Adaptive Local AI](ADAPTIVE_LOCAL_AI.md).

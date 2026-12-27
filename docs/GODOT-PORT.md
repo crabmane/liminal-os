@@ -1,5 +1,7 @@
 # LIMINAL OS Godot port
 
+**Adaptive Local AI:** the Electron-only [first advisory source slice](ADAPTIVE_LOCAL_AI.md) introduces no shared settings contract or Godot execution path yet. Godot parity, physical ARM64 evidence, persisted assignments and live-model validation remain open.
+
 Godot is a separate application in editions/godot. Electron and its existing profiles remain intact. A passing Godot preview does not establish feature parity or migration compatibility.
 
 ## What runs now
