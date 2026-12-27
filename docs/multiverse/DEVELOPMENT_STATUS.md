@@ -6885,3 +6885,62 @@ a narrow pre-existing guard correction, not a new acceptance milestone:
 Next Frontier remains 76/400 narrow (19%), 0/100 broad, Master 0/8.
 No new authority, permission, test weakening, manifest credit, remote
 ref, CI or release action.
+
+### Original Blender City Kit validation receipt (NF-076-1)
+
+Actual independent source approval: `8d890ed1b4a78ab7dd104869bf799436d5d44fbf`
+(tree `24ea83d964b615db8d6357ff9c888d11756f24bb`) based on `246d06b`.
+True independently reviewed integrated source checkpoint
+`b8700e8df53b67cf2d1c5169a4ba3bd2267a6f1b` (tree
+`ca74a061f9ca0c5156eeea027100763b17eea316`) has ordered parents
+`a5a9d3b4eac33315a87f59610b99ab3b4d017cfe` and `8d890ed1b4a78ab7dd104869bf799436d5d44fbf`;
+common ancestor `246d06b`. All 13 changed blobs match the reviewed Blender
+source exactly. Existing original asset bytes, accessibility/Mac source,
+other test gates and manifest were unchanged in this merge. The Godot
+workflow only appends the mounted receipt wrapper.
+
+Trusted developer Blender command now optionally emits one bounded canonical
+stdout-only `CITY_KIT_BLENDER_RECEIPT` once the existing original asset and
+actual bpy editable/clean reimport checks succeed. Four fixed original IDs,
+Blender version, GLB byte length/hash, material names, triangle counts and
+micrometre bounds reflect actual inspected data. Existing Retail City Kit desk
+adds explicit Paste Blender receipt, validating strict 8192-byte canonical
+supplied data, fresh fixed original byte pins and passive decoded geometry.
+Per-asset match/mismatch/unavailable; no raw receipt display or retained data,
+new file picker, arbitrary process execution, network, permission, state or
+asset mutation. Legacy Verify/Inspect remain distinct. This is an unsigned
+receipt comparison, not proof the supplied text was produced by Blender or that
+a user's .blend was authenticated. Headless clipboard unavailable refusal is
+observed; mounted fixtures enter the same guarded handler. No native clipboard,
+GPU/visual performance, generalized user asset import, application Blender
+launch or Electron/Godot 2D parity is established.
+
+Actual Linux Blender 4.3.2 and Godot 4.8 combined-tree wrapper
+`python3 editions/godot-3d/smoke-blender-receipt.py /usr/local/bin/godot --blender /usr/bin/blender`
+passed fresh original fixture byte equality, legacy mode, two corrupt
+original-kit disposable checks nonzero/no receipt and all four mounted receipt
+stages (normal/restart/cache-tamper/missing). Exact original geometry scope
+independently passed previous source inspection. Actual Retail Share all six
+stages + reopen/refusal and Expedition all four + reopen/lifecycle, 24+48
+forward/reverse sectors passed. Inherited stale fixture hard-coded tab counts
+reproduced the identical earlier failure on exact parent `246d06b`; corrected
+fixtures assert each actual sequential focus, including pre-existing Inspect,
+then Share/Expedition, and the new receipt after Recovery. No prior layout,
+collision, document, decision, or actual interaction assertions were weakened.
+The first combined run disconnected after completed Blender/Share/Expedition;
+retained logs proved those stages. No incomplete City or full evidence counted.
+Reattached exact same tree, retried unfinished City Memory wrapper: exit 0,
+36 actual mounted City Memory stage markers plus Research/Operations/Broadcast.
+
+Exact expanded Node 24.24/Godot4.8 full source selection with matching locked
+node_modules, six established opt-ins, external Fontconfig cache and
+`node --test --test-concurrency=2 'test/*.test.*'`: 1753 tests, 1731 passed,
+3 skipped, 19 established restricted-host `test/presence.test.js` Discord
+AF_UNIX listen EPERM only, zero cancelled, exit 1. Both error-message and code
+counts 19, unchanged immediately preceding expanded baseline. CORE scripted
+offline rehearsal exit 0/zero cloud cost. This is not a green full suite,
+native release or live integration result. Narrow manifest advances only
+NF-076-1; NF-076 remains Partially implemented, 77/400 (19.25%), broad 0/100,
+Master 0/8 unchanged. The exact GDScript test path is permitted only for this
+criterion, with structural negative cases; no general evidence bypass.
+No branch/ref, CI, main merge or release action in this checkpoint.

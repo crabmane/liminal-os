@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 76,
+    "verifiedCriteria": 77,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 19
+    "criterionCompletionPercent": 19.25
   },
   "features": [
     {
@@ -3368,15 +3368,29 @@
       "status": "Partially implemented",
       "referencePaths": [
         "docs/city/ASSET_PIPELINE.md",
-        "assets/calculator/README.md"
+        "assets/calculator/README.md",
+        "assets/city/README.md",
+        "assets/city/validate_blender.py",
+        "editions/godot-3d/blender_receipt.gd",
+        "editions/godot-3d/retail_panel.gd",
+        "editions/godot-3d/smoke_blender_receipt.gd",
+        "editions/godot-3d/smoke-blender-receipt.py",
+        "test/fixtures/city-blender-receipt.json"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Original offline asset pipeline and reproducible Blender-generated geometry, not app-controlled Blender API/process integration.",
+      "evidenceScope": "Actual original City Kit Blender 4.3.2 validation generates a bounded unsigned stdout-only receipt after existing bpy editable and original GLB validation; explicit Godot 3D Retail Paste Blender receipt compares supplied strict canonical data against fresh original bundled decoded mesh/geometry/byte pins. Actual four mounted source stages plus fresh original Blender and failure no-receipt checks; independent exact source and integration review. No general arbitrary assets, native clipboard/graphics or app-controlled Blender execution/provenance proof.",
+      "remainingWork": "General authorized app-controlled Blender integration, safe user asset workflows, Electron/Godot 2D parity, exact native platform/clipboard, accessibility, persistence and measured resource/performance validation remain open. The fixed original City Kit receipt comparison does not authenticate arbitrary supplied receipts or run Blender from the app.",
       "acceptanceCriteria": [
         {
           "id": "NF-076-1",
           "requirement": "Implement and exercise one bounded useful operation for blender integration, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "b8700e8df53b67cf2d1c5169a4ba3bd2267a6f1b",
+            "tree": "ca74a061f9ca0c5156eeea027100763b17eea316",
+            "observedAtUTC": "2026-12-27T18:53:28Z",
+            "testPath": "editions/godot-3d/smoke_blender_receipt.gd",
+            "scope": "Actual Blender 4.3.2 original four-asset editable/import validation exact fixture, legacy mode and two corrupt disposable kit checks nonzero/no receipt; actual Godot 4.8 four mounted receipt/restart/warm tamper/missing stages, strict hostile receipt rejection, fixed byte and decoded geometry compare. Headless actual clipboard unavailable is refused; fixtures use the same guarded handler. Independent exact source 8d890ed1b4a78ab7dd104869bf799436d5d44fbf and integrated source b8700e8df53b67cf2d1c5169a4ba3bd2267a6f1b approved. Exact integrated Retail Share/Expedition reopen and 36 City Memory stages passed; regression 1753 tests / 1731 pass / 3 skips / 19 established restricted-host Discord AF_UNIX listen EPERM only; CORE 0. No signed provenance, arbitrary user asset intake, app Blender launch/automation, native clipboard/graphics, other editions or broad release qualification."
+          }
         },
         {
           "id": "NF-076-2",

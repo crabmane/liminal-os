@@ -18,7 +18,8 @@ const asPath = p => {
 // Only exact reviewed Godot source tests may be cited for their specific criteria.
 const verifiedTestPath = (id, p) => {
   asPath(p);
-  if (id === 'NF-077-1') assert.equal(p, 'editions/godot-3d/smoke_city_assets.gd');
+  if (id === 'NF-076-1') assert.equal(p, 'editions/godot-3d/smoke_blender_receipt.gd');
+  else if (id === 'NF-077-1') assert.equal(p, 'editions/godot-3d/smoke_city_assets.gd');
   else if (id === 'NF-006-1') assert.equal(p, 'editions/godot/tests/note_links_smoke.gd');
   else if (id === 'NF-034-1' || id === 'NF-038-1') assert.equal(p, 'editions/godot-3d/smoke_research_panel.gd');
   else assert.ok(/^test\/.*\.test\.(js|mjs)$/.test(p));
@@ -81,7 +82,14 @@ test('frontier progress is calculated from explicit, test-backed narrow criteria
   });
 });
 
-test('only the matching NF-077-1, NF-006-1, NF-034-1 and NF-038-1 may cite their exact Godot tests', () => {
+test('only the matching NF-076-1, NF-077-1, NF-006-1, NF-034-1 and NF-038-1 may cite their exact Godot tests', () => {
+  verifiedTestPath('NF-076-1', 'editions/godot-3d/smoke_blender_receipt.gd');
+  assert.throws(() => verifiedTestPath('NF-076-2', 'editions/godot-3d/smoke_blender_receipt.gd'));
+  assert.throws(() => verifiedTestPath('NF-075-1', 'editions/godot-3d/smoke_blender_receipt.gd'));
+  assert.throws(() => verifiedTestPath('NF-076-1', 'editions/godot-3d/smoke_city_assets.gd'));
+  assert.throws(() => verifiedTestPath('NF-076-1', 'editions/godot-3d/nonexistent_blender_test.gd'));
+  assert.throws(() => verifiedTestPath('NF-076-1', 'editions/godot-3d/../godot-3d/smoke_blender_receipt.gd'));
+  assert.throws(() => verifiedTestPath('NF-076-1', 'test/city-layout.test.js'));
   verifiedTestPath('NF-077-1', 'editions/godot-3d/smoke_city_assets.gd');
   assert.throws(() => verifiedTestPath('NF-077-2', 'editions/godot-3d/smoke_city_assets.gd'));
   assert.throws(() => verifiedTestPath('NF-006-1', 'editions/godot-3d/smoke_city_assets.gd'));
