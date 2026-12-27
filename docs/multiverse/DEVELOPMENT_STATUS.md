@@ -7764,3 +7764,65 @@ forced high startup, AAA quality or stable release claim.
 No new criteria: Next Frontier79/400 (19.75%), broad0/100, Master0/8.
 Manifest/Master byte-unchanged. Eighth texture-detail source not included.
 No ref, CI, main merge or release by this source work.
+
+### Integrate reviewed original Atrium 512-square terrazzo source
+
+Actual clean two-parent merge `27c9efa3c429ebad9ee05ff6da05349b83790265`
+(tree `f2ebbfda4b2071c01f5f7aff82a696a502673f2e`), ordered actual
+parents `21f3468613422f12d4a56b77fb70a6efdacd843e`
+(tree `5d04bf76c3c5a4ef42fc7e0db760023ecd297529`) and reviewed
+`a0236c2e64725a2389568b9c0e1a81ad43412086`
+(tree `270b14944e91107ea5057c8ae2a00838434b3dc2`), actual
+common base `d52686e5d86df7868940c865ff298b7562536fed`.
+Authenticated compare first parent ahead 5/behind 0, 17 changed
+paths, all byte-identical to reviewed second parent; second parent
+ahead 31/behind 0, 27 existing future paths retained. Independent
+source union approval. Only the prepared 512-square Atrium material,
+exact four raw pins/manifest, deterministic generator, loader/fallback,
+HUD label, strict shipping and regression/docs changes integrated.
+All prior graphics, native-driver work, user profiles, workflows,
+feature manifests and Master gates retain their existing paths.
+
+Integrated actual two independent deterministic offline bakes matched
+all four exact files byte-for-byte (831236 total bytes). All nine
+actual mounted missing/tampered/same-byte symlink fixture cases
+passed, zero skips; unchanged source pins and exact 256 fallback.
+Actual integrated Godot 4.8 atmosphere 9/9, navigation 7/7 plus
+search persistence/refusal, overview 2/2 all exit 0. Actual Atrium
+12 maps, 5,505,012 raw CPU mip bytes, 64 targets; rounded geometry
+unchanged (5 meshes, 21 targets, 6,300 triangles, 69,840 vertex-array
+bytes). Actual chip oracle 12,919 dark, 17,871 ivory, 1,767 unique
+interior colors; all four visited areas 36 maps / 11,796,444 raw CPU
+mip bytes. One focused CPU resource construction observation was
+836 ms, not FPS, rendered quality or VRAM. A subsequent cloud reset
+lost the local files and stopped the remaining test session; only
+the above completed observed outputs are counted, not unfinished
+or lost-log tests. Separate reviewed source PCK evidence remains in
+CITY_ATMOSPHERE.md (not a newly exported integrated/native package).
+
+Direct Git transport refused the detached merge and second parent
+after reset, while authenticated connector still retained both. The
+actual first-parent Git tree was fetched and verified; all 17 reviewed
+connector blobs were recovered and verified by their exact Git SHA,
+including the three binary raw maps. Local staged overlay
+`git write-tree` exactly matched
+`f2ebbfda4b2071c01f5f7aff82a696a502673f2e`. The local overlay
+was not a fabricated two-parent commit: the genuine detached merge
+already existed remotely. Reinstalled the unchanged locked 30
+dependency packages with lifecycle scripts disabled. Reran remaining
+tests on that exact recovered tree: actual City route/persistence
+exit 0, graphics preferences 28/28 isolated process markers,
+strict shipping/native structure 21/21, strict registry 1/1, all
+exit 0. No new renderer/native device performance evidence.
+
+Expanded Node v24.24.0/Godot 4.8, same six opt-ins (three Godot
+executables, disposable local IPv4 TCP/Docker/Home Assistant test
+fixtures), external Fontconfig cache, `node --test --test-concurrency=2
+'test/*.test.*'`: 1773 total, 1751 passed, 3 skipped, 19 failures,
+zero cancelled, exit 1, unchanged first-parent counts. All 19
+established restricted-host Discord AF_UNIX listen EPERM in
+`test/presence.test.js` (19 message and code witnesses). CORE
+scripted-offline rehearsal exit 0/cloudUsd 0. No green full suite,
+native GPU/AAA/FPS, cross-platform bake proof or stable release.
+Next Frontier 79/400 (19.75%), broad 0/100, Master 0/8 unchanged;
+no new criterion, no branch update, CI, main merge or release.
