@@ -29,6 +29,11 @@ func _run() -> void:
 	await process_frame
 	# Native Work's initial positive Nexus gate uses this real visible
 	# punctuation-free control; its safety description remains visible.
+	var canonical_nexus: Dictionary = station.atlas.districts["nexus"]
+	if station.title.text != "Nexus station" or not station.title.is_visible_in_tree() or station.directory.get_item_text(station.directory.selected) != "01  The Nexus" or not station.directory.is_visible_in_tree() or canonical_nexus.id != "nexus" or canonical_nexus.name != "The Nexus" or canonical_nexus.short != "THE NEXUS" or station.map.district_caption(canonical_nexus) != "01 NEXUS":
+		printerr("Nexus map, picker or operational heading is not distinct, or its canonical identity changed.")
+		quit(1)
+		return
 	var sample_button: Button
 	var sample_notice: Label
 	for child: Node in station.features.get_children():
@@ -58,7 +63,7 @@ func _run() -> void:
 			return
 		back.pressed.emit()
 		await process_frame
-		if station.title.text != "01  The Nexus" or FileAccess.file_exists(PROFILE):
+		if station.title.text != "Nexus station" or FileAccess.file_exists(PROFILE):
 			printerr("The existing fixture's Back button failed to return to unchanged Nexus.")
 			quit(1)
 			return

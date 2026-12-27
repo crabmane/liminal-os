@@ -236,7 +236,7 @@ KEYS = {
 TRAINS = {
     "after a colony train": ["07  Residential District", "Arrived at Residential District"],
     "after a world train": ["You arrived at ETERNAL TRANSIT."],
-    "after two trains at once": ["01  The Nexus", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."],
+    "after two trains at once": ["Nexus station", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."],
 }
 SCREENS = 84
 

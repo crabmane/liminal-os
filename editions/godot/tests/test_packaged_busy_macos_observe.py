@@ -9,13 +9,11 @@ from unittest import mock
 from packaged_busy_macos_observe import (
     FOREIGN, STATES, STEPS, busy_desk, busy_observation_summary, busy_proof,
 )
-from packaged_work_macos_observe import REQUIRED
+from packaged_work_macos_observe import REQUIRED, NEXUS_HEADING
 
 
 def rows(state):
     labels = STATES[state] if state in STATES else REQUIRED[state]
-    if state == "nexus":
-        labels = ("01 The Nexus", *labels)
     return [{"text":label,"confidence":.9,"x":.72,"y":.85-i*.075}
             for i,label in enumerate(labels)]
 
@@ -53,12 +51,13 @@ class BusyDiagnostic(unittest.TestCase):
             self.assertNotIn("result=accepted",report)
         n=observation("nexus")
         n["full"].append({**n["full"][0],"y":.94})
-        self.assertTrue(busy_proof(n,"nexus"))
+        self.assertFalse(busy_proof(n,"nexus"))
         self.assertIn("01 The Nexus:2/2",busy_observation_summary(n,"nexus"))
+        self.assertIn("result=duplicate-witness",busy_observation_summary(n,"nexus"))
 
     def test_old_and_new_nexus_labels_are_hard_vetoes_for_busy_states(self):
         for name,category in (("Offline sample check (not AI)","nexus-old-check"),
-                              ("Offline scripted sample check","nexus-scripted-check")):
+                              ("Offline scripted sample check","nexus-scripted-check"),(NEXUS_HEADING,"nexus-heading")):
             self.assertIn(name,FOREIGN)
             for state in STATES:
                 for group in ("full","pane"):

@@ -20,7 +20,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM, NEXUS_CHECK, OLD_NEXUS_CHECK, NEXUS_PICKER, NEXUS_HEADING
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -33,11 +33,33 @@ def work_rows(*labels):
 
 class WorkObservationTests(unittest.TestCase):
     directory = work_rows(DIRECTORY,HINT+"Traveler")
-    nexus = work_rows("01 The Nexus","Comfort and display",NEXUS_CHECK)
+    nexus = work_rows(NEXUS_PICKER,NEXUS_HEADING,"Comfort and display",NEXUS_CHECK)
     command = work_rows(DIRECTORY,HINT+"Shared Command Mode","Shared Command Mode")
     board = work_rows(HINT+"Queue a new task",BOARD,"Queue a new task")
     title = work_rows(HINT+"Task title",FORM,"Queue task")
     queue = work_rows(HINT+"Queue task",FORM,"dusk","Queue task")
+
+    def test_distinct_nexus_roles_require_one_complete_exact_right_pane_full_proof(self):
+        rows=self.nexus
+        crop={"left":.498,"right":.902,"bottom":.148,"top":.902}
+        obs=lambda f,p: {"crop":crop,"full":f,"pane":p}
+        tile={"text":"01 NEXUS","confidence":.9,"x":.39,"y":.445}
+        self.assertTrue(observed_state(obs([*rows,tile],rows),"nexus"))
+        # A second same-label witness is never treated as a map exception,
+        # even outside the pane, or at low confidence.
+        for i in range(len(rows)):
+            for other in ({**rows[i],"x":.39,"y":.445},{**rows[i],"confidence":.1}):
+                self.assertFalse(observed_state(obs([*rows,other],rows),"nexus"))
+            outside=[{**r,"x":.45} if n==i else r for n,r in enumerate(rows)]
+            self.assertFalse(observed_state(obs(outside,rows),"nexus"))
+            self.assertFalse(observed_state(obs(rows[:i]+rows[i+1:],rows),"nexus"))
+        reversed_pair=[{**rows[0],"y":rows[1]["y"]},{**rows[1],"y":rows[0]["y"]},*rows[2:]]
+        self.assertFalse(observed_state(obs(reversed_pair,[]),"nexus"))
+        shifted=[{**rows[0],"x":rows[0]["x"]+.04},*rows[1:]]
+        self.assertFalse(observed_state(obs(rows,shifted),"nexus"))
+        self.assertTrue(observed_state(obs([*self.directory,rows[0],tile],self.directory),"directory"))
+        for group in (obs([*self.directory,rows[1]],self.directory),obs(self.directory,[*self.directory,rows[1]])):
+            self.assertFalse(observed_state(group,"directory"))
 
     def test_nexus_scripted_check_requires_exact_new_visible_label(self):
         rows=self.nexus
@@ -52,7 +74,7 @@ class WorkObservationTests(unittest.TestCase):
             self.assertEqual(d.sent,["open the World Directory"])
         self.assertTrue(observed_state(observed(rows,rows),"nexus"))
         self.assertFalse(observed_state(observed(rows,rows+work_rows(OLD_NEXUS_CHECK)),"nexus"))
-        for label in (NEXUS_CHECK,OLD_NEXUS_CHECK):
+        for label in (NEXUS_CHECK,OLD_NEXUS_CHECK,NEXUS_HEADING):
             self.assertFalse(observed_state(observed(self.directory,self.directory+work_rows(label)),"directory"))
 
     def test_scripted_board_title_requires_exact_visible_witness(self):
@@ -337,8 +359,6 @@ class BusyObservationTests(unittest.TestCase):
         from packaged_busy_macos_observe import STATES
         from packaged_work_macos_observe import REQUIRED
         labels = STATES[state] if state in STATES else REQUIRED[state]
-        if state == "nexus":
-            labels = ("01 The Nexus", *labels)
         return [{"text":label,"confidence":.9,"x":.72,"y":.85-i*.075} for i,label in enumerate(labels)]
 
     def observation(self,state):
@@ -353,8 +373,7 @@ class BusyObservationTests(unittest.TestCase):
             a=actual["full"]
             self.assertFalse(busy_proof({**actual,"full":a[:-1],"pane":a[-1:]},state),state)
             self.assertFalse(busy_proof({**actual,"pane":[*a,{**a[0],"text":"Open"}]},state),state)
-            # The existing Nexus proof allows its heading twice (directory
-            # picker and panel); ordinary required controls remain unique.
+            # Every exact Nexus picker, heading and control is unique.
             self.assertFalse(busy_proof({**actual,"pane":[*a,a[-1] if state=="nexus" else a[0]]},state),state)
             weak=[{**row,"confidence":.5} for row in a]
             self.assertFalse(busy_proof({**actual,"full":weak,"pane":weak},state),state)

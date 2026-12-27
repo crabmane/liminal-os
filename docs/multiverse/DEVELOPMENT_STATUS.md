@@ -3951,3 +3951,61 @@ changed; suite is not fully green. Native contrast rendering is still
 unverified. No branch/ref, CI dispatch, main merge, signing or publication
 was performed in this source-only preflight. Fresh hosted checks against
 an authorized exact current PR head remain necessary.
+
+### Native Work and Busy: distinguish the three actual Nexus visual roles
+
+Exact PR #227 head `da49c533bb8ae6a150638513dd3a2d797b3248c0`,
+Intel native job 161203952610: Work step 1 after its first F6 again
+refused (both passes zero Directory/Traveler witnesses, both exact
+Nexus-control vetoes now recognized). Its exact OCR frame
+SHA-256 `009230e7ed6f60db981e4d8b4e597f84a927ab7ab8aec4c30a8449df4c99c11b`
+shows the unchanged Nexus. Busy refused its initial Nexus observation
+before any navigation. Its separate exact OCR-frame SHA-256
+`d565de36b33b66f643b7eabaca03535a19cf6e10ab4ffc2e28bbf2483bcde8a8`
+and fixed diagnostic establish the actual distinction: the world picker,
+panel heading, and painted map sign are three physically present labels
+that normalized to 01 The Nexus. Native Busy full OCR counted 2/3 (two
+confident of three); the pane counted 2/2 and recognized both controls
+1/1 in both passes, but full proof refused duplicate-nexus. This is a
+real ambiguous visual vocabulary, not evidence of a Vision defect.
+The Work driver's precise initial F6 delivery/render delay remains
+unestablished; neither run repeated an action after the refusal.
+
+The production panel heading is now **Nexus station**, the painted map
+sign is **01 NEXUS**, and the picker remains **01 The Nexus**. This
+changes presentation only: the atlas id, number, name, short name,
+click target, routes, accessibility map identity and saved profile
+records are unchanged. At the map's 11 and 12 pixel font sizes,
+measured Godot 4.8 fallback-font caption widths shrink from 75/82 px to
+52/56 px; same text paint, color, background, border and size rules
+remain. These are local font measurements, not native rendered
+contrast or pixel-spacing evidence.
+
+The shared Work/Busy initial Nexus proof now requires four distinct
+unique exact full-frame labels: picker, new heading, Comfort and
+display, and Offline scripted sample check. Each must lie in the
+actual owner-window right pane, meet the original confidence, be
+ordered and co-located. Either same-frame pass vetoes any duplicate
+of any of the four, even a low-confidence duplicate or one outside
+the owner pane. No old three-witness or duplicate-title allowance
+remains. The full frame alone must be complete; pane-only or stitched
+positive proofs are refused. Cross-pass positions, foreign/modal
+and focus vetoes, ownership, unchanged saved bytes and the original
+bounded positive-only, non-saving initial Work F6 recovery remain.
+The unique new heading is also a hard foreign veto on all non-Nexus
+Work and Busy states; ordinary picker/map captions may be present
+on other legitimate views. No new keys, replay, or recovery after
+partial/ambiguous evidence are authorized. Busy uses the same proof
+and reports only fixed witnesses, not raw OCR.
+
+Final local tests: 104 Work/Busy native-driver fixtures passed, actual
+headless Work 209 presses/eight saves/day 3 including lost-F6, compact
+and no-save Nexus preview/Back; actual Busy 287 presses/eight saves,
+hiring, requests, refusals, completion, cancellation and dismissal
+with compact focus; Mall hub and 53/53 confirmed pointer clicks
+(seven wheel turns, no asked-twice) passed. The actual painted map
+regression now asserts the distinct sign on its own plate; its Godot
+script parses headlessly. Updated native screen-reader expectation
+reflects the new heading, not a change in the canonical arrival
+announcement. Native map rendering/contrast, screen-reader execution,
+Mac Vision and native keyboard delivery are not verified here.
