@@ -7537,3 +7537,72 @@ No green full suite, native graphics/FPS, native Chosen repair,
 platform package, live provider, or stable-release claim. Next
 Frontier 79/400 (19.75%), broad 0/100, Master 0/8 unchanged;
 no new criterion. No branch update, CI or release by this sync.
+
+### Integrated fifth graphics pass: Curtain Archive material and shadow detail
+
+Independent approved production source
+`c3dcfd2566a8c2c5f2542a13a8187c847a641eac` (tree
+`284f3f83c43b905a8bbd47125df8173388722544`) and independently approved
+test-only child `2d75a57950d90292103e6d7830dd0bf8b211c495` (tree
+`cdfc4e38f48a5ce21995be06c67fbcdfc592de4d`), root-reviewed evidence
+child `053bf9e36a88a3e71d1a7bfa17b457e4e1da5c5b` (tree
+`222eb0e6b4f344d3e6f6823517768d15f2dc5683`) integrated into true
+detached source `3e682397268c41b16203d2785a3905d5af650eaf`, tree
+`ff9781b514dad55196e12ea34277fc42b64507f1`. Actual ordered parents
+verified stage `aaee255e457897371007de5f9ad9bd4cf3a48625` (tree
+`9dbc03a1a2e6c6a27fde8e2737adbca0a7aad144`) and
+`053bf9e36a88a3e71d1a7bfa17b457e4e1da5c5b`; actual common ancestor
+`00b3f5b6d7d175980f22309d3b6c0985e6021ae9`. Independent exact source
+union approved all 27 prior staging-only and eight Curtain-only paths
+byte-exact, disjoint 35; native driver source/fixtures and all previous
+product/graphics/workflows, manifest and Master gates preserved.
+
+Existing context-specific Curtain High detail control uses original
+textile weave and brass PBR properties on the actual fixed pinned
+original models: 40 drapes and two banquettes, 11,856 original rendered
+triangles and exact existing two shared meshes unchanged; 210 mapped
+surface slots and 44 untouched slots, ten shared material variants,
+six 256-square texture maps / 1,572,858 returned CPU image bytes.
+Three of five existing lamps enable owned real shadow flags only while
+high is active; no new lamp, collision, world geometry, arbitrary
+file/network asset or default startup allocation. Exact original
+pins are validated at explicit enable and context resume even when
+cached; separate missing and tamper cases refuse/fallback. Original
+materials/poses, Dream and reflection route/keyboard, independent shadow
+ownership, low-power/reset/restart, Central quality control and retained
+cache release remain tested. No actual rendered pixels, shadow quality,
+native GPU memory/frame time, automated startup quality or AAA claim.
+
+Actual exact integrated mounted Godot4.8 source: atmosphere8/8
+including new Curtain profile and independent shadow ownership,
+original drape plus both new independent high pins missing/tampered
+7/7, original seating3/3, room ambience1/1 (actual headless PCM and
+lifecycle, not audible playback), finite Dream1/1, navigation7/7 plus
+search persistence/refusal, overview2/2 and actual City route/persistence
+all wrapper exit0. Actual initial Curtain CPU resource setup561ms
+(Atrium1066ms, Transit805ms, Central771ms on same integrated run);
+old Wall kit exact240 triangles, node count2176→2176 peak2197,
+resources59→59. CPU construction/returned-byte measurements only.
+
+Separate prior exact original Curtain source evidence: two independent
+normal same-filesystem sealed resource-only Linux Preview PCKs equal,
+1,803,652 bytes SHA-256
+`5827ff3b24255fe9270bbaecbfd88c0bf21bdfed0369abb69e931f08d90b66e9`,
+external final test-only child's smoke mounted both and passed including
+added foreign shadow lifecycle. Original distribution/native artifact
+structure19/19 and strict shared City registry1/1; these are prior
+approved source/package observations documented in CITY_ATMOSPHERE, not
+new integrated native export or cross-filesystem/graphics qualification.
+
+Exact integrated expanded Node24.24/Godot4.8 with real local locked
+dependency directory, same six fixture opt-ins and external Fontconfig
+cache, `node --test --test-concurrency=2 'test/*.test.*'`: 1773 total,
+1751 pass, 3 skipped, 19 established restricted-host Discord AF_UNIX
+listen EPERM only, both exact counts19, zero cancelled, exit1.
+Immediate prior expanded baseline unchanged. CORE scripted offline
+rehearsal exit0/cloudUsd0. No green full suite, native installation,
+GPU performance, AAA, rendered screenshot or stable release.
+
+No criteria credit: Next Frontier 79/400 (19.75%), broad0/100,
+Master0/8, unchanged. No live ref, CI, main merge or release by this
+source work.
