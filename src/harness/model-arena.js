@@ -107,8 +107,8 @@ function arena(h,input){
  });
 }
 // Internal caller owns the read/write transaction; reuse exactly the retained source proof.
-function handoffSource(h,p,t){
- project(h,p);const high=h.get('SELECT CASE WHEN COALESCE(MAX(rowid),0) BETWEEN 0 AND 9007199254740991 THEN COALESCE(MAX(rowid),0) END high FROM tasks').high;
+function handoffSource(h,p,t,{window=true}={}){
+ project(h,p);if(!window)return proof(h,p,t);const high=h.get('SELECT CASE WHEN COALESCE(MAX(rowid),0) BETWEEN 0 AND 9007199254740991 THEN COALESCE(MAX(rowid),0) END high FROM tasks').high;
  if(!count(high))throw bad();
  const ids=h.all("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))=36 THEN id END id FROM tasks WHERE rowid>? AND rowid<=? AND project_id=? COLLATE BINARY AND parent_id IS NULL AND status='done' COLLATE BINARY ORDER BY rowid DESC LIMIT ?",Math.max(0,high-WINDOW),high,p,LIMIT);
  if(!ids.some(x=>x.id===t))throw bad();return proof(h,p,t);

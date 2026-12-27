@@ -101,13 +101,20 @@ test('actual ignored/mutated settlement writes roll back all assistant, usage an
   "BEFORE INSERT ON events WHEN NEW.type='step.model' BEGIN SELECT RAISE(IGNORE); END",
   "BEFORE INSERT ON events WHEN NEW.type='task.state' AND json_extract(NEW.data,'$.status')='done' BEGIN SELECT RAISE(IGNORE); END",
   "BEFORE UPDATE ON agents WHEN NEW.state='completed' BEGIN SELECT RAISE(IGNORE); END",
-  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE messages SET body='{}' WHERE task_id=NEW.id AND seq=2; END"
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE messages SET body='{}' WHERE task_id=NEW.id AND seq=2; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE messages SET body=json_object('role','user','content','CORRUPT') WHERE task_id=NEW.id AND seq=1; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE messages SET body=json_object('role','system','content','CORRUPT') WHERE task_id=NEW.id AND seq=0; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE tasks SET goal='CORRUPT' WHERE id=NEW.id; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE events SET data='{}' WHERE task_id=NEW.id AND type='step.dispatch'; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE events SET data='{}' WHERE task_id=NEW.id AND type='task.handoff'; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE tasks SET result='CORRUPT' WHERE id='"+f.s.id+"'; END",
+  "AFTER UPDATE ON tasks WHEN NEW.status='done' BEGIN UPDATE agents SET name='CORRUPT' WHERE id='"+f.recipient.id+"'; END"
  ];
  let observed=[];const off=f.h.events.on(e=>observed.push(e));t.after(off);
  for(const sql of cases){
   const p=f.preview();f.h.db.exec('CREATE TEMP TRIGGER break_settlement '+sql);
   const q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);f.h.db.exec('DROP TRIGGER break_settlement');
-  a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.task(q.id).result,null);a.equal(f.h.task(q.id).usage.steps,0);a.equal(f.h.messages(q.id).length,2);
+  a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.task(q.id).result,null);a.equal(f.h.task(q.id).usage.steps,0);a.equal(f.h.messages(q.id).length,2);a.deepEqual(f.h.messages(q.id),handoff.messages(p));a.equal(f.h.task(q.id).goal,handoff.GOAL);a.equal(f.h.task(f.s.id).result,p.quote);a.equal(f.h.agent(f.recipient.id).name,p.recipientName);a.equal(JSON.parse(f.h.get("SELECT data FROM events WHERE task_id=? AND type='step.dispatch'",q.id).data).ordinal,1);a.equal(JSON.parse(f.h.get("SELECT data FROM events WHERE task_id=? AND type='task.handoff'",q.id).data).sourceTaskId,f.s.id);
   a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND (type='step.model' OR (type='task.state' AND json_extract(data,'$.status')='done'))",q.id).n,0);
   a.equal(observed.filter(e=>e.taskId===q.id&&(e.type==='step.model'||e.type==='task.state'&&e.data.status==='done')).length,0);
  }
@@ -122,4 +129,10 @@ test('actual ignored/mutated settlement writes roll back all assistant, usage an
 test('actual synchronous dispatch-event subscriber drift is refused again immediately before egress',async t=>{
  const f=await fixture(t),p=f.preview();const off=f.h.events.on(e=>{if(e.type==='step.dispatch'&&e.agentId===f.recipient.id)f.h.run('UPDATE tasks SET result=? WHERE id=?','changed after reservation',f.s.id);});
  const q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);off();a.equal(f.calls(),0);a.equal(f.h.task(q.id).status,'failed');a.equal(f.h.get("SELECT COUNT(*) n FROM events WHERE task_id=? AND type='step.dispatch'",q.id).n,1);
+});
+test('twentieth eligible retained source does not invalidate itself when the new completed task enters the recent window',async t=>{
+ const f=await fixture(t);
+ for(let i=0;i<19;i++){f.h.createTask({projectId:f.p.id,agentId:f.source.id,title:'Unrelated record '+i,goal:'Unrelated sequence '+i});await settle(f.r);}
+ const p=f.preview(),q=await f.api.harnessRetainedHandoffApply(p.ticket);await settle(f.r);
+ a.equal(f.h.task(q.id).status,'done');a.equal(f.calls(),1);a.throws(()=>f.preview()); // no longer selectable for a fresh review
 });

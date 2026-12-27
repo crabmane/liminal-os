@@ -42,7 +42,10 @@ is unchanged.
 
 The dedicated running/reservation and settlement transactions verify actual
 state/event employee identity, event IDs/chronology, exact message/usage,
-terminal row and agent state before existing event notifications. Ignored or
+terminal row and agent state before existing event notifications. Both
+settlement checks re-read the exact original system/user quote, immutable
+task fields, existing event prefix/reservation and selected source/current
+recipient binding, not just the new assistant answer. Ignored or
 altered writes roll back; if even the fixed failure cannot be committed, the
 Runner pauses rather than falsely publish a terminal or retry.
 

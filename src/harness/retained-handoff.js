@@ -38,8 +38,8 @@ function recipient(h,id){
  if(!count(change))throw bad();
  return {agent:a,provider:p,revision:digest([p,a.employmentVersion,a.departmentId,change,a.name])};
 }
-function plan(h,q){
- const src=handoffSource(h,q.projectId,q.sourceTaskId),r=recipient(h,q.recipientId);
+function plan(h,q,{window=true}={}){
+ const src=handoffSource(h,q.projectId,q.sourceTaskId,{window}),r=recipient(h,q.recipientId);
  if(src.row.agentId===q.recipientId||!safe(src.result,2048))throw bad();
  const meta={version:1,scopeRevision:digest(assertReadScope(h)),projectId:q.projectId,sourceTaskId:q.sourceTaskId,sourceAgentId:src.row.agentId,sourceRevision:src.row.revision,recipientId:q.recipientId,recipientRevision:r.revision};
  const value=Object.freeze({meta:Object.freeze(meta),sourceName:src.row.agentName,sourceTitle:src.row.title,sourceProvider:src.row.provider,sourceScripted:src.row.scripted,quote:src.result,recipientName:r.agent.name,recipientProvider:r.provider.kind,recipientModel:r.provider.kind==='ollama'?r.provider.model:null});
@@ -49,6 +49,7 @@ function quoted(v){return JSON.stringify({sourceAgentId:v.meta.sourceAgentId,sou
 function messages(v){return [{role:'system',content:SYSTEM},{role:'user',content:quoted(v)}];}
 function isHandoff(h,t){return t.title===TITLE&&t.goal===GOAL||!!h.get("SELECT 1 FROM events WHERE task_id=? AND type='task.handoff' LIMIT 1",t.id);}
 function current(h,t,{reservation=null}={}){
+ if(h.all('SELECT id FROM events WHERE task_id=? LIMIT 129',t.id).length>128)throw bad();
  if(t.title!==TITLE||t.goal!==GOAL||t.parentId!==null||t.depth!==0||JSON.stringify(t.budget)!==JSON.stringify(BUDGET)||t.usage.steps!==0||t.usage.tokensIn!==0||t.usage.tokensOut!==0||t.usage.ms!==0||t.usage.estimated!==false)throw bad();
  const rows=h.all("SELECT id,at,agent_id,CASE WHEN typeof(data)='text' AND length(CAST(data AS BLOB))<=2048 THEN data END data FROM events WHERE task_id=? AND type='task.handoff' LIMIT 2",t.id);
  if(rows.length!==1||rows[0].agent_id!==t.agentId||typeof rows[0].data!=='string')throw bad();
@@ -107,12 +108,30 @@ function finish(h,t,status,{result=null,error=null}={}){
 }
 function settle(h,t,agent,reply,ms,department,reservation,refused){
  const after=lastEvent(h,t.id),u=reply.usage,body={role:'assistant',content:reply.text,toolCalls:[]};
+ // Capture the full verified input binding before any settlement writes.
+ // Re-read it on both sides of finish, when triggers could otherwise
+ // silently alter a retained quote, immutable task or original receipt.
+ const bound=current(h,t,{reservation}),expected=[...bound.messages,body];
+ const fields=x=>[x.id,x.projectId,x.agentId,x.parentId,x.depth,x.title,x.goal,x.priority,x.budget,x.createdAt];
+ const identity=JSON.stringify(fields(t));
+ const originalEvents=()=>h.all(`SELECT id,at,agent_id,type,CASE WHEN typeof(data)='text' AND length(CAST(data AS BLOB))<=8192 THEN data END data
+ FROM events WHERE task_id=? AND id<=? ORDER BY id LIMIT 129`,t.id,after);
+ const prefix=originalEvents();if(prefix.length>128||prefix.some(e=>typeof e.data!=='string'))throw bad();
+ const prior=JSON.stringify(prefix),review=JSON.stringify(bound.v);
  h.recordStep(t.id,agent,reply,ms,department,reservation.attemptId);
  const check=()=>{
- const m=h.all('SELECT seq,role,body FROM messages WHERE task_id=? ORDER BY seq LIMIT 4',t.id);
- if(m.length!==3||m[2].seq!==2||m[2].role!=='assistant'||m[2].body!==JSON.stringify(body)||JSON.stringify(h.task(t.id).usage)!==JSON.stringify({steps:1,tokensIn:u.input,tokensOut:u.output,estimated:u.estimated,ms}))throw bad();
- exactEvent(h,t.id,after,'step.model',t.agentId,{seq:1,provider:agent.provider.kind,model:reply.model,tokensIn:u.input,tokensOut:u.output,estimated:u.estimated,ms,toolCalls:0,...department,attemptId:reservation.attemptId});
- if(h.get('SELECT 1 FROM tool_calls WHERE task_id=? LIMIT 1',t.id)||h.get('SELECT 1 FROM approvals WHERE task_id=? LIMIT 1',t.id))throw bad();
+  const m=h.all(`SELECT seq,role,CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=16384 THEN body END body
+   FROM messages WHERE task_id=? ORDER BY seq LIMIT 4`,t.id),actual=h.task(t.id);
+  if(m.length!==expected.length||m.some((r,i)=>r.seq!==i||r.role!==expected[i].role||r.body!==JSON.stringify(expected[i]))||
+    JSON.stringify(fields(actual))!==identity||JSON.stringify(originalEvents())!==prior||
+    JSON.stringify(actual.usage)!==JSON.stringify({steps:1,tokensIn:u.input,tokensOut:u.output,estimated:u.estimated,ms}))throw bad();
+  const q=snapshot({projectId:bound.v.meta.projectId,sourceTaskId:bound.v.meta.sourceTaskId,recipientId:bound.v.meta.recipientId});
+  // Initial/current dispatch requires the recent window. Our own completed
+  // handoff can move the selected twentieth source out by one; postwrite
+  // proof still verifies that exact selected source without a second list.
+  if(JSON.stringify(plan(h,q,{window:false}))!==review)throw bad();
+  exactEvent(h,t.id,after,'step.model',t.agentId,{seq:1,provider:agent.provider.kind,model:reply.model,tokensIn:u.input,tokensOut:u.output,estimated:u.estimated,ms,toolCalls:0,...department,attemptId:reservation.attemptId});
+  if(h.get('SELECT 1 FROM tool_calls WHERE task_id=? LIMIT 1',t.id)||h.get('SELECT 1 FROM approvals WHERE task_id=? LIMIT 1',t.id)||h.get('SELECT 1 FROM tasks WHERE parent_id=? LIMIT 1',t.id))throw bad();
  };check();
  finish(h,h.task(t.id),refused?'failed':'done',refused?{error:'Retained agent handoff answer refused; no action executed.'}:{result:reply.text});check();
 }
