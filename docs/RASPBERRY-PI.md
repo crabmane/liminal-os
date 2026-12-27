@@ -36,6 +36,8 @@ The first command checks the system architecture, desktop environment variables,
 
 **Comfort and display** shows a low-power notice and holds three settings for this run. Less motion and Low effects keep Palm Court still. Night lighting avoids the daylight filter. The maps skip building hidden clouds, stars, glints, light pools and dust. You can still use the districts, local floor, transit and station tools. Size, sound, idle delay and pins still save as usual.
 
+While the window is hidden or Palm Court is showing, low power skips clock updates and periodic colony refreshes. On return the clock catches up and the map requests one fresh reading if needed. Agent work continues and approval requests can still wake Palm Court. With less motion, the train updates at stops.
+
 - To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
 - If the driver has trouble, try `python3 liminal_pi.py --software`. Software drawing may increase CPU use.
 - For a device trial, use `python3 liminal_pi.py --report`. Try the same route with `python3 liminal_pi.py --standard --report` after quitting. Each run writes a private `liminal-pi-*.jsonl` file in your home folder. The terminal prints its path.
