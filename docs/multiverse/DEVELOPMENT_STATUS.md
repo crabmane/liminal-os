@@ -6547,3 +6547,50 @@ threshold or permission was weakened. No live ref, hosted CI dispatch,
 main merge, release or native success is claimed by this source-only
 preflight. New exact-head hosted validation and remaining native
 release gates are still necessary.
+
+### Native source synchronization into the verified future staging
+
+The official PR #227 fresh head
+`2c728b0b50e294b772896e3cbc0e352fe76dad60` has now been synchronized
+in an isolated source merge with the actual roadmap staging
+`32671bd6c08e69bdc3019e3f2b995283b777f49b`. The preserved detached
+source union is `40d2c2f940c46aa0cf83307d0fd0121589383a4b`, tree
+`2fb7079fffc0b4888c427711d0c885926e1583b0`, actual ordered parents
+as above. Independent exact source review approved. The only shared
+production change is the single Nexus heading expression in the
+existing future station script; all 15 other non-document changes
+are byte-exact official parent blobs. The sole documentation conflict
+preserves all 907118 bytes of first-parent status plus the 6414-byte
+official-only appendix. The earlier future implementation, strict
+tests, feature manifest and uploaded Master acceptance gates are
+otherwise unchanged. No new roadmap predicate is claimed: 74/400
+narrow Next Frontier predicates (18.5%), broad 0/100 and Master 0/8.
+
+Exact integrated headless source checks passed: 148/148 Mac helper
+fixtures (including the existing additional future fixture),
+579/579 generic packaged expectations, 26/26 contrast fixtures and
+actual stopped-clock/focus diagnostic. Actual Godot Work passed
+209 presses/eight saves/day 3 with lost-F6, compact focus and
+no-save Nexus preview/Back. Busy passed 287 presses/eight saves,
+two requests, two refusals, one finish, one cancellation and one
+dismissal with compact focus. Chosen passed 169 presses/two saves,
+four choices, one cancellation, two refusals and seven retained
+harbor.py lines; Brought passed 307 presses/five saves, four choices,
+one cancellation, two refusals and expected write/import/room
+records. Keys passed first and restart; Mall hub and pointer passed
+53/53 confirmed clicks, seven wheel turns and zero asked twice.
+
+The initial expanded full test was interrupted by an execution
+workspace reset, which removed the complete checkout/logs; no result
+from it was counted. The exact detached source was fetched again,
+the tree verified and lockfile-pinned dependencies reinstalled with
+scripts disabled. Exact same full selection and fixture options at
+concurrency two then completed: 1745 tests, 1723 passed, three skipped,
+19 established Discord presence AF_UNIX `listen EPERM` failures
+(matching error/code counts), zero cancellations. CORE exited zero.
+No test gate or threshold was changed. The full suite is still not
+green in this environment. These results are source/headless and
+local fixture evidence, not native macOS, native screen-reader,
+Vision/Swift, native render, live provider, device or release evidence.
+No live reference, CI dispatch, main merge or release was performed
+by this future-source integration.
