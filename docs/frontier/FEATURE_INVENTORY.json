@@ -15,17 +15,17 @@
   "statusSemantics": "Already implemented means the existing feature has a recognizable bounded implementation; not a complete new production acceptance gate. Partially implemented means related actual implementation missing required breadth. Missing means no matching implementation found in inspected source; related references are not evidence of the feature. Blocked means the scoped real integration also needs owner-authorized credentials/services/hardware. No Not applicable rows currently. Every broad feature gate requires all four criteria. Fresh narrow source verification only; no inference of native/device/live checks.",
   "progress": {
     "classificationCounts": {
-      "Missing": 9,
-      "Partially implemented": 77,
+      "Missing": 8,
+      "Partially implemented": 78,
       "Already implemented": 11,
       "Blocked": 3
     },
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 74,
+    "verifiedCriteria": 75,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 18.5
+    "criterionCompletionPercent": 18.75
   },
   "features": [
     {
@@ -3487,18 +3487,32 @@
       "name": "Media rendering job queues",
       "district": "Creative Studios",
       "phase": 4,
-      "status": "Missing",
+      "status": "Partially implemented",
       "referencePaths": [
         "src/harness/automation.js",
-        "src/core/studio-artifact.js"
+        "src/core/studio-artifact.js",
+        "src/ui/local-audio-trim.mjs",
+        "src/ui/dream-radio.mjs",
+        "src/ui/cinematic.mjs",
+        "src/ui/app.mjs",
+        "test/local-audio-trim.test.mjs",
+        "test/local-audio-trim-ui.test.mjs",
+        "docs/frontier/LOCAL_WAV_RENDER_QUEUE.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Durable ordinary task automation not media rendering queue; require actual local renderer artifact receipts and cancellation.",
+      "evidenceScope": "Actual owner-selected canonical PCM16 WAV, one to four unique smaller sample-frame intervals, rendered in order one timer turn per job to exact in-memory bytes using the existing renderer. Per-job actual rendered frame/byte counts, failure and pending cancellation, explicit one-use atomic batch insertion into existing Dream Radio station queue. Mounted Electron source File/Blob operation and mocked player, no generation, storage/export or native playback claim.",
+      "remainingWork": "Durable general media rendering job queues, persistent artifact storage/export and restart recovery, broader formats/multi-stage projects, native audio/GUI accessibility and resource measurements, physical studio entry and Godot/platform parity remain open. The session-only queue discards uncommitted previews on scope change and does not run in background.",
       "acceptanceCriteria": [
         {
           "id": "NF-079-1",
           "requirement": "Implement and exercise one bounded useful operation for media rendering job queues, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "a6e9be73ec37903e53a9a06dbaa24cea28c3cda4",
+            "tree": "656f3d5dfd81a1b5403064816c30f82e66b63263",
+            "observedAtUTC": "2026-12-27T17:54:12Z",
+            "testPath": "test/local-audio-trim-ui.test.mjs",
+            "scope": "Actual bounded canonical PCM16 mono/stereo 8–48 kHz, <=4 MiB source, 1–4 unique smaller whole-frame intervals, serial exact inert byte render and truthful queue receipts, cancel/failure discards previews, explicit atomic all-rendered neutral File add, shared one unsettled read and 16 clips/32 MiB session cap, original and current queue/player unchanged, no autoplay. Strict dense data-only bounded batch and hostile Proxy/descriptor/reentry refusal; exact source/route/world/station/Stop/inert/detached and actual cinematic Resume→Skip revocation including held read/pending timer/completed preview. Independently approved corrected standalone 283e35e/treea5caf38, focused21/21 plus 8/8 cinematic preferences; byte-exact true integration with latest verified Mac staging, combined29/29, CORE0, expanded retry1748/1726 pass/3 skip/19 established AF_UNIX listen EPERM (first run interrupted by executor reconnect). No native audio, durable queue, export, generation, live provider, hardware or Godot parity proof."
+          }
         },
         {
           "id": "NF-079-2",

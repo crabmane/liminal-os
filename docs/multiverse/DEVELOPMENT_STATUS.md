@@ -6594,3 +6594,51 @@ local fixture evidence, not native macOS, native screen-reader,
 Vision/Swift, native render, live provider, device or release evidence.
 No live reference, CI dispatch, main merge or release was performed
 by this future-source integration.
+
+### Next Frontier NF-079 — local WAV render queue (bounded source slice)
+
+Exact independently reviewed source `283e35e56503ca3b5eaf94a51b905d883fa753f2`
+(tree `a5caf38b3f405a5ef6a7dc993972aa828573c222`) is now integrated as
+`a6e9be73ec37903e53a9a06dbaa24cea28c3cda4`
+(tree `656f3d5dfd81a1b5403064816c30f82e66b63263`), actual ordered parents
+`9a6d4f827cf64a1fa33aee06066c55a2cb7580aa` and the reviewed source above.
+The merge was conflict-free, all seven WAV source paths byte-exact from
+the second parent and all prior Mac changes and validation gates preserved.
+
+Settings → Dream Radio → Local WAV clip editor now permits 1–4 unique
+smaller whole-frame intervals for a user-selected bounded canonical PCM16
+WAV, renders exact bytes serially on separate timer turns with truthful
+per-job receipts, cancels pending work and discards uncommitted previews,
+and explicitly adds all rendered copies atomically into the existing radio
+queue. Existing single-clip flow, active player and other tracks are retained;
+no autoplay, original modification, media generation, network, provider,
+file export, persistence, microphone or second player. One unsettled read per
+radio, 4 MiB source, 16 MiB preview bytes, existing generated queue cap
+16 clips/32 MiB. Independent review identified and corrected fluctuating
+Proxy batch length (now one bounded own-data snapshot) and actual cinematic
+Resume Employee Orientation → Skip stale approval (now synchronous cover
+revocation). Real mounted source tests exercised held read, pending job,
+cancel, failure, exact copied bytes, capacity and stale routes; only inert
+synthetic PCM test bytes were used. Browser Proxy traps in arbitrary
+same-process code are not a sandbox boundary.
+
+Combined exact source focused radio/arrival/persisted settings **29/29**,
+CORE rehearsal exited zero (scripted offline, cloudUsd0). First expanded
+concurrency-two run was interrupted by external executor reconnect after 97
+observed log lines, with no final result. Retry recovered exact tree and
+completed identical selection and six opt-in fixture settings:
+**1748 tests, 1726 passed, 3 skipped, 19 established Discord presence
+AF_UNIX listen EPERM failures**, matching error/code counts and all in
+`test/presence.test.js`, zero cancellations, exit one. Prior exact
+1745/1723/3/19 baseline thus gains three passing checks, no additional
+failure. Native Chromium RSS, disposable Unix Docker and Windows process-tree
+tests remain skipped. Full source suite is not green in this environment;
+no native audio device, media provider, general durable render queue,
+file export/restart recovery, native platform, resource benchmark or Godot
+parity is claimed.
+
+Only NF-079-1 now verified, row Missing → Partially implemented. Explicit
+Next Frontier criteria **75/400 (18.75%)**, full features **0/100**; all
+399 other predicates and Master Roadmap gates unchanged (**0/8 full**).
+No main merge, release, CI dispatch or live reference update performed by
+this source integration.
