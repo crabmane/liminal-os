@@ -92,3 +92,15 @@ processes, access credentials, send network requests, or persist data. This
 is data minimization rather than universal secret detection. A future actual
 receipt integration must use an authorized trusted source, scope the event to
 its session/world, and review privacy and permissions before exposing history.
+
+Verification on Linux source candidate `a5a8548a16581a09c520372037a964dc11fab4b2`
+(tree `0b14cb86e86ac54d08d3505de122e25aa2ed7325`, based on main
+`95259f4e627dff0b501797867365d8973e5cd164`): the exact lockfile installed
+with lifecycle scripts disabled; `node --test test/scout-batch.test.js`
+passed 11/11, and independent adversarial review passed the reentrant and
+finite-duration refusals and data-only receipt boundary. Full `npm test`:
+664 tests, 644 passed, 1 skipped, 19 failed solely in the existing Discord
+Unix-domain-socket `listen EPERM` environment restriction. The full suite
+is not green. The unchanged CORE offline rehearsal passed on parent
+`48463fc485414298308918d91e71120d23c21d90`; no native, mounted, provider,
+or release evidence was established for batch-two helpers.
