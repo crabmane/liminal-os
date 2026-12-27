@@ -7078,3 +7078,82 @@ Only NF-092-1 receives narrow credit; existing Partially implemented status,
 all other 399 predicates and classifications remain unchanged.
 Next Frontier 79/400 (19.75%), broad 0/100, Master 0/8. No graphics or Master
 gate credit. No live ref/CI/main merge or release by this source work.
+### Synchronization with current main: Scout registration and scoped UI completion
+
+Live main advanced to `d2fb5c2f2f8d6791c798a1e01a145010b051e4b7`
+(PR #249) from `95259f4e627dff0b501797867365d8973e5cd164` while
+official #227 `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` was
+checking. The actual fetched local two-parent merge had exactly one
+conflicting file, app.mjs (panel modules and captions); desktop
+main.js and colony-map.mjs merged cleanly. Both prior Update Center
+and new Scout registrations, conventional Station and Observatory
+entry points, sealed-receipt clears, existing IPC sender and world
+checks, and the four new Scout clears (Stop All, world switch,
+archive and quit) are retained. No preload, root allowlist or
+workflow change.
+
+Actual DOM plus real local Scout factory reproduced a non-native
+renderer scope race on the initial union: when world B's summary
+arrived but its casebook request was held, a still-connected old
+world A Scout button issued a budget action into B. The first
+guarded candidate `996f658381f42299b54c72f45f090de2030c9402` blocked
+that dispatch but independent held-response testing found that a
+legitimate A action resolving after a backend switch while busy
+could report stale success in B. This earlier candidate is
+superseded, not a merge recommendation.
+
+The corrected true local two-parent merge
+`68f3541fe4be8ccd4f2253cf4732259657dd1145`, exact detached
+`761f87a204ec5c349f4f574b248c9b8f26f66998`
+(tree `7bd51295d61bdd742daeacff53e44bb44edfe8c4`, ordered parents
+official `0dc4a4477612d3ae6538a65fb44dba55adbe9c59` and main
+`d2fb5c2f2f8d6791c798a1e01a145010b051e4b7`), adds a Scout-only
+mounted-world/generation guard and exact three-operation panel
+allowlist. Existing root lifecycle requests revoke old controls
+before sending; summary changes and remounts revoke the prior scope.
+The existing action helper's optional scope defaults to unchanged
+unscoped behaviour. Scout notices are buffered until a fresh
+summary verifies the same scope; a stale route completion neither
+refreshes nor focuses nor reports a notice, while a newly observed
+actual world refresh displays only the fresh scope. Delayed errors
+also require a fresh unchanged scope before being shown. Previously
+authorized local actions are not replayed or pretended rolled back.
+Main retains only the incoming registration and current scope
+checks; no extra privileged operation or wider authorization.
+
+Exact independent source review approved the corrected candidate,
+including actual stale connected world, Stop, detached route,
+held reply, held successful mutation/backend-switch and held
+rejected mutation/backend-switch rehearsals. Current mounted
+actions remain functional. The Scout factory is a single local
+in-memory active-world helper; its $0 envelope authorizes only its
+own local budget, not actual provider spending/global Stop All.
+Watchtower reports caller-recorded results and never runs or
+verifies a live probe. The existing Scout helper-only milestone
+and manual-registration instructions predate #249; the Electron
+source now mounts the panel, but no full persistent Scout,
+actual telemetry, Godot parity or native device claim follows.
+
+Actual exact corrected local verification: 42/42 focused Scout,
+Update Center, sealed receipt and registry/core tests, including
+9/9 Scout-specific fixtures and the actual renderer DOM/local-core
+rehearsal. Syntax checks passed. Full isolated
+`node --test --test-concurrency=2 "test/*.test.*"` with the same
+verified lockfile dependency versions: **671 tests, 651 passed,
+one skip, 19 established restricted-host Discord Unix-domain
+`listen EPERM` failures**, exact same failure locations in
+test/presence.test.js and message/code counts 19 each, zero
+cancelled, exit 1. Actual exact prior official head baseline
+668/648/1/19; three additional passing tests, no new failures.
+The superseded guard candidate's equal source count does not replace
+the corrected run. CORE scripted-offline rehearsal exit 0.
+Unchanged Godot packaging/native-driver source fixtures: 132/132
+Mac helper, 579/579 generic expectation, 83/83 accessibility and
+packaging, total 794 passed. No new native/X11 run, provider charges,
+live device monitoring, package or public release verification.
+No workflow file or native acceptance threshold was changed.
+Every fresh hosted check must pass on the exact synchronized head
+and latest main must be rechecked before merging; future staging
+has broader lifecycle/mount registries and must be separately
+unioned after its ongoing independently reviewed work, not replaced
+with these three official files.

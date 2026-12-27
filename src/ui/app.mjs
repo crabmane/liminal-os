@@ -64,6 +64,7 @@ import { layoutPanel } from './layout-panel.mjs';
 import { ecosystemPanel } from './ecosystem-panel.mjs';
 import { mountWorlds } from './worlds-panel.mjs';
 import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
+import { scoutPanel } from './scout-panel.mjs';
 
 const $ = (id) => document.getElementById(id);
 const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
@@ -71,8 +72,9 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
 const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat','localSetupChat']);
-let live=0, desktopPins=[];
+let live=0, desktopPins=[],scoutScopeEpoch=0;
 async function call(name,...args){
+  if(['pause','worldsSwitch','worldsArchive','organizationsSelect'].includes(name))scoutScopeEpoch++;
   if(name==='displayGet'||name==='displaySet'||name==='displayPowerProfileApply'||name==='displayAppearanceReconcileApply'){
     const view=await rawCall(name,...args);
     desktopPins=Array.isArray(view?.prefs?.desktopPins)?view.prefs.desktopPins:[];
@@ -96,7 +98,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
 let screensaver;
-const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{resetLocalAudioTrim();resetAppearanceReconcile();clearModelRouting();clearRetainedHandoff();} });
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{closeScoutForCover();resetLocalAudioTrim();resetAppearanceReconcile();clearModelRouting();clearRetainedHandoff();} });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
 let refreshStarted=0,refreshFinished=0,crewStarted=0;
@@ -257,9 +259,10 @@ async function refresh(){
     const next=await call('summary');
     if(generation!==refreshStarted)return false;
     // Compare against the accepted state, not the request initiation.
-    const prior=data.worldId,priorPaused=data.paused;
+    const prior=data.worldId,priorPaused=data.paused,priorScout=data.scoutAvailable;
     clearTaskChecklist();
     data=next;
+    if(prior&&(prior!==data.worldId||priorPaused!==data.paused||priorScout!==data.scoutAvailable))scoutScopeEpoch++;
     if(priorPaused!==data.paused){operationEpoch++;clearResearchSelection();}
     // Only panels already designated to close on a world change. Discard
     // their old holder before any later awaited crew/case/research calls.
@@ -429,7 +432,33 @@ function operationCurrent(){
   const scope=worldCurrent(),operation=operationEpoch,route=routeEpoch,project=selected;
   return ()=>scope()&&operationEpoch===operation&&routeEpoch===route&&selected===project;
 }
-async function act(fn,{worldChange=false}={}){
+async function act(fn,{worldChange=false,scoutScope=null}={}){
+  if(scoutScope){
+    const {current,publish,refreshChanged}=scoutScope;
+    if(busy||!current())return;
+    busy=true;
+    let checking=false;
+    const verify=async()=>{
+      checking=true;
+      const generation=await refresh();
+      if(!refreshCurrent(generation))return false;
+      if(current())return true;
+      if(refreshChanged())render();
+      return false;
+    };
+    try{
+      say('');await fn(current);
+      if(!current()||!await verify())return;
+      publish();render();focusTitle();
+    }catch(err){
+      if(!current())return;
+      const failedCheck=()=>{if(current())say('Could not verify the Scout selection. Reopen Scout tools.');};
+      if(checking){failedCheck();return;}
+      try{if(!await verify())return;}catch{failedCheck();return;}
+      if(current())say(err.message);
+    }finally{busy=false;}
+    return;
+  }
   if(busy) return;
   // Scope/pause/navigation invalidates stale global continuations. Keep the
   // project check for receipt navigation; a claim can intentionally select one.
@@ -1026,6 +1055,13 @@ function talkTo(id){
   if(chatWith(id)&&overlay==='chat')void rawCall('localSetupCancel').catch(()=>{});
   openPanel('chat');
 }
+function closeScoutForCover(){
+  if(overlay!=='scout')return;
+  scoutScopeEpoch++;
+  // No temporarily covered control or in-flight reply can survive the cover.
+  if(shown?.overlay==='scout'){shown.holder.replaceChildren();shown.holder.remove();shown=null;}
+  overlay=null;render();
+}
 function openPanel(name,linkedReport=null){
   closeAuditDesk();
   if(name==='server'&&shown?.overlay==='server'){shown.cleanup?.();shown.holder.replaceChildren();shown.holder.remove();shown=null;}
@@ -1289,7 +1325,33 @@ function mountSection(holder,id){
   };
   const localPanel=['chat','localai'].includes(id);
   const ctx={modelLabCurrent,taskSelectionCurrent,taskChecklistCurrent,taskChecklistScope,taskChecklistSelectionScope:JSON.stringify([mountedWorld,mountedNotesEpoch]),powerProfileCurrent,comfyCurrent,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={auditCheckpoint:auditCheckpointPanel,workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,localai:localAiPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
+  if(id==='scout'){
+    const paused=data.paused,available=data.scoutAvailable,epoch=++scoutScopeEpoch;
+    let notice=null;
+    const current=()=>Boolean(mountedWorld&&available===true&&data.scoutAvailable===true&&panelCurrent()&&mountedRoute===routeEpoch&&
+      mountedOperationEpoch===operationEpoch&&epoch===scoutScopeEpoch&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open);
+    const canAct=()=>current()&&!calendarTaskTransition&&!holder.inert&&!holder.hasAttribute('inert');
+    ctx.call=async(name,...args)=>{
+      if(!['scoutState','scoutBudgetSet','scoutPatrolReset'].includes(name)||!current()||(name!=='scoutState'&&!canAct()))
+        throw Error('The Scout selection changed or is unavailable. Reopen Scout tools.');
+      if(!window.mall.scopedCall)throw Error('Scout requires a scoped desktop connection.');
+      const value=await window.mall.scopedCall(mountedWorld,name,...args);
+      if(!current())throw Error('The Scout selection changed. Reopen Scout tools.');
+      return value;
+    };
+    ctx.say=message=>{if(current())notice=message;};
+    ctx.act=fn=>{
+      if(!canAct()||busy)return;
+      notice=null;
+      return act(async()=>{if(canAct())await fn();},{scoutScope:{
+        current,
+        refreshChanged:()=>overlay==='scout'&&shown?.holder===holder&&holder.isConnected&&mountedRoute===routeEpoch&&
+          (data.worldId!==mountedWorld||data.paused!==paused||data.scoutAvailable!==available),
+        publish:()=>{if(notice!==null&&current())say(notice);}
+      }});
+    };
+  }
+  const modules={scout:scoutPanel,auditCheckpoint:auditCheckpointPanel,workdayReview:workdayReviewPanel,workerCapacity:workerCapacityPanel,taskTriage:taskTriagePanel,approvalAttention:approvalAttentionPanel,retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,localai:localAiPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,dreamRadio:dreamRadioPanel,calculator:calculatorPanel,spreadsheet:spreadsheetPanel,timeTracker:timeTrackerPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -1405,7 +1467,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={auditCheckpoint:'Security Bureau · Retained audit checkpoint',workdayReview:'Nexus · Workday review',workerCapacity:'Observatory · Worker capacity preview',taskTriage:'Nexus · Task triage inbox',approvalAttention:'Nexus · Approval attention inbox',retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',localai:'Local AI Setup · local model review',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',dreamRadio:'Dream Radio · 88.7',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
+    const captions={auditCheckpoint:'Security Bureau · Retained audit checkpoint',workdayReview:'Nexus · Workday review',workerCapacity:'Observatory · Worker capacity preview',taskTriage:'Nexus · Task triage inbox',approvalAttention:'Nexus · Approval attention inbox',retailLayout:'Infinite Mall · Portable Retail layout review',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',localai:'Local AI Setup · local model review',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',dreamRadio:'Dream Radio · 88.7',calculator:'Calculator · local arithmetic',spreadsheet:'Spreadsheet · local table',timeTracker:'Time Tracker · local owner timers',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',scout:'Scout tools · context, budget, skills, patrol, watchtower',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
@@ -1444,7 +1506,7 @@ function render(live=false){
     }
     content.push(node('h3','Station tools'),row(button('Audit checkpoint',()=>openPanel('auditCheckpoint'))),row(button('Station desktop',()=>openPanel('desktop'),true),button('Executive Headquarters',()=>openPanel('enterprise'))),row(button('Engineering Evidence',()=>openPanel('engineeringEvidence')),button('Website Studio',()=>openPanel('websiteStudio')),button('Curtain Archive',()=>openPanel('curtainArchive')),button('Advisory-only Council',()=>openPanel('curtainAdvisory'))),row(button('Workday review',()=>openPanel('workdayReview')),button('Task triage inbox',()=>openPanel('taskTriage')),button('Approval attention inbox',()=>openPanel('approvalAttention')),button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Conference planning board',()=>openPanel('conference')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Worker capacity preview',()=>openPanel('workerCapacity')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Ecosystem',()=>openPanel('ecosystem')),
-      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
+      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance')),button('Scout tools',()=>openPanel('scout'))));
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
       row(button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Claim sample',()=>act(async current=>{const result=await call('claim','single');if(!current())return;discardLocalView(true);selected=result.id;say('Storefront claimed.');}),true),
@@ -1544,6 +1606,7 @@ const finder=stationFinder({
 function openFinder(){
   clearTaskChecklist();clearModelRouting();
   if(!finder.active()){
+    closeScoutForCover();
     // Finder itself does not change the current navigation route until a
     // result is chosen. Revoke pending native setup approval on opening it.
     if(['localai','chat'].includes(overlay)){
@@ -1768,7 +1831,7 @@ try {
   render(); fit();
   screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
     !!document.querySelector("dialog[open]:not(#idle-court), [aria-modal=true]:not([hidden]):not(#idle-court)") ||
-    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length,undefined,()=>{scrubPublicationComparison();clearModelRouting();});
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length,undefined,()=>{closeScoutForCover();scrubPublicationComparison();clearModelRouting();});
   await arrival.start();
   }
 }

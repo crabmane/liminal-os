@@ -44,6 +44,7 @@ const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
+const {scoutApi}=require('./scout-api');
 const {createBroadcastSession}=require('./broadcast-session');
 const {createCommunityNativeConsent}=require('./community-native-consent');
 const {createYouTubeSession}=require('./youtube-session');
@@ -72,6 +73,12 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const scout=scoutApi();
+const scoutAvailable=()=>Boolean(worlds&&win&&!win.isDestroyed()&&!organizationPickerOpen&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin());
+const scoutActions=Object.fromEntries(Object.entries(scout.actions).map(([name,action])=>[name,(...args)=>{
+  if(!scoutAvailable())throw Error('Scout tools are unavailable for this organization selection.');
+  return action(...args);
+}]));
 const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
 // Other-provider observations never invoke renderer Status/reconcile/cleanup.
 const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='advisory'?false:provider==='obs'?false:provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
@@ -160,7 +167,7 @@ const academySkillLibrary=require('../core/academy-skill-library').createAcademy
 const layoutProfiles=createLayoutProfileSession({current:()=>{
   const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()?layoutProfileScope(modules,{...s,paused:s.instance.isPaused()}):null;
 }});
-const clearBroadcast=()=>{let failed=false;try{layoutProfiles.clear();}catch{failed=true;}try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const clearBroadcast=()=>{let failed=false;try{scout.clear();}catch{failed=true;}try{layoutProfiles.clear();}catch{failed=true;}try{academySkillLibrary.clear();}catch{failed=true;}try{academyCase.clear();}catch{failed=true;}try{hostCpu.clear();}catch{failed=true;}try{hostGpu.clear();}catch{failed=true;}try{hostGraphics.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{ollamaVersion.clear();}catch{failed=true;}try{lmStudioInventory.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate,hostGpu,ollamaVersion,lmStudioInventory),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -335,6 +342,7 @@ const api = {
   updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...scoutActions,
   ...broadcast.actions,
   ...youtube.actions,
   ...kick.actions,
@@ -371,7 +379,7 @@ const api = {
   displayAppearanceReconcileCancel: (...args)=>{if(args.length!==1||!appearanceReconcileReview)throw Error('Appearance reconciliation unavailable.');return appearanceReconcileReview.cancel(args[0]);},
   cinematicGet: () => cinematicPrefs,
   cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
-  summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
+  summary: () => ({...mall().summary(),scoutAvailable:scoutAvailable(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
   schedule: (id, options) => mall().schedule(id, options),
@@ -407,7 +415,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){layoutProfiles.clear();hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){scout.clear();layoutProfiles.clear();hub.clearTaskTriageLink();hub.clearCoachingHistory();academySkillLibrary.clear();hostCpu.clear();hostGpu.clear();hostGraphics.clear();resourceMcp.clear();ollamaVersion.clear();lmStudioInventory.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
@@ -860,7 +868,7 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);localSetup.clear();chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
+  clearInterval(nightTimer);localSetup.clear();chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });
