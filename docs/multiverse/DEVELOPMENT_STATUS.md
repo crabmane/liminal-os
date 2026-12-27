@@ -4941,3 +4941,46 @@ This is a source/headless and synthetic fixture result, not an actual Mac
 Swift/Vision OCR pass, native graphical approval, live model or platform
 release claim. No live branch, competing hosted CI, main merge or release
 was initiated by this detached integration.
+
+### Combined Mac Work heading and worker frame hardening — source preflight (2026-12-27)
+
+Merged the separately reviewed and evidenced Mac future checkpoint
+`265b58f4d06e889eabe75a4b737593e901087d4f` (tree
+`246a44a156dc7026679cc4062559f36e47d4cf88`) and worker framing checkpoint
+`92fa312086bffeaee9875b95c2a9ed2919e34da0` (tree
+`c294f9990cd506998fe949f48371999a7b51ca86`) with actual two-parent
+ancestry. Conflict-free exact local `f5b3cfdd89f525bfc1bb2e2b29d4e2bbb0d129cb`,
+tree `61a774386b6d20b01187938bf0bbdc2e4c00d2cf`, independent source
+approval, preserved detached `51dcd32dd5eae87cebb9fd02f9748868e88fc477`.
+All four changed framing/doc/test paths byte-identical to reviewed
+framing parent. Existing Mac status record including the prior
+concurrent-load Gemini timing failure, 2D/3D, CI, worker lease logic and
+all other prior source remain as reviewed. Actual main `95259f4` remains
+an ancestor. The shared TLS frame reader retains the protocol-1 code-unit
+limit and adds its compatible raw-byte ceiling, fatal streaming UTF-8,
+strict per-line pre-parse bounds and terminal rejection/reentry as recorded
+in `docs/WORKERS.md`; neither provider nor authorization scope changed.
+
+Author Linux source verification: Mac Python helper fixtures 116/116,
+contrast 26/26, actual Work title source journey 209 presses/eight saves/day
+three and lost-F6/compact focus passed; mall hub and pointer passed (53
+clicks/53 hovers), Wings 171 presses/12 saves, Buildings passed after
+correcting the initial invocation to include the required `--hr-smoke`
+isolated-profile argument (initial exit before fixture ran, no source
+change), and the existing mounted 2D inventory marker passed. External
+Fontconfig cache was kept outside disposable profile directories. Worker
+framing, lease, capacity, private-worker and actual local scripted TLS
+suite 40/40. After all headless work finished, exact isolated full Node
+suite: 1689 tests, 1639 passed, 31 skipped, 19 established Discord Unix-
+domain socket `listen EPERM` environment failures (both message and
+code counts 19), no other failures; CORE exit 0. The previous separate
+Mac parent's unchanged concurrent-load 10-ms Gemini test failure remains
+recorded above; no test threshold was changed. The full suite is not
+green and the optional Godot vectors are still separately evidenced.
+
+This is source and scripted local TLS fixture verification, not actual
+Mac Swift/Vision/native-device approval, live provider calls, distributed
+remote worker/device, durable exactly-once execution or release evidence.
+All master phase acceptance gates remain open. No branch/ref, competing
+CI run, main merge or public release was performed from this detached
+future checkpoint.
