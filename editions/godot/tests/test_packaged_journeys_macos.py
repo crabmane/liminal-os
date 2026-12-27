@@ -1750,14 +1750,23 @@ class SelectedLongFileProof(unittest.TestCase):
         good,*_=self.glyph_fixture()
         refusal="band-local-filename-invalid-or-weak-other"
         for stage in ("name-pair","field-shape","exact-weak-pair","finite-fields",
-                      "confidence-view-overlap","scope","crop-metadata","crop-dimensions","pixel-png"):
+                      "exact-confidence","other-confidence","distinct-view","weak-contained","exact-contained",
+                      "scope","crop-metadata","crop-dimensions","pixel-png"):
             with self.subTest(stage=stage):
                 bad=deepcopy(good);band=bad["bands"][0];exact,weak=band["names"]
                 if stage=="name-pair": band["names"]=[weak]
                 elif stage=="field-shape": weak["PRIVATE-SENTINEL"]=True
                 elif stage=="exact-weak-pair": weak["text"]="PRIVATE-SENTINEL"
                 elif stage=="finite-fields": weak["blue"]=float("nan")
-                elif stage=="confidence-view-overlap": weak["view"]=exact["view"]
+                elif stage=="exact-confidence": exact["confidence"]=.64
+                elif stage=="other-confidence": weak["confidence"]=.95;weak["right"]=weak["left"]
+                elif stage=="distinct-view": weak["view"]=exact["view"]
+                elif stage=="weak-contained": weak["left"]-=.002
+                elif stage=="exact-contained":
+                    for item in (exact,weak):
+                        width=item["right"]-item["left"]
+                        item["left"]=band["left"]-.003
+                        item["right"]=item["left"]+width
                 elif stage=="scope": band["titles"]=[]
                 elif stage=="crop-metadata": band.pop("diagnostic")
                 elif stage=="crop-dimensions": band["diagnostic"]["frameWidth"]=1
