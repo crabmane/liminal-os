@@ -608,3 +608,54 @@ test and 565/595 ms with the final external smoke; these are not GPU/VRAM
 or FPS measurements. No native rendered-scene screenshot, physical
 rendering/benchmark, cross-filesystem reproduction, changed platform
 claim, release, publisher action or automatic startup graphics mode.
+
+### Shared session high-detail request
+
+The conventional Mall Directory's Graphics entry is in its existing
+layout/station row (no extra long directory row). The compact settings
+panel uses the same existing review/Back/input ownership lifecycle and
+has a keyboard-accessible request, reset and close ring. It reads the
+four existing room request flags and actual active resource flags;
+there is no additional global graphics state. Opening it allocates no
+high-detail world assets. Requesting high is explicit, applies only to
+mounted candidates, and checks both fixed original Curtain pins before
+request; each existing context still performs its own validation before
+applying. Missing/tampered original pins keep their original fallback,
+including a visible last-refusal state. Other rooms, independent manual
+choices, fictional procedural Dream and actual operational state retain
+their established semantics.
+
+One high request covers Atrium, lower Transit, Central and fixed Curtain.
+Actual first-person room activation remains lazy and at most one of these
+four profiles is active. If all four are subsequently visited, their
+existing bounded retained caches contain 36 shared RGB8 mipmapped map
+resources, 9,437,148 returned CPU image bytes (not VRAM), plus the already
+documented bounded rounded meshes and lights. No preallocation on opening
+or selecting, background texture loader, or new provider/file access.
+Clear releases these caches, returns Station High to Original while
+retaining separately selected Wall detail, and leaves independent Atrium
+accent-light choices unchanged. Low-power revokes high requests and caches
+without re-enabling on return.
+
+The panel reports the actual RenderingServer method and driver, not a
+hardware capability inference. Godot 4.8 can report Forward+/Vulkan even
+when DisplayServer is headless: the UI explicitly labels that as no
+rendered output or GPU validation. GL Compatibility remains the current
+project default. Optional documented command-line method selection is
+a startup action performed by the user, not an automatic renderer switch
+or restart, and the original compatibility mode remains recoverable.
+No SSR, SSAO, SSIL, global illumination, TAA or other unmeasured
+renderer-specific feature is enabled. A durable high preference through
+an appropriate existing versioned appearance/display schema, with
+restart-safe lazy validation and a native hardware/rendering matrix,
+remains a next step before high becomes the supported default.
+
+Actual mounted source verifies the shared four requests, requested
+versus active counts, keyboard compact menu and panel, no early maps,
+per-room lazy resource counts and byte total, separate manual overrides,
+physical Curtain/Dream entry and return, foreign view refusal, low-power
+focus and cache clearing, unavailable registry/asset-pin fallback,
+independent Wall/accent settings, stale closed control and restart. The
+existing original raw asset fixture additionally checks the group request
+refuses both missing or cached-tampered Curtain assets while retaining
+the other three valid requests.

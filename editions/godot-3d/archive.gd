@@ -1476,7 +1476,7 @@ func _open_graphics_profile() -> void:
 	_open_session_review(graphics_profile_panel,graphics_profile_entry)
 
 func _graphics_profile_scope() -> bool:
-	return session_panel==graphics_profile_panel and graphics_profile_panel!=null and graphics_profile_panel.is_open() and not main_hud.visible and not directory_panel.visible and freight==null and not city_overview.active() and not dream_pending and not expedition_pending and get_viewport().get_camera_3d()==first_person_camera
+	return session_panel==graphics_profile_panel and graphics_profile_panel!=null and graphics_profile_panel.is_open() and not main_hud.visible and not directory_panel.visible and freight==null and not city_overview.active() and not dream_pending and not expedition_pending and get_viewport().get_camera_3d()==first_person_camera and not (atrium._surface_active or city._transit_high_active or city._central_active or city._curtain_high_active)
 
 # Read only already mounted fixed candidate counts, not filesystem,
 # provider, GPU benchmark or a second preference store.
@@ -1518,6 +1518,7 @@ func _set_graphics_profile(enabled:Variant) -> bool:
 	if not enabled is bool or not _graphics_profile_scope() or (enabled and not City.TransitSurfaces.available()): return false
 	if enabled:
 		var candidates:=_graphics_profile_candidates()
+		if candidates.count(true)==0: return false
 		# Only mounted candidates are requested. Original geometry/pins
 		# are checked again when the existing room activation runs.
 		_atrium_surface_detail=candidates[0]

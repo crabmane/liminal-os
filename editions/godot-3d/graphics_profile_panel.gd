@@ -81,6 +81,7 @@ func _refresh() -> void:
 	var state:Dictionary=_read.call() if _read.is_valid() else {}
 	var copy:String=state.get("text","Graphics review no longer available.")
 	if status.text!=copy: status.text=copy
+	var focused:=get_viewport().gui_get_focus_owner()
 	var high_disabled:bool=not state.get("can_high",false)
 	var reset_disabled:bool=not state.get("can_reset",false)
 	if high_button.disabled!=high_disabled: high_button.disabled=high_disabled
@@ -96,7 +97,8 @@ func _refresh() -> void:
 		var next:=ring[(i+1)%ring.size()]
 		ring[i].focus_next=ring[i].get_path_to(next)
 		next.focus_previous=next.get_path_to(ring[i])
-	if get_viewport().gui_get_focus_owner() in [high_button,reset_button] and get_viewport().gui_get_focus_owner().disabled: close_button.grab_focus()
+	if (focused==high_button and high_disabled) or (focused==reset_button and reset_disabled):
+		(close_button if reset_disabled else reset_button).grab_focus()
 
 func _process(_delta:float) -> void:
 	_refresh()
