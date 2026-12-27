@@ -5626,3 +5626,34 @@ calculator oracle's deliberate embedded-NUL case emitted the existing
 engine warning, not a script error. Native execution, GPU performance,
 live providers and complete phase gates remain unverified. This future
 source checkpoint does not alter the PR head or start another CI run.
+
+### Task triage: approval-state records (Electron source)
+
+The existing current-world triage inbox and exact Curtain Archive link
+now also accept the fixed recorded `approval` task status. The read uses
+the existing transaction, scoped identity, original metadata projection,
+1,000-record bound, and oldest-24 visible page sorted by updated time
+(with original stable row-ID ties). The renderer rejects nonmonotonic
+timestamps. No new schema, IPC endpoint, decision, retry, dispatch, tool
+authority, or provider call was added. The interface distinguishes an
+approval-state task from an actual pending request; Approval attention
+remains the independent request-count view. The link remains one-use,
+expires after 60 seconds, and rechecks the exact current row before
+presenting existing bounded event evidence.
+
+The actual scripted runner reached an owner-gated write with no file
+created; the task remained accessible after 55 newer records and its
+Archive contained the actual approval-request receipt. A separate state-
+only fixture had no such receipt. The mounted inbox/link issued no
+decision or mutation, and a real subsequent denial invalidated the old
+link without creating a file. Scope, old filters, sorting, 24-row page,
+1,001-record refusal, malformed UTF-8 and invalid finished-time cases
+passed. Author focused suites 22/22 plus the additional cap test 1/1;
+independent exact review 11/11. Full opt-in Node suite 1,710 tests,
+1,663 passed, 28 skipped, 19 established Discord AF_UNIX sandbox
+`listen EPERM` failures (all in test/presence.test.js), zero canceled;
+CORE scripted-offline rehearsal exited zero with no cloud spend.
+Native desktop, Godot parity, and full universal inbox acceptance are
+not established by this change. NF089-1 and NF087-1 were already verified;
+no new roadmap credit (64/400 narrow, 0/100 broad, Master 0/8).
+The exact source remains a future candidate, separate from PR #227.
