@@ -1095,7 +1095,7 @@ function mountSection(holder,id){
   const publicationCurrent=()=>researchCurrent()&&!arrival.active()&&!finder.active()&&!$('idle-court')?.open;
   const briefingCurrent=()=>publicationCurrent()&&!calendarTaskTransition;
   const webpageCurrent=briefingCurrent;
-  const ocrCurrent=()=>briefingCurrent()&&!data.paused;
+  const ocrCurrent=()=>briefingCurrent()&&!data.paused&&refreshStarted===refreshFinished&&!busy;
   const ocrCall=async(name,input)=>{
     if(!window.mall.scopedCall||!['localOcrRun','localOcrCancel'].includes(name)||name==='localOcrRun'&&!ocrCurrent())throw Error('Selected-image OCR scope changed.');
     const v=await window.mall.scopedCall(mountedWorld,name,input);
