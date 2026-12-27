@@ -110,6 +110,42 @@ func _run() -> void:
 	root.size=Vector2i(600,960)
 	await process_frame
 	need(_compact(panel) and _compact(panel.source) and _compact(panel.close_button),"Portrait Calculator overflows.")
+	need(_reach(panel.sum_entry),"Exact SUM scratchpad not keyboard reachable.")
+	key(KEY_ENTER)
+	await process_frame
+	var scratch:Control=panel.sum_panel
+	need(scratch!=null and scratch.source.has_focus() and scratch.result.text==scratch.EMPTY,"Decimal SUM not open/focused.")
+	need(_compact(panel) and _compact(scratch.source) and _compact(scratch.back_button),"Compact SUM panel overflows.")
+	for code:Key in [KEY_0,KEY_PERIOD,KEY_1,KEY_ENTER,KEY_0,KEY_PERIOD,KEY_2]:
+		key(code,0 if code==KEY_ENTER else int(code))
+	need(scratch.source.text=="0.1\n0.2","Actual keyboard did not enter selected values.")
+	key(KEY_TAB)
+	need(scratch.sum_button.has_focus(),"SUM not keyboard reachable.")
+	key(KEY_ENTER)
+	need(scratch.result.text=="SUM: 0.3","Exact decimal total incorrect.")
+	await process_frame
+	need(scratch.result.text=="SUM: 0.3","Deferred edit erased total.")
+	scratch.source.text="1\n".repeat(30)+"1"
+	scratch.sum_button.pressed.emit()
+	need(scratch.result.text=="Error: Use at most 30 values.","31st value accepted.")
+	scratch.source.text="=SUM(A1)"
+	scratch.sum_button.pressed.emit()
+	need(scratch.result.text.contains("Selected nonnumeric cell"),"Formula accepted.")
+	scratch.source.text="1".repeat(9999)
+	scratch.source.text_changed.emit()
+	scratch.sum_button.pressed.emit()
+	need(scratch.result.text=="Error: Use single-line bounded cells." and scratch.source.text.is_empty(),"Oversize draft not scrubbed/refused.")
+	scratch.clear_button.pressed.emit()
+	scratch.source.text="-0.000001\n-0.000002"
+	scratch.sum_button.pressed.emit()
+	need(scratch.result.text=="SUM: -0.000003","Signed exact total missing.")
+	var stale_sum:Button=scratch.sum_button
+	var stale_source:TextEdit=scratch.source
+	var stale_output:Label=scratch.result
+	scratch.back_button.pressed.emit()
+	need(panel.sum_panel==null and stale_source.text=="" and not stale_source.has_undo() and stale_output.text==scratch.EMPTY and panel.source.has_focus(),"Back did not scrub and restore calculator.")
+	stale_sum.pressed.emit()
+	need(stale_output.text==scratch.EMPTY,"Stale sum callback changed result.")
 	need(_reach(panel.close_button),"Back not keyboard reachable.")
 	key(KEY_ENTER)
 	await process_frame
@@ -150,7 +186,17 @@ func _run() -> void:
 	panel.source.text="(8+2)/5"
 	key(KEY_ENTER)
 	need(panel.result.text.begins_with("Result: ") and float(panel.result.text.substr(8))==2,"Direct calculator did not use real parser.")
+	need(_reach(panel.sum_entry),"Physical direct calculator lost exact SUM.")
+	key(KEY_ENTER)
+	await process_frame
+	scratch=panel.sum_panel
+	need(scratch.source.has_focus() and scratch.source.text=="" and scratch.result.text==scratch.EMPTY and scene.walker.position==kiosk_at,"Physical exact SUM retained draft or moved visitor.")
+	scratch.source.text="999999999.999999\n".repeat(29)+"999999999.999999"
+	scratch.sum_button.pressed.emit()
+	need(scratch.result.text=="SUM: 29999999999.99997","Maximum exact sum incorrect.")
+	var physical_draft:TextEdit=scratch.source
 	key(KEY_ESCAPE)
+	need(physical_draft.text=="" and not physical_draft.has_undo(),"Physical Escape retained draft.")
 	need(not panel.is_open() and not scene.directory_panel.visible and scene.directory_button.has_focus(),"Direct Escape did not restore normal focus.")
 	key(KEY_C)
 	need(panel.is_open() and panel.source.text=="" and panel.result.text=="No calculation yet.","Direct reopen retained results.")

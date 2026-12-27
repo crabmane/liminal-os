@@ -212,6 +212,7 @@ class Displays(unittest.TestCase):
             "tests/portable_counts_smoke.gd", "tests/portable_counts_smoke.gd.uid",
             "tests/portable_counts_smoke.py", "tests/city_directory_smoke.gd",
             "tests/city_directory_smoke.gd.uid", "tests/city_directory_smoke.py",
+            "tests/decimal_sum_vectors.gd", "tests/decimal_sum_vectors.gd.uid",
             "tests/calculator_desktop_smoke.py", "tests/calculator_desktop_smoke.gd",
             "tests/calculator_desktop_smoke.gd.uid", "tests/calculator_oracle.mjs",
             "tests/time_tracker_history_fixture.cjs", "tests/time_tracker_history_smoke.gd",

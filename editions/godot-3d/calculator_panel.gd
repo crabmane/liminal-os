@@ -3,12 +3,15 @@ extends PanelContainer
 ## output, undo state or callback can gain authority in a new review.
 signal close_requested
 const Calculator = preload("res://calculator.gd")
+const DecimalSumPanel=preload("res://decimal_sum_panel.gd")
 var _board: MarginContainer
 var source: LineEdit
 var result: Label
 var calculate_button: Button
 var clear_button: Button
 var close_button: Button
+var sum_entry:Button
+var sum_panel:Control
 var _last_evaluated := ""
 
 func _ready() -> void:
@@ -84,7 +87,12 @@ func open() -> void:
 	close_button.pressed.connect(func() -> void:
 		if current.call(): close_requested.emit())
 	actions.add_child(close_button)
-	var ring: Array[Control] = [field,calculate_button,clear_button,close_button]
+	sum_entry=Button.new()
+	sum_entry.text="Exact decimal SUM scratchpad"
+	sum_entry.pressed.connect(func():
+		if current.call(): _open_sum())
+	board.add_child(sum_entry)
+	var ring: Array[Control] = [field,calculate_button,clear_button,close_button,sum_entry]
 	for i: int in ring.size():
 		var next := ring[(i+1)%ring.size()]
 		ring[i].focus_next = ring[i].get_path_to(next)
@@ -92,8 +100,27 @@ func open() -> void:
 	show()
 	field.grab_focus()
 
+func _open_sum()->void:
+	close()
+	var margin:=MarginContainer.new()
+	_board=margin
+	for side:String in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side,16)
+	add_child(margin)
+	sum_panel=DecimalSumPanel.new()
+	var tool:=sum_panel
+	margin.add_child(tool)
+	tool.back_requested.connect(func():
+		if sum_panel==tool and is_open():
+			close()
+			open())
+	show()
+	tool.focus_input()
+
 func close() -> void:
 	hide()
+	if is_instance_valid(sum_panel):
+		sum_panel.close()
+		sum_panel=null
 	var old := _board
 	_board = null
 	_last_evaluated = ""
@@ -106,6 +133,7 @@ func close() -> void:
 	calculate_button = null
 	clear_button = null
 	close_button = null
+	sum_entry=null
 	if is_instance_valid(old):
 		remove_child(old)
 		old.queue_free()

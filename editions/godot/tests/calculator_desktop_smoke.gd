@@ -134,6 +134,51 @@ func _desktop(station: Node) -> bool:
 	if station.calculator_source.text != "" or station.calculator_result.text != "No calculation yet.":
 		printerr("empty reopen")
 		return false
+	if not _press(station,"Exact decimal SUM scratchpad"):
+		printerr("Decimal SUM not keyboard reachable")
+		return false
+	var sum:Control=station.decimal_sum_panel
+	if sum==null or not sum.source.has_focus() or sum.result.text!=sum.EMPTY: return false
+	# Actual TextEdit keys enter separate selected values; not arithmetic formulas.
+	for code:Key in [KEY_0,KEY_PERIOD,KEY_1,KEY_ENTER,KEY_0,KEY_PERIOD,KEY_2]:
+		_key(station,code,0 if code==KEY_ENTER else int(code))
+	if sum.source.text!="0.1\n0.2": return false
+	_key(station,KEY_TAB)
+	if not sum.sum_button.has_focus(): return false
+	_key(station,KEY_ENTER)
+	if sum.result.text!="SUM: 0.3": return false
+	await process_frame
+	if sum.result.text!="SUM: 0.3": return false
+	sum.source.text="999999999.999999\n".repeat(29)+"999999999.999999"
+	sum.sum_button.pressed.emit()
+	if sum.result.text!="SUM: 29999999999.99997": return false
+	sum.source.text="1\n".repeat(30)+"1"
+	sum.sum_button.pressed.emit()
+	if sum.result.text!="Error: Use at most 30 values.": return false
+	sum.source.text="=SUM(A1)"
+	sum.sum_button.pressed.emit()
+	if not sum.result.text.contains("Selected nonnumeric cell"): return false
+	sum.source.text="1".repeat(9999)
+	sum.source.text_changed.emit()
+	sum.sum_button.pressed.emit()
+	if sum.result.text!="Error: Use single-line bounded cells." or not sum.source.text.is_empty(): return false
+	sum.clear_button.pressed.emit()
+	if sum.result.text!=sum.EMPTY or not sum.source.has_focus(): return false
+	sum.source.text="1\n2"
+	sum.sum_button.pressed.emit()
+	if sum.result.text!="SUM: 3": return false
+	var old_source:TextEdit=sum.source
+	var old_output:Label=sum.result
+	var old_sum:Button=sum.sum_button
+	_key(station,KEY_F6)
+	if station.decimal_sum_panel!=null or not old_source.text.is_empty() or old_source.has_undo() or old_output.text!=sum.EMPTY: return false
+	old_sum.pressed.emit()
+	if old_output.text!=sum.EMPTY: return false
+	if not _press(station,CAPTION) or not _press(station,"Exact decimal SUM scratchpad"): return false
+	sum=station.decimal_sum_panel
+	if sum.source.text!="" or sum.result.text!=sum.EMPTY: return false
+	sum.back_button.pressed.emit()
+	if station.calculator_source.text!="" or station.calculator_result.text!="No calculation yet.": return false
 	if not _press(station,"Back to World Directory") or station.title.text != "Multiverse World Directory":
 		printerr("return to world directory")
 		return false

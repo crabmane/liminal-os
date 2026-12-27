@@ -2,6 +2,7 @@ extends Control
 
 const Exact = preload("res://src/exact_text.gd")
 const Calculator = preload("res://src/calculator.gd")
+const DecimalSumPanel = preload("res://src/decimal_sum_panel.gd")
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
@@ -120,6 +121,7 @@ var portable_counts_source: TextEdit
 var portable_counts_result: TextEdit
 var portable_counts_review_button: Button
 var portable_counts_rejected := false
+var decimal_sum_panel: Control
 var calculator_source: LineEdit
 var calculator_result: Label
 var calculator_last_evaluated := ""
@@ -3209,7 +3211,20 @@ func _calculator_panel(from_directory: bool) -> void:
 	else:
 		_btn("Back to district",func() -> void:
 			if current.call(): _select(selected))
+	_btn("Exact decimal SUM scratchpad",func() -> void:
+		if current.call(): _decimal_sum_page(from_directory))
 	field.grab_focus()
+
+func _decimal_sum_page(from_directory:bool)->void:
+	_clear_details()
+	title.text="Calculator · exact decimal SUM"
+	info.text="Session-only selected values. No spreadsheet file or saved table."
+	decimal_sum_panel=DecimalSumPanel.new()
+	var tool:Control=decimal_sum_panel
+	features.add_child(tool)
+	tool.back_requested.connect(func():
+		if decimal_sum_panel==tool and tool.is_inside_tree(): _calculator_panel(from_directory))
+	tool.focus_input()
 
 func _radio_entries() -> void:
 	# Keep the existing traveler picker first and existing keyboard routes stable.
@@ -3235,6 +3250,9 @@ func _name_keyboard_focus(control: Control, caption: String) -> void:
 		if keyboard_hint.visible and keyboard_hint.text == label: keyboard_hint.text = "Keyboard focus: Other control")
 
 func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	if is_instance_valid(decimal_sum_panel):
+		decimal_sum_panel.close()
+		decimal_sum_panel=null
 	local_ai_scope=Callable()
 	local_ai_revoke=Callable()
 	set_process(false)
