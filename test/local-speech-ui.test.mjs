@@ -104,3 +104,18 @@ test('newer reentrant speech reservation supersedes old beforePlay/makeAudio wit
  radio=createRadio(()=>{},url=>{const p=new Player(url);players.push(p);return p;},()=>{other=radio.speechScope();radio.clearSpeech(other);});
  old=radio.speechScope();assert.equal(radio.playSpeech(fixtureWav().buffer,old),true);assert.notEqual(radio.speechScope(),other);assert.equal(players[0].count,1);radio.clearSpeech(old);assert.equal(players[0].paused,true);
 });
+test('late actual Settings fill scrubs old speech using its owning document after global window teardown',async t=>{
+ const {fill}=await import('../src/ui/mount.mjs');keepGlobals(t,'window');
+ const {window}=parseHTML('<html><body><div id="holder"><section aria-label="Local speech preview"><textarea>private synthetic draft</textarea></section></div></body></html>');
+ globalThis.window=window;const holder=window.document.getElementById('holder'),old=holder.firstElementChild,draft=old.querySelector('textarea');let cleared=0;
+ old.addEventListener('liminal-speech-close',()=>{draft.value='';cleared++;});
+ // Same actual Settings fill callback and exact production cleanup function,
+ // held asynchronously while its original global window is no longer bound.
+ const application=fs.readFileSync(new URL('../src/ui/app.mjs',import.meta.url),'utf8');
+ const source=application.match(/^function resetLocalSpeech\(.*\}$/m)?.[0];assert.ok(source);
+ const cleanup=Function('return ('+source+');')();
+ let resolve;const next=window.document.createElement('section');next.textContent='fresh settings';
+ const p=fill(holder,()=>new Promise(r=>resolve=r),()=>assert.fail('unexpected Settings failure'),undefined,()=>cleanup(holder));
+ await until(()=>resolve,'held Settings fill');delete globalThis.window;resolve(next);
+ assert.equal(await p,true);assert.equal(cleared,1);assert.equal(draft.value,'');assert.equal(holder.firstElementChild,next);assert.equal(old.isConnected,false);
+});

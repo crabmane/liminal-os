@@ -1020,7 +1020,7 @@ let keysWanted=false;
 let shown=null,linkedTask=null,layoutMount=0;
 function revokeDelegationEvaluation(agentId=null){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Retained delegation practice evaluation"]'))if(agentId===null||section.getAttribute('data-delegation-evaluation-agent')===agentId)section.dispatchEvent(new window.Event('liminal-delegation-evaluation-stale'));}
 function resetToolPolicy(){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Employee tool execution policy"]'))section.dispatchEvent(new window.Event('liminal-tool-policy-stale'));}
-function resetLocalSpeech(holder=shown?.overlay==='settings'?shown.holder:null,permanent=true){holder?.querySelector('[aria-label="Local speech preview"]')?.dispatchEvent(new window.Event(permanent?'liminal-speech-close':'liminal-speech-clear'));}
+function resetLocalSpeech(holder=shown?.overlay==='settings'?shown.holder:null,permanent=true){holder?.querySelector('[aria-label="Local speech preview"]')?.dispatchEvent(new holder.ownerDocument.defaultView.Event(permanent?'liminal-speech-close':'liminal-speech-clear'));}
 window.addEventListener('beforeunload',()=>resetLocalSpeech());
 window.addEventListener('pagehide',()=>resetLocalSpeech());
 function resetLocalAudioTrim(){if(shown?.overlay==='settings')shown.holder.querySelector('[aria-label="Local WAV clip editor"]')?.dispatchEvent(new window.Event('liminal-local-audio-trim-close'));}
