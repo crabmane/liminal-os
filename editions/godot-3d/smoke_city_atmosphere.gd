@@ -37,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "atrium-terrazzo-fallback" in OS.get_cmdline_user_args():
+		await _atrium_terrazzo_fallback_tests(archive)
+		_finish()
+		return
 	if "graphics-profile" in OS.get_cmdline_user_args():
 		await _graphics_profile_tests(archive,camera,base)
 		_finish()
@@ -660,7 +664,7 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	var t:=Time.get_ticks_msec()
 	key(KEY_ENTER)
 	print("ATRIUM_SURFACE_CPU_RESOURCE_MS ",Time.get_ticks_msec()-t)
-	check(archive._atrium_surface_detail and archive.atrium._surface_active and toggle.text=="Surfaces: High detail" and archive.atrium._accent_lights==null,"Explicit high detail failed or duplicated lights.")
+	check(archive._atrium_surface_detail and archive.atrium._surface_active and toggle.text=="Surfaces: High detail · 512" and archive.atrium._terrazzo_texels==512 and archive.atrium._accent_lights==null,"Explicit high detail failed or duplicated lights.")
 	var plans: Dictionary=archive.atrium._surface_materials.duplicate()
 	check(plans.size()==targets.size(),"High detail did not apply atomically to exact registered meshes.")
 	var bevel_plans: Dictionary=archive.atrium._bevel_meshes.duplicate()
@@ -696,15 +700,16 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 		check(m.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC and m.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED,"PBR sampler/mip/roughness channel changed.")
 		check(m.uv1_scale.is_equal_approx(Vector3.ONE*(.85 if kind=="terrazzo" else 1.1)) and is_equal_approx(m.metallic,.58 if kind=="metal" else 0.0),"Physically scaled surface or metal response wrong.")
 		if not kinds.has(kind): kinds[kind]=m
+		var expected_size:=512 if kind=="terrazzo" else 256
 		for tex: Texture2D in [m.albedo_texture,m.normal_texture,m.roughness_texture]:
-			check(tex!=null and tex.get_width()==256 and tex.get_height()==256,"Actual map missing or unbounded.")
+			check(tex!=null and tex.get_width()==expected_size and tex.get_height()==expected_size,"Actual mapped family missing or unbounded." )
 			if tex==null or textures.has(tex): continue
 			textures[tex]=true
 			var image:=tex.get_image()
-			check(image!=null and image.get_format()==Image.FORMAT_RGB8 and image.has_mipmaps() and image.get_size()==Vector2i(256,256),"Real map bytes/mips missing.")
+			check(image!=null and image.get_format()==Image.FORMAT_RGB8 and image.has_mipmaps() and image.get_size()==Vector2i(expected_size,expected_size),"Real map bytes/mips missing.")
 			if image==null: continue
 			bytes+=image.get_data().size()
-	check(kinds.size()==4 and textures.size()==12 and bytes==3145716,"Expected exactly four shared 3-map families and bounded mip bytes: "+str(bytes))
+	check(kinds.size()==4 and textures.size()==12 and bytes==5505012,"Expected exactly one 512 family, three 256 families and bounded mip bytes: "+str(bytes))
 	print("ATRIUM_SURFACE_MAPS ",textures.size()," raw_mip_bytes=",bytes," targets=",plans.size())
 	for kind: String in kinds:
 		var m: StandardMaterial3D=kinds[kind]
@@ -715,17 +720,66 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 		var low:=1.0
 		var high:=0.0
 		var normal_variation:=0.0
-		for y in range(0,256,7):
-			for x in range(0,256,9):
+		for y in range(0,alb.get_height(),7):
+			for x in range(0,alb.get_width(),9):
 				var rv:=rough.get_pixel(x,y).r
 				low=minf(low,rv)
 				high=maxf(high,rv)
 				var n:=normals.get_pixel(x,y)
 				normal_variation=maxf(normal_variation,absf(n.r-.5)+absf(n.g-.5))
 		check(high-low>.025 and normal_variation>.006,"Flat roughness or normal detail for "+kind)
-	var regenerated: Dictionary=archive.Atrium.Surfaces.maps("terrazzo")
-	check(regenerated.albedo.get_data()==kinds.terrazzo.albedo_texture.get_image().get_data() and regenerated.normal.get_data()==kinds.terrazzo.normal_texture.get_image().get_data() and regenerated.roughness.get_data()==kinds.terrazzo.roughness_texture.get_image().get_data(),"Original procedural maps are not deterministic.")
-	check(regenerated.albedo.get_pixel(0,0).r < regenerated.albedo.get_pixel(90,90).r and regenerated.roughness.get_pixel(0,0).r > regenerated.roughness.get_pixel(90,90).r,"Polished terrazzo lost its recessed less-polished grout.")
+	var baked:Dictionary=archive.Atrium.TerrazzoPack.maps()
+	var regenerated:Dictionary=archive.Atrium.Surfaces.maps("terrazzo")
+	check(baked.size()==3 and regenerated.size()==3 and regenerated.albedo.get_size()==Vector2i(256,256),"Original fallback or exact baked family missing.")
+	var old_again:Dictionary=archive.Atrium.Surfaces.maps("terrazzo")
+	for field:String in ["albedo","roughness","normal"]:
+		check(old_again[field].get_data()==regenerated[field].get_data(),"Original 256 fallback lost deterministic map bytes.")
+		var actual:Image=kinds.terrazzo.get(field+"_texture").get_image()
+		check(baked[field].get_data()==actual.get_data(),"Mounted texture differs from pinned prepared family "+field)
+		var nearest:Image=regenerated[field].duplicate()
+		nearest.clear_mipmaps()
+		nearest.resize(512,512,Image.INTERPOLATE_NEAREST)
+		var prepared:Image=baked[field].duplicate()
+		prepared.clear_mipmaps()
+		check(nearest.get_data()!=prepared.get_data(),"Prepared 512 texture is merely an upscale of previous map.")
+	check(regenerated.albedo.get_pixel(0,0).r < regenerated.albedo.get_pixel(90,90).r and regenerated.roughness.get_pixel(0,0).r > regenerated.roughness.get_pixel(90,90).r,"Original polished fallback lost grout.")
+	var dark:=0
+	var ivory:=0
+	var dark_rough:=0.0
+	var matrix_count:=0
+	var matrix_rough:=0.0
+	var colors:Dictionary={}
+	var color_bytes:PackedByteArray=baked.albedo.get_data()
+	var rough_bytes:PackedByteArray=baked.roughness.get_data()
+	for y:int in range(8,504):
+		for x:int in range(8,504):
+			var pigment:Color=baked.albedo.get_pixel(x,y)
+			var rough_pixel:Color=baked.roughness.get_pixel(x,y)
+			var normal:Color=baked.normal.get_pixel(x,y)
+			var offset:=(y*512+x)*3
+			var rv:=color_bytes[offset]
+			colors[(rv<<16)|(color_bytes[offset+1]<<8)|color_bytes[offset+2]]=true
+			if rv<170:
+				dark+=1
+				dark_rough+=rough_bytes[offset]
+			elif rv>237: ivory+=1
+			elif rv>200:
+				matrix_count+=1
+				matrix_rough+=rough_bytes[offset]
+			if x%11==0 and y%13==0:
+				var n:=Vector3(normal.r,normal.g,normal.b)*2.0-Vector3.ONE
+				check(rough_pixel.r==rough_pixel.g and rough_pixel.g==rough_pixel.b and n.is_finite() and n.z>.96 and absf(n.length()-1.0)<.015,"Physical roughness/normal map contract violated.")
+	check(dark==12919 and ivory==17871 and colors.size()==1767 and dark_rough/maxi(1,dark)<matrix_rough/maxi(1,matrix_count),"Actual interior chip/polish variation differs from exact baked pixel oracle: "+str([dark,ivory,colors.size()]))
+	print("ATRIUM_512_CHIP_ORACLE dark=",dark," ivory=",ivory," interior_colors=",colors.size())
+	for x:int in 4:
+		var edge:Color=baked.albedo.get_pixel(x,256)
+		check(edge==baked.albedo.get_pixel(511-x,256) and is_equal_approx(edge.r,115.0/255.0) and is_equal_approx(baked.roughness.get_pixel(x,256).r,219.0/255.0),"Exact four-texel physical grout seam lost.")
+	check(baked.albedo.get_pixel(4,256).r>baked.albedo.get_pixel(3,256).r and baked.roughness.get_pixel(4,256).r<baked.roughness.get_pixel(3,256).r,"Grout taper does not retain old physical scale.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()) and toggle.accessibility_name.contains("512-square"),"Actual 512 resolution label not compact/accessibly truthful.")
 	check(archive.Atrium.Surfaces.maps("arbitrary-file").is_empty(),"Unregistered material kind accepted.")
 	var current:=_atrium_originals(archive.atrium)
 	check(current.size()==originals.size(),"Surface detail added geometry or changed node ownership.")
@@ -1883,7 +1937,7 @@ func _graphics_profile_tests(archive:Node,camera:Camera3D,base:Environment) -> v
 	var images:=_graphics_maps(archive)
 	var bytes:=0
 	for map:Texture2D in images: bytes+=map.get_image().get_data().size()
-	check(city._curtain_high_active and _graphics_active_count(archive)==1 and images.size()==36 and bytes==9437148,"All four bounded requests did not lazily mount correct actual maps: "+str([images.size(),bytes]))
+	check(city._curtain_high_active and _graphics_active_count(archive)==1 and images.size()==36 and bytes==11796444,"All four bounded requests did not lazily mount correct actual maps: "+str([images.size(),bytes]))
 	print("GRAPHICS_PROFILE_SHARED_MAPS ",images.size()," raw_mip_bytes=",bytes)
 	images.clear()
 	# One actual room manual override remains independent of the shared action.
@@ -1966,4 +2020,93 @@ func _graphics_profile_tests(archive:Node,camera:Camera3D,base:Environment) -> v
 	root.add_child(reopened)
 	await process_frame
 	check(not reopened._atrium_surface_detail and reopened._transit_quality_mode==0 and not reopened._central_surface_detail and not reopened._curtain_surface_detail and _graphics_maps(reopened).is_empty(),"Group request persisted on restart.")
+	OS.low_processor_usage_mode=old_low
+
+
+func _atrium_terrazzo_fallback_tests(archive:Node) -> void:
+	var args:=OS.get_cmdline_user_args()
+	var old_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var atrium:Node=archive.atrium
+	var toggle:Button=archive.atrium_surface_toggle
+	var originals:=_atrium_originals(atrium)
+	check(atrium._terrazzo_texels==0 and atrium._surface_materials.is_empty(),"Fallback test allocated maps at startup.")
+	archive._visit("atrium")
+	await process_frame
+	await process_frame
+	var tamper:="tamper" in args
+	toggle.grab_focus();key(KEY_ENTER)
+	if tamper:
+		check(atrium._surface_active and atrium._terrazzo_texels==512 and toggle.text.contains("512"),"Actual initial verified baked map missing.")
+		if FileAccess.get_file_as_string("res://.atrium-terrazzo-test-copy")!="disposable terrazzo pin fixture":
+			check(false,"Missing disposable project marker.")
+			OS.low_processor_usage_mode=old_low
+			return
+		var field:=""
+		for f:String in ["albedo","roughness","normal","manifest"]:
+			if f in args: field=f
+		if field.is_empty():
+			check(false,"Missing fixed tamper field.")
+			OS.low_processor_usage_mode=old_low
+			return
+		var pin:Dictionary=atrium.TerrazzoPack.MANIFEST if field=="manifest" else atrium.TerrazzoPack.MAPS[field]
+		var path:String=atrium.TerrazzoPack.BASE+pin.file
+		var original_maps:Dictionary=atrium._surface_materials.duplicate()
+		archive._open_directory()
+		check(_surface_matches_original(archive,originals),"Tamper fixture modal did not restore original.")
+		var file:=FileAccess.open(path,FileAccess.READ_WRITE)
+		if file==null:
+			check(false,"Disposable pin write unavailable.")
+			OS.low_processor_usage_mode=old_low
+			return
+		file.seek(file.get_length()-1)
+		var previous:=file.get_8()
+		file.seek(file.get_length()-1);file.store_8(previous^1);file.close()
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		check(atrium._surface_active and atrium._surface_materials!=original_maps and not atrium.TerrazzoPack.pins_current(),"Cached 512 material survived altered raw pin on resume.")
+		original_maps.clear()
+		# Restore only marked test fixture bytes, then explicit reset/retry.
+		file=FileAccess.open(path,FileAccess.READ_WRITE)
+		if file==null:
+			check(false,"Disposable pin restoration unavailable.")
+			OS.low_processor_usage_mode=old_low
+			return
+		file.seek(file.get_length()-1);file.store_8(previous);file.close()
+		check(atrium.TerrazzoPack.pins_current(),"Exact pin restoration failed.")
+	else:
+		check(not atrium.TerrazzoPack.pins_current(),"Missing/linked fixture unexpectedly passed pins.")
+	check(atrium._surface_active and archive._atrium_surface_detail and atrium._terrazzo_texels==256 and toggle.text.contains("256 fallback") and toggle.accessibility_name.contains("256-square fallback") and toggle.tooltip_text.contains("256-square"),"Fallback not physically mounted or resolution not truthful.")
+	var materials:Dictionary=atrium._surface_materials
+	var textures:Dictionary={}
+	var baseline:Dictionary=atrium.Surfaces.maps("terrazzo")
+	for target:MeshInstance3D in materials:
+		var m:StandardMaterial3D=materials[target]
+		for texture:Texture2D in [m.albedo_texture,m.roughness_texture,m.normal_texture]:
+			textures[texture]=true
+		if atrium._surface_targets[target].kind=="terrazzo":
+			check(m.albedo_texture.get_image().get_data()==baseline.albedo.get_data() and m.roughness_texture.get_image().get_data()==baseline.roughness.get_data() and m.normal_texture.get_image().get_data()==baseline.normal.get_data(),"Fallback differed from original procedural bytes.")
+	var bytes:=0
+	for texture:Texture2D in textures:
+		check(texture.get_width()==256 and texture.get_height()==256,"Fallback contained a partial 512 family.")
+		bytes+=texture.get_image().get_data().size()
+	check(textures.size()==12 and bytes==3145716 and atrium._bevel_meshes.size()==21 and materials.size()==64,"Fallback displaced existing other surfaces or bevel geometry.")
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()),"Actual fallback label clipped.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(_surface_matches_original(archive,originals) and atrium._surface_materials.is_empty() and atrium._bevel_meshes.is_empty() and atrium._terrazzo_texels==0 and toggle.disabled,"Low-power fallback did not restore exact originals.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(not archive._atrium_surface_detail and atrium._surface_materials.is_empty(),"Low power return enabled fallback.")
+	toggle.grab_focus();key(KEY_ENTER)
+	check(atrium._surface_active and atrium._terrazzo_texels==(512 if tamper else 256),"Explicit retry did not use restored verified family or original fallback.")
+	key(KEY_ENTER)
+	check(_surface_matches_original(archive,originals) and atrium._surface_materials.is_empty() and atrium._terrazzo_texels==0,"Explicit reset retained fallback/512 resources.")
 	OS.low_processor_usage_mode=old_low

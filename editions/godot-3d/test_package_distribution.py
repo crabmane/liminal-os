@@ -12,6 +12,8 @@ from unittest import mock
 from zipfile import ZipFile, ZipInfo
 from package_distribution import copy_project, copy_sealed_export, name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, copy_seating_assets, SEATING_ASSET_PINS, SEATING_ASSET_ORIGINALS, copy_fascia_assets, FASCIA_ASSET_PINS, FASCIA_ASSET_ORIGINALS, PROJECT
 
+from package_distribution import copy_surface_maps, copy_fixed_assets, SURFACE_MAP_PINS, SURFACE_MAP_LENGTHS
+
 class DistributionTests(unittest.TestCase):
     def test_clean_release_project_copies_and_seals_only_reviewed_editor_plugin(self):
         project = PROJECT.joinpath("project.godot").read_text()
@@ -34,6 +36,68 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual((addon / name).read_bytes(), (PROJECT.parent / "godot" / "addons" / "sealed_export" / name).read_bytes())
             self.assertEqual((project_copy / "project.godot").read_bytes(), (PROJECT / "project.godot").read_bytes())
             self.assertFalse(list(project_copy.glob("smoke*")))
+
+    def test_exact_original_surface_maps_and_export_allowlist(self):
+        source=PROJECT/"surface_maps"
+        manifest=json.loads((source/"manifest.json").read_text())
+        self.assertEqual(manifest["format"],"liminal-atrium-terrazzo/1")
+        self.assertEqual(manifest["resolution"],512)
+        self.assertEqual(manifest["channels"],"RGB8")
+        self.assertEqual(manifest["world_scale"],.85)
+        self.assertEqual(manifest["license"],"MIT")
+        self.assertEqual(set(manifest["maps"]),{"albedo","roughness","normal"})
+        self.assertEqual(sum(SURFACE_MAP_LENGTHS.values()),831236)
+        for field,entry in manifest["maps"].items():
+            self.assertEqual(entry["bytes"],SURFACE_MAP_LENGTHS[entry["file"]])
+            self.assertEqual(entry["sha256"],SURFACE_MAP_PINS[entry["file"]])
+            raw=(source/entry["file"]).read_bytes()
+            self.assertEqual(len(raw),entry["bytes"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(),entry["sha256"])
+            self.assertEqual(raw[:8],b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack_from(">IIBBBBB",raw,16),(512,512,8,2,0,0,0))
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        self.assertEqual(len(filters),3)
+        expected={"surface_maps/"+name for name in SURFACE_MAP_PINS}
+        for entries in filters:
+            self.assertEqual({entry for entry in entries if entry.startswith("surface_maps/")},expected)
+            self.assertEqual(len(entries),len(set(entries)))
+        with tempfile.TemporaryDirectory() as tmp:
+            output=Path(tmp)/"clean"
+            copy_surface_maps(source,output)
+            self.assertEqual({f.name for f in output.iterdir()},set(SURFACE_MAP_PINS))
+            self.assertTrue(all((source/name).read_bytes()==(output/name).read_bytes() for name in SURFACE_MAP_PINS))
+            with self.assertRaisesRegex(ValueError,"reserved"):
+                copy_fixed_assets(PROJECT/"city_assets",None,Path(tmp)/"old",CITY_ASSET_PINS,"City")
+
+    def test_surface_map_refuses_missing_extra_link_and_altered_bytes(self):
+        source=PROJECT/"surface_maps"
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for name in SURFACE_MAP_PINS:
+                copy=root/name.replace(".",".-")
+                shutil.copytree(source,copy)
+                path=copy/name
+                original=path.read_bytes()
+                path.write_bytes(original[:-1]+bytes([original[-1]^1]))
+                with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                    copy_surface_maps(copy,root/"output")
+                self.assertFalse((root/"output").exists())
+                path.unlink()
+                with self.assertRaisesRegex(ValueError,"missing"):
+                    copy_surface_maps(copy,root/"output")
+                path.symlink_to(source/name)
+                with self.assertRaisesRegex(ValueError,"bounded regular"):
+                    copy_surface_maps(copy,root/"output")
+                path.unlink()
+                path.write_bytes(original[:-1])
+                with self.assertRaisesRegex(ValueError,"bounded regular"):
+                    copy_surface_maps(copy,root/"output")
+            extra=root/"extra"
+            shutil.copytree(source,extra)
+            (extra/"unreviewed.png.raw").write_bytes(b"not an asset")
+            with self.assertRaisesRegex(ValueError,"unreviewed"):
+                copy_surface_maps(extra,root/"output")
+            self.assertFalse((root/"output").exists())
 
     def test_seal_rejects_changed_and_linked_inputs_without_copying_extras(self):
         with tempfile.TemporaryDirectory() as tmp:

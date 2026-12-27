@@ -528,3 +528,20 @@ Use `python editions/godot-3d/smoke-graphics-preferences.py /path/to/godot`
 for the actual disposable multi-process preference/hostile-file fixture.
 The harness prints and validates Godot's actual profile directory is inside
 its temporary sandbox before creating any fixture.
+
+### Prepared Atrium material resolution
+
+The existing Atrium High detail option uses original prepared 512×512
+terrazzo albedo/roughness/normal maps, with the same tile scale and
+geometry. The actual contextual status reads **High detail · 512**
+when active. Missing or invalid fixed pins use the existing original
+procedural 256 material instead, explicitly labeled **High · 256 fallback**.
+To retry, choose Lightweight then High detail. Other room material
+families remain unchanged. Low-power still selects original with no
+high-detail maps. Prepare original map assets offline with
+`python assets/surface_maps/generate_terrazzo.py <new-output-directory>`;
+shipping accepts only the reviewed fixed filenames, exact sizes and
+hashes, not arbitrary replacement textures. Both actual source and sealed
+Linux resource-pack paths are verified; native rendered visual quality
+and GPU/FPS measurements still require hardware qualification. See
+[City atmosphere evidence](../../docs/city/CITY_ATMOSPHERE.md).

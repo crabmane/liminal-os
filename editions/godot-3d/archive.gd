@@ -3344,8 +3344,16 @@ func _set_atrium_light_mode(value: Variant) -> bool:
 ## been visually profiled; do not infer performance from renderer selection.
 func _update_atrium_surface_label() -> void:
 	var blocked:=not Atrium.Surfaces.available()
-	var caption:="Surfaces: High detail" if _atrium_surface_detail else "Surfaces: Lightweight"
+	var caption:="Surfaces: Lightweight"
+	if _atrium_surface_detail:
+		caption="Surfaces: High requested" if atrium._terrazzo_texels==0 else ("Surfaces: High detail · 512" if atrium._terrazzo_texels==512 else "Surfaces: High · 256 fallback")
 	var spoken:="Atrium surfaces: "+("high detail mapped materials and rounded architectural edges" if _atrium_surface_detail else "lightweight original materials and geometry")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
+	if _atrium_surface_detail and atrium._terrazzo_texels!=0:
+		spoken+=" Terrazzo maps: 512-square original baked textures." if atrium._terrazzo_texels==512 else " Terrazzo maps: original 256-square fallback; baked family unavailable."
+	var tooltip:="Original meter-scale PBR materials and rounded architectural edges. Lightweight restores original visuals."
+	if _atrium_surface_detail and atrium._terrazzo_texels!=0:
+		tooltip+=" Terrazzo: verified 512-square baked maps." if atrium._terrazzo_texels==512 else " Terrazzo: original 256-square maps; verified baked family unavailable."
+	if atrium_surface_toggle.tooltip_text!=tooltip: atrium_surface_toggle.tooltip_text=tooltip
 	if atrium_surface_toggle.disabled!=blocked: atrium_surface_toggle.disabled=blocked
 	if atrium_surface_toggle.text!=caption: atrium_surface_toggle.text=caption
 	if atrium_surface_toggle.accessibility_name!=spoken: atrium_surface_toggle.accessibility_name=spoken
