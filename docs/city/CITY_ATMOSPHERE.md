@@ -779,3 +779,88 @@ establishes the Linux resource-pack and independent process path, not
 native Windows/macOS filesystems, graphics performance, native GPU
 appearance, same-user race safety or final AAA quality. No release,
 automatic renderer restart or forced high default.
+
+### Original prepared Atrium terrazzo, 512 square high-detail maps
+
+The existing Atrium high-detail choice now uses three original pre-baked
+512×512 RGB8 terrazzo maps (albedo, grayscale roughness and tangent-space
+normal). No downloaded photographs or extracted assets. The reproducible
+Python standard-library bake in `assets/surface_maps/generate_terrazzo.py`
+uses periodic irregular mineral polygons, two aggregate scales, four
+subpixel coverage samples, correlated pigment/roughness/height and tiny
+cement microstructure; normal slopes are derived from height in metres.
+The triplanar scale remains 0.85, the tile width remains about 1.18 m, and
+four grout texels at 512 preserve the previous two at 256. The source
+contains the MIT-licensed raw maps and a versioned fixed manifest, with
+no duplicate binary originals or generator included in production packs.
+The fixed files together are 831,236 bytes:
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `atrium_terrazzo_512_albedo.png.raw` | 344,890 | `e337cc38519f798a26780797b6c6aa6e8bace5076194e3dfc588851bd89b6f80` |
+| `atrium_terrazzo_512_normal.png.raw` | 313,178 | `071dd3958d18c11a924edb7cba166cd73f7cfac13f69af28d07345d1349b9ae7` |
+| `atrium_terrazzo_512_roughness.png.raw` | 172,473 | `7aee2d4473a721e39d5a1a7ab4e1d694bbb179d627d48b5e920ac99430633b8a` |
+| `manifest.json` | 695 | `b57c3b43f3b0f0c1fe7fcf6340a544aeab8b2c19da21878803cbe7b9f5bf6226` |
+
+No high maps are allocated on startup, while the Graphics board owns the
+visitor, or in original/low-power mode. Fixed path, length and digest
+checks precede PNG decoding; all four members are validated together.
+Decoder output must be exactly RGB8/512×512 with generated mipmaps.
+The shipping copy performs an additional bounded regular-file and exact
+pin check on these four inputs. No arbitrary asset or network authority.
+A validated cached 512 material is rechecked when resuming the room after
+handoff, not polled every frame. Any missing/invalid pin replaces its cache
+with the unchanged procedural 256 family. The HUD and accessibility
+label report **High detail · 512** or **High · 256 fallback** only when the
+actual active material is present. Return to Lightweight then request
+High detail to retry an available prepared pack. A retained fallback does
+not silently upgrade in the middle of a visit. Low-power continues to
+release all high-detail maps, not merely select 256. Other Atrium mapped
+families, Transit/Central/Curtain and Dream, all physical material scales,
+original meshes, collisions, original accent light, IDs, profile storage
+and functional interactions retain their existing paths.
+
+**Verified source and packaging.** The independent source/art review
+approved `577b62c118319ed49a236d0f8595ad2acf4cdec2`, tree
+`2cadfa9b2443cb3f9f047832f85854cf0d548ba8`, and independently reproduced
+both original offline bakes byte-for-byte. The strict expected include
+list child `e658b72eec84eb00ca9d0a200cf12fc0ae4e1409`, tree
+`ad3f401a30877ce48241e23a941f37d0b7c87299`, adds only four specific
+paths and passes the independently reviewed existing exact equality.
+The actual Godot 4.8 Linux source tests verified dimensions, mip data,
+roughness correlation, normals, unchanged original geometry and exact
+interior byte oracle (12,919 dark chip texels, 17,871 ivory, 1,767 unique
+RGB colors). Actual fallback compares every mip byte with the unchanged
+procedural generator, not a precomputed approximation. Two fresh bakes,
+eight mounted missing/tampered cases (each member independently), and
+one same-byte symlink refusal passed with disposable profiles and no
+source file corruption. Revalidation on room resume and explicit retry,
+normal route, old calculator and radio interactions, compact HUD,
+low-power teardown, and independent remembered state remained verified.
+The 12 Atrium map resources now contain 5,505,012 raw CPU mip bytes;
+all four visited area's 36 map resources contain 11,796,444 bytes
+(previously 9,437,148). 64 mapped targets and 21 rounded geometry targets
+(5 shared meshes, 6,300 triangles, 69,840 vertex-array bytes) are unchanged.
+CPU construction timing in the focused headless source run was 836 ms;
+this is one measurement of resource construction, not frame rate or VRAM.
+Actual adjacent source tests: atmosphere 9/9, navigation 7/7 plus search
+persistence/refusal, overview 2/2, City walking/persistence, remembered
+graphics 28/28 isolated processes, distribution/native structure 21/21,
+strict registry 1/1. Old Station Wall still measured 240 triangles,
+nodes 2178→2178, peak 2199, resources 62→62.
+
+Two separately clean sealed Linux Preview resource-only PCKs on the same
+filesystem were byte-identical (2,652,496 bytes, SHA-256
+`41b0b39a8d9f2fe58115d3912913ce16ce6e520290bcf05aa2f4659913585c90`).
+The headless editor emitted ObjectDB snapshot-directory and null-image
+diagnostics, but both actual exports returned success. Both PCKs mounted
+the independent external actual Atrium/graphics-profile tests with exact
+map and geometry results, and exact four packed pin/size/SHA assertions
+plus absence of generator and smoke sources. These are not native GPU
+image/performance or signed installation tests. An offline technical
+comparison was produced from actual prior Godot 256 map pixels and the
+new fixed 512 source pixels with equal physical coverage; no claim of a
+rendered game screenshot. This is a bounded material-quality step toward
+high fidelity on supported measured hardware. No default change, native
+GPU quality, FPS, renderer-specific effects, cross-platform bake
+reproducibility, AAA completion or stable release is asserted.
