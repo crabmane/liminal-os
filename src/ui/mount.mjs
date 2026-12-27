@@ -11,7 +11,7 @@ export function typingIn(el,doc=globalThis.document){
 // live event): the old section stays usable while the new one is made, and when inUse() is true as
 // the new one arrives, the new one is set aside. An inert field drops a click and the typing after it
 // without a word, so a section is never frozen, or replaced, under someone who is typing in it.
-export function fill(holder,make,failed,inUse){
+export function fill(holder,make,failed,inUse,beforeReplace){
   const turn=(turns.get(holder)??0)+1;
   turns.set(holder,turn);
   if(!inUse)holder.inert=true;
@@ -20,7 +20,7 @@ export function fill(holder,make,failed,inUse){
     if(!latest())return;
     // A holder that is still inert waits on an earlier redraw this one overtook: nobody can be using it.
     if(inUse&&!holder.inert&&inUse())return;
-    if(section&&holder.isConnected)holder.replaceChildren(section);
+    if(section&&holder.isConnected){beforeReplace?.();holder.replaceChildren(section);}
     holder.inert=false;
   };
   return Promise.resolve().then(make).then((section)=>{show(section);return true;},(err)=>{show(failed(err));return false;});

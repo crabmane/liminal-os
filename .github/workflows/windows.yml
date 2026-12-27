@@ -101,6 +101,12 @@ jobs:
           Expand-Archive -LiteralPath "$package.zip" -DestinationPath $opened
           node scripts/package-win.js --verify (Join-Path $opened (Split-Path $package -Leaf))
           if ($LASTEXITCODE -ne 0) { throw 'The files out of the release ZIP are not the files that went in.' }
+          $extracted = Join-Path $opened (Split-Path $package -Leaf)
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          try {
+            & (Join-Path $extracted 'electron.exe') (Join-Path $PWD 'scripts/probe-wss-runtime.js') (Join-Path $extracted 'resources/app')
+            if ($LASTEXITCODE -ne 0) { throw 'Extracted Electron runtime dependency probe failed.' }
+          } finally { Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue }
           $report = node scripts/release-check.js | Out-String
           $failed = $LASTEXITCODE
           Write-Host $report

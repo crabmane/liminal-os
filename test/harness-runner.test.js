@@ -173,8 +173,8 @@ test('a scripted task reads, asks to write, waits for approval, then writes once
   assert.equal(fs.readFileSync(path.join(project.workspace, 'plan.md'), 'utf8'), '- tomato\n- basil\n');
   assert.equal(h.approval(pending.id).status, 'used');
   assert.equal(h.agent(agent.id).state, 'completed');
-  assert.deepEqual(types(h, task.id), ['task.created', 'task:running', 'agent:planning', 'agent:working', 'step.model', 'agent:tool', 'step.tool', 'agent:working', 'step.model',
-    'approval.requested', 'task:approval', 'agent:approval', 'approval.decided', 'task:queued', 'task:running', 'agent:planning', 'agent:tool', 'step.tool', 'agent:working', 'step.model', 'task:done', 'memory.created', 'agent:completed']);
+  assert.deepEqual(types(h, task.id), ['task.created', 'task:running', 'agent:planning', 'step.dispatch', 'agent:working', 'step.model', 'agent:tool', 'step.tool', 'step.dispatch', 'agent:working', 'step.model',
+    'approval.requested', 'task:approval', 'agent:approval', 'approval.decided', 'task:queued', 'task:running', 'agent:planning', 'agent:tool', 'step.tool', 'step.dispatch', 'agent:working', 'step.model', 'task:done', 'memory.created', 'agent:completed']);
   assert.equal(h.events.list({ taskId: task.id }).find(e => e.type === 'task.created').data.scripted, true);
   assert.deepEqual(h.messages(task.id).map(m => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool', 'assistant']);
 });
@@ -263,8 +263,8 @@ test('budgets end a task at the step or token limit and say which', async t => {
   const a = h.createTask({ projectId: project.id, agentId: loopy.id, title: 'Loop', goal: 'Loop', budget: { maxSteps: 3 } });
   await r.idle();
   assert.equal(h.task(a.id).status, 'failed');
-  assert.match(h.task(a.id).error, /step limit \(3 model steps\)/);
-  assert.deepEqual(h.events.list({ taskId: a.id }).find(e => e.type === 'task.budget').data, { limit: 'steps', used: 3, max: 3 });
+  assert.match(h.task(a.id).error, /step limit \(3 dispatch attempts; 3 recorded replies\)/);
+  assert.deepEqual(h.events.list({ taskId: a.id }).find(e => e.type === 'task.budget').data, { limit: 'dispatch_attempts', used: 3, max: 3 });
   const greedy = (config) => Promise.resolve({ text: '', toolCalls: [{ id: 'c', name: 'list_files', arguments: {} }], usage: { input: 900, output: 200, estimated: false } });
   const w2 = world(t, { chat: greedy });
   const g = w2.h.createAgent({ name: 'Gil', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });

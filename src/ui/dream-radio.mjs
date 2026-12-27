@@ -5,46 +5,53 @@ export const GENRES = Object.freeze([
   'Broken Transmission', 'Slushwave', 'Frutiger Aero', 'Dreampunk', 'Bossa Nova',
 ]);
 
-export function createRadio(refresh, makeAudio = url => new Audio(url)) {
+export function createRadio(refresh, makeAudio = url => new Audio(url), beforePlay = () => {}) {
   const queues = new Map(GENRES.map(name => [name, { files: [], at: 0 }]));
-  let genre = GENRES[0], volume = 35, current = null, state = 'Ready';
+  let genre = GENRES[0], volume = 35, current = null, state = 'Ready', revision=0;
+  const notify=refresh;
   const queue = () => queues.get(genre);
   function release() {
+    revision++;
     const old = current;
     current = null;
     state = 'Ready';
     if (!old) return;
-    old.audio.pause();
-    old.audio.removeAttribute('src');
-    old.audio.load();
-    URL.revokeObjectURL(old.url);
+    try {old.audio.pause();old.audio.removeAttribute('src');old.audio.load();}
+    finally {URL.revokeObjectURL(old.url);}
   }
   function play() {
     const { files, at } = queue();
     if (!files.length) return;
+    beforePlay();
     if (!current) {
       const url = URL.createObjectURL(files[at]);
-      const audio = makeAudio(url);
+      let audio;
+      try { audio = makeAudio(url); } catch { URL.revokeObjectURL(url); state='Playback failed. Try another file'; notify(); return; }
       current = { url, audio };
       audio.volume = volume / 100;
-      audio.onended = () => { if (current?.audio === audio) next(true); };
+      audio.onended = () => { if (current?.audio === audio && active()) next(true); };
       audio.onerror = () => fail(audio);
       audio.onplaying = () => {
-        if (current?.audio === audio && !audio.paused) { state = 'Playing'; refresh(); }
+        if (current?.audio === audio && active() && !audio.paused) { state = 'Playing'; notify(); }
+        else if(current?.audio!==audio||!active())audio.pause();
       };
     }
     const { audio } = current;
+    const token=++revision;
     state = 'Loading';
-    refresh();
-    audio.play().catch(() => {
-      if (current?.audio === audio && state === 'Loading') fail(audio);
+    notify();
+    let pending;
+    try { pending=audio.play(); } catch { fail(audio); return; }
+    Promise.resolve(pending).then(()=>{if(current?.audio!==audio||!active())audio.pause();},()=>{
+      if (token===revision && current?.audio === audio && state === 'Loading') fail(audio);
+      else if(current?.audio!==audio||!active()) audio.pause();
     });
   }
   function fail(audio) {
     if (current?.audio !== audio) return;
     release();
     state = 'Playback failed. Try another file';
-    refresh();
+    notify();
   }
   function next(resume = active()) {
     const q = queue();
@@ -52,10 +59,11 @@ export function createRadio(refresh, makeAudio = url => new Audio(url)) {
     release();
     q.at = (q.at + 1) % q.files.length;
     if (resume) play();
-    else refresh();
+    else notify();
   }
   const active = () => state === 'Playing' || state === 'Loading';
   return {
+    stop(){release();notify();},
     snapshot() {
       const { files, at } = queue();
       return { genre, volume, state, active: active(), count: files.length, at, name: files[at]?.name };
@@ -64,31 +72,32 @@ export function createRadio(refresh, makeAudio = url => new Audio(url)) {
       if (!queues.has(name) || name === genre) return;
       release();
       genre = name;
-      refresh();
+      notify();
     },
     add(files) {
       for (const file of files) {
         if (file instanceof File && file.size && file.type.startsWith('audio/')) queue().files.push(file);
       }
-      refresh();
+      notify();
     },
     toggle() {
       if (!active()) return play();
+      revision++;
       state = 'Paused';
       current.audio.pause();
-      refresh();
+      notify();
     },
     next: () => next(),
     setVolume(value) {
       if (!Number.isFinite(value) || value < 0 || value > 100) return;
       volume = value;
       if (current) current.audio.volume = value / 100;
-      refresh();
+      notify();
     },
     clear() {
       release();
       queues.set(genre, { files: [], at: 0 });
-      refresh();
+      notify();
     },
   };
 }
@@ -96,30 +105,33 @@ export function createRadio(refresh, makeAudio = url => new Audio(url)) {
 // Settings may build a candidate panel then discard it to preserve focus.
 // Keep the mounted view and the newest candidate in sync.
 const views = new Map();
-const radio = createRadio(() => {
-  for (const [panel, draw] of views) if (panel.isConnected) draw();
-});
+const redrawRadioViews=()=>{for(const [panel,draw] of views){if(panel.isConnected)draw();else views.delete(panel);}};
+const standaloneRadio=createRadio(redrawRadioViews);
+export {redrawRadioViews};
 
-export function radioPanel({ node, button, row, text }) {
+export function radioPanel({ node, button, row, text, localRadio=standaloneRadio, isCurrent=()=>true }) {
+  const radio=localRadio;
   for (const panel of views.keys()) if (!panel.isConnected) views.delete(panel);
   const panel = node('fieldset', null, { 'data-setting': 'radio' });
+  const current=()=>{if(!panel.isConnected||!isCurrent())return false;for(let el=panel;el;el=el.parentElement)if(el.inert||el.hasAttribute('inert'))return false;return true;};
   const genre = node('select', null, { id: 'radio-genre' });
   for (const name of GENRES) genre.append(node('option', name, { value: name }));
-  genre.addEventListener('change', () => radio.tune(genre.value));
+  genre.addEventListener('change', () => {if(current())radio.tune(genre.value);});
   const picker = node('input', null, { type: 'file', accept: 'audio/*', multiple: true, hidden: true });
-  const add = button('Add music', () => picker.click());
+  const add = button('Add music', () => {if(current())picker.click();});
   picker.addEventListener('change', () => {
+    if(!current()){picker.value='';return;}
     const before = radio.snapshot().count;
     radio.add(picker.files);
     picker.value = '';
     if (radio.snapshot().count === before) status.textContent = 'Choose a nonempty audio file.';
   });
   const status = node('p', null, { role: 'status', class: 'readout' });
-  const play = button('Play', radio.toggle, true);
-  const next = button('Next', radio.next);
-  const clear = button('Clear station', radio.clear);
+  const play = button('Play', ()=>{if(current())radio.toggle();}, true);
+  const next = button('Next', ()=>{if(current())radio.next();});
+  const clear = button('Clear station', ()=>{if(current())radio.clear();});
   const volume = node('input', null, { id: 'radio-volume', type: 'range', min: 0, max: 100 });
-  volume.addEventListener('input', () => radio.setVolume(Number(volume.value)));
+  volume.addEventListener('input', () => {if(current())radio.setVolume(Number(volume.value));});
   panel.append(node('legend', 'Dream Radio'),
     text('Choose a genre and add your local tracks. Each station loops until paused. Playlists clear when you quit.', true),
     row(node('label', 'Genre', { for: genre.id }), genre, add, picker), status,

@@ -22,7 +22,7 @@ test('graph controls preview the rule, stop at the approval gate, then collect t
   const append=(tag,...children)=>{const e=node(tag);e.append(...children);return e;};
   let work=Promise.resolve();
   const ctx={projectId:p.id,call:(name,...args)=>Promise.resolve(graphs[route[name]](...args)),
-    say:()=>{},act:(fn)=>()=>{work=fn().then(render);return work;},node,text:(v)=>node('p',v),
+    say:()=>{},act:(fn)=>{work=fn().then(render);return work;},node,text:(v)=>node('p',v),
     button:(label,fn)=>{const e=node('button',label);e.addEventListener('click',fn);return e;},row:(...x)=>append('div',...x),box:(...x)=>append('section',...x)};
   async function render(){host.replaceChildren(await graphPanel(ctx));}
   async function click(label){

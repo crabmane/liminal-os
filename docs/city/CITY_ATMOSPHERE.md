@@ -1,0 +1,187 @@
+# Outdoor local-time atmosphere (M9 source slice)
+
+The session-only opt-in controller creates a camera-local copy of the existing
+world environment. It interpolates fixed midnight, dawn, noon and dusk palettes
+in actual local civil time (OS clock, no geolocation, no weather lookup). The
+ambient light energy stays within 0.48–0.82. The subdued palette changes sky
+background and ambient light only, not geometry, directional lights, collision,
+operational events, stored records or indoor lighting. The original global
+environment remains untouched, and each camera's prior environment is restored
+on disable, leaving the outdoors, changing cameras, or teardown. The controller
+never takes over an unrelated camera. No audio, network, weather or persistence.
+
+Host integration attaches the module after the actual first-person and
+CentralOverviewCamera cameras are created, calls `bind(walker, camera,
+city_overview.get_node("CentralOverviewCamera"), env.environment)`. The HUD exposes a
+keyboard-accessible toggle only in the exterior while no tool panel owns focus;
+default off on launch, no profile writes. `set_enabled(value)` applies a real
+clock reading immediately; while enabled the module reads the OS local clock
+once per second and restores when indoors. `refresh_hour(hour)` is deterministic
+and directly testable, not a user-facing fictional clock.
+
+Actual headless source rehearsal:
+`python editions/godot-3d/smoke-city-atmosphere.py /path/to/godot` uses the real
+Archive scene, camera switching, outdoor/courtyard and indoor positions,
+explicit hours, local wall clock and prior camera override restore. All native export presets exclude
+`smoke_city_atmosphere.gd,smoke_city_atmosphere.gd.uid`; existing Godot source CI
+now exercises the rehearsal. Actual HUD keyboard toggling is tested at 960×600
+and 600×960, with prior overview routing preserved and courtyard toggle focus retained.
+
+Native graphical presentation/readability and other-platform packaging remain
+unverified. Rain, fog, seasons, traffic, pedestrians and ambient audio remain
+open. This is an actual atmosphere property change, not a claim of rendered
+screenshots or completion of M9.
+
+Exact integrated source `f5977f5e34bbd6257dc6f1e682a3213e42190053`
+produced two clean Linux-preview resource packs (473604 bytes), both
+SHA-256 `93f50f7c4c4c10792a8d51b19223edeaefd09974988c411ae458023d5dca4afb`.
+From an unrelated directory, actual mounted resource-pack atmosphere and
+City navigation rehearsals passed. Native rendered lighting and executable
+installation remain unverified.
+
+## Optional soft outdoor mist
+
+The existing camera-local Environment controller now exposes **Mist: off /
+Mist: soft** in the outdoor HUD. The original clear view is the default.
+In Central first person, Tab after Reset turn; in the outdoor courtyard, Tab
+after City palette. The forward ring returns to Open Archive; reverse Tab
+returns through the original controls. Click or Enter toggles the same
+setting. It is a session-only cosmetic effect, not a report of actual weather.
+
+The original Environment is copied, never mutated. Godot's standard
+non-volumetric depth fog starts at 8 m, reaches a maximum density of 0.28
+at 70 m, and uses a subdued ambient-dependent tint. No height fog, sky
+obscuring, sun scatter, volumetric fog, particles, extra lights, simulation,
+network access, location lookup or camera movement are added. The near-view
+fog range is excluded by the configured depth start; actual rendered
+visibility/contrast still needs native visual testing. The existing clock and
+Hotel palette can remain independently active. Disabling mist restores every
+changed fog property to the baseline copy; disabling the last active mode
+restores the exact former camera Environment.
+
+Mist suspends during normal tool panels, fixed overhead view, foreign camera,
+indoor areas, generated Dream/Retail sessions and Roofline flight; returning
+to an ordinary outdoor first-person view restores the session preference.
+Roofline retains its own existing environment, and no later host environment
+assignment is overwritten. No save file or registry is changed.
+
+Official engine reference:
+[Godot 4.8 Environment](https://docs.godotengine.org/en/4.8/classes/class_environment.html)
+and [renderers](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html)
+describe standard depth/height fog and the separate Forward+-only volumetric fog.
+
+The source rehearsal extends the existing atmosphere wrapper with a mist
+stage: actual Environment fields, independent clock/Hotel composition,
+restoration/host ownership, both compact viewport shapes and guide, forward
+and reverse focus rings, actual modal/overview/foreign/indoor/Dream/Retail/
+flight context transitions, unchanged world resource/geometry/profile and
+restart reset. Native graphical appearance, accessibility and performance
+remain unverified; this is a configured engine effect, not an AAA or FPS claim.
+
+## Optional Atrium downlights and shadow detail
+
+The ordinary first-person Central Atrium has the independent **Atrium light**
+cycle after Mall directory and an explicit **Reset lights**. Original
+(the existing scene, no added lights) is the launch default. **Warm** adds
+two original static warm downward spot lights beneath the existing ceiling
+strips at local coordinates (0, 4.48, 11.8) and (0, 4.48, 20.4). **Detail
+shadows** enables real-time shadows for those same two lights. Selecting
+Original or Reset releases the optional group. The setting is session-only,
+not stored or shared with the outdoor clock, Hotel palette, mist, AA or FOV.
+
+Each SpotLight3D points down at the mall floor with 6.2 m range, 45-degree
+angular radius, warm tint and modest fixed energy. Even the conservative
+axial cone-radius calculation stays within the original concourse footprint;
+the existing strips, shaded materials, walls, basin and collisions remain
+unchanged. No external assets, animated lighting, shadow-atlas settings,
+renderer switch, hardware tuning, new geometry or operational state are
+introduced. No light resource is allocated until explicit opt-in. Only
+ordinary Atrium first-person exploration shows the group; opening any
+modal, changing to a foreign camera, travelling to another room/overview,
+generated Dream/Retail or Roofline flight suspends it and disables
+both shadows. Returning resumes the same session mode and two owned
+lights. Shadow rendering has an additional actual engine cost; its visual
+appearance and performance on devices have not been measured here.
+Original is the low-power option.
+
+Official engine reference: [Godot 4.8 SpotLight3D](https://docs.godotengine.org/en/4.8/classes/class_spotlight3d.html)
+and [Light3D](https://docs.godotengine.org/en/4.8/classes/class_light3d.html).
+The source stage checks the actual fixed light positions, downward basis,
+cone bounds against the existing Atrium, actual original ceiling strips,
+light colors/range/energy/shadow properties, original object/material and
+collision identities, same visitor and owner Environment/FOV/AA, keyboard
+cycle/reset and forward/reverse focus with the existing guide and target
+ring, both compact viewports, stale/modal/foreign/flight/travel and generated
+scene boundaries, release, no profile writes and restart default. The
+headless test verifies resource properties, not rendered pixels, native
+accessibility, FPS or an AAA graphics result.
+
+Exact reviewed source b610d1d83843f6d9271825c14dfb6e1f4e4a425e tree
+a5af5817f2ee75f77f26933dd2c00cc5a5384313. Author/independent actual
+Godot4.8 atmosphere3/3, navigation6/6, overview2/2, calculator83,
+Dream and Atrium flight/reopen. Independent actual floor rays at the
+two registered spot positions hit the Atrium floor (0,0,11.8) and
+(0,0,20.4), seven modal suspensions disable shadows, five out-of-bounds
+positions refused despite stale room label, 100 updates preserve
+owned light identity and count; no profile changes. Author two clean
+runtime-only PCKs 1,685,968 bytes identical SHA256
+9cd1e9b5270fe48ee4e181c89b6c58c17742406bbf39e4c4e70ffbe14b71894f,
+both actual mounted lighting and prior stages; independent same-size
+PCK SHA256
+377f2bb1a00799f627374f02e75e365b3f7b467c7d1d693313404b7360d85142
+mounted from unrelated directory and five hostile adjacent fixtures
+ignored. Export procedures differ in checksum, no cross-machine claim.
+Headless 100 Original/Warm/Detail/reset cycles on Intel Xeon Platinum
+8573C: 2081→2081 nodes, 43→43 resources, peak2084 (owned three),
+static allocation +9824 bytes; elapsed 2.076s including 300 headless
+frames. This is resource-lifecycle evidence, not rendered performance
+or GPU shadow cost. Root exact combined atmosphere3/3, distribution19/19,
+manifest2/2, feature-specific source blobs unchanged.
+
+## Optional Transit station enamel and bronze wall detail
+
+In the normal lower Transit hall HUD, the keyboard order remains
+Directory → Lift, then **Station walls: Original/Detail**. Original is
+the default, creates no optional mesh, and is the lower-power choice.
+Detail is session-only and creates a passive original north wall kit
+above the existing bench: sixteen pale enamel tiles and four bronze
+edge pieces, 20 mesh instances / 240 triangles, three shared BoxMesh
+resources and two shared original materials. Enamel #c6c9b5 roughness
+0.34 / metallic 0.08; bronze #9b8862 roughness 0.47 / metallic 0.55.
+No texture download, new collision, light, camera/AA setting, telemetry
+label, path, registry destination, permission or persistent setting.
+All geometry is original code-native MIT work.
+
+The exact lower-station first-person view, unchanged registry and no
+modal/overview/flight/upper landing are required. Leaving context hides
+only the optional kit; returning to the valid hall resumes the explicit
+setting. Switching back to Original releases the owned resources.
+Keyboard focus, previous lift/transfer routes, original wall and bench,
+collisions and profile are preserved. Independent actual wall ray retains
+original collider hit z104.3; original wall AABB position (13,0,104.3),
+size (18,4.2,0.399994); all optional mesh AABBs end strictly inside the
+actual wall's interior face. No new collision object.
+
+Corrected exact source 5ada22fc3a0b584afc9bee65a7bccf1c20beca97,
+tree c20cc41a500c49c55f6db67efd5035356bfa5c1a, preserved
+952b2a1c7b535d1932f55faad3d4fca810dcb5b5. Initial source/mounted fixture
+sometimes restored an emptied registry without waiting for physics;
+corrected test waits for actual physics then process, asserts wrong
+active room and immediate stale refusal while invalid, exact normal
+room on restoration, no weakened geometry/lifetime checks or production
+changes. Author and independent full source atmosphere4/4, author prior
+navigation6, overview2, calculator83, device read/reopen, history25
+review/reopen. Author two clean runtime PCKs identical 1,694,480 bytes
+SHA-256 ad1c2975c43b5f894cb0d4b72ec5a3c859a5a167a50fe3195dbe298d56f9e567,
+both mounted from unrelated directories and five adjacent hostile
+fixtures ignored. Independently exported same-size PCK hash
+5017121c25283a56dc66b47b76c02671b6552697d0f0c75ee0982d935d3727bf,
+mounted Transit/Atrium/mist 3/3 and actual lift/Broadcast routes, original
+settings/focus and collision checks. Actual headless 10 toggle cycles
+2,102→2,102 nodes (peak 2,123), 43→43 resources; no retained optional
+resources on reset. Separate export procedures have different hashes.
+This is structural and actual mounted headless runtime evidence, not a
+rendered screenshot, native visual-quality/FPS or AAA graphics claim.
+
+Root exact combined actual source atmosphere4/4, navigation6/6 and
+distribution/asset tests19/19 passed; Transit lifetime numbers reproduced.

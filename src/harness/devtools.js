@@ -12,6 +12,7 @@
 // searched), with only the environment variables a build tool needs. Only a person defines a
 // check; an agent can only ask to run one, and each run waits for the user's approval unless
 // the user turned that off for that check.
+const agentToolPolicy=require('./agent-tool-policy');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
@@ -332,14 +333,25 @@ class DevTools {
   }
   // Starts a check. Returns { id, done } where done resolves to the finished run. onDone runs
   // inside the transaction that records the result (the automation plant hooks in there).
-  startCheck(checkId, { by = 'user', taskId = null, runId = null, stepId = null, signal = null, onDone = null } = {}) {
+  startCheck(checkId, { by = 'user', taskId = null, callId = null, runId = null, stepId = null, signal = null, onDone = null, expectedAgent = null } = {}) {
     const h = this.h, c = this.checkRow(checkId), p = h.project(c.project_id), args = JSON.parse(c.args);
     if (this.live.size >= MAX_RUNNING) throw Error(`${MAX_RUNNING} checks are already running. Wait for one to finish.`);
     const id = randomUUID(), started = h.now(), command = show(c.program, args);
+    // Only the actual agent tool path supplies an exact, scoped call ID. This binds
+    // the check receipt to that call without changing how a check is authorized.
+    const linked = by === 'agent' && taskId && callId ? h.get(`SELECT t.agent_id FROM tasks t JOIN tool_calls c ON c.task_id=t.id
+      WHERE t.id=? AND c.id=? AND c.tool='run_check' AND c.state='running'`, taskId, callId) : null;
+    if(by==='agent'){
+      if(!linked)throw agentToolPolicy.blocked();
+      agentToolPolicy.assertCall(h,taskId,callId,expectedAgent??linked.agent_id,p.id);
+    }
+    const evidence = linked ? { callId } : {};
+    const scope = linked ? { agentId: linked.agent_id, taskId } : {};
     h.events.transaction(() => {
+      if(by==='agent')agentToolPolicy.assertCall(h,taskId,callId,expectedAgent??linked.agent_id,p.id);
       h.run("INSERT INTO check_runs(id,check_id,project_id,name,command,by,task_id,run_id,step_id,status,pid,started_at) VALUES(?,?,?,?,?,?,?,?,?,'running',?,?)",
         id, c.id, p.id, c.name, command, by, taskId, runId, stepId, process.pid, started);
-      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by });
+      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by, ...evidence }, scope);
     });
     let settle;
     const done = new Promise(r => { settle = r; });
@@ -354,7 +366,7 @@ class DevTools {
         if (h.db.isOpen) {
           h.events.transaction(() => {
             h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
-            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms });
+            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms, ...evidence }, scope);
             this.prune(c.id);
             onDone?.(this.checkRun(id));
           });
@@ -373,8 +385,9 @@ class DevTools {
     const take = (d) => { chunks.push(d); size += d.length; while (size > BUF_MAX && chunks.length > 1) size -= chunks.shift().length; };
     let child;
     try {
-      child = spawn(spec[0], spec[1], { ...spec[2], cwd: p.workspace, env, windowsHide: true, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] });
-    } catch (e) { finish('error', null, `Could not start ${c.program}: ${e.message}`); return { id, done }; }
+      const launch=()=>spawn(spec[0], spec[1], { ...spec[2], cwd: p.workspace, env, windowsHide: true, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] });
+      child=by==='agent'?agentToolPolicy.invocation(h,taskId,callId,launch,{signal,agentId:expectedAgent??linked?.agent_id??null,projectId:p.id}):launch();
+    } catch (e) { if(agentToolPolicy.isRefusal(e)||e?.code==='AGENT_TOOL_STOPPED'){finish('cancelled',null,e.message);throw e;}finish('error', null, `Could not start ${c.program}: ${e.message}`); return { id, done }; }
     let why = null;
     const kill = (reason) => {
       if (finished || why) return;
@@ -466,7 +479,7 @@ class DevTools {
     }
     const a = this.h.get('SELECT created_at FROM approvals WHERE call_id=?', call.id);
     if (a && c.updatedAt > a.created_at) throw Error('The check was changed after the user approved this run, so it was not run. Ask again.');
-    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, callId: call.id, signal, expectedAgent:t.agentId });
     const r = await done;
     const head = { passed: `Check “${c.name}” passed`, failed: `Check “${c.name}” failed (exit ${r.exitCode})`, timeout: `Check “${c.name}” ran out of time`,
       cancelled: `Check “${c.name}” was stopped`, error: `Check “${c.name}” could not run`, interrupted: `Check “${c.name}” was interrupted` }[r.status];
@@ -487,4 +500,4 @@ class DevTools {
   }
 }
 
-module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING };
+module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING, formatCheckCommand: show };

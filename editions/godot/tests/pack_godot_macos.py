@@ -24,6 +24,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from macos_signed_list import in_name_order
 from pack_godot_preview import STAMP
 from verify_godot_release import open_regular
+from distribution_notices import attach_notices
 
 
 def _kind(info):
@@ -139,10 +140,21 @@ def package(source, target):
                     "members that had extra data": sum(1 for info, _ in members if info.extra), "signed list": done}
 
 
+def release_package(source, target):
+    source, target = Path(source), Path(target)
+    if source.resolve() == target.resolve():
+        raise ValueError("Write the result to a separate file.")
+    with tempfile.TemporaryDirectory(prefix=".godot-macos-release-", dir=target.parent) as folder:
+        base = Path(folder) / "base.zip"
+        _, counted = package(source, base)
+        digest = attach_notices(base, target)
+        return digest, counted
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    result, counted = package(args.source, args.output)
+    result, counted = release_package(args.source, args.output)
     print(f"Sorted members, fixed times and repeated archive digest: {result}  {args.output.name}  {json.dumps(counted, sort_keys=True)}")

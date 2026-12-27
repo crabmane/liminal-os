@@ -85,6 +85,10 @@ test('Command Mode creates a crew, queues a task, shows the approval and the ava
   choose('Task agent', actions.harnessState().agents.find((a) => a.name === 'Kit').id);
   field('Task title', 'Start a log');
   field('Task goal', 'Write the colony log.');
+  field('Task dispatch attempt limit','0');
+  assert.equal(btn('Queue task').disabled,true);
+  field('Task dispatch attempt limit','3');
+  assert.equal(btn('Queue task').disabled,false);
   await acted(() => btn('Queue task').click(), 'task queued');
   await until(() => btn('Approve this write'), 'approval shown live');
   assert.match(panel.textContent, /Kit wants to write file/);
@@ -96,6 +100,8 @@ test('Command Mode creates a crew, queues a task, shows the approval and the ava
   await until(() => actions.harnessState().tasks[0].status === 'done', 'task finishes');
   await until(() => /Start a log · Kit · done/.test(panel.textContent), 'task shown done');
   assert.match(panel.textContent, /scripted step \(not AI\)/);
+  assert.equal(actions.harnessState().tasks[0].budget.maxSteps,3);
+  await until(() => /3\/3 dispatch attempts reserved/.test(panel.textContent),'dispatch budget displayed');
   await until(() => /Treasury · historical usage/.test(panel.textContent), 'historical ledger visible');
   const ledger=panel.querySelector('table.treasury');
   assert.match(ledger.textContent,/No department at dispatch/);

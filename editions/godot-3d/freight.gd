@@ -154,6 +154,7 @@ func reset() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
+	if get_viewport().get_camera_3d() != chase and event.keycode != KEY_ESCAPE: return
 	match event.keycode:
 		KEY_ESCAPE: leave.emit()
 		KEY_R: reset()
@@ -165,7 +166,7 @@ func _input(event: InputEvent) -> void:
 	_refresh()
 
 func _physics_process(delta: float) -> void:
-	if paused or finished: return
+	if paused or finished or get_viewport().get_camera_3d() != chase: return
 	var manual := Vector3(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_SPACE))-float(Input.is_key_pressed(KEY_SHIFT)),
@@ -174,7 +175,7 @@ func _physics_process(delta: float) -> void:
 	fly(manual,delta)
 
 func fly(axis: Vector3, delta: float) -> void:
-	if finished or paused: return
+	if finished or paused or get_viewport().get_camera_3d() != chase: return
 	var target: Vector3 = PADS[stop%PADS.size()]
 	var offset := target-body.position
 	offset.y = 0

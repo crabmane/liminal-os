@@ -1,0 +1,96 @@
+{
+  "schema": "liminal-plugin/1",
+  "id": "afterglow-theme-library",
+  "version": "1.0.0",
+  "name": "Afterglow Theme Library",
+  "description": "Five original palette-only moods for Classic station: hotel, retro terminals, dark fantasy, city pop and dreamcore. No world geometry, code or permissions.",
+  "author": "LIMINAL OS",
+  "license": "MIT",
+  "compat": {
+    "sdk": 1,
+    "app": ">=0.38.0"
+  },
+  "permissions": [],
+  "capabilities": [
+    "themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "vintage-hotel",
+        "name": "Vintage Hotel",
+        "colors": {
+          "bg": "#21191a",
+          "panel": "#2f2224",
+          "panel2": "#3b2b2e",
+          "fg": "#f6ebdc",
+          "muted": "#d8c3b1",
+          "edge": "#a38b79",
+          "accent": "#f3ce92",
+          "cyan": "#b7e2dc",
+          "green": "#cce0b3"
+        }
+      },
+      {
+        "id": "retro-computing",
+        "name": "Retro Computing",
+        "colors": {
+          "bg": "#101b18",
+          "panel": "#172823",
+          "panel2": "#22362e",
+          "fg": "#e7f4dd",
+          "muted": "#b7c9a9",
+          "edge": "#819c80",
+          "accent": "#f2df9a",
+          "cyan": "#8de2c2",
+          "green": "#a8ed92"
+        }
+      },
+      {
+        "id": "dark-urban-fantasy",
+        "name": "Dark Urban Fantasy",
+        "colors": {
+          "bg": "#191722",
+          "panel": "#282334",
+          "panel2": "#362d44",
+          "fg": "#f2e9fa",
+          "muted": "#cdbbdc",
+          "edge": "#9c8cb4",
+          "accent": "#f0c3d4",
+          "cyan": "#a7dfff",
+          "green": "#c7e8c0"
+        }
+      },
+      {
+        "id": "japanese-city-pop",
+        "name": "Japanese City Pop",
+        "colors": {
+          "bg": "#172331",
+          "panel": "#253244",
+          "panel2": "#314258",
+          "fg": "#f8f0e6",
+          "muted": "#dbccd3",
+          "edge": "#9eb3c7",
+          "accent": "#ffc9a8",
+          "cyan": "#94eadb",
+          "green": "#d6e8af"
+        }
+      },
+      {
+        "id": "dreamcore",
+        "name": "Dreamcore",
+        "colors": {
+          "bg": "#1b2031",
+          "panel": "#2a2b42",
+          "panel2": "#383b54",
+          "fg": "#f7eefb",
+          "muted": "#d9c9e6",
+          "edge": "#a3a0cb",
+          "accent": "#f3d5a5",
+          "cyan": "#c5e7ff",
+          "green": "#c2edda"
+        }
+      }
+    ]
+  }
+}

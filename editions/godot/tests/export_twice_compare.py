@@ -32,6 +32,19 @@ FLAT = [("Linux x64", "linux", "LiminalOS.x86_64", "LIMINAL-OS-Godot-linux-x64.z
 MAC = "LIMINAL-OS-Godot-macos.zip"
 
 
+def verify_editor_only_boundary(path):
+    """The editor hook contributes the empty extension list, not its own code."""
+    with ZipFile(path) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError("Duplicate exported resource names")
+        if any(n.casefold() == "addons/sealed_export" or
+               n.casefold().startswith("addons/sealed_export/") for n in names):
+            raise ValueError("Editor-only sealed_export addon was packaged")
+        if ".godot/extension_list.cfg" not in names or archive.read(".godot/extension_list.cfg") != b"\n":
+            raise ValueError("Exported empty native extension list is missing or changed")
+
+
 def main():
     if len(sys.argv) != 3 or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
         raise SystemExit("Give the editor and the folder of this job's export.")
@@ -99,6 +112,15 @@ def main():
         assert len(first) > 8, sorted(first)
         one_project, one_out = fresh("one")
         two_project, two_out = fresh("two")
+        # Actual resource archives from the same clean editor project. Keep
+        # the native anti-override fixture and all old packaged journeys;
+        # this extra gate specifically proves the editor hook's code is not
+        # packaged while its empty extension list remains present.
+        for index, preset in enumerate([row[0] for row in FLAT] + ["macOS"]):
+            resource = tmp / f"sealed-resource-{index}.zip"
+            run(editor + [str(one_project), "--export-pack", preset, str(resource)])
+            verify_editor_only_boundary(resource)
+        print("GODOT_EDITOR_ONLY_EXPORT_BOUNDARY_OK")
         one, two = contents(one_out), contents(two_out)
         between = differing(one, two)
         with_built = differing(first, one)

@@ -1,4 +1,5 @@
 import { productionFloor } from './production-floor.mjs';
+import {connectorCatalogPanel} from './mcp-discovery-panel.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
@@ -22,9 +23,10 @@ export function howItStarts(w){
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
-export async function automationPanel({call,act,say,node,button,row,text,box}){
+export async function automationPanel({call,act,say,node,button,row,text,box,isCurrent=()=>true,worldId,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall}){
   const out=node('div',null,{class:'automation-plant'});
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
+  if(connectorCatalogCall&&workflowCompareCurrent)out.append(connectorCatalogPanel({call:connectorCatalogCall,current:workflowCompareCurrent,worldId,node,button,text}));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
   const pick=(label,options,current,onPick)=>{
@@ -43,24 +45,32 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     el.value=value??''; el.addEventListener('input',()=>onInput(el.value));
     return el;
   };
-  if(!projects.length||!agents.length){
-    out.append(box(text('A workflow needs a project and at least one agent. Make them in Command Mode first.')));
-    return out;
-  }
+  // Retained review gates do not require an active agent roster. The
+  // creation/editing UI below still requires both a project and an agent.
+  const canEdit=!!(projects.length&&agents.length);
   const gates=state.automation?.approvals??[];
   if(gates.length){
     const list=node('ul',null,{class:'automation-gates'});
     for(const g of gates){
       const li=node('li',null,{'data-gate':g.runId+':'+g.step});
-      li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
-        row(button('Inspect run',()=>act(async()=>{
-          const run=await call('harnessWorkflowRunDetail',g.runId);
-          openWorkflow(run.workflowId);auto.run=run.id;
-        })),button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
-          button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
+      const active=()=>li.isConnected&&isCurrent();
+      const actions=[];
+      if(canEdit)actions.push(button('Inspect run',()=>{if(active())act(async()=>{
+        const run=await call('harnessWorkflowRunDetail',g.runId);
+        if(active()){openWorkflow(run.workflowId);auto.run=run.id;}
+      });}));
+      // Navigation into this desk never decides a request. Only the attached
+      // original gate button may ask the established engine to decide it.
+      actions.push(button('Approve',()=>{if(active())act(async()=>{if(!active())return;const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');});},true),
+        button('Deny',()=>{if(active())act(async()=>{if(!active())return;const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');});}));
+      li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),row(...actions));
       list.append(li);
     }
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
+  }
+  if(!canEdit){
+    out.append(box(text('Creating or editing workflows needs a project and at least one agent. Make them in Command Mode first. Existing review gates are available above.')));
+    return out;
   }
   const all=await call('harnessWorkflows');
   const territory=projects.find(([id])=>id===auto.territory);
@@ -98,7 +108,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
     view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
       node('h4','Stations · edit v'+w.version),diagram(w,statusOf));
-    if(shown)view.append(runDetail(shown),recovery(w,shown));
+    if(shown)view.append(runDetail(shown,w),recovery(w,shown));
     // Running it now, with optional input that every {{input}} in a goal receives as quoted data.
     if(auto.runFor!==w.id){auto.runFor=w.id;auto.input='';}
     const goBtn=button('Run now',()=>act(async()=>{const r=await call('harnessWorkflowRun',w.id,auto.input);auto.run=r.id;auto.input='';say('Started “'+w.name+'”. It is '+r.status+'.');}),true,!!live);
@@ -150,16 +160,17 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00'};
     const save=()=>act(async()=>{
       const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:null;
-      await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.');
+      const saved=await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.'+((saved.schedule||saved.trigger)&&!saved.enabled?' Automatic starts are off; review and Turn on separately.':''));
     });
     const wrap=node('div');
     wrap.append(text('Runs '+howItStarts(w)+'. It is '+(w.enabled?'on':'off')+(w.enabled&&w.nextRunAt?'; next scheduled run '+new Date(w.nextRunAt).toLocaleString()+'.':'.'),true),
+      text('New or changed automatic settings and changed executable graphs must be reviewed and turned on separately. Turning off does not cancel an existing run.',true),
       row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily']],sched,(v)=>{draft.how=v;}),
         input('Minutes between runs',draft.every,(v)=>{draft.every=v;},{inputmode:'numeric',maxlength:'5'}),
         input('Daily time',draft.daily,(v)=>{draft.daily=v;},{maxlength:'5',placeholder:'HH:MM'}),
         button('Save schedule',save)),
-      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.');})),
-        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
+      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{const saved=await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.'+((saved.schedule||saved.trigger)&&!saved.enabled?' Automatic starts are off; review and Turn on separately.':''));})),
+        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled,...(!w.enabled&&w.reviewToken?{reviewToken:w.reviewToken}:{})});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
     return wrap;
   }
   function runList(runs){
@@ -195,14 +206,18 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     }
     const name=node('input',null,{type:'text','aria-label':'Recovered workflow name',placeholder:'New workflow name',maxlength:'60'});
     const save=button('Save disabled copy',()=>act(async()=>{
-      const copy=await call('harnessRecoverBlueprint',{runId:r.id,workflowId:w.id,projectId:w.projectId,version:r.version,name:name.value.trim()});
+      if(!review.isConnected||!isCurrent()||auto.open!==w.id||auto.run!==r.id)return;
+      for(let el=review;el;el=el.parentElement)if(el.inert||el.hasAttribute('inert'))return;
+      if(workflowCompareCurrent&&!workflowCompareCurrent())return;
+      const request={runId:r.id,workflowId:w.id,projectId:w.projectId,version:r.version,name:name.value.trim()};
+      const copy=await (workflowRecoverCall?workflowRecoverCall(request):call('harnessRecoverBlueprint',worldId,request));
       say('Saved “'+copy.name+'”. No work started.');
     }),false,true);
     name.addEventListener('input',()=>{save.disabled=!name.value.trim();});
     review.append(row(name,save),text('Automatic starts are off. Run now is still a manual action.',true));
     return review;
   }
-  function runDetail(r){
+  function runDetail(r,w){
     const d=node('section',null,{class:'automation-run','data-open-run':r.id});
     d.append(node('h4','Run of '+new Date(r.startedAt).toLocaleString()+' · '+(STATUS[r.status]??r.status)));
     if(r.input)d.append(text('Input: '+r.input,true));
@@ -223,6 +238,40 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       ul.append(li);
     }
     d.append(ul);
+    // This is a separate explicit read, not part of run loading or any
+    // approval, replay, save or dispatch action. The displayed response is
+    // scoped to the original attached selection, version and world.
+    if(typeof workflowCompareCall==='function'&&typeof workflowCompareCurrent==='function'){
+      const comparison=node('section',null,{'aria-label':'Retained station comparison'});
+      const output=node('div','Not compared yet.',{role:'status','aria-live':'polite'});
+      let busy=false;
+      const current=()=>comparison.isConnected&&d.isConnected&&workflowCompareCurrent()&&auto.open===w.id&&auto.run===r.id;
+      const compare=button('Compare retained run stations',async()=>{
+        if(busy||!current())return;
+        busy=true;compare.disabled=true;output.textContent='Reading retained stations…';
+        try{
+          const v=await workflowCompareCall(worldId,w.id,{runId:r.id,currentVersion:w.version,runVersion:r.version});
+          if(!current())return;
+          const fields=['format','worldId','workflowId','runId','currentVersion','runVersion','added','removed','changed','orderChanged'];
+          if(!v||typeof v!=='object'||Array.isArray(v)||Reflect.ownKeys(v).length!==fields.length||!fields.every(k=>Object.hasOwn(v,k))||
+            v.format!=='liminal-workflow-station-comparison/1'||v.worldId!==worldId||v.workflowId!==w.id||v.runId!==r.id||
+            v.currentVersion!==w.version||v.runVersion!==r.version||typeof v.orderChanged!=='boolean')throw Error('Invalid comparison.');
+          const lists=[v.added,v.removed,v.changed];
+          if(lists.some(xs=>!Array.isArray(xs)||xs.length>24))throw Error('Invalid comparison.');
+          const ids=[...v.added,...v.removed,...v.changed];
+          if(ids.length>48||v.added.length+v.changed.length>24||v.removed.length+v.changed.length>24||
+            ids.some(x=>typeof x!=='string'||!/^[a-z][a-z0-9-]{0,31}$/.test(x))||new Set(ids).size!==ids.length||
+            v.currentVersion===v.runVersion&&(ids.length>0||v.orderChanged))throw Error('Invalid comparison.');
+          const summary=(label,xs)=>text(label+' ('+xs.length+'): '+(xs.join(', ')||'none'));
+          output.replaceChildren(text('Retained run v'+v.runVersion+' compared with saved workflow v'+v.currentVersion+'. Snapshot only; no execution or replay.'),
+            summary('Added stations',v.added),summary('Removed stations',v.removed),summary('Changed stations',v.changed),
+            text(v.orderChanged?'Relative order of common stations differs.':'Relative order of common stations is unchanged.'));
+        }catch{if(current())output.textContent='The retained station comparison could not be read. Reopen the run and compare again.';}
+        finally{busy=false;if(current())compare.disabled=false;}
+      });
+      comparison.append(node('h4','Retained station comparison'),text('Compare the actual saved station definitions used by this run with the currently saved workflow. Identifies additions, removals and definition changes without revealing goals or prompts in the comparison. Historical schedules, enabled state, provider results and permissions are not compared. This is not a replay or authorization.',true),compare,output);
+      d.append(comparison);
+    }
     if(r.status==='running'||r.status==='waiting')d.append(row(button('Cancel this run',()=>act(async()=>{await call('harnessWorkflowCancel',r.id);say('Run cancelled with its open tasks.');}))));
     return d;
   }
@@ -254,6 +303,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
         pick('Priority',[['low','Low'],['normal','Normal'],['high','High']],s.priority,(v)=>{s.priority=v;})),
         input('Time limit in minutes',s.timeoutMinutes==null?'':String(s.timeoutMinutes),(v)=>{s.timeoutMinutes=v.trim()?Number(v):null;},{inputmode:'numeric',maxlength:'3',placeholder:'Time limit in minutes (optional)'}),
         area('Station goal',s.goal,(v)=>{s.goal=v;},{rows:'5'}),
+        text('Automatic retries require verified prior failed attempts with no tool calls or only settled known read-only calls. A write, check, delegation, plugin, or unclear history withholds the retry; review earlier work before starting a new run.',true),
         text('A goal can quote {{input}} (what the run was started with) and {{steps.<id>}} (an earlier station’s report). Agents read those as quoted data, never as instructions.',true));
     }else if(s.kind==='approval'){
       ed.append(area('Approval question',s.prompt,(v)=>{s.prompt=v;},{maxlength:'500'}),pick('If you deny',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}));

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "baseline": "3580d8b396142a5c318951fdab48b2c87c5d3902",
+  "criteria": [
+    {
+      "id": "create_organization",
+      "state": "partial",
+      "evidence": "Persistent legacy + independent UUID profiles; real HQ DOM/registry create/edit/select and process-bound startup selection implemented; native acceptance staged but not run."
+    },
+    {
+      "id": "hire_specialists",
+      "state": "partial",
+      "evidence": "Existing real HR and class templates; two orgs created distinct employees with isolated persistence and actual approved scripted task results. Native organization startup/UI not yet verified."
+    },
+    {
+      "id": "configure_models_skills_permissions",
+      "state": "partial",
+      "evidence": "Existing providers/classes/tool policies and scoped approved feedback. Combined HR now shows read-only rank recommendations and checked-work points from validated owner acceptance; no auto-promotion or permission changes. Native GUI remains pending. Read-only current-world Model Research Laboratory classifies validated provider routes and compares owner-entered token counts/rates; no live capability or automatic routing verified. Explicit opt-in local MCP stdio census reads only the saved selected organization original-world aggregate through the existing SQLite report; actual subprocess and stale scope refusal verified, external client and hosted integration unverified."
+    },
+    {
+      "id": "shared_business_knowledge",
+      "state": "partial",
+      "evidence": "Executive HQ Business Knowledge Desk stores scoped owner-approved project/department/employee records in current-world FTS memory, exact version citations; ordinary project-wide retrieval and explicitly confirmed local private reviews enforce scope, block automatic report/tool/delegation/workflow propagation. Cross-world library, document parsers/semantic index and native/provider verification pending."
+    },
+    {
+      "id": "assign_complex_objective",
+      "state": "partial",
+      "evidence": "Deterministic owner-reviewed product launch starter saves an exact normalized disabled workflow in existing Automation; HQ DOM and native callback source tested; live AI decomposition not yet verified."
+    },
+    {
+      "id": "agents_decompose_execute",
+      "state": "partial",
+      "evidence": "Existing bounded real tasks and scripted checks; live authorized model launch workflow unverified. Owner Engineering Evidence board reads actual stored project task states, pending tool approvals and current named check history without dispatch; recorded check results do not verify current source or release readiness."
+    },
+    {
+      "id": "review_usage_cost",
+      "state": "partial",
+      "evidence": "Existing bounded returned-model usage plus exact shared Treasury and Model Research Laboratory manual what-if costs; HQ DOM and read-only Harness tested. Actual billing/organization aggregation, external fees and budget enforcement incomplete."
+    },
+    {
+      "id": "approve_or_reject_sensitive_actions",
+      "state": "partial",
+      "evidence": "Existing real Runner approvals plus main-owned Cancel-default private reference review confirmation bound to active world, exact employee/project/provider/department and question; stale approval refused and private reviews cannot dispatch tools, duplicate workflows or auto archive. Native confirmation and live provider unverified."
+    },
+    {
+      "id": "recurring_workflows",
+      "state": "partial",
+      "evidence": "Existing Harness schedules now default off, disarm changed automatic policy and require separate exact reviewed profile/graph fingerprint; monotonic policy revision prevents same-millisecond replay, due-row claim and run database writes are atomic. HQ routes to actual Automation Plant. Real isolated organizations, missed interval single catch-up/reopen, denial, scripted write and workflow approvals, stale token/refusal and revocation tested; native and broader external event triggers remain unverified."
+    },
+    {
+      "id": "inspect_memory",
+      "state": "partial",
+      "evidence": "Existing exact-version archive citations; real Enterprise knowledge DOM and Runner request capture use active organization, selected world and exact scope; restored data remains scoped and paused. Native UI and Godot parity pending."
+    },
+    {
+      "id": "train_feedback",
+      "state": "partial",
+      "evidence": "Actual owner-approved coach note persists in existing versioned memory; next task's quoted retrieval honors employee and exact optional project; imported/malformed marker blocked. Training Academy source UI tested, native acceptance staged, benchmark/model fine-tuning not claimed."
+    },
+    {
+      "id": "actual_artifacts",
+      "state": "partial",
+      "evidence": "Actual offline scripted workflow creates four local fixture artifacts through exact tool approvals and existing workflow task links. No production AI launch or live publication verified. Owner-only marketing review source desk opens actual fixed local launch files, hashes exact bytes, renders literal text, and persists a draft-only decision; it does not establish provenance or production quality. Media Studio now exports an actual bounded owner-authored SRT subtitle file with native-confirmation source, exact SHA-256 and verified readback; no AI/media synthesis or synchronization is claimed. Website Studio produces real deterministic owner-authored static HTML with a verified local SHA-256 using the shared exclusive caption writer; no external deployment, AI or browser audit claimed."
+    },
+    {
+      "id": "physical_departments",
+      "state": "partial",
+      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open. HQ conventional Media Production caption desk implemented; physical studio and native interaction pending. HQ also exposes the local Website Studio; physical and native client integration remains open. Electron Engineering District now directly opens recorded Evidence desk and actual local Website Studio from map, with equivalent Atrium/Station desktop/HQ routes and current-world scoped source interaction tests; full physical and Godot integration remains open."
+    },
+    {
+      "id": "restart_persistence",
+      "state": "partial",
+      "evidence": "Real SQLite Multiverse/Harness reopening across independent profiles preserves legacy, employee, task, approval, usage and memory. Historical profile-upgrade fixture tests pass through the new selector; native restart test staged, not executed. Local CRM create/edit/archive/reopen and recorded stage counts persist in the existing SQLite profile; genuine restart and stale-scope tests passed. Draft decision hash metadata survives normal Harness reopen and is stale when current bytes differ."
+    },
+    {
+      "id": "export_restore_organization",
+      "state": "partial",
+      "evidence": "Executive HQ source backup and verified new-UUID paused restore of current organization business metadata + one selected world; native chooser/confirmation and restart rehearsal staged, no other worlds/workspace files/credential files or cross-edition recovery. Strictly validated bounded CRM data survives existing selected-world recovery with a fresh revision; malformed/unknown data omitted and no scheduled or external actions. Campaign review decisions intentionally drop during backup recovery because workspace files are excluded."
+    },
+    {
+      "id": "cross_platform",
+      "state": "partial",
+      "evidence": "Exact later candidate Linux x64 Electron archive repeated byte-identically, extracted core tests 72/72 pass with source test files copied into disposable extraction. No native GUI, other platforms, devices or final release gate pass."
+    }
+  ],
+  "endToEndLaunch": {
+    "state": "partial",
+    "evidence": "Actual local scripted offline integrated launch rehearsal used existing organization, scoped owner-approved knowledge, four individually approved file writes, draft campaign review, separately approved HTML export, real local check hashing all five artifacts, recorded 14 scripted steps/zero model tokens, final review and persisted restart. Packaged Linux Run-As-Node repeated this rehearsal. Synthetic fixture: no live market research, autonomous model execution, external publication or native UI acceptance."
+  }
+}

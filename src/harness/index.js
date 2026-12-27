@@ -6,12 +6,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const agentToolPolicy=require('./agent-tool-policy');
 const { openHarnessDb, SCHEMA } = require('./db');
+const workspaceIdentity=require('./workspace-identity');
 const { EventLog, TERMINAL } = require('./events');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { Memory } = require('./memory');
+const { privateReview,providerDigest } = require('./knowledge');
 const { Automation } = require('./automation');
 const { DevTools } = require('./devtools');
 const { Plugins } = require('./plugins');
@@ -19,6 +22,8 @@ const { Workers } = require('./workers');
 const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
 const { historicalLedger } = require('./economy');
+const { modelUsage } = require('./model-usage');
+const { BUDGET, validUsage, assertReservation } = require('./task-budget');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -92,9 +97,6 @@ const GOAL_MAX = 4000;
 const MAX_DEPTH = 2;
 const MAX_CHILDREN = 3;
 const MAX_CALLS_PER_STEP = 4;
-const BUDGET = Object.freeze({
-  maxSteps: [12, 1, 100], maxTokens: [60000, 1000, 2000000], maxMs: [600000, 10000, 6 * 3600000], callTimeoutMs: [180000, 5000, 900000],
-});
 
 function cleanName(x, label, max = 60) {
   if (typeof x !== 'string' || !x.trim() || x.trim().length > max || !NAME.test(x.trim())) throw Error(`Enter a ${label} name (1–${max} characters).`);
@@ -136,20 +138,24 @@ class Harness {
     this.folder = fs.realpathSync(folder);
     this.now = now;
     this.onChange = () => {};
-    this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
-    this.events = new EventLog(this.db, { now });
-    this.memory = new Memory(this);
-    this.automation = new Automation(this);
-    this.dev = new DevTools(this);
-    this.plugins = new Plugins(this);
-    this.workers = new Workers(this);
-    this.crew = new Crew(this);
-    this.hr = new HumanResources(this);
-    this.recover();
-    this.dev.recover();
-    this.workers.recover();
+    const identity=workspaceIdentity.begin(this.folder);
+    try {
+      this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
+      workspaceIdentity.finish(this,identity);
+      this.events = new EventLog(this.db, { now });
+      this.memory = new Memory(this);
+      this.automation = new Automation(this);
+      this.dev = new DevTools(this);
+      this.plugins = new Plugins(this);
+      this.workers = new Workers(this);
+      this.crew = new Crew(this);
+      this.hr = new HumanResources(this);
+      this.recover();
+      this.dev.recover();
+      this.workers.recover();
+    } catch(e) { workspaceIdentity.close(this);workspaceIdentity.release(identity);throw e; }
   }
-  close() { this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close(); }
+  close() { try{this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close();}finally{workspaceIdentity.close(this);} }
   // Tells the runner after the current transaction has committed, never from inside one.
   changed() { queueMicrotask(() => { if (this.db.isOpen) this.onChange(); }); }
   get schema() { return SCHEMA; }
@@ -168,7 +174,15 @@ class Harness {
     this.events.transaction(() => {
       for (const c of calls) {
         if (c.risk === 'read') this.run("UPDATE tool_calls SET state='planned', updated_at=? WHERE id=?", this.now(), c.id);
-        else this.completeCall(this.toolCall(c.id), 'error', 'This action was interrupted by a restart before it was confirmed, so it was not repeated. Check the workspace before trying again.', 'error');
+        else {
+          const call=this.toolCall(c.id),task=this.task(call.taskId);
+          // The running marker is durable before external invocation. If
+          // interruption occurred before its approval was consumed, revoke
+          // that exact unused ticket rather than leaving it live/replayable.
+          const approval=this.get("SELECT id FROM approvals WHERE call_id=? AND task_id=? AND status IN ('pending','approved')",c.id,task.id);
+          if(approval){this.run("UPDATE approvals SET status='void',decided_at=? WHERE id=?",this.now(),approval.id);this.events.append('approval.decided',{approvalId:approval.id,decision:'void'},{agentId:task.agentId,taskId:task.id});}
+          this.completeCall(call, 'error', 'This action was interrupted by a restart before it was confirmed, so it was not repeated. Check the workspace before trying again.', 'error');
+        }
       }
       for (const t of running) this.setStatus(t.id, 'queued', 'Resumed after a restart.');
       this.events.append('harness.recovered', { tasks: running.length });
@@ -267,12 +281,14 @@ class Harness {
     const base = slug(name);
     let folder = base;
     for (let n = 2; this.get('SELECT 1 FROM projects WHERE folder=?', folder) || fs.existsSync(path.join(this.workspaces, folder)); n++) folder = `${base}-${n}`;
-    fs.mkdirSync(path.join(this.workspaces, folder), { recursive: true, mode: 0o700 });
+    const identity=workspaceIdentity.beforeCreate(this);
+    const createdPath=fs.mkdirSync(path.join(this.workspaces, folder), { recursive: true, mode: 0o700 });
     const id = randomUUID();
     this.events.transaction(() => {
       this.run('INSERT INTO projects(id,name,folder,created_at) VALUES(?,?,?,?)', id, name, folder, this.now());
       this.events.append('project.created', { name });
     });
+    workspaceIdentity.afterCreate(this,identity,id,createdPath);
     return this.project(id);
   }
   project(id) {
@@ -301,7 +317,7 @@ class Harness {
       'When the goal is met, reply with a short final report and no tool call.',
     ].join('\n');
   }
-  createTask(input) {
+  createTask(input, {privateKnowledgeReview=null}={}) {
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId', 'priority'].includes(k))) throw Error('Invalid task.');
     const project = this.project(input.projectId);
     const title = cleanName(input.title, 'task', 80);
@@ -320,12 +336,17 @@ class Harness {
     this.events.transaction(() => {
       // Recheck availability under the same write lock as the new task.
       const agent = this.activeAgent(input.agentId);
+      if(privateKnowledgeReview && (input.parentId!=null||privateKnowledgeReview.projectId!==project.id||privateKnowledgeReview.agentId!==agent.id||
+        privateKnowledgeReview.providerHash!==providerDigest(agent.provider)||privateKnowledgeReview.departmentId!==(agent.departmentId??null)||privateKnowledgeReview.employmentVersion!==agent.employmentVersion))
+        throw Error('Private reference review changed before queueing.');
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
       const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
       if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      if(privateKnowledgeReview)this.events.append('memory.private-review',{projectId:project.id,providerHash:privateKnowledgeReview.providerHash,
+        departmentId:privateKnowledgeReview.departmentId,employmentVersion:privateKnowledgeReview.employmentVersion},{agentId:agent.id,taskId:id});
       this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
@@ -346,7 +367,16 @@ class Harness {
   }
   addUsage(id, add) {
     const u = this.task(id).usage;
-    const next = { steps: u.steps + (add.steps || 0), tokensIn: u.tokensIn + (add.tokensIn || 0), tokensOut: u.tokensOut + (add.tokensOut || 0), estimated: u.estimated || !!add.estimated, ms: u.ms + (add.ms || 0) };
+    if (!validUsage(u)) throw Error('Recorded usage is invalid.');
+    const next = { steps: u.steps, tokensIn: u.tokensIn, tokensOut: u.tokensOut, estimated: u.estimated, ms: u.ms };
+    for (const key of ['steps','tokensIn','tokensOut','ms']) {
+      const delta = add[key] ?? 0;
+      if (!Number.isSafeInteger(delta) || delta < 0) throw Error('Provider usage is invalid.');
+      next[key] += delta;
+    }
+    if (add.estimated !== undefined && typeof add.estimated !== 'boolean') throw Error('Provider usage is invalid.');
+    next.estimated ||= !!add.estimated;
+    if (!validUsage(next)) throw Error('Recorded usage exceeds the exact integer range.');
     this.run('UPDATE tasks SET usage=?, updated_at=? WHERE id=?', JSON.stringify(next), this.now(), id);
     return next;
   }
@@ -362,11 +392,12 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      if (status === 'done') this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      const isPrivateReview=privateReview(this,id);
+      if (status === 'done' && !isPrivateReview) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      this.automation.taskFinished({ ...t, status, result, error });
+      if(!isPrivateReview)this.automation.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
@@ -391,8 +422,18 @@ class Harness {
   messages(taskId) { return this.all('SELECT body FROM messages WHERE task_id=? ORDER BY seq', taskId).map(r => JSON.parse(r.body)); }
 
   // One model step, stored whole before any tool call it asks for runs.
-  recordStep(taskId, agent, reply, ms, department = {}) {
-    this.events.transaction(() => {
+  recordStep(taskId, agent, reply, ms, department = {}, attemptId = null, policyRevision = null, policyScope = null) {
+    return this.events.transaction(() => {
+      const requested=reply.toolCalls.length;let policyRefused=false;
+      if(requested||reply.protocolError){
+        let policy;try{policy=agentToolPolicy.executionPolicy(this,agent.id);}catch{}
+        const task=this.task(taskId);
+        if(!policy||policy.mode!=='standard'||policyRevision!==policy.revision||policyScope&&(policyScope.agentId!==agent.id||task.agentId!==policyScope.agentId||task.projectId!==policyScope.projectId)){
+          policyRefused=true;reply={...reply,text:agentToolPolicy.REFUSED,toolCalls:[],protocolError:undefined};
+        }
+      }
+      if (attemptId !== null) assertReservation(this, this.task(taskId), attemptId);
+      if (!reply.usage || !Number.isSafeInteger(reply.usage.input) || reply.usage.input < 0 || !Number.isSafeInteger(reply.usage.output) || reply.usage.output < 0 || typeof reply.usage.estimated !== 'boolean') throw Error('Provider usage is invalid.');
       const calls = reply.toolCalls.slice(0, MAX_CALLS_PER_STEP);
       const seq = this.addMessage(taskId, { role: 'assistant', content: String(reply.text || ''), toolCalls: calls.map(c => ({ id: c.id, name: c.name, arguments: c.arguments ?? {} })) });
       const usage = this.addUsage(taskId, { steps: 1, tokensIn: reply.usage.input, tokensOut: reply.usage.output, estimated: reply.usage.estimated, ms });
@@ -401,14 +442,16 @@ class Harness {
         const plug = c.arguments === null ? null : this.plugins.callInfo(c.name, args);
         const problem = c.arguments === null ? 'The arguments were not valid JSON.' : plug ? plug.problem : tools.checkArgs(c.name, c.arguments);
         const at = this.now();
-        this.run(`INSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,output,created_at,updated_at,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+        this.run(`INSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,output,created_at,updated_at,ref,tool_policy_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           randomUUID(), taskId, seq * 100 + i, String(c.name).slice(0, 80), JSON.stringify(args), plug ? plug.digest : tools.digest(c.name, args), plug ? plug.risk : tools.TOOLS[c.name]?.risk || 'none',
-          problem ? 'invalid' : 'planned', problem, at, at, c.id);
+          problem ? 'invalid' : 'planned', problem, at, at, c.id,policyRevision);
       });
       if (reply.toolCalls.length > MAX_CALLS_PER_STEP) this.addMessage(taskId, { role: 'user', content: `Only the first ${MAX_CALLS_PER_STEP} tool calls of a step are run.` });
       if (reply.protocolError) this.addMessage(taskId, { role: 'user', content: reply.protocolError });
       this.events.append('step.model', { seq: usage.steps, provider: providers.base(agent.provider).kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
-        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
+        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(attemptId ? { attemptId } : {}), ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
+      if(policyRefused)this.events.append('agent.tool-refused',{reason:'restricted-or-stale',toolCalls:requested},{agentId:agent.id,taskId});
+      return {policyRefused};
     });
   }
 
@@ -440,6 +483,7 @@ class Harness {
     const t = this.task(call.taskId);
     let approval = this.get('SELECT * FROM approvals WHERE call_id=?', call.id);
     this.events.transaction(() => {
+      agentToolPolicy.assertCall(this,t.id,call.id,t.agentId,t.projectId);
       if (!approval) {
         const id = randomUUID(), summary = this.dev.summary(call, t) ?? this.plugins.approvalText(call) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
@@ -465,6 +509,7 @@ class Harness {
     if (a.status !== 'pending') throw Error('That approval was already ' + a.status + '.');
     const t = this.task(a.taskId);
     this.events.transaction(() => {
+      if(decision==='approved')agentToolPolicy.assertCall(this,t.id,a.callId,t.agentId,t.projectId);
       this.run('UPDATE approvals SET status=?, decided_at=? WHERE id=?', decision, this.now(), id);
       this.callState(a.callId, decision);
       this.events.append('approval.decided', { approvalId: id, decision }, { agentId: t.agentId, taskId: t.id });
@@ -578,7 +623,7 @@ class Harness {
       }
       for (const e of Object.values(projects)) e.assigned = [...e.assigned];
     }
-    return { agents: sum('agent_id'), departments: sum('department_id'), projects, historicalLedger: historicalLedger(this) };
+    return { agents: sum('agent_id'), departments: sum('department_id'), projects, historicalLedger: historicalLedger(this), modelUsage: modelUsage(this) };
   }
 
   state() {

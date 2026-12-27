@@ -1,0 +1,52 @@
+'use strict';
+// Owner-visible, read-only review. No model is queried, started, changed or selected for execution.
+const providers=require('./providers'),{modelUsage}=require('./model-usage'),{providerDigest}=require('./knowledge'),{redact}=require('./tools');
+const {plannedCost}=require('../core/model-cost.mjs');
+const MAX_AGENTS=100,MAX_COMPARE=8,MAX_TOKENS=10000000;
+const keys=(o,k)=>o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const safeModel=s=>typeof s==='string'&&s.length<=120&&/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*(?![\s\S])/.test(s)&&redact(s)===s&&!s.includes(':/')&&!s.split('/').includes('..')?s:null;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function describe(h,id){
+  if(typeof id!=='string'||!UUID.test(id))throw Error('Choose an active employee in this world.');
+  const agent=h.activeAgent(id);
+  let c;try{c=providers.validate(agent.provider);}catch{throw Error('Employee model configuration is invalid. Review it in Command Mode.');}
+  const base=providers.base(c),scripted=base.kind==='scripted';
+  const route=scripted?(c.kind==='worker'?'scripted-worker':'scripted'):c.kind==='worker'?'worker':base.kind==='claude-code'?'claude':base.kind==='openai-compatible'&&base.remote?'remote-http':'loopback';
+  // No endpoint, worker identity, key environment variable, script, or raw label.
+  return {id:agent.id,name:redact(agent.name),provider:base.kind,model:scripted?null:safeModel(base.model),route,scripted,
+    configRevision:providerDigest(c),capability:'unknown',availability:'unknown'};
+}
+function modelLabRoster(h){
+  const ids=h.all('SELECT id FROM agents WHERE fired_at IS NULL ORDER BY created_at,id LIMIT ?',MAX_AGENTS+1);
+  const candidates=[];let invalid=0;
+  for(const r of ids.slice(0,MAX_AGENTS)){try{candidates.push(describe(h,r.id));}catch{invalid++;}}
+  const usage=modelUsage(h);
+  return {candidates,omitted:ids.length>MAX_AGENTS,invalid,usage};
+}
+function compareModels(h,input){
+  if(!keys(input,['inputTokens','outputTokens','candidates'])||![input.inputTokens,input.outputTokens].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_TOKENS)||
+     input.inputTokens+input.outputTokens===0||!Array.isArray(input.candidates)||!input.candidates.length||input.candidates.length>MAX_COMPARE)
+    throw Error('Choose 1–8 employees and nonnegative whole token counts up to ten million; total must exceed zero.');
+  const seen=new Set(),review=[];
+  for(const row of input.candidates){
+    if(!keys(row,['agentId','configRevision','inputRate','outputRate'])||seen.has(row.agentId)||typeof row.inputRate!=='string'||typeof row.outputRate!=='string')throw Error('Invalid or repeated model candidate.');
+    seen.add(row.agentId);
+    const c=describe(h,row.agentId);
+    if(row.configRevision!==c.configRevision)throw Error('Employee model changed. Reload Model Research Laboratory.');
+    const supplied=row.inputRate!==''||row.outputRate!=='';
+    const cost=supplied?plannedCost(input.inputTokens,input.outputTokens,row.inputRate,row.outputRate):null;
+    if(supplied&&!cost)throw Error('Both rates must be blank or valid nonnegative decimal USD per million tokens (0–100000, six decimal places).');
+    if(c.scripted&&supplied)throw Error('Scripted work is not AI inference; leave rates blank.');
+    if(c.model===null&&supplied)throw Error('No safe exact model label is available; leave rates blank.');
+    review.push({...c,estimate:!c.scripted&&cost?cost.usd:null,units:cost?.units??null});
+  }
+  // Loopback candidates first for review, NOT a claim of local processing/privacy.
+  // Other routes are not ranked against each other by a made-up privacy metric.
+  // Known estimated cost orders only candidates with the same route; otherwise
+  // preserve a fixed route grouping solely for presentation.
+  const order=['loopback','worker','claude','remote-http','scripted','scripted-worker'];
+  review.sort((a,b)=>order.indexOf(a.route)-order.indexOf(b.route)||
+    (a.units===null&&b.units===null?0:a.units===null?1:b.units===null?-1:BigInt(a.units)<BigInt(b.units)?-1:BigInt(a.units)>BigInt(b.units)?1:0));
+  return {inputTokens:input.inputTokens,outputTokens:input.outputTokens,candidates:review.map(({units,...c})=>c),actualCost:null,availabilityVerified:false};
+}
+module.exports={modelLabRoster,compareModels,MAX_AGENTS,MAX_COMPARE,MAX_TOKENS};

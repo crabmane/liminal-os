@@ -1,6 +1,7 @@
 'use strict';
 // Routes of the headless API over one world's Harness and Runner. server.js serves them on
 // loopback with the world's token; this file only maps requests onto harness calls.
+const { dispatchBudget } = require('./task-budget');
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 const PID = '([a-z][a-z0-9-]{1,29})';
 const at = (p) => new RegExp('^/v1/' + p.replace(/:id/g, ID).replace(/:pid/g, PID) + '$');
@@ -50,6 +51,25 @@ function observerRoutes(h, runner) {
   return [{ method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) }];
 }
 
+// Independent capability: one explicitly selected active identity, no arbitrary ID queries.
+// Only aggregate task counts and the bound identity are returned, no titles or credentials.
+function crewObserverScope(h, agentId) {
+  if (!new RegExp('^' + ID + '$').test(agentId)) throw Error('Choose one exact agent UUID.');
+  const agent = h.get('SELECT employment_version FROM agents WHERE id=? AND fired_at IS NULL', agentId);
+  if (!agent || !Number.isSafeInteger(agent.employment_version) || agent.employment_version < 0)
+    throw Error('Choose an active agent.');
+  const version = agent.employment_version;
+  return { tokenName: 'crew-observer-token-' + agentId + '-v' + version, routes: [{ method: 'GET', path: at('crew-summary'), run: () => {
+    const report = { version: 1, operation: 'crew_summary', edition: 'electron',
+      agent_id: agentId, available: false, tasks: null };
+    if (!h.get('SELECT id FROM agents WHERE id=? AND fired_at IS NULL AND employment_version=?', agentId, version)) return report;
+    const tasks = { queued: 0, running: 0, waiting: 0, done: 0, failed: 0, cancelled: 0, other: 0 };
+    for (const { status, count } of h.all('SELECT status, COUNT(*) AS count FROM tasks WHERE agent_id=? GROUP BY status', agentId))
+      tasks[localState(status)] += count;
+    return { ...report, available: true, tasks };
+  } }] };
+}
+
 function routes(h, runner) {
   return [
     ...observerRoutes(h, runner),
@@ -64,7 +84,7 @@ function routes(h, runner) {
       if ('parentId' in input) throw Error('Sub-tasks are made by agents with the delegate tool.');
       return h.createTask(input);
     } },
-    { method: 'GET', path: at('tasks/:id'), run: (m) => ({ ...h.task(m[1]), messages: h.messages(m[1]) }) },
+    { method: 'GET', path: at('tasks/:id'), run: (m) => { const task=h.task(m[1]); return { ...task, dispatchBudget: dispatchBudget(h,task), messages: h.messages(m[1]) }; } },
     { method: 'POST', path: at('tasks/:id/cancel'), run: (m) => ({ cancelled: runner.cancel(m[1]) }) },
     { method: 'POST', path: at('approvals/:id'), run: (m, b) => h.decide(m[1], object(b).decision) },
     { method: 'POST', path: at('tasks/:id/priority'), run: (m, b) => h.setPriority(m[1], object(b).priority) },
@@ -130,4 +150,4 @@ function routes(h, runner) {
   ];
 }
 
-module.exports = { routes, observerRoutes };
+module.exports = { routes, observerRoutes, crewObserverScope };

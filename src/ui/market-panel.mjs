@@ -88,7 +88,7 @@ export async function marketPanel({call,act,say,node,button,row,text}){
 
   function themeSection(v){
     const s=node('section',null,{class:'plugins-theme'});
-    s.append(node('h3','Colour theme'));
+    s.append(node('h3','Colour theme'),text('Plugin palettes apply to Classic station. A fixed Aesthetic Engine preset (global or district) takes priority without removing the selected plugin palette. Themes do not alter world geometry or permissions.',true));
     const sel=node('select',null,{'aria-label':'Colour theme'});
     sel.append(node('option','Default',{value:'',selected:!v.theme}));
     for(const t of v.themes)sel.append(node('option',t.name+' ('+t.plugin+')',{value:t.key,selected:v.theme?.key===t.key}));

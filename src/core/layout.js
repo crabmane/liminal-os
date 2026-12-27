@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const {captureLayoutReadScope}=require('../harness/read-scope');
 
 const VERSION = 1;
 const SLOTS = Object.freeze(['a', 'b', 'c', 'd']);
@@ -67,7 +68,8 @@ function defaultLayout() {
 class LayoutStore {
   constructor(profile) {
     fs.mkdirSync(profile,{recursive:true});
-    this.db = new DatabaseSync(path.join(fs.realpathSync(profile),'housing.db'));
+    this.folder=fs.realpathSync(profile);
+    this.db = new DatabaseSync(path.join(this.folder,'housing.db'));
     this.closed = false;
     this.db.exec(`
       PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
@@ -83,6 +85,7 @@ class LayoutStore {
       ) WITHOUT ROWID;
     `);
     this.db.prepare('INSERT OR IGNORE INTO layout(singleton,body) VALUES (1,?)').run(JSON.stringify(defaultLayout()));
+    captureLayoutReadScope(this);
   }
 
   transaction(action) {
@@ -95,16 +98,42 @@ class LayoutStore {
     return { ...this.current(), canUndo:!!this.db.prepare('SELECT id FROM history ORDER BY id DESC LIMIT 1').get() };
   }
   export() { return JSON.stringify(this.current(),null,2); }
+  replace(prev,next) {
+    const old=JSON.stringify(prev),body=JSON.stringify(next);
+    if(old===body)return;
+    this.db.prepare('INSERT INTO history(body) VALUES (?)').run(old);
+    this.db.prepare('DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT ?)').run(HISTORY);
+    this.db.prepare('UPDATE layout SET body=? WHERE singleton=1').run(body);
+  }
   change(fn) {
-    this.transaction(() => {
-      const prev=this.current(), next=validate(fn(prev));
-      const old=JSON.stringify(prev), body=JSON.stringify(next);
-      if (old===body) return;
-      this.db.prepare('INSERT INTO history(body) VALUES (?)').run(old);
-      this.db.prepare('DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT ?)').run(HISTORY);
-      this.db.prepare('UPDATE layout SET body=? WHERE singleton=1').run(body);
-    });
+    this.transaction(() => {const prev=this.current(),next=validate(fn(prev));this.replace(prev,next);});
     return this.state();
+  }
+  // Review only the existing bounded retained layouts. Strict raw-byte decode
+  // refuses oversized, ambiguous or corrupt records before their display.
+  retainedProfiles() {
+    const bounded="CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=2048 THEN CAST(body AS BLOB) END body";
+    const decode=row=>{
+      if(!row||!(row.body instanceof Uint8Array))throw Error('Retained workspace profiles unavailable.');
+      const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(row.body),layout=parseLayout(raw);
+      if(JSON.stringify(layout)!==raw)throw Error('Retained workspace profiles unavailable.');
+      return layout;
+    };
+    const current=decode(this.db.prepare('SELECT '+bounded+' FROM layout WHERE singleton=1').get());
+    const rows=this.db.prepare(`SELECT CASE WHEN typeof(id)='integer' AND id BETWEEN 1 AND 9007199254740991 THEN id END id,${bounded} FROM history ORDER BY id DESC LIMIT 13`).all();
+    if(rows.length>HISTORY||rows.some(r=>!Number.isSafeInteger(r.id)||r.id<1))throw Error('Retained workspace profiles unavailable.');
+    return {current,rows:rows.map(r=>({id:r.id,layout:decode(r)}))};
+  }
+  profileSnapshot(guard) {
+    if(this.closed||this.db.isTransaction)throw Error('Retained workspace profiles unavailable.');
+    this.db.exec('BEGIN');try{guard();const v=this.retainedProfiles();guard();this.db.exec('COMMIT');return v;}catch(e){this.db.exec('ROLLBACK');throw e;}
+  }
+  restoreProfile(snapshot,id,guard) {
+    return this.transaction(()=>{
+      guard();const latest=this.retainedProfiles(),row=latest.rows.find(r=>r.id===id);
+      if(!row||JSON.stringify(latest)!==JSON.stringify(snapshot))throw Error('The workspace profile changed. Review again.');
+      guard();this.replace(latest.current,row.layout);guard();return { ...row.layout,canUndo:true };
+    });
   }
   set(slot, furnishing) {
     if (!SLOTS.includes(slot) || !FURNISHINGS.includes(furnishing)) throw Error('Choose a marked housing slot and a listed furnishing.');

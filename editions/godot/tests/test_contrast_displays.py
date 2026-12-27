@@ -134,12 +134,28 @@ class Displays(unittest.TestCase):
         body = source[source.index("def chosen_files"):source.index("def luminance")]
         self.assertEqual(len(re.findall(r"\.write_text\(", body)), len(re.findall(r'encoding="utf-8", newline="\\n"\)', body)))
 
-    def test_only_the_new_diagnostic_fixture_is_excluded_from_runtime_packs(self):
+    def test_exact_reviewed_diagnostic_civilization_and_editor_exclusions_in_runtime_packs(self):
         presets = configparser.ConfigParser(interpolation=None)
         presets.read(HERE.parent / "export_presets.cfg", encoding="utf-8")
         actual = {presets[section]["name"]: presets[section]["exclude_filter"]
                   for section in presets.sections() if re.fullmatch(r"preset\.\d+", section)}
-        self.assertEqual(actual, {f'"{name}"': '"tests/contrast_diagnostic_smoke.gd"'
+        # Preserve the diagnostic exclusion plus the explicit civilization
+        # rehearsal allowlist and fixed editor-only addon directory. Exact equality still rejects omitted or extra
+        # test exclusions (including broad globs); not an existence-only test.
+        expected = (
+            "tests/contrast_diagnostic_smoke.gd",
+            "tests/dream_radio.gd", "tests/dream_radio.gd.uid", "tests/dream_radio_invalid_smoke.py",
+            "tests/time_history_link_smoke.py", "tests/portable_counts_link_smoke.py",
+            "tests/portable_counts_smoke.gd", "tests/portable_counts_smoke.gd.uid",
+            "tests/portable_counts_smoke.py", "tests/city_directory_smoke.gd",
+            "tests/city_directory_smoke.gd.uid", "tests/city_directory_smoke.py",
+            "tests/calculator_desktop_smoke.py", "tests/calculator_desktop_smoke.gd",
+            "tests/calculator_desktop_smoke.gd.uid", "tests/calculator_oracle.mjs",
+            "tests/time_tracker_history_fixture.cjs", "tests/time_tracker_history_smoke.gd",
+            "tests/time_tracker_history_smoke.gd.uid", "tests/time_tracker_history_smoke.py",
+            "addons/sealed_export/*",
+        )
+        self.assertEqual(actual, {f'"{name}"': '"' + ",".join(expected) + '"'
                                   for name in ("macOS", "Linux x64", "Windows x64", "Linux ARM64")})
         self.assertTrue((HERE / "contrast_diagnostic_smoke.gd").is_file())
 

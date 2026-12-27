@@ -3408,3 +3408,897 @@ No native macOS Swift/Vision compilation, graphical/native package
 acceptance, or physical Pi operation was verified in this Linux
 environment. The merged candidate still requires a fresh all-platform
 exact-head hosted matrix; no prior native gate is waived.
+
+## Infinite City M0/M1 source and first packaged Linux checkpoint (2026-12-25)
+
+The staged unified source commit
+`0377bc574b48f89237728061f682bc8a7e8cf0c6` (tree
+`d93ef08b7f821721a8e5703e7de7acb6cf2a50bf`) adds the first physically
+connected Central District plaza to the Godot 3D mall. Four real existing
+tool kiosks, the conventional directory, bounded local cosmetic seed and
+versioned fixed registry work in the source rehearsal. The 11 additional
+districts are deliberately planned rather than simulated. The independent
+audit reproduced real doorway/kiosk/seed and additional lateral boundary
+checks; legacy Crew, Atrium and all 30 updater assertions passed. Combined
+58 focused Node tests passed; full source 620 total, 600 passed, one
+designed skip and 19 unchanged local Discord AF_UNIX bind EPERM failures;
+offline rehearsal and seven 3D packaging fixtures passed.
+
+Two fresh Linux x64 3D candidate exports of that exact source tree used
+the verified Godot 4.8-stable editor and SHA-512-pinned templates. The
+actual 30,470,194-byte ZIP repeated SHA-256
+`0425e1a451c9ae01486481f4e5f23c20a34b5e622f9e33736a9a5c346d82518f`.
+The separate native Linux verifier checked the actual digest, archive and
+two headless starts; a fresh third packaged startup with the explicit
+rehearsal flag showed `city_registry true true`, with no notebook or
+city seed file created. An independent earlier checkout produced the
+same archive digest. This proves the registry loads in that Linux
+package, not native graphical city traversal, other-platform launches,
+physical devices, or measured FPS. The original Blender asset kit is
+source-ready but not loaded in the current primitive plaza. City
+acceptance manifest remains conservative (no fully complete strict gate).
+
+### Infinite City: real minimap and original kit integration
+
+Central City includes a coordinate/facing map, four collision-checked
+registered approaches and conventional keyboard routes. Independent
+headless tests cover actual obstruction refusal and corrupt registry
+handling. The four original GLBs are loaded through a fixed hash and
+length allowlist; real street/office/hotel meshes decorate the existing
+plaza without changing colliders or authority. Actual engine mesh facts,
+navigation, original city persistence, and nine Python packaging tests
+pass. Two clean integrated Linux resource packs repeat SHA-256
+`9a3af5d17ab764394c0c723dac3d08a7d0750fad9a62e6bcd939db8a4d5e7a1f`;
+mounted navigation passes from an unrelated directory. Native graphical,
+executable package and performance evidence remain open. No simulated
+productivity, new services, user-imported assets or model requests.
+
+### Cross-edition Crew census and spatial Enterprise desks
+
+The Electron Engineering District leads to the real Evidence board and
+Website Studio, retaining conventional desktop and Atrium access. Actual
+map-to-desk tests read stored check evidence, export an explicitly
+approved HTML file, preserve the draft across passive redraws and close
+it on world switch. The 3D Crew Gallery offers an explicitly selected,
+separately confirmed Electron civilization/1 aggregate report, labeled
+unsigned historical counts. Both Godot editions share a strict data-only
+validator. Independent tests rejected malformed JSON, altered encoding,
+linked and invalid paths; maximum populated roster fits 960x600 with
+keyboard focus intact. Existing Crew and City routes and persistence pass.
+Source integrated suite: four actual cross-edition/map/registry tests
+and offline rehearsal passed. Previous Enterprise source full suite
+630 total, 610 passed, intended skip 1, unchanged Discord AF_UNIX EPERM
+19 in this sandbox.
+
+Exact candidate `77a1c346de1918b4ad4c374ff2d23dc5a58dfedc` produced
+two independent 464892-byte Linux-preview resource packs, both SHA-256
+`cdc2830ee961679db341ced13d0c307a862358d0120fb93a5e519c3e0a65018e`.
+From an unrelated temporary directory, mounting the actual pack and
+reviewing an actual Electron CLI-exported disposable census passed the
+City census rehearsal. The raw report and source Harness database stayed
+byte-identical. This is mounted resource-pack and headless source
+evidence, not executable archive installation, graphical acceptance,
+live identity synchronization or release readiness.
+
+### Enterprise Phase 9 / 10 source integration gates
+
+Actual HQ passive-update draft retention and world-change closure corrected;
+CRM keyboard focus and bounded data controls improved. Independent direct
+UI review and real 100-record DOM tests pass. Native compact-window/reduced
+motion acceptance is staged, not verified. Actual selected-world recovery
+refuses stale source/cross-kind approvals and export tickets even with
+identical historical IDs; queued work remains disarmed. Actual prior-source
+SQLite upgrades and earlier Enterprise recovery preserve selected records
+and keep original data unchanged. Combined 77/77 source checks, complete
+Node suite 631/611 pass/1 skip/19 existing host AF_UNIX EPERM failures.
+See the linked [Enterprise checkpoint](ENTERPRISE_DISTRICT.md).
+
+### City M5 scoped crew observations and M2 overview camera
+
+Central Crew kiosk displays only a valid manually requested identity-scoped
+Electron observer snapshot, no identity or title on the physical sign, with
+neutral reset on close, failure or expiration after sixty seconds. Strict
+report grammar and genuine CLI observer/route tests pass, including wrong
+identity, refusal, expiry, revocation and compact controls. No automated
+network read, live presence or fabricated productive behavior. A real
+keyboard-accessible overhead Camera3D frames the fixed Central plaza and
+all kiosks at landscape and portrait viewport sizes; first-person movement
+and spatial F are paused in the overview, Escape restores safely, and
+opening other panels/travelling restores first-person. Independent review
+and existing route/persistence/portraits pass. Integrated source overview,
+crew observer, actual census/registry/map-to-desk tests passed (4/4 Node
+focused plus both Godot rehearsals). Two clean integrated resource packs
+repeat SHA-256 `70be78e49555f13623e39199dfc97ef757f5cb01b5be14014d22ec98c0ca5680`
+and mounted overview rehearsal passes. Native graphical, full living city,
+additional camera modes and final package validation remain open.
+
+### Enterprise launch and corrected dependency gate
+
+Actual synthetic offline launch through scoped owner approval, four exact
+scripted task writes, campaign and website review, actual local five-file
+check and recorded usage, final approval and reopen passed. Independent
+22/22 source tests. Fresh npm audit on the prior candidate identified a high
+dev parser chain; a scoped compatible-tested override removes the finding
+without exclusions. Clean install, current full audit zero, 29 license
+checks, independent 47/47 UI/launch and integrated 632/612/1/19 host Discord
+EPERM. Actual exact remote candidate `697db26` produced three identical
+218-file Linux Electron archives (126203796 bytes, SHA-256
+`c8eeba6eb7fe09faf7aae1b33a5ac0dcc194ae0bae34c7ed6ea5fa3fe9a16203`);
+actual extracted Run-As-Node 72/72. Native GUI and live providers, other
+platforms and later exact release commit remain separate verification.
+
+### City M7 bounded deterministic courtyard
+
+North of the Central plaza is a continuous physical corridor and enclosed
+exploration-only courtyard. Four solid generated structures keep stable
+IDs and footprints, varying bounded height/tint by the existing seed.
+Original registered functional kiosks and layout v1/v2 parsing remain
+unchanged. Accessible directory travel uses the existing collision refusal
+and a fixed arrival; actual walking, outer wall, return, seed variation and
+restart plus old route regressions pass. Central camera and map remain
+clearly bounded to their original plaza. Two exact Linux preview resource
+packs repeated SHA-256
+`36ba68e939aaafe652d3dbc9dcd445334f0b6effd0a38b3a93f4005fe27506b6`;
+mounted real navigation passed. No operational building or activity
+inference added; native graphics and unbounded streaming remain open.
+
+### City M8 fixed transfer and M9 local-time atmosphere
+
+Two real physical stop signs lead to the existing accessible city map; F
+opens the choice without moving, and an explicit destination uses the
+existing collision refusal. Both directions and blocked targets, old
+registered kiosks and original walking routes pass. These are fixed transfers,
+not simulated train rides. No terrainless subway stairs, new authority or
+profile/network change. Local-time outdoor lighting is off by default and
+uses a camera-specific environment copy, an actual local clock and bounded
+palette. Indoors, disabled state and external camera transitions restore
+prior resources; no location lookup, weather, sound or operational activity
+inference. Independent actual source atmosphere, overview, transit and
+registry tests passed; full prior M8 source632/612 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. Two clean integrated resource packs repeat SHA-256
+`93f50f7c4c4c10792a8d51b19223edeaefd09974988c411ae458023d5dca4afb`
+and mounted actual atmosphere/navigation pass. Native visuals and further
+transport/atmosphere features remain open.
+
+### City M10 cross-edition 2D directory
+
+Godot 2D World Directory now opens a real keyboard-accessible City directory
+using a byte-pinned copy of the same canonical fixed spatial registry.
+Existing local Archive/Crew/Update tools open explicitly; 3D-only physical
+features/CORE and planned districts are clearly distinguished. There is no
+new network, authority or shared writable profile. Actual 960x600 controls,
+existing F6 routes, canonical packaging and tampered registry refusal pass
+independently, old Mall hub and Update Center regressions pass. Actual
+Linux-preview 2D resource pack SHA-256
+`d30758d38a5c7c71713ee716d41d07a58452049a4507ce1e8b39cfdc5445c901`
+mounted from unrelated directory passed actual City UI rehearsal. This
+source/pack-resource compatibility evidence does not prove native GUI,
+shared persistence or complete cross-platform parity.
+
+### City M12 staged native distribution evidence
+
+Independent source release readiness audit keeps all 11 strict acceptance
+criteria partial. Exact staged `db301f` produced seven actual Godot 2D/3D
+platform archives, each repeated byte-for-byte using SHA-512-pinned official
+Godot 4.8 editor/templates. All package integrity/architecture/license checks
+passed. Actual Linux x64 2D executable passed disposable startup/restart,
+recovery and transit settlement; 3D executable launched twice and explicitly
+reported its real canonical registry, with no unintended profile writes.
+Other architecture artifacts are export evidence only. See
+[City release readiness](../city/RELEASE_READINESS.md),
+[2D package evidence](../city/M12_GODOT2D_PACKAGE_EVIDENCE.md) and
+[3D distribution](../../editions/godot-3d/DISTRIBUTION.md). Native GUI,
+Windows/macOS/ARM execution, device trust/signing, final exact-head CI and
+complete City features remain open. No stable release published.
+
+### Enterprise Phase 5 explicitly scoped local MCP census
+
+The existing stdio receipt service now supports a separately configured
+counts-only organization census mode. An absolute base profile and saved
+selected organization ID must match at launch. Only the existing original
+world's civilization report can be read; child/other organization or arbitrary
+tool arguments are denied. Real subprocess tests show selection and returned
+counts, catalogue reselection and database replacement revocation, refusal
+without a runtime or data fallback, unchanged stored queued tasks and
+existing receipt mode. No external client or AI provider is started. Source
+5/5 new, 21/21 focused regressions; full 640/620 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. [Scope and invocation](ENTERPRISE_DISTRICT.md#phase-5-follow-up-opt-in-local-mcp-organization-census).
+Enterprise strict acceptance remains partial.
+
+### City Memory District local notebook annex
+
+Canonical registry v2 adds a single fixed physical `memory.notebook`
+service at X34 / Z118, retaining the four Central registrations, their
+keyboard indices, twelve district IDs and existing local layout save
+format. Both bundled copies are byte-identical, SHA-256
+`cf3500c7844c4c7cd1382cedd50d6376ad06bb6136ef6a28881f0a59f601f593`.
+A roofed brutalist reading annex opens east of the courtyard only after
+registry validation; the shape-valid altered-coordinate fixture leaves
+the old east wall solid. Real F opens the existing isolated 3D traveler
+notebook; explicit Save, in-session draft continuity with Central, and
+actual restarted read pass. Directory/map shortcuts refuse obstruction,
+preserve existing focus/returns and fit 960×600 and 600×960 in source
+rehearsals. Compact map and layout sizing were corrected without changing
+old test thresholds. Godot 2D labels the annex 3D-only and retains its
+separate Archive. The earlier Central route/persistence, navigation,
+legacy layout migration and refusal rehearsals passed. No new AI-memory,
+database, provider/network or execution authority. This is a source
+building slice, not a complete Memory District or final native release.
+Exact runtime source gate also passed the three-process Memory rehearsal,
+original navigation, overhead camera, atmosphere, 2D directory/refusal,
+and nine distribution tests. Full Node suite 640 total / 620 pass /
+1 intended skip / 19 unchanged sandbox AF_UNIX Discord listen EPERM;
+offline rehearsal exit 0. The updated eight headless lifecycle cycles
+retained 896 scene nodes, 3742 loaded objects, 1621 after release and
+three cached models; cumulative maximum child RSS 114372 KiB, first and
+reopen wall times 4.179/3.977 s including scheduled waits. The raw
+tampered bundle likewise refused registration. These are source/headless
+measurements, not native frames per second, GPU or device measurements.
+Two fresh Linux-preview resource packs from runtime source `8a65cfb`
+repeated byte-identically: 478100 bytes, SHA-256
+`d276aa205cd2db73686ee5354fc43734a2ebd27617d3c76469642c70a3df514e`.
+The actual mounted pack from an unrelated disposable profile passed
+the Memory annex walkthrough/collision, notebook write, compact controls,
+draft continuity and route return rehearsal. Registry resource is included;
+the source rehearsal script is not shipped. No native executable launch,
+window rendering or device trust is proven by these packs.
+
+### Enterprise recurring workflow review and isolated operation
+
+The exact original source exposed a real automatic-start gap: direct
+creation with a schedule and no enabled flag returned `enabled=true`
+with a due time. A new failing regression captured it. The existing
+Harness now saves automatic routines off, disarms changed timing,
+trigger, project or executable graph, and requires a separate explicit
+arm bound to the current exact policy and profile fingerprint. Automatic
+policy revisions also prevent same-millisecond A→B→A or arm→disarm
+replay. CLI `workflow on` remains a deliberate local command; raw API
+and renderer arming compare reviewed fingerprints. Revocation does not
+require an active employee graph. Due-clock and run-row claims re-read
+under the existing SQLite writer transaction; failed start database
+writes roll back before skipping only an unchanged occurrence. No
+external rollback or expanded runtime permissions are inferred.
+
+HQ routes to the existing Automation Plant. Real source tests exercise
+the displayed schedule-off state and separate arm, two-controller
+disarm/claim interleave, unchanged policy save, stale/foreign review
+refusal, old-profile disarm, and a scripted (not AI) Alpha/Beta
+organization run: denial, a closed-profile missed interval, single
+catch-up at reopen, per-tool file approval, persisted result and
+revoke. No external provider, spending or new scheduler. Existing
+native acceptance provides the reviewed token for its explicit local
+fixture arm; the native journey itself is not newly run. Strict
+recurring-workflows and overall Enterprise acceptance remain partial.
+Runtime source `ed9fc6a`: full Node suite 645 total / 625 passed /
+one intended skip / 19 unchanged sandbox Discord AF_UNIX listen EPERM
+failures; offline rehearsal exit 0. Independent fresh archive reviewer
+passed 40/40 focused source tests. A final recovery assertion passes
+6/6 recovery tests and proves identical reviewed workflow row bytes/ID
+from another profile produce a different scope fingerprint and cannot
+arm the restored disabled workflow. No public release or native gate
+is claimed.
+
+### 2026-12-26 · staged Aesthetic Engine and local resource slices
+Godot 3D Technology Annex one-shot local OS readings: reviewed exact source tree 745f604e; actual Godot 4.8 read, reopen, historical/live CORE and four city navigation journeys passed again. No GPU, hardware device or native package claim. Electron Comfort and display now has two reversible built-in aesthetic palettes alongside the Classic default; actual seven focused display/Station tests passed. Native appearance, per-district overrides, pack import, scene/audio transformation and radio playback remain open. See docs/AESTHETIC_ENGINE.md and docs/city/LOCAL_DEVICE_RESOURCES.md.
+
+### Stable/Finder and civilization integration preflight
+
+This isolated two-parent source candidate combines stable `f12ae11` (PR 227 recovery + current Station Finder main) and staged civilization `3913020`. Twelve conflict locations were reconciled without replacing either application's functionality:
+
+- Electron retains the generation/scope/epoch-gated refresh, mounted private-panel cleanup and one-use native operations from the civilization branch, with the stable arrival controller, explicit dismissal, modal key isolation, Finder world-change history clearing and guarded orientation resume/start added.
+- Comfort retains canonical cinematic persistence and fail-closed display sequencing. The root IPC allowlist includes both cinematic preferences and organization selection operations; no general privilege is added. Territory usage aggregates all persisted task rows and retains historical ledger and per-model usage; scoped workforce, conference, spreadsheet, time and calendar routes remain intact.
+- Godot preserves source panel teardown, radio, calculator, history and city directory with the stable reserve-scrollbar layout and return-to-Comfort focus. All four presets combine fixed radio inclusion and both branches' test exclusions. Electron dependencies preserve the pinned parser override and WebSocket dependency, with the strict full dependency audit.
+- Both independent automation regression cases, native journey checks, and style rules remain. Historical evidence above remains evidence for its original commit only.
+
+Local source preflight is not hosted acceptance, native graphics, hands-on platform installation, or a stable release. Exact hosted checks and the owner's merge policy remain required; do not infer completion from this integration.
+
+### Electron Dream Radio sync preflight
+
+The follow-on staged source `def7b9c0` adds the actual Mall and desktop radio routes and its reviewed generated recording. The sole integration conflict was the mounted panel context: retain both the stable guarded orientation resume and the source's application-owned lazy player and complete panel registry. A world switch invalidates and closes the old radio panel, preventing its stale controls from operating; the same optional player remains session-local and can be deliberately controlled from the new world's Mall/desktop. No automatic playback, cross-edition synchronization, IPC write, file or network capability was introduced. The retained Content-Security-Policy permits data media only (no external media URLs); the player supplies only the fixed vetted recording. Exact original recording validation and focused Station/route/epoch tests passed. Native audible output and stable release remain unverified.
+
+### Portable appearance and editor-only export synchronization
+
+The follow-on staged source `a36a111` adds canonical text-only appearance preview/import and exclusion of the reviewed editor hook from runtime resources. This integration preserves the strict one-input display mutation and read-only preview at the device-level allowlist alongside the existing cinematic and organization operations. Settings generation, mounted consent, literal preview and canonical reconciliation remain unchanged. The four Godot presets retain the exact existing radio/civilization/contrast fixtures and the one explicit editor-addon directory exclusion; their strict unit assertion checks that exact union. The actual resource archive gate still requires the empty extension seal and fails if any editor-only source is packaged. Repeated package and native launch gates remain required. Prior private 3D preview evidence is not a stable release.
+
+### 2026-12-26 · scoped retained links, capacity and destination guidance
+
+See [Next Frontier source evidence](../frontier/ROADMAP.md#scoped-task-links-worker-capacity-and-city-destination-guide-26-december-1327-utc).
+The integrated source has real selected-task retrospective links, an advisory
+worker capacity view, physical scope ambiguity refusal for approval/triage/
+capacity, and accessible Godot 3D registered destination guidance.
+Combined exact source 10b8313: 1,453 tests, 1,407 passed, 27 opt-in skips,
+19 unchanged restricted-host Discord AF_UNIX listener errors; CORE0,
+independent 46/46 focused, manifest2/2 and Godot distribution19/19.
+38/400 narrow Next Frontier criteria, 0/100 full; all City broad gates
+remain partial. The [3D distribution notes](../../editions/godot-3d/DISTRIBUTION.md)
+record an actual cross-filesystem PCK ordering mismatch despite identical
+payloads and working mounted tests, so independent archive reproducibility
+remains open. No native graphical installation or stable release claim.
+
+### 2026-12-26 · retained profiles, workflow review, standalone pack experiment
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#retained-workspace-profile-restore-and-workflow-version-comparison-26-december).
+Layout Studio now previews/restores retained local layouts with undo and exact
+scope/deadline checks including actual rollback. Automation Plant compares
+retained run stations with the current saved workflow, no replay or task
+mutation. Exact combined 04f272e: 1,464 total, 1,418 pass, 27 opt-in skips,
+19 unchanged restricted-host Discord listener failures; 38/38 root and 55/55
+independent focused, CORE0, package tests19/19. 39/400 narrow Next Frontier
+criteria, zero full broad criteria. A [non-shipping experiment](../../experiments/godot3d-pck-order/README.md)
+uses the pinned official Godot writer and strict exact-member verification to
+reproduce known standalone PCK bytes across two filesystems, with external
+mounted tests; no distributable, embedded binary, signature, runtime or CI
+change. Full native archive reproduction, signing and public stable release
+remain unverified.
+
+### 2026-12-26 · configurable Finder and Linux resource-archive experiment
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#configurable-station-finder-shortcut-and-linux-sidecar-prototype-26-december).
+Station Finder now supports a bounded persistent alternate shortcut or
+keyboard-off while the actual Find control remains accessible. Exact
+combined 798c899: 1,467 total, 1,421 passed, 27 opt-in skips, 19 unchanged
+restricted-host Discord listener failures; root21/21, author and independent
+source regressions, CORE0, Godot distribution19/19. 40/400 narrow Next Frontier
+criteria, zero fully verified broad features. A Linux-only non-shipping
+[official sidecar experiment](../../experiments/godot3d-pck-order/LINUX_SIDECAR.md)
+reproduces two native-headless archives; actual valid replacement sibling
+acceptance is an explicit integrity blocker. No production package, native
+GUI, cross-machine archive, stable release, or newer-main sync claim.
+
+### 2026-12-26 · local MCP discovery and City all-sites map (future integration)
+
+The [next combined source evidence](../frontier/ROADMAP.md#bundled-mcp-connector-discovery-and-city-all-sites-schematic-26-december)
+records actual bundled MCP declaration discovery (no connection or tool
+invocation) and an optional accessible schematic of the existing fixed
+City approaches. Exact combined b520346: 1,486 total / 1,440 pass /
+27 opt-in skips / 19 unchanged restricted-host Discord failures; root
+33/33, CORE0, distribution19/19. Independent source and mounted
+resource pack checks are recorded separately, not native platform or
+cross-procedure reproducibility claims. 41/400 narrow Next Frontier
+criteria (10.25%), zero fully verified broad features. This is a future
+integration candidate based on the not-yet-accepted newer-main sync;
+no stable release or merge verified.
+
+### 2026-12-26 · evidence-linked Academy practice and privacy test
+
+See [Next Frontier evidence](../frontier/ROADMAP.md#evidence-linked-academy-practice-and-deterministic-privacy-regression-26-december).
+HR now offers one documented QA follow-up practice from verified retained
+checked-task/owner-acceptance evidence, without granting skills, scores,
+permissions, dispatch or live inference. A separate test-only correction
+reproduced the Broadcast privacy assertion's legitimate timestamp collision
+and enforces the exact public response while retaining actual leak refusal.
+Exact combined6a0883b: 1,490 total /1,444 pass /27 opt-in skips /19 unchanged
+restricted-host Discord listener failures; root13/13, CORE0, distribution19/19.
+42/400 narrow source criteria; zero broad feature gates fully verified.
+Future integration only; no current native-platform, merge or release claim.
+
+### 2026-12-26 · retained source provenance coverage (future integration)
+
+The [Research Institute source coverage assessment](../frontier/RETAINED_SOURCE_PROVENANCE.md)
+is a real metadata-only alternative to the private offline collection, with
+exact selected retained fingerprint, current origin/revision and recorded
+reference/link coverage. No source truth, external author or credibility
+claim. Scope is unique physical Harness and one-use reviewed page; no model,
+network or write. Both rendered assessment and collection disappear
+synchronously on Stop/Resume and accepted pause transitions, not after
+an acknowledgement. Corrected source 57d8110 (tree 2d6e95d): related
+17/17 and independent28/28; full1,494 total /1,448 pass /27 opt-in
+skips /19 unchanged restricted-host Discord socket failures; CORE0.
+43/400 narrow Next Frontier criteria (10.75%), zero broad gates.
+Future candidate only; no native platform, release or merge claim.
+
+### 2026-12-26 · combined planning/provenance and optional outdoor atmosphere
+
+[Combined evidence](../frontier/ROADMAP.md#combined-daily-agenda-and-retained-source-provenance-26-december):
+real retained civil-day agenda and provenance coverage (no availability,
+external author verification or factual credibility claim), with strict
+physical scope and immediate stale-view cleanup. Exact Node source
+4441fa4: 1,498 total /1,452 passed /27 skips /19 unchanged restricted-host
+Discord socket errors, root20/20 focused, independent combined46/46,
+CORE0. City-only fe5af97 adds optional default-off camera-local mist with
+source/mounted Environment and profile safeguards; root atmosphere2/2,
+distribution19/19, manifest2/2. 44/400 narrow criteria (11%), zero full
+feature gates. Future candidate only; no native graphical/stable release.
+
+### 2026-12-26 · selected retained research links (future integration)
+
+[Research Institute retained links](../frontier/RETAINED_RESEARCH_LINKS.md)
+maps two to six selected current retained revisions into a bounded
+node/edge list from matching recorded metadata only; no raw metadata,
+verified identity/source truth, inferred contradiction, network/model
+or mutation. Exact source 9f91a26 (tree 1a4f5e2), related 14/14,
+full 1,503 total / 1,457 pass / 27 opt-in skips / 19 existing
+restricted-host Discord socket failures, CORE0. Scope and stale view
+checks including held/failing Stop/Resume validated. NF-040-1 only,
+45/400 narrow (11.25%), zero broad criteria complete; future source
+candidate, not native-platform or release evidence.
+
+### Next Frontier retained specialization and research links
+
+Reviewed source integration f58b92d46d7b779206f4fefb956e83325faa8b02
+(tree 3a80a1887d4a8b8da1586c6a5d8213b9458e8984), not merged to main.
+Selected HR saved class history and selected retained research record
+metadata-equality map use current physical scope, exact saved records
+and fail-closed mounted lifecycles. Independent 55/55 combined, root
+13/13, full 1,507 / 1,461 pass / 27 skip / 19 unchanged sandbox-only
+Discord AF_UNIX EPERM, CORE0. Manifest 46/400 narrow, 11.5%, 0/100 full.
+See [roadmap](../frontier/ROADMAP.md); no native or stable-release claim.
+
+### 2026-12-26 · Workday review quick action (future integration)
+
+[Workday review](../frontier/WORKDAY_REVIEW.md) provides one explicit
+read of bounded existing task status and approval records and selected
+local day saved appointment count, with fixed direct desk routes and
+no execution, summed workload or availability claim. Exact source
+75c9071 (tree a805991), related21/21 and final modal4/4, full1,511
+total /1,465 pass /27 opt-in skips /19 unchanged restricted-host
+Discord socket errors; CORE0. Actual scoped native handler and mounted
+route/modal/stale/pause evidence only. NF-085-1: 47/400 narrow
+(11.75%), zero broad criteria fully verified. Future candidate only,
+no arbitrary macro, native platform or release claim.
+
+### Next Frontier Workday quick review and direct delegation evidence
+
+Source integration 0ab3318d2dfb9f47c50fa8f2f0f355c5b9eea1f9
+(tree 65046cbe6ef067006106efe2922925485d6e3888), not merged to main.
+Real scoped task/approval/appointment counts and retained direct handoff
+evidence; no automatic action, skill certification or authority change.
+Independent 66/66 combined, root30/30, full 1,516 / 1,470 pass / 27 skip /
+19 unchanged restricted-host Discord socket EPERM, CORE0.
+Manifest 48/400 narrow (12%), 0/100 broad; see
+[roadmap](../frontier/ROADMAP.md). Native/release gates remain open.
+
+### 2026-12-26 · agent database logical allocation (future integration)
+
+[Agent database allocation](../frontier/AGENT_DATABASE_ALLOCATION.md)
+measures actual logical SQLite pages and reusable freelist bytes in
+current open Harness from Server Room, with separate existing volume
+totals preserved. No physical storage, WAL size or drive-health
+inference, content fetch, mutation or tool dispatch. Exact9805433
+(tree4dde870), related24/24, independent74/74, CORE0. Full1,520
+total /1,473 pass /27 opt-in skips /20 failures: 19 known
+restricted-host Discord AF_UNIX errors and one unchanged
+local-embedding-review timing assertion, reproduced early fail-closed
+deadline in a disposable fixture; no source/test correction in this
+slice. NF-054-1 49/400 narrow (12.25%), zero broad verified gates.
+Future candidate only, not native platform or stable release.
+
+### Next Frontier storage and radio integration
+
+Actual source057c9aff7f1826dc2d69b69326bca42efdee33dc tree
+b6b887b1e5566d01237197a79355d85dc99e7bb8. Scoped logical SQLite page
+allocation, independent deadline test correction only (production
+unchanged), shared Enterprise radio. Full Node 1,520 / 1,474 pass /
+27 skip / 19 known restricted-host Discord AF_UNIX EPERM, CORE0;
+root six real radio fixture cases, distribution19/19, manifest2/2.
+49/400 narrow, 12.25%, 0/100 broad. Retry safety correction still
+under independent review, not integrated. Native/release gates remain.
+
+### Workflow retry safety hardening
+
+Reviewed combined source1a38ada2c351b7a2ef456112aff0d75fa615a18f tree
+23410d4228f874876cfe9658671f76556d717175. Automatic workflow retries refuse
+recorded side effects and inconsistent prior receipt/reservation evidence;
+actual malformed/lost prior links now fail closed without additional
+requests, valid read-only restart and Stop/Resume remain supported.
+Independent136/136 integrated, root41/41, full 1,529 / 1,483 pass / 27 skip /
+19 known sandbox-only Discord sockets, CORE0. Existing NF018 evidence
+strengthened; 49/400 narrow, 0/100 broad. No provider idempotency,
+native-package or merged stable-release claim.
+
+### Offline RSS snapshot comparison (Next Frontier NF-037-1)
+
+Actual bounded manual two-snapshot RSS metadata comparison in existing
+Archive, inert native XML parser, no network or persistent data mutation.
+Exact source 066edc555dce9fcd70ed45e078f200c0a880f6f5 tree
+209a26c215bf21c3d468ccc4e5e1cc637a9ffaa2. Mounted hidden pinned Electron
+45.6.1 Chromium parser with production preload 1/1, default focused
+7/7; full 1,540 / 1,494 pass / 27 skip / 19 known restricted-host Discord
+AF_UNIX listen EPERM, CORE0. Standalone future candidate 51/400 narrow,
+12.75%, zero full criteria. No live publication monitoring, native
+installer or stable download claim.
+
+### Existing local resource read, physical Technology console
+
+Corrected bbc8f070/treeea9f6f8c, preserved ea2256f9; the separate original
+wall console opens the unchanged manual CPU/RAM snapshot via plain R only
+when nearby, facing, and present as the exact visible anchored object.
+No new measurement on open, sensor control, file access or profile
+mutation. Initial hidden/moved physical route defect corrected and actual
+independent source, walking and mounted refusal/re-entry tests passed.
+Author 2 clean byte-identical runtime PCKs, 1,690,112 bytes, both mounted,
+five hostile adjacent resources ignored. Independent different packaging
+procedure also passed mounted tests. RSS independently 29/29 plus 13 actual
+Chromium probes; root 8/8 including real hidden Electron. 51/400 narrow,
+0/100 full. No graphical, audible, hardware or stable release claim.
+
+Actual combined RSS + physical Technology source rerun: device read/reopen,
+all six City navigation cases, and 8/8 focused Electron including actual
+pinned hidden Chromium parser and mounted Archive passed. Existing signed
+City registry and CORE service unchanged; independent native-platform
+validation is pending.
+
+### Employee text-only execution policy (Next Frontier NF-041-1)
+
+Actual owner-selected current paused employee restriction in Harness,
+schema 11 policy and proposal revision, unused approval revocation,
+provider tools omitted and actual tool invocation (file/check/plugin/
+delegate and other tools) refused independently of prompts. Restore
+requires exact current scope and separate Cancel-default native consent
+to the existing approval-gated baseline; old proposals cannot revive.
+No new broad privileges, live inference, or undo of already-started work.
+Actual forced-kill recovery and interrupted unused approval void, new
+unlinked actual agent check refused before a receipt, current compatible
+backup/restore, stale HR/Stop/Resume and held actual provider transport
+status tested. Independent held transport stays working until it settles,
+not inaccurately idle when another pending task is revoked.
+
+Exact source a9e1768/tree1504931, preserved 4cc575ac, author 96/96,
+independent 68/68; standalone 1,550 total / 1,504 pass / 27 skip /
+19 unchanged restricted-host Discord AF_UNIX listen EPERM, CORE0.
+Combined 8b1e02c/treecbcd4aea independently 119/119 actual scoped and
+mounted lifecycle tests, preserving RSS and HR bindings and exact supplying
+source paths. Combined 52/400 narrow (13%), zero full gates. Schema 11
+is not downgrade-readable by old builds; retain untouched prior profile
+and backup. No native platform or release claim.
+
+Root exact combined run: 1,553 / 1,506 pass / 28 skip / 19 known
+restricted-host AF_UNIX listen EPERM (all confirmed), zero canceled,
+CORE0; separate actual Chromium plus policy/idle focused20/20,
+manifest2/2. Source evidence only, no native release or publication.
+
+### Saved storyboard draft comparison (Next Frontier NF-080-1)
+
+Read-only selected canonical retained storyboard versus current explicit
+owner draft, exact scope/source recheck, position and changed-field
+metadata with no raw saved dialogue, new revision writes or publishing.
+Source26258db074e5d2f84d9e79a0a4fdcc75673aadd3 tree
+86d892820378d3c9363664fabffd2297e7d5b91e, author18/18 independent55/55,
+full1,557 /1,510 pass /28 skip /19 unchanged restricted-host Discord
+AF_UNIX listen EPERM, CORE0. Standalone future candidate53/400 narrow
+(13.25%), zero broad. Existing prior source persisted after reopen;
+new revision persistence, full creative versioning and native/Godot
+validation still open.
+
+### Independently retained Harness audit checkpoint (Next Frontier NF-045-1)
+
+Actual bounded read-only Security Bureau desk: the owner explicitly
+generates a private token for event prefix #1–N and manually retains it
+outside this app; paste the external reference later to compare one
+consistent current-scope SQLite snapshot. SHA-256 uses canonical typed
+event fields/data, unique current world/profile location and exact end
+ID. Refuse incomplete, unfamiliar, oversized or foreign scope rather
+than infer a match. A valid modified prefix differs; later events are
+not reviewed. No raw payload output, automatic storage, copy, network,
+dispatch, repair, or new permission. No signature, independent time,
+portable recovery or tamper-proof history claim.
+
+Exact corrected source c1d2af7/tree76287a3a, author6/6 actual SQLite,
+oracle, malformed/missing/order/append bounds, unique scope and
+restart/copy/refusal, unchanged main DB/WAL, actual Station routes and
+held Stop/Resume/map/world/tokens. Independent44/44 plus augmented
+held different-map route cleared stale Match/controls. Full1,559 total /
+1,512 pass / 28 skips / 19 unchanged restricted-host Discord AF_UNIX
+listen EPERM; CORE0. Standalone 53/400 narrow (13.25%), zero full
+gates; no native/Godot, trusted time, broader audit, or release claim.
+
+Combined source cc96993/tree3f4f0aed independently 76/76 focused, zero
+fail/skip, both existing read-only features' actual scope and mounted
+lifecycle protections preserved, including prior policy/RSS/exports.
+Combined manifest54/400 narrow (13.5%), zero full. No native package,
+trusted time or full version-history claim.
+
+Root exact source run 1,563 / 1,516 pass / 28 skip / 19 unchanged
+restricted-host Discord AF_UNIX listen EPERM (all confirmed), CORE0,
+separate root30/30 actual mounted audit/storyboard/policy/Chromium,
+manifest2/2. Native release and full roadmap acceptance remain open.
+
+### Agent Annex Work History station
+
+The original wall station opens the existing manual historical Time
+Tracker review via plain H while close and facing the exact visible
+owned anchor; no automatic read, network or URL action, no timer or
+profile change. Existing signed Crew, Operations and conventional
+routes preserved; stale controls cannot affect later sessions. Exact
+f75a470/tree0c5c2148 preserved e591c12f, author and independent actual
+SQLite-derived 25-case review/reopen and mounted runtime, walking and
+hidden/moved/substituted refusal. Two same-procedure author PCKs identical
+1,691,360 bytes; separate independent PCK mounted. Headless life cycle
+2,100→2,100 nodes, peak2,116, resources43→43 over ten opens; no FPS,
+native graphical/device or stable release claim. No extra Frontier credit.
+
+Root combined source rerun passed actual history review/reopen 25 each,
+byte-identical Godot parser, prior device read/reopen and all six City
+navigation cases. Existing reviewed Node integration remains unchanged.
+
+### Local screenplay treatment (Next Frontier NF-078-1)
+
+Actual selected canonical owner storyboard as source of deterministic
+plain-text timed treatment; visible exact UTF-8/hash preview, Cancel-default
+same-live-owner native confirmation, scoped expiring single-use ticket
+and exclusive verified fixed new screenplay-draft.txt. No overwrite,
+invented dialogue, media, provider or publishing. Observed post-open
+drift refuses before bytes; failed writes may leave empty, partial or
+complete reviewed residual, no success/automatic unlink/retry.
+Exact clarified source f8922bae1d22b54ae5a09d3912db45abf4858757 tree
+96916ac2d0f9fdba1db0a601526fa06455e717d8, author36/36 related plus
+final6/6, independent64/64 plus final7/7, final exact full1,569/1,522
+pass/28 skip/19 unchanged restricted-host Discord AF_UNIX listen EPERM,
+CORE0. Standalone55/400 narrow (13.75%), zero broad; full creative
+screenplay editing, multimedia and native/Godot/platform checks open.
+
+### Recorded security conditions (Next Frontier NF-047-1)
+
+Actual local current unique physical Harness review in the existing
+Security Bureau audit desk. Explicitly inspect the latest contiguous
+256 typed event IDs at most, 2 MiB raw text fields cap, count fixed
+approval deny/void, tool deny/refusal, restricted-or-stale employee
+policy, private review refusal, plugin refusal/error/timeout and
+worker revoke conditions; return up to five numeric event IDs per
+category, not raw payload or identities. A condition is not an
+incident, intent/actor attribution or current authorization proof.
+Malformed even unrelated selected event, missing/gap/tail, bounds or
+changed scope means unavailable; zero is not all-clear. No action,
+network, capture, automated monitoring or fictional alert.
+
+Exact corrected source 5a8b776/tree19d38940. Author12/12 related,
+actual scripted owner denial/void/tool/refusal, authorized matching
+private reference refusing tools, persisted UUID worker revoke with
+synthetic key/platform and no link; typed plugin fixture outcomes.
+Independent25/25 plus actual WASM plugin timeout/error and other real
+producer fixtures; isolation refusal fixture only. Exact wording/UI
+independent12/12. Byte-identical DB/WAL, mounted routes and stale
+Stop/Resume/Finder/map/world, independent audit token/report.
+Full1,569 / 1,522 pass / 28 skip / 19 unchanged restricted-host
+Discord AF_UNIX listen EPERM; CORE0. Standalone55/400 narrow
+(13.75%), zero full gates. No native/Godot or stable release claim.
+
+Integrated source 383e109/treef06ea545, independent73/74 focused pass,
+one opt-in RSS native skip due executor reset, zero failures. Root
+separate official pinned Electron restored and actual hidden Chromium
+mounted RSS1/1. Scope, approval and privacy safeguards preserved in
+shared desktop/renderer code, exact supplying other source/test paths.
+Manifest56/400 narrow (14%), zero full gates. No native or stable claim.
+
+Root combined full run 1,575 / 1,527 pass / 28 skip / 20 fail:
+19 existing restricted-host AF_UNIX listen EPERM, plus unchanged
+OpenAI advisory frozen-performance-clock assertion at line85 (expected1,
+actual0; exact prior cause unestablished). Root related41/41, actual
+Chromium1/1 and CORE0, manifest2/2. Combined gate held pending real
+deadline diagnosis; no branch advancement or stable claim.
+
+### Deadline fixture correction; no production behavior changed
+
+Observed legitimate actual pre-dispatch expiry in unchanged OpenAI
+provider after a 25ms credential callback against the original 20ms
+total deadline (one key read, zero requests/cancels); not forensic
+proof of previous test failure's precise cause. Test-only5591ed6/
+tree22ebe364 replaces nondeterministic fragment timing with explicit
+independent monotonic clock progression, preserves exact20ms, original
+real late response cleanup and independent deadline guard. Positive,
+early refusal, four-fragment cancellation and no replay checks.
+Disposable actual hrtime guard removal fails the test. Author106/106,
+independent18/18, root13/13. Exact corrected full1,575/1,528 pass/
+28 skip/19 known restricted-host Discord AF_UNIX listen EPERM
+(all confirmed), CORE0. Combined56/400 narrow (14%) remains,
+0/100 full. No production changes, native package or stable release.
+
+### Optional original Transit wall detail
+
+Corrected exact5ada22f/treec20cc41 preserved952b2a1, optional session
+Original/Detail lower-station HUD; original 20 pieces/240 triangles,
+three shared meshes/two materials, default untouched. Test-only actual
+physics synchronization fixed initial registry restoration fixture,
+original stale refusal and route/lifetime assertions strengthened.
+Actual source atmosphere4/4, two clean author identical runtime packs
+1,694,480 bytes, both mounted, five hostile adjacent resources ignored.
+Independent separately packed mounted3/3, actual wall ray and original
+collider preserved, physical lift/Broadcast and focus, no collision,
+camera/AA/light/registry/profile change. Headless ten toggle cycles
+2,102→2,102 nodes, peak2,123; resources43→43. No rendered FPS/device
+or AAA claim. No extra Frontier credit.
+
+### Private offline research briefing (Next Frontier NF-039-1)
+
+Actual selected owner-approved current project saved revisions become
+literal cited statements, current retained record metadata and evidence
+gap counts. Exact source/packet hashes; no factual truth, authorship,
+credibility or contradiction claim. Map-only/mode/Finder/selection/
+held Stop/Resume/world stale results synchronously scrub old text;
+no auto-copy, writes or network/model. Source6c75c15d6dfbd6b5a78ef0558b554efad685d065
+tree82da04d0a4243629148074e8dd9d87c5366e1ada, author27/27,
+independent52 pass/1 RSS opt-in skip/0 fail, full1,579/1,532 pass/
+28 skip/19 unchanged restricted-host Discord AF_UNIX EPERM, CORE0.
+Standalone57/400 narrow (14.25%), zero broad. Research verification,
+saved reports and native/platform acceptance remain open.
+
+### Next assignment workload preview (Next Frontier NF-094-1)
+
+Actual HR read-only planning aid for the next unqueued assignment:
+choose current project and optional exact saved class, inspect bounded
+actual current world aggregate queue counts, exclude former/offline/
+blocked/running/uncertain and unmatched/missing class in explicit
+first-match precedence. Lower global queue, then selected-project
+queue; equal minima tie, 12 maximum example identities and full tie
+count. No unrelated project names/content in the result, no task
+prefill/creation, change of employee/authority, provider or dispatch.
+Recorded states/profile not availability, ability, fairness or
+measured production capacity. Limits128 roster/projects and10,000 task
+metadata rows, invalid/nonmatching reference/status unavailable.
+
+Exact0bfd052/treef1df8edf author24/24 related, independent23/23 incl
+aggregate2×5000 exact boundary and larger impossible totals refused,
+UUID suffix collision/bidi label checks. Actual persisted local queues
+and child tasks/status/class/dismissal fixtures (not live execution),
+unchanged DB/WAL/task rows, zero provider call, restart, strict current
+physical scope, mounted HR and held route/Stop/Resume/world/events.
+Full1,581 / 1,534 pass / 28 skip / 19 unchanged restricted-host
+Discord AF_UNIX listen EPERM; CORE0. Standalone57/400 narrow
+(14.25%), zero full features. Native/Godot, measured capacity/scheduling
+and stable release remain unverified.
+
+Combined exact2ce7dc0/tree23b0ce6b independently84/84 actual focused,
+zero skips/fail, including restored official Chromium RSS test, HR
+workload and briefing scopes, privacy and all eight route invalidations.
+Exact shared action/context union, other reviewed source/test paths
+unchanged, actual visible HR map-mode old control zero IPC. Combined
+manifest58/400 narrow (14.5%), zero full criteria. No native or stable
+claim yet.
+
+Root exact combined full1,585 / 1,538 pass/28 skip/19 unchanged socket
+EPERM (all confirmed), zero canceled, CORE0; root42/42 focused actual
+Chromium, workload and briefing lifecycle plus prior policy/audit and
+security, manifest2/2. Native acceptance and release gates remain open.
+
+### Offline supplied webpage text archive (Next Frontier NF-035-1)
+
+Exact accepted owner-pasted plain UTF-8 and recorded unverified URL
+saved to existing owner-only Memory after visible preview/digest and
+same-live-window native confirmation. One-use unique physical scope,
+transaction rollback, original version/digest after edit/reopen,
+separate duplicate capture histories, generic import quarantine and no
+automatic recall/network/provider. Actual mounted literal preview and
+saved search/View, stale input/map/Finder/mode/pause/world approval
+revocation. Source8315bff72213af6ab7dbd8f183f7968ee5b4cff4
+tree521e720af579eccc36b8d8e1f97125c832076dab, author43/43 independent66/66,
+full1,590/1,543 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero broad.
+No live capture, external identity verification or native/platform claim.
+
+### Physical Memory local notebook recovery cabinet
+
+Exact f7aa2b6/tree9523156a preserved cb18e2aa; plain V close/facing
+visible owned original cabinet opens existing fixed local recovery empty,
+no automatic read/restore, unchanged signed Notebook F/conventional/
+Retail and original draft/revision/pending-file guards. Author and
+independent actual thirteen source stages and mounted recovery/reopen
+and unsafe symlink refusal, only existing note file unchanged elsewhere;
+author two identical clean 1,696,256-byte packs, five adjacent hostile
+fixtures ignored; independent separate pack actual walk/wall collider/
+retained callback and focus. Headless 84 triangles, ten open/close
+cycles2,112→2,112 nodes, resources43→43. No new authority or native
+graphics/device/FPS claim. No extra narrow Frontier criterion credit.
+
+Root combined actual source recovery driver 13/13 and City navigation
+6/6 passed on the exact supplying City bytes; earlier private webpage
+archive source unchanged.
+
+### Next Frontier NF-057 — local reversible low-power presentation
+
+Review and confirm Reduce motion, Low effects and automatic Palm Court Off in existing Comfort and display; original tuple persists for explicit restore or keep-current. Existing manual still preview, other preferences, projects and dispatch unaffected. Native scoped single-use review, strict canonical bounded disk inspection, unique exclusive settings temp and exact post-close bytes, real FIFO refusal, actual missing-root first-run creation and discarded passive redraw, stale same-route/Finder/Stop/Resume/world controls denied. Same profile restart only; existing selected-world backup does not include display.json; older app save may remove optional metadata. No OS power configuration or physical energy/FPS claims.
+
+Exact source6cd4472f4458ccf36bd124358a51f9ac39e4c090 tree01131beb3ffd19564762e36bd03772cc54ba26a5, author69/69 related (10 new), independent56/56 plus first startup/old temp link/separate process restore and mounted/FIFO tests. Full1,596 total /1,549 pass /28 skip /19 unchanged restricted-host Discord AF_UNIX listen EPERM; CORE0. Standalone manifest59/400 narrow (14.75%) /0 full. Actual named Linux source scheduling evidence only, native Windows/macOS/Linux packages, Godot/Pi, power measurements and stable release unverified. See docs/frontier/LOW_POWER_PRESENTATION.md.
+
+Combined source9fbb0da/tree03542070 independently79/80 focused pass,
+one opt-in Chromium skip removed by executor reset, zero failures,
+both manifests4/4; root official pinned Electron restored and actual
+Chromium1/1. Shared main consent/route context union reviewed; all
+other supplying source/test blobs exact, first launch and safe writer
+plus private webpage approved record/held scope and stale controls.
+Combined manifest60/400 narrow (15%), 0/100 full; no native or
+measured hardware energy claim.
+
+Root exact combined1,601 / 1,554 pass /28 skip/19 known restricted-host
+socket EPERM failures (all confirmed), CORE0; separate50/50 actual
+power, Archive and prior lifecycle/permission tests, Chromium1/1 and
+manifest2/2. Source acceptance only, no stable/native or measured
+energy claim.
+
+### Offline ComfyUI graph inspection (Next Frontier NF-072-1)
+
+Executive HQ Creative Studios explicit owner-pasted API-format graph
+inspection with exact bounded node/link metadata, unfamiliar class names
+withheld, no data reflection beyond reviewed structural fields. Duplicate
+keys, unsupported format, cycles, unreasonable bounds and dangling links
+refused; no execution, file access, persistence, IPC, API or provider.
+Mounted selection/route/modal/map/pause/world input and result scrub,
+including accepted automatic project replacement before held refresh.
+Source7a12872768bc9a9d82b73ac44d048c1871dd0a67
+tree1961ba5ba817733f72be752eb00796ab2d658a34, author24/24 independent42/42,
+full1,593/1,546 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone60/400 narrow (15%), zero broad.
+No installed dependency validation, actual live ComfyUI workflow
+execution, native application acceptance, GPU performance or platform claim.
+
+Combined exact6d10d7a/tree23aebcdf independently85/86 focused pass,
+one opt-in native RSS skip, zero failures. Root31/31 related including
+actual pinned Chromium and graph/private archive/power lifecycle;
+full1,604/1,557 pass/28 skip/19 existing socket EPERM, CORE0,
+manifest2/2. Integrated source61/400 narrow (15.25%), zero full.
+Native package/release and live ComfyUI execution remain open.
+
+### Raspberry Pi lightweight Godot 2D foundation
+
+Exact39541c0/tree7128e853 preserved37144bb. Source opt-in
+--pi-lightweight actual cap30, retains lower17, uses Low effects in
+four views and locks session preference without persisting. Existing
+default and worker/unknown malformed refusal retained. Author and
+independent actual source + ARM64 preset data PCK mounted x64, seeded
+saved settings bytes/mtime intact; root actual source four cap runs,
+main entry/refusal and isolated worker line passed. Exact-source
+standalone ARM64 archive built twice with repository's official
+hash-pinned template, ELF+ZIP identical, AArch64 interpreter verified.
+Archive 30,871,134B SHA39729049238d5760cbb1188a7e3ddb2fd2510dfa7c21bc816fc140e17bde44f2,
+embedded PCK3,731,348B SHA37696ec098f61686386f75dc82704c594150c1573e0814f901b0c9c82f2f2a98
+verified actual x64 runtime startup/refusal. ARM executable unlaunched
+(no emulator/sysroot), physical Pi, graphic/FPS/CPU/RAM/thermal and
+signed release unchecked. Private experimental artifact only, no
+published stable release. No extra criterion credit.
+
+### Future roadmap integration preflight (2026-12-27; private source)
+
+The reviewed future source d3a7a0b73270a8679880cb2164edcfa52cfc67a2
+(tree 2a4d408715bfc16e20e40d1aa41bf61d6ce798d2) was locally integrated
+with the detached verified PR #227 synchronization b1a2d6eea26cc7ee58ba02820f04731f56b1df6d
+(tree 50ba0fc70ba8ecd54778fbd53a0d0daf77cff8f6; main parent 7174735).
+The original Mac observation functions and threshold-bearing tests are
+preserved. Five conflicts: development history (both retained), Godot
+Station (independent calculator/radio and keyboard-caption functions),
+and Electron display, main and Settings. The merged Electron launch
+overlay is distinct from the durable reviewed NF057 tuple: Pi launch
+sets temporary motion/effects/lighting while ordinary saves keep those
+saved fields, the hardened display-file writer and appearance/profile
+metadata; the durable profile review is unavailable in Pi launch at
+both native IPC and UI. Normal launch still offers reviewed apply,
+restore and keep. An actual conflict probe caught a new kiosk's
+floor-glint layer built in Pi mode; it is now omitted only in that
+mode, retaining normal scene art. The original Pi test passes with
+colony 1352 to 1119 and local 3379 to 3164 SVG descendants.
+
+Godot source initially demonstrated that adding Nexus calculator/time
+tracker buttons ahead of original route controls changed the
+intentional lost-F6 reproduction to Calculator instead of Crew
+Quarters. The new buttons now follow the established Nexus transit
+controls, restoring the exact original lost-F6 failure fixture and
+normal Work route, with no acceptance assertion removed or weakened.
+The source Chosen 169 presses/two saves, Work 209 presses/eight
+saves/day three (including lost-F6 and compact focus), Brought 307
+presses/five saves and Keys first/restart all passed. Calculator
+cross-edition 83-case oracle and mounted source; Time Tracker 25-case
+review and 25-case reopen; Pi caps 0/30/17/0 and actual main entry and
+malformed worker refusal all passed. 106 focused Mac Python helpers,
+50 focused Node Pi/display/update/package/release tests including
+native IPC rejection of durable power-review operations during a
+temporary Pi session and retention after restart, eight Python Pi
+launcher tests and CORE rehearsal passed. Native macOS, actual
+packaged graphics and physical Pi remain unverified. This is private
+preflight, not merged main, not a new release gate pass and not an
+additional Frontier acceptance criterion.
+
+Independent reviewer approved source-only synchronization at
+d7a45d99e7f2133fc0217182c55aa74f91215943 (tree
+90471a60ed2774f9b76bb990f1e5b9bacff47fbb): actual Linkedom map count
+test, saved versus effective Pi overlay, whole-view save retaining
+durable NF057 snapshot, appearance import/named/district operations
+and original tuple restoration preserving appearance choices all
+passed. The Mac Work driver and original lost-F6 assertion source
+blobs match b1a2d6e exactly. The reviewer's temporary-directory
+restriction prevented independent Mac helper runs; no pass is claimed
+for those in that environment. Author full Node run on the exact
+reviewed source: 1608 total, 1561 passed, 28 opt-in skips, 19 failures
+all confirmed existing sandbox Discord socket listen EPERM (both
+error-message and code counts 19); not a green full suite. Frontier
+manifest 2/2 tests, unchanged 61/400 narrow verified (15.25%) and 0/100
+broad complete. No native or additional release gate claim. These are
+source preflight results only, requiring fresh exact-head native checks
+after PR #227 and current-main integration.

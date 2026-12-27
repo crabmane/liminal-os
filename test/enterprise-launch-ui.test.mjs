@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {parseHTML} from 'linkedom';
+import {keepGlobals} from './dom.mjs';
+import {HarnessHub} from '../src/harness/desktop.js';
+import {OrganizationRegistry} from '../src/core/organizations.js';
+import {Multiverse} from '../src/core/multiverse.js';
+import display from '../src/core/display.js';
+
+test('real HQ launch planner previews exact draft then saves disabled after native consent',async t=>{
+  keepGlobals(t,'window','document');
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-launch-ui-'))),registry=new OrganizationRegistry(root);
+  const activeId=registry.selectedId,profile=registry.profileFor(activeId),worlds=new Multiverse(profile);let allowLaunch=false;const hub=new HarnessHub({confirmLaunchPlan:async()=>allowLaunch});
+  t.after(()=>{hub.closeAll();worlds.close();fs.rmSync(root,{recursive:true,force:true});});
+  const api=hub.actions(()=>({id:worlds.activeId,root:worlds.active.root,paused:true}));
+  const person=api.harnessAgentCreate({name:'Archivist',provider:{kind:'scripted'}}),p=api.harnessProjectCreate({name:'Launch Site'});
+  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
+  Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+  const calls=[];
+  window.mall={call:async(name,...args)=>{
+    calls.push(name);
+    if(name==='summary')return {...worlds.active.summary(),worldId:worlds.activeId,worldLabel:'Mall',paused:true};
+    if(name==='displayGet')return {prefs:display.load(profile),gpu:{drawing:true}};
+    if(name==='organizationsList')return {...registry.list(),activeId};
+    if(api[name])return api[name](...args);
+    throw Error('Unavailable fixture capability: '+name);
+  },onUpdate(){},onHarness(){}};
+  await import('../src/ui/app.mjs?enterprise-launch-ui');
+  const panel=document.getElementById('panel'),btn=label=>[...panel.querySelectorAll('button')].find(b=>b.textContent===label);
+  const until=async fn=>{for(let i=0;i<400;i++){const v=fn();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(panel.textContent);};
+  (await until(()=>btn('Executive Headquarters'))).click();
+  (await until(()=>btn('Open Product Launch Planner'))).click();
+  const save=await until(()=>btn('Save reviewed launch plan…')),preview=btn('Preview launch plan');
+  const field=label=>panel.querySelector('[aria-label="'+label+'"]');
+  const select=(label,value)=>{const s=field(label);for(const opt of s.options)opt.removeAttribute('selected');[...s.options].find(opt=>opt.value===value).selected=true;s.dispatchEvent(new window.Event('change'));assert.equal(s.value,value);};
+  const write=(label,value)=>{const f=field(label);f.value=value;f.dispatchEvent(new window.Event('input'));};
+  select('Launch project',p.id);for(const role of ['Research','Campaign','Website','Review'])select(role+' employee',person.id);
+  write('Launch workflow name','Local launch');write('Launch objective','Draft a launch');
+  assert.equal(save.disabled,true);preview.click();await until(()=>!save.disabled);
+  const h=hub.worlds.get(worlds.activeId).harness;assert.equal(h.automation.list().length,0);assert.match(panel.textContent,/Disabled · no schedule · no trigger/);
+  write('Launch objective','Revised objective');assert.equal(save.disabled,true);preview.click();await until(()=>!save.disabled);
+  save.click();await until(()=>document.getElementById('notice').textContent.includes('cancelled'));assert.equal(h.automation.list().length,0);
+  allowLaunch=true;save.click();await until(()=>panel.textContent.includes('Saved disabled workflow'));
+  const w=h.automation.list()[0];assert.equal(w.enabled,false);assert.equal(w.schedule,null);assert.equal(w.trigger,null);assert.equal(h.tasks().length,0);
+});

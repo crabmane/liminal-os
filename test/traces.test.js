@@ -291,3 +291,91 @@ test('duplicate custom trace id is rejected', () => {
     (e) => e.code === 'DUPLICATE_ID'
   );
 });
+
+test('restore redacts/caps incoming summaries and user text, rejects duplicate/agent/unsafe fields and derives IDs',()=>{
+  const store=fastStore();
+  const a=store.leave({id:'trace-23',locationId:'x',phraseId:'try-logs',authorKind:'user',freeText:'review',now:T0});
+  store.recordFailure({locationId:'x',summary:'first',now:T0});
+  const clean=store.toJSON();
+  const mutate=fn=>{const x=structuredClone(clean);fn(x);return x;};
+  const forged=mutate(x=>{
+    x.traces[0].freeText='api_key=synthetic-secret-key-123456789';
+    x.failures[0].summary='password=synthetic-secret-key-987654321 '+ 'x'.repeat(100);
+    x.failures[0].id='failure-40';x.nextTraceSeq=1;x.nextFailureSeq=1;
+  });
+  const restored=createTraceStore.fromJSON(forged,{maxSummaryLength:35});
+  assert.equal(restored.get(a.id,T0).freeText,'api_key=[REDACTED]');
+  assert.match(restored.failuresAt('x')[0].summary,/password=\[REDACTED\]/);
+  assert.equal(restored.failuresAt('x')[0].truncated,true);
+  assert.deepEqual(restored.failuresAt('x',0),[]);
+  assert.equal(restored.leave({locationId:'x',phraseId:'well-done',authorKind:'agent',now:T0}).id,'trace-24');
+  assert.equal(restored.recordFailure({locationId:'x',summary:'next',now:T0}).id,'failure-41');
+  assert.doesNotMatch(JSON.stringify(restored),/synthetic-secret-key/);
+  for(const fn of [
+    x=>x.traces.push({...x.traces[0]}),
+    x=>x.failures.push({...x.failures[0]}),
+    x=>x.traces[0].authorKind='agent',
+    x=>x.traces[0].locationId='password=secret',
+    x=>x.traces[0].score=99,
+    x=>x.traces[0].expiresAtMs=1e30,
+    x=>x.config.maxSummaryLength=1e10,
+    x=>x.failures[0].extra='private',
+  ])assert.throws(()=>createTraceStore.fromJSON(mutate(fn)));
+});
+
+test('aggregate trace limit is atomic and accepted snapshots remain restorable',()=>{
+  const store=fastStore({maxFreeTextLength:4096});
+  let refused=false;
+  for(let i=0;i<1000;i++){
+    // An independent expected state is retained for the refusal boundary.
+    const before=store.toJSON();
+    try{store.leave({locationId:'x',phraseId:'try-logs',authorKind:'user',freeText:'A'.repeat(4096),now:T0});}
+    catch(e){
+      assert.match(e.message,/retention budget/);
+      assert.deepEqual(store.toJSON(),before);
+      refused=true;break;
+    }
+  }
+  assert.ok(refused,'aggregate byte cap must refuse a new trace');
+  const saved=JSON.stringify(store);
+  assert.ok(Buffer.byteLength(saved)<=4*1024*1024);
+  assert.deepEqual(createTraceStore.fromJSON(saved).toJSON(),store.toJSON());
+  assert.throws(()=>fastStore().leave({locationId:'x',phraseId:'try-logs',authorKind:'user',freeText:'bad \ud800',now:T0}),/input limit/);
+  const capped=fastStore({maxFreeTextLength:1});
+  capped.leave({locationId:'x',phraseId:'try-logs',authorKind:'user',freeText:'😀',now:T0});
+  assert.deepEqual(createTraceStore.fromJSON(JSON.stringify(capped)).toJSON(),capped.toJSON(),'truncation cannot split a Unicode scalar');
+});
+
+test('clock reentrancy cannot lose trace votes, duplicate IDs or prune partially',()=>{
+  const store=fastStore();
+  const entry={locationId:'x',phraseId:'well-done',now:T0};
+  const reentrant=e=>e.code==='REENTRANT_STORE_OPERATION';
+  const first=store.leave(entry);
+  const fail={locationId:'x',summary:'Review.',now:T0};
+  function unchanged(call){
+    const before=store.toJSON();
+    assert.throws(call,reentrant);
+    assert.deepEqual(store.toJSON(),before);
+  }
+  unchanged(()=>store.leave({...entry,now:()=>{store.leave(entry);return T0;}}));
+  unchanged(()=>store.rate(first.id,1,{now:()=>{store.rate(first.id,1,{now:T0});return T0;}}));
+  store.rate(first.id,1,{now:()=>{assert.throws(()=>store.rate(first.id,1,{now:T0}),reentrant);return T0;}});
+  assert.equal(store.get(first.id,T0).upvotes,1);
+  unchanged(()=>store.recordFailure({...fail,now:()=>{store.recordFailure(fail);return T0;}}));
+  for(const call of [
+    now=>store.list('x',now),now=>store.listWithReport('x',now),
+    now=>store.prune(now),now=>store.get(first.id,now),
+  ]){
+    unchanged(()=>call(()=>{store.prune(T0+1e9);return T0;}));
+    unchanged(()=>call(()=>{store.leave(entry);return T0;}));
+    const before=store.toJSON();
+    assert.throws(()=>call(()=>{throw Error('clock failed');}),/clock failed/);
+    assert.deepEqual(store.toJSON(),before);
+  }
+  // Guard is per store, and releases even if an outer operation throws.
+  const other=fastStore();
+  store.recordFailure({...fail,now:()=>{other.recordFailure(fail);return T0;}});
+  assert.equal(store.failuresAt('x').length,1);
+  assert.equal(other.failuresAt('x').length,1);
+  assert.deepEqual(createTraceStore.fromJSON(JSON.stringify(store)).toJSON(),store.toJSON());
+});

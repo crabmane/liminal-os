@@ -26,7 +26,7 @@ async function reviewed(w) {
   const june = w.agent('June', 'Archivist', 'Report: filed the directories'), kit = w.agent('Kit', 'Engineer'), moss = w.agent('Moss', 'Sentinel', 'PASS: reads well');
   w.r.start();
   const flow = w.h.automation.fromTemplate({ templateId: 'review-on-done', projectId: w.project.id, agentId: moss.id });
-  w.h.automation.update(flow.id, { enabled: true });
+  w.h.automation.update(flow.id, { enabled: true, reviewToken:flow.reviewToken });
   w.h.createTask({ agentId: june.id, projectId: w.project.id, title: 'File the directories', goal: 'File them.' });
   await settle(w.r);
   return { june, kit, moss };

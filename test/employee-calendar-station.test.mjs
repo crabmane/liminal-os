@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {parseHTML} from 'linkedom';
+import {keepGlobals} from './dom.mjs';
+import {HarnessHub} from '../src/harness/desktop.js';
+import {tempDir} from './tempdir.js';
+test('actual Station Calendar explicit employee link, ordinary preservation, former history, deliberate unlink and stale route refusal',async t=>{
+ keepGlobals(t,'window','document');
+ const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ let world={id:'A',root:tempDir('employee-calendar-station-'),paused:true};const hub=new HarnessHub(),api=hub.actions(()=>world);t.after(()=>hub.closeAll());
+ const lead=api.harnessAgentCreate({name:'Lead',profession:'Engineer',provider:{kind:'scripted'}});
+ const employee=api.harnessHire({leadId:lead.id,name:'Linked employee',profession:'Archivist'});
+ const h=hub.worlds.get(world.id).harness,start=Date.UTC(2027,1,1,12),end=start+3600000;
+ const legacy=api.harnessCalendarChange({op:'create',expectedRevision:null,title:'Existing owner event',start,end});
+ let rosterReads=0,linkedSaves=0,ownerSaves=0,hold=false,release;
+ window.mall={call:async(name,...args)=>{
+  if(name==='summary')return {worldId:world.id,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};
+  if(name==='harnessCalendarEmployeeRoster'){rosterReads++;const v=api[name](...args);if(hold)return new Promise(r=>release=()=>r(v));return v;}
+  if(name==='harnessCalendarEmployeeChange')linkedSaves++;
+  if(name==='harnessCalendarChange')ownerSaves++;
+  return api[name](...args);
+ },onUpdate(){},onHarness(){}};
+ await import('../src/ui/app.mjs?employee-calendar-station');
+ const panel=document.getElementById('panel'),btn=name=>[...panel.querySelectorAll('button')].find(b=>b.textContent===name);
+ const until=async(pred,msg)=>{for(let i=0;i<400;i++){if(pred())return;await new Promise(r=>setTimeout(r,5));}assert.fail(msg+' '+panel.textContent);};
+ const click=name=>{const b=btn(name);assert.ok(b&&!b.disabled,name);b.click();};
+ const field=(label,value)=>{const f=panel.querySelector('[aria-label="'+label+'"]');f.value=value;f.dispatchEvent(new window.Event('input'));};
+ const select=()=>panel.querySelector('[aria-label="Appointment employee association"]');
+ const choose=id=>{const e=select();e.querySelector('option[selected]')?.removeAttribute('selected');e.querySelector('option[value="'+id+'"]').selected=true;e.dispatchEvent(new window.Event('change'));};
+ document.getElementById('desktop-open').click();await until(()=>panel.querySelector('[data-launch-app="calendar"]'),'desktop');
+ panel.querySelector('[data-launch-app="calendar"]').click();await until(()=>btn('Choose employee association'),'calendar');
+ assert.equal(rosterReads,0);assert.equal(select().disabled,true);assert.equal(api.harnessCalendar().version,1);
+ field('Appointment title','Employee review');field('Appointment start','2027-02-02T12:00');field('Appointment end','2027-02-02T13:00');
+ click('Choose employee association');await until(()=>select().querySelector('option[value="'+employee.id+'"]'),'scoped roster');assert.equal(select().value,'keep');
+ choose(employee.id);click('Save appointment');
+ await until(()=>api.harnessCalendar().version===2&&!btn('Save appointment').disabled,'linked save');
+ let v=api.harnessCalendar();assert.equal(v.events.find(e=>e.title==='Employee review').employeeId,employee.id);assert.deepEqual(v.events.find(e=>e.id===legacy.events[0].id),{...legacy.events[0],employeeId:null});assert.equal(linkedSaves,1);assert.equal(ownerSaves,0);
+ const eid=v.events.find(e=>e.employeeId===employee.id).id;
+ h.hr.fire(h.hr.review(employee.id));
+ click('Employee review');click('Choose employee association');await until(()=>panel.textContent.includes('Former employee: Linked employee'),'historical linked name');
+ assert.equal(select().querySelector('option[value="'+employee.id+'"]'),null);assert.equal(select().value,'keep');
+ field('Appointment title','Historical retained');click('Save appointment');await until(()=>api.harnessCalendar().events.some(e=>e.title==='Historical retained')&&btn('Historical retained')&&!btn('Historical retained').disabled,'ordinary edit');assert.equal(api.harnessCalendar().events.find(e=>e.id===eid).employeeId,employee.id);assert.equal(ownerSaves,1);
+ click('Historical retained');click('Choose employee association');await until(()=>!select().disabled,'fresh chooser');choose('none');click('Save appointment');
+ await until(()=>api.harnessCalendar().events.find(e=>e.id===eid).employeeId===null&&!btn('Choose employee association').disabled,'deliberate unlink');assert.equal(linkedSaves,2);
+ assert.equal(h.tasks().length,0);assert.equal(h.approvals().length,0);
+ // Detached chooser response cannot create or save a link in the newer pane.
+ hold=true;click('Choose employee association');await until(()=>release,'held roster');
+ document.getElementById('desktop-open').click();await until(()=>panel.querySelector('[data-launch-app="calendar"]'),'detached');
+ release();await new Promise(r=>setTimeout(r,20));assert.equal(panel.querySelector('[aria-label="Appointment employee association"]'),null);assert.equal(linkedSaves,2);
+});

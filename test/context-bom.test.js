@@ -173,3 +173,90 @@ test('generatedAt is null without a clock and uses the injected clock when given
   const bom = createContextBom({ windowTokens: 10, now: () => 0 });
   assert.equal(bom.report().generatedAt, '1970-01-01T00:00:00.000Z');
 });
+
+test('aggregate context at the numeric boundary is exact; overflowing blocks leave no labels or records', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const bom = createContextBom({ windowTokens: max });
+  bom.addBlock({ kind: 'system', label: 'sys', tokens: max - 1 });
+  bom.addBlock({ kind: 'user', label: 'last', text: 'text', visibleToUser: true });
+  const before = bom.report();
+  assert.equal(before.usedTokens, max);
+  assert.equal(before.estimatedTokens, 1);
+  assert.equal(before.invisibleOverheadTokens, max - 1);
+  assert.equal(before.byKind.system.tokens, max - 1);
+  for (const tokens of [1, 2, max]) {
+    assert.throws(() => bom.addBlock({ kind: 'system', label: 'retry', tokens }), /aggregate tokens exceed safe integer/);
+    assert.deepEqual(bom.report(), before);
+  }
+  assert.equal(bom.addBlock({ kind: 'system', label: 'retry', tokens: 0 }).tokens, 0);
+  assert.equal(bom.report().usedTokens, max);
+});
+
+test('diff independently verifies baseline counts and aggregate, including absent stored sum', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const bom = createContextBom({ windowTokens: 100 });
+  const current = bom.addBlock({ kind: 'user', label: 'x', tokens: 1 });
+  const blocks = [{ ...current, tokens: max }, { ...current, label: 'y', tokens: 2 }];
+  for (const usedTokens of [undefined, max, 9007199254740992]) {
+    assert.throws(() => bom.diff({ blocks, usedTokens }), /aggregate tokens exceed safe integer/);
+  }
+  for (const bad of [-1, 1.5, undefined, '1', Infinity, max + 1]) {
+    assert.throws(() => bom.diff({ blocks: [{ ...current, tokens: bad }] }), /non-negative integer/);
+  }
+  assert.throws(() => bom.diff({ blocks: [current], usedTokens: 0 }), /does not match blocks total/);
+  assert.equal(bom.diff({ blocks: [{ ...current, tokens: max }] }).deltaUsedTokens, 1 - max);
+  assert.equal(bom.report().usedTokens, 1);
+});
+
+test('passive context input envelopes reject accessors/proxies without invoking active JavaScript or mutating', () => {
+  const bom = createContextBom({ windowTokens: 100 });
+  const base = bom.addBlock({ kind: 'user', label: 'base', tokens: 1 });
+  let entered = 0;
+  const active = () => { entered += 1; bom.addBlock({ kind: 'user', label: 'injected', tokens: 1 }); return 1; };
+  const before = bom.report();
+  const getter = { kind: 'user', label: 'outer', get tokens() { return active(); } };
+  const proxy = new Proxy(getter, { ownKeys: active });
+  for (const bad of [getter, proxy, { ...base, get unknown() { return active(); } }]) {
+    assert.throws(() => bom.addBlock(bad), /data/);
+    assert.throws(() => bom.diff({ blocks: [bad] }), /data/);
+  }
+  const arrayWithGetter = []; Object.defineProperty(arrayWithGetter, '0', { get: active, enumerable: true });
+  for (const baseline of [
+    { get blocks() { return active(); } }, { blocks: arrayWithGetter },
+    { blocks: new Proxy([base], { get: active }) }, { blocks: [base], get usedTokens() { return active(); } },
+    new Proxy({ blocks: [base] }, { ownKeys: active }),
+  ]) {
+    assert.throws(() => bom.diff(baseline), /data/);
+  }
+  assert.throws(() => createContextBom({ get windowTokens() { return active(); } }), /data/);
+  assert.throws(() => bom.addBlock({ kind: { toJSON: active }, label: 'bad', tokens: 2 }), /unknown kind/);
+  assert.throws(() => bom.addBlock({ kind: new Proxy({}, { get: active }), label: 'bad', tokens: 2 }), /unknown kind/);
+  assert.throws(() => createContextBom({ windowTokens: 100, now: new Proxy(new Date(0), { getPrototypeOf: active }) }), /now/);
+  assert.equal(entered, 0);
+  assert.deepEqual(bom.report(), before);
+});
+
+test('removed baseline projection contains only accounting fields and recomputed shares, never arbitrary metadata', () => {
+  const bom = createContextBom({ windowTokens: 10 });
+  const d = bom.diff({ windowTokens: 100, usedTokens: 40, blocks: [
+    { label: 'old', kind: 'history', tokens: 40, estimated: false, visibleToUser: true,
+      share: 999, shareOfWindow: 999, text: 'private text', privateMetadata: { token: 'private' } },
+  ] });
+  assert.deepEqual(d.removed, [{ label: 'old', kind: 'history', tokens: 40, estimated: false,
+    visibleToUser: true, share: 1, shareOfWindow: 0.4 }]);
+  assert.doesNotMatch(JSON.stringify(d), /private/);
+});
+
+test('trusted optional clock cannot mutate or recursively report during report', () => {
+  let mode = 'ordinary', bom;
+  bom = createContextBom({ windowTokens: 10, now: () => {
+    if (mode === 'mutate') return bom.addBlock({ kind: 'user', label: 'injected', tokens: 2 });
+    if (mode === 'reenter') return bom.report();
+    return 0;
+  } });
+  bom.addBlock({ kind: 'user', label: 'base', tokens: 1 });
+  const before = bom.report();
+  mode = 'mutate'; assert.throws(() => bom.report(), /cannot mutate during report clock/);
+  mode = 'reenter'; assert.throws(() => bom.report(), /reentrant clock/);
+  mode = 'ordinary'; assert.deepEqual(bom.report(), before);
+});

@@ -1,0 +1,84 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {Harness}=require('../src/harness'),{HarnessHub}=require('../src/harness/desktop');
+const {viewCRM,changeCRM,crmBackupRecord}=require('../src/harness/crm');
+const {DatabaseSync}=require('node:sqlite');
+const {exportBackup,restoreBackup}=require('../src/core/backup');
+const {Multiverse}=require('../src/core/multiverse');
+const KEY='enterprise.crm.v1';
+const draft={op:'create',expectedRevision:null,company:'Example local business',stage:'lead',contact:'Owner-approved fixture@example.test',followup:'2028-02-29',notes:'Private fixture note'};
+function home(t){const p=fs.mkdtempSync(path.join(os.tmpdir(),'crm-'));t.after(()=>fs.rmSync(p,{recursive:true,force:true}));return p;}
+test('bounded private lead pipeline survives restart; stage counts and archival are real and reversible',t=>{
+  const dir=home(t);let h=new Harness(dir);t.after(()=>h.close());
+  const initial=h.events.list({limit:1000}),p=changeCRM(h,draft),id=p.leads[0].id;
+  const edit=changeCRM(h,{...draft,op:'update',id,expectedRevision:p.revision,stage:'proposal'});
+  assert.deepEqual(edit.counts,{lead:0,qualified:0,proposal:1,won:0,lost:0,archived:0});
+  assert.throws(()=>changeCRM(h,{...draft,expectedRevision:p.revision}),/changed/);
+  const archived=changeCRM(h,{op:'archive',expectedRevision:edit.revision,id});
+  assert.equal(archived.counts.proposal,0);assert.equal(archived.counts.archived,1);
+  assert.throws(()=>changeCRM(h,{...draft,op:'update',id,expectedRevision:archived.revision}));
+  assert.throws(()=>changeCRM(h,{op:'archive',id,expectedRevision:archived.revision}));
+  h.close();h=new Harness(dir);assert.deepEqual(viewCRM(h),archived);
+  const reopened=changeCRM(h,{op:'reopen',id,expectedRevision:archived.revision});
+  assert.equal(reopened.counts.proposal,1);assert.equal(reopened.leads[0].contact,draft.contact);
+  assert.deepEqual(h.events.list({limit:1000}),initial);assert.equal(h.tasks().length,0);assert.equal(h.approvals().length,0);
+  assert.equal(h.get('SELECT COUNT(*) n FROM memories').n,0);
+  assert.doesNotMatch(JSON.stringify(h.state()),/private fixture|fixture@example\.test|Example local business/);
+});
+test('strict operation validation, caps, no unknown fields, credentials or malformed saved overwrite',t=>{
+  const h=new Harness(home(t));t.after(()=>h.close());
+  for(const input of [{...draft,followup:'2027-02-29'},{...draft,followup:'2028-2-29'},{...draft,followup:'2028-02-30'},{...draft,stage:'send'},{...draft,company:'x'.repeat(121)},{...draft,contact:'x'.repeat(241)},{...draft,notes:'x'.repeat(1001)},{...draft,contact:'sk-abcdefghijklmnopqrstuvwxyz0123456789'},{...draft,notes:'a\0b'},{...draft,archived:false},{...draft,provider:'ollama'}, {...draft,expectedRevision:'bad'},{...draft,op:'delete'}])assert.throws(()=>changeCRM(h,input));
+  assert.equal(viewCRM(h).revision,null);
+  let v=viewCRM(h);
+  for(let i=0;i<100;i++)v=changeCRM(h,{...draft,company:'Company '+i,expectedRevision:v.revision});
+  assert.throws(()=>changeCRM(h,{...draft,expectedRevision:v.revision}),/at most/);
+  v=changeCRM(h,{op:'archive',id:v.leads[0].id,expectedRevision:v.revision});
+  assert.throws(()=>changeCRM(h,{...draft,expectedRevision:v.revision}),/at most/);
+  h.run('UPDATE settings SET value=? WHERE key=?','{"malformed":true}',KEY);
+  assert.throws(()=>viewCRM(h),/invalid/);assert.throws(()=>changeCRM(h,draft),/invalid/);
+  assert.equal(h.get('SELECT value FROM settings WHERE key=?',KEY).value,'{"malformed":true}');
+});
+test('desktop scope prevents world/root/reopen/other org stale writes and no unopened runtime dispatch',async t=>{
+  const dir=home(t),one=path.join(dir,'one'),two=path.join(dir,'two'),three=path.join(dir,'three');
+  const seed=new Harness(path.join(one,'harness'));
+  const p=seed.createProject({name:'Pending'}),a=seed.createAgent({name:'Pending agent',provider:{kind:'scripted',script:[{say:'must not run'}]}});
+  const task=seed.createTask({projectId:p.id,agentId:a.id,title:'Queued',goal:'No dispatch'});
+  seed.close();fs.mkdirSync(two);fs.mkdirSync(three);
+  let id='one',root=one,paused=false,calls=0;const hub=new HarnessHub({chat:async()=>{calls++;throw Error('must not execute');}}),api=hub.actions(()=>({id,root,paused}));
+  t.after(()=>hub.closeAll());
+  assert.match(api.harnessCRM().reason,/No runtime/);assert.throws(()=>api.harnessCRMChange('one','forged',draft));
+  await new Promise(r=>setTimeout(r,30));assert.equal(hub.worlds.size,0);assert.equal(calls,0);
+  const db=new DatabaseSync(path.join(one,'harness','harness.db'),{readOnly:true});assert.equal(db.prepare('SELECT status FROM tasks WHERE id=?').get(task.id).status,'queued');db.close();
+  id='two';root=two;paused=true;assert.match(api.harnessCRM().reason,/No runtime/);assert.equal(fs.existsSync(path.join(two,'harness')),false);
+  api.harnessAgentCreate({name:'Fixture',provider:{kind:'scripted'}});
+  const empty=api.harnessCRM();
+  assert.equal(empty.revision,null);
+  root=three;assert.match(api.harnessCRM().reason,/No runtime/);assert.throws(()=>api.harnessCRMChange('two',empty.scope,draft));
+  const other=new HarnessHub(),otherAPI=other.actions(()=>({id:'two',root:three,paused:true}));t.after(()=>other.closeAll());
+  otherAPI.harnessAgentCreate({name:'other organization',provider:{kind:'scripted'}});
+  assert.throws(()=>otherAPI.harnessCRMChange('two',empty.scope,draft));
+  root=two;id='other';assert.throws(()=>api.harnessCRMChange('two',empty.scope,draft));
+  id='two';const v=api.harnessCRMChange('two',empty.scope,draft);
+  assert.equal(v.leads.length,1);assert.equal(otherAPI.harnessCRM().leads.length,0);
+  hub.close('two');api.harnessAgentCreate({name:'Second fixture',provider:{kind:'scripted'}});
+  assert.throws(()=>api.harnessCRMChange('two',empty.scope,{...draft,expectedRevision:v.revision}));
+  assert.equal(api.harnessCRM().leads.length,1);
+});
+test('verified selected-world backup preserves only canonical CRM with fresh revision; bogus data omitted',t=>{
+  const dir=home(t),worlds=new Multiverse(path.join(dir,'source')),h=new Harness(path.join(worlds.active.root,'harness'));
+  t.after(()=>{h.close();worlds.close();});
+  const p=changeCRM(h,draft);h.run('INSERT INTO settings VALUES(?,?)',KEY+'.permissions','{"enabled":true}');
+  const backup=exportBackup(worlds.active,dir),out=restoreBackup(backup.folder,path.join(dir,'restored')),r=new Harness(path.join(out,'harness'));
+  t.after(()=>r.close());
+  const restored=viewCRM(r);assert.deepEqual(restored.leads,p.leads);assert.notEqual(restored.revision,p.revision);
+  assert.throws(()=>changeCRM(r,{...draft,expectedRevision:p.revision}));
+  assert.equal(r.get('SELECT value FROM settings WHERE key=?',KEY+'.permissions'),undefined);
+  const raw=JSON.parse(h.get('SELECT value FROM settings WHERE key=?',KEY).value);
+  for(const malicious of [{...raw,version:2},{...raw,revision:null},{...raw,enabled:true},{...raw,leads:[...raw.leads,...raw.leads]},{...raw,leads:[{...raw.leads[0],tool:'shell'}]},{...raw,leads:[{...raw.leads[0],followup:'2028-04-31'}]},{...raw,leads:[{...raw.leads[0],contact:'sk-abcdefghijklmnopqrstuvwxyz0123456789'}]}]){
+    h.run('UPDATE settings SET value=? WHERE key=?',JSON.stringify(malicious),KEY);
+    assert.equal(crmBackupRecord(h.db),null);
+  }
+  h.run('UPDATE settings SET value=? WHERE key=?',JSON.stringify({...raw,enabled:true}),KEY);
+  const bad=exportBackup(worlds.active,dir),badRestore=new Harness(path.join(restoreBackup(bad.folder,path.join(dir,'bad-restored')),'harness'));t.after(()=>badRestore.close());
+  assert.equal(viewCRM(badRestore).revision,null);assert.equal(badRestore.get('SELECT value FROM settings WHERE key=?',KEY+'.permissions'),undefined);
+});

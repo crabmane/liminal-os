@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "title": "Aesthetic Engine and Bossa Nova Radio",
+  "observedAtUTC": "2026-12-26T08:38:00Z",
+  "latestStagedSource": "3913020da0b0afca26b4a81cb25bf84654c695f0 (prior to Electron radio staging)",
+  "semantics": "Each criterion is equally weighted within this expansion only. Narrow verified source gates are not native, broad unified roadmap or release completion. No gate credited for an unmerged candidate with known regressions.",
+  "criteria": [
+    {
+      "id": "AE-01",
+      "phase": 1,
+      "requirement": "Existing display profile audited; allowlisted fixed palettes and no new authority",
+      "verified": true,
+      "scope": "Electron source",
+      "evidenceCommit": "601ad66cc755676ef65a9a0f71c03137af8cb65e",
+      "limits": "Actual persistence/DOM tests and independent scoped review."
+    },
+    {
+      "id": "AE-02",
+      "phase": 1,
+      "requirement": "Six optional UI palettes save and survive reopening; Classic restores existing plugin rules",
+      "verified": true,
+      "scope": "Electron source",
+      "evidenceCommit": "601ad66cc755676ef65a9a0f71c03137af8cb65e",
+      "limits": "17 combined display/route tests; 144 defined contrast comparisons, no native WCAG certification."
+    },
+    {
+      "id": "AE-03",
+      "phase": 1,
+      "requirement": "Native 3D optional Vintage Hotel outdoor light preserves clock and restores original camera environment",
+      "verified": true,
+      "scope": "Godot 3D source",
+      "evidenceCommit": "5a38bcdcbff3520075569fcf590131a592286f31",
+      "limits": "Real engine headless tests and independent atmosphere/navigation/overview/device checks; session-only."
+    },
+    {
+      "id": "AE-04",
+      "phase": 2,
+      "requirement": "Aesthetic Studio preview, custom profiles, undo/redo, per-district and per-agent inheritance",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "Device-wide fixed per-district UI overrides implemented with explicit Classic/inherit/clear, actual Station navigation and restart persistence checks; custom profiles, preview, undo/redo, per-agent scope and full studio remain open. Independent stale detached write + newer failed-save reconciliation verified; native GUI unverified. Bounded canonical appearance profile export, read-only preview and explicitly approved atomic Apply implemented; preserves unrelated comfort/state and rejects unknown/malformed/duplicate inputs. Full multi-profile studio, undo/redo and per-agent scope open."
+    },
+    {
+      "id": "AE-05",
+      "phase": 2,
+      "requirement": "Validated data-only pack manifest, archive import/export, dependency graph and safe removal",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "A versioned strict canonical text-only appearance profile ships; archive-based asset packs, dependency graph and safe uninstall remain unverified."
+    },
+    {
+      "id": "AE-06",
+      "phase": 3,
+      "requirement": "All requested preset families with architecture, geometry/materials, lighting and UI transformations",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "Limited palette and lighting slices; no world-wide AAA transformation."
+    },
+    {
+      "id": "AE-07",
+      "phase": 3,
+      "requirement": "Original passive directory artwork preserves map traversal and old UI",
+      "verified": true,
+      "scope": "Electron source",
+      "evidenceCommit": "f568d80e435bf714914f79b4916cf212099d4675",
+      "limits": "Actual 16 DOM/source tests including inert decorations and static cached scene; no native raster/AAA claim."
+    },
+    {
+      "id": "AE-08",
+      "phase": 4,
+      "requirement": "Actual offline 88.7 single player, transport controls, no autoplay, graceful unavailable source",
+      "verified": true,
+      "scope": "Godot 2D, Godot 3D and Electron source",
+      "evidenceCommit": "source in this revision; fixed original asset SHA-256 e5cdc707367660a6b60f025322008d73dec1b1ae07551e0e79907eed72a68217",
+      "limits": "Independent actual headless Station valid/missing/same-size-tampered, existing mall keyboard, city directory/79 parity, 83 calculator and 25x2 Time History tests passed; external mounted resource PCK raw playback passed; physical device audio and native graphical runtime still unverified. Godot 3D actual Mall Directory keyboard controls, missing/tamper, 15 clean-copy package tests and external mounted Linux PCK passed. Both clients own independent playback; not shared or native audio evidence. Electron fixed inline recording generator check, Station DOM with actual control and injected media element, stale/inert/overlap/error handling, exact Linux extracted package module hash. Browser decoder and physical audio not proven."
+    },
+    {
+      "id": "AE-09",
+      "phase": 4,
+      "requirement": "Authorized user local file library, safe custom URLs, favorites, metadata, persistence",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "File intake deferred due nonregular/race/decoder budget concerns; no live provider."
+    },
+    {
+      "id": "AE-10",
+      "phase": 5,
+      "requirement": "Physical radios, station building, spatial audio and independent audio mixer",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "One original passive physical tabletop radio mounted in Godot 3D Atrium, explicit distance/facing/F opens same player without autoplay. Actual five source and all three mounted resource pack rehearsals, 16 distribution tests. Additional physical locations, broadcast station, spatial audio/mixer and complete parity remain open."
+    },
+    {
+      "id": "AE-11",
+      "phase": 6,
+      "requirement": "Optional validated AI aesthetic drafts and approved generation cost; schedules with reversible override",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "Not yet verified."
+    },
+    {
+      "id": "AE-12",
+      "phase": 6,
+      "requirement": "Documented compatible community extensions and integrity-verified asset packs",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "Not yet verified."
+    },
+    {
+      "id": "AE-13",
+      "phase": 7,
+      "requirement": "Native accessible contrast, keyboard, reduced motion, font scaling and security dialogs tested",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "Source token tests only; native comprehensive acceptance open."
+    },
+    {
+      "id": "AE-14",
+      "phase": 7,
+      "requirement": "Real packaged offline playback and physical device sound, Windows/macOS/Linux runtime evidence",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "No physical audio or native playback claim."
+    },
+    {
+      "id": "AE-15",
+      "phase": 7,
+      "requirement": "Cross-edition appearance schema, performance measurements and migration/rollback",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "No full cross-edition parity; no FPS benchmark."
+    },
+    {
+      "id": "AE-16",
+      "phase": 7,
+      "requirement": "All pre-existing native checks green, verified stable publishing gates satisfied",
+      "verified": false,
+      "scope": "All",
+      "evidenceCommit": null,
+      "limits": "PR #227 fresh exact head a024d8c pending; source integration not merged."
+    }
+  ],
+  "verifiedCount": 5,
+  "criteriaCount": 16
+}

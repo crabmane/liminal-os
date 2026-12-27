@@ -13,6 +13,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from verify_godot_release import open_regular
+from distribution_notices import attach_notices
 
 STAMP = (1980, 1, 1, 0, 0, 0)
 
@@ -55,10 +56,20 @@ def package(source, executable, target):
     return digest
 
 
+def release_package(source, executable, target):
+    target = Path(target)
+    if target.resolve().is_relative_to(Path(source).resolve()):
+        raise ValueError("Use a separate output location.")
+    with tempfile.TemporaryDirectory(prefix=".godot-release-", dir=target.parent) as folder:
+        base = Path(folder) / "base.zip"
+        package(source, executable, base)
+        return attach_notices(base, target)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("launcher")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    print(f"Stable ZIP metadata and repeated archive digest: {package(args.source, args.launcher, args.output)}  {args.output.name}")
+    print(f"Stable ZIP metadata and repeated archive digest: {release_package(args.source, args.launcher, args.output)}  {args.output.name}")

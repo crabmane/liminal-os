@@ -1,0 +1,46 @@
+{
+  "asset": {
+    "bounds": {
+      "max_blender_m": [
+        2.4800000190734863,
+        0.4699999988079071,
+        0.8799999952316284
+      ],
+      "min_blender_m": [
+        -2.4800000190734863,
+        -0.49000000953674316,
+        0.008999999612569809
+      ]
+    },
+    "bytes": 42124,
+    "existing_collision_envelope_blender": {
+      "max": [
+        2.5,
+        0.5,
+        0.9
+      ],
+      "min": [
+        -2.5,
+        -0.5,
+        0.0
+      ]
+    },
+    "file": "CURTAIN_BANQUETTE.glb",
+    "id": "CURTAIN_BANQUETTE",
+    "materials": [
+      "SEATING_Arm",
+      "SEATING_Back",
+      "SEATING_Brass",
+      "SEATING_Dark",
+      "SEATING_Plinth",
+      "SEATING_Seam",
+      "SEATING_Upholstery"
+    ],
+    "sha256": "82cf2febf13a7c72482d92e106eb9c5bb1f00a7bb472bf75a5959a3762415dcf",
+    "triangles": 568,
+    "uv_layer": "UpholsteryUV"
+  },
+  "license": "MIT",
+  "schema": "liminal-curtain-banquette/v1",
+  "units": "metres"
+}

@@ -5,9 +5,10 @@
 // project finishes. Every agent step is an ordinary harness task, so budgets, approval of each
 // file write, Cancel and Stop All apply to it unchanged. A run keeps a copy of the definition it
 // started with, so editing a workflow never changes a run already under way.
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
+const {safeRetry,stationHistory,BLOCK:RETRY_BLOCK}=require('./workflow-retry-evidence');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
@@ -254,6 +255,52 @@ const TEMPLATES = Object.freeze([
     ] },
 ]);
 
+// Compare retained run stations with the current saved definition, without
+// reading run inputs, outputs, task messages or granting replay authority.
+// Both records are read in one bounded SQLite snapshot. Only step IDs and
+// change categories leave this reader; historic agent IDs may be dismissed.
+const COMPARISON_FORMAT='liminal-workflow-station-comparison/1';
+const DEFINITION_LIMIT=1024*1024;
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+const versionNumber=x=>Number.isSafeInteger(x)&&x>0;
+const comparisonUnavailable=()=>Error('The retained workflow station comparison is unavailable.');
+function decodeRetainedDefinition(raw,run){
+    if(!(raw instanceof Uint8Array)||raw.byteLength>DEFINITION_LIMIT)throw comparisonUnavailable();
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw),value=JSON.parse(text);
+    const valid=plain(value,'definition');only(valid,run?['name','projectId','steps']:['description','steps'],'definition');
+    if(run){if(!uuid(valid.projectId)||line(valid.name,'name',60)!==valid.name)throw comparisonUnavailable();}
+    else if(typeof valid.description!=='string'||(valid.description&&words(valid.description,'description',500)!==valid.description))throw comparisonUnavailable();
+    if(!Array.isArray(valid.steps)||valid.steps.length<1||valid.steps.length>MAX_STEPS)throw comparisonUnavailable();
+    const steps=graph(valid.steps.map((s,i)=>step(s,i,uuid)));
+    const canonical=run?{name:valid.name,projectId:valid.projectId,steps}:{description:valid.description,steps};
+    // Exact canonical writer shape also refuses duplicate keys and unknown
+    // fields, noncanonical malformed data, and silent default reconstruction.
+    if(JSON.stringify(canonical)!==text)throw comparisonUnavailable();
+    return canonical;
+  }
+function compareStations(h,workflowId,runId,currentVersion,runVersion){
+  if(!uuid(workflowId)||!uuid(runId)||!versionNumber(currentVersion)||!versionNumber(runVersion)||
+    !h?.db?.isOpen||h.db.isTransaction)throw comparisonUnavailable();
+  h.db.exec('BEGIN');
+  try{
+    const r=h.get(`SELECT w.project_id,w.version,r.version run_version,
+      CASE WHEN typeof(w.definition)='text' AND length(CAST(w.definition AS BLOB))<=? THEN CAST(w.definition AS BLOB) END current_definition,
+      CASE WHEN typeof(r.definition)='text' AND length(CAST(r.definition AS BLOB))<=? THEN CAST(r.definition AS BLOB) END run_definition
+      FROM workflows w JOIN projects p ON p.id=w.project_id JOIN workflow_runs r ON r.workflow_id=w.id WHERE w.id=? AND r.id=?`,DEFINITION_LIMIT,DEFINITION_LIMIT,workflowId,runId);
+    if(!r||r.version!==currentVersion||r.run_version!==runVersion||runVersion>currentVersion||!uuid(r.project_id))throw comparisonUnavailable();
+    const current=decodeRetainedDefinition(r.current_definition,false),past=decodeRetainedDefinition(r.run_definition,true);
+    if(past.projectId!==r.project_id)throw comparisonUnavailable();
+    const before=new Map(past.steps.map(s=>[s.id,s])),after=new Map(current.steps.map(s=>[s.id,s]));
+    const added=current.steps.filter(s=>!before.has(s.id)).map(s=>s.id);
+    const removed=past.steps.filter(s=>!after.has(s.id)).map(s=>s.id);
+    const changed=current.steps.filter(s=>before.has(s.id)&&JSON.stringify(before.get(s.id))!==JSON.stringify(s)).map(s=>s.id);
+    const orderChanged=JSON.stringify(past.steps.filter(s=>after.has(s.id)).map(s=>s.id))!==JSON.stringify(current.steps.filter(s=>before.has(s.id)).map(s=>s.id));
+    if(currentVersion===runVersion&&(added.length||removed.length||changed.length||orderChanged))throw comparisonUnavailable();
+    h.db.exec('COMMIT');
+    return {format:COMPARISON_FORMAT,workflowId,runId,currentVersion,runVersion,added,removed,changed,orderChanged};
+  }catch{try{h.db.exec('ROLLBACK');}catch{}throw comparisonUnavailable();}
+}
+
 class Automation {
   constructor(h) { this.h = h; }
 
@@ -263,6 +310,11 @@ class Automation {
     if (!r) throw Error('No such workflow.');
     return r;
   }
+  reviewToken(r) {
+    // Not an authorization secret: bind the operator's explicit arm to the
+    // exact reviewed policy and originating local profile, never just its id.
+    return createHash('sha256').update(JSON.stringify([this.h.folder, r.id, r.name, r.project_id, r.definition, r.version, r.schedule, r.trigger, r.enabled, r.updated_at])).digest('hex');
+  }
   view(r) {
     const def = JSON.parse(r.definition);
     const last = this.h.get('SELECT id, status, trigger, started_at, finished_at FROM workflow_runs WHERE workflow_id=? ORDER BY started_at DESC, rowid DESC LIMIT 1', r.id);
@@ -271,6 +323,7 @@ class Automation {
     return { id: r.id, name: r.name, projectId: r.project_id, projectName, description: def.description, steps: def.steps, layers: layers(def.steps),
       schedule: r.schedule ? JSON.parse(r.schedule) : null, trigger: r.trigger ? JSON.parse(r.trigger) : null, enabled: !!r.enabled,
       version: r.version, nextRunAt: r.next_run_at, createdAt: r.created_at, updatedAt: r.updated_at,
+      reviewToken: (r.schedule || r.trigger) ? this.reviewToken(r) : null,
       lastRun: last ? { id: last.id, status: last.status, trigger: last.trigger, startedAt: last.started_at, finishedAt: last.finished_at } : null };
   }
   get(id) { return this.view(this.row(id)); }
@@ -290,38 +343,73 @@ class Automation {
     if (!Array.isArray(input.steps)) throw Error(`A workflow has 1 to ${MAX_STEPS} steps.`);
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
-    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger), enabled: input.enabled ?? true };
+    const timing = schedule(input.schedule), event = trigger(input.trigger);
+    return { name, projectId, description, steps, schedule: timing, trigger: event, enabled: input.enabled ?? !(timing || event) };
   }
   create(input) {
+    const result=this.h.events.transaction(()=>this.insertDefinition(input));
+    this.h.changed();
+    return result;
+  }
+  // Internal transaction-only helper. Recovery keeps source validation, insert
+  // and its last scope check inside the same rollback boundary.
+  insertDefinition(input) {
+    if(!this.h.db.isTransaction||!this.h.events.pending)throw Error('Workflow save needs a transaction.');
     const w = this.normalize(input);
+    if (w.enabled && (w.schedule || w.trigger)) throw Error('Save automatic workflows switched off. Turn on separately after review.');
     if (this.h.get('SELECT COUNT(*) n FROM workflows').n >= MAX_WORKFLOWS) throw Error(`A colony keeps at most ${MAX_WORKFLOWS} workflows.`);
     this.unique(w.name);
     const id = randomUUID(), at = this.h.now();
-    this.h.events.transaction(() => {
-      this.h.run(`INSERT INTO workflows(id,name,project_id,definition,version,schedule,trigger,enabled,next_run_at,created_at,updated_at)
-        VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
+    this.h.run(`INSERT INTO workflows(id,name,project_id,definition,version,schedule,trigger,enabled,next_run_at,created_at,updated_at)
+      VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
       w.schedule && JSON.stringify(w.schedule), w.trigger && JSON.stringify(w.trigger), w.enabled ? 1 : 0, w.enabled ? nextRun(w.schedule, at) : null, at, at);
-      this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
-    });
-    this.h.changed();
+    this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
     return this.get(id);
   }
   unique(name, except = null) {
     const clash = this.h.get('SELECT id FROM workflows WHERE name=? COLLATE NOCASE', name);
     if (clash && clash.id !== except) throw Error(`A workflow named “${name}” already exists.`);
   }
-  // Changes what is given and keeps the rest. A new schedule or switching back on starts the clock again.
+  // Changes what is given and keeps the rest. Any new automatic execution
+  // policy or changed executable graph requires a separate operator arm.
+  // Re-saving an identical configuration does not disturb its active clock.
   update(id, input) {
     plain(input, 'workflow change');
-    const cur = this.get(id);
-    const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
-      trigger: cur.trigger, enabled: cur.enabled, ...input });
-    this.unique(next.name, id);
-    const definition = JSON.stringify({ description: next.description, steps: next.steps });
-    const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
-    const clock = JSON.stringify(next.schedule) !== JSON.stringify(cur.schedule) || next.enabled !== cur.enabled;
-    const at = this.h.now(), version = cur.version + (changed ? 1 : 0);
+    const { reviewToken, ...change } = input;
+    if (reviewToken !== undefined && change.enabled !== true) throw Error('A review fingerprint is only for turning a workflow on.');
     this.h.events.transaction(() => {
+      const cur = this.get(id);
+      // Revocation can never require a fresh valid/active agent graph.
+      if (Object.keys(change).length === 1 && change.enabled === false) {
+        const version=cur.version+(cur.schedule||cur.trigger ? 1 : 0);
+        this.h.run('UPDATE workflows SET enabled=0,next_run_at=NULL,version=?,updated_at=? WHERE id=?', version, this.h.now(), id);
+        this.h.events.append('workflow.saved', {workflow:cur.name,version,created:false});
+        return;
+      }
+      const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
+        trigger: cur.trigger, enabled: cur.enabled, ...change });
+      this.unique(next.name, id);
+      const definition = JSON.stringify({ description: next.description, steps: next.steps });
+      const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
+      const timingChanged = JSON.stringify(next.schedule) !== JSON.stringify(cur.schedule);
+      const automaticChanged = timingChanged || JSON.stringify(next.trigger) !== JSON.stringify(cur.trigger) ||
+        JSON.stringify(next.steps) !== JSON.stringify(cur.steps) || next.projectId !== cur.projectId;
+      if ((next.schedule || next.trigger) && automaticChanged) {
+        if (change.enabled === true) throw Error('Save changed automatic workflows switched off. Turn on separately after review.');
+        next.enabled = false;
+      }
+      if ((next.schedule || next.trigger) && change.enabled === true) {
+        if (Object.keys(change).length !== 1) throw Error('Turn on separately after reviewing the saved workflow.');
+        if (typeof reviewToken !== 'string' || reviewToken !== cur.reviewToken) throw Error('Workflow review fingerprint missing or changed. Reopen the current workflow before turning it on.');
+      }
+      const clock = timingChanged || next.enabled !== cur.enabled;
+      // Use the existing durable version as a policy revision for automatic
+      // workflows too. An edit/arm/revoke/revert in one clock millisecond must
+      // not recreate a pre-revocation review fingerprint. Manual definitions
+      // retain their original graph-version semantics.
+      const policyChanged=!!(cur.schedule||cur.trigger||next.schedule||next.trigger) &&
+        (automaticChanged||cur.enabled!==next.enabled||cur.name!==next.name);
+      const at = this.h.now(), version = cur.version + (changed||policyChanged ? 1 : 0);
       this.h.run(`UPDATE workflows SET name=?, project_id=?, definition=?, version=?, schedule=?, trigger=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?`,
         next.name, next.projectId, definition, version, next.schedule && JSON.stringify(next.schedule), next.trigger && JSON.stringify(next.trigger),
         next.enabled ? 1 : 0, !next.enabled ? null : clock ? nextRun(next.schedule, at) : cur.nextRunAt, at, id);
@@ -331,9 +419,9 @@ class Automation {
     return this.get(id);
   }
   remove(id) {
-    const w = this.row(id);
-    if (this.activeRun(id)) throw Error(`“${w.name}” has a run in progress. Cancel it first.`);
     this.h.events.transaction(() => {
+      const w = this.row(id);
+      if (this.activeRun(id)) throw Error(`“${w.name}” has a run in progress. Cancel it first.`);
       this.h.run('DELETE FROM workflow_tasks WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_steps WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_runs WHERE workflow_id=?', id);
@@ -404,19 +492,35 @@ class Automation {
   }
   // The renderer identifies a saved run. Only its validated graph can cross into
   // the copy. Operational state, approval decisions and scheduling stay behind.
-  recoverBlueprint(request) {
-    plain(request, 'blueprint recovery');
-    only(request, ['runId', 'workflowId', 'projectId', 'version', 'name'], 'Blueprint recovery');
-    const { runId, workflowId, projectId, version, name } = request;
-    if (typeof runId !== 'string') throw Error('Choose a recorded run.');
-    const record = this.runRow(runId);
-    const source = JSON.parse(record.definition);
-    if (record.workflow_id !== workflowId || record.version !== version ||
-        source.projectId !== projectId || this.row(workflowId).project_id !== projectId) {
-      throw Error('This run no longer matches the selected project and workflow. Reopen its details.');
-    }
-    return this.create({ name, projectId, steps: source.steps, enabled: false,
-      description: `Recovered from “${source.name}” v${version} · run ${runId}. Review assignments and project checks before starting manually.` });
+  recoverBlueprint(request, verifyScope=()=>{}) {
+    const changed=()=>Error('This run no longer matches the selected project and workflow. Reopen its details.');
+    if(!request||typeof request!=='object'||require('node:util').types.isProxy(request))throw changed();
+    const proto=Object.getPrototypeOf(request),names=['runId','workflowId','projectId','version','name'];
+    if(proto!==Object.prototype&&proto!==null)throw changed();
+    const keys=Reflect.ownKeys(request);
+    if(keys.length!==names.length||!names.every(k=>keys.includes(k)))throw changed();
+    const descriptors=names.map(k=>Object.getOwnPropertyDescriptor(request,k));
+    if(descriptors.some(d=>!d||d.enumerable!==true||!Object.hasOwn(d,'value')))throw changed();
+    const [runId,workflowId,projectId,version,name]=descriptors.map(d=>d.value);
+    if(!uuid(runId)||!uuid(workflowId)||!uuid(projectId)||!versionNumber(version)||typeof name!=='string'||
+      !this.h.db.isOpen||this.h.db.isTransaction||this.h.events.pending)throw changed();
+    verifyScope();
+    const result=this.h.events.transaction(()=>{
+      verifyScope();
+      const record=this.h.get(`SELECT w.project_id,w.version current_version,r.version,
+        CASE WHEN typeof(r.definition)='text' AND length(CAST(r.definition AS BLOB))<=? THEN CAST(r.definition AS BLOB) END definition
+        FROM workflows w JOIN projects p ON p.id=w.project_id JOIN workflow_runs r ON r.workflow_id=w.id WHERE w.id=? AND r.id=?`,DEFINITION_LIMIT,workflowId,runId);
+      if(!record||record.version!==version||!versionNumber(record.current_version)||version>record.current_version||record.project_id!==projectId)throw changed();
+      let source;try{source=decodeRetainedDefinition(record.definition,true);}catch{throw changed();}
+      if(source.projectId!==projectId)throw changed();
+      verifyScope();
+      const copy=this.insertDefinition({ name, projectId, steps: source.steps, enabled: false,
+        description: `Recovered from “${source.name}” v${version} · run ${runId}. Review assignments and project checks before starting manually.` });
+      verifyScope();
+      return copy;
+    });
+    this.h.changed();
+    return result;
   }
   // Read only the linked top-level attempts, including superseded retries. Do not
   // pull task messages, credentials or workspace content into the floor display.
@@ -442,10 +546,12 @@ class Automation {
       error: x.error, startedAt: x.startedAt, finishedAt: x.finishedAt, steps: x.steps.map(s => ({ id: s.id, title: s.title, kind: s.kind, status: s.status })) }; });
   }
   start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
-    const w = this.row(workflowId);
-    if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
     let id;
-    this.h.events.transaction(() => { id = this.begin(w, input, how); });
+    this.h.events.transaction(() => {
+      const w = this.row(workflowId);
+      if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
+      id = this.begin(w, input, how);
+    });
     this.h.changed();
     return this.run(id);
   }
@@ -463,6 +569,26 @@ class Automation {
     this.advance(id);
     return id;
   }
+  // Validate the immutable saved run definition and exact pending/running
+  // step pointer under the same transaction as queueing or scheduling a retry.
+  retryEvidence(r,s,x,phase){
+    try{
+      const h=this.h,stored=h.get(`SELECT workflow_id,version,status,started_at,trigger,CASE WHEN typeof(definition)='text' AND length(CAST(definition AS BLOB))<=? THEN CAST(definition AS BLOB) END definition
+        FROM workflow_runs WHERE id=?`,DEFINITION_LIMIT,r.id);
+      if(!stored||!uuid(r.id)||!uuid(stored.workflow_id)||stored.workflow_id!==r.workflow_id||!versionNumber(stored.version)||stored.version!==r.version||!ACTIVE.includes(stored.status))return null;
+      const def=decodeRetainedDefinition(stored.definition,true),original=def.steps.find(z=>z.id===s.id);
+      if(!original||JSON.stringify(original)!==JSON.stringify(s))return null;
+      const current=h.get('SELECT status,attempt,task_id,retry_at,started_at,finished_at FROM workflow_steps WHERE run_id=? AND step_id=?',r.id,s.id);
+      if(!current||current.status!==x.status||current.attempt!==x.attempt||current.task_id!==x.task_id||current.retry_at!==x.retry_at)return null;
+      const history=stationHistory(h,{runId:r.id,stepId:s.id,steps:def.steps,name:def.name,trigger:stored.trigger,startedAt:stored.started_at,runStatus:stored.status});
+      if(!history)return null;
+      if(phase==='fresh')return current.status==='pending'&&current.attempt===0&&current.task_id===null&&current.retry_at===null&&current.started_at===null&&current.finished_at===null&&history.length===0
+        &&!h.get('SELECT 1 FROM workflow_tasks WHERE run_id=? AND step_id=? LIMIT 1',r.id,s.id)&&!h.get('SELECT 1 FROM check_runs WHERE run_id=? AND step_id=? LIMIT 1',r.id,s.id);
+      if(original.kind!=='agent'||!Number.isSafeInteger(x.attempt)||x.attempt<1||x.attempt>original.retries||!uuid(x.task_id))return false;
+      if(phase==='schedule'?(current.status!=='running'||current.retry_at!==null):(current.status!=='pending'||!Number.isSafeInteger(current.retry_at)||current.retry_at<0||current.retry_at>8640000000000000||current.retry_at>h.now()))return false;
+      return safeRetry(h,{runId:r.id,stepId:s.id,projectId:def.projectId,agentId:original.agentId,taskId:x.task_id,attempt:x.attempt,phase,history,retryAt:x.retry_at,retryBase:RETRY_BASE_MS});
+    }catch{return null;}
+  }
   // Starts every step whose turn has come, until nothing more can move. Called inside a transaction.
   advance(runId) {
     const h = this.h, now = h.now();
@@ -475,7 +601,7 @@ class Automation {
       let moved = false;
       for (const s of def.steps) {
         const x = rows.get(s.id);
-        if (x.status !== 'pending' || (x.retry_at != null && x.retry_at > now)) continue;
+        if (x.status !== 'pending' || (Number.isSafeInteger(x.retry_at)&&x.retry_at>=0&&x.retry_at<=8640000000000000&&x.retry_at > now)) continue;
         const deps = s.after.map(a => rows.get(a));
         if (deps.some(d => !SETTLED.includes(d.status))) continue;
         let why = null;
@@ -485,7 +611,11 @@ class Automation {
           if (c.status !== 'done' || c.output !== s.when.is) why = `Runs only when “${def.steps.find(z => z.id === s.when.step).title}” is ${s.when.is}.`;
         }
         if (why) this.setStep(r, s, 'skipped', { error: why });
-        else this.execute(r, def, s, x, rows);
+        else {
+          const phase=x.attempt===0&&x.task_id===null&&x.retry_at===null?'fresh':'due',safe=this.retryEvidence(r,s,x,phase);
+          if(safe!==true)this.stepFailed(r,s,RETRY_BLOCK,null,safe===null||phase==='fresh');
+          else this.execute(r, def, s, x, rows);
+        }
         moved = true;
         r = run();
         if (!ACTIVE.includes(r.status)) return;
@@ -574,9 +704,9 @@ class Automation {
   }
   // A step that has used its tries. "continue" lets the rest of the graph see the failure (a
   // condition can branch on it); "stop" ends the run and cancels whatever else it had going.
-  stepFailed(r, s, error, output = null) {
+  stepFailed(r, s, error, output = null, forceStop = false) {
     this.setStep(r, s, 'failed', { error, output });
-    if (s.onFailure !== 'continue') this.end(r.id, 'failed', `Step “${s.title}” failed: ${error}`);
+    if (forceStop||s.onFailure !== 'continue') this.end(r.id, 'failed', `Step “${s.title}” failed: ${error}`);
   }
   settle(r) {
     const rows = [...this.stepRows(r.id).values()];
@@ -656,10 +786,12 @@ class Automation {
     else {
       const why = t.status === 'cancelled' ? (t.error || 'The task was cancelled.') : (t.error || 'The task failed.');
       if (t.status === 'failed' && x.attempt <= s.retries) {
+        const safe=this.retryEvidence(r,s,x,'schedule');
+        if (safe!==true) { this.stepFailed(r,s,RETRY_BLOCK,null,safe===null); this.advance(r.id); return; }
         const wait = RETRY_BASE_MS * 2 ** (x.attempt - 1);
-        h.run("UPDATE workflow_steps SET status='pending', retry_at=?, error=? WHERE run_id=? AND step_id=?", h.now() + wait, why, r.id, s.id);
-        h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status: 'retrying', attempt: x.attempt, reason: clip(`Try ${x.attempt + 1} of ${s.retries + 1} in ${wait / 1000} s: ${why}`, 500) },
+        const receipt=h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status: 'retrying', attempt: x.attempt, reason: clip(`Try ${x.attempt + 1} of ${s.retries + 1} in ${wait / 1000} s: ${why}`, 500) },
           { agentId: s.agentId, taskId: t.id });
+        h.run("UPDATE workflow_steps SET status='pending', retry_at=?, error=? WHERE run_id=? AND step_id=?", receipt.at + wait, why, r.id, s.id);
       } else this.stepFailed(r, s, why);
     }
     this.advance(r.id);
@@ -679,17 +811,36 @@ class Automation {
   tick() {
     const h = this.h, now = h.now();
     let acted = false;
-    for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
-      acted = true;
-      h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+    const due = id => h.get('SELECT * FROM workflows WHERE id=? AND enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', id, now);
+    const advanceClock = w => h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+    for (const { id } of h.all('SELECT id FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
+      let attempted;
       try {
         h.events.transaction(() => {
+          // Recheck under the writer lock: a schedule that was disarmed or
+          // changed by another local controller after the scan is not authority.
+          const w = due(id);
+          if (!w) return;
+          attempted = w;
+          acted = true;
+          advanceClock(w);
           if (this.activeRun(w.id)) h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: 'The previous run was still in progress.' });
           else this.begin(w, '', 'schedule');
         });
-      } catch (e) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) }); }
+      } catch (e) {
+        // On a failed begin the transaction rolled back all run/clock writes.
+        // Consume only the same failed occurrence; never move a newly edited
+        // schedule or revive a disarmed one while recording the failure.
+        if (!attempted) throw e;
+        h.events.transaction(() => {
+          const w = due(id);
+          if (!w || Object.keys(attempted).some(key => attempted[key] !== w[key])) return;
+          advanceClock(w);
+          h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) });
+        });
+      }
     }
-    for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND s.retry_at<=? AND r.status IN ('running','waiting')", now)) {
+    for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND (typeof(s.retry_at)<>'integer' OR s.retry_at<0 OR s.retry_at>8640000000000000 OR s.retry_at<=?) AND r.status IN ('running','waiting')", now)) {
       acted = true;
       try { h.events.transaction(() => this.advance(id)); }
       catch (e) { h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
@@ -744,4 +895,4 @@ class Automation {
   }
 }
 
-module.exports = { Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };
+module.exports = { compareStations, COMPARISON_FORMAT, Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };

@@ -145,3 +145,123 @@ Use **Comfort and display → Check a recovery copy** to inspect one selected lo
 To recover in the same or a compatible newer preview, close every Godot LIMINAL OS instance and worker. Keep an untouched copy of the current profile and of the recovery file. With the app closed, copy the recovery file to the live profile location, naming that copy `colony-v1.json`. Reopen, check the expected notes and tasks, and resume dispatch only when ready. Never overwrite the only copy of a working profile or remove an active writer lock. For an older build, use a backup from before upgrading; a snapshot containing newer task types or custom crew assignments is not a format downgrade.
 
 A worker waiting for its start time returns `stopped` after clearing the saved handoff. An already-running worker returns `stopped` with a task ID only once the local cancellation is saved; a failed save returns an error. `stop_requested` from the separate Stop command is an acknowledgment of the signal, not a cancellation receipt.
+
+### Distribution notices
+
+New 2D candidate ZIPs produced by the packer command-line tools contain
+the project's original MIT license and the upstream Godot 4.8 engine
+license/copyright notices as root-level files. They use the same pinned
+upstream texts as the 3D distribution ([provenance](../editions/godot-3d/notices/README.md)).
+The Mac notices sit beside the sealed app, not within it. The packers
+verify the repeat hash after adding them; the manifest verifier checks the
+notice bytes and mode before the hosted native jobs extract the archives.
+Previously created artifacts lacking the notices must be checked using
+their own exact source checkout and must not be relabelled as the new
+notice-bearing candidate. This does not prove publisher signature,
+installed behavior, or independent licensing review.
+
+Local 2026-12-24 evidence (notice-bearing candidate, pinned official
+Godot 4.8-stable templates SHA-512 as in the workflow): four real platform
+archives were produced, the pinned manifest and license contents passed,
+and `export_twice_compare.py` compared 15 exported files and reproduced
+all four archive checksums from two fresh exports of the committed
+source. The actual extracted Linux x64 app returned `GODOT_SMOKE_OK`.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30139955 | `6142390755006a6eb8f41f753933c91bcd14af5378f0324a436aebe55a698206` |
+| Linux x64 | 32085875 | `d6c3c1ee68736c99fe0834d3a3098f4e234fd6dbb4bb55728fece1e94be5c0ab` |
+| macOS Universal | 60326819 | `621c8fc6314aef731b7e956843a1caafeb0d886202a1da4cb298ab61c0704420` |
+| Windows x64 | 39178803 | `ff1011b9a977feda7aa571303b61b2914452b365c3a240ec2d302413664d6426` |
+
+On this Linux workspace, 782 of 783 2D Python tests passed (one skip);
+all seven 3D packaging/verification fixture tests passed. The four
+archives are not published. Native Windows, Mac Intel/Apple Silicon and
+Linux ARM64 launches, a separate machine rebuild, native accessibility,
+physical devices and the final unified release commit remain open.
+
+### Rebuilt together after the Update Center synchronization (2026-12-25 UTC)
+
+All seven Godot 2D/3D candidate archives were rebuilt from the same committed
+source tree `a956214c554cc70b67bb5305ed9680c6c784857f` (branch commit
+`19476e41a8a86f9d42f8a71f83230d88e30c164a`). This incorporates main
+`d37de415` and the main-owned Update Center confirmation. The official 4.8
+export templates were downloaded again and SHA-512 verified against the pinned
+value. The 2D export and two fresh committed-source exports compared 15 files;
+all four repacked archives reproduced their hashes (`GODOT_EXPORT_TWICE_OK`).
+The manifest pin and all license notices passed verification, and the extracted
+Linux x64 archive returned `GODOT_SMOKE_OK` on a disposable profile.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30147069 | `9f93377d9512e3050b6f2517165cc81c1993ae2ccc42b9511537066f945a1ed0` |
+| Linux x64 | 32093076 | `48a595f0fb228a92a55a6cc40426ed7571f852f426d5473667e3e98c145ea0fb` |
+| macOS Universal | 60335081 | `625d560c0617f7a0881493d0fa2da723308043bf5275c79fddb71278fdf0449d` |
+| Windows x64 | 39186531 | `c40f0704654ac8ebfd982d7f750cf763817217ba2432a8133b77e5e2f94fdf93` |
+
+The three 3D archives again matched the notice-bearing digests in
+[the 3D distribution report](../editions/godot-3d/DISTRIBUTION.md) on two clean
+imports/exports per target; the exact Linux x64 ZIP passed the native verifier
+and two headless launches. All 29 focused packaging/verification Python tests
+passed. This is a single Linux workspace validation of the synchronized
+candidate; native Windows/macOS/Linux ARM64, graphical/hands-on tests,
+independent-machine checks, the five Electron archives from the same final
+commit, and final release review remain separate gates. No archives were
+published.
+
+### Consolidated 3D crew / world SDK candidate, 2026-12-25 UTC
+
+Actual local build inputs: committed candidate
+`e881298b6e85ae0b7a9c41b66119746544d27acf` (tree
+`09ef592e70dfe3991dfde9c97df0288ff74260d7`), Godot 4.8-stable editor,
+official SHA-512-pinned export templates. Seven candidate archives from this
+same runtime tree include the checked-in 3D crew UIDs and SDK removal guard.
+All four flat exports validated their checksum list and exact notices;
+15 export files compared across two fresh source copies and the four
+archive digests repeated (`GODOT_EXPORT_TWICE_OK`). The extracted Linux
+x64 2D app returned `GODOT_SMOKE_OK`. Each 3D archive was built twice,
+CRC, launcher architecture and exact notices verified; Linux x64 3D
+validated the archive and started the extracted binary twice, with no
+notebook written. No native Windows/macOS/ARM launches, graphical
+installation, signature/trust or independent machine repeat is claimed here.
+
+| Archive | Bytes | SHA-256 (repeat matched) |
+| --- | ---: | --- |
+| LIMINAL-OS-Godot-linux-arm64.zip | 30156586 | `4bb335d1b748652484ac746aea42aef61b50357c84636dd77168849a4163681f` |
+| LIMINAL-OS-Godot-linux-x64.zip | 32102452 | `88f482a0c9225651ae22fe0463e58aaf2a6e6bc5fbd454df46448f8a8732102f` |
+| LIMINAL-OS-Godot-macos.zip | 60346515 | `b6423e4a0b9d85faf9a1c5cd14c4efff797444dd20d74057e71b8c5b6aecc2e0` |
+| LIMINAL-OS-Godot-windows-x64.zip | 39196188 | `4b9ecb42875e569ba40b89210e94e079eee26a75a99d7f5b4ec1bca5389e0e70` |
+| LIMINAL-OS-Godot-3D-0.48.1-linux-x64.zip | 30456100 | `6e8eac43e00e8571c1fd146d51d0db9817ae70c04e865188d024088e819f8800` |
+| LIMINAL-OS-Godot-3D-0.48.1-macos-universal.zip | 58699071 | `01fa3bd17221220b2efde86615aed57ccddf6122b98f9adae482ca5e817b21e7` |
+| LIMINAL-OS-Godot-3D-0.48.1-windows-x64.zip | 37604468 | `5c068960080a9b1e959214666e597eaf67050f5a6a0c20c3dc0e5d5f10e04088` |
+
+These are unpublished local candidates, not the complete 12-archive release
+set or evidence for another commit. Later Electron-only work does not change
+the Godot scene bytes, but the final release still needs exact-head provenance.
+
+### Native Linux engineering preview and editor-only resource boundary (26 December 2026)
+
+A clean exact staged Godot 2D source (`def7b9c0db54d1a4c4a0e727adb183076c9b6b55`)
+had an editor-only export hook included in its runtime resource archive even
+though the hook was not a runtime entry point. The narrow reviewed correction
+adds `addons/sealed_export/*` to all four presets, keeping the hook enabled
+at editor build time and preserving its empty native extension-list seal.
+The existing repeat-export verification now explicitly refuses duplicate
+resource names, the editor-only addon, or a missing/changed extension-list seal.
+
+Independent actual old resource ZIP fails the new gate; four corrected
+platform-selected resource ZIPs pass with the same raw radio digest. Only
+the four addon scripts/remaps disappear (UID cache changes accordingly).
+Two corrected actual Linux x64 native builds reproduced byte-for-byte:
+79,550,016-byte ELF, SHA-256
+`8ff49ac6babd6324a84f3ea82d15201583d9699876b200598b3fee6a5fb00456`;
+32,808,876-byte notice-bearing ZIP, SHA-256
+`b7f0f4d08aa3cc34d28e1518ad2655eee0195bb51a1fe10e142393d12252aec3`.
+Actual extracted native headless startup, profile recovery, lease handling
+and all five adjacent override refusal checks passed. The official editor
+also mounted the native executable's embedded resources, proved exact raw
+recording/pin, missing addon and empty seal, and ran the actual Station radio
+control and profile-isolation source fixture. That embedded-resource check
+does not simulate or claim physical audio, graphical interaction or native
+runtime test-script execution. Windows/macOS/ARM64 graphical/native, signing,
+notarization and public stable release are not verified by this evidence.

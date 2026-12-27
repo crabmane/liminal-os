@@ -1,0 +1,35 @@
+{
+  "version": 10,
+  "id": "liminal-infinite-city",
+  "coordinateSystem": "godot-meters-xz",
+  "defaultSeed": 42,
+  "districts": [
+    {"id": "central", "name": "Central District", "status": "playable-source"},
+    {"id": "enterprise", "name": "Enterprise District", "status": "playable-source"},
+    {"id": "agent", "name": "Agent District", "status": "playable-source"},
+    {"id": "research", "name": "Research District", "status": "playable-source"},
+    {"id": "memory", "name": "Memory District", "status": "playable-source"},
+    {"id": "technology", "name": "Technology District", "status": "playable-source"},
+    {"id": "creative", "name": "Creative District", "status": "planned"},
+    {"id": "commercial", "name": "Commercial District", "status": "playable-source"},
+    {"id": "residential", "name": "Residential District", "status": "planned"},
+    {"id": "entertainment", "name": "Entertainment District", "status": "playable-source"},
+    {"id": "transit", "name": "Transit District", "status": "playable-source"},
+    {"id": "forgotten", "name": "Forgotten District", "status": "playable-source"}
+  ],
+  "buildings": [
+    {"id": "central.archive", "district": "central", "name": "Archive access", "service": "archive", "x": -6, "z": 60},
+    {"id": "central.core", "district": "central", "name": "CORE observation", "service": "core", "x": 6, "z": 60},
+    {"id": "central.crew", "district": "central", "name": "Crew identity gallery", "service": "crew", "x": -6, "z": 72},
+    {"id": "central.update", "district": "central", "name": "System Update Center", "service": "update", "x": 6, "z": 72},
+    {"id": "memory.notebook", "district": "memory", "name": "Memory annex notebook", "service": "notebook", "x": 34, "z": 118},
+    {"id": "technology.core", "district": "technology", "name": "Technology CORE observer", "service": "core-observer", "x": -34, "z": 118},
+    {"id": "agent.crew", "district": "agent", "name": "Agent crew workplace", "service": "crew-workplace", "x": -4, "z": 152},
+    {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152},
+    {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150},
+    {"id": "commercial.assets", "district": "commercial", "name": "Retail bundled asset catalogue", "service": "asset-catalogue", "x": 36, "z": 22},
+    {"id": "forgotten.reflection", "district": "forgotten", "name": "Curtain reflection desk", "service": "reflection-journal", "x": -36, "z": 22},
+    {"id": "transit.station", "district": "transit", "name": "Transit transfer desk", "service": "visitor-transfer", "x": 24, "z": 97},
+    {"id": "entertainment.broadcast", "district": "entertainment", "name": "Broadcast local status desk", "service": "broadcast-status", "x": 28, "z": 70}
+  ]
+}

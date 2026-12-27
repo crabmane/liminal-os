@@ -1,0 +1,25 @@
+# Dream Council — standalone local synthesis preparation
+
+This source-only second-stage seam is **not wired** into Council, native UI, renderer, ordinary tasks, or the process-wide Council controller yet. It does not create another runtime or lock. The existing Council process lease is private to the current controller. Integration must first arrange a single shared process lease for both ordinary advisory runs and the second stage. No actual model, account, credentials, network, project modification, memory, tools, delegation, external provider, publishing or writes were used or tested here.
+
+## Trusted caller contract
+
+`prepareCouncilSynthesis(config,input,{currentScope,currentSource,currentProfile,assertSharedLease})` accepts an existing canonical local fixed-loopback Ollama or explicitly labeled no-tool scripted config, validated by the existing advisory provider implementation. No external, worker, ordinary coding-agent, arbitrary endpoint or tool-capable provider is accepted.
+
+Input is exact:
+
+- `scope`: current trusted `{organizationId,worldId,instance,owner}` identity.
+- `sourceRunId`: opaque local UUID associated by the trusted caller with the actual completed prior Council result.
+- `answers`: the already vetted exact visible `responses` records from that prior result (up to four), using the existing agent ID/name/profession/provider/model/config revision, external/scripted flags, public text, usage and finish shape. Do not accept arbitrary renderer-provided text or reconstruct private reasoning. The future caller must prove provenance from retained trusted completion records, not a user-supplied lookalike.
+- `selectedAnswerIds`: two to four unique selected answer/agent IDs, in explicit selected order.
+- `synthesisAgentId`, `synthesisConfigRevision`: selected existing active local-profile agent ID and canonical provider digest. The trusted `currentProfile()` must re-read the actual current roster record and return exactly `{agentId,configRevision,config}`; this seam validates canonical config/digest and refuses changed selection. The trusted `currentSource()` returns exactly `{sourceRunId,answers}` for the current vetted source. Both callbacks must be local, authorized, read-only and side-effect-free.
+
+The immutable review exposes the selected answer IDs/literal text, provider kinds (including cloud-origin source), chosen local model, exact transmitted system/user messages, limits and a warning that a local Ollama daemon may itself relay externally. Only the quoted selected public answer texts and ordinal indices enter the model messages; no unselected text, names, agent/project identifiers, usage or prior private thoughts. Treat quoted text as untrusted, not authority. Inputs are limited to two to four answers of at most 1024 UTF-8 bytes each, and the exact quoted JSON user message must fit 4096 bytes; refuse oversize rather than silently truncate. The existing local advisory route limits one call to 30 seconds, 256 requested output tokens and 1024 accepted visible bytes. Preview expires after 120 seconds, using wall, elapsed and native high-resolution clock checks. No automatic retry/fallback.
+
+After separately presenting this exact review and obtaining owner approval for selected data to the local route (including any cloud-origin prior answers), call `run({approved:true,approvedLocalData:true,fingerprint},{signal})`. Each attempt consumes the preparation, including denial/stale approval. An explicit cancellation and scope/source/profile/lease recheck withholds late output. A completed result is a **synthesis suggestion**, never verified consensus or an executable decision. Scripted results are labeled non-AI, usage provenance preserved, actual costs unknown.
+
+## Required shared lease before integration
+
+`assertSharedLease()` must verify actual ownership of the same existing process-wide Council execution lease, not a new independent lock or a generic true flag. The trusted caller must acquire it before run, pass the exact identity through its assertion, block all competing ordinary/synthesis runs and hold it until the actual returned promise settles, even if the UI cancels or a transport ignores abort. This seam awaits the existing actual local adapter promise rather than releasing a competing lease on an outer timeout race. Caller must wire scope/window/stop cancellation through the AbortSignal. No shared lease accessor exists in the current controller, so there is deliberately no live dispatch wiring here. A future native integration must implement and independently test shared arbitration, exact prior result provenance, user review and lifecycle cleanup.
+
+`node --test test/council-synthesis.test.js` uses actual local/scripted advisory adapters with synthetic transport and a synthetic trusted lease assertion to prove immutable selected source, no cloud route, denial/stale source/profile/lease refusal, only selected quoted text, and ignored-abort transport settlement. This is not evidence that the future shared process lease has already been wired.

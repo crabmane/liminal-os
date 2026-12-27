@@ -95,27 +95,47 @@ func preview(raw: String) -> Dictionary:
 	var update := rows.has(id)
 	if update and int(rows[id].version) >= int(change.version): return _error("Update needs a higher version.")
 	if not update and rows.size() >= LIMIT: return _error("Package registry is full.")
-	var fingerprint := JSON.stringify(["world-package-v1",raw,rows]).sha256_text()
+	# Manifest-only updates also erase the attached layout, including an unreadable one.
+	# Bind that exact prior state to approval, rather than erasing a map changed since review.
+	var layouts: Dictionary = _profile.state.world_layouts
+	var fingerprint := JSON.stringify(["world-package-v2",raw,rows,layouts.has(id),layouts.get(id)]).sha256_text()
 	rows[id] = change
 	if not _depends(id,rows,{},{}): return _error("Requires installed compatible packages and no dependency cycle.")
-	return {"ok":true,"fingerprint":fingerprint,"manifest":change,"action":"update" if update else "install"}
+	return {"ok":true,"fingerprint":fingerprint,"manifest":change,"action":"update" if update else "install","replaces_layout":layouts.has(id)}
 
 func apply(raw: String, fingerprint: String) -> Dictionary:
 	var approved := preview(raw)
 	if not approved.ok: return approved
-	if approved.fingerprint != fingerprint: return _error("Manifest or local dependency registry changed. Preview again.")
+	if approved.fingerprint != fingerprint: return _error("Manifest, dependency registry or saved layout changed. Preview again.")
 	var rows: Dictionary = _read().rows
 	rows[approved.manifest.id] = approved.manifest
 	if _save_with_layout_invalidation(rows,approved.manifest.id) != OK: return _error("Could not save the local package registry.")
 	return {"ok":true}
 
-func remove(id: String) -> Dictionary:
+## Removal is destructive to local data. Review the current manifest, its layout and
+## all other room links before committing. The proof includes the entire validated registry
+## and layout map, so no newly changed package, layout or incoming door is discarded under
+## a stale review. Nothing is saved during preview, and there is no executable content.
+func preview_removal(id: String) -> Dictionary:
 	var stored := _read()
 	if not stored.ok: return stored
 	var rows: Dictionary = stored.rows
 	if not rows.has(id): return _error("No installed package with that ID.")
+	var dependents: Array[String] = []
 	for item: Dictionary in rows.values():
-		if item.dependencies.has(id): return _error("Remove packages that depend on this package first.")
+		if item.dependencies.has(id): dependents.append(item.id)
+	dependents.sort()
+	if not dependents.is_empty():
+		return {"ok":false,"error":"Remove packages that depend on this package first.","dependents":dependents}
+	var layouts: Dictionary = _profile.state.world_layouts
+	return {"ok":true,"manifest":rows[id],"has_layout":layouts.has(id),
+		"proof":JSON.stringify(["world-removal-v1",id,rows,layouts]).sha256_text()}
+
+func remove(id: String, proof: String) -> Dictionary:
+	var approved := preview_removal(id)
+	if not approved.ok: return approved
+	if approved.proof != proof: return _error("Catalog or tile layouts changed. Review removal again.")
+	var rows: Dictionary = _read().rows
 	rows.erase(id)
 	if _save_with_layout_invalidation(rows,id) != OK: return _error("Could not save the local package registry.")
 	return {"ok":true}

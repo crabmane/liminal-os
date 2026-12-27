@@ -84,7 +84,7 @@ test('June, Kit and Moss: routines on the map, the job record on the card, a pai
   // it starts at once, the card shows the real job record, and the routine is gone from it.
   hour = 23;
   const flow = actions.harnessWorkflowFromTemplate({ templateId: 'review-on-done', projectId: project.id, agentId: moss.id });
-  actions.harnessWorkflowSave(flow.id, { enabled: true });
+  actions.harnessWorkflowSave(flow.id, { enabled: true, reviewToken:flow.reviewToken });
   const task = actions.harnessTaskCreate({ agentId: june.id, projectId: project.id, title: 'File the directories', goal: 'File the old shop directories.' });
   await until(() => actions.harnessState().approvals.length === 1, 'June asks to write');
   assert.equal(actions.harnessTask(task.id).task.status, 'approval');

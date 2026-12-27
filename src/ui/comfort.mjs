@@ -1,6 +1,8 @@
 // Comfort and display choices applied to the page, and the colony's sound cues.
 // The cues are made here from plain tones (Web Audio oscillators): no sound files, nothing fetched.
 
+import {applyFinderShortcut} from './finder-shortcut.mjs';
+
 let prefs = { motion: 'system', effects: 'full', lighting: 'local', scale: 100, sound: { on: false, volume: 50, approval: true, done: true, failed: true } };
 
 // These are artistic lighting phases, not a sunrise/sunset forecast.
@@ -15,10 +17,22 @@ export function updateLighting(now = new Date()) {
   if (d && d.lighting !== phase) d.lighting = phase;
 }
 
+let districtContext=null;
+const PRESETS=['classic','rain-archive','midnight-ballroom','bossa-nova-lounge','frutiger-aero','corporate-dystopia','minimalist-productivity'];
+export function applyDistrictAesthetic(id=null){
+  districtContext=id;
+  const options=prefs.districtAesthetics;
+  const candidate=id&&options&&Object.hasOwn(options,id)?options[id]:prefs.aesthetic;
+  const d=globalThis.document?.documentElement?.dataset;
+  if(d)d.aesthetic=PRESETS.includes(candidate)?candidate:'classic';
+}
+export const currentAestheticDistrict=()=>districtContext;
 export function applyDisplay(next) {
   if (next && typeof next === 'object') prefs = next;
   const d = globalThis.document?.documentElement?.dataset;
   if (d) { d.motion = prefs.motion; d.effects = prefs.effects; }
+  applyDistrictAesthetic(districtContext);
+  applyFinderShortcut(globalThis.document?.getElementById?.('finder-open'),prefs.finderShortcut);
   updateLighting();
   return prefs;
 }

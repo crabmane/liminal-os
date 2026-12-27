@@ -63,6 +63,7 @@ def main():
         assert output.read_bytes()[:2] == b"MZ"
         for _ in range(2):
             run([str(output), "--headless", "--quit-after", "12"], env, temp)
+        subprocess.run([sys.executable, str(project / "smoke-package-boundary.py"), str(output)], check=True, timeout=180)
         assert not list(appdata.rglob("archive-preview-v1.txt")), "Startup wrote a notebook"
         print("Windows x64 3D preview exported and launched twice headlessly; no notebook written.")
         if "--graphical" in sys.argv[1:]:

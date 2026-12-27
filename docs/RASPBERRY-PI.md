@@ -4,6 +4,48 @@ The 2D Electron workspace targets 64-bit Raspberry Pi OS. It uses the same maps,
 
 **Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
 
+## Lightweight Godot 2D (separate edition)
+
+The existing Godot 4 2D ARM64 preview uses the GL Compatibility renderer
+and embeds its game data. This does not install a second database or
+change the Godot profile. It is a separate edition from Electron and 3D;
+the existing Electron setup instructions below are not prerequisites.
+
+Use the **64-bit** desktop OS; `uname -m` should report `aarch64`. If
+the ARM64 preview is available from a passing build, download the matching
+`LIMINAL-OS-Godot-linux-arm64.zip` and `SHA256SUMS.txt` from the same
+run, verify its entry, unpack and launch the actual binary:
+
+```sh
+# Only the exact ARM64 archive, with one canonical checksum entry.
+# Stop the launch sequence if the line is absent, duplicated or invalid.
+checksum=$(awk '$2 == "LIMINAL-OS-Godot-linux-arm64.zip" {
+    n++; if (length($1) == 64 && $1 !~ /[^0-9a-f]/ && $0 == $1 "  " $2) line=$0
+} END {if (n != 1 || line == "") exit 1; print line}' SHA256SUMS.txt) &&
+printf '%s\n' "$checksum" | sha256sum --check - &&
+unzip LIMINAL-OS-Godot-linux-arm64.zip -d liminal-godot &&
+(
+    cd liminal-godot &&
+    chmod u+x LiminalOS.arm64 &&
+    ./LiminalOS.arm64 -- --pi-lightweight
+)
+```
+
+The explicit `--pi-lightweight` user argument caps the app at **30 FPS**
+(or retains a lower already configured cap), activates its existing Low
+effects in all four 2D views, and locks that setting for the session.
+This is a cap, **not a benchmark or guarantee of 30 FPS**. The settings
+panel describes it; start without the argument to return to saved
+preferences. Navigation, task timestamps, tools and local profile remain
+the same. The flag neither enables a provider nor changes OS, GPU,
+firmware, or network settings. It also works for the x64 preview and
+source runs with Godot 4.8 (`godot --path editions/godot -- --pi-lightweight`).
+
+Physical Pi 5/4, graphics driver, measured CPU/RAM/frame times and
+sustained thermal behavior are still unverified. For a blank window, first
+check the extracted binary architecture, checksum and desktop session;
+do not change the kernel or bypass security just to try this Godot preview.
+
 ## What you need
 
 - Raspberry Pi 5 (4 GB or more is the safer choice).
@@ -133,3 +175,42 @@ Do not turn the sandbox off with `--no-sandbox`.
 - Whether the GPU path works or `LIMINAL_GPU=off` is needed.
 - Frame feel while walking, memory use, and an Ollama reply time with a small model.
 - A worker run: `./liminal-worker join` and `run` on the Pi against a colony on another computer (proven only between processes on one Linux x64 machine so far).
+
+### Verified lightweight preview evidence
+
+Exact source 39541c048c6662bdf51091633084635d918e4b6f,
+tree 7128e8539f8d5b925d378ecb2d0cfa1d63f290d5, preserved
+37144bbd47bf1011852ee363444468bd5c0c27f7. Author and independent
+actual Godot 4.8 standard/30/17/normal caps and existing mall/worker
+journeys passed; default and explicit Pi main entries succeed, typo
+and mixed worker options refuse. Independent twenty seeded profile
+source/mounted cases and sixteen main entries preserve saved Low/Full
+settings and note bytes/mtime, no writer residue; normal0/17 and
+opt-in30/17/120→30. The explicit cap and all four views' Low effects
+are disclosed, and the locked control cannot persist. Both authors'
+ARM64-preset data PCKs mounted via x64 editor (not ARM64 execution),
+new source scripts excluded. Root combined source four cap runs, actual
+entry/refusal and isolated worker line pass. No measured rendered FPS,
+processor load, thermal or native Pi claim.
+
+An independently repeated **standalone ARM64 archive** at the exact
+source above was produced with the repository's official hash-pinned
+Godot 4.8 template bundle and existing packers. Verified official
+SHA-512 bundle (1,351,038,273 bytes), extracted trusted ARM template
+SHA-256 db7d7d06119746bfc039cf647f54cf751326271d172c1a9c668e74eaac99d15b.
+Two independently exported ELF and normalized ZIP bytes compare equal:
+archive 30,871,134 bytes SHA-256
+39729049238d5760cbb1188a7e3ddb2fd2510dfa7c21bc816fc140e17bde44f2;
+ELF 71,948,176 bytes SHA-256
+676c053e0de453f4573aa068786a65b963bda8e7af47c45082e69ed5ecafa892,
+actual ELF64 AArch64 interpreter /lib/ld-linux-aarch64.so.1.
+Moved extraction verifies manifest, ZIP CRC, four members and original
+notices, executable mode 0755; embedded data section 3,731,348 bytes,
+SHA-256 37696ec098f61686386f75dc82704c594150c1573e0814f901b0c9c82f2f2a98
+matches the earlier exact data PCK. Extracted data runs lightweight and
+default under available x64 Godot, malformed options refuse. No ARM64
+emulator/sysroot is available on that host; the native ARM64 executable
+has **not** been launched here. This is a private experimental preview
+candidate, not a public stable release or physical Raspberry Pi 5
+compatibility certification. The artifact relates to this exact
+source, not a later combined candidate.

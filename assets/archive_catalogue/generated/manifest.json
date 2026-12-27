@@ -1,0 +1,68 @@
+{
+  "asset": {
+    "bounds": {
+      "max_blender_m": [
+        0.6759999990463257,
+        0.24699999392032623,
+        1.409999966621399
+      ],
+      "min_blender_m": [
+        -0.6759999990463257,
+        -0.3009999990463257,
+        0.00800000037997961
+      ]
+    },
+    "bytes": 32624,
+    "existing_body_and_screen_envelopes_blender": [
+      {
+        "max": [
+          0.7,
+          0.26,
+          1.3
+        ],
+        "min": [
+          -0.7,
+          -0.26,
+          0.0
+        ]
+      },
+      {
+        "max": [
+          0.6,
+          -0.25,
+          1.54
+        ],
+        "min": [
+          -0.6,
+          -0.31,
+          1.06
+        ]
+      }
+    ],
+    "file": "MEMORY_CATALOGUE.glb",
+    "id": "MEMORY_CATALOGUE",
+    "materials": [
+      "CATALOGUE_Brass",
+      "CATALOGUE_Charcoal",
+      "CATALOGUE_Cream",
+      "CATALOGUE_DarkTeal",
+      "CATALOGUE_Teal",
+      "CATALOGUE_Wood",
+      "CATALOGUE_WoodEdge"
+    ],
+    "palette_srgb": {
+      "Brass": "#ae9669",
+      "Charcoal": "#393f3b",
+      "Cream": "#c3bfaa",
+      "DarkTeal": "#3b504b",
+      "Teal": "#546f68",
+      "Wood": "#887b64",
+      "WoodEdge": "#635a49"
+    },
+    "sha256": "eb344594a98e89ea879d053fe9da209b2e4c2d7e40ab51ec8396592deaf9bbce",
+    "triangles": 502
+  },
+  "license": "MIT",
+  "schema": "liminal-memory-catalogue/v1",
+  "units": "metres"
+}

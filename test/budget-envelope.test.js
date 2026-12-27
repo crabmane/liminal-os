@@ -206,3 +206,58 @@ test('fromJSON rejects corrupt or inconsistent state', () => {
   );
   assert.throws(() => fromJSON({ ...state, limitCents: -5 }), TypeError);
 });
+
+test('aggregate cents at the numeric boundary are exact; overflow refuses before mutation or clock', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  let clocks = 0;
+  const env = createEnvelope({ id: 'exact', limitCents: max, now: () => { clocks += 1; return 0; } });
+  env.record({ label: 'first', actualCents: max - 1 });
+  assert.equal(env.record({ label: 'last', actualCents: 1 }).totalCents, max);
+  const before = env.toJSON();
+  for (const amount of [1, 2, max]) {
+    assert.throws(() => env.record({ label: 'overflow', actualCents: amount }), /aggregate cents exceed safe integer/);
+    assert.deepEqual(env.toJSON(), before);
+  }
+  assert.equal(clocks, 2);
+  assert.equal(env.record({ label: 'free', actualCents: 0 }).line.seq, 3);
+  assert.equal(fromJSON(JSON.stringify(env)).spentCents, max);
+});
+
+test('restore refuses overflowing aggregates even without a stored total and sparse receipts', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const state = { version: 1, id: 'restore', limitCents: max, lines: [
+    { label: 'a', actualCents: max }, { label: 'b', actualCents: 2 },
+  ] };
+  for (const spentCents of [undefined, max, 9007199254740992]) {
+    assert.throws(() => fromJSON({ ...state, spentCents }), /aggregate cents exceed safe integer/);
+  }
+  assert.throws(() => fromJSON({ ...state, lines: Array(2) }), /sparse receipt lines/);
+});
+
+test('unsafe denied projection is null, not rounded; zero-limit and ordinary over-budget behavior remains', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const env = createEnvelope({ id: 'frozen', limitCents: 0 });
+  env.record({ label: 'actual', actualCents: max });
+  const denied = env.authorize({ label: 'overflow projection', estimatedCents: 2 });
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.reasonCode, 'kill-switch');
+  assert.equal(denied.projectedRemainingCents, null);
+  assert.equal(denied.remainingCents, -max);
+  assert.equal(env.authorize({ label: 'zero', estimatedCents: 0 }).projectedRemainingCents, -max);
+  const tiny = createEnvelope({ id: 'over', limitCents: 1 });
+  tiny.record({ label: 'actual', actualCents: max });
+  const over = tiny.authorize({ label: 'denied', estimatedCents: 3 });
+  assert.equal(over.allowed, false);
+  assert.equal(over.projectedRemainingCents, null);
+  assert.equal(tiny.spentCents, max);
+});
+
+test('invalid clock and reentrant clock leave aggregate and line counters unchanged', () => {
+  const env = createEnvelope({ id: 'clock', limitCents: Number.MAX_SAFE_INTEGER });
+  env.record({ label: 'initial', actualCents: 1 });
+  const before = env.toJSON();
+  assert.throws(() => env.record({ label: 'bad', actualCents: 1, now: () => NaN }), /finite/);
+  assert.throws(() => env.record({ label: 'outer', actualCents: 2, now: () => env.record({ label: 'nested', actualCents: 2 }) }), /reentrant/);
+  assert.deepEqual(env.toJSON(), before);
+  assert.equal(env.record({ label: 'valid', actualCents: 2 }).line.seq, 2);
+});

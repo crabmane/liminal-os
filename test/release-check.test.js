@@ -33,7 +33,8 @@ test('M13: package.json, the lockfile and the build status name one version, and
 test('M13: the licence audit passes the real lockfile and refuses a shipped package, a copyleft licence and a missing one', () => {
   const real = rc.auditLock(JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')));
   assert.deepStrictEqual(real.problems, []);
-  assert.ok(real.rows.length > 10 && real.rows.every(r => r.dev));
+  assert.ok(real.rows.length > 10);
+  assert.deepStrictEqual(real.rows.filter(r=>!r.dev),[{name:'ws',version:'8.23.4',license:'MIT',dev:false}]);
   const { problems } = rc.auditLock({ packages: { '': {}, 'node_modules/ok': { version: '1.0.0', license: 'MIT', dev: true },
     'node_modules/shipped': { version: '2.0.0', license: 'MIT' }, 'node_modules/copyleft': { version: '3.0.0', license: 'GPL-3.0-only', dev: true },
     'node_modules/a/node_modules/bare': { version: '4.0.0', dev: true } } });
