@@ -61,3 +61,34 @@ Board, The Black Box, Post Office, Activity Heatmap, Mall Hours
 (`src/core/{focus-cave,quest-board,black-box,post-office,activity-heatmap,mall-hours}.js`,
 `test/scout-batch.test.js`). UI/world surfaces for these are follow-ups,
 not claimed here.
+
+### Offline batch-two privacy and event validation (source candidate)
+
+Focus Cave now validates a closing observation before writing its end time or
+outcome. An invalid clock, end before the start or any recorded check-in, or
+nonfinite duration leaves the active session unchanged and permits a later
+valid close. Check-ins with nonfinite elapsed duration are refused too. Reentrant observations of the same session during an injected
+clock or accessor are refused without changing it, even if the callback catches
+the nested refusal. This is a same-process synchronous guard, not a durable
+concurrency or hostile-code sandbox. A check-in is a supplied local record, not independently verified
+attendance.
+
+The Black Box no longer stores arbitrary command text or caller-supplied
+session identifiers. Its `command` field is a fixed exact label (`npm test`,
+`git status`), a fixed allowlisted command family with `[arguments withheld]`,
+or `[command withheld]`. Search operates only on those labels. No command
+arguments, quoted credential values, headers, paths, environment values,
+session identifiers, or raw command history are retained, regardless of
+whether a secret-detection heuristic would recognize them. The receipt reports
+caller-supplied exit status and finite time (or unknown); it does not execute
+or independently attest to a command. Inputs and receipt count are bounded;
+invalid input does not create a receipt or consume its sequence number. The
+local data-only envelope refuses accessors, proxies and extra fields rather
+than evaluating or retaining them.
+
+These in-memory batch-two helpers remain unmounted (`src/desktop`, renderer,
+preload and Godot are unchanged). They do not capture terminal history, run
+processes, access credentials, send network requests, or persist data. This
+is data minimization rather than universal secret detection. A future actual
+receipt integration must use an authorized trusted source, scope the event to
+its session/world, and review privacy and permissions before exposing history.
