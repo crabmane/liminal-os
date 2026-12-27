@@ -4553,3 +4553,52 @@ CORE0; not a green full suite. Current exact native check remains pending.
 No branch/ref changed; do not start CI until competing runs finish and
 main/head still match this candidate, and only merge with all required
 exact-head checks successful. No release or native-device claim.
+
+### Combined master roadmap, synchronized Mac and hardware review (2026-12-27)
+
+Locally integrated the historical future master/estimator/audit source
+`0156776341154108c9c589d21a1b862e261ea0c1` with the independently
+reviewed Mac source `d68101a8da0c28ece581926a9fb0f471b6b79787` (which
+already includes historical main `a33901fdb7e06df8524d7b9da1623f4adce102f6`).
+Both development histories were preserved; the visible-clock contrast
+helper is byte-identical to the reviewed Mac parent, and its diagnostic
+assertions coexist with the exact runtime export exclusion inventory.
+The six newly merged Scout core modules and their test are byte-identical
+as well; no additional operational integration is implied. Exact local
+`7f16ab8276eb658d7c02e11cbfdf5418626f10a1`, tree
+`cca2354939ff796dccba89ec7a6b7912cb1c6b89`, independent source approval,
+preserved detached as `580dfb326d3f2039f694306217a26214624a7913`.
+Author Mac Python helpers 115/115, contrast displays/judge 26/26,
+actual Godot 4.8 headless `CONTRAST_DIAGNOSTIC_OK`, and 41/41 focused
+Node tests including the real shared 86-vector two-Godot contract.
+Initial full test found the local dependency-directory symlink was
+correctly refused by the Twitch exact-package guard; copied physical
+same-lock dependencies without modifying the source or security test.
+Twitch rerun 10/10 and exact full run 1657 tests: 1609 passed, 29
+skipped, 19 existing Discord Unix-domain socket `listen EPERM` failures
+(both message and code counts 19), no other failures. CORE exit 0.
+
+Integrated reviewed Godot 2D offline hardware-fit review source
+`2f519d40daa4de2a4ef56a32f2a9f7cd6c002868` as separate audited merge.
+Exact local `d07811f6cdc1e9315cbf7cdb88305a09b428e7b5`, tree
+`58e32f8c287bd54c8b2fda4413f6736e9e918d52`, independent source approval,
+preserved detached as `3a241d0698465491cdeb41f5f394be6d4a104d9d`.
+The eight-path diff retains exact reviewed hardware code/docs/export
+presets, strengthens the strict runtime exclusion inventory by only
+its two listed rehearsal entries, preserves the Mac clock assertions,
+and adds rather than replaces its hosted workflow rehearsal. No Node
+source, tests, package or lockfile changed. Actual headless mounted
+`LOCAL_AI_REVIEW_OK` and `GODOT_PACKAGED_KEYS_SOURCE_OK` (first/restart)
+passed; contrast 26/26 and actual 86-vector shared contract 2/2 passed.
+The exact hardware-integrated tree full Node rerun again recorded 1657
+tests, 1609 passed, 29 skipped, 19 existing Discord Unix-domain-socket
+`listen EPERM` failures (both message and code counts 19), no other
+failures, and CORE exit 0. This is source evidence; there is no green
+full native matrix, hardware benchmark, live model discovery/inference,
+3D hardware panel or actual deployment. Existing references to 61/400
+Next Frontier narrow criteria are not a new master-roadmap percentage.
+Master phase exits remain 0/8 pending the independent acceptance gates.
+The live main has advanced beyond this historical base; preserve both
+parents, synchronize actual main after the current Mac native repair
+checks and independent review, and do not start competing CI or publish
+until the exact current acceptance gates are met.
