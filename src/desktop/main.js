@@ -530,6 +530,8 @@ const api = {
   layoutProfilesList:layoutProfiles.list,
   layoutProfilePreview:layoutProfiles.preview,
   layoutProfileRestore:layoutProfiles.restore,
+  layoutSwapPreview:layoutProfiles.swapPreview,
+  layoutSwapFurnishings:layoutProfiles.swap,
   wingFurnishing:(seed,coords)=>tools().layout.wingState(seed,coords),
   furnishWing:(seed,coords,furnishing)=>tools().layout.wingSet(seed,coords,furnishing),
   wingsOverview:(seed)=>tools().layout.wingOverview(seed),

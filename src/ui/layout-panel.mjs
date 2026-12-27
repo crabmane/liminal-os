@@ -74,7 +74,7 @@ export function layoutPanel({call,act,say,node,button,row,text,box,room,isCurren
         try { field.value=await call('layoutExport');field.focus();field.select?.(); }
         catch(err){say(err.message);}
       }),button('Import and replace layout',()=>act(async()=>{await call('layoutImport',field.value);}))));
-    stateBlock.replaceChildren(label,list,generation,transfer);
+    stateBlock.replaceChildren(label,list,generation,transfer,...(typeof worldId==='string'&&validLayout({version:state.version,seed:state.seed,rooms:state.rooms})?[apartmentSwap({state,call,act,say,node,button,row,text,box,isCurrent,worldId})]:[]));
   }
   Promise.resolve().then(()=>isCurrent()?call('layoutState'):null).then(state=>{if(state&&isCurrent())render(state);}).catch((err)=>{
     if(isCurrent())stateBlock.replaceChildren(text(err?.message||'The local housing layout could not load.'));
@@ -88,6 +88,68 @@ const validLayout=v=>keys(v,['version','seed','rooms'])&&v.version===1&&seedVali
 const validTicket=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
 const idValid=v=>Number.isSafeInteger(v)&&v>0;
 const sameLayout=(a,b)=>validLayout(a)&&validLayout(b)&&a.seed===b.seed&&Object.keys(SLOT_NAMES).every(k=>a.rooms[k]===b.rooms[k]);
+// One owner-local apartment floorplan, using the same four reserved
+// furnishing slots shown on the mall map. Reviews do not change the layout.
+function apartmentSwap({state,call,act,say,node,button,row,text,box,isCurrent,worldId}){
+ const snapshot={version:state.version,seed:state.seed,rooms:Object.fromEntries(Object.keys(SLOT_NAMES).map(k=>[k,state.rooms[k]]))};
+ const expected=JSON.stringify(snapshot),host=node('section',null,{'aria-label':'Personal apartment floorplan'});
+ const preview=node('div',null,{'aria-live':'polite'}),plan=node('div',null,{class:'readout','aria-label':'Saved apartment furnishings'});
+ const live=(el=host)=>{
+  if(!host.isConnected||!el.isConnected||!host.contains(el)||!isCurrent())return false;
+  for(let p=el;p;p=p.parentElement)if(p.inert||p.hasAttribute('inert'))return false;
+  return true;
+ };
+ const pick=(label,selected)=>{
+  const sel=node('select',null,{'aria-label':label});
+  for(const [k,name] of Object.entries(SLOT_NAMES)){const option=node('option',name,{value:k});if(k===selected)option.setAttribute('selected','');sel.append(option);}
+  return sel;
+ };
+ const first=pick('First apartment alcove','a'),second=pick('Second apartment alcove','b');
+ let turn=0,busy=false;
+ for(const [k,name] of Object.entries(SLOT_NAMES))plan.append(row(node('strong',name),text(FURNITURE[snapshot.rooms[k]],true)));
+ const reset=()=>{if(!live()||busy)return;turn++;preview.replaceChildren(text('Choose two different furnishings, then review the exchange.',true));};
+ for(const sel of [first,second])sel.addEventListener('change',()=>{if(live(sel))reset();});
+ const review=button('Review furniture swap',async()=>{
+  if(!live(review)||busy)return;
+  const a=first.value,b=second.value,g=++turn;
+  if(!Object.hasOwn(SLOT_NAMES,a)||!Object.hasOwn(SLOT_NAMES,b)||a===b||snapshot.rooms[a]===snapshot.rooms[b]){preview.replaceChildren(text('Choose two different alcoves holding different furnishings.'));return;}
+  const exact=()=>live()&&turn===g&&first.value===a&&second.value===b;
+  preview.replaceChildren(text('Checking the saved apartment layout…'));
+  let v;try{
+   v=await call('layoutSwapPreview',worldId,{first:a,second:b,expected});
+   if(!exact())return;
+   if(!keys(v,['format','worldId','first','second','current','ticket'])||v.format!==PROFILE_FORMAT||v.worldId!==worldId||v.first!==a||v.second!==b||
+    !sameLayout(v.current,snapshot)||!validTicket(v.ticket))throw Error();
+  }catch{if(exact())preview.replaceChildren(text('The apartment layout could not be reviewed or is no longer current. Reopen it to review again.'));return;}
+  const from=FURNITURE[v.current.rooms[a]],to=FURNITURE[v.current.rooms[b]];
+  const apply=button('Apply reviewed furniture swap',()=>{
+   if(!live(apply)||!exact()||busy)return;
+   busy=true;apply.disabled=true;review.disabled=true;first.disabled=true;second.disabled=true;
+   let entered=false;
+   const pending=act(async()=>{
+    if(!exact()||!live(apply))return;
+    entered=true;
+    try{
+     const result=await call('layoutSwapFurnishings',worldId,{first:a,second:b,expected,ticket:v.ticket});
+     if(!exact()||!live(apply))return;
+     const next={...snapshot,rooms:{...snapshot.rooms,[a]:snapshot.rooms[b],[b]:snapshot.rooms[a]}};
+     if(!keys(result,['format','worldId','layout'])||result.format!==PROFILE_FORMAT||result.worldId!==worldId||
+      !keys(result.layout,['version','seed','rooms','canUndo'])||result.layout.canUndo!==true||
+      !sameLayout({version:result.layout.version,seed:result.layout.seed,rooms:result.layout.rooms},next))throw Error();
+     say('Apartment furnishings exchanged. One Undo layout change restores both.');
+     preview.replaceChildren(text('Saved. Reopen the floorplan to review the current furnishings.'));
+    }catch{if(exact()&&live(apply))preview.replaceChildren(text('The apartment layout could not be changed or is no longer current. Reopen it to review again.'));}
+   });
+   // An already busy owner action did not submit this exchange.
+   void Promise.resolve(pending).finally(()=>{if(!entered&&exact()&&live(apply)){busy=false;apply.disabled=false;review.disabled=false;first.disabled=false;second.disabled=false;}});
+  },true);
+  const cancel=button('Cancel furniture swap',()=>{if(exact()&&live(cancel))reset();});
+  preview.replaceChildren(text(SLOT_NAMES[a]+': '+from+' → '+to),text(SLOT_NAMES[b]+': '+to+' → '+from),text('Review only, expires after one minute. Applying exchanges these two saved furnishings in one change; no movement or checkout.',true),row(apply,cancel));
+ });
+ host.append(node('h3','Personal apartment floorplan'),text('The four local housing alcoves in Residences, not assigned employee homes. These same furnishings appear on the mall map.',true),plan,row(first,second,review),preview);
+ preview.append(text('Choose two different furnishings, then review the exchange.',true));
+ return host;
+}
 function retainedProfiles({call,act,say,node,button,row,text,box,isCurrent,worldId}){
  const host=node('section',null,{'aria-label':'Retained workspace profiles'}),out=node('div',null,{'aria-live':'polite'});let generation=0;
  const live=()=>isCurrent()&&host.isConnected,active=g=>live()&&generation===g,unavailable=()=>text('Workspace profiles unavailable or changed. Read again.');

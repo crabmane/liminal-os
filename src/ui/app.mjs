@@ -1063,7 +1063,7 @@ function mountSection(holder,id){
   const panelCall=['layout','workdayReview','approvalAttention','taskTriage','workerCapacity','ecosystem','graphs','memory','notes','conference','calendar','spreadsheet','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='workerCapacity'&&!panelCurrent())throw Error('The worker capacity preview changed. Reopen it.');
-    const layoutProfileRead=id==='layout'&&['layoutProfilesList','layoutProfilePreview','layoutProfileRestore'].includes(name);
+    const layoutProfileRead=id==='layout'&&['layoutProfilesList','layoutProfilePreview','layoutProfileRestore','layoutSwapPreview','layoutSwapFurnishings'].includes(name);
     if(id==='layout'&&!layoutCurrent())throw Error('The Layout Studio selection changed. Reopen it.');
     if(id==='taskTriage'&&!triageCurrent())throw Error('The task triage inbox changed. Reopen it.');
     if(id==='approvalAttention'&&!panelCurrent())throw Error('The approval attention inbox changed. Reopen it.');

@@ -135,6 +135,21 @@ class LayoutStore {
       guard();this.replace(latest.current,row.layout);guard();return { ...row.layout,canUndo:true };
     });
   }
+  // The owner reviews exactly the four current alcoves. Exchange only
+  // the two selected slots under the existing layout writer/history lock.
+  swapFurnishings(first, second, expected, reviewed, guard) {
+    if (!SLOTS.includes(first) || !SLOTS.includes(second) || first===second || typeof expected!=='string' || typeof guard!=='function') throw Error('Choose two different current apartment alcoves.');
+    const displayed=parseLayout(expected);
+    if (JSON.stringify(displayed)!==expected) throw Error('Review the current apartment layout again.');
+    return this.transaction(()=>{
+      guard();
+      const snapshot=this.retainedProfiles(),prev=snapshot.current;
+      if (JSON.stringify(snapshot)!==JSON.stringify(reviewed) || JSON.stringify(prev)!==expected || prev.rooms[first]===prev.rooms[second]) throw Error('The apartment layout changed or those furnishings are the same. Review it again.');
+      const next=validate({...prev,rooms:{...prev.rooms,[first]:prev.rooms[second],[second]:prev.rooms[first]}});
+      guard();this.replace(prev,next);guard();
+      return {...next,canUndo:true};
+    });
+  }
   set(slot, furnishing) {
     if (!SLOTS.includes(slot) || !FURNISHINGS.includes(furnishing)) throw Error('Choose a marked housing slot and a listed furnishing.');
     return this.change((prev)=>({...prev,rooms:{...prev.rooms,[slot]:furnishing}}));

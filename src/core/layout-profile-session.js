@@ -33,7 +33,36 @@ function createLayoutProfileSession({current}){
  function list(...args){clear();if(args.length!==1)throw fail();const s=scope(args[0]),g=generation,snapshot=read(s,g);return {format:FORMAT,worldId:s.worldId,current:snapshot.current,rows:snapshot.rows.map(r=>({id:r.id,seed:r.layout.seed})),ticket:make('list',s,snapshot)};}
  function preview(...args){if(args.length!==2)throw fail();const {h,p,s,lease}=take('list',args[0],args[1]),snapshot=read(s,h.g,lease);if(JSON.stringify(snapshot)!==JSON.stringify(h.snapshot))throw fail();const selected=snapshot.rows.find(r=>r.id===p.id);if(JSON.stringify(selected.layout)===JSON.stringify(snapshot.current))throw fail();return {format:FORMAT,worldId:s.worldId,id:p.id,current:snapshot.current,selected:selected.layout,ticket:make('preview',s,snapshot,p.id,lease)};}
  function restore(...args){if(args.length!==2)throw fail();const {h,p,s,lease}=take('preview',args[0],args[1]);let layout;try{layout=s.layout.restoreProfile(h.snapshot,p.id,guard(s,h.g,lease));}catch{throw fail();}return {format:FORMAT,worldId:s.worldId,id:p.id,layout};}
- return Object.freeze({list,preview,restore,clear});
+ function swapInput(value,apply){
+  const fields=apply?['first','second','expected','ticket']:['first','second','expected'];
+  if(!value||typeof value!=='object'||isProxy(value)||![null,Object.prototype].includes(Object.getPrototypeOf(value))||
+   Reflect.ownKeys(value).length!==fields.length||!fields.every(k=>Object.hasOwn(value,k)))throw fail();
+  const data=fields.map(k=>Object.getOwnPropertyDescriptor(value,k));
+  if(data.some(d=>!d||!Object.hasOwn(d,'value')))throw fail();
+  const [first,second,expected,ticket]=data.map(d=>d.value);
+  if(!['a','b','c','d'].includes(first)||!['a','b','c','d'].includes(second)||first===second||typeof expected!=='string'||Buffer.byteLength(expected,'utf8')>2048||apply&&!uuid(ticket))throw fail();
+  return {first,second,expected,...(apply?{ticket}:{})};
+ }
+ const swapGuard=(s,g,lease)=>()=>{guard(s,g,lease)();if(g!==generation)throw fail();};
+ function swapPreview(...args){
+  if(args.length!==2)throw fail();
+  const [worldId,value]=args,pair=swapInput(value,false);
+  clear();const g=generation,s=scope(worldId),snapshot=read(s,g);
+  if(JSON.stringify(snapshot.current)!==pair.expected||snapshot.current.rooms[pair.first]===snapshot.current.rooms[pair.second])throw fail();
+  const ticket=make('swap',s,snapshot,pair);
+  try{swapGuard(s,g)();if(held?.ticket!==ticket)throw fail();}catch{if(held?.ticket===ticket)held=null;throw fail();}
+  return {format:FORMAT,worldId:s.worldId,first:pair.first,second:pair.second,current:snapshot.current,ticket};
+ }
+ function swap(...args){
+  if(args.length!==2)throw fail();
+  const [worldId,value]=args,pair=swapInput(value,true),h=held;
+  if(!h||h.ticket!==pair.ticket)throw fail();held=null;
+  const lease={last:h.started,deadline:h.deadline};check(lease);const s=scope(worldId);check(lease);
+  if(h.stage!=='swap'||h.g!==generation||!same(h.s,s)||h.id.first!==pair.first||h.id.second!==pair.second||h.id.expected!==pair.expected)throw fail();
+  let layout;try{layout=s.layout.swapFurnishings(pair.first,pair.second,pair.expected,h.snapshot,swapGuard(s,h.g,lease));}catch{throw fail();}
+  return {format:FORMAT,worldId:s.worldId,layout};
+ }
+ return Object.freeze({list,preview,restore,swapPreview,swap,clear});
 }
 function layoutProfileScope(modules,s){
  if(!s||!s.instance||typeof s.instance.root!=='string'||typeof s.paused!=='boolean'||modules.size>12)return null;
