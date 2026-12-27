@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import io
 import json
@@ -66,6 +67,8 @@ class WorkObservationTests(unittest.TestCase):
         self.assertFalse(evidence(self.directory,"queue"))
 
     def desk(self,rows,*,starts=1,changed=False,front=4321):
+        sleep=mock.patch("packaged_work_macos_observe.time.sleep")
+        sleep.start();self.addCleanup(sleep.stop)
         class Base:
             def __init__(this):
                 this.at="run 1, step 1, open the World Directory"
@@ -76,8 +79,10 @@ class WorkObservationTests(unittest.TestCase):
                 this.notices=[]
                 this.process=types.SimpleNamespace(poll=lambda:None)
                 this.desktop=types.SimpleNamespace(
-                    screenshot=lambda pid,_path:pid==4321,
+                    screenshot=lambda pid,path: (path.write_bytes(b"exact capture") and pid==4321),
                     work_vision=lambda _path,_pid: read_passes(),
+                    work_picture=lambda path: path.read_bytes(),
+                    held=lambda:[],
                     front=lambda:(front,"app"))
             def alive(this): pass
             def need(this,ok,message):
@@ -237,6 +242,43 @@ class WorkObservationTests(unittest.TestCase):
         failed=self.desk([self.nexus,self.nexus])
         with self.assertRaisesRegex(AssertionError,"additional non-saving F6"): failed.send(step)
         self.assertEqual(failed.sent,[step["name"]]*2)
+
+    def test_f6_settles_before_one_capture_and_keeps_exact_veto_frame(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        # A single Nexus comfort hit cannot prove the complete unchanged
+        # Nexus; a later directory frame must never be observed/replayed.
+        d=self.desk([work_rows("Comfort and display"),self.directory])
+        order=[]
+        orig=d.desktop.screenshot
+        d.desktop.screenshot=lambda pid,path: (order.append("capture"),orig(pid,path))[1]
+        original_observe=d.desktop.work_vision
+        d.desktop.work_vision=lambda path,pid: (order.append("ocr"),original_observe(path,pid))[1]
+        original_picture=d.desktop.work_picture
+        d.desktop.work_picture=lambda path:(order.append("same-frame-reduction"),original_picture(path))[1]
+        with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=lambda seconds:order.append(("settle",seconds))):
+            with self.assertRaisesRegex(AssertionError,"no navigation or action was repeated"):d.send(step)
+        self.assertEqual(d.sent,[step["name"]])
+        self.assertEqual(order,[("settle",1.5),"capture","ocr","same-frame-reduction"])
+        self.assertEqual(d._ocr_picture,b"exact capture")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            d.picture()
+        self.assertIn("exact-ocr-frame",out.getvalue())
+        self.assertIn(base64.b64encode(b"exact capture").decode(),out.getvalue())
+        self.assertEqual(order,[("settle",1.5),"capture","ocr","same-frame-reduction"])
+
+    def test_f6_settle_refuses_foreground_held_or_profile_change_before_capture(self):
+        step={"name":"open the World Directory","key":"F6","times":1}
+        for mutation in ("foreground","held","profile"):
+            d=self.desk([self.directory])
+            def change(_seconds):
+                if mutation=="foreground": d.desktop.front=lambda:(999,"other")
+                elif mutation=="held": d.desktop.held=lambda:["Shift"]
+                else: d.saved=lambda:b"changed"
+            d.desktop.screenshot=mock.Mock(side_effect=AssertionError("must not capture"))
+            with mock.patch("packaged_work_macos_observe.time.sleep",side_effect=change):
+                with self.assertRaises(AssertionError):d.send(step)
+            self.assertEqual(d.sent,[step["name"]])
+            d.desktop.screenshot.assert_not_called()
 
     def test_no_return_or_typed_title_on_unverified_focus(self):
         guarded=(("open Command Mode","Return",self.command),("open Command Mode again","Return",self.command),

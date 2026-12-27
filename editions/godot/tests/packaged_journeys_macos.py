@@ -694,6 +694,16 @@ class Mac:
             print("PACKAGED_CHOOSER_BAND_OBSERVER unavailable")
             return None
 
+    def work_picture(self, picture):
+        """Bounded reduction of the exact disposable OCR screenshot only."""
+        small=picture.with_suffix(".jpg")
+        try:
+            if base.shrink(picture,small) and 0 < small.stat().st_size <= 1_000_000:
+                return small.read_bytes()
+        except OSError:
+            pass
+        return None
+
     def screenshot(self, window, path):
         return self.front()[0] == window and base.screen(path) and self.front()[0] == window
 

@@ -2,11 +2,13 @@
 
 Use the real focused-control caption shown to the user and fixed visible
 labels on the actual PID's screen, never an app hook or an AX assumption.
-No Return or typing is retried. An explicitly observed unchanged initial
-Nexus may get one additional F6: a non-saving, idempotent directory open.
+No Return or typing is retried. The original positively observed unchanged
+initial Nexus alone may get one extra non-saving F6; both captures settle first.
 All original journey steps and profile/report assertions remain in force.
 """
+import base64
 import math
+import time
 from pathlib import Path
 import tempfile
 
@@ -210,34 +212,63 @@ def work_desk(base):
     """Specialize only the normal work desk; all other Mac desks are unchanged."""
     class WorkDesk(base):
         recovered_directory = False
+        _ocr_failure = False
+        _ocr_picture = None
 
-        def observation(self):
+        def observation(self,state):
             self.alive()
             with tempfile.TemporaryDirectory(prefix="liminal-work-visible-") as tmp:
                 picture = Path(tmp)/"work.png"
+                self._ocr_failure = True
+                self._ocr_picture = None
                 self.need(self.desktop.screenshot(self.window,picture),
                           "Could not capture a frontmost work route.")
                 rows = self.desktop.work_vision(picture,self.window)
-            self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
-                      "Work route changed while observing the screen.")
-            self.need(maximized_geometry(rows),
-                      "Work maximized owner geometry could not be verified. No further action was sent.")
+                self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
+                          "Work route changed while observing the screen.")
+                # Preserve only the exact disposable screenshot passed to OCR
+                # on a refusal. A later recapture could show a different frame.
+                if not maximized_geometry(rows) or not observed_state(rows,state):
+                    self._ocr_picture = self.desktop.work_picture(picture)
+                self.need(maximized_geometry(rows),
+                          "Work maximized owner geometry could not be verified. No further action was sent.")
             crop=rows["crop"]
             print("PACKAGED_WORK_MAXIMIZED_CROP "
                   f"width={crop['right']-crop['left']:.3f} height={crop['top']-crop['bottom']:.3f}")
+            self._ocr_failure = not observed_state(rows,state)
             return rows
+
+        def picture(self):
+            if not self._ocr_failure:
+                return super().picture()
+            if self._ocr_picture is None:
+                print("PACKAGED_WORK_PICTURE work-failed.jpg unavailable")
+                return
+            print("PACKAGED_WORK_PICTURE_SOURCE exact-ocr-frame")
+            encoded=base64.b64encode(self._ocr_picture).decode("ascii")
+            for index in range(0,len(encoded),3000):
+                print(f"PACKAGED_WORK_PICTURE work-failed.jpg {index//3000:04d} {encoded[index:index+3000]}")
+
+        def settle_guard(self):
+            self.alive()
+            self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
+                      "Work foreground changed during the post-F6 settling interval.")
+            self.need(not self.desktop.held(),"A key remained held during the post-F6 settling interval.")
+            self.unchanged()
 
         def unchanged(self):
             self.need(self.saved()==self.kept,"The profile changed during work route observation.")
 
         def require_visible(self,state):
-            rows=self.observation()
+            rows=self.observation(state)
             print(f"PACKAGED_WORK_OCR {state}: {observation_summary(rows,state)}")
             self.need(observed_state(rows,state),f"Could not verify actual work route and keyboard focus: {state}. No action was sent.")
             self.unchanged()
             print(f"PACKAGED_WORK_VISIBLE {self.at}: {state}")
 
         def send(self,step):
+            self._ocr_failure = False
+            self._ocr_picture = None
             # These Returns and literal typing are each still sent by the
             # ordinary guarded driver exactly once, only after positive
             # observed focus and unchanged saved bytes.
@@ -253,8 +284,13 @@ def work_desk(base):
             super().send(step)
             if step["key"]!="F6":
                 return
-            self.unchanged()
-            rows=self.observation()
+            # One bounded wait before the first observation, never after
+            # a veto. Input and persistence checks remain exact and no key
+            # is replayed if a slow/stale or foreign screen is observed.
+            self.settle_guard()
+            time.sleep(1.5)
+            self.settle_guard()
+            rows=self.observation("directory")
             print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
             if not observed_state(rows,"directory"):
                 self.need(not self.recovered_directory and self.starts==1 and
@@ -266,8 +302,10 @@ def work_desk(base):
                 self.recovered_directory=True
                 self.told_again("one non-saving F6 after positively observed unchanged initial Nexus")
                 super().send(step)
-                self.unchanged()
-                rows=self.observation()
+                self.settle_guard()
+                time.sleep(1.5)
+                self.settle_guard()
+                rows=self.observation("directory")
                 print(f"PACKAGED_WORK_OCR directory: {observation_summary(rows,'directory')}")
                 self.need(observed_state(rows,"directory"),"The additional non-saving F6 did not show the World Directory; no action was sent.")
             self.unchanged()

@@ -3706,3 +3706,37 @@ Intel Chosen remains unresolved: diagnostics only, no new action or retry
 authority; the new native Work maximized test and Apple title remain
 unverified on an exact fresh native matrix. No merge, release or platform
 completion claim follows from this source preflight.
+
+### Native Work: bounded draw settling and exact refused frame
+
+On exact PR #227 head `c93e91aee5be7238ba602663e4b5ddc8f6f2f9e8`,
+Intel Mac job 161099992408 reached maximized Work run 1, step 1.
+The actual two-pass OCR crop was 0.400 by 0.809; both passes reported
+zero exact Directory/Traveler witnesses and the fixed `nexus-comfort`
+veto. The driver sent exactly one F6 and no subsequent action. Its later
+diagnostic 800x450 JPEG (SHA-256
+`e8839762b7623aa47f77bfc7e001b1f365351312790b4d483c1f5752297475f1`)
+visibly shows the expected World Directory and Traveler focus. That JPEG
+was a separate capture after the refused observation, so it does not
+establish what the OCR frame showed or prove an OCR recognition defect.
+
+Only native Work now waits 1.5 seconds after each originally authorized
+F6 and before its first OCR screenshot. Same foreground process, no held
+keys and exact unchanged saved bytes are checked on both sides of the
+wait. The actual unique owner-window geometry, independent full/pane
+proof and every existing contradictory-label veto remain mandatory.
+The previously approved initial complete unchanged-Nexus exception is
+unchanged; an incomplete Nexus such as the observed failure cannot
+authorize it. No new input replay or post-veto OCR polling is added.
+The wait addresses a possible asynchronous native drawing delay; not a
+proven diagnosis. When a valid foreground OCR observation refuses, the
+failure JPEG is reduced from the exact already-captured PNG, never a
+later recapture, and marked `exact-ocr-frame`. No OCR transcript is
+printed. The app and default-size native layout are unchanged.
+
+The first local variant passed 88 driver fixtures and Godot headless Work
+(209 presses, 8 saves, day 3, including lost-F6 and compact focus). The
+executor disconnected before the source was committed, and the candidate
+was reconstructed from the exact base and recorded edits. The reconstructed
+candidate still requires focused tests and independent review. Native
+Intel and Apple results remain unverified on this change.
