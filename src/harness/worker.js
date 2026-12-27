@@ -255,8 +255,10 @@ class WorkerNode {
       if (link.seen.has(f.lease)) return;
       if (link.seen.size >= MAX_LINK_LEASES) { this.log('Lease evidence limit reached; reconnecting.'); socket.destroy(); return; }
       link.seen.add(f.lease);
+      // Lease identity, not only the job ID, remains reserved across links
+      // while an earlier invocation is actually unsettled (at most 4 slots).
+      if ([...this.running.values()].some(r => r.lease === f.lease)) return;
       const existing = this.running.get(f.id);
-      if (existing?.lease === f.lease) return;
       if (existing || this.running.size >= this.concurrency) {
         send(socket, { t: 'result', id: f.id, lease: f.lease, ok: false, retry: true, error: 'This worker is busy.' }); return;
       }

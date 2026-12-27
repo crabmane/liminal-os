@@ -96,3 +96,16 @@ test('per-link replay evidence has a fixed cap and exhaustion rotates rather tha
   s.receive(job());assert.equal(s.destroyed,true);assert.equal(link.seen.size,MAX_LINK_LEASES);assert.equal(calls.length,1);
   assert.equal(calls[0].signal.aborted,true);assert.equal(node.running.size,1);
 });
+
+test('active lease identity survives reconnect even if stale lease is paired with a different job ID',async t=>{
+  const {node,sockets,calls,welcome}=fixture(t,{concurrency:2});node.start();await until(()=>sockets.length===1);const old=sockets[0];welcome(old);
+  const first=job();old.receive(first);old.destroy();assert.equal(calls[0].signal.aborted,true);assert.equal(node.running.size,1);
+  await until(()=>sockets.length===2);const current=sockets[1];welcome(current);
+  const stale=job(randomUUID(),first.lease);current.receive(stale);
+  assert.equal(calls.length,1);assert.equal(node.running.size,1);assert.equal(current.results().length,0);
+  const fresh=job(stale.id);current.receive(fresh);assert.equal(calls.length,2);assert.equal(node.running.size,2);
+  calls[0].resolve({text:'old settlement'});await flush();assert.equal(node.running.size,1);assert.equal(node.running.get(fresh.id).lease,fresh.lease);
+  current.receive(stale);assert.equal(calls.length,2);assert.equal(calls[1].signal.aborted,false);
+  calls[1].resolve({text:'accepted'});await flush();assert.equal(node.running.size,0);assert.equal(current.results()[0].reply.text,'accepted');
+  current.receive(job(first.id));assert.equal(calls.length,3);
+});

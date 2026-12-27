@@ -51,10 +51,11 @@ lease IDs without silently forgetting old ones; on exhaustion it reconnects
 instead of accepting another lease. The colony's existing retry limit remains.
 
 Stopping, losing or replacing a link requests cancellation; a cancelled
-execution keeps its local concurrency slot until its actual provider promise
+execution keeps its local concurrency slot and lease identity until its actual provider promise
 settles, even if that promise ignores the abort. A late old link cannot
 cancel or report work on a new link, and its reply is discarded. Restarting
-or reconnecting never bypasses the local concurrency limit. Discovery and
+or reconnecting never bypasses the local concurrency limit. An active lease cannot be replayed with another job
+ID after reconnect; no global historical replay ledger is implied. Discovery and
 connection callbacks from a superseded start cannot attach another link.
 
 This is a local concurrency/one-link replay safeguard, **not a durable
