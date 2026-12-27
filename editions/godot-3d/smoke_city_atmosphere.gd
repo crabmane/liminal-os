@@ -37,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "graphics-profile" in OS.get_cmdline_user_args():
+		await _graphics_profile_tests(archive,camera,base)
+		_finish()
+		return
 	if "curtain-high" in OS.get_cmdline_user_args():
 		await _curtain_high_tests(archive,camera,base)
 		_finish()
@@ -1761,4 +1765,203 @@ func _curtain_high_pin_tests(archive:Node) -> void:
 		await process_frame
 		await process_frame
 		check(_curtain_original(city) and city._curtain_plans.is_empty() and not archive._curtain_surface_detail and archive.central_surface_toggle.text.contains("retry high") and not archive._set_curtain_surface_detail(true),"Tampered raw pin resumed stale cached high plan.")
+	await _graphics_open(archive)
+	var graphics:Control=archive.graphics_profile_panel
+	graphics.high_button.grab_focus();key(KEY_ENTER)
+	check(graphics.status.text.contains("High requested: 3 / 4 · active now: 0 / 4") and not archive._curtain_surface_detail and city._curtain_plans.is_empty() and _graphics_maps(archive).is_empty(),"Unified request accepted missing/tampered Curtain pin or allocated room early.")
+	graphics.reset_button.grab_focus();key(KEY_ENTER)
+	check(graphics.status.text.contains("High requested: 0 / 4"),"Pin-failure group reset failed.")
+	OS.low_processor_usage_mode=old_low
+
+
+func _graphics_open(archive:Node) -> void:
+	archive._open_directory()
+	await process_frame
+	await process_frame
+	# Existing first entry unchanged; new final entry is reachable in reverse.
+	check(archive.directory_panel.get_child(2).get_child(0).has_focus(),"Directory initial focus changed.")
+	key(KEY_TAB,true)
+	check(archive.graphics_profile_entry.has_focus(),"Graphics not keyboard reachable from directory.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive.session_panel==archive.graphics_profile_panel and archive.graphics_profile_panel.is_open() and not archive.main_hud.visible,"Graphics did not open through existing review owner.")
+
+func _graphics_active_count(archive:Node) -> int:
+	return [archive.atrium._surface_active,archive.city._transit_high_active,archive.city._central_active,archive.city._curtain_high_active].count(true)
+
+func _graphics_maps(archive:Node) -> Dictionary:
+	var materials:Dictionary={}
+	for m:StandardMaterial3D in archive.atrium._surface_materials.values(): materials[m]=true
+	for m:StandardMaterial3D in archive.city._central_materials.values(): materials[m]=true
+	for m:StandardMaterial3D in archive.city._transit_high_materials.values(): materials[m]=true
+	if archive.city._transit_frame_material!=null: materials[archive.city._transit_frame_material]=true
+	for slots:Dictionary in archive.city._curtain_plans.values():
+		for m:StandardMaterial3D in slots.values(): materials[m]=true
+	var maps:Dictionary={}
+	for m:StandardMaterial3D in materials:
+		for map:Texture2D in [m.albedo_texture,m.roughness_texture,m.normal_texture]:
+			if map!=null: maps[map]=true
+	return maps
+
+func _graphics_profile_tests(archive:Node,camera:Camera3D,base:Environment) -> void:
+	var old_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var city:Node=archive.city
+	var panel:Control=archive.graphics_profile_panel
+	var prior_fov:=camera.fov
+	var prior_aa:=root.msaa_3d
+	var prior_bg:=base.background_color
+	var prior_energy:=base.ambient_light_energy
+	var registry:Dictionary=city.registry.duplicate(true)
+	var kiosks:Dictionary=city.kiosks.duplicate(true)
+	check(not archive._set_graphics_profile(true) and _graphics_maps(archive).is_empty() and _graphics_active_count(archive)==0,"Hidden group request accepted or startup allocated maps.")
+	archive._visit("atrium")
+	await process_frame
+	await process_frame
+	check(archive._set_atrium_light_mode(1),"Existing independent warm accent mode unavailable.")
+	var pose:Transform3D=archive.walker.global_transform
+	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		archive._open_directory()
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(archive.directory_panel.get_global_rect()) and root.get_visible_rect().encloses(archive.graphics_profile_entry.get_global_rect()),"Graphics entry clipped directory at "+str(size)+" "+str(archive.directory_panel.get_global_rect()))
+		key(KEY_TAB,true)
+		check(archive.graphics_profile_entry.has_focus(),"Graphics keyboard entry lost.")
+		key(KEY_ENTER)
+		await process_frame
+		await process_frame
+		for item:Control in [panel.status,panel.high_button,panel.reset_button,panel.close_button]:
+			check(root.get_visible_rect().encloses(item.get_global_rect()),"Graphics controls clipped at "+str(size))
+		check(panel.high_button.has_focus(),"Initial high request focus missing.")
+		key(KEY_TAB)
+		check(panel.reset_button.has_focus(),"Reset not keyboard reachable.")
+		key(KEY_TAB)
+		check(panel.close_button.has_focus(),"Back not keyboard reachable.")
+		key(KEY_TAB)
+		check(panel.high_button.has_focus(),"Settings focus ring did not wrap.")
+		key(KEY_ESCAPE)
+		await process_frame
+		check(archive.directory_panel.visible and archive.graphics_profile_entry.has_focus(),"Back did not return exact directory focus.")
+		key(KEY_ESCAPE)
+		await process_frame
+	await _graphics_open(archive)
+	var reported:=RenderingServer.get_current_rendering_method()+" / "+RenderingServer.get_current_rendering_driver_name()
+	check(panel.status.text.contains(reported) and panel.status.text.contains("Headless: no rendered output") and panel.status.text.contains("High requested: 0 / 4 · active now: 0 / 4"),"Actual renderer status or request/active distinction incorrect.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(panel.high_button.disabled and not archive._set_graphics_profile(true) and panel.status.text.contains("Low-power mode") and _graphics_maps(archive).is_empty() and panel.reset_button.has_focus(),"Low-power group preflight allocated/accepted high or lost safe focus.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	panel.high_button.grab_focus()
+	key(KEY_ENTER)
+	check(panel.status.text.contains("High requested: 4 / 4 · active now: 0 / 4") and archive._atrium_surface_detail and archive._transit_quality_mode==2 and archive._central_surface_detail and archive._curtain_surface_detail and _graphics_maps(archive).is_empty() and city._transit_detail==null and archive._atrium_light_mode==1 and archive.walker.global_transform==pose,"Unified request allocated early, claimed active, moved or changed independent lights.")
+	var stale:Button=panel.high_button
+	key(KEY_ESCAPE)
+	stale.pressed.emit()
+	check(archive.directory_panel.visible and archive.graphics_profile_entry.has_focus() and not archive._set_graphics_profile(false),"Stale hidden group control acted.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(archive.atrium._surface_active and _graphics_active_count(archive)==1 and _graphics_maps(archive).size()==12 and city._central_materials.is_empty() and city._transit_high_materials.is_empty() and city._curtain_plans.is_empty() and archive._atrium_light_mode==1,"First actual room did not lazily activate only its existing maps.")
+	archive._visit("city")
+	await process_frame
+	await process_frame
+	check(city._central_active and _graphics_active_count(archive)==1 and _graphics_maps(archive).size()==21 and city._transit_high_materials.is_empty() and city._curtain_plans.is_empty(),"Central did not lazily activate its nine maps.")
+	archive._visit_city_approach(city.TRANSIT_START)
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_detail!=null and _graphics_active_count(archive)==1 and _graphics_maps(archive).size()==30 and city._curtain_plans.is_empty(),"Transit high/Wall did not lazily activate only its own maps.")
+	archive._visit_city_approach(city.CURTAIN_START)
+	await process_frame
+	await process_frame
+	var images:=_graphics_maps(archive)
+	var bytes:=0
+	for map:Texture2D in images: bytes+=map.get_image().get_data().size()
+	check(city._curtain_high_active and _graphics_active_count(archive)==1 and images.size()==36 and bytes==9437148,"All four bounded requests did not lazily mount correct actual maps: "+str([images.size(),bytes]))
+	print("GRAPHICS_PROFILE_SHARED_MAPS ",images.size()," raw_mip_bytes=",bytes)
+	images.clear()
+	# One actual room manual override remains independent of the shared action.
+	archive.central_surface_toggle.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	check(not archive._curtain_surface_detail and city._curtain_plans.is_empty() and archive._atrium_surface_detail and archive._central_surface_detail and archive._transit_quality_mode==2,"Manual Curtain override did not remain independent.")
+	await _graphics_open(archive)
+	check(panel.status.text.contains("High requested: 3 / 4 · active now: 0 / 4"),"Manual override not reflected in shared status.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	check(panel.status.text.contains("owner or view changed") and panel.high_button.disabled and panel.reset_button.disabled and not archive._set_graphics_profile(true) and not archive._set_graphics_profile(false),"Foreign view could change graphics flags.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(not panel.high_button.disabled and panel.status.text.contains("High requested: 3 / 4"),"Original owner did not return.")
+	panel.high_button.grab_focus();key(KEY_ENTER)
+	check(panel.status.text.contains("High requested: 4 / 4 · active now: 0 / 4") and city._curtain_plans.is_empty(),"Shared request reallocated while settings tool owned view.")
+	key(KEY_ESCAPE);key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._curtain_high_active and _graphics_active_count(archive)==1,"Returning to Curtain did not resume request.")
+	key(KEY_F)
+	archive.curtain_panel.dream_seed.text="42"
+	archive.curtain_panel.dream_button.grab_focus();key(KEY_ENTER)
+	for j:int in 4: await physics_frame
+	await process_frame
+	check(archive.dream.running and archive.active_room=="dream" and _graphics_active_count(archive)==0,"Unified request changed unsupported finite Dream visuals.")
+	await _graphics_open(archive)
+	check(panel.status.text.contains("High requested: 4 / 4 · active now: 0 / 4"),"Dream modal status claimed active high visuals.")
+	key(KEY_ESCAPE);key(KEY_ESCAPE);key(KEY_ESCAPE)
+	for j:int in 4: await physics_frame
+	await process_frame
+	check(not archive.dream.running and city._curtain_high_active and _graphics_active_count(archive)==1,"Dream return lost independent profile.")
+	archive._visit_city_approach(city.TRANSIT_START)
+	await process_frame
+	await process_frame
+	archive.transit_detail_toggle.grab_focus();key(KEY_ENTER);key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_detail!=null and not city._transit_high_active and city._transit_high_materials.is_empty(),"Existing inexpensive Wall mode displaced by global request.")
+	await _graphics_open(archive)
+	check(panel.status.text.contains("Wall detail (separate inexpensive mode)") and panel.status.text.contains("High requested: 3 / 4"),"Shared status hid independent Wall selection.")
+	panel.reset_button.grab_focus();key(KEY_ENTER)
+	check(panel.status.text.contains("High requested: 0 / 4 · active now: 0 / 4") and archive._transit_quality_mode==1 and archive._atrium_light_mode==1 and _graphics_maps(archive).is_empty() and archive.atrium._bevel_meshes.is_empty() and city._transit_high_frames==null and city._central_lights.is_empty(),"Reset retained high resources or changed independent Wall/accent choices.")
+	var kept_wall:Node3D=city._transit_detail
+	key(KEY_ESCAPE);key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._transit_detail==kept_wall and kept_wall.visible and archive._transit_quality_mode==1,"Wall did not remain available after reset.")
+	await _graphics_open(archive)
+	panel.high_button.grab_focus();key(KEY_ENTER)
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(panel.high_button.disabled and panel.status.text.contains("High requested: 0 / 4") and _graphics_maps(archive).is_empty() and archive._transit_quality_mode==1 and archive._atrium_light_mode==1,"Low-power did not clear unvisited requests or preserve inexpensive settings.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(panel.status.text.contains("High requested: 0 / 4") and not archive._atrium_surface_detail and not archive._central_surface_detail,"Leaving low power silently resumed high.")
+	city.registry={}
+	panel.high_button.grab_focus();key(KEY_ENTER)
+	check(panel.status.text.contains("High requested: 1 / 4 · active now: 0 / 4") and panel.status.text.contains("Central: unavailable") and panel.status.text.contains("Curtain: unavailable") and archive._atrium_surface_detail and not archive._central_surface_detail and not archive._curtain_surface_detail,"Missing routes misreported high request or applied unsupported resources.")
+	panel.reset_button.grab_focus();key(KEY_ENTER)
+	city.registry=registry
+	for bad:Variant in [1,0,null,"true",[]]: check(not archive._set_graphics_profile(bad),"Malformed request accepted.")
+	key(KEY_ESCAPE);key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(_graphics_active_count(archive)==0 and _graphics_maps(archive).is_empty() and city.registry==registry and city.kiosks==kiosks and camera.fov==prior_fov and root.msaa_3d==prior_aa and base.background_color==prior_bg and base.ambient_light_energy==prior_energy,"Graphics changed existing operational/camera state.")
+	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists("user://curtain-journal-v1.txt"),"Group request saved state.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened:Node=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(not reopened._atrium_surface_detail and reopened._transit_quality_mode==0 and not reopened._central_surface_detail and not reopened._curtain_surface_detail and _graphics_maps(reopened).is_empty(),"Group request persisted on restart.")
 	OS.low_processor_usage_mode=old_low

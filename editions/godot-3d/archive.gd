@@ -11,6 +11,7 @@ const CitySearch = preload("res://city_destination_search.gd")
 const CityOverview = preload("res://city_overview.gd")
 const CityAtmosphere = preload("res://city_atmosphere.gd")
 const RoomAmbience=preload("res://room_ambience.gd")
+const GraphicsProfilePanel=preload("res://graphics_profile_panel.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const DreamRadio = preload("res://dream_radio.gd")
@@ -177,6 +178,8 @@ var lift_status: Label
 var broadcast_panel: Control
 var broadcast_entry: Button
 var broadcast_visit_entry: Button
+var graphics_profile_panel:Control
+var graphics_profile_entry:Button
 var session_panel: Control
 var session_return_entry: Button
 var roster_panel: VBoxContainer
@@ -676,6 +679,10 @@ func _build_ui() -> void:
 	radio_panel.bind(dream_radio)
 	overlay.add_child(radio_panel)
 	radio_panel.close_requested.connect(func(): _close_session_review(radio_panel))
+	graphics_profile_panel=GraphicsProfilePanel.new()
+	graphics_profile_panel.bind(_graphics_profile_read,_set_graphics_profile)
+	overlay.add_child(graphics_profile_panel)
+	graphics_profile_panel.close_requested.connect(func(): _close_session_review(graphics_profile_panel))
 	device_resources_panel=DeviceResourcesPanel.new()
 	overlay.add_child(device_resources_panel)
 	device_resources_panel.close_requested.connect(_back_device_resources)
@@ -1202,6 +1209,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Dream Radio here", _open_radio],
 		["Roofline Express · flight simulation", _launch_freight],
 		["Local AI fit review", _open_local_ai_review],
+		["Graphics", _open_graphics_profile],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -1242,7 +1250,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if retail_route_row.get_parent() == null: directory_panel.add_child(retail_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			retail_route_row.add_child(action)
-		elif action.text in ["City district directory and layout","Visit Transit station"]:
+		elif action.text in ["City district directory and layout","Visit Transit station","Graphics"]:
 			if layout_station_row.get_parent() == null: directory_panel.add_child(layout_station_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			layout_station_row.add_child(action)
@@ -1267,6 +1275,10 @@ func _build_directory(hud: VBoxContainer) -> void:
 			calculator_entry = action
 			action.accessibility_name = "Calculator · local arithmetic here"
 			action.tooltip_text = "Open here or face the Atrium directory console and press C. F still opens the directory."
+		if action.text=="Graphics":
+			graphics_profile_entry=action
+			action.accessibility_name="3D graphics session settings"
+			action.tooltip_text="Request high-detail surfaces across existing supported rooms or clear high-detail requests."
 		if action.text == "System Update Center": update_entry = action
 		if action.text == "Local AI fit review":
 			local_ai_entry=action
@@ -1458,6 +1470,79 @@ func _visit_broadcast() -> void:
 
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
+
+func _open_graphics_profile() -> void:
+	if not directory_panel.is_visible_in_tree() or not graphics_profile_entry.is_visible_in_tree() or freight!=null or city_overview.active() or get_viewport().get_camera_3d()!=first_person_camera or dream_pending or expedition_pending: return
+	_open_session_review(graphics_profile_panel,graphics_profile_entry)
+
+func _graphics_profile_scope() -> bool:
+	return session_panel==graphics_profile_panel and graphics_profile_panel!=null and graphics_profile_panel.is_open() and not main_hud.visible and not directory_panel.visible and freight==null and not city_overview.active() and not dream_pending and not expedition_pending and get_viewport().get_camera_3d()==first_person_camera and not (atrium._surface_active or city._transit_high_active or city._central_active or city._curtain_high_active)
+
+# Read only already mounted fixed candidate counts, not filesystem,
+# provider, GPU benchmark or a second preference store.
+func _graphics_profile_candidates() -> Array[bool]:
+	var routes:bool=not city.registry.is_empty()
+	return [atrium._surface_targets.size()==64 and atrium._bevel_targets.size()==21,
+		routes and city.kiosks.has(City.TRANSIT_SERVICE) and city._transit_high_targets.size()==10 and city._transit_fixture_sources.size()==3,
+		routes and city._central_targets.size()==20 and city._central_fixtures.size()==2,
+		routes and city.kiosks.has(City.CURTAIN_SERVICE) and city._curtain_models.size()==42 and city._curtain_lights.size()==3]
+
+func _graphics_profile_read() -> Dictionary:
+	if not _graphics_profile_scope(): return {"text":"Graphics owner or view changed. Back to directory."}
+	var candidates:=_graphics_profile_candidates()
+	var requested:Array[bool]=[_atrium_surface_detail,_transit_quality_mode==2,_central_surface_detail,_curtain_surface_detail]
+	var active:Array[bool]=[atrium._surface_active,city._transit_high_active,city._central_active,city._curtain_high_active]
+	var renderer:=RenderingServer.get_current_rendering_method()
+	var driver:=RenderingServer.get_current_rendering_driver_name()
+	if renderer not in ["gl_compatibility","forward_plus","mobile"]: renderer="unknown"
+	if driver not in ["opengl3","opengl3_es","vulkan","d3d12","metal"]: driver="unknown"
+	var rows:=PackedStringArray()
+	rows.append("Engine reports: %s / %s"%[renderer,driver])
+	rows.append("Headless: no rendered output or GPU validation." if DisplayServer.get_name()=="headless" else "Current renderer only; graphics performance not measured.")
+	if OS.low_processor_usage_mode: rows.append("Low-power mode: high detail unavailable.")
+	elif not City.TransitSurfaces.available(): rows.append("Current renderer does not support the high-detail requests.")
+	rows.append("High requested: %d / 4 · active now: %d / 4"%[requested.count(true),active.count(true)])
+	var names:=["Atrium","Transit","Central","Curtain"]
+	for j:int in names.size():
+		var state:="no high request"
+		if not candidates[j]: state="unavailable (original geometry or route)"
+		elif active[j]: state="high active"
+		elif requested[j]: state="high requested; checked on visit"
+		elif j==3 and _curtain_surface_refused: state="last high request refused; original retained"
+		elif j==1 and _transit_quality_mode==1: state="Wall detail (separate inexpensive mode)"
+		rows.append(names[j]+": "+state)
+	rows.append("No high profile is rendered while this settings tool owns the view.")
+	return {"text":"\n".join(rows),"can_high":City.TransitSurfaces.available() and candidates.count(true)>0,"can_reset":true}
+
+func _set_graphics_profile(enabled:Variant) -> bool:
+	if not enabled is bool or not _graphics_profile_scope() or (enabled and not City.TransitSurfaces.available()): return false
+	if enabled:
+		var candidates:=_graphics_profile_candidates()
+		if candidates.count(true)==0: return false
+		# Only mounted candidates are requested. Original geometry/pins
+		# are checked again when the existing room activation runs.
+		_atrium_surface_detail=candidates[0]
+		if candidates[1]: _transit_quality_mode=2
+		elif _transit_quality_mode==2: _transit_quality_mode=1
+		_central_surface_detail=candidates[2]
+		_curtain_surface_detail=candidates[3] and city.curtain_high_pins_current()
+		_curtain_surface_refused=candidates[3] and not _curtain_surface_detail
+	else:
+		_atrium_surface_detail=false
+		# Original is the lightweight fallback for a high request;
+		# a manually selected Wall detail remains independent.
+		if _transit_quality_mode==2: _transit_quality_mode=0
+		_central_surface_detail=false
+		_curtain_surface_detail=false
+		_curtain_surface_refused=false
+	# Existing suspension paths do not instantiate detail resources.
+	# For clear/reset they also release caches, not just hide visuals.
+	_suspend_atrium_lighting()
+	_suspend_transit_detail()
+	_suspend_central_surfaces()
+	_update_atrium_surface_label()
+	_update_transit_detail_label()
+	return true
 
 func _physical_history_available() -> bool:
 	return freight==null and active_room=="agent" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and city.can_use_history_station(walker.global_position,-walker.global_transform.basis.z)

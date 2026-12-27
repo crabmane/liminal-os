@@ -453,3 +453,43 @@ resume. Missing assets retain original fallbacks; a refused pin/ownership
 check leaves Lightweight with an explanatory retry label. Reflection journal
 and finite Dream routes do not inherit the profile. No settings are saved.
 This remains explicit pending native GPU rendering and performance proof.
+
+### Shared 3D graphics settings (session)
+Open **Mall directory → Graphics** by pointer or Tab/Enter. A single
+explicit **Request high detail in supported rooms** action now requests
+the existing actual Atrium, lower Transit, Central and fixed Curtain
+high-detail profiles. While this tool is open none are active; each
+existing quality control validates and lazily activates its own actual
+resources on entry. Other rooms and procedural Dream remain original.
+The status distinguishes requests from active visuals, unavailable routes
+or original assets, the existing independent Station Wall detail and the
+actual engine-reported current rendering method and driver. Headless mode
+explicitly does not prove rendered pixels or GPU performance.
+
+**Clear all high-detail requests** releases the mapped resources and
+rounded geometry/light allocations owned by the existing profiles.
+Station High detail returns to Original; separately selected inexpensive
+Wall detail and the independent Atrium accent lights retain their choices.
+Manual per-room controls still override their own request. Low-power mode
+prevents new high selection and clears existing high requests/caches,
+without silently reactivating them when it ends. This is session-only:
+no new saved preference, profile migration, hardware tuning or auto-restart.
+
+The shipping preview still starts with the existing GL Compatibility
+configuration. On a supported native desktop, after closing the preview,
+an explicit optional diagnostic launch can request Forward+ with Godot's
+documented command-line rendering method, for example:
+`godot --path editions/godot-3d --rendering-method forward_plus`.
+For a native exported executable, use the same argument with the appropriate
+platform executable (on macOS the executable inside Contents/MacOS).
+If a native launch fails, close it and relaunch with
+`--rendering-method gl_compatibility` or the unchanged default.
+No renderer or driver is forced at runtime; Godot may choose a supported
+fallback. Graphics reports the engine's actual reported method/driver, not
+a claim that a capable GPU was detected. See the official
+[Godot command-line options](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
+and [renderer comparison](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html).
+Native launch, shadows, image quality and performance must be qualified
+before making high quality the default on supported hardware or enabling
+renderer-specific effects such as screen-space AO/reflections/GI. The
+current goal remains high fidelity, with a separate low-power fallback.
