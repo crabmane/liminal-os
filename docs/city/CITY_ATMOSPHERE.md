@@ -470,3 +470,37 @@ cross-room high-detail cache and low-power cleanup. Mounted initial
 CPU resource construction measured 768 ms and 787 ms. Not a
 cross-filesystem reproducibility, native installer, GPU image or FPS
 result. No release or feature-manifest credit claimed.
+
+### Central exterior material and local street-light profile
+
+Central first-person now has a separate **City surfaces: Lightweight /
+High detail** session control in the existing HUD, following Open Archive
+and preceding Traveler card without changing the existing FOV/AA/turn/mist
+focus chain. It is not an automatic graphics detector or a new global theme.
+
+High detail uses the existing original StandardMaterial3D PBR map and
+meter-scale triplanar helpers on exactly 20 original visual instances:
+one paving ground surface, one asphalt road, six boundary segments,
+six building shells and six parapets. Original seeded façade bands, road
+markings and all operational/physical identifiers and colliders remain.
+Three original periodic families (outdoor concrete slab joints, dark
+mineral aggregate asphalt and existing plaster) share nine 256-square RGB8
+mipmapped textures (2,359,287 bytes of returned CPU image data in Godot;
+not VRAM usage). Nothing loads from arbitrary files or the network.
+
+Two actual SpotLight3D instances add restrained warm-neutral light below
+the middle pair of existing street diffusers, at x ±7.6, y 4.98, z 62.9 m,
+pointing down with six-metre range and 37-degree cone and shadows enabled.
+No new collision, geometry node, sun/weather behavior or claimed reflections
+are introduced. No high resources are allocated at startup. The profile
+is explicit until real desktop rendering/performance is qualified, with
+Lightweight preserved for limited devices. Context suspension restores only
+owned materials and hides its two lights; reset/low-power releases resources.
+A later independent owner change fails closed and is not overwritten.
+
+The mounted Godot 4.8 headless Central test verifies the control, compact
+keyboard focus, original collision, precise actual maps and spot parameters,
+deterministic texture bytes, seeded façade identity, clock/Hotel/mist,
+navigation, modal/overview/foreign camera suspension, low-power and
+independent ownership release and restart. It does not validate rendered
+pixels, native GPU shadow appearance, frame rates or complete AAA quality.
