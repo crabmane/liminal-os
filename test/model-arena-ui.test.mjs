@@ -11,10 +11,10 @@ import {OrganizationRegistry} from '../src/core/organizations.js';
 import {Multiverse} from '../src/core/multiverse.js';
 import display from '../src/core/display.js';
 test('actual mounted HQ selects project and retained answers; reference edits, stale scope and forged reports fail closed',async t=>{
- keepGlobals(t,'window','document');
+ keepGlobals(t,'window','document','requestAnimationFrame','cancelAnimationFrame');
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-arena-ui-'))),registry=new OrganizationRegistry(root);
  const activeId=registry.selectedId,profile=registry.profileFor(activeId),worlds=new Multiverse(profile),original=worlds.activeId;
- let paused=false,update,held=false,release=null,forge=null,transport=0,failPause=false;
+ let paused=false,update,held=false,release=null,forge=null,transport=0,failPause=false,clock=0,holdOrientation=false,orientationRelease=null;
  const hub=new HarnessHub({chat:async(c,r)=>{if(c.kind==='scripted')return providers.chat(c,r);transport++;assert.fail('No inference');}});
  t.after(()=>{hub.closeAll();worlds.close();fs.rmSync(root,{recursive:true,force:true});});
  const api=hub.actions(()=>({id:worlds.activeId,root:worlds.active.root,paused}));
@@ -28,12 +28,31 @@ test('actual mounted HQ selects project and retained answers; reference edits, s
  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
  Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
  const finder=document.getElementById('finder-dialog');finder.showModal=()=>{finder.open=true;};finder.close=()=>{finder.open=false;};
+ // Exercise real Palm Court modal lifecycle and clock; canvas is a local
+ // no-pixel drawing fixture, not native rendering evidence.
+ const court=document.getElementById('idle-court');
+ court.showModal=()=>{court.open=true;};court.close=()=>{court.open=false;};
+ document.hasFocus=()=>true;
+ const originalPerformance=Object.getOwnPropertyDescriptor(window,'performance');
+ Object.defineProperty(window,'performance',{value:{now:()=>clock},configurable:true,writable:true});
+ t.after(()=>{if(originalPerformance)Object.defineProperty(window,'performance',originalPerformance);else delete window.performance;});
+ window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};
+ const canvasProto=Object.getPrototypeOf(court.querySelector('canvas'));
+ const originalContext=canvasProto.getContext;
+ canvasProto.getContext=()=>new Proxy({}, {get:(_obj,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>({addColorStop(){}}):()=>{}});
+ t.after(()=>{canvasProto.getContext=originalContext;});
+ display.save(profile,display.normalize({idleMinutes:1,motion:'reduce',effects:'balanced'}));
  const calls=[];
  window.mall={call:async(name,...args)=>{
   calls.push({name,args});
   if(name==='summary')return {...worlds.active.summary(),worldId:worlds.activeId,worldLabel:'Mall',paused};
   if(name==='pause'){if(failPause)throw Error('fixture pause refused');paused=args[0];return true;}
   if(name==='displayGet')return {prefs:display.load(profile),gpu:{drawing:true}};
+  if(name==='presenceGet')return {prefs:{on:false,world:false},available:true,state:'off',code:0,preview:{plain:[],world:[]}};
+  if(name==='cinematicGet'){
+   const prefs={opening:false,closing:false,tutorial:false,shortened:false};
+   if(holdOrientation){holdOrientation=false;return new Promise(resolve=>orientationRelease=()=>resolve(prefs));}return prefs;
+  }
   if(name==='organizationsList')return {...registry.list(),activeId};
   if(!api[name])throw Error('Unavailable fixture capability: '+name);
   const result=api[name](...args);
@@ -77,5 +96,27 @@ test('actual mounted HQ selects project and retained answers; reference edits, s
  await reopen();await hold();const pendingStop=report();document.getElementById('stop').click();release();await until(()=>paused&&!field('Independent expected answer'));assert.doesNotMatch(pendingStop.textContent,/Exact match/);
  await reopen();await hold();const pendingWorld=report(),oldWorld=btn('Compare retained answers');worlds.switch(other);await update();worlds.switch(original);await update();release();await until(()=>!pendingWorld.isConnected);const oldCount=count();oldWorld.click();assert.equal(count(),oldCount);assert.doesNotMatch(pendingWorld.textContent,/Exact match/);
  await open();await setup();await compare();
+ // Same mounted HQ covered by real idle timer and wake. Completed data and
+ // held response must both be discarded synchronously before the modal.
+ const expectedBefore=field('Independent expected answer'),idleButton=btn('Compare retained answers'),idleReport=report();
+ const prefsBefore=JSON.stringify(display.load(profile));
+ const idle=async()=>{clock+=60001;await until(()=>court.open,'real Palm Court did not open');assert.equal(report().textContent,'');assert(!field('Independent expected answer'));window.dispatchEvent(new window.Event('blur'));await until(()=>!court.open,'Palm Court did not wake');};
+ const priorIdle=count();await idle();assert.equal(expectedBefore.value,'');idleButton.click();assert.equal(count(),priorIdle);assert.equal(idleReport.textContent,'');
+ btn('Open retained answer arena').click();await until(()=>field('Arena Harness project'));await setup();await hold();const pendingIdle=report(),pendingField=field('Independent expected answer'),pendingButton=btn('Compare retained answers');
+ await idle();release();await new Promise(res=>setImmediate(res));assert.equal(pendingField.value,'');assert.equal(pendingIdle.textContent,'');const afterIdle=count();pendingButton.click();assert.equal(count(),afterIdle);
+ assert.equal(JSON.stringify(display.load(profile)),prefsBefore);
+ // Actual Settings Resume Orientation can be delayed during its own
+ // preference read until after HQ has reopened and made a fresh review.
+ for(const pending of [false,true]){
+  document.getElementById('desktop-open').click();(await until(()=>panel.querySelector('[data-launch-app="settings"]'))).click();
+  const resume=await until(()=>btn('Resume Employee Orientation'));holdOrientation=true;orientationRelease=null;resume.click();await until(()=>orientationRelease,'held orientation preference');
+  document.getElementById('desktop-open').click();await open();await setup();if(pending)await hold();else await compare();
+  const coverField=field('Independent expected answer'),coverButton=btn('Compare retained answers'),coverReport=report();
+  orientationRelease();const arrival=document.getElementById('cinematic-overlay');await until(()=>!arrival.hidden&&arrival.dataset.mode==='tutorial','actual orientation did not open');
+  assert.equal(coverField.value,'');assert.equal(coverReport.textContent,'');assert(!field('Independent expected answer'));
+  [...arrival.querySelectorAll('button')].find(b=>b.textContent==='Skip orientation').click();await until(()=>arrival.hidden);if(pending)release();await new Promise(res=>setImmediate(res));
+  const afterCover=count();coverButton.click();assert.equal(count(),afterCover);assert.equal(coverReport.textContent,'');
+  btn('Open retained answer arena').click();await until(()=>field('Arena Harness project'));await setup();await compare();
+ }
  assert.equal(state(),before);assert.equal(transport,0);
 });

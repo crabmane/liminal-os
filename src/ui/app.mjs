@@ -96,7 +96,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
 let screensaver;
-const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:resetLocalAudioTrim });
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{resetLocalAudioTrim();clearModelRouting();} });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
 let refreshStarted=0,refreshFinished=0,crewStarted=0;
@@ -1766,7 +1766,7 @@ try {
   render(); fit();
   screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
     !!document.querySelector("dialog[open]:not(#idle-court), [aria-modal=true]:not([hidden]):not(#idle-court)") ||
-    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length,undefined,scrubPublicationComparison);
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length,undefined,()=>{scrubPublicationComparison();clearModelRouting();});
   await arrival.start();
   }
 }

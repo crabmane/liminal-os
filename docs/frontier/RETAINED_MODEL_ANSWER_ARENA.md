@@ -48,7 +48,8 @@ callbacks, preventing accessors/proxies and repeat reads. The renderer
 binds the explicit project, selected task evidence revision, expected
 answer digest/length and exact result; unexpected metadata fails closed.
 Changes to input/selection, project, route, Finder, Stop/Resume, refresh,
-world switch and detached controls invalidate stale comparisons. No model,
+world switch, actual Palm Court/employee orientation covers and detached
+controls invalidate stale comparisons, including same-route cover/wake. No model,
 tool, network, new filesystem access or second database is used.
 
 Tests use actual local SQLite Runner scripted tasks and an injected
