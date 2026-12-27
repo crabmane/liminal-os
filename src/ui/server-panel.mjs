@@ -5,8 +5,8 @@ import {homeAssistantPanel} from './home-assistant-panel.mjs';
 import {resourceMcpPanel} from './resource-mcp-panel.mjs';
 import {ollamaVersionPanel} from './ollama-version-panel.mjs';
 import {lmStudioInventoryPanel} from './lm-studio-inventory-panel.mjs';
-// The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
-// except token counts a provider did not report, which the harness marks as estimated.
+// The Server Room: local readings when the panel opens, including the labeled OS parallelism estimate.
+// Provider usage may also be estimated; the harness marks unreported token counts accordingly.
 const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
 const whole=n=>valid(n)&&Number.isSafeInteger(n);
 const name=value=>typeof value==='string'&&value.trim()&&value.length<=40&&!/[\x00-\x1f\x7f]/.test(value)?value:null;
