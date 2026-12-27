@@ -5752,3 +5752,61 @@ roadmap gates unchanged. Now 66/400 narrow criteria (16.5%), 0/100
 complete features and 0/8 complete Master phases. General semantic
 research contradiction detection, verified provenance, cross-edition
 parity, native usability and release gates remain open.
+
+### Optional worker Ollama free-memory admission (NF-056-1)
+
+An existing worker Ollama provider can now carry an optional exact
+whole-number minimum `minFreeMiB` (1–16,777,216) via Command Mode,
+the canonical desktop/API provider configuration, and CLI
+`--on-worker any|NAME --min-worker-free-mib N`. Default absent
+keeps existing scheduling. An opted-in job waits for its exact pinned
+or any eligible model worker with a fresh authenticated reported OS
+free-memory snapshot (at most 10 seconds by monotonic time, bounded
+against the advertised total). Missing, malformed, stale, impossible,
+retired, revoked or future-clock observations cannot satisfy the floor.
+Each new lease consumes the observation, so a further constrained
+lease needs a new valid heartbeat. No new timer, service, credentials,
+provider route, model installation, memory reservation or worker
+authority; the coordinator-only floor is not sent in model payloads.
+The worker reports floored MiB and the Relay display labels the last
+reported amount. Reported OS memory is not measured fit, actual free
+GPU memory, or a guarantee. The UI refuses an unavailable pinned
+draft rather than silently falling back; explicit selection can change
+routes. Profile and inert backup round trips preserve the floor.
+
+Independent review found and reproduced three concrete issues in
+initial source revisions: callback cancellation could send and replace
+a terminal row, an abandoned persisted lease could still send, and
+a later reply could be accepted despite a lost terminal receipt.
+These were corrected. The new guarded path rechecks authenticated
+link, model, slot, task/provider, employment/tool policy and exact
+current authorized context. It rechecks the same sample, job/queue
+identity, persisted reservation, authority and monotonic deadline
+after callbacks and wire serialization; conditional SQL protects
+queued/leased identity and terminal receipt. No sent frame is made
+on a refused pre-egress reservation. A post-egress stale reply or
+failed exact terminal update is rejected, never emitted as done.
+A resource-constrained retry is recorded only after its exact actual
+queue update, not before. Existing unguarded worker behavior remains
+separate. No claim of atomic cross-process external execution or
+ability to recall an already sent request.
+
+Final actual authenticated localhost TLS synthetic peer/runner tests
+and mounted Command Mode passed 10/10; independent 10/10 plus
+original cancellation, pre-egress persisted abandonment and
+post-egress stale-receipt probes. Cases include no/low/invalid/stale
+report, wrong model, pinned selection, one-use fresh sample, Stop,
+external cancel/policy change, real recovery and substituted rows,
+callback/SQL/serialization cancellation, expired post-store deadline,
+no false done or retry, CLI/profile and backup unarmed. No live model,
+remote device or paid inference was contacted. Final related suites
+69/69, full opt-in Node 1,720 tests with 1,673 passed, 28 skipped,
+19 established Discord AF_UNIX sandbox listen EPERM failures
+(all test/presence.test.js), zero cancellations. CORE scripted-offline
+rehearsal exited zero. The final manifest structural suite passed
+3/3 independently; only NF056-1 was credited: 67/400 narrow
+criteria (16.75%), 0/100 completed features, 0/8 Master phases.
+Source `c0216d516e880be861a4f3f0a9e1ef8fa004b88b` exact tree
+`9da1a347cdd10bd679207c64ca1f5cfbee72660f`; broader CPU/GPU/device
+scheduling, live inference, native client parity and measured resource
+fit remain open. Source staging is not a release.
