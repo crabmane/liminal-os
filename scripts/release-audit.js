@@ -14,15 +14,16 @@ const LIMIT=Object.freeze({manifest:64*1024,lock:1024*1024,packages:4096,output:
 const ARGS=Object.freeze(['audit','--json','--include=prod','--include=dev','--include=optional','--include=peer','--audit-level=low',
  '--offline=false','--prefer-offline=false','--prefer-online','--package-lock=true','--package-lock-only=true','--ignore-scripts=true',
  '--registry='+REGISTRY,'--strict-ssl=true','--fetch-retries=0','--update-notifier=false','--fund=false','--progress=false','--color=false']);
-const fail=message=>Error(message);
+class AuditFailure extends Error{}
+const fail=message=>new AuditFailure(message);
 const plain=v=>v!==null&&typeof v==='object'&&!types.isProxy(v)&&[Object.prototype,null].includes(Object.getPrototypeOf(v));
 const exactObject=(v,keys)=>plain(v)&&Reflect.ownKeys(v).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(v,k)??{},'value'));
 const own=(v,k)=>Object.getOwnPropertyDescriptor(v,k)?.value;
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const clock=v=>Number.isSafeInteger(v)&&v>=0&&v<=8640000000000000;
-const nameOk=s=>typeof s==='string'&&s.length<=214&&/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(s);
-const versionOk=s=>typeof s==='string'&&s.length<=100&&/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(s);
-const specOk=s=>typeof s==='string'&&s.length>=1&&s.length<=160&&/^[0-9A-Za-z.*^~<>=|+ -]+$/.test(s)&&!/[A-Za-z]{2,}/.test(s);
+const nameOk=s=>typeof s==='string'&&s.length<=214&&/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?![\s\S])/.test(s);
+const versionOk=s=>typeof s==='string'&&s.length<=100&&/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?![\s\S])/.test(s);
+const specOk=s=>typeof s==='string'&&s.length>=1&&s.length<=160&&s.trim()===s&&/^[0-9A-Za-z.*^~<>=|+ -]+(?![\s\S])/.test(s)&&!/[A-Za-z]{2,}/.test(s);
 const digestOk=s=>typeof s==='string'&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(s)&&Buffer.from(s.slice(7),'base64').length===64&&Buffer.from(s.slice(7),'base64').toString('base64')===s.slice(7);
 const depFields=['dependencies','devDependencies','optionalDependencies','peerDependencies'];
 const typed=Object.getPrototypeOf(Uint8Array.prototype);
@@ -36,8 +37,13 @@ function decode(v,max){
  if(typeof v==='string'){if(Buffer.byteLength(v,'utf8')>max||!v.isWellFormed())throw fail('Release audit response too large or invalid.');return v;}
  try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(copyBuffer(v,max));}catch{throw fail('Release audit response too large or invalid.');}
 }
+function resultOk(result){
+ if(!plain(result))return false;
+ const data=k=>Object.hasOwn(Object.getOwnPropertyDescriptor(result,k)??{},'value');
+ return ['status','signal','stdout'].every(data)&&(!Object.hasOwn(result,'error')||data('error')&&!own(result,'error'))&&own(result,'signal')===null&&own(result,'status')===0;
+}
 function parseResult(result,expected){
- if(!plain(result)||own(result,'error')||own(result,'signal')||own(result,'status')!==0)
+ if(!resultOk(result))
   throw fail('npm audit did not complete successfully (including registry errors and timeouts).');
  const raw=decode(own(result,'stdout'),LIMIT.output);let report;
  try{report=JSON.parse(raw);}catch{throw fail('npm audit returned malformed JSON.');}
@@ -119,7 +125,7 @@ function fixedTools(){
   ...(node==='/usr/bin/node'?['/usr/share/nodejs/npm/bin/npm-cli.js']:[])];
  let cli;
  for(const p of candidates){try{const a=fs.lstatSync(p);if(a.isFile()&&fs.realpathSync(p)===p){cli=p;break;}}catch(e){if(e.code!=='ENOENT')throw e;}}
- if(!cli||typeof process.env.npm_execpath!=='string'||fs.realpathSync(process.env.npm_execpath)!==cli)throw fail('Run this explicit gate using the bundled npm installation.');
+ if(!cli||typeof process.env.npm_execpath!=='string'||path.resolve(process.env.npm_execpath)!==cli)throw fail('Run this explicit gate using the bundled npm installation.');
  const npmRoot=path.dirname(path.dirname(cli)),builtin=path.join(npmRoot,'npmrc');
  // A custom built-in npmrc is not inspected or inherited. Refuse it rather
  // than assume it has no registry/proxy/auth settings.
@@ -151,7 +157,7 @@ function minimalEnv(work,tools){
 }
 function child(run,file,args,options,limit=LIMIT.output){
  const result=run(file,args,{...options,timeout:LIMIT.timeout,maxBuffer:limit,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
- if(!plain(result)||own(result,'error')||own(result,'signal')||own(result,'status')!==0)throw fail('Local release audit prerequisite did not complete.');
+ if(!resultOk(result))throw fail('Local release audit prerequisite did not complete.');
  return result;
 }
 function gitSnapshot(root,tools,work,run){
@@ -159,33 +165,53 @@ function gitSnapshot(root,tools,work,run){
  const call=(args,max)=>copyBuffer(own(child(run,tools.git,['--no-pager','--no-replace-objects','-C',root,...args],{cwd:root,env},max),'stdout'),max);
  const top=decode(call(['rev-parse','--show-toplevel'],4096),4096).replace(/\r?\n$/,'');
  if(fs.realpathSync(top)!==root)throw fail('Audit must run at the exact repository root.');
- const revision=decode(call(['rev-parse','--verify','HEAD'],128),128).trim();
- if(!/^[a-f0-9]{40}$/.test(revision))throw fail('Git revision unavailable.');
+ const getRevision=()=>{const raw=decode(call(['rev-parse','--verify','HEAD'],128),128);if(!/^[a-f0-9]{40}\r?\n(?![\s\S])/.test(raw))throw fail('Git revision unavailable.');return raw.trim();};
+ const revision=getRevision();
  const manifest=readRegular(path.join(root,'package.json'),LIMIT.manifest),lock=readRegular(path.join(root,'package-lock.json'),LIMIT.lock);
  if(!manifest.bytes.equals(call(['cat-file','blob',revision+':package.json'],LIMIT.manifest))||!lock.bytes.equals(call(['cat-file','blob',revision+':package-lock.json'],LIMIT.lock)))
   throw fail('Public package and lock must exactly match the committed Git revision.');
  const inspected=inspectSnapshot(manifest.bytes,lock.bytes);
+ if(getRevision()!==revision||!sameFile(manifest,readRegular(path.join(root,'package.json'),LIMIT.manifest))||!sameFile(lock,readRegular(path.join(root,'package-lock.json'),LIMIT.lock)))throw fail('Public dependency snapshot changed.');
  return {revision,manifest,lock,packages:inspected.packages};
 }
-const unchanged=(a,b)=>a.revision===b.revision&&a.packages===b.packages&&['manifest','lock'].every(k=>a[k].identity===b[k].identity&&a[k].sha256===b[k].sha256&&a[k].bytes.equals(b[k].bytes));
+const sameFile=(a,b)=>a.identity===b.identity&&a.sha256===b.sha256&&a.bytes.equals(b.bytes);
+const unchanged=(a,b)=>a.revision===b.revision&&a.packages===b.packages&&['manifest','lock'].every(k=>sameFile(a[k],b[k]));
+function emptyConfig(file){
+ const before=fs.lstatSync(file,{bigint:true});if(!before.isFile()||before.nlink!==1n||before.size!==0n||fs.realpathSync(file)!==file||(process.platform!=='win32'&&((before.mode&0o7777n)!==0o600n||before.uid!==BigInt(process.getuid()))))throw fail('Isolated audit configuration changed.');
+ const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0)|(fs.constants.O_NONBLOCK??0));
+ try{if(stamp(fs.fstatSync(fd,{bigint:true}))!==stamp(before)||fs.readSync(fd,Buffer.alloc(1),0,1,null)!==0||stamp(fs.fstatSync(fd,{bigint:true}))!==stamp(before)||stamp(fs.lstatSync(file,{bigint:true}))!==stamp(before)||fs.realpathSync(file)!==file)throw fail('Isolated audit configuration changed.');return stamp(before);}finally{fs.closeSync(fd);}
+}
+function checkIsolation(work,empty=true){
+ const directories=[work.dir,work.project,work.home,work.cache,work.temp].map(p=>{const s=fs.lstatSync(p,{bigint:true});if(!s.isDirectory()||fs.realpathSync(p)!==p||(process.platform!=='win32'&&((s.mode&0o7777n)!==0o700n||s.uid!==BigInt(process.getuid()))))throw fail('Isolated audit directory changed.');return [s.dev,s.ino,s.mode,s.uid,s.gid].join(':');});
+ const names=fs.readdirSync(work.project).sort();if(JSON.stringify(names)!==JSON.stringify(['package-lock.json','package.json']))throw fail('Unexpected isolated audit project files.');
+ if(empty&&[work.home,work.cache,work.temp].some(p=>fs.readdirSync(p).length))throw fail('Unexpected isolated audit environment files.');
+ return {directories,configs:[work.userconfig,work.globalconfig,work.gitconfig].map(emptyConfig)};
+}
+function toolSnapshot(tools){
+ const keys=['node','cli','git','npmVersion','nodeVersion'];if(!exactObject(tools,keys)||!keys.every(k=>typeof own(tools,k)==='string')||!['node','cli','git'].every(k=>path.isAbsolute(own(tools,k)))||!versionOk(own(tools,'npmVersion'))||!/^v[0-9]+\.[0-9]+\.[0-9]+(?![\s\S])/.test(own(tools,'nodeVersion')))throw fail('Audit receipt identity unavailable.');
+ return Object.freeze(Object.fromEntries(keys.map(k=>[k,own(tools,k)])));
+}
 // Injectable runner is solely a test seam. CLI always fixes repository root,
 // bundled npm, official registry, Git and temporary environment.
 function runAudit({root=path.join(__dirname,'..'),run=spawnSync,tools=fixedTools(),now=Date.now}={}){
- root=fs.realpathSync(root);
+ tools=toolSnapshot(tools);root=fs.realpathSync(root);
  const work=isolatedWorkspace();
  try{
   const initial=gitSnapshot(root,tools,work,run);
   const pm=path.join(work.project,'package.json'),pl=path.join(work.project,'package-lock.json');
   fs.writeFileSync(pm,initial.manifest.bytes,{flag:'wx',mode:0o600});fs.writeFileSync(pl,initial.lock.bytes,{flag:'wx',mode:0o600});
   const before=[readRegular(pm,LIMIT.manifest),readRegular(pl,LIMIT.lock)];
+  if(!before[0].bytes.equals(initial.manifest.bytes)||!before[1].bytes.equals(initial.lock.bytes))throw fail('Isolated public dependency copy changed.');
+  const configs=checkIsolation(work);
   const args=[tools.cli,...ARGS,'--userconfig='+work.userconfig,'--globalconfig='+work.globalconfig,'--cache='+work.cache];
   const result=run(tools.node,args,{cwd:work.project,env:minimalEnv(work,tools),timeout:LIMIT.timeout,maxBuffer:LIMIT.output,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
   const report=parseResult(result,initial.packages);
+  const stamp=now();if(!clock(stamp))throw fail('Audit receipt identity unavailable.');
+  const final=gitSnapshot(root,tools,work,run);
   const after=[readRegular(pm,LIMIT.manifest),readRegular(pl,LIMIT.lock)];
-  if(!before.every((v,i)=>v.identity===after[i].identity&&v.sha256===after[i].sha256&&v.bytes.equals(after[i].bytes))||
-     !initial.manifest.bytes.equals(after[0].bytes)||!initial.lock.bytes.equals(after[1].bytes)||
-     !unchanged(initial,gitSnapshot(root,tools,work,run)))throw fail('Public dependency snapshot changed during audit.');
-  const stamp=now();if(!clock(stamp)||!versionOk(tools.npmVersion)||typeof tools.nodeVersion!=='string'||!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tools.nodeVersion))throw fail('Audit receipt identity unavailable.');
+  if(!before.every((v,i)=>sameFile(v,after[i]))||JSON.stringify(checkIsolation(work,false))!==JSON.stringify(configs)||
+     !initial.manifest.bytes.equals(after[0].bytes)||!initial.lock.bytes.equals(after[1].bytes)||!unchanged(initial,final))
+   throw fail('Public dependency snapshot changed during audit.');
   return {schema:'liminal-npm-audit/1',status:'zero-reported-vulnerabilities',revision:initial.revision,packageSha256:initial.manifest.sha256,lockSha256:initial.lock.sha256,
     registry:REGISTRY,lockPackages:initial.packages,reportedDependencies:report.dependencies,reportedVulnerabilities:report.vulnerabilities,npmVersion:tools.npmVersion,nodeVersion:tools.nodeVersion,observedAtUTC:new Date(stamp).toISOString()};
  }finally{fs.rmSync(work.dir,{recursive:true,force:true});}
@@ -196,5 +222,5 @@ function main(){
  console.log('Full npm audit: zero vulnerabilities reported (including development dependencies).');
  console.log(JSON.stringify(receipt));
 }
-if(require.main===module){try{main();}catch(error){console.error('Release audit failed: '+(error?.message&&/^((?:npm audit)|(?:Public )|(?:Only )|(?:Unsupported )|(?:Run )|(?:Local release )|(?:Audit )|(?:Custom )|(?:Bundled )|(?:Git )|(?:Supported )|(?:Release audit ))/.test(error.message)?error.message:'Local release audit unavailable.'));process.exitCode=1;}}
-module.exports={validate,ARGS,REGISTRY,LIMIT,inspectSnapshot,runAudit,parseResult};
+if(require.main===module){try{main();}catch(error){console.error('Release audit failed: '+(error instanceof AuditFailure?error.message:'Local release audit unavailable.'));process.exitCode=1;}}
+module.exports={validate,ARGS,REGISTRY,LIMIT,inspectSnapshot,runAudit,parseResult,fixedTools};
