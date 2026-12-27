@@ -151,3 +151,25 @@ internal stale-result fixture checks defense in depth; the earlier wire
 reproduction already showed destroyed old sockets and fresh lease IDs prevent
 an actual stale-wire result from settling the new job. All model replies in
 these tests are manually scripted, not live provider responses.
+
+Verified exact local source `d54998114c9faa616b29a77060f7217897974668`
+(tree `4bbc7c0218428ce9456faf9081d91d78a85cd754`, actual parent
+`3e037eeca0363ff31ba0396f1d9b362fade1cd51`; preserved detached
+`4eedf8acada648625827abbe220e2d3a4e5d4fb6` before independent review).
+Independent source review subsequently approved; author and independent
+44/44 focused worker tests pass. The independent adversarial local TLS
+fixture additionally checked wrong protocol, an SQLite `RAISE(IGNORE)`
+registration update returning zero changes without disturbing the healthy
+record or job, and a pending authenticated socket whose worker was revoked
+before hello. The earlier actual loopback repro found a delayed older
+authenticated hello could replace a newer live worker and a malformed
+hello could evict a healthy one before validation. The corrected source
+prevents these demonstrated registration races. It also checks exact
+current running job identity; actual old-socket and old-lease wire replies
+were already ignored in the original source, so no stale-wire exploit is
+claimed. Exact full Node 1,694 tests: 1,644 passed, 31 skipped, 19 existing
+Discord Unix-domain-socket `listen EPERM` failures (both message and code
+counts 19), no other failures; CORE offline rehearsal exit 0. The suite is
+not green. Local TLS/scripted replies only, no live provider, remote device,
+new permission, protocol change, native release or durable exactly-once
+guarantee. No branch/ref or hosted CI changed in this detached candidate.
