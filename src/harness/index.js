@@ -14,6 +14,7 @@ const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { Memory } = require('./memory');
+const handoff=require('./retained-handoff');
 const { privateReview,providerDigest } = require('./knowledge');
 const { Automation } = require('./automation');
 const { DevTools } = require('./devtools');
@@ -142,6 +143,7 @@ class Harness {
     try {
       this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
       workspaceIdentity.finish(this,identity);
+      require('./read-scope').captureReadScope(this);
       this.events = new EventLog(this.db, { now });
       this.memory = new Memory(this);
       this.automation = new Automation(this);
@@ -317,12 +319,13 @@ class Harness {
       'When the goal is met, reply with a short final report and no tool call.',
     ].join('\n');
   }
-  createTask(input, {privateKnowledgeReview=null}={}) {
+  createTask(input, {privateKnowledgeReview=null,retainedHandoff=null}={}) {
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId', 'priority'].includes(k))) throw Error('Invalid task.');
     const project = this.project(input.projectId);
     const title = cleanName(input.title, 'task', 80);
     const goal = cleanText(input.goal, 'goal', GOAL_MAX);
     const limits = budget(input.budget);
+    if(title===handoff.TITLE&&goal===handoff.GOAL&&!retainedHandoff||retainedHandoff&&(title!==handoff.TITLE||goal!==handoff.GOAL||input.parentId!=null||privateKnowledgeReview||JSON.stringify(limits)!==JSON.stringify(handoff.BUDGET)))throw handoff.bad();
     let depth = 0, priority = input.priority === undefined ? 1 : rank(input.priority);
     if (input.parentId != null) {
       const parent = this.task(input.parentId);
@@ -339,15 +342,25 @@ class Harness {
       if(privateKnowledgeReview && (input.parentId!=null||privateKnowledgeReview.projectId!==project.id||privateKnowledgeReview.agentId!==agent.id||
         privateKnowledgeReview.providerHash!==providerDigest(agent.provider)||privateKnowledgeReview.departmentId!==(agent.departmentId??null)||privateKnowledgeReview.employmentVersion!==agent.employmentVersion))
         throw Error('Private reference review changed before queueing.');
+      if(retainedHandoff){
+        const fresh=handoff.plan(this,handoff.snapshot({projectId:project.id,sourceTaskId:retainedHandoff.meta.sourceTaskId,recipientId:agent.id}));
+        if(JSON.stringify(fresh)!==JSON.stringify(retainedHandoff))throw handoff.bad();
+      }
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
+      if(retainedHandoff){
+        for(const m of handoff.messages(retainedHandoff))this.addMessage(id,m);
+        this.events.append('task.handoff',retainedHandoff.meta,{agentId:agent.id,taskId:id});
+      }else{
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
       const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
       if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      }
       if(privateKnowledgeReview)this.events.append('memory.private-review',{projectId:project.id,providerHash:privateKnowledgeReview.providerHash,
         departmentId:privateKnowledgeReview.departmentId,employmentVersion:privateKnowledgeReview.employmentVersion},{agentId:agent.id,taskId:id});
       this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
+      if(retainedHandoff)handoff.current(this,this.task(id));
     });
     this.changed();
     return this.task(id);
@@ -405,7 +418,7 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      const isPrivateReview=privateReview(this,id);
+      const isPrivateReview=privateReview(this,id)||handoff.isHandoff(this,t);
       if (status === 'done' && !isPrivateReview) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);

@@ -60,7 +60,7 @@ function proof(h,p,t){
  CASE WHEN typeof(type)='text' AND length(CAST(type AS BLOB))<=64 THEN type END type,
  CASE WHEN type IN ('task.created','task.state','step.dispatch','step.model') THEN ${blob('data',32768)} END bytes
  FROM events WHERE task_id=? ORDER BY id LIMIT 129`,t);
- if(all.length>128||all.some(e=>!count(e.id)||!e.id||!stamp(e.at)||typeof e.type!=='string'||['memory.private-review','memory.private-review-refused','memory.business-context','step.tool','agent.tool-refused','approval.requested','approval.decided','provider.error','task.budget','task.budget_unavailable'].includes(e.type)))throw bad();
+ if(all.length>128||all.some(e=>!count(e.id)||!e.id||!stamp(e.at)||typeof e.type!=='string'||['task.handoff','memory.private-review','memory.private-review-refused','memory.business-context','step.tool','agent.tool-refused','approval.requested','approval.decided','provider.error','task.budget','task.budget_unavailable'].includes(e.type)))throw bad();
  const ev=all.filter(e=>eventKinds.includes(e.type));
  const types=['task.created','task.state','step.dispatch','step.model','task.state'];
  if(ev.length!==types.length||ev.some((e,i)=>!count(e.id)||!e.id||i>0&&(e.id<=ev[i-1].id||e.at<ev[i-1].at)||e.agent_id!==agentId||e.type!==types[i]))throw bad();
@@ -106,4 +106,11 @@ function arena(h,input){
   return {...base,expectedDigest:sha(q.expected),expectedBytes:Buffer.byteLength(q.expected),rows:chosen.map(c=>({...c.row,matches:c.result===q.expected})),executionAuthorized:false};
  });
 }
-module.exports={arena,snapshot,FORMAT,LIMIT,PROJECTS,TEXT};
+// Internal caller owns the read/write transaction; reuse exactly the retained source proof.
+function handoffSource(h,p,t){
+ project(h,p);const high=h.get('SELECT CASE WHEN COALESCE(MAX(rowid),0) BETWEEN 0 AND 9007199254740991 THEN COALESCE(MAX(rowid),0) END high FROM tasks').high;
+ if(!count(high))throw bad();
+ const ids=h.all("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))=36 THEN id END id FROM tasks WHERE rowid>? AND rowid<=? AND project_id=? COLLATE BINARY AND parent_id IS NULL AND status='done' COLLATE BINARY ORDER BY rowid DESC LIMIT ?",Math.max(0,high-WINDOW),high,p,LIMIT);
+ if(!ids.some(x=>x.id===t))throw bad();return proof(h,p,t);
+}
+module.exports={arena,snapshot,FORMAT,LIMIT,PROJECTS,TEXT,handoffSource};

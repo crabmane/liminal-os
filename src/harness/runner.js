@@ -3,6 +3,8 @@
 // every step stored before it is acted on. Cancel aborts the provider call in flight; Stop All
 // aborts everything and keeps the tasks queued until Resume. Only one runner per harness.db
 // executes (it holds an OS file lock; a small file names its pid); any other opens it for watching.
+const handoff=require('./retained-handoff');
+const {read}=require('./department-performance');
 const agentToolPolicy=require('./agent-tool-policy');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -122,6 +124,7 @@ class Runner {
     const review=privateReview(h,id),isPrivateReview=!!review;
     if (t.status !== 'queued') return;
     h.events.transaction(() => { h.setStatus(id, 'running'); h.agentState(t.agentId, 'planning', id); });
+    if(handoff.isHandoff(h,t))return this.runHandoff(id,signal);
     try {
       let last = null;
       for (;;) {
@@ -257,6 +260,42 @@ class Runner {
         return;
       }
       h.finish(id, 'failed', { error: isPrivateReview?'Private reference review failed; no tool or report was executed.':String(e.message || e).slice(0, 1000) });
+    }
+  }
+
+  // Existing Runner, exactly one durable dispatch reservation, no tools or
+  // memory. An interrupted reservation is deliberately never replayed.
+  async runHandoff(id,signal){
+    const h=this.h,fail=()=>Error('Retained agent handoff failed; no action executed.');
+    try{
+      if(signal.aborted||this.paused)throw fail();
+      const selected=read(h,()=>handoff.current(h,h.task(id)));
+      if(h.task(id).status!=='running')throw fail();
+      const request={messages:selected.messages,tools:[],signal,maxOutputTokens:256};
+      if(providers.estimate(request.messages)+providers.estimate(request.tools)+256>handoff.BUDGET.maxTokens)throw fail();
+      const permit=reserveDispatch(h,id,selected.provider.kind);
+      if(permit.stale||permit.blocked||permit.reason)throw fail();
+      request.timeoutMs=permit.timeoutMs;
+      h.agentState(selected.agent.id,'working',id);
+      const department=departmentSnapshot(h,selected.agent.id);
+      const reservation={...permit,provider:selected.provider.kind};
+      const fresh=read(h,()=>handoff.current(h,h.task(id),{reservation}));
+      if(signal.aborted||this.paused||h.task(id).status!=='running'||JSON.stringify(fresh.v)!==JSON.stringify(selected.v))throw fail();
+      const started=performance.now();
+      const reply=await this.chat(fresh.provider,{...request,...this.callOptions});
+      if(signal.aborted||this.paused||h.task(id).status!=='running')throw fail();
+      const settled=read(h,()=>handoff.current(h,h.task(id),{reservation}));
+      if(JSON.stringify(settled.v)!==JSON.stringify(selected.v)||reply?.model!==(fresh.provider.kind==='scripted'?'script':fresh.provider.model))throw fail();
+      const u=reply.usage,validUsage=u&&Number.isSafeInteger(u.input)&&u.input>=0&&Number.isSafeInteger(u.output)&&u.output>=0&&Number.isSafeInteger(u.input+u.output)&&typeof u.estimated==='boolean';
+      if(!validUsage)throw fail();
+      const refused=!Array.isArray(reply.toolCalls)||reply.toolCalls.length||reply.protocolError||reply.truncated||u.output>256||u.input+u.output>handoff.BUDGET.maxTokens||!handoff.safe(reply.text,2048);
+      // A returned usage report remains real even when the response is
+      // refused. Record a fixed refusal, never raw proposed tool arguments.
+      h.recordStep(id,fresh.agent,{text:refused?'Handoff answer refused; no action executed.':reply.text,model:reply.model,usage:u,toolCalls:[]},Math.round(performance.now()-started),department,permit.attemptId);
+      if(refused)throw fail();
+      h.finish(id,'done',{result:reply.text});
+    }catch{
+      if(!TERMINAL.includes(h.task(id).status))h.finish(id,'failed',{error:'Retained agent handoff unavailable, changed or interrupted; it was not repeated.'});
     }
   }
 

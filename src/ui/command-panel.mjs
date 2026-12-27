@@ -6,6 +6,7 @@ import { projectTerritories } from './territories.mjs';
 import { focusPlant } from './automation-panel.mjs';
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
+import { retainedHandoffPanel } from './retained-handoff-panel.mjs';
 import { parseTaskReportChecklist, taskReportChecklist } from './task-report-checklist.mjs';
 
 const KINDS={ollama:'Local Ollama (this PC)',magnitude:'Magnitude (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
@@ -97,7 +98,7 @@ function eventText(e,names,titles){
   }
 }
 
-export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box,taskSelectionCurrent=()=>true,taskChecklistCurrent=()=>false,taskChecklistScope=()=>false,taskChecklistSelectionScope=null}){
+export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box,taskSelectionCurrent=()=>true,taskChecklistCurrent=()=>false,taskChecklistScope=()=>false,taskChecklistSelectionScope=null,worldId}){
   const out=node('div',null,{class:'command-mode'});
   out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama, Magnitude, or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
@@ -382,6 +383,8 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       v.dispatchBudget?.available?text(v.dispatchBudget.attemptsUsed+'/'+v.dispatchBudget.attemptLimit+' dispatch attempts reserved · '+v.dispatchBudget.recordedReplies+' recorded replies · '+v.dispatchBudget.unreturnedReservations+' reservations without a recorded reply · '+v.dispatchBudget.attemptsRemaining+' attempts remaining. API cost unknown.',true):text(v.dispatchBudget?.reason??'Dispatch budget unavailable.',true),
       log,calls?node('pre',calls):text('No tool calls yet.',true)));
     if(artifact)out.append(artifact);
+    if(t.status==='done'&&typeof t.result==='string'&&t.result.length<=2048&&taskChecklistScope()&&cmd.taskChecklistSelection===taskChecklistSelectionScope)
+      out.append(retainedHandoffPanel({node,button,row,text,call,current:()=>taskChecklistCurrent()&&cmd.task===requestedTask&&out.isConnected,task:t,agents:state.agents,worldId,onQueued:()=>say('Handoff queued. View actual task history.')}));
   }
 
   const events=await call('harnessEvents',{latest:12});

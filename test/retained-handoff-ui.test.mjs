@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {parseHTML} from 'linkedom';
+import {keepGlobals} from './dom.mjs';
+import {tempDir} from './tempdir.js';
+import {HarnessHub} from '../src/harness/desktop.js';
+import providers from '../src/harness/providers.js';
+import display from '../src/core/display.js';
+const wait=async(fn,label)=>{for(let i=0;i<500;i++){const v=fn();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(label);};
+test('actual native source Cancel default and active owner/epoch guards',async()=>{
+ const source=fs.readFileSync(new URL('../src/desktop/main.js',import.meta.url),'utf8'),start=source.indexOf('  confirmRetainedHandoff:async review=>{'),end=source.indexOf('  confirmKnowledgeReview:',start);
+ const owner={isDestroyed:()=>false},contexts={win:owner,dispatchEpoch:1,worlds:{activeId:'a'},mall:()=>({isPaused:()=>false}),organizationPickerOpen:false,broadcastShutdown:{canBegin:()=>true}};let shown,release;
+ contexts.dialog={showMessageBox:(w,q)=>{assert.equal(w,owner);shown=q;return new Promise(r=>release=r);}};
+ const {confirmRetainedHandoff:confirm}=vm.runInNewContext('({'+source.slice(start,end)+'})',contexts),review={worldId:'a',sourceName:'Source',recipientName:'Recipient',meta:{sourceTaskId:'source-id',recipientId:'recipient-id'},quote:'Actual quote',recipientModel:'fixture:v1'};
+ let result=confirm(review);assert.equal(shown.defaultId,0);assert.equal(shown.cancelId,0);assert.match(shown.detail,/Actual quote/);release({response:0});assert.equal(await result,false);
+ result=confirm(review);contexts.dispatchEpoch++;release({response:1});assert.equal(await result,false);
+ result=confirm(review);release({response:1});assert.equal(await result,true);
+});
+test('actual mounted Command handoff selection, held preview/approval cancellation, Finder, route and Stop, explicit one queue',async t=>{
+ keepGlobals(t,'window','document','requestAnimationFrame','cancelAnimationFrame');
+ const world={id:'handoff-ui',root:tempDir('handoff-ui-'),paused:false},owner={},instance={};let calls=0,confirm=()=>true;
+ const hub=new HarnessHub({advisoryScope:()=>({organizationId:'org',worldId:world.id,owner,instance,allowRun:true}),confirmRetainedHandoff:v=>confirm(v),chat:async(c,r)=>{if(c.kind==='scripted')return providers.chat(c,r);calls++;return {text:'Recipient fixture reply',model:c.model,toolCalls:[],usage:{input:10,output:5,estimated:false}}}});
+ const w=hub.open(world.id,world.root),h=w.harness,p=h.createProject({name:'Handoff UI'}),source=h.createAgent({name:'Source',provider:{kind:'scripted',script:[{say:'Actual retained quote'}]}}),recipient=h.createAgent({name:'Recipient',provider:{kind:'ollama',model:'fixture:v1'}});
+ const sourceTask=h.createTask({projectId:p.id,agentId:source.id,title:'Original answer',goal:'Question'});await w.runner.idle();assert.equal(h.task(sourceTask.id).status,'done');
+ t.after(()=>hub.closeAll());
+ const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ const finder=document.getElementById('finder-dialog');finder.showModal=()=>{finder.open=true;};finder.close=()=>{finder.open=false;};
+ const court=document.getElementById('idle-court');court.showModal=()=>{court.open=true;};court.close=()=>{court.open=false;};document.hasFocus=()=>true;
+ let clock=0;const oldPerf=Object.getOwnPropertyDescriptor(window,'performance');Object.defineProperty(window,'performance',{value:{now:()=>clock},configurable:true,writable:true});t.after(()=>{if(oldPerf)Object.defineProperty(window,'performance',oldPerf);else delete window.performance;});
+ window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};const proto=Object.getPrototypeOf(court.querySelector('canvas')),oldContext=proto.getContext;proto.getContext=()=>new Proxy({},{get:(_o,k)=>['createLinearGradient','createRadialGradient'].includes(k)?()=>({addColorStop(){}}):()=>{}});t.after(()=>{proto.getContext=oldContext;});
+ const api=hub.actions(()=>world),ipc=[];let update,hold=false,release=null;
+ window.mall={call:async(name,...args)=>{
+  ipc.push(name);if(name==='displayGet'){const prefs=display.normalize({idleMinutes:1});return {prefs,appearance:display.appearanceText(prefs),gpu:{drawing:true}};}if(name==='cinematicGet')return {opening:false,closing:false,tutorial:false,shortened:false};if(name==='summary')return {worldId:world.id,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:world.paused};
+  if(name==='pause'){world.paused=args[0];if(world.paused)hub.stopAll();else hub.resume(world.id);return true;}
+  if(!api[name])throw Error('Unavailable '+name);
+  const result=api[name](...args);if(name==='harnessRetainedHandoffPreview'&&hold){hold=false;return new Promise(r=>release=()=>r(result));}return result;
+ },onUpdate:f=>update=f,onHarness(){}};
+ await import('../src/ui/app.mjs?retained-handoff');
+ const panel=document.getElementById('panel'),desk=()=>panel.querySelector('[aria-label="Retained agent handoff"]'),button=(x,scope=desk())=>[...scope.querySelectorAll('button')].find(b=>b.textContent===x);
+ const sourceRow=()=>panel.querySelector('[data-task="'+sourceTask.id+'"]');
+ const open=async()=>{const prior=panel.querySelector('.command-mode');document.getElementById('command-open').click();await wait(()=>panel.querySelector('.command-mode')!==prior&&panel.querySelector('.command-mode'),'fresh command');const row=await wait(sourceRow,'source row');if(!desk()){(button('View',row)||button('Open',row)).click();}return wait(()=>desk()&&!desk().querySelector('select').disabled&&desk(),'handoff desk');};
+ let host=await open();
+ const choose=()=>{const select=host.querySelector('select');for(const option of select.querySelectorAll('option'))option.selected=option.value===recipient.id;assert.equal(select.value,recipient.id);select.dispatchEvent(new window.Event('change'));};
+ const preview=()=>button('Preview retained handoff',host),apply=()=>button('Request native approval to queue handoff',host);
+ const queued=()=>h.get("SELECT COUNT(*) n FROM events WHERE type='task.handoff'").n,ready=()=>host.textContent.includes('Review only. Nothing queued.');
+ choose();preview().click();await wait(ready,'first preview');assert.match(host.textContent,/Actual retained quote/);assert.equal(queued(),0);
+ const old=apply();document.getElementById('finder-open').click();document.getElementById('finder-close').click();old.click();assert.equal(queued(),0);
+ await update();host=await wait(()=>desk()&&desk()!==host&&desk(),'fresh Command after Finder');choose();hold=true;preview().click();await wait(()=>release,'held preview');document.getElementById('desktop-open').click();release();await wait(()=>!host.isConnected,'route closed');old.click();assert.equal(queued(),0);
+ host=await open();choose();preview().click();await wait(ready,'native pending');let consent;confirm=()=>new Promise(r=>consent=r);apply().click();await wait(()=>consent,'dialog requested');document.getElementById('desktop-open').click();consent(true);await new Promise(r=>setTimeout(r,20));assert.equal(queued(),0);
+ host=await open();choose();preview().click();await wait(ready,'idle review');const idleOld=apply();clock+=60001;await wait(()=>court.open,'actual idle cover');window.dispatchEvent(new window.Event('blur'));await wait(()=>!court.open,'idle wake');idleOld.click();assert.equal(queued(),0);
+ host=await open();choose();preview().click();await wait(ready,'world review');const worldOld=apply(),original={...world};hub.clearAdvisory();Object.assign(world,{id:'handoff-ui-b',root:tempDir('handoff-ui-b-'),paused:true});await update();hub.clearAdvisory();Object.assign(world,original);await update();worldOld.click();assert.equal(queued(),0);
+ host=await open();choose();preview().click();await wait(ready,'Stop preview');const stale=apply();document.getElementById('stop').click();stale.click();await wait(()=>world.paused&&document.getElementById('stop').textContent==='Resume dispatch','stopped');assert.equal(queued(),0);document.getElementById('stop').click();await wait(()=>!world.paused&&document.getElementById('stop').textContent==='Stop All','resumed');
+ host=await open();choose();preview().click();await wait(ready,'fresh preview');confirm=()=>true;const final=apply();final.click();final.click();await wait(()=>queued()===1,'exact task queued');await w.runner.idle();assert.equal(calls,1);assert.equal(queued(),1);
+ const task=h.all("SELECT id FROM tasks WHERE title='Retained agent handoff'")[0];assert.equal(h.task(task.id).result,'Recipient fixture reply');
+});

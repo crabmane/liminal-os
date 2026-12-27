@@ -277,6 +277,15 @@ const hub=new HarnessHub({
       buttons:['Cancel','Save disabled workflow'],defaultId:0,cancelId:0,noLink:true});
     return response.response===1;
   },
+  confirmRetainedHandoff:async review=>{
+    const owner=win,epoch=dispatchEpoch;
+    if(!owner||owner.isDestroyed()||worlds.activeId!==review.worldId||mall().isPaused()||!broadcastShutdown.canBegin()||organizationPickerOpen)return false;
+    const result=await dialog.showMessageBox(owner,{type:'question',title:'Queue exactly one retained agent handoff?',
+      message:'Send the selected retained answer to '+review.recipientName+'?',
+      detail:'Source: '+review.sourceName+' · '+review.meta.sourceTaskId+' · '+(review.sourceScripted?'Scripted (not AI)':review.sourceProvider)+'\nRecipient: '+review.meta.recipientId+'\nProvider: '+(review.recipientModel??'Scripted (not AI)')+'\nQuoted answer (untrusted data):\n'+review.quote+'\n\nOne existing local task, no tools, memory, delegation or fallback. Configured local Ollama may relay or log data. The quote and response are retained in the task. Stop All and task bounds apply.',
+      buttons:['Cancel','Queue exact handoff'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed()&&dispatchEpoch===epoch&&worlds.activeId===review.worldId&&!mall().isPaused()&&!organizationPickerOpen&&broadcastShutdown.canBegin();
+  },
   confirmKnowledgeReview:async review=>{
     const choice=await dialog.showMessageBox(win,{type:'question',title:'Private business knowledge review',
       message:'Queue a read-only reference review for '+review.agentName+' in '+review.projectName+'?',
@@ -390,7 +399,7 @@ const api = {
     if(!target)throw Error('Unknown organization.');
     if(id===organizations.selectedId)return organizationView();
     if(organizationPickerOpen)throw Error('An organization choice is already open.');
-    powerProfileReview?.clear();appearanceReconcileReview?.clear();localSetup.clear();organizationPickerOpen=true;
+    powerProfileReview?.clear();appearanceReconcileReview?.clear();localSetup.clear();hub.clearAdvisory();organizationPickerOpen=true;
     try{
       const choice=await dialog.showMessageBox(win,{
         type:'question',title:'Select next organization',

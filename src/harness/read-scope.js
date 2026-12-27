@@ -23,7 +23,8 @@ function unique(worlds,id,h,root,filename){
 }
 // Fixed internal store names only; existing Harness call signatures remain unchanged.
 const captureReadScope=h=>capture(h,'harness.db');
+const assertReadScope=h=>{const i=captured.get(h);if(!h?.db?.isOpen||!same(i,physical(h.folder,'harness.db')))throw changed();return i;};
 const uniqueReadScope=(worlds,id,h,root)=>unique(worlds,id,h,root,'harness.db');
 const captureLayoutReadScope=h=>capture(h,'housing.db');
 const uniqueLayoutReadScope=(worlds,id,h,root)=>unique(worlds,id,h,root,'housing.db');
-module.exports={captureReadScope,uniqueReadScope,captureLayoutReadScope,uniqueLayoutReadScope};
+module.exports={captureReadScope,assertReadScope,uniqueReadScope,captureLayoutReadScope,uniqueLayoutReadScope};

@@ -81,12 +81,12 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmScreenplayExport, confirmWebpageArchive, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmRetainedHandoff, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, confirmScreenplayExport, confirmWebpageArchive, confirmToolPolicyRestore, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
     this.send = send;this.confirmToolPolicyRestore=confirmToolPolicyRestore;this.toolPolicyEpoch=0;this.toolPolicyReviews=new Map();this.toolPolicyRestoreOpen=false;
     this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
-    this.confirmKnowledgeReview=confirmKnowledgeReview;
+    this.confirmKnowledgeReview=confirmKnowledgeReview;this.confirmRetainedHandoff=confirmRetainedHandoff;
     this.reviewOpen=false;
     this.confirmLaunchPlan=confirmLaunchPlan;this.launchOpen=false;
     this.confirmCaptionExport=confirmCaptionExport;this.captionOpen=false;
@@ -132,7 +132,7 @@ class HarnessHub {
   }
   clearTaskTriageLink(){this.taskTriageLink?.clear();}
   clearCoachingHistory(){this.coachingRevisionReview?.clear();}
-  clearAdvisory(){let failed=false;try{if(this.toolPolicyReviews){this.toolPolicyEpoch++;this.toolPolicyReviews.clear();}}catch{failed=true;}try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection,this.webpageArchive])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
+  clearAdvisory(){let failed=false;try{if(this.toolPolicyReviews){this.toolPolicyEpoch++;this.toolPolicyReviews.clear();}}catch{failed=true;}try{this.clearTaskTriageLink();}catch{failed=true;}try{this.clearCoachingHistory();}catch{failed=true;}for(const controller of [this.advisoryController,this.semanticController,this.retainedHandoff,this.projectStateReplay,this.workspacePreview,this.citationReview,this.researchCollection,this.webpageArchive])try{controller?.clear();}catch{failed=true;}if(failed)throw Error('Harness review cleanup could not be verified.');}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -176,6 +176,12 @@ class HarnessHub {
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
     const crmOpen=()=>crmOpenFor(world());
+    const retained=this.retainedHandoff=require('./retained-handoff').createReview({scope:()=>{
+      const a=world(),c=crmOpenFor(a),w=this.worlds.get(a.id),owner=this.advisoryScope?.();
+      if(this.retainedHandoff!==retained||!c?.h.db.isOpen||!w?.runner.active||w.runner.paused||a.paused||!owner||owner.allowRun!==true||owner.worldId!==a.id)return null;
+      const identity=uniqueReadScope(this.worlds,a.id,c.h,path.resolve(a.root,'harness'));
+      return identity?{worldId:a.id,h:c.h,identity,owner:owner.owner,instance:owner.instance,epoch:this.toolPolicyEpoch}:null;
+    },confirm:this.confirmRetainedHandoff});
     const screenplay=require('./screenplay-draft');
     const screenplayChanged=()=>Error('Screenplay selection changed. Reopen the draft desk and preview again.');
     const exportOpen=()=>this.webpageArchiveOpen||this.screenplayOpen||this.storyboardOpen||this.contactSheetOpen||this.captionOpen||this.websiteOpen;
@@ -769,6 +775,9 @@ class HarnessHub {
       // Crew pairings: completed reviews read from the records, and the pairs saved as suggestions.
       harnessCrew: () => { const { harness } = use(); return { reviews: harness.crew.reviews(), pairings: harness.crew.pairings() }; },
       harnessProjectCreate: (input) => use().harness.createProject(input),
+      harnessRetainedHandoffPreview:(...args)=>{if(args.length!==1||this.retainedHandoff!==retained)throw Error('Retained handoff scope changed.');return retained.preview(args[0]);},
+      harnessRetainedHandoffApply:(...args)=>{if(args.length!==1||this.retainedHandoff!==retained)throw Error('Retained handoff scope changed.');return retained.apply(args[0]);},
+      harnessRetainedHandoffCancel:(...args)=>{if(args.length!==1||this.retainedHandoff!==retained)throw Error('Retained handoff scope changed.');return retained.cancel(args[0]);},
       harnessTaskCreate: (input) => {
         if (!input || typeof input !== 'object' || input.parentId != null) throw Error('Sub-tasks are made by agents with the delegate tool.');
         return use().harness.createTask(input);

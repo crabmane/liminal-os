@@ -24,6 +24,7 @@ const TYPES = Object.freeze({
   'agent.state': { state: AGENT_STATES, reason: 's?' },
   'project.created': { name: 's' },
   'task.created': { title: 's', parentId: 's?', scripted: 'b', priority: ['low', 'normal', 'high', undefined] },
+  'task.handoff': { version: [1], scopeRevision: 's', projectId: 's', sourceTaskId: 's', sourceAgentId: 's', sourceRevision: 's', recipientId: 's', recipientRevision: 's' },
   'task.priority': { priority: ['low', 'normal', 'high'] },
   'department.created': { name: 's' },
   'department.removed': { name: 's' },
