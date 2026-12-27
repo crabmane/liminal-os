@@ -1013,6 +1013,11 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if freight != null: return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
+		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_recovery_available():
+			get_viewport().set_input_as_handled()
+			_open_physical_recovery()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
 		if not (event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed) and _physical_history_available():
 			get_viewport().set_input_as_handled()
@@ -1082,6 +1087,7 @@ func _update_room() -> void:
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
 	location_label.text = first + "\nWASD move · Q/E turn · F interact · Tab/Enter · Esc close"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+	if next=="memory": location_label.text = first + "\nWASD · Q/E · F notebook · Tab/Enter · Esc close\nFace local recovery cabinet and press V"
 	if next=="agent": location_label.text = first + "\nWASD · Q/E · F crew · Tab/Enter · Esc close\nFace Work History wall station and press H"
 	if next=="technology": location_label.text = first + "\nWASD · Q/E · F CORE · Tab/Enter · Esc close\nFace local resource wall terminal and press R"
 	if next=="dream": location_label.text = "CURTAIN · FICTIONAL DREAM CORRIDOR\nSeed %d · two bounded waiting rooms\nWASD · Q/E · F directory · Esc return" % dream.spec.seed
@@ -3212,6 +3218,15 @@ func _ambience_volume_changed(value: float) -> void:
 	if not _ambience_available(): return
 	room_ambience.set_volume(int(value))
 	_update_ambience()
+
+func _physical_recovery_available() -> bool:
+	return freight==null and active_room=="memory" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and city.can_use_recovery_cabinet(walker.global_position,-walker.global_transform.basis.z)
+
+func _open_physical_recovery() -> void:
+	if not _physical_recovery_available(): return
+	# The existing panel opens empty. Snapshot read, preview and guarded
+	# fixed-file restore remain separate explicit owner actions.
+	_open_session_review(recovery_panel,null)
 
 func _recovery_from_notebook() -> void:
 	if not panel.visible: return

@@ -12,6 +12,8 @@ const COURTYARD_THRESHOLD := 87.0
 const MEMORY_START := Vector3(34,0.9,119)
 const MEMORY_PASSAGE_X := 10.0
 const MEMORY_SERVICE := "notebook"
+const RECOVERY_CABINET := Vector3(39.48,1.42,114.55)
+var recovery_cabinet: Node3D
 const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
 const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
@@ -506,6 +508,27 @@ func _build_memory_annex() -> void:
 	_sign("COURTYARD RETURN",Vector3(24.24,3.3,118),0.005,PI/2)
 	_sign("TRAVELER NOTEBOOK · LOCAL ONLY",Vector3(39.6,3.2,118),0.007,-PI/2)
 	_sign("NO SHARED OR AI MEMORY IN THIS ANNEX",Vector3(39.58,2.75,118),0.005,-PI/2)
+	# Original MIT wall archive cabinet; passive geometry only. It has
+	# no data, file objects, keys or storage beyond the existing note tool.
+	var cabinet:=Node3D.new()
+	cabinet.name="NotebookRecoveryCabinet"
+	cabinet.position=RECOVERY_CABINET
+	hall.add_child(cabinet)
+	recovery_cabinet=cabinet
+	_box(Vector3.ZERO,Vector3(.46,1.02,1.30),Color("#5b655e"),false,false,cabinet)
+	for y:float in [-.30,0,.30]:
+		_box(Vector3(-.25,y,0),Vector3(.06,.25,1.17),Color("#7e8876"),false,false,cabinet)
+		_box(Vector3(-.294,y,.27),Vector3(.06,.07,.32),Color("#9d9278"),false,false,cabinet)
+	_sign("LOCAL NOTE RECOVERY",Vector3(-.287,.02,-.11),.0016,-PI/2,cabinet)
+	_sign("V · OPEN RECOVERY",Vector3(-.287,.32,-.11),.0016,-PI/2,cabinet)
+
+func can_use_recovery_cabinet(visitor: Vector3,heading: Vector3) -> bool:
+	if registry.is_empty() or not kiosks.has(MEMORY_SERVICE) or not is_instance_valid(recovery_cabinet) or get_node_or_null("MemoryAnnex/NotebookRecoveryCabinet")!=recovery_cabinet or not recovery_cabinet.is_visible_in_tree() or recovery_cabinet.global_transform!=Transform3D(Basis.IDENTITY,RECOVERY_CABINET) or not in_memory(visitor) or not heading.is_finite(): return false
+	if visitor.y<.55 or visitor.y>1.25: return false
+	var offset:=Vector3(RECOVERY_CABINET.x-visitor.x,0,RECOVERY_CABINET.z-visitor.z)
+	var forward:=Vector3(heading.x,0,heading.z)
+	return visitor.x<RECOVERY_CABINET.x-.35 and offset.length()<=2.0 and forward.length_squared()>.01 and forward.normalized().dot(offset.normalized())>=.65
+
 
 ## A restrained service corridor and roofed observation room. Racks are
 ## geometry only, never inventory, utilization or a network connection.
