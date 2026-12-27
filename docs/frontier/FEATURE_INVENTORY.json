@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 78,
+    "verifiedCriteria": 79,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 19.5
+    "criterionCompletionPercent": 19.75
   },
   "features": [
     {
@@ -4182,15 +4182,31 @@
         "src/harness/crew.js",
         "src/harness/runner.js",
         "src/harness/curtain-council.js",
-        "test/harness-crew.test.js"
+        "test/harness-crew.test.js",
+        "src/harness/retained-handoff.js",
+        "src/harness/model-arena.js",
+        "src/harness/providers.js",
+        "src/harness/desktop.js",
+        "src/ui/retained-handoff-panel.mjs",
+        "src/ui/command-panel.mjs",
+        "test/retained-handoff.test.js",
+        "test/retained-handoff-ui.test.mjs",
+        "docs/frontier/RETAINED_AGENT_HANDOFF.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Actual task handoff/council and scripted provider distinguished; no comprehensive live cross-model communication evidence.",
+      "evidenceScope": "Actual owner-mediated retained answer handoff from one distinct source agent to a selected recipient in the same project through the existing durable Runner, with bounded exact source proof and fixed two-message context, one-use native-source approval, no tools/memory/delegation/fallback. Actual SQLite Runner with injected or intercepted strict local provider fixture and real mounted Command DOM; exact verified durable settlement. Scripted mode labelled, no claim of actual live inference or recipient understanding.",
+      "remainingWork": "General durable autonomous agent messaging and multidisciplinary/cross-model collaboration with authorized live inference, cross-edition/Godot and native platform tests, error/recovery breadth and resource/accessibility validation remain open. This owner-mediated selected answer handoff is not an autonomous message transport, trusted information exchange or provider privacy guarantee.",
       "acceptanceCriteria": [
         {
           "id": "NF-092-1",
           "requirement": "Implement and exercise one bounded useful operation for real inter-agent communication, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "40a1fe3ab88f5dfadd496b53cf912170fae16095",
+            "tree": "00ffaaab1114900916fd6ce4b175383cf11e268c",
+            "observedAtUTC": "2026-12-27T19:46:44Z",
+            "testPath": "test/retained-handoff.test.js",
+            "scope": "Actual SQLite Runner retained single-turn source answer to distinct selected fixed local Ollama/injected recipient; exact source proof and one-use native-source approval, exact physical scope/recipient config/employment and one durable dispatch reservation, strict default local wire via intercepted fetch with actual provider adapter, no tools/memory/delegation/cloud/fallback. Exact complete quoted context and pre/post durable settlement; genuine returned usage where reliable, no fabricated output. Actual mounted Command UI, native Cancel-default source, held stale/Finder/idle/Stop/world/route/ABA/cancel; strict malformed/foreign/secret-shaped route rejection, trigger-based ignored/mutated writes and original quote/metadata/source/reservation rollback, post-dispatch recheck before egress, unused queue reopen and no uncertain replay. Independent corrected source7f139d8554ea81066c1191ad6f7493def79f4750 approved; author exact combined145/145 focused; expanded1769/1747 pass/3 skip/19 established Discord AF_UNIX listen EPERM only, CORE0. No live inference/device/native UI/other edition, autonomous message transport, recipient understanding, exact billing or daemon privacy claim."
+          }
         },
         {
           "id": "NF-092-2",

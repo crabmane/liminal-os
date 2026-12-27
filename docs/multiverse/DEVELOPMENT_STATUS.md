@@ -6998,3 +6998,83 @@ Next Frontier **78/400 (19.5%)** narrow criteria, **0/100** full features;
 all other 399 predicates and Master Roadmap **0/8 full** gates unchanged.
 No main merge, live reference update, CI dispatch or release was performed
 by this source work.
+
+### Owner-mediated retained agent handoff (NF-092-1) and high-detail Atrium source
+
+Actual independently approved handoff source
+`7f139d8554ea81066c1191ad6f7493def79f4750` (tree
+`2d2e38c2a4dd010b2d9ec5fee0ca0c2b0273998f`) and separately approved original
+Atrium high-detail surface source `03dad787b32c56462468b6c4498953b32c4aa1fb`
+(tree `582df38903d2642c3597b92441a5ce7eb9990d02`) were integrated using
+these actual ordered parents in detached source
+`40a1fe3ab88f5dfadd496b53cf912170fae16095`, tree
+`00ffaaab1114900916fd6ce4b175383cf11e268c`, common ancestor
+`9374ec524ee0c0e8344c46d54ed58b4e977f43d2`. All eight changed graphics
+paths exactly match their source parent; no conflicting handoff changes,
+workflow/manifest/Master changes or invented ancestry in this source merge.
+
+The existing Command Mode can explicitly deliver one actual retained recent
+single-turn root answer to a distinct active employee in the same project.
+The owner sees the exact quote, source, recipient and fixed local route, then
+can approve through Cancel-default native dialog source. Exact one-use scope,
+physical Harness, source evidence, recipient employment/config revision and
+bounded durable reservation are rechecked. Only configured fixed numeric
+loopback Ollama or a labelled one-turn text-only scripted recipient qualifies.
+The dedicated existing Runner task sends two exact messages, no tools, other
+memory, delegation, cloud/fallback or task-finished automation/memory archive
+write. An unused approved queue may restart with the same binding; an
+uncertain or stopped reserved attempt is not replayed. Quote and response
+remain deliberately in owner-visible task history. No inference that the
+recipient understood the quote, that the quote is true, that a local daemon
+cannot relay/log, or that reported/estimated usage is a guaranteed charge.
+
+Independent initial holds reproduced permissive ordinary Ollama malformed
+completion/hidden trace and unsafe model label; corrected dedicated default
+route uses existing strict advisory wire, no tools, think:false, exact model,
+done/usage and visible final answer checks, fixed endpoint, no malformed tool
+data/duplicate JSON/UTF-8 reflection retained. Ordinary adapter unchanged.
+Actual default adapter with intercepted synthetic local fetch rejects eleven
+malformed cases and accepts one valid exact response; real usage recorded
+only when reliable. Subsequent source review reproduced ignored or mutated
+SQLite assistant/terminal writes, wrong-employee dispatch event and overwritten
+original user quote after terminal write. The dedicated path verifies actual
+atomic event/row writes, exact original system/user and assistant, immutable
+task fields, event prefix/reservation, source/recipient and physical binding,
+before event publication, again across final settlement, and rechecks after
+reservation notification before egress. Actual thirteen ignored/mutated
+settlement trigger cases roll back without false completion; wrong-employee
+and synchronous stale-source dispatch refuse before provider call, ignored
+failure pauses rather than invent terminal evidence. Actual twentieth prior
+answer remains valid through its own completion, but a fresh request after
+it leaves the recent selection window refuses. Independent exact source
+approval after corrections. No live account or model contacted by tests.
+
+The independent graphics source adds actual original Atrium high-detail
+surface materials: 51 registered existing targets, twelve shared CPU texture
+maps, 3,145,716 raw mip bytes. On this integrated actual Godot 4.8 headless
+host the initial explicit construction measured 1,056ms (CPU construction
+only, not FPS or GPU allocation). Existing Lightweight default, low-power
+refusal/release, authored geometry/collision and independent lighting choices
+preserved. Integrated actual Godot City Atmosphere all five modes (including
+Atrium surfaces), seven City Navigation stages plus search persistence/refusal,
+two City Overview stages and City route/persistence all exited zero. This is
+headless state/resource evidence, not native rendered appearance, AAA quality,
+FPS, GPU throughput or graphics acceptance credit. See original detailed
+`docs/city/CITY_ATMOSPHERE.md` for separate resource-pack and scope evidence.
+
+Exact integrated focused tests: 145/145 including actual mounted Command and
+retained quote, native-source consent, Runner/SQLite, recovery/budget/memory/
+automation, old Command/arena/checklist and existing advisory/ordinary adapter
+regressions. Expanded Node 24.24/Godot4.8 full source, same six established
+opt-ins and `node --test --test-concurrency=2 'test/*.test.*'`, external
+Fontconfig cache: 1769 total, 1747 passed, 3 skipped, 19 pre-existing restricted
+host Discord AF_UNIX listen EPERM failures (all `test/presence.test.js`; both
+error code and message counts 19), zero cancelled, exit 1. The prior
+1758/1736/3/19 baseline gains eleven passing tests. CORE scripted offline
+rehearsal exit 0/cloudUsd0. No green full suite, native GUI, actual model,
+hardware/rendered visuals, Godot handoff parity or stable release claim.
+
+Only NF-092-1 receives narrow credit; existing Partially implemented status,
+all other 399 predicates and classifications remain unchanged.
+Next Frontier 79/400 (19.75%), broad 0/100, Master 0/8. No graphics or Master
+gate credit. No live ref/CI/main merge or release by this source work.
