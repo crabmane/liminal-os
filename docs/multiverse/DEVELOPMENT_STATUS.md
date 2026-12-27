@@ -3516,3 +3516,26 @@ Native macOS compilation, Vision and window-coordinate support are
 unverified. This is source-only evidence, not stable release or native
 passing status. Synchronize latest main and repeat relevant verification
 before a new exact-head hosted matrix; never retry the obsolete head.
+
+The combined source was synchronized with main a33901fdb7e06df8524d7b9da1623f4adce102f6
+at local9c3bd42879b82d59d1f3cf69d84ebc97e240c791, tree
+380be781d0d404a4e860e31cabac70e0c22816dd, detached exact
+831d236999c0a47a237bfcf28762c9f25339a483. Preserved the latest
+main hard-cap/task-context, Pi and Scout changes. Sole manual conflict
+contrast_x11_stage.gd retains main's frozen visible clock and prior
+pixel/focus diagnostics; explicit visible Label reference (not invisible
+spare), strengthened original exact freeze assertion and real headless
+regression verified. Independent final review approved source only;
+26/26 contrast tests passed independently and in root final, and actual
+headless CONTRAST_DIAGNOSTIC_OK with visible/spare distinction.
+Root 149/149 Mac and contrast helper tests on the synchronized source
+before the diagnostic-only correction; exact final changed contrast
+assertions rerun 26/26 and Godot parse/actual diagnostic pass. Four actual
+source journeys again Work209/8/day3 + lost-F6 and compact, Chosen169/2,
+Brought307/5, Keys restart. All Node source bytes unchanged by the final
+three diagnostic-only commits. Full Node 662 tests: 642 pass, one skip,
+19 unchanged AF_UNIX Discord listen EPERM failures (both counts 19),
+CORE0; not a green full suite. Current exact native check remains pending.
+No branch/ref changed; do not start CI until competing runs finish and
+main/head still match this candidate, and only merge with all required
+exact-head checks successful. No release or native-device claim.
