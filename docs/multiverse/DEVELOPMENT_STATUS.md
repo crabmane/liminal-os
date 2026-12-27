@@ -4898,3 +4898,46 @@ smoke passed. Tests use separate external Fontconfig cache, no native
 Mac Swift/Vision or screenshot rendering proof. The native matrix still
 must run again on reviewed exact head; this source result is not a
 native pass or stable release.
+
+### Mac Work board heading — integrated roadmap source (2026-12-27)
+
+Actual two-parent merge of worker evidence checkpoint
+`11f8482b8e3337d29232ea9399c9d3f359c0fec9` and independently reviewed
+Mac heading repair `872b3ba1b5e17ba315b4052514b2ca83a5e7fc9e`.
+Local source `5b548dcbe223142d8a7ae6e6b953e20ae801afb2`, tree
+`adab65a655d271f19f4a653c23c4cd420366e9e4`, preserved detached
+`a659d51f4d991f3864ce48c06921a2f24dce565c`. The sole conflict was the
+additive status history above. The station's heading, adjacent explicit
+non-AI text and matching built-in assertion are the only changes to the
+station; seven Mac/title test and fixture files are exact reviewed parent
+bytes. Existing inventory routes, worker implementation, source gates,
+Mac observer confidence/geometry/focus checks and CI workflow are unchanged.
+Independent source integration review approved the exact tree and passed
+8/8 focused Mac observation checks.
+
+Exact Linux source verification: 109 Mac fixture Python tests passed.
+Actual Godot Work source passed 209 presses/eight saves/day three, lost-F6
+and compact focus; mall hub, pointer (53 clicks and 53 hovers), Wings (171
+presses, 12 saves), Buildings and app smoke passed. Actual 2D inventory,
+3D inventory read/reopen, 3D hardware review read/reopen and contrast
+16/16 passed. Separate Fontconfig cache outside the disposable profiles.
+Existing worker/private fixtures 27/27 and CORE scripted rehearsal exit 0.
+Identical lockfile and physical `ws` 8.23.4 dependency retained.
+
+First full Node run concurrent with the headless suite: 1,681 tests,
+1,630 passed, 31 skipped, 20 failures. Nineteen were the established
+Discord Unix-domain-socket `listen EPERM` restriction. The additional
+unchanged Gemini timing fixture (`test/gemini-advisory.test.js:48`) expected
+one simulated fetch under a 10 ms deadline but got zero, because the
+predispatch deadline refused under concurrent load. No Gemini source or
+threshold changed. The unchanged focused Gemini suite passed 9/9 after
+headless work stopped, and the isolated full rerun on the exact same source
+had 1,681 tests, 1,631 passed, 31 skipped and 19 failures exclusively in
+existing Discord socket `listen EPERM` (both message and code counts 19).
+Do not count the full suite as green; the first load-sensitive failure
+remains recorded.
+
+This is a source/headless and synthetic fixture result, not an actual Mac
+Swift/Vision OCR pass, native graphical approval, live model or platform
+release claim. No live branch, competing hosted CI, main merge or release
+was initiated by this detached integration.
