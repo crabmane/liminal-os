@@ -60,7 +60,12 @@ var atrium_surface_toggle: Button
 var _atrium_surface_detail:=false
 var transit_detail_controls: HBoxContainer
 var transit_detail_toggle: Button
-var _transit_detail_enabled:=false
+var _transit_quality_mode:=0
+# Existing wall-detail state is a derived compatibility view, not another
+# saved setting or independent toggle.
+var _transit_detail_enabled: bool:
+	get: return _transit_quality_mode>0
+const TRANSIT_QUALITY_LABELS := ["Station visuals: Original","Station visuals: Wall detail","Station visuals: High detail"]
 const ATRIUM_LIGHT_LABELS := ["Original","Warm","Detail shadows"]
 var quality_controls: HBoxContainer
 var quality_label: Label
@@ -516,8 +521,8 @@ func _build_ui() -> void:
 	transit_detail_controls=HBoxContainer.new()
 	hud.add_child(transit_detail_controls)
 	transit_detail_toggle=Button.new()
-	transit_detail_toggle.tooltip_text="Optional original enamel and bronze wall detail. Session only, no new light or collision. Original is the default."
-	_connect_mall_button(transit_detail_toggle,func()->void: _set_transit_detail(not _transit_detail_enabled))
+	transit_detail_toggle.tooltip_text="Cycle Original, existing enamel and bronze Wall detail, and High detail mapped materials with rounded metal lower-hall light fixtures. No extra lights or collision. High detail unavailable in low-power mode."
+	_connect_mall_button(transit_detail_toggle,_cycle_transit_quality)
 	transit_detail_controls.add_child(transit_detail_toggle)
 	_update_transit_detail_label()
 	transit_detail_controls.hide()
@@ -3272,12 +3277,41 @@ func _transit_detail_available() -> bool:
 	return freight==null and active_room=="transit" and City.in_transit_lift_hall(at) and at.y>=.55 and at.y<=1.25 and not city.registry.is_empty() and city.kiosks.has(City.TRANSIT_SERVICE) and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
 
 func _update_transit_detail_label() -> void:
-	transit_detail_toggle.text="Station walls: Detail" if _transit_detail_enabled else "Station walls: Original"
-	transit_detail_toggle.accessibility_name="Station wall detail: "+("enamel and bronze, on" if _transit_detail_enabled else "original, off")+". Session only. Select to toggle."
+	var caption:String=TRANSIT_QUALITY_LABELS[_transit_quality_mode]
+	var spoken:String="Station visuals: "+["original lightweight","original enamel and bronze Wall detail","High detail mapped materials and rounded fixture frames"][_transit_quality_mode]+". Session only. "+("Select to cycle Original, Wall detail, High detail." if City.TransitSurfaces.available() else "High detail unavailable in low-power mode or renderer. Select to cycle Original and Wall detail.")
+	if transit_detail_toggle.text!=caption: transit_detail_toggle.text=caption
+	if transit_detail_toggle.accessibility_name!=spoken: transit_detail_toggle.accessibility_name=spoken
 
+func _cycle_transit_quality() -> void:
+	var next:=(_transit_quality_mode+1)%TRANSIT_QUALITY_LABELS.size()
+	if next==2 and not City.TransitSurfaces.available(): next=0
+	_set_transit_quality(next)
+
+## The original boolean wall-detail operation remains available to old
+## callers, with no change to its low-resource behavior.
 func _set_transit_detail(value: Variant) -> bool:
-	if not value is bool or not transit_detail_controls.is_visible_in_tree() or not _transit_detail_available() or not city.apply_transit_detail(value,true): return false
-	_transit_detail_enabled=value
+	return value is bool and _set_transit_quality(1 if value else 0)
+
+func _set_transit_quality(value: Variant) -> bool:
+	if not value is int or value<0 or value>=TRANSIT_QUALITY_LABELS.size() or not transit_detail_controls.is_visible_in_tree() or not _transit_detail_available(): return false
+	if value==2:
+		if not City.TransitSurfaces.available(): return false
+		if not city.apply_transit_detail(true,true) or not city.apply_transit_high(true,true):
+			city.apply_transit_high(false,true)
+			if _transit_quality_mode==2: _transit_quality_mode=1
+			if not city.apply_transit_detail(_transit_detail_enabled,true):
+				_transit_quality_mode=0
+				city.apply_transit_detail(false,true)
+			_update_transit_detail_label()
+			return false
+	else:
+		city.apply_transit_high(false,true)
+		if not city.apply_transit_detail(value==1,true):
+			_transit_quality_mode=0
+			city.apply_transit_detail(false,true)
+			_update_transit_detail_label()
+			return false
+	_transit_quality_mode=value
 	_update_transit_detail_label()
 	return true
 
@@ -3290,13 +3324,22 @@ func _suspend_transit_detail() -> void:
 	transit_detail_toggle.focus_previous=NodePath()
 	transit_detail_toggle.focus_next=NodePath()
 	city.apply_transit_detail(_transit_detail_enabled,false)
+	if not city.apply_transit_high(_transit_quality_mode==2,false):
+		_transit_quality_mode=1
+		_update_transit_detail_label()
 
 func _update_transit_detail() -> void:
 	if not is_instance_valid(transit_detail_controls): return
 	if not _transit_detail_available():
 		_suspend_transit_detail()
 		return
-	city.apply_transit_detail(_transit_detail_enabled,true)
+	if not city.apply_transit_detail(_transit_detail_enabled,true):
+		city.apply_transit_high(false,true)
+		city.apply_transit_detail(false,true)
+		_transit_quality_mode=0
+	elif _transit_quality_mode==2 and not city.apply_transit_high(true,true):
+		_transit_quality_mode=1
+	_update_transit_detail_label()
 	# Preserve Directory -> Lift as the first station control. The
 	# independent quality toggle follows it without replacing the route.
 	transit_detail_controls.show()

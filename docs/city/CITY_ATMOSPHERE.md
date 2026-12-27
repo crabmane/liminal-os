@@ -141,8 +141,10 @@ manifest2/2, feature-specific source blobs unchanged.
 ## Optional Transit station enamel and bronze wall detail
 
 In the normal lower Transit hall HUD, the keyboard order remains
-Directory → Lift, then **Station walls: Original/Detail**. Original is
-the default, creates no optional mesh, and is the lower-power choice.
+Directory → Lift, then the existing station detail control (originally
+**Station walls: Original/Detail**, now the first two modes of
+**Station visuals**, described below). Original is the default, creates
+no optional mesh, and is the lower-power choice.
 Detail is session-only and creates a passive original north wall kit
 above the existing bench: sixteen pale enamel tiles and four bronze
 edge pieces, 20 mesh instances / 240 triangles, three shared BoxMesh
@@ -352,3 +354,92 @@ not an application screenshot, actual Godot lighting behavior,
 frame performance or a full finished Atrium scene. No image was
 added to the shipping package or substituted for actual renderer
 validation.
+
+
+## High-detail lower Transit hall
+
+The next high-fidelity source slice extends the existing one accessible
+station detail control; no parallel launcher, renderer preference,
+agent service, database, or saved state is introduced. Tab from
+Directory to Lift, then **Station visuals**, and Enter cycles Original,
+Wall detail, High detail, Original. In low-power processing or an
+unsupported material renderer, the cycle retains only Original and
+Wall detail; High detail is refused. If low-power mode is activated
+during High detail, the expensive high resources are released and the
+original inexpensive Wall detail remains. Returning to ordinary mode
+does not silently turn High detail on.
+
+Original keeps the exact original station. Wall detail still produces
+the 16 existing enamel tiles and four bronze edges, three shared mesh
+resources, two fixed original materials and 240 triangles. This exact
+kit is checked in both normal and low-power modes; it is retained
+unchanged in High detail. High detail additionally maps ten explicitly
+registered existing lower-hall floor, ceiling, walls and benches using
+the same original deterministic PBR texture helper as Atrium.
+Terrazzo and plaster retain original material base tints; the new
+fixture frames share the existing brushed metal texture family.
+No seeded facade/tint/geometry, registry, sign, road, upper landing
+or passage is changed.
+
+Three in-hall existing ceiling diffusers at x17, x23 and x29 metres
+receive real original rounded metal frame geometry. The two existing
+passage fixtures at x5 and x11 are outside the lower-hall quality
+scope. All five original station/passage OmniLight3D nodes, light
+properties and diffusers remain unchanged. Each shared frame
+surrounds its original 1.3 × .14 × .38 m unlit diffuser with four
+closed rounded rails, no center cover and no additional light,
+collision, physics or shadow investment. Outer envelope is
+1.42 × .14 × .51 m, flush under the existing roof, above the existing
+lamp center; each of the three render-only mesh instances uses one
+shared 1,200-triangle frame mesh and one shared mapped metal
+material. Total 3,600 frame triangles and 55,872 bytes of returned
+vertex/normal/tangent/UV/index arrays. The three texture families
+reuse the existing albedo, normal and roughness map routine with
+mipmaps, world triplanar scale and anisotropic filtering: nine
+256-square RGB8 maps, 2,359,287 actual returned CPU mip bytes.
+These are resource attribute/image byte counts, not GPU memory
+allocations or rendered performance.
+
+Both original lower hall surfaces and fixed diffuser anchors are
+validated before applying a new high plan. Leaving the ordinary
+lower-hall first-person view restores exact original material
+references and hides owned frame nodes; a same-session return
+reuses the bounded selected plan. An independent mesh/material,
+fixture position or reparent change refuses the high profile,
+restoring only owned material references and releasing only the
+owned visual resources. An independently attached child is not
+deleted; its relinquished group remains hidden and a duplicate is
+refused. The existing Wall detail remains available. All ordinary
+reset/low-power/restart paths release high resource references.
+Atrium and Transit may retain their separately selected bounded
+session caches while the other room is visited (at most 21 mapped
+textures across these two profiles, no startup allocation); the
+low-power transition releases both retained high-detail plans.
+
+Actual mounted Godot 4.8 validation checks the real 20-node Wall
+kit and exact three meshes/two materials/240 triangles both with
+normal and low-power processing, the normal three-mode keyboard
+cycle and compact viewport route, actual nine texture bytes and
+closed four-rail shared frame geometry, unit normals/tangents,
+clockwise face winding, no degenerate triangles or triangle bridging
+the diffuser center, and exact original node identities, bounds,
+collider/registry/light/camera values. Actual physical F transfer
+between lower and upper lift landings, Broadcast travel, ordinary
+modal/foreign-camera and registry invalidation/return, independent
+material/frame changes and reparent, foreign child/duplicate-group
+refusal, low-power reset, repeat and fresh scene behavior all pass.
+Cross-room explicit Atrium/Transit high selections remain independent
+and both caches release on low-power transition. No profile files are
+written by quality choices. Initial explicit CPU resource creation
+measured 777–868 ms on successful isolated headless source runs;
+this is a CPU setup measurement, not a frame-time or graphics FPS
+benchmark.
+
+The visual direction remains original high-quality architectural
+art rather than a forced PS2 appearance. Because a real native
+display/GPU remains unavailable, High detail is explicit and
+Lightweight stays the dependable default/fallback until visually
+evaluated hardware-specific quality, frame budgets, native
+installation, screenshots and real graphics tests exist. No
+Forward+ switch, actual reflection claim, complete AAA certification
+or native graphics validation is asserted.

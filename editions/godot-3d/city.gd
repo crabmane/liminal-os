@@ -38,6 +38,16 @@ const TRANSIT_START := Vector3(24,0.9,98)
 const TRANSIT_SERVICE := "visitor-transfer"
 # Optional original station wall kit: passive procedural resources, MIT.
 var _transit_detail: Node3D
+const TransitSurfaces=preload("res://atrium_surfaces.gd")
+const TransitArchitecture=preload("res://atrium_architecture.gd")
+var _transit_high_targets: Dictionary={}
+var _transit_high_materials: Dictionary={}
+var _transit_fixture_sources: Dictionary={}
+var _transit_high_frames: Node3D
+var _transit_frame_nodes: Array[MeshInstance3D]=[]
+var _transit_frame_mesh: ArrayMesh
+var _transit_frame_material: StandardMaterial3D
+var _transit_high_active:=false
 # One bounded local station lift; registry lower service coordinate stays fixed.
 const LIFT_LOWER := Vector3(28,0.9,101.5)
 const LIFT_UPPER := Vector3(28,5.2,101.5)
@@ -1057,28 +1067,35 @@ static func in_transit_landing(position: Vector3) -> bool:
 func near_station_lift(position: Vector3) -> bool:
 	return kiosks.has(TRANSIT_SERVICE) and ((in_transit_lift_hall(position) and position.distance_to(LIFT_LOWER) < 1.7) or (in_transit_landing(position) and position.distance_to(LIFT_UPPER) < 1.7))
 
+func _transit_surface(visual: MeshInstance3D,kind: String) -> void:
+	_transit_high_targets[visual]={"kind":kind,"original":visual.material_override,"mesh":visual.mesh,"parent":visual.get_parent(),"transform":visual.global_transform}
+
 func _build_transit_annex() -> void:
 	var hall := Node3D.new()
 	hall.name = "TransitAnnex"
 	add_child(hall)
 	_box(Vector3(8,-0.15,97.5),Vector3(10,0.3,4),Color("#69706b"),true,false,hall)
 	_box(Vector3(8,4.1,97.5),Vector3(10,0.4,4),Color("#4b5554"),true,false,hall)
-	_box(Vector3(22,-0.15,97.5),Vector3(18,0.3,14),Color("#7c8178"),true,false,hall)
-	_box(Vector3(22,4.1,97.5),Vector3(18,0.4,14),Color("#495551"),true,false,hall)
+	_transit_surface(_box(Vector3(22,-0.15,97.5),Vector3(18,0.3,14),Color("#7c8178"),true,false,hall),"terrazzo")
+	_transit_surface(_box(Vector3(22,4.1,97.5),Vector3(18,0.4,14),Color("#495551"),true,false,hall),"plaster")
 	for side in [-1,1]:
 		_box(Vector3(8,2.1,97.5+side*2),Vector3(10,4.2,0.4),Color("#818e83"),true,false,hall)
 		if side == -1:
 			# Split only the south station wall for the bounded studio door.
-			_box(Vector3(17.5,2.1,90.5),Vector3(9,4.2,0.4),Color("#818e83"),true,false,hall)
-			_box(Vector3(28.5,2.1,90.5),Vector3(5,4.2,0.4),Color("#818e83"),true,false,hall)
+			_transit_surface(_box(Vector3(17.5,2.1,90.5),Vector3(9,4.2,0.4),Color("#818e83"),true,false,hall),"plaster")
+			_transit_surface(_box(Vector3(28.5,2.1,90.5),Vector3(5,4.2,0.4),Color("#818e83"),true,false,hall),"plaster")
 		else:
-			_box(Vector3(22,2.1,97.5+side*7),Vector3(18,4.2,0.4),Color("#818e83"),true,false,hall)
-		_box(Vector3(13,2.1,97.5+side*4.5),Vector3(0.4,4.2,5),Color("#818e83"),true,false,hall)
+			_transit_surface(_box(Vector3(22,2.1,97.5+side*7),Vector3(18,4.2,0.4),Color("#818e83"),true,false,hall),"plaster")
+		_transit_surface(_box(Vector3(13,2.1,97.5+side*4.5),Vector3(0.4,4.2,5),Color("#818e83"),true,false,hall),"plaster")
 		_box(Vector3(22,0.016,97.5+side*4.2),Vector3(16.8,0.025,0.20),Color("#c7b47d"),false,false,hall)
-		_box(Vector3(20,0.45,97.5+side*5.4),Vector3(4.8,0.9,0.8),Color("#536b63"),true,false,hall)
-	_box(Vector3(31,2.1,97.5),Vector3(0.4,4.2,14),Color("#818e83"),true,false,hall)
+		_transit_surface(_box(Vector3(20,0.45,97.5+side*5.4),Vector3(4.8,0.9,0.8),Color("#536b63"),true,false,hall),"terrazzo")
+	_transit_surface(_box(Vector3(31,2.1,97.5),Vector3(0.4,4.2,14),Color("#818e83"),true,false,hall),"plaster")
 	for x in [5.0,11.0,17.0,23.0,29.0]:
-		_box(Vector3(x,3.83,97.5),Vector3(1.3,0.14,0.38),Color("#e4d9b5"),false,true,hall)
+		var diffuser:=_box(Vector3(x,3.83,97.5),Vector3(1.3,0.14,0.38),Color("#e4d9b5"),false,true,hall)
+		# Only the three existing fixtures within the lower hall. The
+		# two passage lamps are intentionally outside this quality scope.
+		if x>=17.0:
+			_transit_fixture_sources[diffuser]={"position":diffuser.position,"mesh":diffuser.mesh,"material":diffuser.material_override}
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color("#dfd8be")
 		lamp.light_energy = 0.75
@@ -1146,6 +1163,135 @@ func apply_transit_detail(detail: bool,context: bool) -> bool:
 		_transit_detail_piece(group,horizontal,bronze,Vector3(20.70,y,104.24))
 	for x:float in [15.44,25.96]:
 		_transit_detail_piece(group,vertical,bronze,Vector3(x,1.78,104.24))
+	return true
+
+## The original small wall-kit remains its own existing lightweight
+## operation. High detail reuses the same PBR helpers as Atrium here,
+## with an independently owned and bounded lower-hall material plan.
+func _transit_high_restore() -> void:
+	if _transit_high_active:
+		for target: MeshInstance3D in _transit_high_materials:
+			if is_instance_valid(target) and target.material_override==_transit_high_materials[target]:
+				target.material_override=_transit_high_targets[target].original
+	_transit_high_active=false
+	if is_instance_valid(_transit_high_frames): _transit_high_frames.hide()
+	# A later independent reparent must not leave our owned fixture
+	# rendering in another context when the lower-hall profile is suspended.
+	for frame: MeshInstance3D in _transit_frame_nodes:
+		if is_instance_valid(frame) and frame.get_parent()!=_transit_high_frames: frame.hide()
+
+func _transit_high_release() -> void:
+	_transit_high_restore()
+	_transit_high_materials.clear()
+	for frame: MeshInstance3D in _transit_frame_nodes:
+		if not is_instance_valid(frame): continue
+		frame.hide()
+		if frame.get_child_count()!=0:
+			# A foreign child is not ours to free. Remove only our
+			# exact mesh/material and leave the other owner's subtree.
+			if frame.mesh==_transit_frame_mesh: frame.mesh=null
+			if frame.material_override==_transit_frame_material: frame.material_override=null
+			continue
+		if frame.get_parent()!=null: frame.get_parent().remove_child(frame)
+		frame.queue_free()
+	_transit_frame_nodes.clear()
+	if is_instance_valid(_transit_high_frames):
+		# Never delete an independently attached foreign child. A
+		# nonempty relinquished group remains hidden; refuse a second
+		# group with its name until the other owner removes it.
+		if _transit_high_frames.get_child_count()==0:
+			if _transit_high_frames.get_parent()!=null: _transit_high_frames.get_parent().remove_child(_transit_high_frames)
+			_transit_high_frames.queue_free()
+	_transit_high_frames=null
+	_transit_frame_mesh=null
+	_transit_frame_material=null
+
+func _transit_high_sources_ok(hall: Node3D,applied: bool) -> bool:
+	if hall.transform!=Transform3D.IDENTITY or _transit_high_targets.size()!=10 or _transit_fixture_sources.size()!=3: return false
+	for target: MeshInstance3D in _transit_high_targets:
+		if not is_instance_valid(target) or not hall.is_ancestor_of(target) or not target.is_visible_in_tree(): return false
+		var spec: Dictionary=_transit_high_targets[target]
+		if target.get_parent()!=spec.parent or target.global_transform!=spec.transform or target.mesh!=spec.mesh or target.material_override!=(_transit_high_materials.get(target) if applied else spec.original): return false
+	for fixture: MeshInstance3D in _transit_fixture_sources:
+		if not is_instance_valid(fixture) or fixture.get_parent()!=hall or not fixture.is_visible_in_tree(): return false
+		var spec: Dictionary=_transit_fixture_sources[fixture]
+		if fixture.position!=spec.position or fixture.rotation!=Vector3.ZERO or fixture.scale!=Vector3.ONE or fixture.mesh!=spec.mesh or fixture.material_override!=spec.material: return false
+	return true
+
+func _transit_high_frames_ok(hall: Node3D) -> bool:
+	if not is_instance_valid(_transit_high_frames) or _transit_high_frames.get_parent()!=hall or _transit_high_frames.transform!=Transform3D.IDENTITY or _transit_high_frames.get_child_count()!=3 or _transit_frame_nodes.size()!=3: return false
+	var positions: Array=[]
+	for fixture: MeshInstance3D in _transit_fixture_sources: positions.append(_transit_fixture_sources[fixture].position)
+	for child: Node in _transit_high_frames.get_children():
+		if not child is MeshInstance3D or not child in _transit_frame_nodes or child.get_child_count()!=0 or child.mesh!=_transit_frame_mesh or child.material_override!=_transit_frame_material or not child.visible or child.rotation!=Vector3.ZERO or child.scale!=Vector3.ONE or child.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not positions.has(child.position): return false
+		positions.erase(child.position)
+	return positions.is_empty()
+
+func apply_transit_high(enabled: Variant,context: bool) -> bool:
+	if not enabled is bool: return false
+	if not enabled or not TransitSurfaces.available():
+		_transit_high_release()
+		return not enabled
+	if not context:
+		_transit_high_restore()
+		return true
+	var hall:=get_node_or_null("TransitAnnex") as Node3D
+	if registry.is_empty() or not kiosks.has(TRANSIT_SERVICE) or hall==null or not hall.is_visible_in_tree() or not is_instance_valid(_transit_detail) or not _transit_detail.is_visible_in_tree() or not _transit_high_sources_ok(hall,_transit_high_active):
+		_transit_high_release()
+		return false
+	if _transit_high_active:
+		if _transit_high_frames_ok(hall) and _transit_high_frames.is_visible_in_tree(): return true
+		_transit_high_release()
+		return false
+	if _transit_high_materials.is_empty() and not is_instance_valid(_transit_high_frames):
+		if hall.has_node("OptionalTransitFixtureFrames"): return false
+		# Build every resource before touching the actual materials.
+		var textures: Dictionary={}
+		for kind in ["terrazzo","plaster","metal"]:
+			var maps:=TransitSurfaces.textures(kind)
+			if maps.is_empty(): return false
+			textures[kind]=maps
+		var by_color: Dictionary={}
+		var plans: Dictionary={}
+		for target: MeshInstance3D in _transit_high_targets:
+			var spec: Dictionary=_transit_high_targets[target]
+			var kind: String=spec.kind
+			var original: StandardMaterial3D=spec.original
+			var key:=kind+":"+original.albedo_color.to_html()
+			if not by_color.has(key):
+				var material:=TransitSurfaces.finish(original,kind,textures[kind])
+				if material==null: return false
+				by_color[key]=material
+			plans[target]=by_color[key]
+		var mesh:=TransitArchitecture.station_fixture_frame()
+		var metal:=StandardMaterial3D.new()
+		metal.albedo_color=Color("#838c88")
+		var frame_mat:=TransitSurfaces.finish(metal,"metal",textures.metal)
+		if mesh==null or frame_mat==null: return false
+		var group:=Node3D.new()
+		group.name="OptionalTransitFixtureFrames"
+		group.set_meta("decorative_only",true)
+		group.hide()
+		for fixture: MeshInstance3D in _transit_fixture_sources:
+			var visual:=MeshInstance3D.new()
+			visual.mesh=mesh
+			visual.material_override=frame_mat
+			visual.position=_transit_fixture_sources[fixture].position
+			visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			visual.set_meta("decorative_only",true)
+			group.add_child(visual)
+			_transit_frame_nodes.append(visual)
+		_transit_high_materials=plans
+		_transit_frame_mesh=mesh
+		_transit_frame_material=frame_mat
+		_transit_high_frames=group
+		hall.add_child(group)
+	if not _transit_high_frames_ok(hall) or _transit_high_materials.size()!=_transit_high_targets.size():
+		_transit_high_release()
+		return false
+	for target: MeshInstance3D in _transit_high_materials: target.material_override=_transit_high_materials[target]
+	_transit_high_frames.show()
+	_transit_high_active=true
 	return true
 
 ## Roof observation landing. The original solid station roof is its floor;

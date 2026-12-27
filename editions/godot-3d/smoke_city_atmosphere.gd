@@ -37,6 +37,10 @@ func _test() -> void:
 	var ambient := base.ambient_light_color
 	var energy := base.ambient_light_energy
 	var controller: Node = archive.city_atmosphere
+	if "transit-high" in OS.get_cmdline_user_args():
+		await _transit_high_tests(archive,camera,base)
+		_finish()
+		return
 	if "transit-detail" in OS.get_cmdline_user_args():
 		await _transit_detail_tests(archive,camera,base)
 		_finish()
@@ -837,6 +841,8 @@ func _atrium_surface_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	OS.low_processor_usage_mode=original_low
 
 func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
+	var original_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=true # Existing inexpensive wall kit stays available.
 	root.size=Vector2i(960,600)
 	var prior_env:=camera.environment
 	var prior_fov:=camera.fov
@@ -855,7 +861,7 @@ func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	key(KEY_TAB)
 	check(archive.lift_button.has_focus(),"Existing lift focus displaced.")
 	key(KEY_TAB)
-	check(archive.transit_detail_toggle.has_focus() and archive.transit_detail_toggle.text=="Station walls: Original","Detail keyboard route missing.")
+	check(archive.transit_detail_toggle.has_focus() and archive.transit_detail_toggle.text=="Station visuals: Original","Detail keyboard route missing.")
 	for size:Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
 		root.size=size
 		await process_frame
@@ -865,7 +871,7 @@ func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	var resources_before:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	key(KEY_ENTER)
 	var group:Node3D=archive.city._transit_detail
-	check(group!=null and group.is_visible_in_tree() and group.get_parent()==hall and archive._transit_detail_enabled,"Detail not mounted by explicit keyboard toggle.")
+	check(group!=null and group.is_visible_in_tree() and group.get_parent()==hall and archive._transit_detail_enabled and archive._transit_quality_mode==1 and not archive._set_transit_quality(2) and archive.city._transit_high_frames==null,"Original Wall detail not mounted or low-power High detail was accepted.")
 	var meshes:Dictionary={}
 	var mats:Dictionary={}
 	var triangles:=0
@@ -966,3 +972,320 @@ func _transit_detail_tests(archive: Node,camera: Camera3D,base: Environment) -> 
 	root.add_child(reopened)
 	await process_frame
 	check(reopened.city._transit_detail==null and not reopened._transit_detail_enabled,"Detail preference persisted.")
+	OS.low_processor_usage_mode=original_low
+
+
+func _transit_originals(city: Node,hall: Node3D) -> Dictionary:
+	var result: Dictionary={}
+	for node: Node3D in hall.find_children("*","Node3D",true,false):
+		if node==city._transit_detail or node==city._transit_high_frames or (is_instance_valid(city._transit_detail) and city._transit_detail.is_ancestor_of(node)) or (is_instance_valid(city._transit_high_frames) and city._transit_high_frames.is_ancestor_of(node)): continue
+		var entry: Array=[node.transform,node.visible,node.get_parent().get_instance_id()]
+		if node is MeshInstance3D: entry.append_array([node.mesh,node.material_override])
+		if node is CollisionShape3D: entry.append_array([node.shape,node.disabled])
+		if node is Light3D: entry.append_array([node.light_color,node.light_energy,node.light_specular,node.shadow_enabled,node.omni_range if node is OmniLight3D else 0.0])
+		if node is Label3D: entry.append(node.text)
+		result[node.get_instance_id()]=entry
+	return result
+
+func _transit_high_original(city: Node,hall: Node3D,originals: Dictionary) -> bool:
+	return not city._transit_high_active and _transit_originals(city,hall)==originals and (city._transit_high_frames==null or not city._transit_high_frames.is_visible_in_tree())
+
+func _actual_station_frame(mesh: ArrayMesh) -> int:
+	check(mesh!=null and mesh.get_surface_count()==1,"Actual rounded fixture shared mesh missing.")
+	if mesh==null or mesh.get_surface_count()!=1: return 0
+	var bounds:=mesh.get_aabb()
+	check(bounds.position.is_equal_approx(Vector3(-.71,-.07,-.255)) and bounds.size.is_equal_approx(Vector3(1.42,.14,.51)),"Shared frame exceeded measured fixture envelope.")
+	var a:=mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+	var tangent: PackedFloat32Array=a[Mesh.ARRAY_TANGENT]
+	var uv: PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array=a[Mesh.ARRAY_INDEX]
+	check(vertices.size()==864 and normals.size()==864 and tangent.size()==3456 and uv.size()==864 and indices.size()==3600,"Actual four rounded rails geometry budget changed.")
+	# Each compound frame consists of four closed rounded rail meshes. No
+	# triangle may bridge the diffuser's open center or another rail.
+	for rail in 4:
+		var unique: Dictionary={}
+		var edges: Dictionary={}
+		var ids:=PackedInt32Array()
+		var offset:=rail*216
+		var curved:=0
+		for i in range(offset,offset+216):
+			var p:=vertices[i]
+			var n:=normals[i]
+			var t:=Vector3(tangent[i*4],tangent[i*4+1],tangent[i*4+2])
+			check(p.is_finite() and n.is_finite() and t.is_finite() and absf(n.length()-1.0)<.002 and absf(t.length()-1.0)<.002 and absf(n.dot(t))<.002 and is_equal_approx(absf(tangent[i*4+3]),1.0),"Invalid fixture normal/tangent.")
+			check(not (absf(p.x)<.6499 and absf(p.z)<.1899) and absf(p.y)<=.0701,"Fixture vertex blocks original diffuser center or extends vertically.")
+			check((absf(p.z)>=.1949 and absf(p.x)<=.7101) if rail<2 else (absf(p.x)>=.6499 and absf(p.z)<=.1951),"Fixture vertex lies outside its own rail.")
+			check(uv[i].is_finite() and uv[i].x>=-.00001 and uv[i].x<=1.00001 and uv[i].y>=-.00001 and uv[i].y<=1.00001,"Invalid fixture UV.")
+			if absf(n.x)>.03 and absf(n.y)>.03 or absf(n.x)>.03 and absf(n.z)>.03 or absf(n.y)>.03 and absf(n.z)>.03: curved+=1
+			var key:=Vector3i(roundi(p.x*100000),roundi(p.y*100000),roundi(p.z*100000))
+			if not unique.has(key): unique[key]=unique.size()
+			ids.append(unique[key])
+		check(unique.size()==152 and curved>100,"Fixture rail lacks real rounded geometry.")
+		for i in range(rail*900,(rail+1)*900,3):
+			var x:=indices[i]
+			var y:=indices[i+1]
+			var z:=indices[i+2]
+			if mini(x,mini(y,z))<offset or maxi(x,maxi(y,z))>=offset+216:
+				check(false,"Fixture index bridges rails.");continue
+			var cross: Vector3=(vertices[y]-vertices[x]).cross(vertices[z]-vertices[x])
+			check(cross.length_squared()>1e-12 and cross.dot(normals[x]+normals[y]+normals[z])<0.0,"Degenerate or reversed fixture triangle.")
+			for pair in [[ids[x-offset],ids[y-offset]],[ids[y-offset],ids[z-offset]],[ids[z-offset],ids[x-offset]]]:
+				var edge:=Vector2i(mini(pair[0],pair[1]),maxi(pair[0],pair[1]))
+				edges[edge]=edges.get(edge,0)+1
+		for count in edges.values(): check(count==2,"Fixture rail is not a closed manifold.")
+		check(unique.size()-edges.size()+300==2,"Fixture rail Euler invariant failed.")
+	return vertices.size()*12+normals.size()*12+tangent.size()*4+uv.size()*8+indices.size()*4
+
+func _transit_high_tests(archive: Node,camera: Camera3D,base: Environment) -> void:
+	var original_low:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
+	var city: Node=archive.city
+	var hall: Node3D=city.get_node("TransitAnnex")
+	var originals:=_transit_originals(city,hall)
+	var registry:Dictionary=city.registry.duplicate(true)
+	var kiosks:Dictionary=city.kiosks.duplicate(true)
+	var prior_env:=camera.environment
+	var prior_fov:=camera.fov
+	var prior_aa:=root.msaa_3d
+	var prior_background:=base.background_color
+	var prior_light:=base.ambient_light_energy
+	var lights:=hall.find_children("*","OmniLight3D",true,false)
+	check(lights.size()==5 and city._transit_high_targets.size()==10 and city._transit_fixture_sources.size()==3,"Expected actual five station lights and exact lower hall targets.")
+	check(city._transit_detail==null and city._transit_high_materials.is_empty() and city._transit_high_frames==null and archive._transit_quality_mode==0 and not archive._set_transit_quality(2),"Startup or hidden action allocated station quality resources.")
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	await process_frame
+	var pose: Transform3D=archive.walker.global_transform
+	archive.directory_button.grab_focus()
+	key(KEY_TAB)
+	check(archive.lift_button.has_focus(),"Existing lift focus displaced.")
+	key(KEY_TAB)
+	var toggle:Button=archive.transit_detail_toggle
+	check(toggle.has_focus() and toggle.text=="Station visuals: Original" and toggle.accessibility_name.contains("High detail"),"Accessible explicit three-mode station control missing.")
+	for size: Vector2i in [Vector2i(600,960),Vector2i(960,600)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		check(root.get_visible_rect().encloses(toggle.get_global_rect()),"Station High detail control clipped.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	var old_wall:Node3D=city._transit_detail
+	check(archive._transit_quality_mode==1 and toggle.text=="Station visuals: Wall detail" and old_wall.get_child_count()==20 and city._transit_high_frames==null,"First keyboard selection displaced existing Wall detail or allocated high.")
+	var wall_children: Array=old_wall.get_children()
+	var wall_materials: Dictionary={}
+	var wall_meshes: Dictionary={}
+	var wall_mats: Dictionary={}
+	var wall_tris:=0
+	for child: MeshInstance3D in wall_children:
+		wall_materials[child]=child.material_override
+		wall_meshes[child.mesh]=true
+		wall_mats[child.material_override]=true
+		wall_tris+=child.mesh.get_faces().size()/3
+		var bounds:AABB=child.global_transform*child.mesh.get_aabb()
+		check(bounds.position.x>=15.39 and bounds.end.x<=26.01 and bounds.position.y>=1.09 and bounds.end.y<=2.47 and bounds.position.z>=104.19 and bounds.end.z<=104.29,"Normal-mode old Wall detail left its exact wall envelope.")
+	check(wall_children.size()==20 and wall_meshes.size()==3 and wall_mats.size()==2 and wall_tris==240,"Normal-mode old Wall kit changed its exact geometry/resources.")
+	var wall_values:=[]
+	for mat: StandardMaterial3D in wall_mats:wall_values.append([mat.albedo_color,mat.roughness,mat.metallic])
+	check(wall_values.any(func(v):return v[0]==Color("#c6c9b5") and is_equal_approx(v[1],.34) and is_equal_approx(v[2],.08)) and wall_values.any(func(v):return v[0]==Color("#9b8862") and is_equal_approx(v[1],.47) and is_equal_approx(v[2],.55)),"Normal-mode old enamel/bronze values changed.")
+	var start:=Time.get_ticks_msec()
+	key(KEY_ENTER)
+	print("TRANSIT_HIGH_CPU_RESOURCE_MS ",Time.get_ticks_msec()-start)
+	var frames:Node3D=city._transit_high_frames
+	var plans:Dictionary=city._transit_high_materials.duplicate()
+	check(archive._transit_quality_mode==2 and toggle.text=="Station visuals: High detail" and city._transit_high_active and old_wall.get_children()==wall_children and frames!=null and frames.is_visible_in_tree() and frames.get_child_count()==3 and plans.size()==10,"High mode not mounted or old wall kit changed.")
+	for child: MeshInstance3D in wall_children: check(child.material_override==wall_materials[child],"Old wall kit material overwritten.")
+	var textures: Dictionary={}
+	var by_kind: Dictionary={}
+	for target: MeshInstance3D in plans:
+		var material: StandardMaterial3D=plans[target]
+		var spec: Dictionary=city._transit_high_targets[target]
+		by_kind[spec.kind]=material
+		check(target.material_override==material and material!=spec.original and target.mesh==spec.mesh and material.normal_enabled and material.uv1_world_triplanar and material.uv1_triplanar and material.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL,"Actual station mapped material not applied.")
+		for tex:Texture2D in [material.albedo_texture,material.roughness_texture,material.normal_texture]: textures[tex]=true
+	var mesh: ArrayMesh=city._transit_frame_mesh
+	var frame_mat: StandardMaterial3D=city._transit_frame_material
+	check(frame_mat.normal_enabled and is_equal_approx(frame_mat.metallic,.58) and frame_mat.uv1_world_triplanar,"Actual brushed metal fixture response missing.")
+	for tex:Texture2D in [frame_mat.albedo_texture,frame_mat.roughness_texture,frame_mat.normal_texture]: textures[tex]=true
+	var bytes:=0
+	for tex:Texture2D in textures:
+		var image:=tex.get_image()
+		check(image.has_mipmaps() and image.get_size()==Vector2i(256,256) and image.get_format()==Image.FORMAT_RGB8,"Station shared PBR map invalid.")
+		bytes+=image.get_data().size()
+	check(by_kind.size()==2 and textures.size()==9 and bytes==2359287,"Station reused three bounded PBR families incorrectly: "+str(bytes))
+	var mesh_bytes:=_actual_station_frame(mesh)
+	check(mesh_bytes==55872,"Unexpected fixture shared attribute/index byte budget: "+str(mesh_bytes))
+	for frame: MeshInstance3D in frames.get_children():
+		var box: AABB=frame.global_transform*frame.mesh.get_aabb()
+		check(frame.mesh==mesh and frame.material_override==frame_mat and frame.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and frame.get_child_count()==0 and frame.position.x in [17.0,23.0,29.0] and absf(frame.position.z-97.5)<.001 and box.position.y>=3.7599 and box.end.y<=3.9001,"Actual lower ceiling frame changed light/fixture anchor or introduced non-visual child.")
+	print("TRANSIT_HIGH_RESOURCES frame_instances=",frames.get_child_count()," triangles=",frames.get_child_count()*1200," mesh_array_bytes=",mesh_bytes," maps=",textures.size()," raw_mip_bytes=",bytes)
+	check(hall.find_children("*","OmniLight3D",true,false)==lights and city.registry==registry and city.kiosks==kiosks and archive.walker.global_transform==pose,"High mode altered lights, registry, routes or visitor.")
+	var after:=_transit_originals(city,hall)
+	check(after.size()==originals.size(),"Original hall node ownership changed.")
+	for id in originals:
+		var expected: Array=originals[id]
+		var found: Array=after.get(id,[])
+		var object:=instance_from_id(id)
+		if plans.has(object):
+			check(found.size()==expected.size() and found.slice(0,4)==expected.slice(0,4) and found[4]==plans[object],"Mapped station material altered geometry/parent/pose.")
+		else: check(found==expected,"Unregistered station node, collider or light changed.")
+	archive._open_directory()
+	check(_transit_high_original(city,hall,originals) and not old_wall.visible and not toggle.is_visible_in_tree(),"Modal did not synchronously restore station high visuals.")
+	toggle.pressed.emit()
+	check(not archive._set_transit_quality(0) and archive._transit_quality_mode==2,"Hidden modal stale control changed high profile.")
+	key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_high_frames==frames and city._transit_high_materials==plans and old_wall.visible,"Modal return lost same high resources.")
+	var foreign:=Camera3D.new()
+	archive.add_child(foreign)
+	foreign.make_current()
+	await process_frame
+	await process_frame
+	check(_transit_high_original(city,hall,originals) and not toggle.is_visible_in_tree() and not archive._set_transit_quality(0),"Foreign camera inherited high mode or accepted stale choice.")
+	camera.make_current()
+	foreign.queue_free()
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_high_frames==frames,"Original camera return failed.")
+	archive._visit_city_approach(archive.City.LIFT_LOWER)
+	key(KEY_F)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="transit_upper" and _transit_high_original(city,hall,originals) and not old_wall.visible and not toggle.is_visible_in_tree(),"Actual upper lift inherited lower-only materials/fixtures.")
+	key(KEY_F)
+	await process_frame
+	await process_frame
+	check(archive.active_room=="transit" and city._transit_high_active and city._transit_high_frames==frames and old_wall.visible,"Actual lower lift failed to resume quality.")
+	archive._visit_city_approach(archive.City.BROADCAST_START)
+	await process_frame
+	await process_frame
+	check(_transit_high_original(city,hall,originals) and not toggle.is_visible_in_tree(),"Broadcast inherited high Transit detail.")
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_high_frames==frames,"Station revisit lost same resources.")
+	var saved_registry:Dictionary=city.registry
+	city.registry={}
+	toggle.pressed.emit()
+	check(not archive._set_transit_quality(0),"Invalid registry accepted stale high choice.")
+	await physics_frame
+	await physics_frame
+	await process_frame
+	check(_transit_high_original(city,hall,originals) and not old_wall.visible and archive._transit_quality_mode==2,"Invalid registry retained high visuals.")
+	city.registry=saved_registry
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_high_frames==frames and archive.active_room=="transit","Valid registry return lost retained quality.")
+	# An independent material replacement cannot be overwritten or leave a
+	# partly applied high profile; the original wall kit stays available.
+	var target: MeshInstance3D=plans.keys()[0]
+	var independent:=StandardMaterial3D.new()
+	target.material_override=independent
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_high_materials.is_empty() and city._transit_high_frames==null and target.material_override==independent and old_wall.visible,"Independent station material change was overwritten or partially retained.")
+	target.material_override=city._transit_high_targets[target].original
+	check(_transit_high_original(city,hall,originals),"Original hall did not restore after independent ownership refusal.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._transit_high_active,"Explicit new High detail after ownership refusal failed.")
+	var old_group:Node3D=city._transit_high_frames
+	var fixture:MeshInstance3D=old_group.get_child(0)
+	fixture.position.x+=.01
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_high_frames==null and _transit_high_original(city,hall,originals),"Changed fixture ownership did not fail closed.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._transit_high_active,"New explicit high detail could not resume after fixture refusal.")
+	var escaped:MeshInstance3D=city._transit_high_frames.get_child(0)
+	escaped.reparent(hall,true)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_high_frames==null and city._transit_frame_nodes.is_empty() and not is_instance_valid(escaped) and _transit_high_original(city,hall,originals),"Reparented owned fixture escaped release.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._transit_high_active,"Fresh high detail after reparent refusal failed.")
+	var foreign_group:Node3D=city._transit_high_frames
+	var foreign_frame:MeshInstance3D=foreign_group.get_child(0)
+	var foreign_child:=Node3D.new()
+	foreign_frame.add_child(foreign_child)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_high_frames==null and city._transit_high_materials.is_empty() and city._transit_frame_nodes.is_empty() and is_instance_valid(foreign_child) and foreign_child.get_parent()==foreign_frame and not foreign_group.visible and foreign_frame.mesh==null and foreign_frame.material_override==null and not archive._set_transit_quality(2),"Foreign attached child was deleted, abandoned visual resources exposed or duplicate group accepted.")
+	# The fixture's simulated other owner now removes its own subtree.
+	foreign_group.queue_free()
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(city._transit_high_active,"Fresh high detail after foreign group cleanup failed.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and city._transit_high_frames==null and city._transit_high_materials.is_empty() and _transit_high_original(city,hall,originals) and old_wall.visible and not archive._set_transit_quality(2),"Active low-power transition retained high or discarded old inexpensive wall mode.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==0 and city._transit_detail==null and not is_instance_valid(old_wall),"Low-power original cycle failed.")
+	key(KEY_ENTER)
+	check(archive._transit_quality_mode==1 and city._transit_detail!=null and city._transit_high_frames==null,"Low-power Wall detail no longer works.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==0 and city._transit_detail==null,"Low-power cycle did not skip unavailable high mode.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==0 and city._transit_high_frames==null,"Low-power return silently re-enabled high.")
+	for invalid: Variant in [-1,3,1.0,true,null,"2"]:
+		check(not archive._set_transit_quality(invalid),"Malformed quality selection accepted.")
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	key(KEY_ENTER)
+	check(archive._transit_quality_mode==2 and city._transit_high_active,"Normal three-mode cycle failed high selection.")
+	# Both existing contextual quality choices can coexist as bounded
+	# session caches without altering the other room or its camera.
+	var retained_station:Node3D=city._transit_high_frames
+	var atrium_originals:=_atrium_originals(archive.atrium)
+	archive._visit("atrium")
+	await process_frame
+	await process_frame
+	check(_transit_high_original(city,hall,originals) and city._transit_high_frames==retained_station,"Atrium visit did not suspend and retain Transit cache.")
+	archive.atrium_surface_toggle.grab_focus()
+	key(KEY_ENTER)
+	check(archive.atrium._surface_active and not city._transit_high_active,"Atrium High detail affected suspended station.")
+	var atrium_plans:Dictionary=archive.atrium._surface_materials.duplicate()
+	archive._visit_city_approach(archive.City.TRANSIT_START)
+	await process_frame
+	await process_frame
+	check(city._transit_high_active and city._transit_high_frames==retained_station and not archive.atrium._surface_active and _atrium_originals(archive.atrium)==atrium_originals and archive.atrium._surface_materials==atrium_plans,"Station return lost independent suspended Atrium profile/cache.")
+	OS.low_processor_usage_mode=true
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==1 and not archive._atrium_surface_detail and archive.atrium._surface_materials.is_empty() and archive.atrium._bevel_meshes.is_empty() and city._transit_high_materials.is_empty() and city._transit_high_frames==null,"Low power did not release both selected high-detail caches.")
+	OS.low_processor_usage_mode=false
+	await process_frame
+	await process_frame
+	toggle.grab_focus()
+	key(KEY_ENTER)
+	check(archive._transit_quality_mode==2 and city._transit_high_active,"Explicit high re-enable after dual-cache low power failed.")
+	key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check(archive._transit_quality_mode==0 and city._transit_detail==null and city._transit_high_frames==null and city._transit_high_materials.is_empty() and city._transit_frame_mesh==null and city._transit_frame_material==null and city._transit_frame_nodes.is_empty() and _transit_high_original(city,hall,originals),"Original third-cycle reset did not release both high and Wall resources.")
+	check(camera.environment==prior_env and camera.fov==prior_fov and root.msaa_3d==prior_aa and base.background_color==prior_background and base.ambient_light_energy==prior_light and city.registry==registry and city.kiosks==kiosks,"Existing world settings changed.")
+	check(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(archive.NOTE) and not FileAccess.file_exists(archive.Traveler.CARD),"Station visuals wrote profile.")
+	archive.queue_free()
+	await process_frame
+	await process_frame
+	var reopened:Node=load("res://archive.tscn").instantiate()
+	root.add_child(reopened)
+	await process_frame
+	check(reopened._transit_quality_mode==0 and reopened.city._transit_detail==null and reopened.city._transit_high_frames==null,"Station quality persisted on scene restart.")
+	OS.low_processor_usage_mode=original_low
