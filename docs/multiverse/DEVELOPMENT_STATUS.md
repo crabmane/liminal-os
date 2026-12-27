@@ -5028,3 +5028,54 @@ No actual native approval, loopback socket transport, live inference,
 physical device, native package, Mac Swift/Vision or release verification
 is claimed. All eight master phase exit gates remain open. No branch/ref,
 competing CI run, main merge or publication was initiated.
+
+### Godot exact decimal SUM scratchpad — source checkpoint (2026-12-27)
+
+Starting from `19e1f187ad4e1f92d792c7e7ad93e83e9e3f1662`, both actual
+Godot calculators now expose an optional selected-values SUM scratchpad
+through their existing calculator routes. The original calculator is
+unchanged. This is a bounded, transient exact-decimal work surface, not a
+spreadsheet editor: at most 30 literal rows, signed fixed-point millionths,
+Electron's production selected-cell grammar and blank/error semantics, no
+formula execution, file access, clipboard reads, network or persistence.
+The source implementations share identical versioned test vectors.
+
+The initial source checkpoint `faac20a095775995cf214bc16936f41b934400b7`
+was independently blocked: native TextEdit could normalize a lone CR
+before validation (`1\r2` became `12`). It is superseded by corrected
+local source `26f35a8b06bb382af073738e061e738a34bf4d60` (tree
+`bd2048103727ff3fb41845d0efc3d80c2bf31998`), exact detached
+`af66179d8dee78334e7c1d2c2fea885efcaa4a73`. The final scratchpad uses a
+private bounded typed-only ASCII buffer and read-only display. Enter adds
+a row, Backspace edits the buffer, Clear resets, and unsupported paste,
+drag/drop, clipboard and alternate Unicode/IME input cannot insert raw
+values. Display divergence is rejected before evaluation and scrubbed;
+unsupported raw control characters fail closed until explicit Clear.
+The limitations are visible in the panel. It is not a general text editor,
+and native platform accessibility and IME behavior remain unverified.
+
+Author actual Godot 4.8 Linux source fixtures: 2/2 Node contract cases,
+81 cross-edition decimal oracle vectors; both mounted calculator fixtures
+passed 83 existing calculator vectors plus typed scratchpad interactions,
+including Clear, Backspace, exact decimal, raw CR/CRLF refusal, paste/drop
+refusal, overflow, physical and conventional routes, profile bytes and
+mtime unchanged. Strict contrast 16/16 and 3D packaging 16/16. Independent
+review APPROVED corrected exact tree, repeated both mounted fixtures and
+81 vectors, and additionally proved both actual panels reject lone CR,
+CRLF, VT, TAB, U+2028 and U+200B after an existing prefix, clear and lock
+instead of computing a joined value, then allow explicit Clear/reset and
+exact sign/decimal/Backspace behavior. Close scrubs the draft.
+
+Locked dependencies: `npm ci --ignore-scripts --no-audit --no-fund`, 30
+packages. Final isolated full Node suite with `LIMINAL_LOCAL_AI_GODOT`
+and `LIMINAL_DECIMAL_GODOT` enabled: **1696 tests, 1649 passed, 28 skipped,
+19 established Discord Unix-domain `listen EPERM` environment failures**
+(message and code counts each 19), zero cancelled, exit 1. The earlier
+selected-fit baseline was 1689 tests/1642 passed/28 skipped/19 failures;
+this comparison adds seven passing checks across the intervening source,
+not seven scratchpad-specific tests. The suite is not green; no failure
+threshold changed. Separate `npm run rehearse` exit 0, real scripted
+offline receipt, zero cloud cost. This is source/headless-fixture evidence,
+not native GUI/IME/accessibility, full spreadsheet parity, live provider,
+platform package, stable release or closed master acceptance gate. No
+branch/ref, CI run, main merge or release was initiated.
