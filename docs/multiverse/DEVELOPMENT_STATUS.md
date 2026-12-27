@@ -4357,3 +4357,62 @@ No native Apple/Intel Vision or input proof, package validation,
 stable release or new Master/Next Frontier acceptance credit.
 No reference update, CI dispatch or publication by this checkpoint.
 Fresh exact hosted validation and live-main recheck remain mandatory.
+### Intel Busy: short exact Crew heading, stricter foreign-panel refusal
+
+Actual Intel packaged Godot job `161326018152`, official head
+`c8f6cabcc3ec72ef31b05a1aaf4ac431d52b69e5`, completed Work
+(211 native keys, 8 saves including the original authorized non-saving
+recoveries). Busy also completed its initial guarded F6 recovery,
+then refused run 1 step 4, to the HR Department, before any action.
+At 22:04:45 the actual fixed diagnostic crop width .400/height .809,
+full and pane both Directory, exact Crew Permissions focus and control
+1/1 each, but `Crew Quarters · optional model chat` 0/0 both; no veto,
+no focus or witness-position conflicts, incomplete layout, refused.
+Reconstructed actual 22-chunk same-OCR-frame JPEG 800×450 SHA256
+`df5f3ada4c4e80eea39c8e23345660816ba93a9f683714b83397c4f16cf4f385`:
+visible single small unwrapped original heading, correct focus,
+no modal. Why native Vision missed this text is not established;
+there is no repaired native run yet.
+
+Independent source-approved exact `2327ad0c1b02362955c4ff1391fa4fd0d86d2f1b`
+(tree `a51aae1e91b78f0b7241a511a8b8dc07e7fed014`, parent reviewed/latest
+main-synchronized `37f9344293e666a0ae922eb1fb602a89294fdca7`) changes the
+actual visible roster heading to `Crew Quarters optional chat`. The
+adjacent visible help now explicitly starts `Optional model chat.` and
+retains the original one-request/no files/tools/shell/automatic dispatch
+and separate offline recipe disclosure. No route, focus, permission,
+provider, persistent data or mutating action change. Busy uses only the
+new exact heading as the required witness for its two Crew checkpoints;
+the old exact heading is always a foreign veto. Both old/new exact
+headings are foreign for all other Busy checkpoints, including Busy-only
+Nexus/Directory check before existing shared Work delegation. Fixed
+categorical diagnostics only, no OCR text exposure or alias acceptance.
+Busy recovery now also demands the strict positive Busy Nexus proof
+before the unchanged strict same-initial-Nexus check; a mixed old/new
+Crew foreign panel can never authorize a second F6. No new accepting
+path, thresholds, geometry, ownership, same-frame, Directory/HR or
+mutation changes. Work/Chosen native helpers remain byte-identical.
+Actual native initial Crew step and Chosen remain unverified on this
+source; the other chosen failure is a separate still-open diagnosis.
+
+Final focused 8/8 actual local mock-driver tests, old/near/missing/
+duplicate/foreign/order/position/focus negatives, old heading mixed
+full/pane post-Nexus four refusal cases with one original F6 only,
+legitimate existing complete two-step recovery retained; independent
+source review approved and ran 5/5 pure fixture tests. Final exact
+broad Python 138/138 Mac helper, 579/579 generic and 83/83 packaging/
+accessibility = 800/800, exit 0. Actual installed Godot 4.8 headless
+station self-smoke (includes exact title and adjacent help); Crew
+302 keys/12 saves/2 tasks, finish1/cancel1/handoff; Busy 287/8,
+2 fixture requests, task and reply refusals, finished/cancelled/fired
+each 1 plus compact focus; Work 209/8/day3, lost-F6 reproduction,
+compact/Nexus preview; Chosen 169/2, 4 choices, one cancel/two refusals;
+Mall keyboard hub, Mall pointer 53 clicks/53 hovered/0 repeated asks,
+7 wheel turns, Wings 171/12, four built/two standing/19 ferns;
+all exit 0. Actual official source Node24.24.0, locked 29 physical
+dependencies, concurrency2: 671 total, 651 pass, 1 skip, 19 fail,
+zero cancelled, exit1; all 19 known restricted-host Discord AF_UNIX
+listen EPERM (19 exact error and code matches), same prior baseline,
+not green. Offline CORE exit 0, scripted, cloudUsd 0. No native
+Vision/input proof on this source, new roadmap credit, release,
+branch update or CI dispatch. Fresh exact hosted native tests required.
