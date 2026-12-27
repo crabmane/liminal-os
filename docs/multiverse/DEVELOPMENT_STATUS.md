@@ -7901,3 +7901,60 @@ release or CI claim.
 Next Frontier only NF-002-1 false to true, status Missing to Partially
 implemented. **80/400 (20%)** narrow criteria; broad 0/100 and Master
 0/8 unchanged. No branch update, external CI, main merge or release.
+
+### External native graphics benchmark harness — source-only integration, 27 December 2026
+
+True detached merge 37f57df436ac4af188084633be26bf61458aebdf
+(tree 7a220b25ea579fe7a8dc3e723a8f7149c32d5b3b) has actual ordered
+parents d0ad776bb2e20c97c5847096ff88557c86195fed (verified selected-image
+OCR staging) and a13d8bc8321916b71276a7fb794f14bcc63cec4d (external
+benchmark proof tooling, tree b013c8498f5b70f4ae7daa86c72e300869a1ef5e),
+common base 2d50b2a7e2b9db9bc65fec2d61f644c040979851. Independent
+union approved: 14 first-parent and 5 benchmark paths disjoint,
+all 19 exact respective-parent bytes. Only five docs/city paths added
+relative to verified staging: PERFORMANCE.md and external measurement,
+report-validation and scene prerequisite scripts/tests. No product,
+edition, runtime, export preset, existing workflow, manifest or Master
+gate changes. Author 8/8 and independent pure contract 6/6 are prior
+separate-source evidence.
+
+Initial integrated focused launch was interrupted by cloud reset before
+a result returned; not counted. Both genuine original Git parents were
+fetched after supported reattach, their real common ancestor reconfirmed,
+and local staged merge exactly reproduced 7a220b25ea579fe7a8dc3e723a8f7149c32d5b3b.
+Actual recovered integrated command in docs/city:
+LIMINAL_NATIVE_GRAPHICS_GODOT=/usr/local/bin/godot python -m unittest -v
+test_measure_native_graphics **8/8 passed** (2.399 seconds). Actual
+Godot 4.8 GL Compatibility and Forward+ headless correctly refused
+benchmarking, including requested screenshot mode; no numeric draw
+cadence or images reported. Separate real mounted source prerequisite
+checked same scene, original→512→restored original and rejection of
+movement, foreign profile, wrong nonce and false 256/512 status.
+Python tests exercised synthetic contract data (not performance):
+strict interval/cardinality bounds, exact nearest-rank statistics
+retaining outliers, duplicate/malformed receipt rejection, known
+software refusal, unknown counter omission, and new directory/profile
+path rules.
+
+The user-run documented external tool uses disposable local profiles,
+fixed same-pose phases, 60 post-draw warmup notifications followed by
+240 actual post-draw intervals per phase, bounded timeouts and optional
+own-viewport captures only on a validated graphical desktop. These
+would measure end-to-end draw callback cadence, not GPU execution
+time, display scan-out, input latency or guaranteed FPS. Actual native
+renderer/GPU identity, frame timing, screenshot output, platform
+native behavior, AAA quality and graphics defaults remain unverified.
+No captured native images or fabricated telemetry in this run.
+
+Expanded product regression rerun after physical locked dependency
+installation (lifecycle scripts disabled), external Fontconfig cache,
+same six opt-ins (three Godot executables and disposable local IPv4
+TCP/Docker/Home Assistant fixtures), Node v24.24.0/Godot 4.8,
+node --test --test-concurrency=2: **1,784 total, 1,762 passed,
+3 skipped, 19 failed, zero cancelled**, exit 1. All 19 established
+restricted-host Discord AF_UNIX listen EPERM in test/presence.test.js
+(19 exact code and message witnesses), counts unchanged from OCR parent.
+CORE scripted-offline rehearsal exit 0/cloudUsd 0. No green full suite,
+native performance or graphics release claim. Next Frontier 80/400
+(20%), broad 0/100, Master 0/8 unchanged. No criterion credit, branch
+update, CI, main merge or release.
