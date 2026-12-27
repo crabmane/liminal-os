@@ -14,8 +14,9 @@ var _chosen:=-1
 var _epoch:=0
 
 func _ready()->void:
-	choice=OptionButton.new()
-	choice.accessibility_name="One daemon-reported model"
+	var named_choice := OptionButton.new()
+	named_choice.accessibility_name = "One daemon-reported model"
+	choice = named_choice
 	choice.fit_to_longest_item=false
 	add_child(choice)
 	review_button=Button.new()

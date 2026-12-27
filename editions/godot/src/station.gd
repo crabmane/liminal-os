@@ -534,8 +534,9 @@ func _retail_layout_review() -> void:
 		_btn("Back to City directory",_city_directory).grab_focus()
 		return
 	features.add_child(_label("Paste exact compact 3D layout JSON (v1, v2 or v3, 128 UTF-8 bytes max). No file access, save, travel or shared live state."))
-	retail_layout_source=TextEdit.new()
-	retail_layout_source.accessibility_name="Pasted portable 3D layout JSON"
+	var named_retail_layout_source := TextEdit.new()
+	named_retail_layout_source.accessibility_name = "Pasted portable 3D layout JSON"
+	retail_layout_source = named_retail_layout_source
 	retail_layout_source.tab_input_mode=false
 	retail_layout_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	retail_layout_source.custom_minimum_size.y=84
@@ -1127,8 +1128,9 @@ func _portable_counts_panel(origin: String) -> void:
 		_btn("Back to City directory",_city_directory).grab_focus()
 		return
 	features.add_child(_label("Paste Electron operation counts (8 KiB) or workforce counts (1 KiB). Counts can disclose activity. No save, network or shared state."))
-	portable_counts_source=TextEdit.new()
-	portable_counts_source.accessibility_name="Pasted operations or workforce JSON"
+	var named_portable_counts_source := TextEdit.new()
+	named_portable_counts_source.accessibility_name = "Pasted operations or workforce JSON"
+	portable_counts_source = named_portable_counts_source
 	portable_counts_source.tab_input_mode=false
 	portable_counts_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	portable_counts_source.custom_minimum_size.y=90
@@ -1152,8 +1154,9 @@ func _portable_counts_panel(origin: String) -> void:
 		var result := PortableCounts.review(source.text)
 		portable_counts_result.text=PortableCounts.format_review(result) if result.ok and not portable_counts_rejected else "Not reviewed: malformed, incompatible, inconsistent or oversized counts-only report."
 		portable_counts_result.clear_undo_history())
-	portable_counts_result=TextEdit.new()
-	portable_counts_result.accessibility_name="Historical operations or workforce report"
+	var named_portable_counts_result := TextEdit.new()
+	named_portable_counts_result.accessibility_name = "Historical operations or workforce report"
+	portable_counts_result = named_portable_counts_result
 	portable_counts_result.editable=false
 	portable_counts_result.tab_input_mode=false
 	portable_counts_result.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
