@@ -96,7 +96,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
 let screensaver;
-const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:resetLocalAudioTrim });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
 let refreshStarted=0,refreshFinished=0,crewStarted=0;
@@ -991,7 +991,8 @@ let keysWanted=false;
 let shown=null,linkedTask=null,layoutMount=0;
 function revokeDelegationEvaluation(agentId=null){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Retained delegation practice evaluation"]'))if(agentId===null||section.getAttribute('data-delegation-evaluation-agent')===agentId)section.dispatchEvent(new window.Event('liminal-delegation-evaluation-stale'));}
 function resetToolPolicy(){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Employee tool execution policy"]'))section.dispatchEvent(new window.Event('liminal-tool-policy-stale'));}
-function resetPowerProfile(close=false){if(shown?.overlay==='settings'){shown.holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new window.Event(close?'liminal-power-profile-close':'liminal-power-profile-clear'));shown.holder.querySelector('[aria-label="Local WAV clip editor"]')?.dispatchEvent(new window.Event('liminal-local-audio-trim-close'));}}
+function resetLocalAudioTrim(){if(shown?.overlay==='settings')shown.holder.querySelector('[aria-label="Local WAV clip editor"]')?.dispatchEvent(new window.Event('liminal-local-audio-trim-close'));}
+function resetPowerProfile(close=false){if(shown?.overlay==='settings'){shown.holder.querySelector('[aria-label="Low-power presentation profile"]')?.dispatchEvent(new window.Event(close?'liminal-power-profile-close':'liminal-power-profile-clear'));resetLocalAudioTrim();}}
 let workloadMount=0;
 function resetWorkloadPreview(close=false){if(shown?.overlay==='hr')shown.holder.querySelector('[aria-label="Next assignment workload preview"]')?.dispatchEvent(new window.Event(close?'liminal-workload-preview-close':'liminal-workload-preview-clear'));}
 function resetSpecializationHistory(agentId=null,stale=false){if(shown?.overlay==='hr')for(const section of shown.holder.querySelectorAll('[aria-label="Saved specialization history"]'))if(agentId===null||section.getAttribute('data-specialization-agent')===agentId)section.dispatchEvent(new window.Event(stale?'liminal-specialization-history-stale':'liminal-specialization-history-reset'));}

@@ -11,7 +11,7 @@ const CHAPTERS = [
   ['Orientation Complete', 'Return to headquarters and receive your employee card.', ({ summary }) => !!summary?.worldId],
 ];
 
-export function createArrival({ call, summary, openPanel, render, say }) {
+export function createArrival({ call, summary, openPanel, render, say, onCover=()=>{} }) {
   const overlay = document.getElementById('cinematic-overlay');
   if (!overlay) return { start: () => {}, tutorial: () => {}, active: () => false };
   const title = overlay.querySelector('[data-cinematic-title]');
@@ -23,6 +23,7 @@ export function createArrival({ call, summary, openPanel, render, say }) {
   const clear = () => { if (timer !== null) clearTimeout(timer); timer = null; const pending = wake; wake = null; pending?.(); };
   const show = (mode) => {
     if (overlay.hidden) {
+      onCover();
       previousFocus = document.activeElement;
       inertBefore = [...document.querySelectorAll('.mast, main.station, footer.hud')].map((el) => [el, el.hasAttribute('inert')]);
       for (const [el] of inertBefore) el.setAttribute('inert', '');
