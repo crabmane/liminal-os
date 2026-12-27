@@ -7275,3 +7275,75 @@ No new narrow criterion awarded: Next Frontier remains 79/400 (19.75%),
 broad 0/100, Master 0/8. Manifest and Master gates remain byte identical
 to verified staging. Third Transit source is not included. No ref,
 CI, main merge or release by this source work.
+
+### Integrated third graphics pass: lower Transit hall
+
+Clarification of the previous appendix's ambiguous phrase “ordered parents
+as above”: actual second Atrium source merge
+`87a6ba5714c717bb1a45be2887291e8fe1372463` has first parent verified
+Scout staging `ee844013347ccf8c2770a9af074bcd8f24a8b30e`, second parent
+approved graphics source `4b2bc2ff0e92c6f6532494413a010995ef28cb41`.
+Those actual Git parents and prior evidence are unchanged; this is an
+additive clarification only.
+
+Third Transit independently approved source
+`c864879b57979fcde37c528fe6a5b4a29f50b0b2` (tree
+`ecde5cbc26dfa89d34a8082e3b319bd0ab2dea9d`), with the independently
+reviewed original evidence-only child `eee198fa298d68ae2fb97637dfc7f7c2410e971f`
+(tree `bd63e277b0a0e9f5547260c3f1d7a116da6ea4c5`), is integrated in actual
+detached source `211ed11ec5da5775a53664aab02eb079ecbdad77` (tree
+`c8341041c752dc0ad13f23c3948cdd1e5b6e1441`), first parent current verified
+staging `4a2591f7564b392589035a991cbc981154a81ee2`, second parent
+`eee198fa298d68ae2fb97637dfc7f7c2410e971f`; actual common ancestor
+`4b2bc2ff0e92c6f6532494413a010995ef28cb41`. Independent exact union
+approval: 22 prior staging-only and seven Transit-only paths disjoint and
+byte-exact, including the reviewed Transit evidence; manifest/Master and
+workflows unchanged. No earlier Scout/handoff or graphics loss.
+
+Actual existing station control now cycles Original, Wall detail, High
+detail, Original in normal supported mode; low-power retains only
+Original/Wall detail and releases high resources. The old exact Wall kit
+retains 240 triangles, actual repeated headless nodes 2174→2174 (peak2195)
+and resources 59→59. In High detail ten existing lower-hall surfaces
+receive shared original physically based texture families; three actual
+original fixture diffusers receive original shared closed rounded metal
+frames without covering the center. On the exact integrated Godot4.8
+headless run, three frame instances use 3,600 triangles and 55,872 returned
+mesh-array bytes, nine 256-square texture maps and 2,359,287 CPU raw mip
+bytes, initial explicit CPU resource construction 770ms. The five original
+lights, diffusers, collision, registry, routes and existing geometry outside
+the explicitly fixed lower-hall scope remain unchanged. Actual ownership,
+ordinary camera/modal/foreign return, real lift/Broadcast transit,
+independent resource release and low-power refusal are tested. Atrium
+remains independent, actual same integrated rounded geometry five meshes /
+21 instances / 6,300 triangles / 69,840 array bytes; twelve maps /
+3,145,716 raw mip bytes / 64 material targets; CPU construction 1,032ms.
+These quantities are actual source/headless CPU state and construction
+measures, not GPU allocation, native rendered images or FPS.
+
+Separate prior author exact Transit source evidence recorded two matching
+normal same-filesystem clean resource packs, 1,792,580 bytes, SHA-256
+`1ff02bbc4d5aba64fdea9b8f0c8b2212178f4a6716f350adeef84588b217752d`,
+externally mounted old low-power and new normal High detail tests both
+passed. See the exact preserved `docs/city/CITY_ATMOSPHERE.md` for those
+separate resource-only results; no integrated native export claim.
+
+The first integrated test attempt disconnected before stage results could
+be recovered; the executor restored an earlier workspace snapshot with
+neither this checkout nor its logs. No result or count is asserted from
+that attempt. Recovered exact detached source/tree above, used a physical
+dependency copy from byte-identical locked package (not symlink). Actual
+retry mounted Godot Atmosphere all 6 stages, City Navigation all 7 plus
+search persistence/refusal, Overview both stages and City real route/
+persistence all exit 0. Expanded retry on Node24.24/Godot4.8 with the same
+six fixture opt-ins, external Fontconfig cache,
+`node --test --test-concurrency=2 'test/*.test.*'`: 1773 total, 1751
+passed, 3 skipped, 19 established restricted-host Discord AF_UNIX listen
+EPERM failures only (both exact counts 19), zero cancelled, exit 1.
+Immediate prior expanded baseline unchanged. CORE scripted offline
+rehearsal exit 0/cloudUsd0. No native visual/rendered screenshot, GPU/
+FPS/AAA performance claim, green full suite or stable release.
+
+Next Frontier remains 79/400 (19.75%), broad 0/100, Master 0/8.
+No graphics/other acceptance gate credited; manifest and Master unchanged.
+No ref update, CI, main merge or release by this source work.
