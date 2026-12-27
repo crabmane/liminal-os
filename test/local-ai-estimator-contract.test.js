@@ -50,6 +50,7 @@ test('versioned advisory contract uses actual Electron estimator and refuses unk
 test('real Godot 2D and 3D execute the same typed vector contract',{skip:!process.env.LIMINAL_LOCAL_AI_GODOT},()=>{
   const two=path.join(ROOT,'editions/godot'),three=path.join(ROOT,'editions/godot-3d');
   assert.deepEqual(fs.readFileSync(path.join(two,'src/local_ai_estimator.gd')),fs.readFileSync(path.join(three,'local_ai_estimator.gd')));
+  assert.deepEqual(fs.readFileSync(path.join(two,'src/local_ai_review_math.gd')),fs.readFileSync(path.join(three,'local_ai_review_math.gd')));
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-estimator-'));
   try{
     const cases=[...valid,...bad],file=path.join(dir,'vectors.json');

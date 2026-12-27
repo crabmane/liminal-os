@@ -16,6 +16,7 @@ const Snapshot = preload("res://core_snapshot.gd")
 const DreamRadio = preload("res://dream_radio.gd")
 const DreamRadioPanel = preload("res://dream_radio_panel.gd")
 const DeviceResourcesPanel = preload("res://device_resources_panel.gd")
+const LocalAIReviewPanel = preload("res://local_ai_review_panel.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
 const TimeTrackerHistoryPanel = preload("res://time_tracker_history_panel.gd")
@@ -201,6 +202,8 @@ var dream_radio: AudioStreamPlayer
 var radio_panel: Control
 var radio_entry: Button
 var device_resources_panel: Control
+var local_ai_review_panel: Control
+var local_ai_entry: Button
 var _device_return_core:=false
 var observer_port: LineEdit
 var observer_token: LineEdit
@@ -644,6 +647,9 @@ func _build_ui() -> void:
 	device_resources_panel=DeviceResourcesPanel.new()
 	overlay.add_child(device_resources_panel)
 	device_resources_panel.close_requested.connect(_back_device_resources)
+	local_ai_review_panel=LocalAIReviewPanel.new()
+	overlay.add_child(local_ai_review_panel)
+	local_ai_review_panel.close_requested.connect(func(): _close_session_review(local_ai_review_panel))
 	time_tracker_history = TimeTrackerHistoryPanel.new()
 	overlay.add_child(time_tracker_history)
 	time_tracker_history.close_requested.connect(func(): _close_session_review(time_tracker_history))
@@ -1153,6 +1159,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Time Tracker history here", _open_time_tracker_history],
 		["Dream Radio here", _open_radio],
 		["Roofline Express · flight simulation", _launch_freight],
+		["Local AI fit review", _open_local_ai_review],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -1169,7 +1176,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if city_route_row.get_parent() == null: directory_panel.add_child(city_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			city_route_row.add_child(action)
-		elif action.text in ["Visit Technology CORE annex","Visit Agent crew annex"]:
+		elif action.text in ["Visit Technology CORE annex","Visit Agent crew annex","Local AI fit review"]:
 			if annex_route_row.get_parent() == null: directory_panel.add_child(annex_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			annex_route_row.add_child(action)
@@ -1219,6 +1226,9 @@ func _build_directory(hud: VBoxContainer) -> void:
 			action.accessibility_name = "Calculator · local arithmetic here"
 			action.tooltip_text = "Open here or face the Atrium directory console and press C. F still opens the directory."
 		if action.text == "System Update Center": update_entry = action
+		if action.text == "Local AI fit review":
+			local_ai_entry=action
+			action.accessibility_name="Local AI · hardware-fit review"
 		if action.text == "Roofline Express · flight simulation":
 			freight_entry = action
 			action.accessibility_name = action.text
@@ -1456,6 +1466,10 @@ func _open_radio() -> void:
 ## Independent of optional art and of the pinned City registry.
 func _physical_calculator_available() -> bool:
 	return active_room == "atrium" and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d() == first_person_camera and not (dream.running or expedition.running or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible) and atrium.can_use_calculator(walker.global_position,-walker.global_transform.basis.z)
+
+func _open_local_ai_review() -> void:
+	if not directory_panel.visible or not local_ai_entry.is_visible_in_tree(): return
+	_open_session_review(local_ai_review_panel,local_ai_entry)
 
 func _open_calculator() -> void:
 	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return

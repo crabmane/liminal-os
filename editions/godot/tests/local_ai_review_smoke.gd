@@ -1,6 +1,6 @@
 extends SceneTree
 const Station = preload("res://Main.tscn")
-const Review = preload("res://src/local_ai_review.gd")
+const Review = preload("res://src/local_ai_review_math.gd")
 const ServerRoom = preload("res://src/server_room.gd")
 var failures := PackedStringArray()
 func need(ok: bool, why: String) -> void:

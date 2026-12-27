@@ -25,6 +25,11 @@ static func project(threads: Variant, memory: Variant, debug: bool, engine_memor
 	if debug and _integer(engine_memory,1): counts.engine_static_bytes = engine_memory
 	return counts
 
+## Only host CPU and physical memory counters for explicit advisory. No swap or debug allocation.
+static func measure_host() -> Dictionary:
+	var row:=project(OS.get_processor_count(),OS.get_memory_info(),false,null)
+	return {"logical_cpus":row.logical_cpus,"physical_bytes":row.physical_bytes,"free_physical_bytes":row.free_physical_bytes}
+
 static func measure() -> Dictionary:
 	var debug := OS.is_debug_build()
 	return project(OS.get_processor_count(),OS.get_memory_info(),debug,OS.get_static_memory_usage() if debug else null)
