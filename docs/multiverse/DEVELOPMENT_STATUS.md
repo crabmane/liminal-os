@@ -4067,3 +4067,19 @@ tree521e720af579eccc36b8d8e1f97125c832076dab, author43/43 independent66/66,
 full1,590/1,543 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
 listen EPERM, CORE0. Standalone59/400 narrow (14.75%), zero broad.
 No live capture, external identity verification or native/platform claim.
+
+### Offline ComfyUI graph inspection (Next Frontier NF-072-1)
+
+Executive HQ Creative Studios explicit owner-pasted API-format graph
+inspection with exact bounded node/link metadata, unfamiliar class names
+withheld, no data reflection beyond reviewed structural fields. Duplicate
+keys, unsupported format, cycles, unreasonable bounds and dangling links
+refused; no execution, file access, persistence, IPC, API or provider.
+Mounted selection/route/modal/map/pause/world input and result scrub,
+including accepted automatic project replacement before held refresh.
+Source7a12872768bc9a9d82b73ac44d048c1871dd0a67
+tree1961ba5ba817733f72be752eb00796ab2d658a34, author24/24 independent42/42,
+full1,593/1,546 pass/28 skip/19 unchanged restricted-host Discord AF_UNIX
+listen EPERM, CORE0. Standalone60/400 narrow (15%), zero broad.
+No installed dependency validation, actual live ComfyUI workflow
+execution, native application acceptance, GPU performance or platform claim.

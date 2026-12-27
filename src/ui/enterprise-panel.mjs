@@ -6,6 +6,7 @@ import {campaignReviewPanel} from './campaign-review-panel.mjs';
 import {captionPanel} from './caption-panel.mjs';
 import {storyboardPanel} from './storyboard-panel.mjs';
 import {contactSheetPanel} from './contact-sheet-panel.mjs';
+import {comfyWorkflowPanel} from './comfy-workflow-panel.mjs';
 import {screenplayPanel} from './screenplay-panel.mjs';
 import {websiteStudioPanel} from './website-studio-panel.mjs';
 import {launchPlanPanel} from './launch-plan-panel.mjs';
@@ -21,7 +22,7 @@ const fields = [
   ['operatingProcedures','Operating procedures'],
 ];
 
-export async function enterprisePanel({call,act,say,open,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent,screenplayCurrent,screenplayCall}) {
+export async function enterprisePanel({call,act,say,open,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent,screenplayCurrent,screenplayCall,comfyCurrent}) {
   const view=await call('organizationsList');
   const active=view.organizations.find(item=>item.id===view.activeId);
   const next=view.organizations.find(item=>item.id===view.selectedId);
@@ -92,6 +93,7 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
   out.append(storyboardPanel({call,say,node,button,row,text,box,storyboardComparisonCall,storyboardComparisonCurrent,screenplayCurrent,screenplayCall}));
   out.append(contactSheetPanel({call,say,node,button,row,text,box}));
   if(screenplayCurrent&&screenplayCall)out.append(screenplayPanel({node,button,text,row,screenplayCurrent,screenplayCall}));
+  if(comfyCurrent)out.append(comfyWorkflowPanel({node,button,text,row,comfyCurrent}));
   out.append(websiteStudioPanel({call,say,node,button,row,text,box}));
   return out;
 }
