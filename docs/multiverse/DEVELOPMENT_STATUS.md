@@ -5384,3 +5384,66 @@ No native/package/physical/live incident or full forensic/recovery evidence.
 Existing authorized recovery flows remain separate. No main/ref update,
 competing CI or release performed. Master gates remain open; no feature
 manifest predicate change in this evidence checkpoint.
+
+### Fixed Retail City Kit geometry inventory — source checkpoint (2026-12-27)
+
+Exact local independently reviewed `e730a743eaab43af68fd4b8945b9cfea1e3b4705`,
+tree `ff0dabec99eb88394295db8f394fb12d15fe6a78`, preserved detached
+`500c0fe7aa930ea03ea07711b81895123dbe7bdf` on exact parent
+`bb13db6d561a0d311e184d5b0c0280e301a1129e` (seven exact changed blob
+hashes and tree verified). The existing Godot 3D Retail catalogue adds
+a separate explicit **Inspect geometry** action for the existing four
+original bundled City Kit assets only. Original hash/length-only Verify
+and cached decorative renderer behavior remain. Each inspection rechecks
+the exact fixed SHA-256 and size before the existing GLTFDocument loader
+generates a temporary passive unattached mesh-only scene. Actual referenced
+triangle counts, mesh instance and surface counts, root-local metre AABB
+minimum and size (displayed to three decimals) are derived from the
+decoded geometry, not copied from declared mesh metadata. The documented
+original MIT license is not a general external provenance verification.
+
+Inspection is bounded to 128 nodes, depth 16, 64 surfaces, 30,000 vertices
+and 10,000 triangles. Nonfinite/out-of-bound coordinate or transform,
+nontriangle surface, inconsistent vertex/index arrays, out-of-range
+indices or non-passive node refuse the whole projection. The temporary
+scene is freed on success/refusal; no new runtime node, cache mutation,
+arbitrary file/asset/network/credential/script access, render insertion,
+authority or persistence. Same-size changed and missing raw bytes refuse
+even when an existing valid renderer scene is cached. Selection,
+subview, close and restart clear the transient display; hidden controls
+cannot inspect. The static local geometry dimensions do not measure
+GPU, draw calls, performance, screen coverage or collisions.
+
+Final actual Godot 4.8 Linux source focused **6/6 stages**: existing
+asset smoke compared actual fresh decoded geometry with independent
+existing rendered mesh arrays for all four original models
+(3552/1848/516/324 triangles, actual mesh/surface counts and AABB);
+physical Retail walk/F and conventional keyboard catalogue with compact
+960x600/600x960 checks, explicit selection, subviews, stale callback,
+close and separate-process reopen; same-size tamper, actual cached-before-
+tamper, and missing raw asset, only in disposable project copies. Actual
+bounded helper negative tests covered invalid IDs/classes, excessive
+nodes/vertex/triangle limits, nonfinite and out-of-bound transforms.
+The mounted tests checked unchanged scene node count, renderer cache,
+visitor pose, existing layout and no profile writes from inspection.
+3D packaging source 16/16 and strict contrast/export exclusion 16/16,
+existing asset bounds/route/collision regressions passed. Independent
+review APPROVED exact e730/tree and repeated actual asset source plus
+Retail/reopen stages and scope. Native GUI/device/graphics not verified.
+
+Locked dependencies: `npm ci --ignore-scripts --no-audit --no-fund`,
+30 packages. First exact full run with optional Godot vectors interrupted
+by executor reconnect before summary, not counted. On reconnect exact
+source tree reverified; final isolated default `npm test` completed:
+**1707 tests, 1656 passed, 32 skipped, 19 established Discord Unix-domain
+`listen EPERM` environment failures** (message and code counts each 19),
+zero cancelled, exit 1. This matches the preceding exact bb13db source
+baseline; no threshold or Node test count changed. Four Godot vector
+opt-ins, optional local socket/native/browser fixtures and Windows-only
+shell-process-tree case remain skipped in the default full suite.
+Separate `npm run rehearse` exit 0, actual scripted-offline receipt,
+zero cloud cost. Full suite is not green. This is a bounded candidate
+operation for NF-077-1; no manifest predicate changed in this checkpoint.
+General secure user asset catalogue/import/export/provenance, cross-edition
+parity, native hardware/GPU/FPS/AAA graphics and all broad/master release
+gates remain open. No branch/ref, CI dispatch, main merge or release.
