@@ -39,7 +39,7 @@ export async function officePanel({call,act,say,open,node,button,row,text,box}) 
   if(!view.tasks.length)out.append(text('No tasks for this employee yet.',true));
   for(const t of view.tasks)out.append(box(node('strong',t.title+' · '+t.status),
     text('Token limit: '+t.budget.maxTokens+' · Used: '+(t.usage.tokensIn+t.usage.tokensOut)+(t.usage.estimated?' (includes estimates)':'')+
-      ' · Recorded remaining: '+Math.max(0,t.budget.maxTokens-t.usage.tokensIn-t.usage.tokensOut)),
+      ' · Recorded remaining, counting sub-tasks: '+t.tokensLeft),
     text('Step limit: '+t.budget.maxSteps+' · Used: '+t.usage.steps+' · Time limit: '+t.budget.maxMs+' ms · Recorded: '+t.usage.ms+' ms',true)));
   out.append(node('h3','Task reports in the Memory Archive ('+view.memories.length+' of '+view.memoryCount+')'));
   if(!view.memories.length)out.append(text('No attributed task reports for this employee yet.',true));

@@ -147,12 +147,12 @@ class Runner {
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
-          const used = t.usage.tokensIn + t.usage.tokensOut;
+          const { used, max, left } = h.tokenBudget(id);
           const input = providers.estimate(request.messages) + providers.estimate(request.tools);
-          const room = t.budget.maxTokens - used - input;
+          const room = left - input;
           if (room < 1) {
-            h.events.append('task.budget', { limit: 'tokens', used, max: t.budget.maxTokens }, { agentId: t.agentId, taskId: id });
-            h.finish(id, 'failed', { error: `Stopped at the token budget (${used} of ${t.budget.maxTokens} used): the next call needs about ${input} for its input alone.` });
+            h.events.append('task.budget', { limit: 'tokens', used, max }, { agentId: t.agentId, taskId: id });
+            h.finish(id, 'failed', { error: `Stopped at the token budget (${used} of ${max} used): the next call needs about ${input} for its input alone.` });
             return;
           }
           // Sent only near the end of the budget: some endpoints refuse a cap above their model's own.
@@ -177,9 +177,9 @@ class Runner {
         const cut = reply.truncated && reply.usage?.output >= request.maxOutputTokens;
         h.recordStep(id, agent, cut ? { ...reply, toolCalls: [], protocolError: undefined } : reply, Date.now() - started, department);
         if (cut) {
-          const { tokensIn, tokensOut } = h.task(id).usage;
-          h.events.append('task.budget', { limit: 'tokens', used: tokensIn + tokensOut, max: t.budget.maxTokens }, { agentId: t.agentId, taskId: id });
-          h.finish(id, 'failed', { error: `The reply was cut off at the token budget (${tokensIn + tokensOut} of ${t.budget.maxTokens}), so none of its actions were run.` });
+          const { used, max } = h.tokenBudget(id);
+          h.events.append('task.budget', { limit: 'tokens', used, max }, { agentId: t.agentId, taskId: id });
+          h.finish(id, 'failed', { error: `The reply was cut off at the token budget (${used} of ${max}), so none of its actions were run.` });
           return;
         }
         if (!reply.toolCalls.length && !reply.protocolError) { h.finish(id, 'done', { result: String(reply.text || '').slice(0, 20000) }); return; }
@@ -196,9 +196,9 @@ class Runner {
 
   overBudget(t) {
     const { budget: b, usage: u } = t;
-    const tokens = u.tokensIn + u.tokensOut;
+    const tokens = this.h.tokenBudget(t.id);
     if (u.steps >= b.maxSteps) return { message: `Stopped at the step limit (${b.maxSteps} model steps).`, event: { limit: 'steps', used: u.steps, max: b.maxSteps } };
-    if (tokens >= b.maxTokens) return { message: `Stopped at the token budget (${tokens} of ${b.maxTokens}${u.estimated ? ', partly estimated' : ''}).`, event: { limit: 'tokens', used: tokens, max: b.maxTokens } };
+    if (tokens.left <= 0) return { message: `Stopped at the token budget (${tokens.used} of ${tokens.max}${u.estimated ? ', partly estimated' : ''}).`, event: { limit: 'tokens', used: tokens.used, max: tokens.max } };
     if (u.ms >= b.maxMs) return { message: `Stopped at the time limit (${Math.round(b.maxMs / 1000)} s of work).`, event: { limit: 'time', used: u.ms, max: b.maxMs } };
     return null;
   }
