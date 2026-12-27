@@ -1438,6 +1438,90 @@ class SelectedLongFileProof(unittest.TestCase):
                 self.assertFalse(mac.selected_long_file(evidence))
         self.assertTrue(mac.selected_long_file(good))
 
+    def glyph_fixture(self):
+        import math,struct,zlib
+        evidence=self.band_evidence()
+        band=evidence["bands"][0];exact=band["names"][0]
+        band["names"].append(dict(exact,text="other-visible-text",confidence=.4,view=1))
+        fw,fh=800,450
+        w=math.floor(exact["right"]*fw)-math.ceil(exact["left"]*fw)
+        h=math.floor((1-exact["bottom"])*fh)-math.ceil((1-exact["top"])*fh)
+        def chunk(tag,data):
+            return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+        signature=b"\x89PNG\r\n\x1a\n"
+        ihdr=chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))
+        idat=chunk(b"IDAT",zlib.compress(bytes((1+w*3)*h)))
+        iend=chunk(b"IEND",b"")
+        core=signature+ihdr+idat+iend
+        annotated=signature+ihdr+chunk(b"iCCP",b"untrusted profile metadata")+idat+iend
+        band["diagnostic"]={"frameWidth":fw,"frameHeight":fh,"png":base64.b64encode(annotated).decode("ascii")}
+        return evidence,core,chunk,signature,ihdr,idat,iend
+
+    def test_exact_glyph_diagnostic_is_pixel_only_and_never_accepts_selection(self):
+        from copy import deepcopy
+        good,core,chunk,signature,ihdr,idat,iend=self.glyph_fixture()
+        refusal="band-local-filename-invalid-or-weak-other"
+        self.assertEqual(mac.selected_long_file_refusal(good),refusal)
+        self.assertEqual(base64.b64decode(mac.selected_glyph_diagnostic(good,refusal)),core)
+        self.assertFalse(mac.selected_long_file(good))
+        self.assertIsNone(mac.selected_glyph_diagnostic(good,"band-local-filename-absent"))
+        for change in ("no-exact","credible-other","outside","same-view","duplicate","malformed","unknown", "missing-title","missing-footer","wrong-dimensions","text-metadata","trailing","unknown-chunk","bad-crc","invalid-pixels"):
+            with self.subTest(change=change):
+                bad=deepcopy(good);band=bad["bands"][0];exact,weak=band["names"]
+                if change=="no-exact":band["names"]=[weak]
+                elif change=="credible-other":weak["confidence"]=.95
+                elif change=="outside":weak["left"]-=.002
+                elif change=="same-view":weak["view"]=exact["view"]
+                elif change=="duplicate":band["names"].append(dict(exact))
+                elif change=="malformed":weak["bottom"]=float("nan")
+                elif change=="unknown":weak["text"]="PRIVATE"
+                elif change=="missing-title":band["titles"]=[]
+                elif change=="missing-footer":bad["before"]=[]
+                elif change=="wrong-dimensions":band["diagnostic"]["frameWidth"]=1000
+                elif change=="text-metadata":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"tEXt",b"private")+idat+iend).decode()
+                elif change=="trailing":band["diagnostic"]["png"]=base64.b64encode(core+b"private").decode()
+                elif change=="unknown-chunk":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"abcd",b"private")+idat+iend).decode()
+                elif change=="bad-crc":band["diagnostic"]["png"]=base64.b64encode(core[:-1]+b"\0").decode()
+                elif change=="invalid-pixels":band["diagnostic"]["png"]=base64.b64encode(signature+ihdr+chunk(b"IDAT",b"not compressed")+iend).decode()
+                self.assertIsNone(mac.selected_glyph_diagnostic(bad,refusal))
+                self.assertFalse(mac.selected_long_file(bad))
+
+    def test_scoped_glyph_export_does_not_change_refusal_or_recapture(self):
+        import os
+        for mode in ("disposable","not-disposable","fixture-changed","dialog-gone","foreground-changed"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as temp:
+                desk=object.__new__(mac.Chooser)
+                desk.word,desk.window="chosen",7
+                desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
+                path=str(desk.files/"long.txt")
+                evidence,core,*_=self.glyph_fixture();bands=evidence.pop("bands")
+                captures=[];seen=[];sent=[];checks=[]
+                exact=desk.exact_long_fixture
+                def fixture(value):
+                    checks.append(value)
+                    return False if mode=="fixture-changed" and seen else exact(value)
+                desk.exact_long_fixture=fixture
+                desk.dialog=lambda:not(mode=="dialog-gone" and seen)
+                def local(_modal,_fresh):seen.append(True);return bands
+                # The foreground check immediately after OCR still passes;
+                # only the final diagnostic binding can become unavailable.
+                fronts=[]
+                def front(**_kw):
+                    fronts.append(bool(seen))
+                    return (8 if mode=="foreground-changed" and fronts.count(True)>1 else 7),"app"
+                desk.desktop=types.SimpleNamespace(front=front,screenshot=lambda _pid,p:captures.append(p.name) or True,
+                    selection_vision=lambda *_args:evidence,selection_band_vision=local)
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.need=self.assertTrue
+                with mock.patch.dict(os.environ,{"LIMINAL_DISPOSABLE_DESKTOP":"1" if mode!="not-disposable" else "0"}),contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertFalse(desk.selected_long_transition(Path(temp)/"chooser.png",Path(temp)/"go-to.png",Path(temp)/"accepted.png",path))
+                self.assertEqual(captures,["selected.png"])
+                self.assertEqual(sent,[])
+                self.assertIn("band-local-filename-invalid-or-weak-other",output.getvalue())
+                emitted=[line.split(" ",2)[2] for line in output.getvalue().splitlines() if line.startswith("PACKAGED_CHOOSER_GLYPH_PNG ")]
+                if mode=="disposable":self.assertEqual(base64.b64decode("".join(emitted)),core)
+                else:self.assertFalse(emitted)
+
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy
         good=self.evidence()

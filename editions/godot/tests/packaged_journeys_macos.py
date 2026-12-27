@@ -493,6 +493,104 @@ def selected_long_file(evidence):
     return selected_long_file_refusal(evidence) is None
 
 
+def _pixel_only_png(encoded, width, height):
+    """Validate the bounded native RGB/RGBA glyph PNG; strip metadata.
+
+    Other PNG formats, malformed chunks or unexpected decompressed bytes
+    simply make this optional diagnostic unavailable.
+    """
+    import struct
+    import zlib
+    if not isinstance(encoded,str) or not 1<=len(encoded)<=87384:
+        return None
+    try:
+        raw=base64.b64decode(encoded,validate=True)
+    except (ValueError,TypeError):
+        return None
+    if not (len(raw)<=65536 and raw[:8]==b"\x89PNG\r\n\x1a\n"):
+        return None
+    offset=8; kept=[raw[:8]]; tags=[]; compressed=[]; depth=channels=None
+    metadata=(b"sRGB",b"gAMA",b"cHRM",b"pHYs",b"iCCP")
+    while offset+12<=len(raw):
+        size=struct.unpack(">I",raw[offset:offset+4])[0]
+        tag=raw[offset+4:offset+8];end=offset+12+size
+        if end>len(raw) or tag not in (b"IHDR",b"IDAT",b"IEND",*metadata):
+            return None
+        if zlib.crc32(raw[offset+4:end-4])!=struct.unpack(">I",raw[end-4:end])[0]:
+            return None
+        payload=raw[offset+8:end-4]
+        if not tags:
+            if tag!=b"IHDR" or size!=13:
+                return None
+            w,h,depth,color,compression,filtering,interlace=struct.unpack(">IIBBBBB",payload)
+            if (w,h)!=(width,height) or depth!=8 or color not in (2,6) or any((compression,filtering,interlace)):
+                return None
+            channels=3 if color==2 else 4
+        elif tag==b"IHDR" or tag==b"IEND" and size!=0:
+            return None
+        if tag in metadata and b"IDAT" in tags: return None
+        if tag==b"IDAT": compressed.append(payload)
+        if tag not in metadata: kept.append(raw[offset:end])
+        tags.append(tag);offset=end
+        if tag==b"IEND": break
+    if offset!=len(raw) or not tags or tags[-1]!=b"IEND" or not compressed or channels is None:
+        return None
+    expected=height*(1+width*channels)
+    try:
+        decoder=zlib.decompressobj()
+        pixels=decoder.decompress(b"".join(compressed),expected+1)
+    except zlib.error:
+        return None
+    if len(pixels)!=expected or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+        return None
+    if any(pixels[i]>4 for i in range(0,expected,1+width*channels)):
+        return None
+    return base64.b64encode(b"".join(kept)).decode("ascii")
+
+
+def selected_glyph_diagnostic(evidence, refusal):
+    """Optional pixels from a strictly scoped fixture glyph; never acceptance.
+
+    The actual refusal remains unchanged. The strong-only projection is
+    exclusively a disclosure boundary: no other credible/unknown/malformed
+    label, shifted box, same view or independent chooser veto may be present.
+    """
+    if refusal!="band-local-filename-invalid-or-weak-other" or selected_long_file_refusal(evidence)!=refusal:
+        return None
+    candidates=[]
+    for band in evidence.get("bands",[]):
+        if not isinstance(band,dict): return None
+        names=band.get("names")
+        fields={"text","left","right","bottom","top","confidence","view","blue","modalBlue"}
+        if not isinstance(names,list) or len(names)!=2 or not all(isinstance(n,dict) and set(n)==fields for n in names):
+            continue
+        exact=[n for n in names if n["text"]=="long.txt"]
+        weak=[n for n in names if n["text"]=="other-visible-text"]
+        if len(exact)!=1 or len(weak)!=1: continue
+        x,y=exact[0],weak[0]
+        if not all(type(n[k]) in (int,float) and math.isfinite(n[k]) and 0<=n[k]<=1
+                   for n in (x,y) for k in ("left","right","bottom","top","confidence","blue","modalBlue")):
+            continue
+        if (not .65<=x["confidence"] or not y["confidence"]<.65
+                or type(x["view"]) is not int or type(y["view"]) is not int or {x["view"],y["view"]}!={0,1}
+                or not (x["left"]<=y["left"]<y["right"]<=x["right"] and x["bottom"]<=y["bottom"]<y["top"]<=x["top"])
+                or not (band["left"]<=x["left"]<x["right"]<=band["right"] and band["bottom"]<=x["bottom"]<x["top"]<=band["top"])):
+            continue
+        projected=dict(evidence,bands=[dict(b,names=[x]) if b is band else b for b in evidence["bands"]])
+        if selected_long_file_refusal(projected) is not None:
+            continue
+        d=band.get("diagnostic")
+        if not isinstance(d,dict) or set(d)!={"frameWidth","frameHeight","png"}:continue
+        fw,fh=d["frameWidth"],d["frameHeight"]
+        if type(fw) is not int or type(fh) is not int or not 1<=fw<=8192 or not 1<=fh<=8192:continue
+        width=math.floor(x["right"]*fw)-math.ceil(x["left"]*fw)
+        height=math.floor((1-x["bottom"])*fh)-math.ceil((1-x["top"])*fh)
+        if not (1<=width<=512 and 1<=height<=128 and width*height<=32768):continue
+        diagnostic=_pixel_only_png(d["png"],width,height)
+        if diagnostic: candidates.append(diagnostic)
+    return candidates[0] if len(candidates)==1 else None
+
+
 class Mac:
     """The desktop the app runs on, through packaged_keys_macos.py. An app's window is known by the app's process id."""
     why = ""  # What System Events complained of when it was last asked for windows.
@@ -1074,6 +1172,19 @@ class Chooser:
                     evidence=dict(evidence,bands=bands)
                     refusal=selected_long_file_refusal(evidence)
                     if refusal is None: print("PACKAGED_CHOOSER_SELECTION_BAND exact localized row and folder")
+                    if refusal=="band-local-filename-invalid-or-weak-other":
+                        # A fixed synthetic name's glyph crop may help
+                        # diagnose the refusal, never authorize action. Use
+                        # only this exact observed frame and recheck scope.
+                        diagnostic=selected_glyph_diagnostic(evidence,refusal)
+                        if (diagnostic and os.environ.get("LIMINAL_DISPOSABLE_DESKTOP")=="1"
+                                and self.dialog() and self.exact_long_fixture(path)
+                                and self.desktop.front(patience=5)[0]==self.window):
+                            print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC refused selection; synthetic glyph only")
+                            for index in range(0,len(diagnostic),3000):
+                                print(f"PACKAGED_CHOOSER_GLYPH_PNG {index//3000:04d} {diagnostic[index:index+3000]}")
+                        else:
+                            print("PACKAGED_CHOOSER_GLYPH_DIAGNOSTIC unavailable or scope refused")
                 else:
                     print("PACKAGED_CHOOSER_SELECTION_BAND unavailable")
             return refusal

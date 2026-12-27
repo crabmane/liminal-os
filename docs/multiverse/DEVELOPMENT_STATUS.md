@@ -3803,3 +3803,40 @@ lead is required, including a partial alternate or low-confidence Moss.
 The focused Busy fixtures passed with cross-pass replacement and same-pass
 alternate lead negatives for both June and Kit. No source hire behavior,
 permission, profile expectation or original key sequence was changed.
+
+### Native Chosen: optional exact-frame glyph diagnosis, not acceptance
+
+Fresh Intel job 161099992408 on `c93e91a` again stopped at the first
+`long.txt` choice, now classified `band-local-filename-invalid-or-weak-other`.
+The reduced later JPEG visibly suggests a selected file, but it does not
+provide independent exact filename evidence. All existing exact path,
+owner/dialog, selection geometry, depth/color, title and contradiction
+rules remain unchanged; the weak/invalid-other refusal still does not
+permit a recapture or another Return. Native Chosen is unresolved.
+
+An optional lossless diagnostic is derived from the actual localized OCR
+frame only when there is a strong exact synthetic filename witness and a
+single weak contrasting view wholly confined within that same glyph box.
+The diagnostic-only projection of the exact witness must pass the old
+independent selection constraints; it is never used to accept an action.
+The crop is inward-clipped to the verified glyph, not the full band or
+window; no other file, path, screen area or raw transcript is emitted. If
+fixture/path/foreground/dialog or evidence scope is uncertain, no crop is
+emitted. The disposable test runner bounds dimensions, pixels and encoded
+bytes, validates PNG chunk structure, CRC and exact decompressed image
+length, and discards known non-pixel metadata before output. Other formats,
+unknown chunks, unrelated geometry or invalid evidence are unavailable.
+This does not imply an actual failure will have sufficient diagnostic scope.
+
+Final Linux source validation of the combined Work, Busy, and Chooser
+candidate: 119/119 packaged Mac Python fixtures passed, including glyph
+privacy, scope, unchanged refusal/recapture and corrected lead-contradiction
+checks. Actual Godot source Work 209/8/day three (lost-F6 and compact), Busy
+287/8 with two refusal gates plus compact no-save hire focus, Chosen 169/2
+with four selections/one cancellation/two refusals, Brought 307/5 with four
+selections/one cancellation/two refusals, Keys/restart, and contrast 16/16
+passed. The earlier adjacent Crew 302/12 and Traveler 506/16 passed on the
+same production focus-caption changes. The added Swift glyph diagnostic
+cannot be compiled or executed by this Linux host. Native macOS, the
+actual Intel filename and route failures, default small-window coverage,
+and public release remain unverified; no merge follows from source tests.
