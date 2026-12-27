@@ -379,7 +379,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
     else if (!playCue('done', { force: true })) say('This computer has no sound output the app can use.');
   })),
     text('Short tones made by the app itself. Dream Radio has its own volume and play button.', true));
-  out.append(sound, radioPanel({ node, button, row, text, localRadio, isCurrent:current }));
+  out.append(sound, radioPanel({ node, button, row, text, localRadio, isCurrent:current, trimCurrent:powerProfileCurrent }));
 
   const gpu = node('fieldset', null, { 'data-setting': 'gpu' });
   gpu.append(node('legend', 'Graphics card'));
