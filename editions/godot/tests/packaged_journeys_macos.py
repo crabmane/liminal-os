@@ -355,16 +355,37 @@ def selected_long_file_refusal(evidence):
             return "band-not-positively-active"
         if band.get("localizedComplete") is not True:
             return "band-local-filename-unavailable"
-        if credible(band.get("names"),("other-visible-text",)):
-            return "band-local-filename-contradiction"
-        names=credible(band.get("names"),("long.txt",))
+        # Fixed refusal categories only: no raw OCR strings, paths,
+        # filenames other than the fixed synthetic fixture, or coordinates
+        # enter the CI log. This separates the previous contradiction veto
+        # without removing any rejection or allowing a second observation.
+        raw_names=band.get("names")
+        if credible(raw_names,("other-visible-text",)):
+            return "band-local-filename-other-visible-text"
+        names=credible(raw_names,("long.txt",))
         local_titles=credible(band.get("titles"),("files","Files"))
+        if not isinstance(raw_names,list) or len(raw_names)>500:
+            return "band-local-filename-invalid-list"
+        if len(names)!=len(raw_names):
+            # Only classify this as weak exact evidence when the entire
+            # rejected set actually has finite, ordered valid boxes and
+            # exact text. Unknown/weak other labels remain a hard veto.
+            if all(isinstance(r,dict) and r.get("text")=="long.txt"
+                   and all(type(r.get(k)) in (int,float) and math.isfinite(r[k]) and 0<=r[k]<=1
+                           for k in ("left","right","bottom","top","confidence"))
+                   and r["right"]>r["left"] and r["top"]>r["bottom"]
+                   for r in raw_names):
+                return "band-local-filename-weak-exact"
+            return "band-local-filename-invalid-or-weak-other"
+        if any(not eligible(r) for r in names):
+            return "band-local-filename-ineligible-box"
+        if any(not inside(r,band) for r in names):
+            return "band-local-filename-outside-band"
+        if any(not active(r) for r in names):
+            return "band-local-filename-inactive-pixels"
         # Distinct image views of one actual label may coalesce under the
         # exact original .006 edge rule. Same-view or shifted duplicate
         # evidence still cannot be accepted.
-        if (not isinstance(band.get("names"),list) or len(names)!=len(band["names"])
-                or any(not eligible(r) or not inside(r,band) or not active(r) for r in names)):
-            return "band-local-filename-contradiction"
         names=chooser_view_duplicates(names)
         if len(names)>1:
             return "band-local-filename-ambiguous"
@@ -476,9 +497,18 @@ class Mac:
     why = ""  # What System Events complained of when it was last asked for windows.
     agreed = False  # Whether, in this run, what draws the windows has told of one that System Events named too.
 
+    def __init__(self, *, maximized=False):
+        self.maximized = maximized
+
     def launch(self, app, env, log):
+        # Work's native visual regression uses the application's real
+        # supported maximized presentation. No synthetic viewport, focus
+        # action, repeated launch, or fallback if macOS ignores the flag.
+        args = [app, "--audio-driver", "Dummy"]
+        if self.maximized:
+            args.append("--maximized")
         with log.open("ab") as out:
-            return subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
+            return subprocess.Popen(args, env=env, stdout=out, stderr=subprocess.STDOUT)
 
     def window(self, process):
         names, self.why = base.windows_of(process.pid, ANSWER)
@@ -1242,7 +1272,7 @@ def main():
     for word in words:
         try:
             with model(JOURNEYS[word][3]):
-                journeys.carry(app, word, Mac(), JOURNEYS)
+                journeys.carry(app, word, Mac(maximized=word == "work"), JOURNEYS)
         except AssertionError as wrong:
             failed.append(word)
             print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")

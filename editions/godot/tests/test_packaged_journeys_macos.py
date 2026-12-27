@@ -19,7 +19,7 @@ import packaged_work_expect as work
 import packaged_work_windows as journeys
 import test_packaged_work_windows as made_up
 
-from packaged_work_macos_observe import evidence, observed_state, observation_summary, work_desk, HINT, DIRECTORY, BOARD, FORM
+from packaged_work_macos_observe import evidence, observed_state, observation_summary, maximized_geometry, work_desk, HINT, DIRECTORY, BOARD, FORM
 WHERE = Path("Library/Application Support").joinpath(*made_up.FOLDER)
 NEVER = float("inf")
 LETTERS = {place: chr(code + 32) for code, place in mac.PLACES.items() if 0x41 <= code <= 0x5A}
@@ -156,6 +156,48 @@ class WorkObservationTests(unittest.TestCase):
                      {"left":.5,"right":.9,"bottom":.8,"top":.2}):
             self.assertFalse(observed_state({"crop":crop,"full":filling,"pane":filling},"command"))
         self.assertFalse(observed_state({"full":filling,"pane":filling},"command"))
+
+    def test_work_native_maximized_geometry_and_veto_diagnostics(self):
+        wide={"crop":{"left":.60,"right":.99,"bottom":.10,"top":.914},
+              "full":self.directory,"pane":self.directory}
+        self.assertTrue(maximized_geometry(wide))
+        for crop in (None,{},{"left":.55,"right":.78,"bottom":.23,"top":.83},
+                     {"left":.60,"right":.99,"bottom":.4,"top":.9},
+                     {"left":.60,"right":float("nan"),"bottom":.1,"top":.9}):
+            self.assertFalse(maximized_geometry({**wide,"crop":crop}))
+        centered={**wide,"crop":{"left":.554,"right":.776,"bottom":.237,"top":.829}}
+        d=self.desk([centered])
+        with self.assertRaisesRegex(AssertionError,"maximized owner geometry"):
+            d.send({"name":"open Command Mode","key":"Return","times":1})
+        self.assertEqual(d.sent,[])
+        d=self.desk([centered])
+        with self.assertRaisesRegex(AssertionError,"maximized owner geometry"):
+            d.send({"name":"open the World Directory","key":"F6","times":1})
+        self.assertEqual(d.sent,["open the World Directory"])
+        self.assertFalse(d.recovered_directory)
+        for label,slug in (("Open","modal-open"),("Cancel","modal-cancel"),
+                           ("Crew Quarters · Local Identities","crew-quarters"),(BOARD,"board")):
+            foreign={**wide,"full":self.directory+work_rows(label,"PRIVATE unrelated")}
+            self.assertFalse(observed_state(foreign,"directory"))
+            summary=observation_summary(foreign,"directory")
+            self.assertIn("veto="+slug,summary)
+            self.assertIn("result=foreign-panel",summary)
+            self.assertNotIn("PRIVATE",summary)
+
+    def test_only_work_requests_real_maximized_app_launch(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mac.subprocess,"Popen") as launch:
+            log=Path(tmp)/"app.log"
+            mac.Mac().launch("app",{},log)
+            self.assertEqual(launch.call_args.args[0],["app","--audio-driver","Dummy"])
+            mac.Mac(maximized=True).launch("app",{},log)
+            self.assertEqual(launch.call_args.args[0],["app","--audio-driver","Dummy","--maximized"])
+        selected=[]
+        def carry(_app,word,desktop,_table):
+            selected.append((word,desktop.maximized))
+        with mock.patch.object(mac.journeys,"carry",carry), mock.patch.object(mac,"refusal",return_value=None), \
+                mock.patch.object(mac,"model",lambda _kind:contextlib.nullcontext()), mock.patch.object(sys,"argv",["","app","work","chosen","ride"]):
+            mac.main()
+        self.assertEqual(selected,[("work",True),("chosen",False),("ride",False)])
 
     def test_localized_work_proof_allows_only_single_original_action_and_native_scope(self):
         f6={"name":"open the World Directory","key":"F6","times":1}
@@ -1230,6 +1272,36 @@ class SelectedLongFileProof(unittest.TestCase):
         repeat["after"].append(dict(title,view=3))
         self.assertTrue(mac.selected_long_file(repeat))
 
+    def test_band_filename_refusals_distinguish_veto_causes_without_raw_text(self):
+        from copy import deepcopy
+        good=self.band_evidence()
+        row=good["bands"][0]["names"][0]
+        cases=[
+            ("other-visible-text",[dict(row,text="other-visible-text")]),
+            ("other-visible-text",[row,dict(row,text="other-visible-text",view=1)]),
+            ("invalid-list",None),("invalid-list",[row]*501),
+            ("weak-exact",[dict(row,confidence=.64)]),
+            ("invalid-or-weak-other",[dict(row,text="other-visible-text",confidence=.64)]),
+            ("invalid-or-weak-other",[dict(row,text="PRIVATE-SENTINEL")]),
+            ("invalid-or-weak-other",[dict(row,confidence=float("nan"))]),
+            ("invalid-or-weak-other",[dict(row,right=row["left"])]),
+            ("ineligible-box",[dict(row,left=.487,right=.488)]),
+            ("outside-band",[dict(row,left=.42,right=.45)]),
+            ("inactive-pixels",[dict(row,blue=.54)]),
+            ("inactive-pixels",[dict(row,modalBlue=.26)]),
+            ("inactive-pixels",[dict(row,blue=None)]),
+            ("ambiguous",[row,dict(row)]),
+            ("absent",[]),
+        ]
+        for suffix,names in cases:
+            with self.subTest(suffix=suffix):
+                evidence=deepcopy(good);evidence["bands"][0]["names"]=names
+                reason=mac.selected_long_file_refusal(evidence)
+                self.assertEqual(reason,"band-local-filename-"+suffix)
+                self.assertNotIn("PRIVATE-SENTINEL",reason)
+                self.assertFalse(mac.selected_long_file(evidence))
+        self.assertTrue(mac.selected_long_file(good))
+
     def test_selected_row_active_open_exact_folder_and_same_geometry(self):
         from copy import deepcopy
         good=self.evidence()
@@ -1371,7 +1443,8 @@ class SelectedLongFileProof(unittest.TestCase):
         from copy import deepcopy
         for mode in ("absent", "twice-absent", "weak", "duplicate", "conflicting", "crop",
                      "broad-conflict", "modal", "title", "fixture", "foreground", "unavailable",
-                     "incomplete", "malformed-status", "observer-unavailable"):
+                     "incomplete", "malformed-status", "observer-unavailable",
+                     "inactive", "ineligible", "malformed-name-list", "weak-other"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 desk=object.__new__(mac.Chooser)
                 desk.files=mac.chosen.chosen.put(Path(temp)/"files").resolve()
@@ -1384,6 +1457,10 @@ class SelectedLongFileProof(unittest.TestCase):
                 if mode=="duplicate":first[0]["names"]=[row,dict(row)]
                 if mode=="conflicting":first[0]["names"]=[row,dict(row,text="other-visible-text",view=1)]
                 if mode=="crop":first[0]["names"]=[dict(row,left=.42,right=.45)]
+                if mode=="inactive":first[0]["names"]=[dict(row,blue=.54)]
+                if mode=="ineligible":first[0]["names"]=[dict(row,left=.487,right=.488)]
+                if mode=="malformed-name-list":first[0]["names"]=None
+                if mode=="weak-other":first[0]["names"]=[dict(row,text="other-visible-text",confidence=.64)]
                 if mode=="broad-conflict":good["after"].append(dict(row,blue=0.,view=3))
                 if mode=="modal":good["after"].append(self.box("Go to Folder",.5,.6))
                 if mode=="title":first[0]["titles"]=[]

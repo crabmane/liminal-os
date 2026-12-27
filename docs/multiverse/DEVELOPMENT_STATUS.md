@@ -5079,3 +5079,116 @@ offline receipt, zero cloud cost. This is source/headless-fixture evidence,
 not native GUI/IME/accessibility, full spreadsheet parity, live provider,
 platform package, stable release or closed master acceptance gate. No
 branch/ref, CI run, main merge or release was initiated.
+
+### 2026-12-27 – Intel Chosen filename refusal (diagnostic-only source candidate)
+
+On exact PR #227 head deb8157aa8e8929f7fe20adcacb2d67660faf88d,
+Intel packaged Godot job 161054950155, Chosen run 1 step 8 (choose
+long.txt), verified the exact copied fixture path. The unavailable native
+focused-field query was not treated as success. The actual localized
+selection veto was `band-local-filename-contradiction`; no final Return
+was sent because positive sheet transition was not established. The
+800×450 reduced log JPEG SHA-256
+`6d982fecf668c3b31daa7ddeeecce7ba8367e70a5b7fa5c3058ccff6ec87be7f`
+visibly shows a blue selected-looking long.txt row and active Open.
+Offline enlargement of the reduced row, including its leading-icon-free
+crop and inverted red channel, does not independently yield the exact
+filename. The original full-resolution Vision observations were not
+logged; the precise cause remains unknown.
+
+The existing contradiction refusal now reports only fixed categories:
+credible other visible text, invalid list, weak exact observation,
+invalid or weak other observation, ineligible box, outside band, or
+inactive pixels. Ambiguous and genuinely absent evidence retain their
+separate existing categories. No raw OCR text, path, arbitrary metadata
+or coordinates enter these new logs. No acceptance condition, bounds,
+threshold, focus/path/fixture binding, action sequence or recapture policy
+is changed. Only an entirely absent witness with all prior gates clean
+can authorize the same single read-only reobservation. Contradictory,
+malformed, weak and inactive proof remains a hard veto. This is a
+diagnostic change, not a native fix: do not mark Chosen or release green.
+
+Linux verification: all 110 packaged Mac Python fixture tests passed;
+actual Godot source Chosen 169 presses, two saves, four selected files,
+one cancellation, two refusals; Work 209 presses, eight saves, day three,
+both lost-F6 and compact-focus regression checks passed. Independent
+differential fixture testing compared 5,000 deterministic mutated and
+malformed filename reports against the prior predicate: identical
+acceptance and absence-only recapture decisions. These are source and
+synthetic fixtures, not native macOS screenshot/Vision results.
+
+### 2026-12-27 – Native Work supported maximized presentation (source candidate)
+
+Intel Godot job 161054950155 on the exact previous PR #227 head
+deb8157aa8e8929f7fe20adcacb2d67660faf88d failed Work step 1 after its
+single F6, with both exact Directory/Traveler OCR witnesses absent (0/0)
+and reason `foreign-panel`. No action was repeated. The reduced diagnostic
+image (800×450, SHA-256
+f6a33997810adf6110e837b7d288524ad64a6fb7e061160c7aa0b2d9b10da4e6)
+shows the correct Directory and Traveler focus, no visually evident modal,
+in a centered app window spanning approximately 55% of the display width.
+The earlier Intel failure had the same small-window presentation; Apple
+Silicon Work reached the later task-form step in a screen-filling window.
+Offline Tesseract 3x on the manually cropped right pane of the latest
+reduced Intel image recovered the exact Directory title, but read the
+focus caption as `Reybourd focus Treveter`. The visible Open ETERNAL
+TRANSIT control was not read as standalone Open by that offline run.
+The original full-resolution Vision foreign witness is not retained,
+so its specific cause is unknown and none of the existing vetoes is
+removed or relaxed. The Intel Chosen failure is separate.
+
+The native Work rehearsal now asks Godot for its documented
+`--maximized` launch mode (Godot 4.8 CLI help: request a maximized window).
+Only Work gets this flag, on each original launch; no new window input,
+action replay, resizing after launch, hidden app hook, or fallback if the
+window manager ignores the request. The actual unique normal window for
+the same foreground owner must occupy at least 80% of available display
+width and 65% height; Swift verifies this from actual one-display Quartz
+geometry before same-frame recognition and rechecks the same window
+number and crop after recognition. Python also checks the resulting
+40%-wide/90%-high normalized crop minimum of .32 width/.585 height.
+The original two separate exact OCR passes, all witness/focus/title
+confidence/order/position checks, cross-pass contradictions, all modal and
+foreign-panel vetoes, profile assertions and original bounded F6 recovery
+remain unchanged. Geometry failure stops before any further action. New
+diagnostics identify only fixed public veto categories per pass and the
+normalized crop dimensions; raw OCR text is never printed.
+
+This is actual supported maximized-window native test coverage, not a
+claim that default smaller Intel Work presentation is native-verified.
+Existing compact/default headless source scenarios and other native
+journeys remain unchanged. No new product launch default is imposed.
+Linux verification: 85/85 Mac-driver fixture tests passed, including
+Work-only launch arguments, wrong geometry, no further Return or repeat
+F6 on refusal, fixed-veto diagnostics and no raw OCR. Unchanged actual
+headless Work209 presses, eight saves, day three, lost-F6 and compact
+focus checks passed with an external Fontconfig cache. Actual native
+maximized geometry support and Vision remain unverified until a fresh
+exact-head native matrix passes; no merge or stable claim.
+
+### 2026-12-27 – Combined PR #227 macOS source preflight
+
+Both previously reviewed narrow candidates retain their actual parent
+commits, the Chosen diagnostics `503f57df4aff9b035ff1318fd36880cd1ac2199c`
+and Work maximized mode `a24ece3e2a0dbee095ece82e8adf870d31b52d29`.
+Their common Apple Work title correction remains in the history. The only
+merge conflict was this status document; both earlier evidence reports are
+retained verbatim. Driver and test additions merged without overlap. The
+combined source tree `707f6723f9670b1a2026f00a22ef6afeaf5a83ad` was
+independently reviewed: disjoint AST changes, unchanged Chosen
+absence-only read, unchanged exact focus/path/filename/geometry vetoes,
+and 21/21 targeted fixtures passed. No gate is disabled or relaxed.
+
+Linux exact combined source verification: 112/112 packaged Mac Python
+fixtures passed; Godot 4.8 headless Work passed 209 presses, eight saves,
+day three, lost-F6 and compact-focus scenarios; Chosen passed 169 presses,
+two saves, four selections, one cancellation and two refusals; Brought
+passed 307 presses, five saves, four selections, one cancellation and two
+refusals; Keys source and restart passed. An external temporary Fontconfig
+cache kept generated fonts out of the fixture profiles. These are real
+local source journeys and synthetic Mac observer fixtures, not native
+macOS Vision, AppKit, window-manager or packaged-runtime verification.
+Intel Chosen remains unresolved: diagnostics only, no new action or retry
+authority; the new native Work maximized test and Apple title remain
+unverified on an exact fresh native matrix. No merge, release or platform
+completion claim follows from this source preflight.

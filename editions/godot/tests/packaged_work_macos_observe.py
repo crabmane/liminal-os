@@ -80,6 +80,40 @@ def evidence(rows, state):
     return items[0]["y"]-items[-1]["y"]<.70
 
 
+def maximized_geometry(observed):
+    """The native helper's 40%-wide, 90%-high actual owner crop must
+    cover at least 80% of display width and 65% height in window terms."""
+    crop = observed.get("crop") if isinstance(observed,dict) else None
+    return (isinstance(crop,dict) and set(crop)=={"left","right","bottom","top"} and
+            all(type(v) in (int,float) and math.isfinite(v) and 0<=v<=1 for v in crop.values()) and
+            .32 <= crop["right"]-crop["left"] <= .42 and
+            .585 <= crop["top"]-crop["bottom"] <= .93)
+
+
+VETO_NAMES={
+    "Crew Quarters · Local Identities": "crew-quarters",
+    "Go to Folder": "go-to-folder",
+    "Command Mode · local recipes (not AI)": "old-board",
+    "Cancel": "modal-cancel", "Open": "modal-open",
+    DIRECTORY: "directory", BOARD: "board", FORM: "task-form",
+    "Comfort and display": "nexus-comfort",
+    "Offline sample check (not AI)": "nexus-check",
+}
+
+
+def foreign_labels(state):
+    forbidden = (*FORBIDDEN, "Cancel", "Open")
+    forbidden += {
+        "directory": (BOARD, FORM), "command": (BOARD, FORM),
+        "new-task": (FORM,), "title": (BOARD,), "queue": (BOARD,),
+        "nexus": (DIRECTORY, BOARD, FORM),
+    }[state]
+    if state != "nexus":
+        forbidden += REQUIRED["nexus"]
+
+    return forbidden
+
+
 def observation_result(observed, state):
     """Require one complete exact OCR pass, never pool partial witnesses.
 
@@ -99,14 +133,7 @@ def observation_result(observed, state):
     groups = [observed["full"], observed["pane"]]
     labels = REQUIRED[state]
     expected_hint = next((v for v in labels if v.startswith(HINT)), None)
-    forbidden = (*FORBIDDEN, "Cancel", "Open")
-    forbidden += {
-        "directory": (BOARD, FORM), "command": (BOARD, FORM),
-        "new-task": (FORM,), "title": (BOARD,), "queue": (BOARD,),
-        "nexus": (DIRECTORY, BOARD, FORM),
-    }[state]
-    if state != "nexus":
-        forbidden += REQUIRED["nexus"]
+    forbidden = foreign_labels(state)
 
     def matching(rows, label):
         return [r for r in rows if (r["text"] == label if label == "dusk"
@@ -171,7 +198,11 @@ def observation_summary(observed, state):
                   (r.get("text")==expected if expected=="dusk" else normalized(r.get("text"))==normalized(expected))]
             good=sum(type(r.get("confidence")) in (int,float) and .65<=r["confidence"]<=1 for r in hits)
             labels.append(f"{expected}:{good}/{len(hits)}")
-        summary.append(key+"=["+", ".join(labels)+"]")
+        # Print only exact matches to already-public fixed veto labels,
+        # never raw OCR text; the actual refusal condition is unchanged.
+        vetoes=[VETO_NAMES[expected] for expected in foreign_labels(state)
+                if any(isinstance(r,dict) and normalized(r.get("text"))==normalized(expected) for r in rows)]
+        summary.append(key+"=["+", ".join(labels)+"] veto="+(",".join(vetoes) or "none"))
     return " ".join(summary)+" result="+observation_result(observed,state)
 
 
@@ -189,6 +220,11 @@ def work_desk(base):
                 rows = self.desktop.work_vision(picture,self.window)
             self.need(self.desktop.front()[0]==self.window and self.process.poll() is None,
                       "Work route changed while observing the screen.")
+            self.need(maximized_geometry(rows),
+                      "Work maximized owner geometry could not be verified. No further action was sent.")
+            crop=rows["crop"]
+            print("PACKAGED_WORK_MAXIMIZED_CROP "
+                  f"width={crop['right']-crop['left']:.3f} height={crop['top']-crop['bottom']:.3f}")
             return rows
 
         def unchanged(self):
