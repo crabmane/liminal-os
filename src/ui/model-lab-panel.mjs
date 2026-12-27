@@ -1,3 +1,4 @@
+import {modelArenaPanel} from './model-arena-panel.mjs';
 import { plannedCost } from '../core/model-cost.mjs';
 import { routingPolicy,modelReviewOrder,assessRouting } from '../core/model-routing.mjs';
 const routeText={
@@ -51,15 +52,16 @@ function expectedRouting(rows,input,worldId){
 export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent=()=>false,worldId}){
   const section=node('section',null,{'aria-label':'Model Research Laboratory'}),form=node('div');
   let routingEpoch=0,opening=false,invalidateRouting=()=>{};
-  section.addEventListener('liminal-model-routing-close',()=>{routingEpoch++;invalidateRouting();});
+  const arena=modelArenaPanel({call,node,button,row,text,box,worldId,modelLabCurrent});
+  section.addEventListener('liminal-model-routing-close',()=>{routingEpoch++;invalidateRouting();arena.dispatchEvent(new window.Event('liminal-model-arena-close'));});
   const toggle=button('Open Model Research Laboratory',async()=>{
     if(!section.isConnected||opening||toggle.disabled)return;opening=true;toggle.disabled=true;
-    routingEpoch++;invalidateRouting();const openedEpoch=routingEpoch;
+    routingEpoch++;invalidateRouting();arena.dispatchEvent(new window.Event('liminal-model-arena-close'));const openedEpoch=routingEpoch;
     try{const v=await call('harnessModelLab');if(section.isConnected)mount(v,openedEpoch);}
     catch(e){if(section.isConnected)say(e.message);}
     finally{opening=false;toggle.disabled=false;}
   });
-  section.append(node('h3','Model Research Laboratory'),text('Read-only comparison. No model discovery, health checks, inference, credentials, provider changes or automatic routing.',true),toggle,form);
+  section.append(node('h3','Model Research Laboratory'),text('Read-only comparison. No model discovery, health checks, inference, credentials, provider changes or automatic routing.',true),toggle,form,arena);
   function mount(v,openedEpoch){
     invalidateRouting();
     if(v.reason){form.replaceChildren(text(v.reason,true));return;}

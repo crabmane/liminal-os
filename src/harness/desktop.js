@@ -674,6 +674,17 @@ class HarnessHub {
         if(!harness||harness.folder!==path.resolve(selected.root,'harness'))return {worldId:selected.id,candidates:[],omitted:false,invalid:0,usage:null,reason:'The selected world has no open harness for read-only inspection. No runtime was started.'};
         return {worldId:selected.id,...modelLabRoster(harness)};
       },
+      harnessModelArena: (worldId,input) => {
+        const {arena,snapshot}=require('./model-arena'),q=snapshot(input);
+        const selected=world(),changed=()=>Error('The answer arena selection changed. Reopen Executive HQ.');
+        if(typeof worldId!=='string'||selected.id!==worldId)throw changed();
+        const root=path.resolve(selected.root,'harness'),c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==worldId||c.h.folder!==root)throw changed();
+        const epoch=this.toolPolicyEpoch,identity=uniqueReadScope(this.worlds,worldId,c.h,root);
+        const result=arena(c.h,q),after=crmOpen();
+        if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw changed();
+        return {...result,worldId};
+      },
       harnessModelCompare: (worldId,input) => {
         const contextual=isRoutingRequest(input),q=contextual?snapshotRoutingInput(input):input;
         const selected=world();
