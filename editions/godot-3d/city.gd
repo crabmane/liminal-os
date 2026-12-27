@@ -14,6 +14,12 @@ const MEMORY_PASSAGE_X := 10.0
 const MEMORY_SERVICE := "notebook"
 const RECOVERY_CABINET := Vector3(39.48,1.42,114.55)
 var recovery_cabinet: Node3D
+# Original passive shelving detail, independent of the four remembered
+# high-detail requests. No new nodes or storage semantics.
+const MemoryShelving=preload("res://memory_shelving.gd")
+var _memory_shelf_targets: Dictionary={}
+var _memory_shelf_mesh: ArrayMesh
+var _memory_shelves_refused:=false
 const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
 const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
@@ -518,7 +524,10 @@ func _build_memory_annex() -> void:
 		_box(Vector3(24,2.1,118+side*5),Vector3(0.4,4.2,6),Color("#727670"),true,false,hall)
 		# Original solid shelves against the far walls; shelves have no data.
 		for x in [27.0,32.0,37.0]:
-			_box(Vector3(x,1.0,118+side*6.7),Vector3(3.6,2.0,0.8),Color("#404c4b"),true,false,hall)
+			var shelf:=_box(Vector3(x,1.0,118+side*6.7),MemoryShelving.SIZE,Color("#404c4b"),true,false,hall)
+			var body:=shelf.get_parent() as StaticBody3D
+			var hit:=body.get_child(1) as CollisionShape3D
+			_memory_shelf_targets[shelf]={"body":body,"hit":hit,"shape":hit.shape,"pose":shelf.global_transform,"local":shelf.transform,"body_pose":body.transform,"hit_pose":hit.transform,"mesh":shelf.mesh,"material":shelf.material_override}
 			for level in [0.3,0.9,1.5]:
 				_box(Vector3(x,level,118+side*6.25),Vector3(3.55,0.08,0.16),Color("#9b9a89"),false,false,hall)
 	_box(Vector3(40,2.1,118),Vector3(0.4,4.2,16),Color("#727670"),true,false,hall)
@@ -548,6 +557,51 @@ func _build_memory_annex() -> void:
 		_box(Vector3(-.294,y,.27),Vector3(.06,.07,.32),Color("#9d9278"),false,false,cabinet)
 	_sign("LOCAL NOTE RECOVERY",Vector3(-.287,.02,-.11),.0016,-PI/2,cabinet)
 	_sign("V · OPEN RECOVERY",Vector3(-.287,.32,-.11),.0016,-PI/2,cabinet)
+
+## The six original visual owners and unchanged solid footprint must all
+## still be mounted. Never mutate unrelated assets or allocate on refusal.
+func _memory_shelf_sources_ok(active: bool) -> bool:
+	var hall:=get_node_or_null("MemoryAnnex") as Node3D
+	if hall==null or hall.transform!=Transform3D.IDENTITY or registry.is_empty() or not kiosks.has(MEMORY_SERVICE) or _memory_shelf_targets.size()!=6: return false
+	for shelf in _memory_shelf_targets:
+		if not is_instance_valid(shelf): return false
+		var spec:Dictionary=_memory_shelf_targets[shelf]
+		if not is_instance_valid(spec.body) or not is_instance_valid(spec.hit) or spec.body.get_parent()!=hall or spec.body.get_child_count()!=2 or shelf.get_parent()!=spec.body or spec.hit.get_parent()!=spec.body or not shelf.is_visible_in_tree(): return false
+		if shelf.global_transform!=spec.pose or shelf.transform!=spec.local or spec.body.transform!=spec.body_pose or spec.hit.transform!=spec.hit_pose or spec.hit.shape!=spec.shape or not spec.shape is BoxShape3D or spec.shape.size!=MemoryShelving.SIZE or spec.hit.disabled or spec.body.collision_layer!=1 or spec.body.collision_mask!=1: return false
+		if not spec.mesh is BoxMesh or spec.mesh.size!=MemoryShelving.SIZE or shelf.mesh!=(_memory_shelf_mesh if active else spec.mesh) or shelf.material_override!=(null if active else spec.material): return false
+	return true
+
+func _release_memory_shelves() -> void:
+	if _memory_shelf_mesh==null: return
+	for shelf in _memory_shelf_targets:
+		# Release only our actual installed mesh and cleared override. Respect
+		# an independent replacement mesh or subsequently selected material.
+		if is_instance_valid(shelf) and shelf.mesh==_memory_shelf_mesh:
+			var spec:Dictionary=_memory_shelf_targets[shelf]
+			if shelf.material_override==null: shelf.material_override=spec.material
+			shelf.mesh=spec.mesh
+	_memory_shelf_mesh=null
+
+func apply_memory_shelves(eligible: bool) -> bool:
+	if not eligible or not TransitSurfaces.available():
+		_release_memory_shelves()
+		_memory_shelves_refused=false
+		return false
+	if _memory_shelves_refused: return false
+	if not _memory_shelf_sources_ok(_memory_shelf_mesh!=null):
+		_release_memory_shelves()
+		_memory_shelves_refused=true
+		return false
+	if _memory_shelf_mesh!=null: return true
+	var mesh:=MemoryShelving.build()
+	if mesh==null or not _memory_shelf_sources_ok(false):
+		_memory_shelves_refused=true
+		return false
+	_memory_shelf_mesh=mesh
+	for shelf in _memory_shelf_targets:
+		shelf.mesh=mesh
+		shelf.material_override=null
+	return true
 
 func can_use_recovery_cabinet(visitor: Vector3,heading: Vector3) -> bool:
 	if registry.is_empty() or not kiosks.has(MEMORY_SERVICE) or not is_instance_valid(recovery_cabinet) or get_node_or_null("MemoryAnnex/NotebookRecoveryCabinet")!=recovery_cabinet or not recovery_cabinet.is_visible_in_tree() or recovery_cabinet.global_transform!=Transform3D(Basis.IDENTITY,RECOVERY_CABINET) or not in_memory(visitor) or not heading.is_finite(): return false

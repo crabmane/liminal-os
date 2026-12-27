@@ -957,6 +957,7 @@ func _save() -> void:
 
 func _process(delta: float) -> void:
 	_refresh_enterprise_radio_status()
+	_update_memory_shelves()
 	if freight != null:
 		_update_city_guide(delta)
 		return
@@ -1137,6 +1138,7 @@ func _update_room() -> void:
 	if not dream.running and not expedition.running and city.kiosks.has(City.TRANSIT_SERVICE) and City.in_transit_landing(walker.position): next = "transit_upper"
 	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
+	city.apply_memory_shelves(false)
 	if next!="atrium": _suspend_atrium_lighting()
 	if next!="transit": _suspend_transit_detail()
 	_suspend_central_surfaces()
@@ -3102,6 +3104,7 @@ func _overview_available() -> bool:
 	return city_overview.available() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
 
 func _suspend_city_overview() -> void:
+	city.apply_memory_shelves(false)
 	_hide_guide_marker()
 	_restore_guide_focus()
 	_suspend_atrium_lighting()
@@ -3468,6 +3471,13 @@ func _suspend_central_surfaces() -> void:
 	if not city.apply_central_high(_central_surface_detail,false): _central_surface_detail=false
 	if not city.apply_curtain_high(_curtain_surface_detail,false): _curtain_surface_detail=false
 	_update_central_surface_label()
+
+## Simple base asset refinement inside the real Memory reading annex.
+## The four high-detail choices, functional routes and profile stay intact.
+func _update_memory_shelves() -> void:
+	if not is_instance_valid(city): return
+	var eligible:bool=freight==null and active_room=="memory" and City.in_memory(walker.global_position) and main_hud.is_visible_in_tree() and get_viewport().get_camera_3d()==first_person_camera and not (dream.running or expedition.running or dream_pending or expedition_pending or city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible or census_panel.visible)
+	city.apply_memory_shelves(eligible)
 
 func _update_central_surfaces() -> void:
 	if not is_instance_valid(central_surface_controls): return

@@ -64,6 +64,20 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
         assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
         assert note.read_text() == "Memory annex continuity."
 
+    # Original open shelving is a passive view using the actual existing
+    # Notebook/Recovery routes; isolate its note/restart from older fixtures.
+    shelves = base / "shelves"
+    for name in ("data", "config", "cache"):
+        (shelves / name).mkdir(parents=True)
+    shelves_env = dict(env, XDG_DATA_HOME=str(shelves/"data"), XDG_CONFIG_HOME=str(shelves/"config"), XDG_CACHE_HOME=str(shelves/"cache"))
+    for stage in ("memory-shelves", "memory-shelves-reopen"):
+        result = subprocess.run(command+["--",stage],env=shelves_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert "MEMORY_SHELVING_SURFACES [224, 12, 24] shared_triangles=260 six_instances=1560 raw_vertex_normal_bytes=18720" in result.stdout
+        assert (shelves/"data"/"liminal-os-3d-preview"/"archive-preview-v1.txt").read_text()=="Original shelves, real notebook."
+        assert note.read_text()=="Memory annex continuity."
+
     # The retail Save test uses its own disposable profile, leaving the
     # previously verified Memory note and no-layout fixture untouched.
     retail = base / "retail"
