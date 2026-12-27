@@ -508,7 +508,7 @@ func _build_ui() -> void:
 	atrium_light_controls.add_child(atrium_light_reset)
 	_update_atrium_light_label()
 	atrium_surface_toggle=Button.new()
-	atrium_surface_toggle.tooltip_text="Original meter-scale PBR terrazzo, plaster, metal and still-water surfaces. Optional high-detail desktop session. Detail shadows also available above; Lightweight restores original surfaces."
+	atrium_surface_toggle.tooltip_text="Original meter-scale PBR materials and rounded pillar, trim, basin and bench edges. Optional high-detail desktop session. Detail shadows also available; Lightweight restores original visuals."
 	_connect_mall_button(atrium_surface_toggle,func() -> void: _set_atrium_surface_detail(not _atrium_surface_detail))
 	atrium_light_controls.add_child(atrium_surface_toggle)
 	_update_atrium_surface_label()
@@ -3213,7 +3213,7 @@ func _set_atrium_light_mode(value: Variant) -> bool:
 func _update_atrium_surface_label() -> void:
 	var blocked:=not Atrium.Surfaces.available()
 	var caption:="Surfaces: High detail" if _atrium_surface_detail else "Surfaces: Lightweight"
-	var spoken:="Atrium surfaces: "+("high detail mapped materials" if _atrium_surface_detail else "lightweight original materials")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
+	var spoken:="Atrium surfaces: "+("high detail mapped materials and rounded architectural edges" if _atrium_surface_detail else "lightweight original materials and geometry")+". "+("Unavailable in low-power mode or renderer." if blocked else "Session only. Select to toggle.")
 	if atrium_surface_toggle.disabled!=blocked: atrium_surface_toggle.disabled=blocked
 	if atrium_surface_toggle.text!=caption: atrium_surface_toggle.text=caption
 	if atrium_surface_toggle.accessibility_name!=spoken: atrium_surface_toggle.accessibility_name=spoken
