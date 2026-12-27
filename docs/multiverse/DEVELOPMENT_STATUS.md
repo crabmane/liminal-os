@@ -5237,3 +5237,54 @@ claim. Intel Chosen remains diagnostic-only and unresolved. No additional
 CI dispatch, branch/ref update, main merge or release was initiated by
 this source synchronization. All eight master phase acceptance gates remain
 open.
+
+### Portable Time Tracker aggregate duration — source checkpoint (2026-12-27)
+
+Exact local `ae8861ae0c54fb997c65eda2c05d99ce42905605`, tree
+`dc8195697aeef20f355d37277b5646e13498a7ba`, preserved detached
+`6fe6602ecd33a1a4e5bd50bb792eadc22d16e3b1` on exact parent
+`f2ede9f5cc30e843944bff98b27349071ef5cf83`. Eleven files changed; exact
+individual blob hashes and tree verified. The existing canonical
+`liminal-time-tracker-history/1` payload, writer, revision/world scope,
+private handoff authority and validation are unchanged. Electron's
+explicit historical preview and both Godot manual and approved-local
+review surfaces render the existing recorded wall-clock aggregate in raw
+milliseconds and exact H:MM:SS.mmm (hours do not wrap), plus average per
+stopped record rounded down to a whole millisecond. Interrupted records
+are excluded from the average. No stopped record means both unavailable;
+a recorded stopped zero is distinct. No new disclosure, inferred
+individual record/distribution, storage, model call, network route,
+automatic clock sample or timer writer. The historical Godot result
+remains explicitly unverified and not live/authenticated.
+
+Actual shared vectors: four authoritative disposable Electron SQLite
+reports plus eight exact arithmetic edge vectors and 22 malformed/
+overflow/foreign negatives (34 cases each in actual Godot 2D and 3D
+review/reopen). Author mounted real source keyboard/physical routes
+verify actual zero and nondivisible average, prior maximum aggregate,
+old edit/focus/clear/refusal/restart paths and unchanged disposable
+profile bytes and timestamps. Node focused 4 pass/1 existing loopback
+opt-in skip; strict contrast 16/16, 3D package 16/16. Independent source
+review APPROVED exact ae8861/tree; independently repeated Node 4 pass/1
+opt-in skip and all 34 actual Godot review/reopen cases in both editions.
+The pre-existing approved-local handoff fixture passed 30 synthetic
+loopback wire cases plus six isolated actual server lifecycle cases
+(2D/3D valid, stale revision and foreign scope), with the native dialog
+and clipboard callbacks simulated only. Both approved-local displays
+assert the same derived duration summary; no real credential, clipboard,
+external network or provider involved. No new transport implementation.
+
+Locked dependencies: `npm ci --ignore-scripts --no-audit --no-fund`, 30
+packages. Exact isolated full Node suite with both
+`LIMINAL_LOCAL_AI_GODOT` and `LIMINAL_DECIMAL_GODOT` enabled:
+**1697 tests, 1650 passed, 28 skipped, 19 established Discord Unix-domain
+`listen EPERM` environment failures** (message and code counts each 19),
+zero cancelled, exit 1. This is exactly one additional passing check over
+the integrated f2ede9 baseline (1696/1649/28/19), with no changed failure
+threshold; optional Node loopback tests not enabled during full run.
+Separate `npm run rehearse` exit 0, actual scripted-offline receipt, zero
+cloud cost. Full suite is not green. Not native graphical approval or
+clipboard/device validation, individual-record parity, Godot timer
+writer, live provider or stable release evidence. All eight master phase
+acceptance exit gates remain open. No branch/ref update, CI dispatch,
+main merge or publication was initiated.
