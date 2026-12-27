@@ -20,6 +20,7 @@ const { PROTOCOL, TLS_OPTIONS, BEAT_MS, MAX_CONCURRENCY, frames, send, parseJoin
 const STATE_FILE = 'worker.json';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SILENT_MS = 20000; // no word from the colony for this long: the link is dead
+const MAX_LINK_LEASES = 4096; // bound replay evidence for one authenticated link; rotate on exhaustion
 const ROLES = ['system', 'user', 'assistant', 'tool'];
 
 const defaultDir = () => path.join(os.homedir(), '.liminal-worker');
@@ -121,7 +122,12 @@ class WorkerNode {
     this.execute = execute;
     this.connect = connect;
     this.base = backoffMs;
-    this.running = new Map(); // job id -> { lease, ctl }
+    this.running = new Map(); // job id -> { lease, ctl, link }; release only after execute settles
+    this.generation = 0;
+    this.opening = null;
+    this.link = null;
+    this.socket = null;
+    this.retry = null;
     this.caps = { needs: [], models: [] };
     this.stopped = true;
     this.backoff = 0;
@@ -132,95 +138,153 @@ class WorkerNode {
   }
   get where() { const { host, port } = this.state; return `${host.includes(':') ? `[${host}]` : host}:${port}`; }
 
-  start() { this.stopped = false; this.open(); return this; }
+  current(link) { return !this.stopped && this.generation === link.generation && this.link === link; }
+
+  start() {
+    if (!this.stopped) return this;
+    this.stopped = false;
+    this.open(++this.generation);
+    return this;
+  }
   stop() {
     this.stopped = true;
+    ++this.generation;
     clearTimeout(this.retry);
+    this.retry = null;
+    const link = this.link;
+    this.link = null;
+    this.socket = null;
+    this.online = false;
+    if (link) clearInterval(link.beat);
+    // Abort is a request, not proof of settlement. Keep every slot occupied
+    // until the particular execute promise settles, even across stop/start.
     for (const r of this.running.values()) r.ctl.abort();
-    if (this.socket) this.socket.destroy();
+    if (link) link.socket.destroy();
   }
 
-  async open() {
-    if (this.stopped) return;
-    try { this.caps = await this.find(); } catch { this.caps = { needs: ['model:scripted'], models: [] }; }
-    if (this.stopped) return;
+  async open(generation = this.generation) {
+    if (this.stopped || generation !== this.generation || this.link || this.opening === generation) return;
+    this.opening = generation;
+    let caps;
+    try { caps = await this.find(); } catch { caps = { needs: ['model:scripted'], models: [] }; }
+    if (this.opening === generation) this.opening = null;
+    if (this.stopped || generation !== this.generation || this.link) return;
+    this.caps = caps;
     const { host, port, workerId, key } = this.state;
-    let secured = false;
     const socket = this.socket = this.connect({ host, port, ...TLS_OPTIONS, checkServerIdentity: () => undefined,
       pskCallback: () => ({ identity: 'w:' + workerId, psk: Buffer.from(key, 'hex') }) });
+    const link = this.link = { socket, generation, secured: false, online: false, heard: 0, beat: null, seen: new Set(), caps };
     socket.setTimeout?.(SILENT_MS * 2);
     socket.on('secureConnect', () => {
-      secured = true; this.refusals = 0; this.heard = Date.now();
+      if (!this.current(link)) { socket.destroy(); return; }
+      if (link.secured) return;
+      link.secured = true; this.refusals = 0; link.heard = Date.now();
       socket.setNoDelay(true);
-      try { send(socket, { t: 'hello', v: PROTOCOL, caps: this.caps, platform: platform(), concurrency: this.concurrency }); } catch {}
-      this.beat = setInterval(() => {
-        if (Date.now() - this.heard > SILENT_MS) { this.log(`No word from the colony for ${SILENT_MS / 1000} s; reconnecting.`); socket.destroy(); return; }
-        try { send(socket, { t: 'beat', running: [...this.running.keys()], load: os.loadavg()[0], freeMB: Math.round(os.freemem() / 1048576) }); } catch {}
+      try { send(socket, { t: 'hello', v: PROTOCOL, caps: link.caps, platform: platform(), concurrency: this.concurrency }); } catch {}
+      if (!this.current(link) || socket.destroyed) return;
+      link.beat = setInterval(() => {
+        if (!this.current(link)) return;
+        if (Date.now() - link.heard > SILENT_MS) { this.log(`No word from the colony for ${SILENT_MS / 1000} s; reconnecting.`); socket.destroy(); return; }
+        // Other (aborted, not yet settled) link executions still occupy a
+        // local slot, but do not belong in this link's job-ID heartbeat.
+        const running = [...this.running].filter(([,r]) => r.link === link).map(([id]) => id);
+        try { send(socket, { t: 'beat', running, load: os.loadavg()[0], freeMB: Math.round(os.freemem() / 1048576) }); } catch {}
       }, BEAT_MS);
     });
     socket.on('timeout', () => socket.destroy());
     socket.on('error', (e) => {
+      if (!this.current(link)) return;
       const why = connectError(e, this.where);
-      if (!secured && /refused the key/.test(why)) this.refusals++;
+      if (!link.secured && /refused the key/.test(why)) this.refusals++;
       this.log(why);
     });
     socket.on('close', () => {
-      clearInterval(this.beat);
-      if (this.online) this.log('Link to the colony closed.');
-      this.online = false;
-      for (const r of this.running.values()) r.ctl.abort(); // the colony gives these jobs to another worker
-      this.running.clear();
-      if (this.stopped) return;
+      clearInterval(link.beat);
+      const current = this.current(link);
+      if (current) {
+        this.link = null;
+        this.socket = null;
+        if (this.online) this.log('Link to the colony closed.');
+        this.online = false;
+      }
+      // A late close from an old link cannot abort work on a newer link.
+      for (const r of this.running.values()) if (r.link === link) r.ctl.abort();
+      if (!current || this.stopped || generation !== this.generation) return;
       if (this.refusals >= 3) {
         this.stopped = true;
         this.log('The colony refused this worker\'s key three times. It may have been revoked: run "forget", then join again with a new code.');
         this.onFatal();
         return;
       }
-      this.backoff = secured ? this.base : Math.min(30 * this.base, Math.max(this.base, this.backoff * 2));
+      this.backoff = link.secured ? this.base : Math.min(30 * this.base, Math.max(this.base, this.backoff * 2));
       const wait = Math.round(this.backoff * (0.8 + Math.random() * 0.4));
-      this.retry = setTimeout(() => this.open(), wait);
+      const retry = setTimeout(() => {
+        if (this.retry !== retry || this.stopped || generation !== this.generation) return;
+        this.retry = null;
+        this.open(generation);
+      }, wait);
+      this.retry = retry;
     });
-    frames(socket, (f) => this.frame(socket, f), (why) => { this.log('The colony sent something unexpected: ' + why); socket.destroy(); });
+    frames(socket, (f) => this.frame(socket, f), (why) => {
+      if (!this.current(link)) return;
+      this.log('The colony sent something unexpected: ' + why); socket.destroy();
+    });
   }
 
   frame(socket, f) {
-    this.heard = Date.now();
+    const link = this.link;
+    if (!link || socket !== link.socket || !this.current(link) || !link.secured || socket.destroyed) return;
+    link.heard = Date.now();
     if (f.t === 'welcome') {
-      this.online = true; this.backoff = 0;
-      this.log(`Connected to the colony at ${this.where} as ${f.name}. Offering: ${this.caps.needs.map(n => n.slice(6)).join(', ')}${this.caps.models.length ? ` (Ollama models: ${this.caps.models.join(', ')})` : ''}.`);
-    } else if (f.t === 'beat-ok') {
-      // the colony is alive
+      if (link.online || f.v !== PROTOCOL || f.workerId !== this.state.workerId) throw Error('The colony welcome was not valid.');
+      link.online = true; this.online = true; this.backoff = 0;
+      this.log(`Connected to the colony at ${this.where} as ${f.name}. Offering: ${link.caps.needs.map(n => n.slice(6)).join(', ')}${link.caps.models.length ? ` (Ollama models: ${link.caps.models.join(', ')})` : ''}.`);
     } else if (f.t === 'refused') {
       this.log('The colony refused: ' + String(f.reason || '').slice(0, 300));
+    } else if (!link.online) {
+      throw Error('Expected the colony welcome first.');
+    } else if (f.t === 'beat-ok') {
+      // the colony is alive
     } else if (f.t === 'cancel') {
       const r = this.running.get(f.id);
-      if (r && r.lease === f.lease) r.ctl.abort();
+      if (r && r.link === link && r.lease === f.lease) r.ctl.abort();
     } else if (f.t === 'job') {
-      if (!UUID.test(f.id || '') || !UUID.test(f.lease || '') || f.kind !== 'model') throw Error('A job was not valid.');
-      if (this.running.size >= this.concurrency) { send(socket, { t: 'result', id: f.id, lease: f.lease, ok: false, retry: true, error: 'This worker is busy.' }); return; }
-      this.run(socket, f);
+      if (typeof f.id !== 'string' || typeof f.lease !== 'string' || !UUID.test(f.id) || !UUID.test(f.lease) || f.kind !== 'model') throw Error('A job was not valid.');
+      // Never execute the same lease twice on this authenticated connection.
+      // No terminal result is resent: the colony owns result/retry policy.
+      if (link.seen.has(f.lease)) return;
+      if (link.seen.size >= MAX_LINK_LEASES) { this.log('Lease evidence limit reached; reconnecting.'); socket.destroy(); return; }
+      link.seen.add(f.lease);
+      const existing = this.running.get(f.id);
+      if (existing?.lease === f.lease) return;
+      if (existing || this.running.size >= this.concurrency) {
+        send(socket, { t: 'result', id: f.id, lease: f.lease, ok: false, retry: true, error: 'This worker is busy.' }); return;
+      }
+      this.run(link, f);
     } else throw Error('Unknown message ' + String(f.t).slice(0, 20));
   }
 
-  async run(socket, f) {
+  async run(link, f) {
     const ctl = new AbortController();
-    this.running.set(f.id, { lease: f.lease, ctl });
+    const entry = { lease: f.lease, ctl, link };
+    this.running.set(f.id, entry);
     const started = Date.now();
+    const mayReply = () => !ctl.signal.aborted && this.current(link) && link.online && this.running.get(f.id) === entry && !link.socket.destroyed;
     try {
-      const reply = await this.execute(f.payload, { signal: ctl.signal, timeoutMs: f.timeoutMs, caps: this.caps });
-      if (ctl.signal.aborted) return;
-      send(socket, { t: 'result', id: f.id, lease: f.lease, ok: true, reply });
+      const reply = await this.execute(f.payload, { signal: ctl.signal, timeoutMs: f.timeoutMs, caps: link.caps });
+      if (!mayReply()) return;
+      send(link.socket, { t: 'result', id: f.id, lease: f.lease, ok: true, reply });
       this.done++;
       this.log(`Ran a ${f.payload?.provider?.kind || 'model'} job in ${Date.now() - started} ms.`);
     } catch (e) {
-      if (ctl.signal.aborted) return; // cancelled, or the link dropped: nobody waits for this result
-      try { send(socket, { t: 'result', id: f.id, lease: f.lease, ok: false, retry: e.retry === true, error: String(e.message || e).slice(0, 500) }); } catch {}
+      if (!mayReply()) return; // cancelled, or the link dropped: nobody waits for this result
+      try { send(link.socket, { t: 'result', id: f.id, lease: f.lease, ok: false, retry: e.retry === true, error: String(e.message || e).slice(0, 500) }); } catch {}
       this.log('A job failed: ' + String(e.message || e).slice(0, 200));
     } finally {
-      if (this.running.get(f.id)?.ctl === ctl) this.running.delete(f.id);
+      if (this.running.get(f.id) === entry) this.running.delete(f.id);
     }
   }
+
 }
 
 function forget(dir = defaultDir()) {
@@ -228,4 +292,4 @@ function forget(dir = defaultDir()) {
   try { fs.rmSync(file); return true; } catch (e) { if (e.code === 'ENOENT') return false; throw e; }
 }
 
-module.exports = { WorkerNode, join, forget, readState, discover, runModelJob, platform, defaultDir, STATE_FILE, SILENT_MS };
+module.exports = { WorkerNode, join, forget, readState, discover, runModelJob, platform, defaultDir, STATE_FILE, SILENT_MS, MAX_LINK_LEASES };

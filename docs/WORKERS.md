@@ -38,3 +38,29 @@ The harness command line has the same steps: `workers listen [--host ADDR] [--po
 - Not yet run on a real Raspberry Pi; the Linux arm64 build passes CI, and the worker program is part of every portable package.
 - One colony per worker. To move a worker to another colony, run `forget`, then `join` with that colony's code.
 - The worker's identity name is sent before encryption starts (it is a random id, not a secret). The colony sees which models a worker offers.
+
+### Worker lease and cancellation boundary (source candidate)
+
+The worker accepts a job only on its current authenticated link after the
+matching protocol welcome. Within one link, each lease ID is observed at most
+once (including busy refusals); a repeated lease is ignored rather than
+running the model again or sending a competing result. A fresh lease for an
+already active job ID receives the normal retryable busy response until the
+old local execution actually settles. The link retains at most 4,096 observed
+lease IDs without silently forgetting old ones; on exhaustion it reconnects
+instead of accepting another lease. The colony's existing retry limit remains.
+
+Stopping, losing or replacing a link requests cancellation; a cancelled
+execution keeps its local concurrency slot until its actual provider promise
+settles, even if that promise ignores the abort. A late old link cannot
+cancel or report work on a new link, and its reply is discarded. Restarting
+or reconnecting never bypasses the local concurrency limit. Discovery and
+connection callbacks from a superseded start cannot attach another link.
+
+This is a local concurrency/one-link replay safeguard, **not a durable
+exactly-once execution or billing guarantee** across reconnects, worker
+machines, process restarts or provider transports. A request already sent
+may continue consuming resources; a fresh retry on another device may be
+needed. A nonsettling provider can hold a slot and cause bounded busy
+refusals rather than silently starting additional work. No protocol or
+credential changes were introduced.
