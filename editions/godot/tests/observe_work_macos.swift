@@ -69,10 +69,10 @@ func windowRegion(_ original: CGImage, pid: Int) -> (CGRect, UInt32)? {
                   width:w*0.40*sx,height:h*0.90*sy).integral, number.uint32Value)
 }
 
-func rightPane(_ original: CGImage, region: CGRect) -> (CGImage, CGRect)? {
+func enlargedView(_ original: CGImage, region: CGRect, maximumScale: Double) -> (CGImage, CGRect)? {
     guard CGRect(x:0,y:0,width:CGFloat(original.width),height:CGFloat(original.height)).contains(region) else { return nil }
     guard let crop = original.cropping(to: region), crop.width > 0, crop.height > 0 else { return nil }
-    let scale = min(3.0, 2400.0 / Double(max(crop.width, crop.height)))
+    let scale = min(maximumScale, 2400.0 / Double(max(crop.width, crop.height)))
     guard scale >= 1 else { return nil }
     let w = Int((Double(crop.width) * scale).rounded()), h = Int((Double(crop.height) * scale).rounded())
     guard w > 0, h > 0, w <= 2400, h <= 2400,
@@ -89,8 +89,18 @@ guard CommandLine.arguments.count == 3, let image = boundedImage(CommandLine.arg
       let pid = Int(CommandLine.arguments[2]), pid > 0, let (crop,windowNumber) = windowRegion(image,pid:pid) else { exit(2) }
 do {
     let screen = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
-    let full = try recognize(image, region: screen, original: image)
-    guard let (pane, region) = rightPane(image,region:crop) else { exit(2) }
+    // Small hosted displays leave only a few pixels for the picker digits.
+    // Enlarge the entire frame before recognition, including all veto labels.
+    // Keep a single full pass and a separate pane pass in screen coordinates.
+    let fullImage: CGImage
+    if image.width < 1440 {
+        guard let (scaled, _) = enlargedView(image, region: screen, maximumScale: 2) else { exit(2) }
+        fullImage = scaled
+    } else {
+        fullImage = image
+    }
+    let full = try recognize(fullImage, region: screen, original: image)
+    guard let (pane, region) = enlargedView(image, region: crop, maximumScale: 3) else { exit(2) }
     let localized = try recognize(pane, region: region, original: image)
     guard let (currentCrop,currentWindow) = windowRegion(image,pid:pid),
           currentCrop == crop, currentWindow == windowNumber else { exit(2) }

@@ -26,6 +26,30 @@ def observation(state):
 
 
 class BusyDiagnostic(unittest.TestCase):
+    def test_crew_heading_separator_is_typographic_in_both_proofs_and_vetoes(self):
+        for state in ("crew-permissions", "crew-hr"):
+            for separator in (" · ", " • ", " "):
+                value = observation(state)
+                for group in ("full", "pane"):
+                    value[group][2]["text"] = "Crew Quarters"+separator+"optional model chat"
+                self.assertTrue(busy_proof(value,state))
+                self.assertIn("result=accepted",busy_observation_summary(value,state))
+                foreign = observation("hire")
+                foreign["pane"].append(value["pane"][2])
+                self.assertFalse(busy_proof(foreign,"hire"))
+                value["full"].append(rows(state)[2])
+                self.assertFalse(busy_proof(value,state))
+            for wrong in ("Crew Quarters", "Crew Quarters model chat", "Crew Quarters mandatory model chat",
+                          "Crew Quarters · optional model chat extra", "Crew Quarters · Local Identities"):
+                value = observation(state)
+                for group in ("full", "pane"):
+                    value[group][2]["text"] = wrong
+                self.assertFalse(busy_proof(value,state))
+            value = observation(state)
+            for group in ("full", "pane"):
+                value[group][2].update(text="Crew Quarters optional model chat",confidence=.64)
+            self.assertFalse(busy_proof(value,state))
+
     def test_fixed_exact_witness_counts_and_geometry_keep_original_proofs(self):
         for state in ("nexus","directory",*STATES):
             value=observation(state)

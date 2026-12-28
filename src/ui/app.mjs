@@ -22,6 +22,8 @@ import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
+import { retroWorkspace } from './retro-workspace.mjs';
+import { weatherDesk } from './weather.mjs';
 import { settingsPanel } from './settings-panel.mjs';
 import { idleCourt } from './idle-court.mjs';
 import { createArrival } from './cinematic.mjs';
@@ -69,7 +71,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
-let screensaver;
+let screensaver, retro;
 const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
@@ -199,10 +201,13 @@ function renderShell(){
 const clockDocument=document;
 const court=$('idle-court');
 const covered=()=>currentDisplay().lowPower && (clockDocument.hidden || court?.open);
+const weather = weatherDesk(clockDocument, call);
+$('sky-badge')?.addEventListener('click',()=>openPanel('settings'));
 let ticker;
 function tick(){
   // A renderer that has been replaced must not leave a clock callback behind.
   if(globalThis.document!==clockDocument){clearInterval(ticker);return;}
+  weather.tick(Date.now());
   // Keep the saver responsive to approvals even while the clock is covered.
   if(covered()){screensaver?.tick();return;}
   // Read the wall clock every time, rather than counting seconds, so resume and clock changes
@@ -868,7 +873,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   if(id==='scout'){
     // A passive refresh can install the next world's summary before the
     // old panel is replaced. Never let the old controls acquire that scope.
@@ -1316,8 +1321,12 @@ fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   await refresh(); render(); fit();
-  screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
-    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length);
+  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+  retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
+    snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
+      receipts:data.receipts.length, paused:data.paused}) });
+  screensaver = idleCourt(window, () => retro?.active() || blocked());
   await arrival.start();
 }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

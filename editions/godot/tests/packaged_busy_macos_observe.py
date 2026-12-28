@@ -57,6 +57,17 @@ FOREIGN = (BOARD, FORM, "Crew Quarters · Local Identities", "Go to Folder",
            "Offline scripted sample check", NEXUS_HEADING)
 
 
+def _label_matches(text, value):
+    if value == "wren":
+        return text == value
+    if value == CREW:
+        # Vision may drop the centered separator or read a bullet. Keep the
+        # complete wording on a single line, including the optional qualifier.
+        # Use the same rule for duplicate detection and foreign-panel vetoes.
+        return re.fullmatch(r"crew quarters(?: [·•])? optional model chat", normalized(text)) is not None
+    return normalized(text) == normalized(value)
+
+
 def busy_proof(observed, state):
     """At least one complete exact witness set from the same owner frame.
 
@@ -83,8 +94,7 @@ def busy_proof(observed, state):
     groups = (observed["full"], observed["pane"])
 
     def matches(rows, value):
-        return [r for r in rows if (r["text"] == value if value == "wren"
-                                    else normalized(r["text"]) == normalized(value))]
+        return [r for r in rows if _label_matches(r["text"],value)]
 
     def good(row):
         return .65 <= row["confidence"] <= 1 and .05 < row["x"] < .95 and .05 < row["y"] < .95
@@ -192,8 +202,7 @@ def busy_observation_summary(observed, state):
         if expected_lead=="Reports to June": forbidden+=("Reports to Kit",)
     witnesses=labels
     def matching(rows,value):
-        return [r for r in rows if (r["text"]==value if value=="wren"
-                                    else normalized(r["text"])==normalized(value))]
+        return [r for r in rows if _label_matches(r["text"],value)]
     def good(row):
         return .65<=row["confidence"]<=1 and .05<row["x"]<.95 and .05<row["y"]<.95
     def witness_layout(rows):

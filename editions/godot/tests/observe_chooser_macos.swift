@@ -117,14 +117,18 @@ func blueFraction(_ frame: CGImage, _ row: [String: Any]) -> Double? {
     guard let left = row["left"] as? CGFloat, let right = row["right"] as? CGFloat,
           let bottom = row["bottom"] as? CGFloat, let top = row["top"] as? CGFloat,
           left >= 0.002, right <= 0.998, bottom >= 0.002, top <= 0.998,
-          right > left, top > bottom,
-          let rgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+          right > left, top > bottom else { return nil }
     let w = CGFloat(frame.width), h = CGFloat(frame.height)
     // Very small padding around actual label bounds includes background, not
     // a neighboring icon or another row. Sample original screenshot pixels.
     let rect = CGRect(x: (left - 0.0015) * w, y: (1 - top - 0.0015) * h,
         width: (right - left + 0.003) * w, height: (top - bottom + 0.003) * h).integral
-    guard let crop = frame.cropping(to: rect), crop.width > 0, crop.height > 0 else { return nil }
+    return blueCoverage(frame, rect)
+}
+
+func blueCoverage(_ frame: CGImage, _ rect: CGRect) -> Double? {
+    guard let rgb = CGColorSpace(name: CGColorSpace.sRGB),
+          let crop = frame.cropping(to: rect), crop.width > 0, crop.height > 0 else { return nil }
     var bytes = [UInt8](repeating: 0, count: 16 * 16 * 4)
     let ok = bytes.withUnsafeMutableBytes { raw -> Bool in
         guard let ctx = CGContext(data: raw.baseAddress, width: 16, height: 16, bitsPerComponent: 8,
@@ -291,6 +295,26 @@ func glyphDiagnosticPNG(_ frame:CGImage, _ band:CGRect, _ names:[[String:Any]]) 
     return ["frameWidth":frame.width,"frameHeight":frame.height,"png":Data(bytes:bytes,count:length).base64EncodedString()]
 }
 
+// Search only around the right edge of the single square icon cell.
+// Work on original pixels, before either independent OCR transformation.
+func fileLabelRegion(_ image: CGImage, _ row: CGRect) throws -> CGRect {
+    let bounds = row.integral
+    guard bounds.height >= 8, bounds.width >= 5 * bounds.height else { return row }
+    let start = Int(ceil(bounds.height * 0.85))
+    let end = Int(floor(bounds.height * 1.10))
+    guard start <= end else { return row }
+    let margin = floor(bounds.height * 0.15)
+    for offset in start...end {
+        let x = bounds.minX + CGFloat(offset)
+        let strip = CGRect(x:x, y:bounds.minY+margin, width:1, height:bounds.height-2*margin)
+        guard let blue = blueCoverage(image,strip) else { throw LocalizedObservationFailure.unavailable }
+        if blue == 1.0 {
+            return CGRect(x:x, y:bounds.minY, width:bounds.maxX-x, height:bounds.height)
+        }
+    }
+    return row
+}
+
 func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:Any]] {
     let w=CGFloat(after.width), h=CGFloat(after.height)
     var result=[[String:Any]]()
@@ -308,12 +332,13 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
             continue
         }
         let row=CGRect(x:left*w,y:(1-top)*h,width:(right-left)*w,height:(top-bottom)*h)
-        // The active list row's glyphs occupy its leading column. The
-        // first crop retains the whole band; the second narrows only
-        // that same band and applies pixel contrast, not guessed text.
-        let narrow=CGRect(x:row.minX,y:row.minY,width:row.width*0.65,height:row.height)
-        var names=try localizedLabels(after,row,["HUGEDATA.txt"],false,0,preserveConflict:true)
-        names.append(contentsOf:try localizedLabels(after,narrow,["HUGEDATA.txt"],true,1,preserveConflict:true))
+        // The Finder document icon beside the label is also white on blue.
+        // Separate it from text only when a column of solid selection blue
+        // divides the leading icon cell from the rest of the row. Never
+        // truncate the trailing filename or change the original band bounds.
+        let label = try fileLabelRegion(after, row)
+        var names=try localizedLabels(after,label,["HUGEDATA.txt"],false,0,preserveConflict:true)
+        names.append(contentsOf:try localizedLabels(after,label,["HUGEDATA.txt"],true,1,preserveConflict:true))
         for i in names.indices {
             if let blue=blueFraction(after,names[i]) { names[i]["blue"]=blue }
             if let blue=blueFraction(modal,names[i]) { names[i]["modalBlue"]=blue }

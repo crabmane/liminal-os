@@ -1,3 +1,5 @@
+import { currentDisplay, currentSky } from './comfort.mjs';
+
 // Palm Court, after closing. Metres, with Y up. Each bay passes behind the
 // camera before it is recycled. All artwork is drawn locally at scene entry.
 const BAY = 7, DEPTH = 10;
@@ -81,6 +83,40 @@ function lantern(c) {
   c.fillRect(132,365,56,7);
 }
 
+// Sky, reflected light on the terrazzo and depth haze use one phase.
+// The warm fixtures are independent of daylight.
+const light = {
+  dawn:  { roof: ['#585e88','#eb9982','#ffdea6'], floor: ['#ffa990','#775161','#261e32'], haze: '239,171,150' },
+  day:   { roof: ['#3b7caa','#a7d6e8','#fff3cf'], floor: ['#ffe2b8','#8597a2','#354455'], haze: '192,213,221' },
+  dusk:  { roof: ['#292950','#a95d79','#fcac70'], floor: ['#ea9071','#593953','#211527'], haze: '199,126,135' },
+  night: { roof: ['#040c20','#11263d','#47566b'], floor: ['#665266','#2a2c42','#0b1222'], haze: '59,71,99' },
+};
+
+function phaseOf(doc) {
+  return doc.documentElement?.dataset?.lighting ?? 'dusk';
+}
+
+// Use values rather than the reading identity. Polling the same observation
+// must not restart a still camera or cause repeated canvas allocations.
+export function courtLightKey(doc) {
+  const air = currentSky();
+  return [phaseOf(doc),air?.clouds,air?.mist,air?.fall,air?.drift,air?.strength].join('/');
+}
+
+// Bake a soft bank of clouds once. Wrap each puff at the edges of the tile.
+function cloudBank(c) {
+  for (let i=0; i<54; i++) {
+    const x = (i*317)%512, y = 22 + 44*Math.sin(i*2.4) + i*1.6;
+    const radius = 36 + (i*19)%58;
+    for (const u of [x-512,x,x+512]) {
+      if (u+radius <= 0 || u-radius >= 512) continue;
+      c.fillStyle = gradient(c.createRadialGradient(u,y,0,u,y,radius),
+        '#d3deea7a','#8ca1b549','#64778e00');
+      c.fillRect(u-radius,y-radius,radius*2,radius*2);
+    }
+  }
+}
+
 export function createCourt(canvas) {
   const doc = canvas.ownerDocument, c = canvas.getContext('2d', { alpha: false });
   const tree = texture(doc,480,560,palm), pier = texture(doc,120,800,column);
@@ -89,15 +125,19 @@ export function createCourt(canvas) {
     g.fillStyle = gradient(g.createRadialGradient(64,64,0,64,64,64),'#fff5c5bd','#ffaa585e','#ff965217','#ff986000');
     g.fillRect(0,0,128,128);
   });
-  let w, h, f, horizon, sky, stone, shade;
+  let w, h, f, horizon, sky, stone, shade, palette, clouds;
+  function relight(next) {
+    palette = next;
+    sky = gradient(c.createLinearGradient(0,0,0,horizon),...palette.roof);
+    stone = gradient(c.createLinearGradient(0,horizon,0,h),...palette.floor);
+  }
   function resize() {
     const scale = Math.min(1, 1440 / canvas.clientWidth, 900 / canvas.clientHeight);
     w = canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
     h = canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
     horizon = h * .501;
     f = Math.max(h * .92, w * .54);
-    sky = gradient(c.createLinearGradient(0,0,0,horizon),'#0b1e32','#225369','#738894','#efad85');
-    stone = gradient(c.createLinearGradient(0,horizon,0,h),'#d59a7d','#533e50','#15182a');
+    relight(light[phaseOf(doc)] ?? light.dusk);
     shade = gradient(c.createRadialGradient(w/2,h/2,h*.17,w/2,h/2,Math.hypot(w,h)*.52),
       '#10132200','#0c112000','#080e1b18','#060916af');
   }
@@ -115,8 +155,48 @@ export function createCourt(canvas) {
     const eye = 1.65 + .13 * Math.sin(seconds * .14);
     const sway = .84 * Math.sin(seconds * .19);
     const center = w * .5 + f * .052 * Math.sin(seconds * .16 + .8);
+    const next = light[phaseOf(doc)] ?? light.dusk;
+    if (next !== palette) relight(next);
+    const air = currentSky();
     c.fillStyle = sky; c.fillRect(0,0,w,h);
     c.fillStyle = stone; c.fillRect(0,horizon,w,h);
+    if (air) {
+      const cover = air.clouds / 100;
+      if (cover && currentDisplay().effects !== 'low') {
+        clouds ??= texture(doc,512,160,cloudBank);
+        const shift = Math.floor(((seconds*air.drift*.12)%w+w)%w);
+        c.save();
+        c.globalAlpha = cover * (palette === light.night ? .22 : .65);
+        c.drawImage(clouds,shift-w,0,w,horizon);
+        c.drawImage(clouds,shift,0,w,horizon);
+        c.restore();
+      }
+      c.fillStyle = 'rgba(109,131,151,' + air.mist*1.5 + ')';
+      c.fillRect(0,0,w,horizon);
+      c.fillStyle = 'rgba(59,78,102,' + cover*.31 + ')';
+      c.fillRect(0,horizon,w,h-horizon);
+      // Fall stays beyond the glass roof, behind every rib and fixture.
+      if (air.fall !== 'dry') {
+        const snow = air.fall === 'snow';
+        const count = Math.ceil((65 + air.strength*270)*w/960);
+        c.fillStyle = c.strokeStyle = 'rgba(238,246,255,'+air.strength+')';
+        c.lineWidth = 1;
+        c.beginPath();
+        for (let i=0;i<count;i++) {
+          const depth = .5 + (i*.773)%1;
+          const t = (i*.618 + seconds*depth*(snow ? .16 : .87))%1;
+          const x = ((i*.347*w + air.drift*t + (snow ? 6*Math.sin(i+seconds) : 0))%w+w)%w;
+          const y = Math.max(0,horizon-2)*t;
+          if (snow) c.fillRect(x,y,2*depth,2*depth);
+          else {
+            const length = Math.min(y,10*depth);
+            c.moveTo(x,y);
+            c.lineTo(x-air.drift*length/horizon,y-length);
+          }
+        }
+        if (!snow) c.stroke();
+      }
+    }
     c.save();
     c.translate(center,horizon);
     for (const mirror of [true,false]) {
@@ -209,7 +289,7 @@ export function createCourt(canvas) {
         c.drawImage(halo,x(-1.8),y(6.2),a*3.6,a*3.6);
         // Thin layers of haze, strongest at the far end of the arcade.
         if (z>8) {
-          c.fillStyle='rgba(189,166,162,'+ Math.min(.67,(z-8)**2*.0002)+')';
+          c.fillStyle='rgba('+palette.haze+','+ Math.min(.67,(z-8)**2*.0002 + (air?.mist ?? 0)*.55)+')';
           c.fillRect(x(-5.6),y(7.7),11.2*a,7.71*a);
         }
       }
