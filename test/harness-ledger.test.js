@@ -169,3 +169,136 @@ test('the ledger is still there after the world is closed and opened again, and 
   await assert.rejects(cli('ledger', 'remove', 'ffff'), /No entry with id ffff/);
   assert.match((await cli('events')).text, /ledger expense [0-9a-f]{8} removed/);
 });
+
+// ---- Review fixes (L1, L2, L6, L10). The clock is fixed at noon UTC on the 15th, which is the
+// same month in every time zone, and every day below is named, so these hold anywhere.
+const { Runner } = require('../src/harness/runner');
+const MID = Date.UTC(2027, 0, 15, 12);
+const JAN = { from: D(2027, 1, 1), to: D(2027, 1, 31) };
+const cliIn = (dir) => async (...args) => { const lines = []; const code = await main([...args, '--dir', dir], (line) => lines.push(String(line))); return { code, text: lines.join('\n') }; };
+
+test('a scripted step is not a model call: it is in no estimate and takes no price', async (t) => {
+  const { dir, h, events } = world(t, MID);
+  const l = h.ledger, r = new Runner(h);
+  try {
+    // A real run of the scripted provider through the real runner. Not AI.
+    const project = h.createProject({ name: 'Charts' });
+    const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Hello.' }] } });
+    const task = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Say hello', goal: 'Say hello.' });
+    r.start(); await r.idle();
+    assert.equal(h.task(task.id).status, 'done');
+  } finally { r.close(); }
+  assert.deepEqual(events('step.model').map((e) => [e.data.provider, e.data.tokensIn, e.data.tokensOut]), [['scripted', 0, 0]], 'the record holds the scripted step');
+
+  let c = l.modelCosts(JAN);
+  assert.deepEqual([c.models, c.totals, c.unpriced], [[], [], 0], 'and the estimate lists no model for it, priced or not');
+  for (const provider of ['scripted', ' Scripted '])
+    assert.throws(() => l.setPrice({ provider, model: 'script', inputPerMillion: 0, outputPerMillion: 0, currency: 'EUR' }, null), /A script is not a model: the scripted provider is not AI, uses no tokens and has no price\. Write a price for a model the record shows\./);
+  assert.deepEqual(l.prices(), []);
+
+  // A model's call in the same days is listed as before.
+  h.events.append('step.model', { seq: 1, provider: 'ollama', model: 'qwen3:8b', tokensIn: 2000000, tokensOut: 0, estimated: false, ms: 5, toolCalls: 0 });
+  l.setPrice({ provider: 'ollama', model: 'qwen3:8b', inputPerMillion: 50, outputPerMillion: 150, currency: 'EUR' }, null);
+  // A price for the script that an earlier build saved changes nothing, and can be removed.
+  h.run("INSERT INTO model_prices(provider,model,input_per_million,output_per_million,currency,revision,updated_at) VALUES('scripted','script',900,900,'EUR',1,?)", MID);
+  c = l.modelCosts(JAN);
+  assert.deepEqual(c.models.map((m) => [m.provider, m.model, m.calls, m.cost]), [['ollama', 'qwen3:8b', 1, 100]]);
+  assert.deepEqual([c.totals, c.unpriced], [[{ currency: 'EUR', cost: 100 }], 0]);
+  assert.deepEqual(l.removePrice('scripted', 'script', 1).map((p) => p.provider), ['ollama']);
+
+  h.close();
+  const cli = cliIn(dir);
+  const costs = (await cli('ledger', 'costs', '--from', '2027-01-01', '--to', '2027-01-31')).text;
+  assert.match(costs, /ollama qwen3:8b\s+1 call\(s\)/);
+  assert.doesNotMatch(costs, /script/i, 'the command line lists no scripted step among the models');
+  await assert.rejects(cli('ledger', 'price', '--provider', 'scripted', '--model', 'script', '--in-price', '0', '--out-price', '0', '--currency', 'EUR'), /A script is not a model/);
+});
+
+test('a department the ledger names can be removed: its entries and recurring items stay, and name no department', (t) => {
+  const { h, events } = world(t, MID);
+  const l = h.ledger;
+  const sales = h.createDepartment({ name: 'Sales' }), ops = h.createDepartment({ name: 'Ops' });
+  const sale = l.add({ kind: 'revenue', amount: 250000, currency: 'EUR', category: 'sales', day: D(2027, 1, 10), departmentId: sales.id });
+  l.add({ kind: 'expense', amount: 700, currency: 'EUR', category: 'tools', day: D(2027, 1, 11), departmentId: ops.id });
+  const rent = l.addRecurring({ kind: 'expense', amount: 120000, currency: 'EUR', category: 'rent', every: 'month', nextDay: D(2027, 1, 10), departmentId: sales.id });
+  // An ended item can only stay as it is: no action changes or deletes it.
+  const lease = l.addRecurring({ kind: 'expense', amount: 9000, currency: 'EUR', category: 'old lease', every: 'year', nextDay: D(2027, 1, 10), departmentId: sales.id });
+  l.endRecurring(lease.id, lease.revision);
+  const byDepartment = () => l.summary(JAN).byDepartment.map((x) => [x.name, x.revenue, x.expense]).sort();
+  assert.deepEqual(byDepartment(), [['Ops', 0, 700], ['Sales', 250000, 0]]);
+  const totals = l.summary(JAN).totals;
+
+  let shown = null;
+  try { h.removeDepartment(sales.id); } catch (e) { shown = e; }
+  assert.equal(shown, null, 'the owner is shown no database error');
+  assert.deepEqual(h.departments().map((d) => d.name), ['Ops']);
+  assert.equal(events('department.removed').length, 1);
+
+  // Everything the owner recorded is still there. What named Sales names no department now.
+  const kept = l.list(JAN);
+  assert.equal(kept.total, 2);
+  assert.deepEqual(kept.entries.map((e) => [e.category, e.amount, e.departmentId, e.departmentName]), [['tools', 700, ops.id, 'Ops'], ['sales', 250000, null, null]]);
+  assert.deepEqual(l.recurring().map((x) => [x.category, x.departmentId, x.departmentName, x.endedAt != null]), [['rent', null, null, false], ['old lease', null, null, true]]);
+  assert.deepEqual(l.summary(JAN).totals, totals, 'no sum of the record changed');
+  assert.deepEqual(byDepartment(), [['Ops', 0, 700]]);
+
+  // The copy the owner had open still saves, and the item still comes round, for no department.
+  assert.equal(l.update(sale.id, { memo: 'Harbour Charts order' }, sale.revision).departmentName, null);
+  const posted = l.post(rent.id, rent.revision);
+  assert.deepEqual([posted.entry.amount, posted.entry.day, posted.entry.departmentId], [120000, D(2027, 1, 10), null]);
+  // A department with nothing in the ledger goes as before.
+  h.removeDepartment(ops.id);
+  assert.deepEqual([h.departments().length, l.list(JAN).total], [0, 3]);
+});
+
+test('at the ledger\'s own limits every sum is still exact: the most entries, each of the largest amount', (t) => {
+  const { h } = world(t, MID);
+  const l = h.ledger, on = D(2027, 1, 10);
+  assert.ok(LIMITS.entries * LIMITS.amount <= Number.MAX_SAFE_INTEGER, 'the most entries times the largest amount is a whole number JavaScript keeps exactly');
+  const most = { kind: 'expense', amount: LIMITS.amount, currency: 'EUR', category: 'most', day: on };
+  // The limit is said in plain words, wherever an amount is written.
+  const said = /whole number of hundredths, above 0 \(12\.50 is 1250\)\. One entry holds at most 4,000,000,000\.00, so that sums stay exact\./;
+  assert.throws(() => l.add({ ...most, amount: LIMITS.amount + 1 }), said);
+  assert.throws(() => l.addRecurring({ kind: 'expense', amount: LIMITS.amount + 1, currency: 'EUR', every: 'month' }), said);
+  const first = l.add(most);
+  assert.equal(first.amount, 400000000000, 'the largest amount itself is accepted');
+  assert.throws(() => l.update(first.id, { amount: LIMITS.amount + 1 }, first.revision), said);
+
+  // Fill the ledger to one short of its limit with rows as add() writes them (20000 separate
+  // adds would only make this slow), then let add() record the last one.
+  h.run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<?)
+    INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,department_id,agent_id,recurring_id,revision,created_at,updated_at)
+    SELECT printf('00000000-0000-4000-8000-%012x', i), 'expense', ?, 'EUR', 'most', '', ?, NULL, NULL, NULL, NULL, 1, ?, ? FROM n`, LIMITS.entries - 2, LIMITS.amount, on, MID, MID);
+  l.add(most);
+  assert.throws(() => l.add(most), new RegExp(`The ledger keeps up to ${LIMITS.entries} entries\\.`));
+
+  const s = l.summary(JAN), total = LIMITS.entries * LIMITS.amount;
+  assert.equal(total, 8000000000000000);
+  assert.deepEqual(s.totals, [{ currency: 'EUR', revenue: 0, expense: total, net: -total, entries: LIMITS.entries }]);
+  assert.deepEqual(s.byCategory.map((x) => [x.name, x.expense]), [['most', total]]);
+  assert.equal(l.list(JAN).total, LIMITS.entries);
+});
+
+test('a recurring item takes no agent, and says so instead of dropping one', async (t) => {
+  const { dir, h } = world(t, MID);
+  const l = h.ledger;
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Hello.' }] } }), sales = h.createDepartment({ name: 'Sales' });
+  const seat = { kind: 'expense', amount: 2000, currency: 'EUR', category: 'seat', every: 'month', nextDay: D(2026, 6, 1) };
+  const said = /A recurring item takes no agent: it keeps a project and a department\. Leave the agent out, and set it on each entry after you record it\./;
+  assert.throws(() => l.addRecurring({ ...seat, agentId: ada.id, departmentId: sales.id }), said);
+  assert.throws(() => l.addRecurring({ ...seat, agentId: 'nobody' }), said);
+  assert.equal(l.recurring().length, 0, 'nothing was saved without its agent');
+  // "No agent" is what an item has, however it is said.
+  const item = l.addRecurring({ ...seat, agentId: null, departmentId: sales.id });
+  assert.deepEqual([item.agentId, item.departmentName], [null, 'Sales']);
+  h.close();
+
+  const cli = cliIn(dir);
+  await assert.rejects(cli('ledger', 'repeat', '--kind', 'expense', '--amount', '20', '--currency', 'EUR', '--every', 'month', '--category', 'seat', '--agent', 'Ada', '--department', 'Sales'), said);
+  const listed = (await cli('ledger', 'recurring')).text;
+  assert.equal(listed.split('\n').filter((x) => /every month/.test(x)).length, 1, 'the refused item was not kept');
+  // What the sentence tells the owner to do works: record the occurrence, then name the agent.
+  const posted = (await cli('ledger', 'post', item.id.slice(0, 8))).text;
+  assert.match(posted, /Recorded [0-9a-f]{8}  2026-06-01  expense\s+20\.00 EUR  seat  \[Sales\]/);
+  assert.match((await cli('ledger', 'edit', /Recorded ([0-9a-f]{8})/.exec(posted)[1], '--agent', 'Ada')).text, /Now .* expense\s+20\.00 EUR  seat  \[Sales, Ada\]/);
+});

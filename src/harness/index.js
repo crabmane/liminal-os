@@ -591,6 +591,10 @@ class Harness {
     if (standing) throw Error(`${d.name} still has ${standing} standing ${standing === 1 ? 'instruction' : 'instructions'}. Retire ${standing === 1 ? 'it' : 'them'} in the Training Academy first.`);
     this.events.transaction(() => {
       this.run('UPDATE agents SET department_id=NULL WHERE department_id=?', d.id);
+      // The Ledger is the owner's record and is kept: an entry or a recurring item (ended or not)
+      // that named this department names none afterwards.
+      this.run('UPDATE ledger_entries SET department_id=NULL WHERE department_id=?', d.id);
+      this.run('UPDATE ledger_recurring SET department_id=NULL WHERE department_id=?', d.id);
       this.run('DELETE FROM departments WHERE id=?', d.id);
       this.events.append('department.removed', { name: d.name });
     });

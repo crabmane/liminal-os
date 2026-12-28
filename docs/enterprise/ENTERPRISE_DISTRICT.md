@@ -714,9 +714,15 @@ bank or a provider's billing, or starts a task.
 
 - **An entry** is something the owner wrote down: revenue or an expense, an amount kept to two
   decimals (stored as whole hundredths, so sums are exact), a currency, a day, a category, a
-  memo, and optionally the project, department and agent it belongs to.
+  memo, and optionally the project, department and agent it belongs to. One entry holds at most
+  4,000,000,000.00 and the ledger keeps up to 20,000 entries. The two limits go together: even
+  with every entry at the largest amount, a sum stays a whole number the app adds exactly. A
+  larger amount is refused, and the sentence says the limit.
 - **Sums** are per currency for a range of days (this month by default), and by category,
   project, department and agent. Currencies are never added together or converted.
+- **Removing a department keeps the record.** Entries and recurring items (ended or not) that
+  named it stay as they are and name no department afterwards: they leave the by-department sums
+  and stay in the totals. The Ledger never holds up the removal.
 - **A day is a day of the calendar.** "Today" and "this month" follow this computer's own
   calendar, in any time zone: an entry made in the evening is dated that day, and what comes
   round falls due from the start of its day here. A day the calendar does not have
@@ -725,11 +731,15 @@ bank or a provider's billing, or starts a task.
 - **What comes round** (rent, a subscription, a retainer) is the owner's statement of it. It is
   never recorded by itself: the owner records each occurrence with one press, on the day it was
   due, and one that is not due yet is refused. An item set for the 31st uses a short month's last
-  day and goes back to the 31st after.
+  day and goes back to the 31st after. An item keeps a project and a department, and no agent: an
+  agent given for it is refused in a sentence, on the command line too, rather than dropped
+  unsaid. The agent is named on each entry after it is recorded.
 - **Model cost is an estimate, and says so.** The owner writes a price per million tokens for a
   model. The cost shown is the recorded tokens of that model in the range times that price. A
   model with no price is listed with its tokens and no cost, and is in no total: it is not
   counted as free. What a provider really charged is an expense the owner enters from the bill.
+  A scripted step is not a model call (the scripted provider is not AI and uses no tokens): it
+  is listed in no estimate, and a price for the scripted provider is refused.
 - **Events** say that an entry, a recurring item or a price was added, changed or removed. No
   amount or memo is in the log.
 - **Backup.** A world backup carries the three tables as they are. Nothing in them acts by

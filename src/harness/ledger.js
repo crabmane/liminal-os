@@ -11,12 +11,17 @@
 //   unpriced rather than counted as free. What a provider really charged is an expense the owner
 //   enters from the bill.
 // Amounts are whole numbers of hundredths of the currency (12.50 is 1250), so sums are exact.
-// Days are counted in UTC, as the Treasury counts them.
+// A day is a day of the calendar: "today" and "this month" follow this computer's own calendar.
+// Only the model-cost estimate counts recorded calls by days in UTC, as the Treasury counts them.
 const { randomUUID } = require('node:crypto');
 
 const KINDS = Object.freeze(['revenue', 'expense']);
 const EVERY = Object.freeze(['week', 'month', 'year']);
-const LIMITS = Object.freeze({ entries: 20000, recurring: 200, prices: 200, amount: 1e13, price: 1e9, category: 40, memo: 300, list: 500 });
+// The most one entry holds is 4,000,000,000.00. With the most entries the ledger keeps, all at that
+// amount, a sum is 8e15 hundredths: inside the range (up to 2^53 - 1) in which whole numbers are
+// exact. So no sum of the record can leave it; raise one of the two only by lowering the other.
+const LIMITS = Object.freeze({ entries: 20000, recurring: 200, prices: 200, amount: 4e11, price: 1e9, category: 40, memo: 300, list: 500 });
+const MOST = `${String(Math.floor(LIMITS.amount / 100)).replace(/\B(?=(\d{3})+$)/g, ',')}.${String(LIMITS.amount % 100).padStart(2, '0')}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CTRL = /[\x00-\x1f\x7f]/;
 const DAY = 86400000;
@@ -26,6 +31,11 @@ const MAX_STEP = 1e9;
 // As the Treasury counts: only a recorded call the harness could have written.
 const GOOD = `json_valid(data) AND json_type(data,'$.tokensIn')='integer' AND json_type(data,'$.tokensOut')='integer'
   AND json_extract(data,'$.tokensIn') BETWEEN 0 AND ${MAX_STEP} AND json_extract(data,'$.tokensOut') BETWEEN 0 AND ${MAX_STEP}`;
+// A scripted step is not a model call: the scripted provider is not AI, uses no tokens and has no
+// price. It is left out of the estimate, as the Treasury keeps it out of model use.
+const SCRIPTED = 'scripted';
+const NO_SCRIPT_PRICE = 'A script is not a model: the scripted provider is not AI, uses no tokens and has no price. Write a price for a model the record shows.';
+const NO_AGENT = 'A recurring item takes no agent: it keeps a project and a department. Leave the agent out, and set it on each entry after you record it.';
 
 const only = (x, keys, what) => {
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw Error(`${what} is a set of named fields.`);
@@ -38,7 +48,7 @@ function line(x, name, max) {
   return v.trim();
 }
 const kind = (v) => { if (!KINDS.includes(v)) throw Error(`An entry is one of: ${KINDS.join(', ')}.`); return v; };
-const amount = (v, max = LIMITS.amount) => { if (!Number.isSafeInteger(v) || v <= 0 || v > max) throw Error('Give the amount as a whole number of hundredths, above 0 (12.50 is 1250).'); return v; };
+const amount = (v, max = LIMITS.amount) => { if (!Number.isSafeInteger(v) || v <= 0 || v > max) throw Error(`Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most ${MOST}, so that sums stay exact.`); return v; };
 const currency = (v) => { if (typeof v !== 'string' || !/^[A-Z]{3}$/.test(v)) throw Error('A currency is three capital letters, like EUR.'); return v; };
 // A day is a day of the calendar, kept as the UTC midnight that names it (2027-03-31 is
 // Date.UTC(2027, 2, 31) wherever this computer is).
@@ -183,6 +193,8 @@ class Ledger {
     const h = this.h;
     let id;
     h.events.transaction(() => {
+      // The table keeps no agent for what comes round: an agent given here would be dropped unsaid.
+      if (input && typeof input === 'object' && input.agentId !== undefined && input.agentId !== null && input.agentId !== '') throw Error(NO_AGENT);
       const c = this.cleaned(input, ['every', 'nextDay']);
       if (!EVERY.includes(input.every)) throw Error(`A recurring item comes round every one of: ${EVERY.join(', ')}.`);
       if (h.get('SELECT COUNT(*) AS n FROM ledger_recurring').n >= LIMITS.recurring) throw Error(`The ledger keeps up to ${LIMITS.recurring} recurring items.`);
@@ -232,6 +244,7 @@ class Ledger {
     only(input, ['provider', 'model', 'inputPerMillion', 'outputPerMillion', 'currency'], 'A model price');
     const h = this.h, provider = line(input.provider, 'provider', 40), model = line(input.model, 'model', 120);
     if (!provider || !model) throw Error('A price names a provider and a model, as the record shows them.');
+    if (provider.toLowerCase() === SCRIPTED) throw Error(NO_SCRIPT_PRICE);
     const price = (v) => { if (!Number.isSafeInteger(v) || v < 0 || v > LIMITS.price) throw Error('Give each price as a whole number of hundredths per million tokens, 0 or more.'); return v; };
     const inn = price(input.inputPerMillion), out = price(input.outputPerMillion), cur = currency(input.currency);
     h.events.transaction(() => {
@@ -264,14 +277,14 @@ class Ledger {
 
   // Recorded tokens in a range of days, by model, times the owner's price for that model. Always an
   // estimate: the tokens are the record's, the price is the owner's figure. A model with no price
-  // is listed with its tokens and no cost, and is not in any total.
+  // is listed with its tokens and no cost, and is not in any total. Scripted steps are not listed.
   modelCosts(q = {}) {
     only(q, ['from', 'to'], 'A ledger query');
     const h = this.h, { from, to } = this.range(q);
     const prices = new Map(this.prices().map((p) => [p.provider + '\u0000' + p.model, p]));
     const rows = h.all(`SELECT json_extract(data,'$.provider') AS provider, json_extract(data,'$.model') AS model, SUM(json_extract(data,'$.tokensIn')) AS tin, SUM(json_extract(data,'$.tokensOut')) AS tout,
       COUNT(*) AS calls, MAX(CASE WHEN json_extract(data,'$.estimated') IN (1, json('true')) THEN 1 ELSE 0 END) AS est
-      FROM events WHERE type='step.model' AND at>=? AND at<? AND ${GOOD} GROUP BY 1, 2 ORDER BY 1, 2`, from, to + DAY);
+      FROM events WHERE type='step.model' AND at>=? AND at<? AND ${GOOD} AND json_extract(data,'$.provider') IS NOT ? GROUP BY 1, 2 ORDER BY 1, 2`, from, to + DAY, SCRIPTED);
     const models = [], totals = new Map();
     for (const r of rows) {
       const p = prices.get(String(r.provider) + '\u0000' + String(r.model));
