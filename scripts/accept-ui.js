@@ -1545,22 +1545,30 @@ let app;
       getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)' &&
       getComputedStyle(el.querySelector('canvas')).display === 'none';
   });
-  const allBlack = await app.evaluate(async ({ BrowserWindow }) => {
-    const image = await BrowserWindow.getAllWindows()[0].webContents.capturePage();
-    // Native bitmap on supported desktop builds is BGRA. Check every colour channel.
-    const pixels = image.toBitmap();
-    if (!pixels.length) return false;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] || pixels[i + 1] || pixels[i + 2] || pixels[i + 3] !== 255) return false;
-    }
-    return true;
-  });
+  // The DOM can report the new colour while capturePage still sees the
+  // previous compositor frame. Require two consecutive opaque black frames.
+  let blackFrames = 0, samples = 0;
+  const deadline = Date.now() + 3000;
+  do {
+    await p.waitForTimeout(100);
+    const allBlack = await app.evaluate(async ({ BrowserWindow }) => {
+      const image = await BrowserWindow.getAllWindows()[0].webContents.capturePage();
+      const pixels = image.toBitmap();
+      if (!pixels.length) return false;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] || pixels[i + 1] || pixels[i + 2] || pixels[i + 3] !== 255) return false;
+      }
+      return true;
+    });
+    samples++;
+    blackFrames = allBlack ? blackFrames + 1 : 0;
+  } while (blackFrames < 2 && Date.now() < deadline);
   await p.keyboard.press('Escape');
   const restored = await blackPreview.evaluate(el => document.activeElement === el);
   await p.check('#display-oledMinutes-0');
   await p.waitForSelector('html[data-oled]', { state: 'detached' });
   check('OLED covers the window in black, restores focus and keeps the Palm Court interval',
-    blank && allBlack && restored && await p.isChecked('#display-idleMinutes-5'), { blank, allBlack, restored });
+    blank && blackFrames === 2 && restored && await p.isChecked('#display-idleMinutes-5'), { blank, blackFrames, samples, restored });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
