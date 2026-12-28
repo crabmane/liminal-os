@@ -1,0 +1,333 @@
+# LIMINAL OS — The Enterprise District
+
+An expansion of the existing app into a local-first AI business operating system. It is not a
+second app, a second database or a replacement for anything that works today. The owner's brief of
+25 December 2026 sets the goal (phases 0 to 10 and the acceptance list at the end of this page).
+[AGENTS.md](../../AGENTS.md), the [Living Hypernet](../multiverse/LIVING_HYPERNET.md) roadmap and
+the [threat model](../multiverse/THREAT_MODEL.md) stay binding. Machine-readable state is in
+[ENTERPRISE_DISTRICT_STATUS.json](ENTERPRISE_DISTRICT_STATUS.json).
+
+Resume here: read this page, then the first phase below that is not marked done.
+
+## Rules this work keeps
+
+- The Node/SQLite harness in `src/harness` is the one authority for real work. New business state
+  is a numbered step in `src/harness/db.js`, never a new store beside it.
+- Every state shown comes from a typed, persisted harness event. An idle agent is shown idle.
+- Nothing written down grants anything. Experience, rank, reputation, a policy text or a budget
+  record never adds a tool, a permission or an autonomy level. Only the owner does that.
+- A scripted run is labelled "scripted (not AI)". No integration, cost or telemetry is invented.
+  A money figure is unknown unless a provider reported it or it is an estimate from named pricing.
+- Sensitive and outward actions stay behind an approval bound to that exact call.
+- The renderer stays unprivileged: allowlisted native actions only.
+- No merge, release, spend, live credential or public post without the owner's say-so.
+
+## Phase 0 — audit (2026-12-28, main `a246389`)
+
+Baseline on a clean checkout after `npm ci`: `npm run check` passed, 664 tests, 663 passed, 1
+skipped by design, rehearsal passed. (Without `npm ci` 42 tests fail on the missing `linkedom`
+package; that is the environment, not the code.)
+
+**The main finding: a world is already an organization.** `src/core/multiverse.js` creates,
+switches, archives and restores up to 12 worlds, each with its own folder, its own `harness.db`,
+workspaces, memory and colony. Existing tests prove worlds do not mix. So multi-organization
+isolation is not built a second time inside one database. Each world gets an organization profile,
+and the world switcher is the organization switcher.
+
+| Brief | Already in main | Gap | Phase |
+| --- | --- | --- | --- |
+| Organizations, isolated data | Worlds (`multiverse.js`), world backup and restore (`backup.js`) | Profile, objectives, products, customers, brand, procedures, policies, KPIs, budgets | 1 |
+| HR and AI employees | `agents`, `departments`, lead and hire, dismiss and rehire with history (`hr.js`), 16 professional classes (`classes.js`), office desk (`office.js`), avatars, per-agent provider | Custom positions, schedules, spending limits, autonomy level, reviews, promote, suspend, retrain, templates per role | 2 |
+| Progression | Recorded steps, tokens and results per task | Ranks and XP from verified work only; never a permission | 2 |
+| Training Academy | `academy_enrollments`, `academy_attempts`, `evaluations` (`src/core/ecosystem.js`, `academy.js`), skill registry (`skill-registry.js`) | SOPs and corrections as scoped instructions retrieved in later tasks, prompt versions, evaluation sets, regression runs; adaptation by memory stated apart from fine-tuning | 2 |
+| Knowledge Library | Layered memory with FTS5, versions, sources, ingest, export, import, citations (`memory.js`) | Document types, access by organization, department, project and employee, optional local semantic search, retrieval events for the library | 3 |
+| Memory Bank | Agent, department, project and colony layers; inspect, edit, delete, export | Retention policies, summarization, user preferences layer, encrypted backup where configured | 3 |
+| Operations Center | Tasks with parents, priority, board, budgets, approvals; workflows with runs, steps, retry, schedule, triggers, approval steps, templates (`automation.js`); emergency Stop All | Dependencies, milestones, deadlines, supervisor decomposition, checkpoints, visual builder parity | 4 |
+| Planning rooms | Task and usage data | Planning record (objective, breakdown, assignees, estimate against actual) with meeting events | 4 |
+| Automation Control Room | Interval and daily schedules, event triggers, missed-run handling | Cron expressions, file-change, repository, webhook, email and calendar triggers, each behind its own grant | 4 |
+| Model Research Lab | Providers: Ollama, OpenAI-compatible, Claude Code CLI, scripted, Magnitude; workers (`workers.js`) | Routing by capability, cost, latency, context, privacy; health checks, fallback, context compression, budget enforcement | 5 |
+| Communications and MCP | Loopback API (`api.js`), MCP client and receipts (`src/core/mcp-client.js`) | MCP server over the harness with scoped, revocable grants; integration adapters | 5 |
+| Marketing, Media, CRM | Studio artifacts (`studio-artifact.js`), release drafts | Campaigns, calendar, drafts; media job queue with adapters; contacts, leads, pipeline, follow-ups; publish and send only on approval | 6 |
+| Treasury | Recorded usage, historical department ledger (`economy.js`), budget envelope (`budget-envelope.js`), telemetry | Revenue and expense ledger, price provenance, limits that pause work, alerts | 6 |
+| Engineering | Repository, checks, commit, patch, worktrees (`devtools.js`, `src/core/worktree.js`) | Issues, review, scans, release preparation, deploy adapters behind approval | 7 |
+| Web Studio | None found | Site plan, templates, local preview, accessibility and SEO checks | 7 |
+| Physical world | Colony map, wings, offices, 3D editions | Department buildings bound to real records (with the Infinite City work) | 8 |
+| Security and approvals | Risk-rated tools, call-bound approvals, workspace scope, redaction, audit events, Stop All, restore disarm | Autonomy levels 0 to 5, role policies, approval office queue, retention policy | 2, 4, 9 |
+
+"Already in main" names what was seen in the schema, exports and documents during the audit. Each
+phase re-reads its modules before changing them.
+
+## Shared contract with the Infinite City
+
+Agreed 2026-12-28 with that thread. The city mints no operational IDs and adds no harness steps;
+its tables live in the world's `housing.db` with a `city_` prefix. This work owns harness steps 11
+and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/app.mjs`,
+`src/desktop/main.js` and `preload.js`.
+
+- Buildings point at records as `{kind: agent|department|project|task|org, id}`.
+- `harness.org.view()` describes the active world's organization. Other worlds come from
+  `worlds.list()` by label only, so a building of another organization shows a name and nothing
+  else. Lots are keyed by world id: a restored copy keeps its organization id.
+- State reaches the city only as typed rows in `events`, each carrying `orgId`.
+- Panel ids: `hq` (phase 1), then `treasury`, `academy`, `library`, `crm`, `marketing`, `studio`,
+  `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
+  `market`, `workflows`, `desktop`.
+
+## Phase 1 — organization and shared data
+
+### 1a · The organization's own record (done at source level, 2026-12-28)
+
+Harness schema 11 adds `org_profile` (one row: UUID, name, mission, identity, revision) and
+`org_records` (objective, product, customer, brand, procedure, policy, kpi, budget; each with
+title, text, a small typed data object, an optional department and project, a revision, and
+active or archived). `src/harness/org.js` is the only writer.
+
+- Founding is an explicit owner action, once per world. The ID is made by the harness.
+- Edits name the revision last read; an older click is refused. Unknown fields are refused, not
+  ignored. Records are archived, never deleted. A removed department clears the link and keeps the
+  record.
+- Events: `org.created`, `org.updated`, `org.record.saved`, `org.record.archived`.
+- Command line: `org show|found|set|add|list|edit|archive|restore` in `src/harness/cli.js`.
+- A world backup carries both tables. On restore, a profile or record this build would not have
+  written is dropped, and a link to a department or project the backup lacks is cleared.
+- A KPI's current value is the owner's reading with its date. A budget is a plan in tokens, money
+  or both. Neither is measured or enforced yet; enforcement belongs to the Treasury in phase 6.
+
+Evidence (Linux source tests, real SQLite, no model): `test/harness-org.test.js`, 7 tests:
+found once and kept across a restart; stale and malformed edits refused; all eight kinds;
+writing grants nothing (agents, tasks, approvals, tool calls, departments, settings unchanged);
+two worlds never see each other's organization, on disk included; backup restore keeps valid rows
+and drops changed ones (this test fails when the restore step is set aside); the command line.
+`test/harness-upgrade.test.js` opens worlds saved at schemas 1 to 11.
+Not yet covered: a screen in the app, native packaged run, other editions.
+
+### 1b · Executive Headquarters screen (done, 2026-12-28)
+
+Panel `hq` in the Electron window (`src/ui/hq-panel.mjs`), opened from the Nexus district's menu
+and from Station tools in the Atrium, with no walking. A building can open it too (`opens: 'hq'`).
+It founds the organization, edits the profile, and writes, edits, archives and restores records of
+all eight kinds. The window calls six named harness actions (`harnessOrg`, `harnessOrgFound`,
+`harnessOrgUpdate`, `harnessOrgRecordAdd`, `harnessOrgRecordUpdate`, `harnessOrgRecordArchive`)
+through the existing allowlisted bridge; the harness makes every ID and checks every field again.
+The screen says in place that KPI values are the owner's own readings and that a budget does not
+pause work yet. Every control has its own accessible name.
+
+Evidence:
+- `test/hq-ui.test.mjs`: the page's own controls over a real harness: found, add a KPI, a refused
+  budget shown with the harness's reason and nothing kept, edit, rename, archive, restore, a stale
+  click refused, and no agent, task or approval made.
+- `xvfb-run -a npm run accept:ui` on Linux: 80 of 80 checks passed, including "Executive
+  Headquarters founds the organization and saves a record in the real window, starting no work".
+  Picture from that run: [evidence/executive-headquarters.png](evidence/executive-headquarters.png).
+- `npm run check`: see the commit message for the count at this head.
+
+Not yet covered: Windows and macOS windows (hosted checks run on the pull request), the Godot
+editions, and the organization shown on the 3D city (phase 8, with the Infinite City).
+
+## Phase 2 — HR, profiles, progression, training
+
+### 2a · Personnel files (done at source level, 2026-12-28)
+
+Harness schema 12 adds `agents.title`, `agents.rank`, `agents.file_revision` and the table
+`agent_reviews`. `src/harness/personnel.js` is the only writer.
+
+- **Experience is never stored.** It is counted on request from the record: a finished task 10, a
+  finished delegated task 5, a write (a file, a commit or a memory note) the owner approved that
+  then ran and succeeded 5, a check run for the agent's task that passed 5 (each check once for a
+  task, however often the task ran it), an owner's commendation 15. Tokens, steps, time, failed
+  or denied work and anything done by the scripted provider count for nothing, and the file says
+  how many scripted tasks it left out.
+- **A rank is a name the owner gives**, up only as far as the counted experience supports
+  (Intern 0, Junior Associate 50, Associate 150, Specialist 300, Senior Specialist 500, Team Lead
+  800, Department Manager 1200, Director 1700, Executive 2300, Chief Operator 3000), down at any
+  time. Neither experience nor rank changes a tool, approval, budget, department, model or
+  permission. A promoted agent's next write still waits for the owner.
+- Reviews are the owner's words: commended, noted or corrected, with a note and optionally one of
+  that agent's tasks. A former employee's file stays readable and is not reviewed or promoted.
+- Events: `hr.title`, `hr.reviewed`, `hr.rank`. A check run for an agent's task is now
+  recorded against that task and agent, so it stays traceable after old runs are pruned.
+- Command line: `hr file|ranks|title|review|rank`. Window: a "Personnel file" in each card of the
+  HR Department (`src/ui/personnel-file.mjs`), through four named harness actions.
+- Backup restore resets an impossible rank or title and drops reviews this build would not have
+  written.
+
+Evidence (Linux): `test/harness-personnel.test.js` (6 tests; the model is a stand-in function
+handed to the real runner, a fixture and not inference) and `test/personnel-ui.test.mjs`.
+Checks before schema 12 carry no task link, so they are not counted; nothing is back-filled.
+
+### 2b · Autonomy levels and suspension (done at source level, 2026-12-28)
+
+Harness schema 13 adds `agents.autonomy` (0 to 5, default 5) and `agents.suspended_at`.
+`src/harness/autonomy.js` holds the ladder and is the only writer.
+
+| Level | Name | Adds |
+| --- | --- | --- |
+| 0 | Read-only | Reads the workspace, repository and the memory it may see |
+| 1 | Research and recommendations | Saves notes to memory, each with approval |
+| 2 | Drafting and local preparation | Writes workspace files, each with approval |
+| 3 | Approved, bounded execution | Commits, runs the owner's checks, uses plugin tools, each under its own rule |
+| 4 | Scheduled execution | Takes steps in runs a schedule or a trigger started |
+| 5 | Delegation | Hands work to other agents, within the existing limits |
+
+- **Levels only take away.** Level 5 is exactly what every agent could do before levels existed,
+  so a world saved earlier behaves as it did, and every existing rule still applies at every
+  level: a write still needs an approval bound to that exact call.
+- **Only the owner changes a level**, through two named actions. No tool an agent can call
+  touches it, and reviews, rank, experience and any text in a task, a memory or a policy leave it
+  alone. A tool kind added later is closed below level 3 until it is placed on the ladder.
+- **Enforced where the work happens** (`src/harness/runner.js`): a planned call above the level
+  is refused before any approval is asked and the agent is told why; a call approved earlier is
+  refused too if the level was lowered since, and its approval is made void. The model is not
+  offered tools above its level. A run started by a schedule or a trigger fails its step for an
+  agent below level 4 (`src/harness/automation.js`), and work inside such a run cannot be
+  delegated to one either; the same run started by hand goes on. An approval made void this way
+  is recorded as void (`approval.decided`).
+- **Suspension**: a suspended agent is given no new task, none of its queued tasks is started,
+  and delegating to it fails plainly. Finished work stays on file.
+- Events: `hr.autonomy` {name, from, to}, `hr.suspended` {name, suspended}.
+- Command line: `hr levels|level|suspend|reinstate`. Window: level and suspension controls in
+  the personnel file.
+
+Evidence (Linux): `test/harness-autonomy.test.js`, 7 tests: every tool placed; all six levels
+against six kinds of call; a level lowered under a pending approval; only the owner changes a
+level; scheduled against hand-started runs; suspension and reinstatement; restart and command
+line. Three of them fail when the runner's check is set aside. `test/personnel-ui.test.mjs`
+drives the controls in the page.
+
+### 2c · Training Academy (done, 2026-12-28)
+
+Harness schema 14 adds `instructions`, `instruction_versions` and `instruction_uses`.
+`src/harness/academy.js` is the only writer.
+
+- **Standing instructions** for everyone, one department, one project or one agent, as an
+  instruction, a procedure or a correction. Rewording keeps the earlier wording. Retiring keeps
+  the record and gives it to no further task.
+- **Later tasks really read them.** When a task is created the harness adds the instructions that
+  cover it (the agent's own first, then its department's, the project's, everyone's; at most 12
+  and 6,000 characters), records which wording each task was given, and appends
+  `academy.applied`. The screen shows how many tasks each instruction was given to.
+- **Corrections stick.** A "corrected" review with a note becomes, in one press and only once, a
+  standing instruction for that agent; their next task reads it.
+- **This is reading, not training.** No model is trained or tuned, and the screen and the command
+  line say so. An instruction is words: tool offers, approvals and autonomy levels are checked in
+  code whatever it says, and a test tries exactly that. Below level 5 the agent is also told its
+  level in its opening words; at level 5 the opening words are what they always were.
+- A restored backup brings every instruction back switched off, for the owner to read first.
+- Events: `academy.saved`, `academy.retired`, `academy.applied`. Command line:
+  `academy list|show|corrections|add|edit|retire|restore|from-review`. Window: panel `academy`
+  (`src/ui/academy-panel.mjs`), from the Residential district's menu and the HR Department.
+
+Evidence (Linux): `test/harness-academy.test.js` (6 tests; the stand-in model records exactly
+what it was sent) and `test/academy-ui.test.mjs`. `xvfb-run -a npm run accept:ui` passed 82 of
+82 with a step that saves and retires an instruction in the real window. Picture:
+[evidence/training-academy.png](evidence/training-academy.png).
+
+Not built yet from the brief's academy list: evaluation sets, benchmarks, model comparison and
+regression runs. They need real model runs to mean anything and are planned with the model
+router in phase 5. Skill libraries stay with the existing skill registry until then.
+
+### 2d · Treasury and spending limits (done, 2026-12-28)
+
+Harness schema 15 adds `spend_limits`. `src/harness/treasury.js` is the only writer.
+
+- **Recorded use**: tokens from `step.model` events, for the organization, each department (as
+  it was when each call was sent) and each agent, for today, this month and in total. Estimated
+  counts are marked. **No amount of money is shown**: nothing in the app knows a price yet, and
+  the screen and command line say so. Days and months are counted in UTC.
+- **Limits that pause**: the owner sets a limit in tokens for an agent, a department or the
+  organization, per day, per month or in total. The runner asks before it starts a task and
+  before every model call. At a limit the task goes back to the queue as it stands and is picked
+  up again when the period turns over or the limit is raised; nothing is cancelled and no step
+  is repeated. The agent is shown blocked, with the reason, whether it was held before a task
+  started or in the middle of one. The pause and the release are each recorded once
+  (`treasury.paused`, `treasury.resumed`). A department cannot be removed while it has a limit
+  or an active standing instruction: lifting either is its own action.
+- A recorded call counts only if the harness could have written it. A hand-edited row is left
+  out and the total is marked incomplete, so such a row can neither hide use from a limit nor
+  break the count.
+- **Honest about what it is**: one call can pass a limit by the size of its own reply, so this is
+  a pause at a threshold and not a guarantee about a bill. Scripted (not AI) work uses no tokens
+  and is never paused. Budget records written at headquarters stay plans; only a limit holds work.
+- Only the owner sets or removes a limit; no tool an agent can call touches one.
+- Events: `treasury.limit`, `treasury.paused`, `treasury.resumed`. Command line:
+  `treasury report|limits|limit|unlimit`. Window: panel `treasury`, from the Observatory's menu
+  and the Executive Headquarters.
+
+Evidence (Linux): `test/harness-treasury.test.js` (6 tests with the harness's own clock set by
+the test; three fail when the runner's gate is set aside) and `test/treasury-ui.test.mjs`.
+`xvfb-run -a npm run accept:ui` passed 83 of 83, with a step that checks the shown total against
+the record and sets and removes a limit. Picture: [evidence/treasury.png](evidence/treasury.png).
+
+Not built yet: prices and money, revenue and expense entries, alerts, hardware use by agent.
+Those are phase 6.
+
+### Independent review before the merge (2026-12-28)
+
+Before this work went to main, four reviewers who had not seen how it was written each read the
+whole change against this page and AGENTS.md (permissions, restored backups and untrusted input,
+data and counting, the window and its tests), and a second reviewer tried to refute every
+finding. 26 findings were confirmed: 1 high, 9 medium, 16 low. All 26 are fixed, each with a
+test; with the fixes set aside, 15 tests fail.
+
+The ones that mattered most: a hand-edited `step.model` row could hide use from every spending
+limit or stop the scheduler; work in a scheduled run could reach an agent below level 4 by
+delegation; an approved check earned experience twice, and a repeated check earned it each time;
+a legitimately written instruction of a removed department was dropped on restore; a restored
+row with an integer JavaScript cannot hold refused the whole restore; clearing a limit's field
+set it to zero; and controls shared names when two records shared a title.
+
+A second and last round then read only the fixes. The reviewer of the harness fixes found
+nothing. The reviewer of the screens found five things, two medium and three low, and a second
+reader confirmed all five. They were about one subject: the name of a control for a record that
+shares its title with another. The Treasury numbered the owner alone, so a daily and a monthly
+limit of one owner got a "(2)" that came and went; Headquarters and the Academy numbered by
+position on each draw, so after an archive the same name pointed at another record; a title
+could equal one of the page's own control names; and the acceptance pattern for the
+organization's row did not end at the row's end. Now a limit is named by its owner and period,
+records are numbered in the order they were made over every record the screen can show, and names
+are compared as they are heard. `src/ui/names.mjs` does it for all three screens, and
+`test/control-names.test.mjs` draws each screen over a real harness and presses its buttons:
+with the screen changes set aside, three of its four tests fail.
+
+After both rounds and a merge of main (`48ba120`, which added the Station Board and the release
+button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
+`xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
+
+## Later phases
+
+Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when
+the one it depends on is verified.
+
+| Phase | Scope | Gate |
+| --- | --- | --- |
+| 2 | Positions, schedules, spending limits, autonomy levels 0 to 5 set only by the owner, reviews, ranks and XP from verified work, academy instructions and corrections retrieved in later tasks | A promoted agent has no new permission; a correction is found again by a later task |
+| 3 | Library document types and access scopes, retention, summaries, retrieval events | A task cites what it retrieved; a department cannot read another's private shelf |
+| 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
+| 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
+| 6 | Campaigns, media queue, CRM, treasury ledger with limits that pause | A limit pauses real work; nothing is sent or published without approval |
+| 7 | Engineering and web production flows | A site preview is built locally and checked |
+| 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
+| 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
+| 10 | Documents, migration tests, packaging, release candidate | Owner authorizes; publishing is the release thread's |
+
+## Acceptance (owner's list)
+
+Seventeen checks, tracked one by one in the status file: create an organization; hire specialized
+employees; configure models, skills and permissions; provide shared knowledge; assign a complex
+objective; watch agents decompose and execute real tasks; review tokens and costs; approve or
+reject sensitive actions; schedule recurring workflows; inspect agent memory; train agents through
+feedback; produce real artifacts; explore departments showing real state; restart without loss;
+export and restore; cross-platform tests; and the product-launch run end to end.
+
+A check is `complete` only with a user-facing scenario verified in the window and its regressions
+recorded. `partial` means part of it is verified. `existing` means main already had something for
+it before this work and it has not yet been checked against the brief. Nothing is rounded up.
+
+## Known limits and blockers
+
+- Live model runs need the owner's provider or a local Ollama; none is used in tests.
+- Windows and macOS packaged runs happen on hosted CI or the owner's PC, not in this container.
+- External services (GitHub, Drive, Gmail, Calendar, Discord, Notion, media generation) each need
+  the owner's own account and an explicit grant. Until then their adapters are built against
+  documented APIs and tested only up to the boundary, and are reported as not connected.
+- Nothing is signed. Publishing a release needs the owner.

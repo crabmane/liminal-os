@@ -9,9 +9,27 @@ const AGENT_STATES = Object.freeze(['idle', 'planning', 'working', 'tool', 'coll
 const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'waiting', 'done', 'failed', 'cancelled']);
 const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 
+// What an organization writes down about itself (src/harness/org.js).
+const ORG_KINDS = Object.freeze(['objective', 'product', 'customer', 'brand', 'procedure', 'policy', 'kpi', 'budget']);
+
 // Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
 const TYPES = Object.freeze({
+  'academy.saved': { instructionId: 's', scope: ['colony', 'department', 'project', 'agent'], kind: ['instruction', 'procedure', 'correction'], title: 's', version: 'i', created: 'b' },
+  'academy.retired': { instructionId: 's', title: 's', retired: 'b' },
+  'academy.applied': { count: 'i' },
+  'treasury.limit': { limitId: 's', scope: ['agent', 'department', 'organization'], period: ['day', 'month', 'total'], tokens: 'i', removed: 'b' },
+  'treasury.paused': { limitId: 's', scope: ['agent', 'department', 'organization'], period: ['day', 'month', 'total'], tokens: 'i', used: 'i' },
+  'treasury.resumed': { limitId: 's', scope: ['agent', 'department', 'organization'], period: ['day', 'month', 'total'] },
+  'org.created': { orgId: 's', name: 's' },
+  'org.updated': { orgId: 's', name: 's', fields: 'o' },
+  'org.record.saved': { orgId: 's', recordId: 's', kind: ORG_KINDS, title: 's', created: 'b', revision: 'i' },
+  'org.record.archived': { orgId: 's', recordId: 's', kind: ORG_KINDS, title: 's', archived: 'b' },
   'hr.hired': { name: 's', leadId: 's', rehire: 'b' },
+  'hr.title': { name: 's', title: 's?' },
+  'hr.reviewed': { name: 's', reviewId: 's', rating: ['commended', 'noted', 'corrected'] },
+  'hr.autonomy': { name: 's', from: 'i', to: 'i' },
+  'hr.suspended': { name: 's', suspended: 'b' },
+  'hr.rank': { name: 's', from: 'i', to: 'i', xp: 'i' },
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },
   'agent.updated': { fields: 'o' },
@@ -119,4 +137,4 @@ class EventLog {
   }
 }
 
-module.exports = { EventLog, check, TYPES, AGENT_STATES, TASK_STATES, TERMINAL };
+module.exports = { EventLog, check, TYPES, AGENT_STATES, TASK_STATES, TERMINAL, ORG_KINDS };

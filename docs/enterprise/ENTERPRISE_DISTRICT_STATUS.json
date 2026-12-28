@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "baseline": {
+    "main": "a246389",
+    "check": "npm run check",
+    "tests": 664,
+    "passed": 663,
+    "skipped": 1
+  },
+  "states": [
+    "complete",
+    "partial",
+    "existing",
+    "planned",
+    "blocked"
+  ],
+  "phases": [
+    { "phase": 0, "title": "Audit and compatibility", "state": "complete", "evidence": "docs/enterprise/ENTERPRISE_DISTRICT.md" },
+    { "phase": 1, "title": "Organization and shared data", "state": "partial", "evidence": "Source: test/harness-org.test.js, test/hq-ui.test.mjs, schema 11 fixture. Real window on Linux: accept:ui 80 of 80. Built and verified on Linux; held at partial until the hosted Windows and macOS checks pass on this head. Other editions not yet run." },
+    { "phase": 2, "title": "HR, profiles, skills, progression, training", "state": "partial", "evidence": "2a personnel files: test/harness-personnel.test.js, test/personnel-ui.test.mjs, schema 12 fixture. 2b autonomy levels and suspension: test/harness-autonomy.test.js, schema 13 fixture. 2c academy: test/harness-academy.test.js, test/academy-ui.test.mjs, schema 14 fixture. Real window on Linux: accept:ui 82 of 82. 2d treasury limits: test/harness-treasury.test.js, test/treasury-ui.test.mjs, schema 15 fixture; accept:ui 83 of 83. Not built: role templates, evaluation sets." },
+    { "phase": 3, "title": "Knowledge, memory, retrieval", "state": "planned" },
+    { "phase": 4, "title": "Orchestration, scheduling, approvals", "state": "planned" },
+    { "phase": 5, "title": "Model routing, MCP, integrations", "state": "planned" },
+    { "phase": 6, "title": "Marketing, media, CRM, treasury", "state": "planned" },
+    { "phase": 7, "title": "Engineering and web production", "state": "planned" },
+    { "phase": 8, "title": "Physical departments and live visualization", "state": "planned" },
+    { "phase": 9, "title": "Security, performance, accessibility, platforms", "state": "planned" },
+    { "phase": 10, "title": "Documents, migration, packaging, release candidate", "state": "planned" }
+  ],
+  "criteria": [
+    { "id": "create_organization", "state": "partial", "evidence": "Founded and edited in the real Electron window on Linux (accept:ui) and through the command line, with source tests. Windows and macOS windows not yet run, so not marked complete." },
+    { "id": "hire_specialized_employees", "state": "existing", "evidence": "HR hire, dismiss, rehire and 16 classes are in main; role templates and positions are phase 2." },
+    { "id": "configure_models_skills_permissions", "state": "partial", "evidence": "Per-agent provider was in main. Autonomy levels 0 to 5 and suspension are set by the owner and enforced in the runner (source tests, Linux window). Spending limits pause work (phase 2d). Skills are not built yet." },
+    { "id": "provide_shared_knowledge", "state": "existing", "evidence": "Layered memory with ingest is in main; library scopes are phase 3." },
+    { "id": "assign_complex_objective", "state": "planned" },
+    { "id": "watch_decompose_and_execute", "state": "existing", "evidence": "Delegation to sub-tasks and typed events are in main; supervisor decomposition is phase 4." },
+    { "id": "review_tokens_and_costs", "state": "partial", "evidence": "Recorded tokens by agent, department and organization and by period are shown in the Treasury and match the record in the real window. Limits pause work. Money is unknown: no price is configured anywhere yet (phase 6)." },
+    { "id": "approve_or_reject_sensitive_actions", "state": "existing", "evidence": "Call-bound approvals are in main; the approval office is phase 4." },
+    { "id": "schedule_recurring_workflows", "state": "existing", "evidence": "Interval and daily schedules are in main; cron and more triggers are phase 4." },
+    { "id": "inspect_agent_memory", "state": "existing", "evidence": "Memory archive with versions is in main." },
+    { "id": "train_through_feedback", "state": "partial", "evidence": "A correction from a review becomes a standing instruction that the agent's later tasks are given, recorded per task (source tests, Linux window). Reading only; no model is trained. Not yet run with a live model." },
+    { "id": "produce_real_artifacts", "state": "existing", "evidence": "Approved workspace writes and commits are in main; business artifacts are phases 6 and 7." },
+    { "id": "explore_departments_with_real_state", "state": "planned" },
+    { "id": "restart_without_loss", "state": "partial", "evidence": "Organization profile and records verified across a restart; later phases add their own." },
+    { "id": "export_and_restore", "state": "partial", "evidence": "World backup carries the organization and drops rows it would not have written; later phases add their own." },
+    { "id": "cross_platform_tests", "state": "planned", "evidence": "New code runs in the existing Linux source suite only so far." },
+    { "id": "product_launch_end_to_end", "state": "planned" }
+  ],
+  "summary": {
+    "complete": 0,
+    "partial": 6,
+    "existing": 7,
+    "planned": 4,
+    "blocked": 0,
+    "of": 17
+  }
+}

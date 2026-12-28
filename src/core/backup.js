@@ -5,6 +5,11 @@ const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
 const {restoreClasses}=require('../harness/classes');
+const {restoreOrganization}=require('../harness/org');
+const {restorePersonnel}=require('../harness/personnel');
+const {restoreAutonomy}=require('../harness/autonomy');
+const {restoreAcademy}=require('../harness/academy');
+const {restoreTreasury}=require('../harness/treasury');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -128,6 +133,16 @@ function disarmHarness(file,now=Date.now()){
       if(p?.kind==='openai-compatible'&&p.remote!==false){p.remote=false;run('UPDATE agents SET provider=?,updated_at=? WHERE id=?',JSON.stringify(p),now,a.id);counts.agents++;}
     }
     if(schema>=10)restoreClasses(db);
+    // The organization's own written record carries no grant; rows this build would not have written are dropped.
+    if(schema>=11)restoreOrganization(db);
+    // Titles, ranks and reviews are names and words on a file. They grant nothing, and are kept only in the shape this build writes.
+    if(schema>=12)restorePersonnel(db);
+    // An autonomy level only narrows what an agent may do, so it is kept; one outside the ladder becomes the lowest.
+    if(schema>=13)restoreAutonomy(db);
+    // Standing instructions are words put in front of a model, so each comes back switched off for the person to read first.
+    if(schema>=14)restoreAcademy(db);
+    // A spending limit only holds work back, so valid ones are kept.
+    if(schema>=15)restoreTreasury(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

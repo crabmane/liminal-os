@@ -15,6 +15,9 @@ const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
+const ORG = require('./org');
+const ACADEMY = require('./academy');
+const TREASURY = require('./treasury');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -166,6 +169,32 @@ class HarnessHub {
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
       harnessClassAssign: (input) => assignClass(use().harness, input),
+      // Enterprise District: the organization the active world runs as. The harness makes every ID and
+      // checks every field again; the window only names what it wants changed and the revision it read.
+      harnessOrg: () => { const g = use().harness.org; return { ...g.view(), records: g.records(), archived: g.records({ archived: true }), kinds: ORG.KINDS, emblems: ORG.EMBLEMS, limits: ORG.LIMITS }; },
+      harnessOrgFound: (input) => use().harness.org.found(input),
+      harnessOrgUpdate: (patch, revision) => use().harness.org.update(patch, revision),
+      harnessOrgRecordAdd: (input) => use().harness.org.addRecord(input),
+      harnessOrgRecordUpdate: (id, patch, revision) => use().harness.org.updateRecord(id, patch, revision),
+      harnessOrgRecordArchive: (id, revision, archived) => use().harness.org.archiveRecord(id, revision, archived),
+      // Personnel files: a title, the owner's reviews, experience counted from the record, and a rank. None grants anything.
+      harnessPersonnel: () => { const { personnel: p, autonomy } = use().harness; return { files: p.files(), ...p.ladder(), levels: autonomy.ladder() }; },
+      // Only these two change how far an agent may go, and only the window's owner can call them.
+      harnessAutonomySet: (id, level, revision) => use().harness.autonomy.set(id, level, revision),
+      harnessAutonomySuspend: (id, revision, suspended) => use().harness.autonomy.suspend(id, revision, suspended),
+      harnessPersonnelTitle: (id, title, revision) => use().harness.personnel.setTitle(id, title, revision),
+      harnessPersonnelReview: (id, input) => use().harness.personnel.review(id, input),
+      harnessPersonnelRank: (id, to, revision) => use().harness.personnel.setRank(id, to, revision),
+      // Training Academy: standing instructions later tasks are given to read. No model is trained here.
+      harnessAcademy: () => { const a = use().harness.academy; return { instructions: a.list(), retired: a.list({ retired: true }), corrections: a.corrections(), scopes: ACADEMY.SCOPES, kinds: ACADEMY.KINDS, limits: ACADEMY.LIMITS }; },
+      harnessAcademyAdd: (input) => use().harness.academy.add(input),
+      harnessAcademyUpdate: (id, patch, version) => use().harness.academy.update(id, patch, version),
+      harnessAcademyRetire: (id, version, retired) => use().harness.academy.retire(id, version, retired),
+      harnessAcademyFromReview: (reviewId) => use().harness.academy.fromReview(reviewId),
+      // Treasury: recorded token use and the owner's limits that pause work. No amount of money is known or shown.
+      harnessTreasury: () => { const t = use().harness.treasury; return { report: t.report(), limits: t.limits(), scopes: TREASURY.SCOPES, periods: TREASURY.PERIODS }; },
+      harnessTreasuryLimit: (input, revision) => use().harness.treasury.setLimit(input, revision),
+      harnessTreasuryUnlimit: (id, revision) => use().harness.treasury.removeLimit(id, revision),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
       harnessRehire: (id, version) => use().harness.hr.rehire(id, version),
