@@ -383,6 +383,9 @@ const api = {
   workforcePrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.statusFor(args[0]);},
   workforcePrivateStop:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.stop(args[0]);},
   ...localSetup.actions,
+  weatherGet: () => weather.view(),
+  weatherEnable: (lat, lon) => weather.enable(lat, lon),
+  weatherDisable: () => weather.disable(),
   displayGet: () => displayView(),
   displayAppearancePreview: (...args) => {
     if(args.length!==1)throw Error('Preview exactly one appearance profile.');
@@ -810,6 +813,16 @@ Object.assign(api,organizationRecoveryApi({
   }
 }));
 const lowPower = process.platform === 'linux' && process.env.LIMINAL_LOW_POWER === '1';
+const weather = require('../core/weather').weatherStation(PROFILE, {
+  confirm: async ({lat,lon}) => {
+    const choice = await dialog.showMessageBox(win, {
+      type:'question', title:'Local weather', message:'Use live weather for ' + lat + '°, ' + lon + '°?',
+      detail:'Save this rounded location on this device for all worlds. While the app is open, Open-Meteo will receive it every 15 minutes and on retries, along with your IP address. Non-commercial use only. Disconnect in Comfort and display to forget it.',
+      buttons:['Enable weather','Cancel'], defaultId:1, cancelId:1, noLink:true,
+    });
+    return choice.response === 0;
+  },
+});
 let shown = display.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
@@ -858,7 +871,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['updateInfo','updateCheck','updateVerify','displayGet','displaySet','displayAppearancePreview','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
+    const rootActions=['weatherGet','weatherEnable','weatherDisable','updateInfo','updateCheck','updateVerify','displayGet','displaySet','displayAppearancePreview','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

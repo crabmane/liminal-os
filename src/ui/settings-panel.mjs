@@ -75,7 +75,7 @@ function checkedJourney(value) {
 // Sequence display mutations across settings panel remounts. The app profile is
 // device-wide; stale asynchronous snapshots must not repaint a newer choice.
 let displaySequence=0, openingSequence=0;
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true,speechCurrent,speechCall,open }) {
+export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation, localRadio,isCurrent=()=>true,powerProfileCurrent=()=>true,speechCurrent,speechCall,open }) {
   const out = node('div', null, { class: 'settings' });
   if(open)out.append(row(button('Local AI Setup',()=>{if(out.isConnected&&isCurrent())open('localai');})));
   const openedAt=displaySequence, opening=++openingSequence;
@@ -177,6 +177,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
       })), text('An endless glide through the mall after closing. Move the pointer, tap or press a key to return. Less motion and Low effects show a still view.', true));
     }
     out.append(set);
+    if (field === 'lighting' && weather) out.append(weather.panel({node,button,text,row}));
   }
 
   const districtSet=node('fieldset',null,{'data-setting':'district-aesthetic'});

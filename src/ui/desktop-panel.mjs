@@ -56,7 +56,7 @@ const safePins = value =>
     && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length
     ? [...value] : [];
 
-export async function desktopPanel({ call, open, node, button, text, row }) {
+export async function desktopPanel({ call, open, node, button, text, row, retro, say }) {
   const out = node('div', null, { class: 'station-desktop' });
   const status = node('p', '', { class: 'muted desktop-status', role: 'status', 'aria-live': 'polite' });
   let pins = [], available = false, saving = false, onlyPins = false;
@@ -71,6 +71,9 @@ export async function desktopPanel({ call, open, node, button, text, row }) {
   out.append(node('p', 'START / LOCAL APPLICATIONS', { class: 'desktop-banner' }),
     text('Open the same real software available in the colony rooms. Opening an app never starts a task, grants permission, connects a worker or changes a world.', true),
     text('Pins are local display preferences shared by this device’s worlds. Fictional and synthetic features are labelled.', true));
+  if (retro) out.append(button('Open classic desktop', () => {
+    if (!retro.show(pins)) say('Close other dialogs and review pending approvals before opening the classic desktop.');
+  }));
   const filter = button('Show pinned only', () => {
     onlyPins = !onlyPins;
     draw();

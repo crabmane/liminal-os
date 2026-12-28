@@ -48,6 +48,8 @@ import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
+import { retroWorkspace } from './retro-workspace.mjs';
+import { weatherDesk } from './weather.mjs';
 import { settingsPanel } from './settings-panel.mjs';
 import { idleCourt } from './idle-court.mjs';
 import { createArrival } from './cinematic.mjs';
@@ -97,7 +99,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
-let screensaver;
+let screensaver, retro;
 const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say, onCover:()=>{resetLocalSpeech(undefined,false);resetLocalOcr(undefined,false);closeScoutForCover();resetLocalAudioTrim();resetAppearanceReconcile();clearModelRouting();clearRetainedHandoff();} });
 
 let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
@@ -231,10 +233,13 @@ function renderShell(){
 const clockDocument=document;
 const court=$('idle-court');
 const covered=()=>currentDisplay().lowPower && (clockDocument.hidden || court?.open);
+const weather = weatherDesk(clockDocument, call);
+$('sky-badge')?.addEventListener('click',()=>openPanel('settings'));
 let ticker;
 function tick(){
   // A renderer that has been replaced must not leave a clock callback behind.
   if(globalThis.document!==clockDocument){clearInterval(ticker);return;}
+  weather.tick(Date.now());
   // Keep the saver responsive to approvals even while the clock is covered.
   if(covered()){screensaver?.tick();return;}
   // Read the wall clock every time, rather than counting seconds, so resume and clock changes
@@ -1342,7 +1347,7 @@ function mountSection(holder,id){
     return call(name,...args);
   };
   const localPanel=['chat','localai'].includes(id);
-  const ctx={modelLabCurrent,taskSelectionCurrent,taskChecklistCurrent,taskChecklistScope,taskChecklistSelectionScope:JSON.stringify([mountedWorld,mountedNotesEpoch]),powerProfileCurrent,speechCurrent,speechCall,comfyCurrent,ocrCurrent,ocrCall,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={weather,retro:retro?{show:pins=>panelCurrent()&&!holder.inert&&!holder.hasAttribute("inert")&&(closeScoutForCover(),scrubPublicationComparison(),clearModelRouting(),retro.show(pins))}:undefined,modelLabCurrent,taskSelectionCurrent,taskChecklistCurrent,taskChecklistScope,taskChecklistSelectionScope:JSON.stringify([mountedWorld,mountedNotesEpoch]),powerProfileCurrent,speechCurrent,speechCall,comfyCurrent,ocrCurrent,ocrCall,webpageCurrent,webpageCall,screenplayCurrent,screenplayCall,storyboardComparisonCurrent,storyboardComparisonCall,radio:dreamRadio,localRadio,call:localPanel?localPanelCall:panelCall,auditCurrent,auditCall,securityConditionsCall,workloadPreviewCurrent,workloadPreviewCall,workflowCompareCurrent,workflowCompareCall,workflowRecoverCall,connectorCatalogCall,academyRecommendationCurrent,academyRecommendationCall,dailyAgendaCurrent,dailyAgendaCall,calendarTaskCurrent,calendarTaskCall,allocationCurrent,allocationCall,workdayCurrent,workdayCall,toolPolicyCurrent,toolPolicyCall,classHistoryBindingCurrent,classHistoryCurrent,classHistoryCall,delegationEvaluationCall,isCurrent:id==='taskTriage'?triageCurrent:id==='layout'?layoutCurrent:notesCurrent,openTaskRetrospective,linkedTaskRetrospective:id==='curtainArchive'&&linkedTaskCurrent()?linkedTask.report:null,linkedTaskCurrent,coachingCurrent,skillCurrent,researchCurrent,researchCall,publicationCurrent,briefingCurrent,worldId:mountedWorld,graphRoute:mountedRoute,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>(localPanel?localSetupCurrent():mountedCurrent())?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,previewCourt:()=>panelCurrent()?screensaver?.preview():false,resumeOrientation:()=>panelCurrent()?arrival.tutorial():undefined,open:name=>{if(localPanel?localSetupCurrent():id==='desktop'?panelCurrent():mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   if(id==='scout'){
     const paused=data.paused,available=data.scoutAvailable,epoch=++scoutScopeEpoch;
     let notice=null;
@@ -1847,9 +1852,14 @@ try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   if(refreshCurrent(await refresh())) {
   render(); fit();
-  screensaver = idleCourt(window, () => arrival.active() || finder.active() || busy || !!drag ||
-    !!document.querySelector("dialog[open]:not(#idle-court), [aria-modal=true]:not([hidden]):not(#idle-court)") ||
-    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length,undefined,()=>{closeScoutForCover();scrubPublicationComparison();clearModelRouting();});
+  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+    !!document.querySelector("dialog[open]:not(#idle-court):not(#retro-workspace), [aria-modal=true]:not([hidden]):not(#idle-court):not(#retro-workspace)") ||
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+  const cover=()=>{closeScoutForCover();scrubPublicationComparison();clearModelRouting();};
+  retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
+    snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
+      receipts:data.receipts.length, paused:data.paused}) });
+  screensaver = idleCourt(window, () => retro?.active() || blocked(),undefined,cover);
   await arrival.start();
   }
 }
