@@ -4,6 +4,10 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Project Photoreality · first environment and desktop
+
+[Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.
+
 ## Raspberry Pi · 2D Electron
 
 The [ARM64 launcher](RASPBERRY-PI.md#low-power-2d-launcher) opts into a temporary display profile and offers a bounded local hardware report. The standard desktop launcher and headless worker stay independent. Map tests check the selectable districts and tiles with fewer SVG nodes. Linux packaged-window acceptance exercises the session override and the ARM64 job checks the bundled helper. Physical Pi graphics, temperature and power use still need device testing.

@@ -7,6 +7,7 @@ This package collects proposals across eight development phases. For verified pr
 | [Roadmap](ROADMAP.md) | Explore 32 categories of improvements and the priority ranking. |
 | [Master prompt](MASTER_PROMPT.md) | Plan a scoped implementation in Claude Code or Codex. |
 | [Acceptance criteria](ACCEPTANCE.md) | Record test evidence, platform coverage and release blockers. |
+| [Project Photoreality](PHOTOREALITY.md) | Compare the first rendered environment with the remaining graphics and weather goals. |
 | [Art direction](ART_DIRECTION.md) | Review written environment and asset briefs. |
 
 Before starting a phase, read the [repository instructions](../../AGENTS.md) and compare the proposal with the [Dream Colony](../dream-colony/ROADMAP.md) and [Multiverse](../multiverse/ROADMAP.md) plans. Keep edition profiles separate and label simulation clearly. The roadmap itself grants no permission to publish or merge changes.
