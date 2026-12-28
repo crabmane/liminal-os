@@ -41,7 +41,7 @@ test('an entry is the owner\'s record: checked, dated, changed with its revision
   assert.equal(l.list().total, 0);
 
   const sale = l.add({ kind: 'revenue', amount: 250000, currency: 'EUR', category: 'sales', memo: 'Harbour Charts order', projectId: charts.id, departmentId: dept.id, agentId: ada.id });
-  assert.deepEqual([sale.day, sale.projectName, sale.departmentName, sale.agentName, sale.revision], [D(2027, 1, 31), 'Charts', 'Sales', 'Ada', 1], 'the day defaults to today, in UTC');
+  assert.deepEqual([sale.day, sale.projectName, sale.departmentName, sale.agentName, sale.revision], [D(2027, 1, 31), 'Charts', 'Sales', 'Ada', 1], 'the day defaults to today');
   const host = l.add({ ...base, category: 'hosting', day: D(2027, 1, 15) });
   l.add({ kind: 'expense', amount: 500, currency: 'USD', category: 'tools', day: D(2027, 1, 3) });
   l.add({ kind: 'expense', amount: 700, currency: 'EUR', category: 'hosting', day: D(2026, 12, 31) }); // last month
@@ -149,7 +149,8 @@ test('the ledger is still there after the world is closed and opened again, and 
   assert.match(added, /Recorded [0-9a-f]{8}  \d{4}-\d{2}-\d{2}  expense\s+19\.99 EUR  hosting  January\nThis is your own record\. Nothing was paid or charged\./);
   const id = /Recorded ([0-9a-f]{8})/.exec(added)[1];
   await assert.rejects(cli('ledger', 'add', '--kind', 'expense', '--amount', '19.999', '--currency', 'EUR'), /--amount is an amount like 12\.50/);
-  await assert.rejects(cli('ledger', 'add', '--kind', 'expense', '--amount', '5', '--currency', 'EUR', '--day', 'tomorrow'), /--day is a date like/);
+  await assert.rejects(cli('ledger', 'add', '--kind', 'expense', '--amount', '5', '--currency', 'EUR', '--day', 'tomorrow'), /--day is a day of the calendar like/);
+  await assert.rejects(cli('ledger', 'add', '--kind', 'expense', '--amount', '5', '--currency', 'EUR', '--day', '2027-02-31'), /--day is a day of the calendar like/, 'a day the calendar does not have is refused, not moved');
   assert.match((await cli('ledger', 'edit', id, '--amount', '21')).text, /Now .* expense\s+21\.00 EUR  hosting/);
   assert.match((await cli('ledger', 'summary')).text, /EUR: revenue 50\.00, expenses 21\.00, net 29\.00 \(2 entries\)\nBy category:\n  hosting\s+EUR  revenue 0\.00  expenses 21\.00\n  sales\s+EUR  revenue 50\.00  expenses 0\.00/);
 

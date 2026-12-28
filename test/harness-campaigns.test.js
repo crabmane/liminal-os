@@ -210,6 +210,7 @@ test('the command line keeps a campaign: pieces, review, approval, the record of
   await cli('campaign', 'reword', pid, '--body', 'Charts, fresh from the press.');
   await cli('campaign', 'submit', pid); await cli('campaign', 'approve', pid);
   assert.match((await cli('campaign', 'published', pid, '--url', 'https://example.com/news/1')).text, /Recorded “Tide charts are here” as published by you at https:\/\/example\.com\/news\/1\. The app published nothing\./);
+  await assert.rejects(cli('campaign', 'calendar', '--from', '2027-02-31'), /--from is a day of the calendar like 2027-03-31/, 'a day the calendar does not have is refused, not moved');
   assert.match((await cli('campaign', 'calendar', '--from', '2027-03-01', '--to', '2027-03-31')).text, /published post    Tide charts are here \(Harbour board\)  · https:\/\/example\.com\/news\/1  \[Spring charts\]/);
   assert.match((await cli('campaign', 'edit', cid, '--state', 'finished')).text, /Saved “Spring charts” \(finished\)\./);
   assert.match((await cli('campaign', 'list')).text, /finished Spring charts  \[Launch\]  1 piece\(s\): draft 0, review 0, approved 0, published 1/);

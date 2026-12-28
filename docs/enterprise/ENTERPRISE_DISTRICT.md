@@ -715,8 +715,13 @@ bank or a provider's billing, or starts a task.
 - **An entry** is something the owner wrote down: revenue or an expense, an amount kept to two
   decimals (stored as whole hundredths, so sums are exact), a currency, a day, a category, a
   memo, and optionally the project, department and agent it belongs to.
-- **Sums** are per currency for a range of days (this month by default, in UTC), and by
-  category, project, department and agent. Currencies are never added together or converted.
+- **Sums** are per currency for a range of days (this month by default), and by category,
+  project, department and agent. Currencies are never added together or converted.
+- **A day is a day of the calendar.** "Today" and "this month" follow this computer's own
+  calendar, in any time zone: an entry made in the evening is dated that day, and what comes
+  round falls due from the start of its day here. A day the calendar does not have
+  (31 February) is refused on the page and the command line, never moved to another day. The
+  model-cost estimate counts recorded calls by days in UTC, as the Treasury does.
 - **What comes round** (rent, a subscription, a retainer) is the owner's statement of it. It is
   never recorded by itself: the owner records each occurrence with one press, on the day it was
   due, and one that is not due yet is refused. An item set for the 31st uses a short month's last
@@ -733,7 +738,8 @@ bank or a provider's billing, or starts a task.
 Screen: **Ledger**, on the Observatory menu (panel id `ledger`). Command line: `ledger list|add|
 edit|remove|summary|recurring|repeat|post|end|price|unprice|costs`.
 
-Checked: `test/harness-ledger.test.js` (4), `test/ledger-ui.test.mjs`, the schema 21 fixture,
+Checked: `test/harness-ledger.test.js` (4), `test/harness-clock-change.test.js` (dates in
+Chicago and Tokyo), `test/ledger-ui.test.mjs`, the schema 21 fixture,
 and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 skipped by design.
 `xvfb-run -a npm run accept:ui`: 99 of 99. Picture: [evidence/ledger.png](evidence/ledger.png).
 

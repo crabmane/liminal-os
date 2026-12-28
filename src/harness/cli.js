@@ -432,7 +432,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
 }
 function campaignCommand(h, sub = 'list', rest, o, out) {
   const c = h.campaigns;
-  const date = (raw, name) => { if (raw === 'none') return null; const at = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? Date.parse(raw + 'T00:00:00Z') : NaN; if (!Number.isFinite(at)) throw Error(`--${name} is a date like 2027-03-31, or "none".`); return at; };
+  const date = (raw, name) => { if (raw === 'none') return null; const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31, or "none".`); return at; };
   const day = (at) => (at == null ? 'no day' : new Date(at).toISOString().slice(0, 10));
   const pick = (prefix, table, what) => {
     const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
@@ -486,7 +486,7 @@ function ledgerCommand(h, sub = 'list', rest, o, out) {
   const l = h.ledger;
   const money = (n, cur) => `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 100)}.${String(Math.abs(n) % 100).padStart(2, '0')}${cur ? ' ' + cur : ''}`;
   const cents = (raw, name) => { const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(String(raw ?? '')); if (!m) throw Error(`--${name} is an amount like 12.50.`); return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')); };
-  const date = (raw, name) => { const at = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? Date.parse(raw + 'T00:00:00Z') : NaN; if (!Number.isFinite(at)) throw Error(`--${name} is a date like 2027-03-31.`); return at; };
+  const date = (raw, name) => { const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31.`); return at; };
   const day = (at) => new Date(at).toISOString().slice(0, 10);
   const range = () => ({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) });
   const refs = () => ({ ...(o.project === undefined ? {} : { projectId: o.project === 'none' ? null : byName(h.projects(), o.project, 'project').id }),

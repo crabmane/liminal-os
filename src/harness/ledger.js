@@ -40,9 +40,12 @@ function line(x, name, max) {
 const kind = (v) => { if (!KINDS.includes(v)) throw Error(`An entry is one of: ${KINDS.join(', ')}.`); return v; };
 const amount = (v, max = LIMITS.amount) => { if (!Number.isSafeInteger(v) || v <= 0 || v > max) throw Error('Give the amount as a whole number of hundredths, above 0 (12.50 is 1250).'); return v; };
 const currency = (v) => { if (typeof v !== 'string' || !/^[A-Z]{3}$/.test(v)) throw Error('A currency is three capital letters, like EUR.'); return v; };
-// A day is the UTC midnight that starts it.
+// A day is a day of the calendar, kept as the UTC midnight that names it (2027-03-31 is
+// Date.UTC(2027, 2, 31) wherever this computer is).
 const day = (v) => { if (!Number.isSafeInteger(v) || v < 0 || v > LAST || v % DAY !== 0) throw Error('Give the day as a date.'); return v; };
-const today = (now) => Math.floor(now / DAY) * DAY;
+// Today on this computer's own calendar, in that form: a new entry is dated today here, and a
+// recurring item is due from the start of its day here, not from midnight in UTC.
+const today = (now) => { const d = new Date(now); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 // The next occurrence after `at`. `anchor` is the day of the month the item was set for: a month
 // that lacks it (a 31st, a 29 February) uses its last day, and the month after goes back to it.
 function later(at, every, anchor) {
@@ -139,9 +142,9 @@ class Ledger {
     return { removed: true };
   }
 
-  // A range of days, both ends included. With none given: the current UTC month.
+  // A range of days, both ends included. With none given: this month on this computer's calendar.
   range(q = {}) {
-    const now = this.h.now(), d = new Date(now);
+    const d = new Date(today(this.h.now()));
     const from = q.from === undefined || q.from === null ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : day(q.from);
     const to = q.to === undefined || q.to === null ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0) : day(q.to);
     if (to < from) throw Error('The last day is before the first.');

@@ -126,3 +126,32 @@ test('a follow-up is due from the start of its day on this computer, west and ea
   assert.equal(new Date(clock.now).getDate(), 31);
   assert.deepEqual(due(), [true, 1, 1], 'due from the first minutes of the day, not hours into it');
 });
+
+test('the Ledger dates by this computer\'s calendar: a new entry, a recurring item that falls due, and "this month"', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-clock-ledger-'));
+  removeLater(dir);
+  const clock = { now: 0 };
+  const h = new Harness(dir, { now: () => clock.now });
+  t.after(() => { try { h.close(); } catch {} });
+  const l = h.ledger, base = { kind: 'expense', amount: 1999, currency: 'EUR' };
+  const D = (y, m, d) => Date.UTC(y, m - 1, d);
+
+  zone(t, 'America/Chicago');
+  clock.now = utc('2027-01-31T00:30:00'); // Saturday 30 January, 18:30 in Chicago
+  assert.equal(new Date(clock.now).getDate(), 30);
+  assert.equal(l.add(base).day, D(2027, 1, 30), 'an entry made this evening is dated today here, not tomorrow');
+  const rent = l.addRecurring({ ...base, amount: 120000, category: 'rent', every: 'month', nextDay: D(2027, 1, 31) });
+  assert.equal(rent.due, false, 'the evening before is not the day');
+  assert.throws(() => l.post(rent.id, rent.revision), /not due yet/);
+  clock.now = utc('2027-01-31T06:05:00'); // Sunday 31 January, 00:05 in Chicago
+  assert.equal(l.recurring().find((x) => x.id === rent.id).due, true);
+  assert.equal(l.post(rent.id, rent.revision).entry.day, D(2027, 1, 31));
+  // "This month" is January for as long as it is January here.
+  clock.now = utc('2027-02-01T01:30:00'); // Sunday 31 January, 19:30 in Chicago
+  assert.deepEqual(l.range(), { from: D(2027, 1, 1), to: D(2027, 1, 31) });
+  assert.equal(l.list().total, 2);
+
+  process.env.TZ = 'Asia/Tokyo';
+  clock.now = utc('2027-02-28T15:05:00'); // Monday 1 March, 00:05 in Tokyo
+  assert.deepEqual([l.add(base).day, l.range()], [D(2027, 3, 1), { from: D(2027, 3, 1), to: D(2027, 3, 31) }]);
+});

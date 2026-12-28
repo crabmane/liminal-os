@@ -24,7 +24,8 @@ export async function campaignsPanel(ctx){
   const line=(caption,value,max,extra={})=>{const el=node('input',null,{type:'text',maxlength:String(max),'aria-label':caption,...extra});el.value=value??'';return el;};
   const area=(caption,value,rows=4)=>{const el=node('textarea',null,{rows:String(rows),'aria-label':caption});el.value=value??'';return el;};
   const day=at=>at==null?'':new Date(at).toISOString().slice(0,10);
-  const date=v=>v.trim()===''?null:/^\d{4}-\d{2}-\d{2}$/.test(v.trim())?Date.parse(v.trim()+'T00:00:00Z'):NaN;
+  // A day the calendar does not have (2027-02-31) is not a date: it is never moved to another day.
+  const date=v=>{const s=v.trim();if(s==='')return null;const at=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===s?at:NaN;};
   const kinds=desk.kinds.map(k=>[k,KIND[k]??k]);
 
   out.append(text('What the organization means to say, where and when. Nothing here publishes, mails or buys an advertisement: “published” is your own record that you put a piece out.'),

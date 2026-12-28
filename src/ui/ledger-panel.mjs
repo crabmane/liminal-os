@@ -9,7 +9,8 @@ const ui={from:'',to:'',edit:null,confirm:null};
 
 export async function ledgerPanel(ctx){
   const {call,act,say,open,node,button,row,text,box}=ctx;
-  const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(v.trim())?Date.parse(v.trim()+'T00:00:00Z'):NaN;
+  // A day the calendar does not have (2027-02-31) is not a date: it is never moved to another day.
+  const date=v=>{const s=v.trim(),at=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===s?at:NaN;};
   const q={...(ui.from?{from:date(ui.from)}:{}),...(ui.to?{to:date(ui.to)}:{})};
   const book=await call('harnessLedger',q), state=await call('harnessState');
   const out=node('section',null,{class:'ledger'});
