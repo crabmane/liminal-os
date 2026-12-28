@@ -742,15 +742,24 @@ bank or a provider's billing, or starts a task.
   is listed in no estimate, and a price for the scripted provider is refused.
 - **Events** say that an entry, a recurring item or a price was added, changed or removed. No
   amount or memo is in the log.
-- **Backup.** A world backup carries the three tables as they are. Nothing in them acts by
-  itself, so no rule changes them on restore.
+- **Restore.** A world backup carries the three tables. A backup is a folder of files, and
+  anyone can edit a file, so a restore checks every row. An entry, a recurring item or a price
+  this app would not have written is left out: an amount that is not a whole number of
+  hundredths inside the Ledger's limit, a currency that is not three capital letters, a day that
+  is not a day of the calendar, or a number too large for the app to read. One such row used to
+  keep the whole Ledger from opening. A project, department or agent that is not in the restored
+  world is taken off the row, and the row is kept. Entries are kept, oldest first, only while
+  each currency's revenue and its expenses still add up to a number the page can show. The
+  restore does not list what it left out. Nothing a restore brings back records an occurrence
+  by itself.
 
 Screen: **Ledger**, on the Observatory menu (panel id `ledger`). Command line: `ledger list|add|
 edit|remove|summary|recurring|repeat|post|end|price|unprice|costs`.
 
 Checked: `test/harness-ledger.test.js` (4), `test/harness-clock-change.test.js` (dates in
 Chicago and Tokyo), `test/ledger-ui.test.mjs`, the schema 21 fixture,
-and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 skipped by design.
+`test/enterprise-restore.test.js` (two tests restore a backup edited by hand; both fail with the
+restore rule set aside), and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 skipped by design.
 `xvfb-run -a npm run accept:ui`: 99 of 99. Picture: [evidence/ledger.png](evidence/ledger.png).
 
 Limits, said plainly: no exchange rates; no taxes or invoices; a budget written at headquarters is
@@ -776,16 +785,26 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
   campaign's project. The agent is handed the campaign, the piece and the organization's brand
   notes from headquarters as quoted data. Its report is kept beside the piece; the owner uses it
   or drops it. It never becomes the piece by itself, and it approves nothing.
-- **Restore.** A restored backup brings no approval back: an approved piece is in review again.
-  A piece recorded as published stays a record only if its words are the ones that were
-  approved. The restore test fails with the rule set aside.
+- **Restore.** A restored backup brings no approval back. The hash kept with an approval is
+  worked out from the words alone, so anyone who edits a backup file can work it out again for
+  other words: in a restored file it proves nothing. An approved piece is in review again, for
+  the owner to approve in this app. A piece recorded as published stays a record of what the
+  owner said went out only if everything in it is as this app writes it (kind, channel, title,
+  text, day, and an https address or none). It no longer counts as approved, and its note reads
+  "This record came from a restored backup. Its approval cannot be checked here." A published
+  piece that is not whole is in review again (a draft, if it has no text), without its address.
+  A campaign or a piece this app would not have written is left out, a campaign together with
+  its pieces, and an agent's proposal is kept only with the finished task that wrote it. The
+  restore does not list what it left out. The restore tests fail with the rule set aside.
 
 Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). Command line:
 `campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|
 draft|use|drop`.
 
 Checked: `test/harness-campaigns.test.js` (5), `test/campaigns-ui.test.mjs` (a scripted (not AI)
-agent writes the proposal), the schema 22 fixture, and a real-window step in accept:ui. `npm run
+agent writes the proposal), `test/enterprise-restore.test.js` (two tests restore a backup edited
+by hand, one with the hash worked out again for other words; both fail with the restore rule set
+aside), the schema 22 fixture, and a real-window step in accept:ui. `npm run
 check`: 833 tests, 832 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 100 of 100.
 Picture: [evidence/campaign-desk.png](evidence/campaign-desk.png).
 

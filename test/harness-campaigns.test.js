@@ -178,7 +178,7 @@ test('a restored backup brings no approval back: an approved piece is in review 
   open.push(r);
   const state = (id) => { const p = r.campaigns.pieceMap(r.campaigns.piece(id)); return [p.state, p.approvalHolds, p.publishedUrl]; };
   assert.deepEqual(state(approved.id), ['review', false, ''], 'the owner approves it again in this app');
-  assert.deepEqual(state(out.id), ['published', true, 'https://example.com/out'], 'what went out, as it was approved, stays a record');
+  assert.deepEqual(state(out.id), ['published', false, 'https://example.com/out'], 'what went out stays a record, and its approval does not come back with it');
   assert.deepEqual(state(forged.id), ['review', false, ''], 'words that were not the approved ones are not a record of anything');
   const p = r.campaigns.piece(approved.id);
   assert.equal(r.campaigns.approve(p.id, p.revision).state, 'approved');

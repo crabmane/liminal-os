@@ -291,13 +291,59 @@ class Campaigns {
   }
 }
 
-// For a restored backup: an approval is the owner's decision in this app, for an exact wording. A
-// file cannot bring one back. An approved piece returns to review, to be approved again; a piece
-// recorded as published stays a record, unless its wording is not the one that was approved.
+// For a restored backup: campaigns and pieces are data the owner did not write through this code,
+// and an approval is the owner's decision in this app, for an exact wording. The hash kept with an
+// approval has no key, so a file can carry any hash it likes: no restored piece stands approved.
+// - A campaign or a piece this build would not have written is dropped, a campaign with its pieces.
+// - An approved piece is in review again, to be approved here.
+// - A piece recorded as published stays a record of what the owner said went out only if the
+//   record is whole: the words the hash was for, a day it went out, an https address or none. Its
+//   approval is not kept, and its note says where the record came from. Any other piece recorded
+//   as published is in review again, without the address.
+// - A proposal is kept only with the finished task that wrote it, in the campaign's project.
+const { untrusted } = require('./db');
+const RESTORED = 'This record came from a restored backup. Its approval cannot be checked here.';
 function restoreCampaigns(db) {
-  db.exec("UPDATE campaign_pieces SET state='review', approved_sha=NULL, approved_at=NULL WHERE state='approved'");
-  for (const p of db.prepare("SELECT rowid AS rid, title, body, approved_sha FROM campaign_pieces WHERE state='published'").all()) {
-    if (typeof p.title !== 'string' || typeof p.body !== 'string' || p.approved_sha !== wording(p.title, p.body)) db.prepare("UPDATE campaign_pieces SET state='review', approved_sha=NULL, approved_at=NULL, published_at=NULL, published_url='' WHERE rowid=?").run(p.rid);
+  const whole = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
+  const date = (x) => x === null || (whole(x) && x <= LAST && x % DAY === 0);
+  const text = (x, max) => typeof x === 'string' && !CTRL.test(x) && !x.includes('\r') && x.length <= max && x === x.trim();
+  const one = (x, max, required = false) => text(x, max) && !/[\n\t]/.test(x) && (!required || !!x);
+  const id = (x) => typeof x === 'string' && UUID.test(x);
+  // As link() leaves an address: the form the app itself writes, which can be longer than what was typed.
+  const address = (x) => {
+    if (x === '') return true;
+    if (typeof x !== 'string' || x.length > LIMITS.url * 9) return false;
+    let u;
+    try { u = new URL(x); } catch { return false; }
+    return u.protocol === 'https:' && !u.username && !u.password && u.href === x;
+  };
+  const projects = new Map();
+  for (const c of untrusted(db, 'SELECT rowid AS rid, * FROM campaigns ORDER BY created_at, id')) {
+    const ok = projects.size < LIMITS.campaigns && id(c.id) && typeof c.project_id === 'string' && !!db.prepare('SELECT 1 FROM projects WHERE id=?').get(c.project_id)
+      && one(c.name, LIMITS.name, true) && text(c.goal, LIMITS.goal) && text(c.audience, LIMITS.audience) && date(c.starts_on) && date(c.ends_on)
+      && !(c.starts_on !== null && c.ends_on !== null && c.ends_on < c.starts_on) && RUNS.includes(c.run) && whole(c.revision, 1) && whole(c.created_at) && whole(c.updated_at);
+    if (!ok) { db.prepare('DELETE FROM campaigns WHERE rowid=?').run(c.rid); continue; }
+    projects.set(c.id, c.project_id);
+  }
+  const pieces = new Map();
+  for (const p of untrusted(db, 'SELECT rowid AS rid, * FROM campaign_pieces ORDER BY created_at, id')) {
+    const n = pieces.get(p.campaign_id) ?? 0;
+    const ok = projects.has(p.campaign_id) && n < LIMITS.pieces && id(p.id) && KINDS.includes(p.kind) && STATES.includes(p.state) && one(p.channel, LIMITS.channel) && one(p.title, LIMITS.title, true)
+      && text(p.body, LIMITS.body) && date(p.due_day) && whole(p.revision, 1) && whole(p.created_at) && whole(p.updated_at);
+    if (!ok) { db.prepare('DELETE FROM campaign_pieces WHERE rowid=?').run(p.rid); continue; }
+    pieces.set(p.campaign_id, n + 1);
+    // A record of publishing as this app leaves one: as recordPublished wrote it, or as an earlier restore marked it.
+    const record = p.state === 'published' && !!p.body && whole(p.published_at) && address(p.published_url)
+      && ((p.approved_sha === wording(p.title, p.body) && whole(p.approved_at)) || (p.approved_sha === null && p.approved_at === null && p.note === RESTORED));
+    const task = id(p.proposal_task_id) ? db.prepare('SELECT status, agent_id FROM tasks WHERE id=? AND project_id=?').get(p.proposal_task_id, projects.get(p.campaign_id)) : null;
+    const asked = !!task && task.agent_id === p.proposal_agent_id && text(p.proposal, LIMITS.body) && (p.proposal === '' || task.status === 'done');
+    const next = { state: record ? 'published' : p.state === 'draft' || !p.body ? 'draft' : 'review', approved_sha: null, approved_at: null,
+      published_at: record ? p.published_at : null, published_url: record ? p.published_url : '', note: record ? RESTORED : one(p.note, LIMITS.note) && p.note !== RESTORED ? p.note : '',
+      proposal: asked ? p.proposal : '', proposal_task_id: asked ? p.proposal_task_id : null, proposal_agent_id: asked ? p.proposal_agent_id : null };
+    if (Object.keys(next).some((k) => next[k] !== p[k])) {
+      db.prepare('UPDATE campaign_pieces SET state=?, approved_sha=?, approved_at=?, published_at=?, published_url=?, note=?, proposal=?, proposal_task_id=?, proposal_agent_id=? WHERE rowid=?')
+        .run(next.state, next.approved_sha, next.approved_at, next.published_at, next.published_url, next.note, next.proposal, next.proposal_task_id, next.proposal_agent_id, p.rid);
+    }
   }
 }
 

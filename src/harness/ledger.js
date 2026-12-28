@@ -298,4 +298,58 @@ class Ledger {
   }
 }
 
-module.exports = { Ledger, later, KINDS, EVERY, LIMITS, STALE, DAY };
+// For a restored backup: the three tables are data the owner did not write through this code, and
+// the Ledger reads every column of a row, so one value it cannot read would close the whole page.
+// A row this build would not have written is dropped: a number that is not a whole one inside the
+// Ledger's own limits, a currency that is not three capitals, a day that is not a UTC midnight, a
+// kind or a rhythm it does not keep, a category or memo that is not one line. A project,
+// department, agent or recurring item that is not there is taken off the row, since the Ledger
+// allows none. Entries are kept, oldest first, only while each currency's revenue and expense
+// still add up to a number this app can show. Nothing here posts, pays or starts anything.
+const { untrusted } = require('./db');
+function restoreLedger(db) {
+  const whole = (x, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(x) && x >= min && x <= max;
+  const words = (x, max, required = false) => typeof x === 'string' && !CTRL.test(x) && x.length <= max && x === x.trim() && (!required || !!x);
+  const letters = (x) => typeof x === 'string' && /^[A-Z]{3}$/.test(x);
+  const on = (x) => whole(x, 0, LAST) && x % DAY === 0;
+  const money = (r) => KINDS.includes(r.kind) && whole(r.amount, 1, LIMITS.amount) && letters(r.currency) && words(r.category, LIMITS.category) && words(r.memo, LIMITS.memo)
+    && whole(r.revision, 1) && whole(r.created_at, 0) && whole(r.updated_at, 0);
+  const drop = (table, r) => db.prepare(`DELETE FROM ${table} WHERE rowid=?`).run(r.rid);
+  const known = (table, r, refs) => {
+    for (const [col, parent] of refs) {
+      if (r[col] !== null && !(typeof r[col] === 'string' && db.prepare(`SELECT 1 FROM ${parent} WHERE id=?`).get(r[col]))) db.prepare(`UPDATE ${table} SET ${col}=NULL WHERE rowid=?`).run(r.rid);
+    }
+  };
+  const recurring = new Set();
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM ledger_recurring ORDER BY created_at, id')) {
+    const ok = recurring.size < LIMITS.recurring && typeof r.id === 'string' && UUID.test(r.id) && money(r) && EVERY.includes(r.every) && on(r.next_day) && whole(r.anchor, 1, 31)
+      && (r.ended_at === null || whole(r.ended_at, 0));
+    if (!ok) { drop('ledger_recurring', r); continue; }
+    recurring.add(r.id);
+    known('ledger_recurring', r, [['project_id', 'projects'], ['department_id', 'departments']]);
+  }
+  const sums = new Map();
+  const fits = (r) => {
+    const key = r.currency + r.kind, total = (sums.get(key) ?? 0) + r.amount;
+    if (!Number.isSafeInteger(total)) return false;
+    sums.set(key, total);
+    return true;
+  };
+  let entries = 0;
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM ledger_entries ORDER BY created_at, id')) {
+    const ok = entries < LIMITS.entries && typeof r.id === 'string' && UUID.test(r.id) && money(r) && on(r.on_day) && fits(r);
+    if (!ok) { drop('ledger_entries', r); continue; }
+    entries++;
+    known('ledger_entries', r, [['project_id', 'projects'], ['department_id', 'departments'], ['agent_id', 'agents']]);
+    if (r.recurring_id !== null && !recurring.has(r.recurring_id)) db.prepare('UPDATE ledger_entries SET recurring_id=NULL WHERE rowid=?').run(r.rid);
+  }
+  let prices = 0;
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM model_prices ORDER BY provider, model')) {
+    const ok = prices < LIMITS.prices && words(r.provider, 40, true) && words(r.model, 120, true) && whole(r.input_per_million, 0, LIMITS.price) && whole(r.output_per_million, 0, LIMITS.price)
+      && letters(r.currency) && whole(r.revision, 1) && whole(r.updated_at, 0);
+    if (!ok) { drop('model_prices', r); continue; }
+    prices++;
+  }
+}
+
+module.exports = { Ledger, restoreLedger, later, KINDS, EVERY, LIMITS, STALE, DAY };
