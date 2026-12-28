@@ -40,6 +40,12 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 
 The station clock shows this device’s local time, including seconds. In **Comfort and display → Light**, **Follow local time** changes the map lighting at 6 a.m. (dawn), 7 a.m. (day), 6 p.m. (dusk), and 8 p.m. (night). No network or location access is needed. Previously saved fixed lighting modes still work, and the live clock stays on in every mode.
 
+**Desktop → Open classic desktop** opens the optional late-90s workspace. Drag title bars, resize a window from its corner, minimize to the taskbar, or toggle CRT scanlines. Palm Court is rendered locally. Station counts come from the current world. Start, pinned shortcuts and the weather window open the existing tools. Escape returns to the map. A pending approval also brings the main workspace back.
+
+**Comfort and display → Live weather** is optional. Enter decimal coordinates for a nearby city center, press Enable live weather and review the rounded location in the native prompt. This saves a 0.1° grid point on the device, shared across its worlds. Open-Meteo sees this point and your IP address on startup, about every 15 minutes while open, and during retries. No GPS. **Disconnect and forget** stops requests and deletes the location. The station clock stays on device time. With Follow local time, the map and Palm Court use sunrise and sunset at the selected point. Fixed lighting, reduced motion and low effects are respected.
+
+The map and skylight interpret wind, cloud, fog, rain and snow from [Open-Meteo current model estimates](https://open-meteo.com/en/docs) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [non-commercial endpoint](https://open-meteo.com/en/terms)). Open the weather badge to check the reading time. After a failed update a cached reading is labelled until it expires at 30 minutes. Then effects clear and lighting returns to the device clock. No offline simulation is presented as a current observation.
+
 **Palm Court screensaver** (Electron) starts after five minutes of inactivity in the focused app. Open **Comfort and display → Idle screensaver → Preview Palm Court** for a continuous walk past shuttered shops, palms and lanterns. Choose Off or a delay from 1 to 30 minutes. Less motion and Low effects hold one frame. Move the pointer, tap, scroll or press a key to return. Approval requests wake the view. It draws offline inside the app window and leaves the computer’s lock and sleep settings alone.
 
 ## Windows quick start

@@ -1,3 +1,5 @@
+import { currentSky } from './comfort.mjs';
+
 // Palm Court, after closing. Metres, with Y up. Each bay passes behind the
 // camera before it is recycled. All artwork is drawn locally at scene entry.
 const BAY = 7, DEPTH = 10;
@@ -116,6 +118,24 @@ export function createCourt(canvas) {
     const sway = .84 * Math.sin(seconds * .19);
     const center = w * .5 + f * .052 * Math.sin(seconds * .16 + .8);
     c.fillStyle = sky; c.fillRect(0,0,w,h);
+    const air = currentSky();
+    if (air) {
+      const phase = doc.documentElement.dataset.lighting;
+      c.fillStyle = ({night:'#051325da', day:'#b4ddedbb', dawn:'#edb9a583', dusk:'#ad658287'})[phase];
+      c.fillRect(0,0,w,horizon);
+      c.fillStyle = 'rgba(139,156,169,' + air.mist*2.5 + ')';
+      c.fillRect(0,0,w,horizon);
+      // Fall stays beyond the glass roof. The shops and pillars occlude it.
+      if (air.fall !== 'dry') {
+        const snow = air.fall === 'snow';
+        c.fillStyle = 'rgba(238,246,255,'+air.strength+')';
+        for (let i=0;i<140;i++) {
+          const t = (i*.618 + seconds*(snow ? .16 : .87))%1;
+          const x = ((i*.347*w + air.drift*t)%w+w)%w;
+          c.fillRect(x,horizon*t,snow?2:1,snow?2:7);
+        }
+      }
+    }
     c.fillStyle = stone; c.fillRect(0,horizon,w,h);
     c.save();
     c.translate(center,horizon);

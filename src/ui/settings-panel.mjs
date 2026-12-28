@@ -62,7 +62,7 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, previewCourt, resumeOrientation }) {
+export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation }) {
   const out = node('div', null, { class: 'settings' });
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
@@ -106,6 +106,7 @@ export async function settingsPanel({ call, say, node, button, row, text, previe
       })), text('An endless glide through the mall after closing. Move the pointer, tap or press a key to return. Less motion and Low effects show a still view.', true));
     }
     out.append(set);
+    if (field === 'lighting' && weather) out.append(weather.panel({node,button,text,row}));
   }
 
   const sound = node('fieldset', null, { 'data-setting': 'sound' });

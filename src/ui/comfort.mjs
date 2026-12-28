@@ -3,6 +3,14 @@
 
 let prefs = { motion: 'system', effects: 'full', lighting: 'local', scale: 100, sound: { on: false, volume: 50, approval: true, done: true, failed: true } };
 
+let solarPhase = null, weather = null;
+export const currentSky = () => weather;
+export function applySky(light, sky) {
+  solarPhase = light;
+  weather = sky;
+  updateLighting();
+}
+
 // These are artistic lighting phases, not a sunrise/sunset forecast.
 export function lightAt(now) {
   const hour = now.getHours();
@@ -11,7 +19,7 @@ export function lightAt(now) {
 
 export function updateLighting(now = new Date()) {
   const d = globalThis.document?.documentElement?.dataset;
-  const phase = prefs.lighting === 'local' ? lightAt(now) : prefs.lighting;
+  const phase = prefs.lighting === 'local' ? (solarPhase ?? lightAt(now)) : prefs.lighting;
   if (d && d.lighting !== phase) d.lighting = phase;
 }
 
