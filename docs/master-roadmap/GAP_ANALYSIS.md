@@ -34,7 +34,7 @@ that own a row now: the Infinite City and the Enterprise District. Rows they own
 | 20 | Dream Radio | partial | Ten genres played from files you pick each session (`src/ui/dream-radio.mjs`) | Remembered folders, internet radio, streaming services, sleep timer |
 | 21 | Social and recreation | partial | Crew quarters, casebook, worlds (`src/core/layout.js`, `case-panel.mjs`) | Multiplayer, stream chat |
 | 22 | Architecture | partial | One harness store with a window, a CLI and an API (`src/harness/index.js`) | The Godot editions keep their own store; carrying is by file |
-| 23 | Security | partial | Scoped tools, bound approvals, plugin permissions, Stop All, masking (`src/harness/tools.js`, `plugins.js`) | Sealed audit record, encrypted backups, isolation of plugin code |
+| 23 | Security | partial | Scoped tools, bound approvals, plugin permissions, Stop All, masking (`src/harness/tools.js`, `plugins.js`), sealed activity record | Encrypted backups, isolation of plugin code |
 | 24 | Performance | partial | Low power profile, repeatable benchmarks (`src/core/display.js`, `docs/BENCHMARKS.md`) | Measured targets on named hardware |
 | 25 | Distribution | partial | Repeatable archives for five systems, upgrade rehearsals, a release workflow (`scripts/`, `.github/workflows/`) | Installers, signing, signed updates (pull request 227) |
 | 26 | SDK | partial | Plugin manifests, versions, permissions, rollback (`src/harness/plugins.js`, `plugin-host.js`) | Signed packages, more extension kinds |
@@ -71,7 +71,7 @@ that own a row now: the Infinite City and the Enterprise District. Rows they own
 | 41, 42, 49 permissions, plugin manifests, emergency stop | implemented | `tools.js`, `plugins.js`, Stop All in `runner.js` |
 | 43 sandboxed tools | partial | Separate process with a permission list; no isolation by the operating system (`docs/dream-colony/SECURITY_REVIEW.md`, finding 1) |
 | 44 system key storage | not applicable | Keys come only from environment variables (`AGENTS.md`) |
-| 45 tamper-evident audit | missing | Events can be edited in the database without a trace |
+| 45 tamper-evident audit | partial | Events are hash-chained and compared once per app run (`src/core/record-seal.js`); someone who can rewrite both the record and its seal is caught only by a code kept elsewhere |
 | 46 dependency scanning | partial | The release check refuses any runtime package; the audit is a release step done by hand |
 | 47, 48 suspicious activity and quarantine | partial | Skills are quarantined; the patrol gets its numbers typed in |
 | 50 incident recovery | implemented | Backup, restore and a drill (`src/core/multiverse.js`, `npm run drill`) |
@@ -106,7 +106,7 @@ no screen until the Station Board.
 
 1. **Local model fit** (categories 1 and 15; features 52, 54, 60 and part of 24): the first priority in `ROADMAP.md`. Built; not yet tried on a real graphics card.
 2. **Station tools fed by real events** (features 86 and 89, and the modules without a screen). Built as the Station Board; desktop notices not yet seen on a real desktop.
-3. **Sealed activity record** (feature 45; category 23).
+3. **Sealed activity record** (feature 45; category 23). Built; its limits are in [Build status](../BUILD_STATUS.md#record-seal).
 4. **Departure** (category 19; the open items in `docs/ARRIVAL_ORIENTATION.md`).
 
 Everything else stays open here with its state. The roadmap itself says not to ship every experimental feature in one

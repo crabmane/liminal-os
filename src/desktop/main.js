@@ -33,6 +33,7 @@ const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {scoutApi}=require('./scout-api');
 const {localModels}=require('./local-models');
 const {stationApi}=require('./station-api');
+const {sealApi}=require('./seal-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -92,7 +93,7 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   send:(worldId,event)=>{
     if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
-    const heard=stationWorld(worldId);if(heard)station.hear(heard,event);
+    const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
   },
   claudeExecutable:()=>tools().staff.find('claude',true),
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
@@ -102,6 +103,11 @@ const hub=new HarnessHub({
   },
 });
 const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
+// The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
+const seal=sealApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  alarm:(worldId)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,seal:'broken'});},
+});
 // A notice is kept here until it is gone, or the system may drop its events with it.
 const notices=new Set();
 const station=stationApi({
@@ -125,6 +131,7 @@ const api = {
   ...sealedReceipts.actions,
   ...scout.actions,
   ...station.actions,
+  ...seal.actions,
   ...localAi.actions,
   weatherGet: () => weather.view(),
   weatherEnable: (lat, lon) => weather.enable(lat, lon),
@@ -156,7 +163,7 @@ const api = {
   worldsCreate:(label)=>worlds.create(label),
   worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();hub.close(id);station.forget(id);
+    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -544,7 +551,9 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
+  for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
+  hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

@@ -17,6 +17,18 @@ Six tools that had tests and no screen now read what the open world has recorded
 - Quests, focus sessions and notice choices are one small file, `station.json`, in the world's folder. **World backups do not contain it.** A damaged file is left as it is and the board says so.
 - Not verified: a notice on a real Windows, macOS or Linux desktop. Windows shows notices only for programs with a Start Menu shortcut that carries their identity, and the portable ZIP makes none, so they may not appear there.
 
+### Record seal
+
+The activity record of each world is sealed, so a change made to it behind the app's back shows. Open **Station Board**, then **Record Seal**.
+
+- Every event is hashed together with the one before it. The app keeps the newest hash and one for every 100 events in `seal.json` in the world's folder, so a difference is narrowed to about 100 events.
+- The whole record is compared once each time the app runs, and again on request. A changed, removed or inserted event is reported on the board and once in the window. Nothing is sealed over a difference. Starting a new seal is your choice; it keeps the old file and goes on listing the difference.
+- **Code to keep outside this computer**: an event number and a hash. Compared later, it says whether the record up to that event is still the same.
+- It is not a lock, and no secret is stored. Someone who can rewrite both the record and `seal.json` can hide a change from the app; only a code kept elsewhere shows it.
+- It says that something differs, not who did it. A power cut can lose the newest events and looks the same.
+- It does not vouch for what happened to events recorded before sealing began.
+- **World backups do not contain `seal.json`.** A restored world starts a new seal.
+
 ### Local models in the Server Room
 
 - **Check local models** lists the graphics cards, the free disk space and every installed Ollama model, and says for each model whether it fits in the memory that is free now, only after other programs close, or not at all. It reads only this computer, downloads nothing and changes no setting.

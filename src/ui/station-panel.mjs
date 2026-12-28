@@ -1,5 +1,5 @@
 // The Station Board: quests, focus, commands, activity, opening hours and desktop notices, all read
-// from what this world has recorded. The panel shows only what stationState() reports; "unknown" and
+// from what this world has recorded, and the seal over that record. The panel shows only what stationState() reports; "unknown" and
 // "not recorded" are written out, never drawn as zero or as open.
 
 const when = (ms) => new Date(ms).toLocaleString();
@@ -35,9 +35,18 @@ export function hoursLine(p) {
 const RECEIPT = { delivered: 'shown by this computer', failed: 'this computer did not show it', queued: 'handed over, no answer yet' };
 export const noticeLine = (m) => `${when(m.at)} · ${m.body} · ${RECEIPT[m.status] ?? 'nobody was signed up'}`;
 
+const span = (b) => (b.after === null ? 'the seal file itself was damaged' : `the first difference is after event ${b.after}, up to event ${b.upTo}`);
+export function sealLines(s) {
+  if (s.damaged) return ['The seal file is damaged or was edited, so it cannot vouch for the record.'];
+  if (s.broken) return [`The record does not match its seal: ${span(s.broken)}. Found ${when(s.broken.foundAt)}. Something was changed, removed or lost there. Nothing after it is sealed until you start a new seal.`];
+  if (s.checkedAt === null) return ['The record has not been compared with its seal since the app was opened.'];
+  if (!s.code) return ['Nothing has been recorded in this world yet, so there is nothing to seal.'];
+  return [`Whole when last compared, ${when(s.checkedAt)}. Sealed up to event ${s.sealedTo}, ${when(s.sealedAt)}.${s.waiting ? ` ${many(s.waiting, 'newer event')} not sealed yet.` : ''}`];
+}
+
 export async function stationPanel({ call, node, button, row, box, text, say, act }) {
   const host = node('section', null, { class: 'station-board', 'aria-label': 'Station Board' });
-  const state = await call('stationState', search || null);
+  const state = await call('stationState', search || null), seal = await call('sealState');
   const lines = (list, none) => (list.length ? list.map((l) => text(l, true)) : [text(none, true)]);
   const field = (id, label, input) => { input.id = id; return row(node('label', label, { for: id }), input); };
   const textField = (id, label, max) => field(id, label, node('input', null, { type: 'text', maxLength: max }));
@@ -97,7 +106,20 @@ export async function stationPanel({ call, node, button, row, box, text, say, ac
   if (state.post.held) post.append(text(`${many(state.post.held, 'notice')} held back because one of the same kind had just been shown.`, true));
   post.append(...lines(state.post.messages.map(noticeLine), 'No notice since the app was opened.'));
 
+  const record = box(node('h3', 'Record Seal'), ...sealLines(seal).map((l) => text(l)),
+    text('Every recorded event is hashed together with the one before it, so a later change, a removal or an insertion shows. It is not a lock: someone who can rewrite both the record and its seal file can hide a change, unless you kept a code somewhere else. A power cut can also lose the newest events.', true));
+  if (seal.begunWith) record.append(text(`Sealing began ${when(seal.begunAt)}, when event ${seal.begunWith} was the newest. The seal cannot vouch for what happened to events up to there before that.`, true));
+  for (const b of seal.breaks) record.append(text(`An earlier seal ended ${when(b.foundAt)}: ${span(b)}.`, true));
+  if (seal.trouble) record.append(text('Trouble: ' + seal.trouble));
+  if (seal.code) record.append(field('seal-code', 'Code to keep outside this computer', node('input', null, { type: 'text', readOnly: true, value: seal.code })));
+  record.append(textField('seal-old', 'A code you kept earlier', 120),
+    row(button('Compare with that code', () => act(async () => {
+      const r = await call('sealCompare', value('seal-old'));
+      say(r.same ? `Same: the record up to event ${r.event} is what it was when you copied that code.` : `Different: the record up to event ${r.event} is not what it was when you copied that code.`);
+    })), button('Check the whole record now', () => act(async () => { const s = await call('sealCheck'); say(s.damaged || s.broken ? 'The record does not match its seal.' : 'The whole record matches its seal.'); }))));
+  if (seal.broken || seal.damaged) record.append(row(button('Start a new seal from here', () => act(async () => { await call('sealRestart'); say('New seal started. The old seal file was kept beside it.'); }))));
+
   if (state.problem) host.append(box(text(state.problem)));
-  host.append(quests, focus, commands, heat, hours, post);
+  host.append(quests, focus, commands, record, heat, hours, post);
   return host;
 }

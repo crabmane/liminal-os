@@ -1135,6 +1135,7 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
+  if(message?.seal){if(message.worldId===data.worldId)say('This world\u2019s activity record does not match its seal. The Station Board says where.');return;}
   if(message&&message.worldId===data.worldId){
     const cue=cueFor(message.event);
     if(cue)playCue(cue);

@@ -1116,6 +1116,25 @@ let app;
     !station.failure && station.off === 3 && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
     /exit code 0/.test(station.done) && /Watch the garden check[^\n]*goal met/i.test(station.done) && /Dream Radio[^\n]*unknown/i.test(station.done) && station.wide <= 0, station);
 
+  // The Record Seal on the same board: the record is whole, a code copied now still matches after more is
+  // recorded, and the same code with one digit changed does not.
+  const seal = {};
+  try {
+    const said = (what) => p.waitForFunction((w) => document.body.innerText.includes(w), what, { timeout: 10000 }).then(() => true, () => false);
+    seal.first = await boardSays('Whole when last compared');
+    const code = await noticeBoard.getByLabel('Code to keep outside this computer', { exact: true }).inputValue();
+    seal.shape = /^\d+\.[0-9a-f]{64}$/.test(code);
+    const compare = async (text) => { await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).fill(text); await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click(); };
+    await compare(code); seal.same = await said('Same: the record up to event');
+    await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')); seal.different = await said('Different: the record up to event');
+    await noticeBoard.getByRole('button', { name: 'Check the whole record now', exact: true }).click(); seal.whole = await said('The whole record matches its seal.');
+    await p.evaluate(() => document.getElementById('seal-code')?.scrollIntoView({ block: 'center' })); // the panel may be drawn again meanwhile
+    await shot(p, 'accept-2d3-record-seal');
+    seal.wide = await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; });
+  } catch (error) { seal.failure = String(error.message).slice(0, 800); }
+  check('The activity record is sealed: a code copied from the board matches the record, and a changed code does not',
+    !seal.failure && seal.shape && seal.same && seal.different && seal.whole && seal.wide <= 0, seal);
+
   // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
   // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
