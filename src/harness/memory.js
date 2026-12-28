@@ -218,8 +218,9 @@ class Memory {
       if (reworded) this.h.run('INSERT INTO memory_versions(memory_id,version,title,body,changed_at) VALUES(?,?,?,?,?)', m.id, m.version, m.title, m.body, m.updatedAt);
       this.h.run('UPDATE memories SET title=?, body=?, kind=?, version=version+?, updated_at=? WHERE id=?', title, body, kind, reworded ? 1 : 0, at, m.id);
       this.h.events.append('memory.updated', { scope: m.scope, title, version: m.version + (reworded ? 1 : 0) });
-      // A part of a filed document: the document follows it, as a new wording.
-      if (reworded && m.documentId) this.h.library.follow(m.documentId);
+      // A part of a filed document whose text changed: the document follows it, as a new wording.
+      // A new title or kind for a part is not a change to the document's text.
+      if (body !== m.body && m.documentId) this.h.library.follow(m.documentId);
     });
     return this.get(id);
   }
@@ -322,7 +323,6 @@ class Memory {
     const kind = this.h.get('SELECT 1 FROM memory_summaries WHERE task_id=?', t.id) ? 'summary' : 'outcome';
     const m = this.create({ scope: 'project', ownerId: t.projectId, title: t.title, body, kind, source: 'task',
       sourceRef: agent.scripted ? 'scripted' : null, agentId: t.agentId, taskId: t.id });
-    this.expire();
     return m;
   }
 
@@ -359,7 +359,10 @@ class Memory {
   retention() {
     const rules = this.h.all("SELECT * FROM memory_retention ORDER BY ifnull(scope,''), source").map(r => ({ id: r.id, scope: r.scope, source: r.source, days: r.days,
       revision: r.revision, due: this.due(r), createdAt: r.created_at, updatedAt: r.updated_at }));
-    return { rules, sources: RETAIN_SOURCES, scopes: SCOPES, maxDays: RETAIN_MAX_DAYS };
+    // Two rules can cover one memory (one layer, and every layer): it is removed once.
+    const now = this.h.now(), ids = new Set();
+    for (const r of rules) for (const x of this.h.all('SELECT id FROM memories WHERE source=?1 AND (?2 IS NULL OR scope=?2) AND document_id IS NULL AND updated_at<?3', r.source, r.scope, now - r.days * DAY)) ids.add(x.id);
+    return { rules, due: ids.size, sources: RETAIN_SOURCES, scopes: SCOPES, maxDays: RETAIN_MAX_DAYS };
   }
   // Sets the rule for one source in one layer (or in every layer). Nothing is removed by saving a
   // rule; expire() does that, when a world opens, after each finished task, or when the owner asks.
@@ -467,12 +470,14 @@ class Memory {
           if (m.scope !== 'colony' && !ownerId) { skipped++; continue; }
           const title = tools.redact(cleanTitle(m.title)), body = tools.redact(cleanBody(m.body));
           this.room();
-          const at = Number.isInteger(m.updatedAt) && m.updatedAt > 0 ? m.updatedAt : this.h.now();
+          // It entered this world now: retention counts from the import, not from a date in the file.
+          // The file's creation date is kept, never one in the future.
+          const at = this.h.now(), made = Number.isInteger(m.createdAt) && m.createdAt > 0 ? Math.min(m.createdAt, at) : at;
           const versions = Array.isArray(m.versions) ? m.versions.slice(-50) : [];
           const version = Number.isInteger(m.version) && m.version > 0 ? m.version : 1;
           this.h.run(`INSERT INTO memories(id,scope,owner_id,title,body,source,source_ref,agent_id,task_id,version,created_at,updated_at,kind)
             VALUES(?,?,?,?,?,'import',?,?,NULL,?,?,?,?)`, id, m.scope, ownerId, title, body, typeof m.sourceRef === 'string' ? m.sourceRef.slice(0, TITLE_MAX) : null,
-          byName('agents', m.agentName), version, Number.isInteger(m.createdAt) && m.createdAt > 0 ? m.createdAt : at, at, KINDS.includes(m.kind) ? m.kind : 'note');
+          byName('agents', m.agentName), version, made, at, KINDS.includes(m.kind) ? m.kind : 'note');
           for (const v of versions) {
             if (!v || !Number.isInteger(v.version) || v.version < 1 || v.version >= version) continue;
             try { this.h.run('INSERT OR IGNORE INTO memory_versions(memory_id,version,title,body,changed_at) VALUES(?,?,?,?,?)', id, v.version,

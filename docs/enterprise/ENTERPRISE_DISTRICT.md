@@ -355,8 +355,11 @@ Harness schema 17 adds a `kind` to each memory, the owner's `memory_retention` r
   travels with an export.
 - **Retention.** The owner says how many days memories of one source (task reports, agents' own
   notes, the owner's notes, imports) are kept, in one layer or in all, counted from their last
-  change. Saving a rule removes nothing. Rules are applied when a world opens, after each
-  finished task, and when the owner asks (asked twice on the screen). Removal is real, with
+  change (an imported memory: from the day it was imported). Saving a rule removes nothing. Rules
+  are applied when the app opens a world, when `run` starts, after every task that ends, and when
+  the owner asks (asked twice on the screen, with the number of memories, each counted once). A
+  one-shot command does not apply them by opening the world, so a rule can be looked at and
+  removed first. Removal is real, with
   earlier versions. Parts of a library document are never covered. Each removal is the event
   `memory.expired` with its count.
 - **Summaries are real tasks.** "Ask for a summary" hands one agent up to 40 of the newest
@@ -508,7 +511,16 @@ reached, the task failed. Harness schema 19 adds `agents.fallbacks`.
   another machine, for an agent whose own model runs here, is refused unless the owner allows it
   in the same step. The route shows where each model runs.
 - **A script is not a model.** It cannot be a fallback, and a scripted agent has none.
-- **The runner moves on only when a model cannot be reached.** Each failure is a `provider.error`,
+- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, the
+  service said it is unavailable (HTTP 502, 503, 504), Claude Code is not there to start, or no
+  worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
+  bad reply fails the task with its reason, and the task's text goes to no other model.
+- **Fallbacks belong to the model they were chosen for.** When an agent's own model is changed,
+  its fallbacks are removed and the owner sets them again.
+- **From the window, only what an agent could be given from the window.** The Model Lab cannot
+  add an endpoint on another machine or name a key variable; that is a command-line step. It can
+  keep or remove one the owner set there.
+- Each failure is a `provider.error`,
   each move a `route.fallback` with both models and the reason, and the step is recorded under
   the model that really answered, so token counts and the Treasury stay true.
 - **A health check sends no prompt.** It asks Ollama (`GET /api/tags`) or an OpenAI-compatible
@@ -531,6 +543,37 @@ health check. Picture: [evidence/model-lab.png](evidence/model-lab.png).
 Not built yet in phase 5: choosing a model by task (capability, cost, latency, privacy), context
 compression, an MCP server over the harness with scoped and revocable grants, and integration
 adapters. No real provider was called: no Ollama runs in this container and no key was used.
+
+### Independent review of phases 3 to 5 (2026-12-28)
+
+Before this batch was pushed, three reviewers who had not seen how it was written read it
+against this page and AGENTS.md (memory and library; planning, approvals and models; the window,
+the command line and the tests), and a second reviewer tried to refute every finding. 22
+findings were confirmed: 1 high, 10 medium, 11 low. All 22 are fixed, each with a test.
+
+- **High.** The window's action for an agent's fallbacks took a remote endpoint and the name of
+  any environment variable, without the guard the window's other provider actions have. It now
+  goes through that guard.
+- **Library and memory.** A new title for a part no longer makes a new wording of its document,
+  and an edited part leaves the rest of the text as written. A restored backup keeps a document
+  only if its parts say what its text says, and one document of a name per shelf. Clearing a
+  layer names the documents that went. Retention is applied after every task that ends, counts
+  an import from the day it arrived, and counts a memory under two rules once. On the command
+  line a rule can be seen and removed before it deletes anything, and an owner or kind a rule
+  cannot honour is refused.
+- **Planning.** A long title becomes a task (a task's title holds 60 characters). A step that
+  cannot start records why (`plan.step` held) instead of the plan standing still. A retry is
+  held only by its own step. Recorded tokens count every try of a step.
+- **Models.** As listed in 5a above; and a health result belongs to one provider at one place,
+  so one model at two endpoints shows two results.
+- **Screens and tests.** An approval's control name says who, what and which task, and carries
+  its own id when another reads the same; it is never a position in the list. The summary form
+  sends the agent and project it shows after another world is opened. An earlier wording that is
+  no longer kept shows the current one instead of failing the screen. The tests now pin the
+  second press before deleting, and which call a press decides.
+
+After the fixes: `npm run check` 820 tests, 819 passed, 1 skipped by design; `xvfb-run -a npm run
+accept:ui` 98 of 98.
 
 ## Phase 6 — marketing, media, CRM, treasury
 

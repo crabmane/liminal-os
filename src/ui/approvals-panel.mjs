@@ -1,7 +1,6 @@
 // Approval Office: everything that waits for the owner, in one queue, and what was decided. It
 // reads the harness's own records. A press here is the same decision as in Command Mode or the
 // Automation Plant: it approves or denies that one exact call or step and nothing else.
-import { nameAll } from './names.mjs';
 const RISK={read:'reads',write:'changes a file or a record',delegate:'hands work to another agent',command:'runs a command',plugin:'calls a plugin'};
 const WAS={approved:'Approved',denied:'Denied',used:'Approved and carried out',void:'Ended before a decision'};
 
@@ -11,8 +10,14 @@ export async function approvalsPanel(ctx){
   const out=node('section',null,{class:'approvals'});
   const ago=ms=>ms==null?'':ms<60000?'under a minute':ms<3600000?Math.floor(ms/60000)+' min':ms<86400000?Math.floor(ms/3600000)+' h':Math.floor(ms/86400000)+' d';
   const when=at=>new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC';
-  // Two requests may read the same. Each keeps a control name of its own while it waits.
-  const named=nameAll(office.items,{label:x=>x.kind==='call'?x.agentName+'’s '+x.tool.replaceAll('_',' '):x.workflow+' · '+x.title,made:x=>x.at??0});
+  // A request is named by what does not change while it waits: who asks, for what, in which task.
+  // One that reads the same as another on this screen, waiting or decided below, carries the start
+  // of its own id, never a position in the list. So a request keeps its name when another is
+  // decided, and a name is never passed from one request to another.
+  const label=x=>x.kind==='step'?x.workflow+' · '+x.title:x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
+  const heard=x=>label(x).toLowerCase().replace(/\s+/g,' ').trim(), shared=new Map();
+  for(const x of [...office.items,...office.history])shared.set(heard(x),(shared.get(heard(x))??0)+1);
+  const named=new Map(office.items.map(x=>[x.id,label(x)+(shared.get(heard(x))>1?' ('+String(x.id).slice(0,8)+')':'')]));
 
   out.append(text('Everything that waits for you, longest wait first. An approval is for one exact call or step: it cannot be reused, and it grants nothing beyond it.'),
     text('An agent’s autonomy level decides what it may ask for at all; you set it in its personnel file. Nothing here is decided for you.',true));

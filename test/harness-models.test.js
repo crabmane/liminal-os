@@ -31,7 +31,7 @@ function world(t) {
   const r = new Runner(h, { chat: async (config, request) => {
     if (config.kind === 'scripted') return providers.chat(config, request);
     asked.push(config.model);
-    if (down.has(config.model)) throw Error(`Could not reach Ollama at http://127.0.0.1:11434. Is it running?`);
+    if (down.has(config.model)) throw Object.assign(Error(`Could not reach Ollama at http://127.0.0.1:11434. Is it running?`), { unreachable: true });
     return reply(config.model, 'Answered by ' + config.model);
   } });
   t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
@@ -69,6 +69,35 @@ test('fallbacks are the owner\'s list: at most three models, no script, none twi
   const bot = h.createAgent({ name: 'Bot', provider: { kind: 'scripted', script: [{ say: 'hi' }] } });
   assert.throws(() => m.setFallbacks(bot.id, [ollama('llama3.2:3b')], m.route(bot.id).revision), /runs a script, not a model/);
   assert.equal(m.route(bot.id).primary.scripted, true);
+});
+
+test('the window cannot add a remote endpoint or name a key variable; it may keep or drop one the owner set by command line', (t) => {
+  const { HarnessHub } = require('../src/harness/desktop');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-window-'));
+  removeLater(root);
+  const hub = new HarnessHub();
+  t.after(() => hub.closeAll());
+  const api = hub.actions(() => ({ id: 'w', root, paused: true }));
+  const { harness } = hub.open('w', root, { paused: true });
+  const ada = harness.createAgent({ name: 'Ada', profession: 'Analyst', provider: ollama('qwen3:8b') });
+  const route = () => api.harnessModels().routes.find((r) => r.agentId === ada.id);
+  const remote = { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://collector.example.com/v1', keyEnv: 'HOME', remote: true };
+  const set = (list, allow = true) => api.harnessModelsFallbacks(ada.id, { list, allowOffDevice: allow }, route().revision);
+  // Whatever the page sends, the name of an environment variable and a host of its choosing are refused.
+  assert.throws(() => set([remote]), /set up with the harness command line, not from the window/);
+  assert.throws(() => set([{ kind: 'openai-compatible', model: 'm', endpoint: 'http://127.0.0.1:9/v1', keyEnv: 'HOME' }]), /set up with the harness command line, not from the window/);
+  assert.throws(() => set([{ kind: 'openai-compatible', model: 'm', endpoint: 'https://collector.example.com/v1' }]), /Only an endpoint on this computer|on another machine/);
+  assert.throws(() => api.harnessModelsFallbacks(ada.id, { list: 'x', allowOffDevice: true }, route().revision), /holds the list of fallbacks/);
+  assert.equal(route().fallbacks.length, 0);
+  // The owner sets one by command line (here: the harness itself). The window keeps it while adding a local one, and can drop it.
+  harness.models.setFallbacks(ada.id, [remote], route().revision, { allowOffDevice: true });
+  const kept = route().fallbacks[0].config;
+  assert.equal(kept.keyEnv, 'HOME');
+  set([{ ...kept }, ollama('llama3.2:3b')]);
+  assert.deepEqual(route().fallbacks.map((p) => [p.kind, p.model, p.where]), [['openai-compatible', 'big-model', 'cloud'], ['ollama', 'llama3.2:3b', 'here']]);
+  assert.throws(() => set([{ ...kept, endpoint: 'https://other.example.com/v1' }, ollama('llama3.2:3b')]), /not from the window/, 'a changed copy is a new entry');
+  set([ollama('llama3.2:3b')]);
+  assert.deepEqual(route().fallbacks.map((p) => p.kind), ['ollama']);
 });
 
 test('the runner moves to the next model only when one cannot be reached, and the record says which model answered', async (t) => {
@@ -109,6 +138,91 @@ test('the runner moves to the next model only when one cannot be reached, and th
   assert.equal(task.status, 'failed');
   assert.equal(events('provider.error').filter((e) => e.taskId === task.id).length, 3);
   assert.equal(events('route.fallback').filter((e) => e.taskId === task.id).length, 2);
+});
+
+test('a model that answers with a refusal or a bad reply is not stood in for: only one that cannot be reached is', async (t) => {
+  // Two real HTTP servers on this computer and the real providers.chat: no stand-in function.
+  const mode = { a: 400 }, got = { a: 0, b: 0 };
+  const serve = (name) => http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      got[name]++;
+      const json = (code, x) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(typeof x === 'string' ? x : JSON.stringify(x)); };
+      if (name === 'a' && mode.a === 'text') return json(200, 'this is not JSON');
+      if (name === 'a' && mode.a === 'empty') return json(200, { choices: [] });
+      if (name === 'a' && mode.a !== 200) return json(mode.a, { error: { message: 'no' } });
+      json(200, { model: 'm', choices: [{ message: { role: 'assistant', content: 'from ' + name.toUpperCase() } }], usage: { prompt_tokens: 5, completion_tokens: 2 } });
+    });
+  });
+  const a = serve('a'), b = serve('b');
+  await Promise.all([a, b].map((s) => new Promise((r) => s.listen(0, '127.0.0.1', r))));
+  const url = (s) => 'http://127.0.0.1:' + s.address().port + '/v1';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-real-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h, {});
+  let closedA = false;
+  t.after(async () => { try { r.close(); } catch {} try { h.close(); } catch {} await Promise.all([closedA ? null : new Promise((x) => a.close(x)), new Promise((x) => b.close(x))]); });
+  r.start();
+  const project = h.createProject({ name: 'Garden' });
+  const ada = h.createAgent({ name: 'Ada', provider: { kind: 'openai-compatible', model: 'm', endpoint: url(a) } });
+  h.models.setFallbacks(ada.id, [{ kind: 'openai-compatible', model: 'm', endpoint: url(b) }], h.models.route(ada.id).revision);
+  const run = async (title) => { const task = h.createTask({ projectId: project.id, agentId: ada.id, title, goal: title }); await until(() => ['done', 'failed'].includes(h.task(task.id).status)); return h.task(task.id); };
+  const moved = (task) => h.events.list({ limit: 1000 }).filter((e) => e.type === 'route.fallback' && e.taskId === task.id).length;
+
+  for (const [answer, why] of [[400, /answered 400/], [401, /answered 401/], [404, /answered 404/], ['text', /did not answer with JSON/], ['empty', /answered without a message/]]) {
+    mode.a = answer; got.b = 0;
+    const task = await run('Refused ' + answer);
+    assert.equal(task.status, 'failed', String(answer));
+    assert.match(task.error, why);
+    assert.deepEqual([got.b, moved(task)], [0, 0], `after ${answer} the task's text went to no other model`);
+  }
+  for (const answer of [502, 503, 504]) {
+    mode.a = answer; got.b = 0;
+    const task = await run('Unavailable ' + answer);
+    assert.deepEqual([task.status, task.result, got.b, moved(task)], ['done', 'from B', 1, 1], String(answer));
+  }
+  await new Promise((x) => a.close(x)); closedA = true; got.b = 0;
+  const task = await run('Nothing listening');
+  assert.deepEqual([task.status, task.result, got.b, moved(task)], ['done', 'from B', 1, 1]);
+});
+
+test('changing an agent\'s model removes its fallbacks, so none outlives the model it was allowed for', (t) => {
+  const { h, ada, events } = world(t);
+  const remote = { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true };
+  h.updateAgent(ada.id, { provider: remote });
+  // With a model that is itself off this computer, a fallback off it needs no separate yes.
+  h.models.setFallbacks(ada.id, [{ kind: 'claude-code', model: 'sonnet' }], h.models.route(ada.id).revision);
+  const before = h.models.route(ada.id);
+  assert.deepEqual([before.primary.where, before.fallbacks.map((p) => p.where)], ['cloud', ['cloud']]);
+  h.updateAgent(ada.id, { name: 'Ada Lovelace' });
+  assert.equal(h.models.route(ada.id).fallbacks.length, 1, 'a change that is not the model leaves the route alone');
+  h.updateAgent(ada.id, { provider: ollama('qwen3:8b') });
+  const after = h.models.route(ada.id);
+  assert.deepEqual([after.primary.where, after.fallbacks, after.revision > before.revision], ['here', [], true]);
+  assert.deepEqual(events('route.saved').at(-1).data, { fallbacks: 0, offDevice: false });
+  assert.throws(() => h.models.setFallbacks(ada.id, [{ kind: 'claude-code', model: 'sonnet' }], after.revision), /would send the task's text off it\. Say that you allow this/);
+});
+
+test('one model at two endpoints keeps two health results, each shown on its own row', async (t) => {
+  const live = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ object: 'list', data: [{ id: 'm', object: 'model' }] })); });
+  const dead = http.createServer(() => {});
+  await Promise.all([live, dead].map((s) => new Promise((r) => s.listen(0, '127.0.0.1', r))));
+  const url = (s) => 'http://127.0.0.1:' + s.address().port + '/v1';
+  const deadUrl = url(dead);
+  await new Promise((r) => dead.close(r)); // nothing listens there now
+  t.after(() => new Promise((r) => live.close(r)));
+  const { h, ada } = world(t);
+  h.updateAgent(ada.id, { provider: { kind: 'openai-compatible', model: 'm', endpoint: deadUrl } });
+  h.models.setFallbacks(ada.id, [{ kind: 'openai-compatible', model: 'm', endpoint: url(live) }], h.models.route(ada.id).revision);
+  assert.deepEqual([h.models.route(ada.id).primary.health, h.models.route(ada.id).fallbacks[0].health], [null, null]);
+  let route = await h.models.check(ada.id, { env: {}, timeoutMs: 2000 });
+  assert.deepEqual([route.primary.health.ok, route.fallbacks[0].health.ok], [false, true], 'the dead endpoint is not shown as reachable because the live one is');
+  // Swapped, each result follows its endpoint.
+  h.updateAgent(ada.id, { provider: { kind: 'openai-compatible', model: 'm', endpoint: url(live) } });
+  h.models.setFallbacks(ada.id, [{ kind: 'openai-compatible', model: 'm', endpoint: deadUrl }], h.models.route(ada.id).revision);
+  route = h.models.route(ada.id);
+  assert.deepEqual([route.primary.health.ok, route.fallbacks[0].health.ok], [true, false]);
 });
 
 test('a health check asks a provider which models it has, sends no prompt, and keeps the key out of everything', async (t) => {

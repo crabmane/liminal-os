@@ -48,7 +48,7 @@ export async function planningPanel(ctx){
     for(const s of v.steps){
       const li=node('li',null,{'data-step':String(s.seq),'data-state':s.state});
       li.append(node('strong',s.title),text((s.agentName??'an agent')+' · '+(STATE[s.state]??s.state)+(s.after.length?' · after step '+s.after.join(', '):'')
-        +' · estimate '+count(s.estimateTokens)+' · recorded '+(s.actualTokens==null?'nothing yet':count(s.actualTokens)+(s.estimated?' (estimated)':''))
+        +' · estimate '+count(s.estimateTokens)+' · recorded '+(s.actualTokens==null?'nothing yet':count(s.actualTokens)+(s.estimated?' (estimated)':'')+(s.attempts>1?' over '+s.attempts+' tries':''))
         +(s.deadline?' · due '+day(s.deadline)+(s.overdue?' (overdue)':''):'')+(s.approvals?' · '+s.approvals+' waiting for your approval':''),true),text(s.goal,true));
       if(s.heldBy)li.append(text('Not started: '+s.heldBy));
       if(s.error)li.append(text('Stopped: '+s.error));

@@ -387,14 +387,15 @@ class Workers {
     const need = 'model:' + config.provider.kind;
     const job = { id: randomUUID(), need, model: config.provider.model || null, target: config.worker, taskId, agentId, attempts: 0, worker: null, lease: null,
       payload: { provider: config.provider, messages, tools, maxOutputTokens }, timeoutMs, createdAt: this.h.now() };
-    try { this.precheck(job); } catch (e) { return Promise.reject(e); }
+    // No worker to ask, or none that answers in time, is a model that could not be reached.
+    try { this.precheck(job); } catch (e) { return Promise.reject(Object.assign(e, { unreachable: true })); }
     this.h.run("INSERT INTO worker_jobs(id,kind,need,target,task_id,agent_id,status,created_at) VALUES(?,'model',?,?,?,?,'queued',?)", job.id, need, job.target, taskId, agentId, job.createdAt);
     return new Promise((resolve, reject) => {
       job.resolve = resolve; job.reject = reject;
       job.deadline = setTimeout(() => {
         if (job.lease) this.tell(job, { t: 'cancel', id: job.id, lease: job.lease });
-        this.finish(job, 'failed', { error: Error(job.lease ? `${this.live.get(job.worker)?.name || 'The worker'} did not answer within ${Math.round(timeoutMs / 1000)} s.`
-          : `No worker that runs ${what(need)} was free within ${Math.round(timeoutMs / 1000)} s.`), outcome: 'timeout' });
+        this.finish(job, 'failed', { error: Object.assign(Error(job.lease ? `${this.live.get(job.worker)?.name || 'The worker'} did not answer within ${Math.round(timeoutMs / 1000)} s.`
+          : `No worker that runs ${what(need)} was free within ${Math.round(timeoutMs / 1000)} s.`), { unreachable: true }), outcome: 'timeout' });
       }, timeoutMs + 5000);
       job.deadline.unref?.();
       if (signal) { job.signal = signal; job.onAbort = () => this.cancel(job); signal.addEventListener('abort', job.onAbort, { once: true }); }

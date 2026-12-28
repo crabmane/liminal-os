@@ -145,6 +145,43 @@ test('a retention rule removes only what it names, when it is applied, and savin
   assert.throws(() => again.memory.removeRetention('nope', 1), /No such retention rule/);
 });
 
+test('rules are applied after every task that ends, an import is dated on arrival, and the count of what is due counts each memory once', (t) => {
+  const { h, clock, project, gil } = world(t);
+  const m = h.memory;
+  // One memory under two rules is one memory to remove.
+  const note = m.create({ scope: 'colony', title: 'Old tide table', body: 'High water follows the moon.' });
+  m.create({ scope: 'colony', title: 'New tide table', body: 'High water at six.' });
+  h.run('UPDATE memories SET updated_at=? WHERE id=?', clock.at - 100 * DAY, note.id);
+  m.setRetention({ source: 'user', days: 30 }, null);
+  m.setRetention({ source: 'user', days: 10, scope: 'colony' }, null);
+  const bank = m.retention();
+  assert.deepEqual([bank.rules.map((r) => r.due), bank.due], [[1, 1], 1]);
+
+  // A task that fails, is cancelled or ends with no report applies the rules as one with a report does.
+  const end = (status, extra) => { const task = h.createTask({ projectId: project.id, agentId: gil.id, title: 'Look', goal: 'Look.' }); h.finish(task.id, status, extra); };
+  end('failed', { error: 'The model could not be reached.' });
+  assert.deepEqual([m.retention().due, m.list({ q: 'tide' }).memories.map((x) => x.title)], [0, ['New tide table']], 'removed after a failed task');
+  for (const [status, extra] of [['cancelled', undefined], ['done', { result: '' }]]) {
+    const again = m.create({ scope: 'colony', title: 'Aged ' + status, body: 'To go.' });
+    h.run('UPDATE memories SET updated_at=? WHERE id=?', clock.at - 100 * DAY, again.id);
+    end(status, extra);
+    assert.equal(m.list({ q: 'aged' }).memories.length, 0, status);
+  }
+
+  // An imported memory entered this world today, whatever date its file carries.
+  m.setRetention({ source: 'import', days: 30 }, null);
+  const file = m.export();
+  const one = file.memories.find((x) => x.title === 'New tide table');
+  file.memories = [{ ...one, id: undefined, title: 'From long ago', updatedAt: clock.at - 400 * DAY, createdAt: clock.at - 500 * DAY }, { ...one, id: undefined, title: 'From the future', updatedAt: clock.at + 4000 * DAY, createdAt: clock.at + 4000 * DAY }];
+  assert.deepEqual(m.import(file), { added: 2, skipped: 0 });
+  const got = m.list({ q: 'from' }).memories;
+  assert.deepEqual(got.map((x) => [x.updatedAt === clock.at, x.createdAt <= clock.at]), [[true, true], [true, true]]);
+  assert.deepEqual([m.retention().due, m.expire().removed], [0, 0], 'nothing imported today is past a 30-day rule');
+  clock.at += 31 * DAY;
+  assert.equal(m.expire().removed >= 2, true, 'and both are, 31 days on');
+  assert.equal(m.list({ q: 'from' }).memories.length, 0);
+});
+
 test('a summary is a real task: the agent is handed a layer it may read, the hand-over is recorded, and its report is filed as a summary', async (t) => {
   const { h, queue, sent, project, gil, charts, events } = world(t, { run: true });
   const m = h.memory;
@@ -191,6 +228,35 @@ test('a summary is a real task: the agent is handed a layer it may read, the han
   await until(() => h.task(scripted.task.id).status === 'done');
   const line = m.list({ scope: 'project', ownerId: project.id, kind: 'summary' }).memories.find((x) => x.taskId === scripted.task.id);
   assert.match(line.attribution, /· summary · report of “Summary of colony knowledge” by Bot \(scripted, not AI\) ·/);
+});
+
+test('on the command line a rule can be seen and removed before it deletes anything', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-bank-cli-rules-'));
+  removeLater(dir);
+  const cli = async (...args) => { const lines = []; const code = await main([...args, '--dir', dir], (line) => lines.push(String(line))); return { code, text: lines.join('\n') }; };
+  await cli('memory', 'add', '--layer', 'colony', '--title', 'Tide table', '--body', 'High water follows the moon.');
+  await cli('memory', 'add', '--layer', 'colony', '--title', 'Moon table', '--body', 'The moon rises later each day.');
+  const db = new DatabaseSync(path.join(dir, 'harness.db'));
+  try { db.prepare('UPDATE memories SET updated_at=updated_at-?').run(10 * DAY); } finally { db.close(); }
+  const saved = (await cli('memory', 'retain', '--source', 'user', '--days', '3')).text;
+  assert.match(saved, /user in every layer kept 3 day\(s\)\. 2 past it now; nothing was deleted by saving\./);
+  const id = /Rule ([0-9a-f]{8})/.exec(saved)[1];
+  // Looking, listing and any other one-shot command delete nothing.
+  assert.match((await cli('memory', 'retention')).text, /kept 3 day\(s\)\s+2 past it now\n2 memories are past a rule now\./);
+  assert.match((await cli('status')).text, /./s);
+  assert.match((await cli('memory', 'list')).text, /Tide table[^]*Moon table|Moon table[^]*Tide table/);
+  // So the rule can be removed in time, and then nothing is ever deleted by it.
+  assert.match((await cli('memory', 'unretain', id)).text, /Rule removed\. Nothing was deleted\./);
+  assert.match((await cli('memory', 'list')).text, /Tide table[^]*Moon table|Moon table[^]*Tide table/);
+  assert.doesNotMatch((await cli('events')).text, /removed after/);
+  // Saved again and applied by the owner's own command, it says what it really removed.
+  await cli('memory', 'retain', '--source', 'user', '--days', '3');
+  assert.match((await cli('memory', 'expire')).text, /^2 memories removed by the retention rules\.$/);
+  assert.match((await cli('memory', 'list')).text, /No memories\./);
+  // A rule covers a whole layer: an owner or a kind it could not honour is refused, not dropped.
+  await assert.rejects(cli('memory', 'retain', '--source', 'user', '--days', '7', '--layer', 'project', '--owner', 'Harbour'), /covers a whole layer, every owner and every kind/);
+  await assert.rejects(cli('memory', 'retain', '--source', 'user', '--days', '7', '--kind', 'decision'), /--owner and --kind do not apply/);
+  assert.match((await cli('memory', 'retention')).text, /user\s+every layer\s+kept 3 day/);
 });
 
 test('a restored backup brings no retention rule back, so opening it deletes nothing', (t) => {
@@ -242,7 +308,7 @@ test('the command line labels a memory, keeps retention rules and asks for a sum
 
   assert.match((await cli('memory', 'retention')).text, /No retention rules: memories are kept until you delete them\./);
   r = await cli('memory', 'retain', '--source', 'task', '--days', '30', '--layer', 'project');
-  assert.match(r.text, /task in project kept 30 day\(s\)\. 0 past it now; nothing was deleted by saving\./);
+  assert.match(r.text, /task in every project's memory kept 30 day\(s\)\. 0 past it now; nothing was deleted by saving\./);
   const id = /Rule ([0-9a-f]{8})/.exec(r.text)[1];
   assert.match((await cli('memory', 'retain', '--source', 'task', '--days', '45', '--layer', 'project')).text, /kept 45 day\(s\)/);
   await assert.rejects(cli('memory', 'retain', '--source', 'document', '--days', '30'), /Documents are removed in the library/);

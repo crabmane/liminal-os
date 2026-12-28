@@ -17,7 +17,7 @@ const tools = require('./tools');
 const { untrusted } = require('./db');
 
 const STATUSES = Object.freeze(['draft', 'active', 'done', 'stopped']);
-const LIMITS = Object.freeze({ plans: 200, steps: 40, title: 120, taskTitle: 80, objective: 4000, goal: 4000, risks: 2000, tokens: 1e12, handed: 1500, proposal: 40000 });
+const LIMITS = Object.freeze({ plans: 200, steps: 40, title: 120, taskTitle: 60, objective: 4000, goal: 4000, risks: 2000, tokens: 1e12, handed: 1500, proposal: 40000 });
 const STALE = 'This plan changed since you opened it. Reload and try again.';
 const FAILED = ['failed', 'cancelled'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -70,11 +70,22 @@ class Planning {
     if (a.fired_at != null) return `${a.name} is no longer on staff.`;
     return this.h.autonomy.taskRefusal(agentId);
   }
+  // What the record holds about one step: every task it was ever given (a retry makes a new one),
+  // and the reason its latest try to start was held, if that is the newest thing recorded.
+  history(planId, seq) {
+    const rows = this.h.all("SELECT task_id, data FROM events WHERE type='plan.step' AND json_valid(data) AND json_extract(data,'$.planId')=? AND json_extract(data,'$.seq')=? ORDER BY id", planId, seq)
+      .map(e => ({ taskId: e.task_id, ...JSON.parse(e.data) }));
+    const last = rows.at(-1);
+    return { tasks: [...new Set(rows.filter(e => e.state === 'dispatched' && e.taskId).map(e => e.taskId))], held: last?.state === 'held' ? String(last.reason ?? '') : null };
+  }
   // One step as the owner sees it. Its state is its task's state; before it has a task it waits
   // for the steps it follows, or is ready.
   step(s, all, plan, now) {
     const task = s.task_id ? this.h.get('SELECT status, usage, result, error FROM tasks WHERE id=?', s.task_id) : null;
-    const usage = task ? JSON.parse(task.usage) : null;
+    const past = this.history(plan.id, s.seq), ids = [...new Set([...past.tasks, ...(s.task_id ? [s.task_id] : [])])];
+    // Recorded use is every attempt's own count: a failed try that was retried still used its tokens.
+    const used = ids.map(id => this.h.get('SELECT usage FROM tasks WHERE id=?', id)).filter(Boolean).map(r => JSON.parse(r.usage));
+    const usage = used.length ? { tokensIn: used.reduce((n, u) => n + u.tokensIn, 0), tokensOut: used.reduce((n, u) => n + u.tokensOut, 0), estimated: used.some(u => u.estimated) } : null;
     const done = (seq) => { const x = all.find(y => y.seq === seq); const st = x?.task_id && this.h.get('SELECT status FROM tasks WHERE id=?', x.task_id)?.status; return st === 'done'; };
     // 'pending' is this plan's own word for a step with no task that still waits for earlier steps;
     // 'waiting' stays the task's own state (an approval or a sub-task).
@@ -82,10 +93,10 @@ class Planning {
     const open = !task || !['done', 'failed', 'cancelled'].includes(task.status);
     return { seq: s.seq, title: s.title, goal: s.goal, agentId: s.agent_id, agentName: this.h.get('SELECT name FROM agents WHERE id=?', s.agent_id)?.name ?? null,
       after: s.after, estimateTokens: s.estimate_tokens, deadline: s.deadline, overdue: s.deadline != null && open && now > s.deadline,
-      taskId: s.task_id, state, actualTokens: usage ? usage.tokensIn + usage.tokensOut : null, estimated: usage ? !!usage.estimated : false,
+      taskId: s.task_id, state, attempts: ids.length, actualTokens: usage ? usage.tokensIn + usage.tokensOut : null, estimated: usage ? !!usage.estimated : false,
       approvals: s.task_id ? this.h.get("SELECT COUNT(*) n FROM approvals WHERE task_id=? AND status='pending'", s.task_id).n : 0,
       // A ready step of a running plan that has no task yet says why.
-      heldBy: !task && state === 'ready' && plan.status === 'active' ? this.refusal(s.agent_id) : null,
+      heldBy: !task && state === 'ready' && plan.status === 'active' ? this.refusal(s.agent_id) ?? past.held : null,
       error: task && FAILED.includes(task.status) ? task.error ?? null : null };
   }
   view(p) {
@@ -196,15 +207,24 @@ class Planning {
 
   // Makes the task of every step that has none and whose earlier steps are done. Inside the
   // caller's transaction. A step whose agent cannot be given a task now is left ready, and says why.
+  // strict: true makes every ready step start or the call fail; a step number does so for that step only.
   dispatch(p, { strict = false } = {}) {
     const rows = this.steps(p.id);
     const status = (s) => (s.task_id ? this.h.get('SELECT status FROM tasks WHERE id=?', s.task_id)?.status : null);
     let made = 0;
     for (const s of rows) {
       if (s.task_id || !s.after.every(n => status(rows.find(x => x.seq === n)) === 'done')) continue;
-      const held = this.refusal(s.agent_id);
-      if (held) { if (strict) throw Error(`Step ${s.seq}: ${held}`); continue; }
-      const t = this.h.createTask({ projectId: p.project_id, agentId: s.agent_id, title: s.title.slice(0, LIMITS.taskTitle), goal: s.goal });
+      const must = strict === true || strict === s.seq, held = this.refusal(s.agent_id);
+      if (held) { if (must) throw Error(`Step ${s.seq}: ${held}`); continue; }
+      let t;
+      try { t = this.h.createTask({ projectId: p.project_id, agentId: s.agent_id, title: s.title.slice(0, LIMITS.taskTitle), goal: s.goal }); }
+      catch (e) {
+        if (must) throw Error(`Step ${s.seq}: ${e.message}`);
+        // Left ready, and the reason is recorded once so the plan says why it is not moving.
+        const reason = String(e.message || e).slice(0, 300);
+        if (this.history(p.id, s.seq).held !== reason) this.h.events.append('plan.step', { planId: p.id, seq: s.seq, state: 'held', reason }, { agentId: s.agent_id });
+        continue;
+      }
       if (s.after.length) {
         const handed = s.after.map(n => {
           const x = rows.find(y => y.seq === n), r = this.h.get('SELECT t.result, a.name FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.id=?', x.task_id);
@@ -264,7 +284,9 @@ class Planning {
       const st = s?.task_id && this.h.get('SELECT status FROM tasks WHERE id=?', s.task_id)?.status;
       if (!s || !FAILED.includes(st)) throw Error('Only a step whose task failed or was cancelled can be tried again.');
       this.h.run('UPDATE plan_steps SET task_id=NULL WHERE id=?', s.id);
-      if (!this.dispatch(p, { strict: true })) throw Error(`Step ${seq} cannot start yet.`);
+      // Only this step must start: another step that is held for its own reason does not stop a retry.
+      this.dispatch(p, { strict: seq });
+      if (!this.h.get('SELECT task_id FROM plan_steps WHERE id=?', s.id)?.task_id) throw Error(`Step ${seq} cannot start yet.`);
       this.touch(p);
       return this.get(p.id);
     });

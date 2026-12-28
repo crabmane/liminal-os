@@ -82,7 +82,7 @@ function eventText(e,names,titles){
     case 'crm.imported':return 'Sales Floor: '+d.added+' contact'+(d.added===1?'':'s')+' imported, '+d.skipped+' left out';
     case 'plan.saved':return 'Plan “'+d.title+'” saved with '+d.steps+' step'+(d.steps===1?'':'s');
     case 'plan.state':return 'A plan is '+({active:'running',stopped:'stopped',done:'done'}[d.status]??d.status);
-    case 'plan.step':return 'Plan step '+d.seq+' '+d.state+(d.state==='dispatched'?' to '+who:'')+' · '+task;
+    case 'plan.step':return d.state==='held'?'Plan step '+d.seq+' could not start: '+(d.reason||'no reason recorded'):'Plan step '+d.seq+' '+d.state+(d.state==='dispatched'?' to '+who:'')+' · '+task;
     case 'plan.proposal':return d.state==='asked'?who+' was asked for a breakdown of a plan':'A proposed breakdown was accepted';
     case 'memory.retention':return d.removed?'Retention rule removed ('+d.source+' in '+(d.scope??'every layer')+')':'Retention rule: '+d.source+' in '+(d.scope??'every layer')+' kept '+d.days+' day'+(d.days===1?'':'s');
     case 'memory.expired':return d.count+' '+d.source+' memor'+(d.count===1?'y':'ies')+' removed by a retention rule ('+d.days+' day'+(d.days===1?'':'s')+')';

@@ -162,8 +162,10 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
   // writes a report, which is filed in the project as a summary. Nothing is summarized here.
   function summaryForm(){
     const x=mem.sum, s=node('section',null,{class:'memory-summary'});
-    if(!x.agentId&&owners.agent.length)x.agentId=owners.agent[0][0];
-    if(!x.projectId&&owners.project.length)x.projectId=owners.project[0][0];
+    // Kept between draws, so checked on each: an agent or project from another world, or one
+    // since removed, is not what the form shows and must not be what is sent.
+    if(!owners.agent.some(([id])=>id===x.agentId))x.agentId=owners.agent[0]?.[0]??'';
+    if(!owners.project.some(([id])=>id===x.projectId))x.projectId=owners.project[0]?.[0]??'';
     s.append(node('h3','Ask for a summary'),text('One agent is handed up to 40 of the newest memories of a layer it may read, as quoted data, and writes a report. The report is filed in the project as a summary, and what the agent was handed is recorded. With a scripted (not AI) agent the report is the script’s.',true));
     if(!owners.agent.length||!owners.project.length){s.append(text('Needs an agent and a project.',true));return s;}
     s.append(row(pick('Summary by',owners.agent,x.agentId,(v)=>{x.agentId=v;}),pick('Summary filed in',owners.project,x.projectId,(v)=>{x.projectId=v;}),
@@ -176,7 +178,8 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
   function retentionView(bank){
     const r=mem.rule, s=node('section',null,{class:'memory-retention'});
     const where=(scope)=>scope?LAYERS[scope].toLowerCase()+' memory':'every layer';
-    const due=bank.rules.reduce((n,x)=>n+x.due,0);
+    // The harness's own count of what the rules would remove now: a memory under two rules is one.
+    const due=bank.due;
     s.append(node('h3','Retention ('+bank.rules.length+')'),text('How long memories of one source are kept, counted from their last change. Parts of a library document are never covered. Rules are applied when this world opens, after each finished task and when you ask. Removal is for good.',true));
     for(const x of bank.rules){
       const name=(SOURCE[x.source]??x.source)+' in '+where(x.scope);

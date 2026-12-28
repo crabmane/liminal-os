@@ -133,6 +133,57 @@ test('a failed step holds what follows it until the owner tries it again; a stop
   assert.deepEqual(states(p.id), ['done', 'done', 'done']);
 });
 
+test('long titles become tasks, a retry is held only by its own step, every try counts, and a step that cannot start says why', async (t) => {
+  const { h, project, ada, bo, events } = world(t, { run: false }); // no runner: tasks are ended by hand
+  const pl = h.planning, long = 'A title of one hundred and twenty characters, which a plan and a step may both carry though a task may not: '.padEnd(120, 'x');
+  assert.equal(long.length, LIMITS.title);
+  let p = pl.create({ projectId: project.id, title: long, objective: 'Get the beds dug and sown.', budgetTokens: 500 });
+  p = pl.setSteps(p.id, [{ title: 'Water', goal: 'Water the beds.', agentId: ada.id }, { title: long, goal: 'Sow beans.', agentId: bo.id, after: [1] }, { title: 'Dig', goal: 'Dig the beds.', agentId: ada.id }], p.revision);
+  // A plan with a long title can be given to an agent to break down: the task's title is cut to fit.
+  const asked = pl.propose(p.id, ada.id, p.revision);
+  assert.equal(h.task(asked.proposal.taskId).title.length, LIMITS.taskTitle);
+  h.finish(asked.proposal.taskId, 'cancelled');
+  p = pl.start(p.id, pl.get(p.id).revision);
+  const use = (taskId, input, output) => h.recordStep(taskId, ada, reply({ usage: { input, output, estimated: false } }), 5);
+
+  // Step 3 uses 1000 tokens and fails. Step 1 finishes while Bo is suspended, so step 2 is held.
+  use(p.steps[2].taskId, 600, 400);
+  h.finish(p.steps[2].taskId, 'failed', { error: 'The spade broke.' });
+  h.autonomy.suspend(bo.id, h.autonomy.of(bo.id).revision, true);
+  h.finish(p.steps[0].taskId, 'done', { result: 'Watered.' });
+  p = pl.get(p.id);
+  assert.deepEqual(p.steps.map((x) => x.state), ['done', 'ready', 'failed']);
+  assert.match(p.steps[1].heldBy, /suspended/i);
+  assert.deepEqual([p.steps[2].actualTokens, p.steps[2].attempts, p.totals.actualTokens], [1000, 1, 1000]);
+
+  // Retrying step 3 is not stopped by step 2 being held for its own reason.
+  const failed = p.steps[2].taskId;
+  p = pl.retry(p.id, 3, p.revision);
+  assert.notEqual(p.steps[2].taskId, failed);
+  assert.deepEqual([p.steps[2].state, p.steps[1].taskId], ['queued', null]);
+  use(p.steps[2].taskId, 20, 10);
+  h.finish(p.steps[2].taskId, 'done', { result: 'Dug.' });
+  p = pl.get(p.id);
+  assert.deepEqual([p.steps[2].state, p.steps[2].actualTokens, p.steps[2].attempts, p.totals.actualTokens], ['done', 1030, 2, 1030], 'the failed try still used its tokens');
+
+  // A step whose task cannot be made is left ready, and the reason is recorded once, not swallowed.
+  h.autonomy.suspend(bo.id, h.autonomy.of(bo.id).revision, false);
+  const make = h.createTask.bind(h);
+  h.createTask = () => { throw Error('The task could not be made.'); };
+  assert.equal(pl.go(p.id, p.revision).dispatched, 0);
+  assert.equal(pl.go(p.id, pl.get(p.id).revision).dispatched, 0);
+  p = pl.get(p.id);
+  assert.deepEqual([p.steps[1].state, p.steps[1].heldBy], ['ready', 'The task could not be made.']);
+  assert.deepEqual(events('plan.step').filter((e) => e.data.state === 'held').map((e) => [e.data.seq, e.data.reason]), [[2, 'The task could not be made.']], 'said once');
+  assert.throws(() => pl.retry(p.id, 2, p.revision), /Only a step whose task failed/);
+  h.createTask = make;
+  p = pl.go(p.id, p.revision);
+  assert.deepEqual([p.dispatched, p.steps[1].state, p.steps[1].heldBy], [1, 'queued', null]);
+  assert.equal(h.task(p.steps[1].taskId).title, long.slice(0, LIMITS.taskTitle).trim(), 'a long step title is cut to what a task holds');
+  h.finish(p.steps[1].taskId, 'done', { result: 'Sown.' });
+  assert.equal(pl.get(p.id).status, 'done');
+});
+
 test('a plan grants nothing: a suspended agent\'s step is held and says why, and goes when the owner clears it', async (t) => {
   const { h, answers, project, ada, bo, states } = world(t);
   const pl = h.planning;

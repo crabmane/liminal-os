@@ -36,7 +36,8 @@ export async function modelsPanel(ctx){
     });
     parts.push(list);
     if(r.primary.scripted){parts.push(text('A script is not a model, so there is nothing to fall back from.',true));out.append(box(...parts));continue;}
-    const acts=[button('Check '+name+'’s models now',()=>act(async()=>{await call('harnessModelsCheck',r.agentId);say('Asked each provider on '+r.name+'’s route. No prompt was sent.');}))];
+    const acts=[button('Check '+name+'’s models now',()=>act(async()=>{const got=await call('harnessModelsCheck',r.agentId), rows=got?[got.primary,...got.fallbacks]:[], n=rows.filter(p=>p.health&&p.health.ok!==null).length;
+      say('Asked '+n+' of '+rows.length+(rows.length===1?' provider':' providers')+' on '+r.name+'’s route'+(n<rows.length?'; the others cannot be asked without running them':'')+'. No prompt was sent.');}))];
     if(r.fallbacks.length)acts.push(button('Remove '+name+'’s last fallback',()=>act(async()=>{
       const kept=(await call('harnessModels')).routes.find(x=>x.agentId===r.agentId);
       await call('harnessModelsFallbacks',r.agentId,{list:kept.fallbacks.slice(0,-1).map(p=>p.config),allowOffDevice:true},kept.revision);say('Fallback removed.');
@@ -44,12 +45,13 @@ export async function modelsPanel(ctx){
     parts.push(row(...acts));
     if(r.fallbacks.length<r.max){
       const kind=select(name+': fallback kind',Object.entries(KIND)), model=line(name+': fallback model',{placeholder:'qwen3:8b'}), endpoint=line(name+': fallback endpoint',{placeholder:'leave empty for Ollama on this computer'});
-      const keyEnv=line(name+': fallback key variable',{placeholder:'the NAME of an environment variable, never the key',maxlength:'80'}), remote=tick(name+': fallback endpoint is on another machine'), off=tick(name+': allow this fallback to send task text off this computer');
+      const off=tick(name+': allow this fallback to send task text off this computer');
       const adder=node('details',null,{class:'models-add'});
-      adder.append(node('summary','Add a fallback for '+name),box(field('Kind',kind),field('Model',model),field('Endpoint (OpenAI-compatible only)',endpoint),field('Environment variable that holds the key (a name, not the key)',keyEnv),
-        field('The endpoint is on another machine',remote),field('I allow this fallback to send the task’s text off this computer',off),
+      adder.append(node('summary','Add a fallback for '+name),box(field('Kind',kind),field('Model',model),field('Endpoint on this computer (OpenAI-compatible only)',endpoint),
+        text('An endpoint on another machine, or one that needs a key, is added with the command line: models fallback … --endpoint URL --key-env NAME --remote --allow-off-device. The window never takes the name of a key variable.',true),
+        field('I allow this fallback to send the task’s text off this computer',off),
         row(button('Add fallback for '+name,()=>act(async()=>{
-          const k=chosen(kind), c={kind:k,model:model.value.trim(),...(k==='openai-compatible'?{endpoint:endpoint.value.trim(),...(keyEnv.value.trim()?{keyEnv:keyEnv.value.trim()}:{}),...(remote.checked?{remote:true}:{})}:{})};
+          const k=chosen(kind), c={kind:k,model:model.value.trim(),...(k==='openai-compatible'?{endpoint:endpoint.value.trim()}:{})};
           const next=await call('harnessModelsFallbacks',r.agentId,{list:[...r.fallbacks.map(p=>p.config),c],allowOffDevice:off.checked===true},r.revision);
           say(next.name+' now falls back to '+next.fallbacks.length+(next.fallbacks.length===1?' model.':' models.'));
         }),true))));

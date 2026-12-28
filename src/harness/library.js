@@ -38,6 +38,47 @@ function kindOf(v) {
 }
 const partTitle = (name, i, n) => (n > 1 ? `${name} · part ${i + 1} of ${n}`.slice(0, TITLE_MAX) : name);
 
+// A document's text after one of its parts was edited or deleted. Everything outside that part
+// stays exactly as it was written, spacing included: each part is found again in the text (its
+// words in order, whatever the spacing), an edited part's own stretch is replaced by its new
+// text, and a deleted part's stretch goes, with a blank line where it stood between two others.
+// If the parts cannot be found in the text again, the text becomes the parts, a blank line apart.
+const words = (x) => String(x).replace(/\s+/g, '');
+function rebuilt(text, parts) {
+  const plain = () => parts.join('\n\n');
+  const old = chunks(text), spans = [];
+  let at = 0;
+  for (const c of old) {
+    const re = new RegExp(c.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'g');
+    re.lastIndex = at;
+    const m = re.exec(text);
+    if (!m) return plain();
+    spans.push([m.index, m.index + m[0].length]);
+    at = m.index + m[0].length;
+  }
+  const same = (i, j) => words(parts[i]) === words(old[j]);
+  if (parts.length === old.length) {
+    let out = '', from = 0;
+    spans.forEach(([a, b], i) => { out += text.slice(from, a) + (same(i, i) ? text.slice(a, b) : parts[i]); from = b; });
+    return out + text.slice(from);
+  }
+  if (parts.length === old.length - 1) {
+    let gone = 0;
+    while (gone < parts.length && same(gone, gone)) gone++;
+    if (!parts.every((p, i) => same(i, i < gone ? i : i + 1))) return plain();
+    const keep = spans.filter((_, i) => i !== gone);
+    let out = text.slice(0, gone === 0 ? spans[0][0] : 0), from = gone === 0 ? null : 0;
+    keep.forEach(([a, b], k) => {
+      const after = k === gone && gone > 0; // the first part after the one that went
+      out += from === null ? '' : after ? '\n\n' : text.slice(from, a);
+      out += text.slice(a, b);
+      from = b;
+    });
+    return out + (gone === old.length - 1 ? text.slice(spans[gone][1]) : text.slice(from));
+  }
+  return plain();
+}
+
 class Library {
   constructor(harness) { this.h = harness; }
 
@@ -204,7 +245,7 @@ class Library {
       this.h.events.append('library.removed', { scope: d.scope, document: d.name, count: 0 });
       return;
     }
-    const body = parts.join('\n\n');
+    const body = rebuilt(d.body, parts);
     if (body === d.body && parts.length === d.parts) return;
     this.h.run('INSERT OR REPLACE INTO library_revisions(document_id,revision,name,body,sha256,bytes,changed_at) VALUES(?,?,?,?,?,?,?)', d.id, d.revision, d.name, d.body, d.sha256, d.bytes, d.updated_at);
     this.h.run('DELETE FROM library_revisions WHERE document_id=? AND revision<=?', d.id, d.revision - LIMITS.revisions);
@@ -213,6 +254,7 @@ class Library {
   }
   // A whole memory layer was cleared: its documents go with it. Inside the caller's transaction.
   clearShelf(scope, ownerId) {
+    for (const d of this.h.all('SELECT name, parts FROM library_documents WHERE scope=? AND owner_id IS ? ORDER BY created_at, id', scope, ownerId)) this.h.events.append('library.removed', { scope, document: d.name, count: d.parts });
     this.h.run('DELETE FROM library_revisions WHERE document_id IN (SELECT id FROM library_documents WHERE scope=? AND owner_id IS ?)', scope, ownerId);
     this.h.run('DELETE FROM library_documents WHERE scope=? AND owner_id IS ?', scope, ownerId);
   }
@@ -270,6 +312,7 @@ function restoreLibrary(db) {
     }
     db.prepare('DELETE FROM library_documents WHERE rowid=?').run(rid);
   };
+  const names = new Set();
   for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM library_documents ORDER BY created_at, id')) {
     let ok = false;
     try {
@@ -283,6 +326,12 @@ function restoreLibrary(db) {
     db.prepare("UPDATE memories SET document_id=NULL WHERE document_id=? AND (source<>'document' OR scope<>? OR owner_id IS NOT ?)").run(r.id, r.scope, r.owner_id);
     const parts = db.prepare('SELECT COUNT(*) n FROM memories WHERE document_id=?').get(r.id).n;
     if (!parts) { unfile(r.rid, r.id); continue; }
+    // What the library shows must be what agents are handed under its name: the same characters
+    // in the same order, whatever the spacing between parts. And one document of a name per shelf.
+    const handed = untrusted(db, 'SELECT body FROM memories WHERE document_id=? ORDER BY n', r.id).map((p) => p.body).join('');
+    const shelf = JSON.stringify([r.scope, r.owner_id, r.name.toLowerCase()]);
+    if (words(handed) !== words(r.body) || names.has(shelf)) { unfile(r.rid, r.id); continue; }
+    names.add(shelf);
     db.prepare('UPDATE library_documents SET sha256=?, bytes=?, parts=? WHERE rowid=?').run(sha(r.body), size(r.body), parts, r.rid);
     kept.set(r.id, r);
   }

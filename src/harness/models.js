@@ -93,8 +93,10 @@ class Models {
   checked(agentId) {
     const last = new Map();
     for (const e of this.h.all("SELECT data, at FROM events WHERE type='provider.health' AND agent_id=? ORDER BY id DESC LIMIT 40", agentId)) {
-      const d = JSON.parse(e.data), k = d.provider + '\u0000' + d.model;
-      if (!last.has(k)) last.set(k, { ok: d.ok === 'yes' ? true : d.ok === 'no' ? false : null, ms: d.ms, message: d.message, at: e.at });
+      // `target` names one provider at one place (its endpoint or worker), so the same model at
+      // two endpoints keeps two results.
+      const d = JSON.parse(e.data), k = d.target;
+      if (typeof k === 'string' && !last.has(k)) last.set(k, { ok: d.ok === 'yes' ? true : d.ok === 'no' ? false : null, ms: d.ms, message: d.message, at: e.at });
     }
     return last;
   }
@@ -102,7 +104,7 @@ class Models {
     const r = this.row(agentId), primary = JSON.parse(r.provider), last = this.checked(r.id);
     const one = (c) => { let d; try { d = describe(providers.validate(c)); } catch (e) { return { kind: String(c?.kind ?? '?'), label: 'a setting this build refuses', model: null, where: 'here', place: WHERE.here, scripted: false, problem: String(e.message), health: null }; }
       // config is the setting itself (a key is never part of one: only the name of its variable).
-      return { ...d, config: providers.validate(c), health: last.get(d.kind + '\u0000' + (d.model ?? '-')) ?? null }; };
+      return { ...d, config: providers.validate(c), health: last.get(key(providers.validate(c))) ?? null }; };
     return { agentId: r.id, name: r.name, onStaff: r.fired_at == null, revision: r.file_revision, primary: one(primary), fallbacks: this.fallbacks(r.id).map(one), max: MAX_FALLBACKS };
   }
   routes() { return this.h.all('SELECT id FROM agents WHERE fired_at IS NULL ORDER BY created_at').map(a => this.route(a.id)); }
@@ -141,10 +143,10 @@ class Models {
   async check(agentId, opts = {}) {
     const r = this.row(agentId), list = [JSON.parse(r.provider), ...this.fallbacks(r.id)];
     for (const c of list) {
-      let d, result;
-      try { d = describe(providers.validate(c)); result = await health(c, opts); } catch (e) { continue; }
+      let d, result, target;
+      try { const v = providers.validate(c); d = describe(v); target = key(v); result = await health(c, opts); } catch (e) { continue; }
       if (!this.h.db.isOpen) return null;
-      this.h.events.transaction(() => this.h.events.append('provider.health', { provider: d.kind, model: d.model ?? '-', ok: result.ok === true ? 'yes' : result.ok === false ? 'no' : 'unknown', ms: Math.max(0, Math.round(result.ms)), message: String(result.message).slice(0, 300) }, { agentId: r.id }));
+      this.h.events.transaction(() => this.h.events.append('provider.health', { provider: d.kind, model: d.model ?? '-', target, ok: result.ok === true ? 'yes' : result.ok === false ? 'no' : 'unknown', ms: Math.max(0, Math.round(result.ms)), message: String(result.message).slice(0, 300) }, { agentId: r.id }));
     }
     return this.route(r.id);
   }

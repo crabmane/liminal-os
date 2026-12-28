@@ -141,7 +141,9 @@ function rank(p) {
 }
 
 class Harness {
-  constructor(folder, { now = Date.now } = {}) {
+  // expire: false opens the world without applying the owner's retention rules, for a one-shot
+  // command that only looks at or changes them.
+  constructor(folder, { now = Date.now, expire = true } = {}) {
     fs.mkdirSync(folder, { recursive: true });
     this.folder = fs.realpathSync(folder);
     this.now = now;
@@ -167,7 +169,7 @@ class Harness {
     this.crm = new Crm(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
-    this.memory.expire();
+    if (expire) this.memory.expire();
     this.dev.recover();
     this.workers.recover();
   }
@@ -247,6 +249,12 @@ class Harness {
     if (input.provider !== undefined && this.get("SELECT 1 FROM tasks WHERE agent_id=? AND status NOT IN ('done','failed','cancelled')", id)) throw Error('Finish or cancel this agent\'s open tasks before changing its provider.');
     this.events.transaction(() => {
       this.run('UPDATE agents SET name=?, profession=?, provider=?, avatar=?, updated_at=? WHERE id=?', next.name, next.profession, JSON.stringify(next.provider), JSON.stringify(next.avatar), this.now(), id);
+      // Fallbacks were chosen for the model the agent had: what may leave this computer was judged
+      // against it. With another model they are removed, and the owner sets them again.
+      if (JSON.stringify(next.provider) !== JSON.stringify(a.provider) && this.models.fallbacks(id).length) {
+        this.run("UPDATE agents SET fallbacks='[]', file_revision=file_revision+1 WHERE id=?", id);
+        this.events.append('route.saved', { fallbacks: 0, offDevice: false }, { agentId: id });
+      }
       this.events.append('agent.updated', { fields: Object.fromEntries(Object.keys(input).map(k => [k, k === 'provider' ? providers.label(next.provider) : next[k]])) }, { agentId: id });
     });
     this.changed();
@@ -413,6 +421,7 @@ class Harness {
       // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
       const sales = this.crm.holds(id);
       if (status === 'done' && !sales) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }

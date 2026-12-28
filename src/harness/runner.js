@@ -190,7 +190,9 @@ class Runner {
             if (signal.aborted || e.aborted) throw e;
             const message = String(e.message || e).slice(0, 500);
             h.events.append('provider.error', { provider: named(route[i], i), message }, { agentId: agent.id, taskId: id });
-            if (i + 1 >= route.length) throw e;
+            // Only a model that could not be reached is stood in for. A model that answered with a
+            // refusal or a bad reply fails the task with its reason: the task's text goes nowhere else.
+            if (i + 1 >= route.length || e.unreachable !== true) throw e;
             h.events.append('route.fallback', { from: named(route[i], i), to: named(route[i + 1], i + 1), reason: message.slice(0, 300) }, { agentId: agent.id, taskId: id });
           }
         }

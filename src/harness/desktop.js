@@ -326,7 +326,13 @@ class HarnessHub {
       // At most three arguments cross from the window, so the list and the owner's allowance travel together.
       harnessModelsFallbacks: (agentId, input, revision) => {
         if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['list', 'allowOffDevice'].includes(k))) throw Error('A route change holds the list of fallbacks and whether one may leave this computer.');
-        return use().harness.models.setFallbacks(agentId, input.list, revision, { allowOffDevice: input.allowOffDevice === true });
+        if (!Array.isArray(input.list)) throw Error('A route change holds the list of fallbacks.');
+        // The window may keep or drop a fallback already on the route, and may add one an agent
+        // could be given from the window: never a remote endpoint or the name of a key variable.
+        // Those are set with the command line, where the owner types them.
+        const m = use().harness.models, canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+        const kept = new Set(m.fallbacks(agentId).map(canon));
+        return m.setFallbacks(agentId, input.list.map((c) => (kept.has(canon(c)) ? c : desktopProvider(c))), revision, { allowOffDevice: input.allowOffDevice === true });
       },
       harnessModelsCheck: (agentId) => use().harness.models.check(agentId, { env: this.options.env ?? process.env }),
       // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.

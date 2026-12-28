@@ -19,10 +19,11 @@ test('the Memory Archive labels a memory, keeps the owner\'s retention rules and
   Object.assign(globalThis, { window, document: window.document });
   const hub = new HarnessHub({ send: () => {} });
   t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
-  const actions = hub.actions(() => ({ id: 'w4', root, paused: true }));
+  let world = { id: 'w4', root, paused: true };
+  const actions = hub.actions(() => world);
   window.mall = {
     call: async (name, ...args) => {
-      if (name === 'summary') return { worldId: 'w4', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: true, events: [] };
+      if (name === 'summary') return { worldId: world.id, worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: true, events: [] };
       if (Object.hasOwn(actions, name)) return actions[name](...args);
       throw Error('unexpected ' + name);
     },
@@ -89,16 +90,56 @@ test('the Memory Archive labels a memory, keeps the owner\'s retention rules and
   assert.equal(actions.harnessMemories({}).total, 2, 'saving a rule removed nothing');
   btn('Apply retention rules now').click();
   await until(() => /Nothing is past a rule\./.test(notice.textContent), 'nothing to remove');
+
+  // One memory is now past two rules. Applying asks first, names one memory (not two), can be
+  // called off, and deletes only on the second press.
+  hub.open('w4', root, { paused: true }).harness.run('UPDATE memories SET updated_at=updated_at-? WHERE title=?', 100 * 86400000, 'Quiet hours');
+  choose('Retention source', 'user'); choose('Retention layer', 'colony');
+  field('Days to keep', '10');
+  btn('Save retention rule').click();
+  await until(() => btn('Remove rule: Notes you wrote in colony memory'), 'the second rule');
+  assert.deepEqual([bank().rules.map((r) => r.due), bank().due], [[1, 1], 1], 'two rules cover the one old memory');
+  btn('Apply retention rules now').click();
+  await until(() => btn('Delete 1 memory for good') && btn('Keep them for now'), 'the question before deleting');
+  assert.equal(btn('Delete 2 memories for good'), undefined);
+  assert.equal(actions.harnessMemories({}).total, 2, 'the first press deleted nothing');
+  btn('Keep them for now').click();
+  await until(() => btn('Apply retention rules now') && !btn('Delete 1 memory for good'), 'called off');
+  assert.equal(actions.harnessMemories({}).total, 2);
+  btn('Apply retention rules now').click();
+  await until(() => btn('Delete 1 memory for good'), 'asked again');
+  btn('Delete 1 memory for good').click();
+  await until(() => /1 memory removed by the retention rules\./.test(notice.textContent), 'removed on the second press');
+  assert.deepEqual(actions.harnessMemories({}).memories.map((m) => m.title), ['Units']);
+  btn('Remove rule: Notes you wrote in colony memory').click();
+  await until(() => bank().rules.length === 1 && !btn('Remove rule: Notes you wrote in colony memory') && /Retention \(1\)/.test(panel.textContent), 'one rule left on the page');
   btn('Remove rule: Notes you wrote in every layer').click();
   await until(() => /Rule removed\. Nothing was deleted\./.test(notice.textContent) && bank().rules.length === 0, 'the rule is gone');
 
   // A summary is asked of an agent as a real task; the page says what was handed over.
   choose('Summary of', 'colony');
   btn('Ask for a summary').click();
-  await until(() => /Asked for “Summary of colony knowledge” from 2 memories\./.test(notice.textContent), 'the summary task');
+  await until(() => /Asked for “Summary of colony knowledge” from 1 memory\./.test(notice.textContent), 'the summary task');
   const state = actions.harnessState();
   const task = state.tasks.find((x) => x.title === 'Summary of colony knowledge');
   assert.deepEqual([task.agentId, task.projectId, task.status], [atlas.id, project.id, 'queued']);
-  assert.deepEqual(actions.harnessTask(task.id).sources.map((s) => [s.via, s.title]).sort(), [['summary', 'Quiet hours'], ['summary', 'Units']]);
+  assert.deepEqual(actions.harnessTask(task.id).sources.map((s) => [s.via, s.title]).sort(), [['summary', 'Units']]);
   assert.equal(state.approvals.length, 0);
+
+  // Another world is opened in the same window. The form sends the agent and project it shows
+  // there, not the ones it held from the world before.
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-memory-bank-b-'));
+  t.after(() => fs.rmSync(other, { recursive: true, force: true }));
+  world = { id: 'w5', root: other, paused: true };
+  const pool = actions.harnessProjectCreate({ name: 'Tide pool' });
+  const bryn = actions.harnessAgentCreate({ name: 'Bryn', profession: 'Scout', provider: { kind: 'scripted' } });
+  actions.harnessMemoryCreate({ scope: 'colony', title: 'Salt', body: 'Salt keeps.' });
+  document.getElementById('command-open').click();
+  await until(() => btn('Open the memory archive (1)'), 'the other world in Command Mode');
+  btn('Open the memory archive (1)').click();
+  await until(() => /Bryn/.test(panel.querySelector('[aria-label="Summary by"]')?.textContent ?? '') && !/Atlas/.test(panel.querySelector('[aria-label="Summary by"]').textContent), 'the other world\'s agent in the form');
+  btn('Ask for a summary').click();
+  await until(() => /Asked for “Summary of colony knowledge” from 1 memory\./.test(notice.textContent), 'the summary task in the other world');
+  const there = actions.harnessState().tasks.find((x) => x.title === 'Summary of colony knowledge');
+  assert.deepEqual([there.agentId, there.projectId], [bryn.id, pool.id]);
 });

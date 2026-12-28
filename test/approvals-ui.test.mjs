@@ -25,7 +25,10 @@ test('the Approval Office shows what waits, and approving or denying there decid
   const writer = (name, file) => harness.createAgent({ name, profession: 'Engineer', provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: file, content: 'Low tide at six.' } } }, { say: 'Wrote ' + file + '.' }] } });
   const ada = writer('Ada', 'notes.md'), bo = writer('Bo', 'table.md');
   const project = api.harnessProjectCreate({ name: 'Garden' });
+  // Ada has two tasks of one title that both wait on the same tool; Bo has one. A waiting task leaves its agent free for the next.
   const first = api.harnessTaskCreate({ projectId: project.id, agentId: ada.id, title: 'Field note', goal: 'Write notes.md' });
+  await new Promise(r => setTimeout(r, 5));
+  const again = api.harnessTaskCreate({ projectId: project.id, agentId: ada.id, title: 'Field note', goal: 'Write notes.md once more' });
   const second = api.harnessTaskCreate({ projectId: project.id, agentId: bo.id, title: 'Tide table', goal: 'Write table.md' });
   await import('../src/ui/app.mjs?approvals');
   const panel = document.getElementById('panel');
@@ -35,14 +38,19 @@ test('the Approval Office shows what waits, and approving or denying there decid
     for (let i = 0; i < 400; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 5)); }
     assert.fail(panel.textContent.slice(0, 1800) + ' | notice: ' + notice());
   };
-  await until(() => api.harnessApprovalOffice().calls === 2);
+  await until(() => api.harnessApprovalOffice().calls === 3);
+  const waiting = task => api.harnessApprovalOffice().items.find(x => x.taskId === task.id);
+  const older = waiting(first), newer = waiting(again);
+  const nameOf = x => 'Ada’s write file in “Field note” (' + x.id.slice(0, 8) + ')';
+  const file = name => path.join(harness.project(project.id).workspace, name);
 
   await until(() => document.querySelector('#district-strip [data-district="nexus"]'));
   document.querySelector('#district-strip [data-district="nexus"]').click();
   await until(() => btn('Approval Office'));
   btn('Approval Office').click();
-  await until(() => btn('Approve Ada’s write file') && btn('Deny Bo’s write file'));
-  assert.match(panel.textContent, /Waiting for you \(2\)/);
+  // Two requests that read the same each carry their own id; one that reads like no other needs none.
+  await until(() => btn('Approve ' + nameOf(older)) && btn('Approve ' + nameOf(newer)) && btn('Deny Bo’s write file in “Tide table”'));
+  assert.match(panel.textContent, /Waiting for you \(3\)/);
   assert.match(panel.textContent, /Ada wants to write file/);
   assert.match(panel.textContent, /This changes a file or a record · task “Field note” in Garden · autonomy level 5 · waiting /);
   assert.match(panel.textContent, /notes\.md/);
@@ -50,23 +58,35 @@ test('the Approval Office shows what waits, and approving or denying there decid
   const all = [...panel.querySelectorAll('button')].map(b => b.textContent);
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two buttons share a name');
 
-  // Approving one call writes that one file; the other still waits.
-  btn('Approve Ada’s write file').click();
+  // The newer of the two is denied first. A press decides the call its name says: the older one
+  // still waits, under the same name as before, and nothing was written.
+  btn('Deny ' + nameOf(newer)).click();
+  await until(() => /Denied\. The agent is told\./.test(notice()) && /Waiting for you \(2\)/.test(panel.textContent));
+  await until(() => ['done', 'failed'].includes(api.harnessTask(again.id).task.status));
+  assert.equal(api.harnessTask(first.id).task.status, 'approval', 'the older call still waits for its own decision');
+  assert.equal(fs.existsSync(file('notes.md')), false, 'the denied write did not happen, and the other was not approved by it');
+  assert.ok(btn('Approve ' + nameOf(older)), 'the request that still waits kept its name');
+  assert.equal(btn('Approve ' + nameOf(newer)), undefined);
+  assert.equal(btn('Approve Ada’s write file in “Field note”'), undefined, 'and no shorter name passed to it');
+
+  // Approving one call writes that one file; Bo's still waits.
+  btn('Approve ' + nameOf(older)).click();
   await until(() => api.harnessTask(first.id).task.status === 'done');
-  assert.equal(fs.readFileSync(path.join(harness.project(project.id).workspace, 'notes.md'), 'utf8'), 'Low tide at six.');
-  assert.equal(fs.existsSync(path.join(harness.project(project.id).workspace, 'table.md')), false);
-  await until(() => /Waiting for you \(1\)/.test(panel.textContent) && !btn('Approve Ada’s write file'));
-  btn('Deny Bo’s write file').click();
-  await until(() => /Denied\. The agent is told\./.test(notice()) && /Waiting for you \(0\)/.test(panel.textContent));
+  assert.equal(fs.readFileSync(file('notes.md'), 'utf8'), 'Low tide at six.');
+  assert.equal(fs.existsSync(file('table.md')), false);
+  await until(() => /Waiting for you \(1\)/.test(panel.textContent) && !btn('Approve ' + nameOf(older)));
+  btn('Deny Bo’s write file in “Tide table”').click();
+  await until(() => /Waiting for you \(0\)/.test(panel.textContent));
   await until(() => ['done', 'failed'].includes(api.harnessTask(second.id).task.status));
-  assert.equal(fs.existsSync(path.join(harness.project(project.id).workspace, 'table.md')), false, 'the denied write did not happen');
+  assert.equal(fs.existsSync(file('table.md')), false, 'the denied write did not happen');
   btn('Open Command Mode').click();
   await until(() => !panel.querySelector('section.approvals'));
   document.querySelector('#district-strip [data-district="nexus"]').click();
   await until(() => btn('Approval Office'));
   btn('Approval Office').click();
-  await until(() => /Decided \(2\)/.test(panel.textContent));
+  await until(() => /Decided \(3\)/.test(panel.textContent));
   assert.match(panel.textContent, /Approved and carried out · Ada · write file · task “Field note”/);
+  assert.match(panel.textContent, /Denied · Ada · write file · task “Field note”/);
   assert.match(panel.textContent, /Denied · Bo · write file · task “Tide table”/);
   assert.match(panel.textContent, /Nothing is waiting\./);
 });

@@ -61,7 +61,8 @@ const TYPES = Object.freeze({
   // The Planning Room. A step's own progress is its task's events; these say what the plan did.
   'plan.saved': { planId: 's', title: 's', steps: 'i' },
   'plan.state': { planId: 's', status: ['active', 'stopped', 'done'] },
-  'plan.step': { planId: 's', seq: 'i', state: ['dispatched', 'done', 'failed'] },
+  // held: a ready step could not be given its task, with the reason, so a plan never stalls silently.
+  'plan.step': { planId: 's', seq: 'i', state: ['dispatched', 'done', 'failed', 'held'], reason: 's?' },
   'plan.proposal': { planId: 's', state: ['asked', 'accepted'] },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
@@ -92,7 +93,7 @@ const TYPES = Object.freeze({
   // provider asked whether it can be reached (no prompt is sent for that).
   'route.saved': { fallbacks: 'i', offDevice: 'b' },
   'route.fallback': { from: 's', to: 's', reason: 's' },
-  'provider.health': { provider: 's', model: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
+  'provider.health': { provider: 's', model: 's', target: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
   // The Sales Floor: ids and states only. A contact's name or address is never part of an event.
   'crm.contact': { contactId: 's', state: ['added', 'changed', 'archived', 'restored', 'removed'] },
   'crm.stage': { contactId: 's', from: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'], to: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'] },

@@ -80,6 +80,7 @@ test('the Model Lab shows each route, adds and removes a fallback, refuses one o
   btn('Check Ada’s models now').click();
   await until(() => /Reachable · Ollama is running and has qwen3:8b\./.test(panel.textContent));
   assert.match(panel.textContent, /Not asked · Not asked here\. It is tried when a task uses it\./);
+  assert.equal(notice(), 'Asked 2 of 3 providers on Ada’s route; the others cannot be asked without running them. No prompt was sent.');
   assert.deepEqual([...new Set(asked)], ['GET /api/tags'], 'only the list of models was asked for');
 
   btn('Remove Ada’s last fallback').click();

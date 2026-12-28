@@ -114,4 +114,24 @@ test('the Knowledge Library files, shows, rewords and removes a document, and li
   assert.equal(api.harnessMemories({ scope: 'colony' }).total, 0);
   const s = api.harnessState();
   assert.equal(s.approvals.length, 0, 'filing a document asks for nothing and grants nothing');
+
+  // An earlier wording is open when later rewordings push it out of what is kept. The screen stays,
+  // shows the current wording and says so.
+  const left = docs()[0], labels = () => [...panel.querySelectorAll('button')].map(b => b.textContent);
+  api.harnessLibraryRevise(left.id, { text: 'Wording two.' });
+  // The document may be open already from an earlier step; if not, open it.
+  let name = labels().map(x => /^Close (.+)$/.exec(x)?.[1]).find(Boolean);
+  if (!name) { name = labels().map(x => /^Read (?!revision )(.+)$/.exec(x)?.[1]).find(Boolean); btn('Read ' + name).click(); }
+  else btn('Close ' + name).click(), await until(() => btn('Read ' + name)), btn('Read ' + name).click();
+  await until(() => [...panel.querySelectorAll('button')].some(b => b.textContent.startsWith('Read revision 1 of ' + name + ' (')));
+  [...panel.querySelectorAll('button')].find(b => b.textContent.startsWith('Read revision 1 of ' + name + ' (')).click();
+  await until(() => /Revision 1 \(earlier wording\)/.test(panel.textContent));
+  for (let i = 3; i <= 8; i++) api.harnessLibraryRevise(left.id, { text: 'Wording ' + i + '.' });
+  assert.ok(!api.harnessLibraryDocument(left.id).revisions.some(v => v.revision === 1), 'revision 1 is no longer kept');
+  document.querySelector('#district-strip [data-district="archive"]').click();
+  await until(() => btn('Knowledge Library'));
+  btn('Knowledge Library').click();
+  await until(() => /Revision 1 is no longer kept\. This is the current wording\./.test(panel.textContent));
+  assert.equal(panel.querySelector('pre.library-text').textContent, 'Wording 8.');
+  assert.ok(btn('Close ' + name) && btn('Save new document'), 'the whole screen is still there');
 });

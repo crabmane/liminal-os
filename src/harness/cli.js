@@ -231,13 +231,14 @@ function memoryCommand(h, sub, rest, o, out) {
       const r = m.retention();
       if (!r.rules.length) out('No retention rules: memories are kept until you delete them.');
       for (const x of r.rules) out(`${short(x.id)}  ${x.source.padEnd(7)} ${(x.scope ?? 'every layer').padEnd(12)} kept ${x.days} day(s)  ${x.due} past it now`);
-      out('Rules are applied when a world opens, after each finished task, and by: memory expire. Library documents are never covered.');
+      out(`${r.due} ${r.due === 1 ? 'memory is' : 'memories are'} past a rule now. Rules are applied when the app opens a world, when \`run\` starts, after each finished task, and by: memory expire. Library documents are never covered.`);
       return 0;
     }
     case 'retain': {
+      if (o.owner !== undefined || o.kind !== undefined) throw Error('A retention rule covers a whole layer, every owner and every kind: --owner and --kind do not apply.');
       const scope = o.layer ?? null, cur = m.retention().rules.find(x => x.source === o.source && x.scope === scope);
       const x = m.setRetention({ source: o.source, scope, days: whole(o.days, 'days') }, cur ? cur.revision : null);
-      out(`Rule ${short(x.id)}: ${x.source} in ${x.scope ?? 'every layer'} kept ${x.days} day(s). ${x.due} past it now; nothing was deleted by saving.`); return 0;
+      out(`Rule ${short(x.id)}: ${x.source} in ${x.scope ? `every ${x.scope === 'colony' ? 'colony' : x.scope + "'s"} memory` : 'every layer'} kept ${x.days} day(s). ${x.due} past it now; nothing was deleted by saving.`); return 0;
     }
     case 'unretain': {
       const hits = m.retention().rules.filter(x => rest[0] && x.id.startsWith(rest[0]));
@@ -438,7 +439,7 @@ function planCommand(h, sub = 'list', rest, o, out) {
     out(`Objective: ${p.objective}`);
     if (p.risks) out(`Risks: ${p.risks}`);
     out(`Tokens: estimate ${count(p.totals.estimateTokens)}, recorded ${p.totals.actualTokens}${p.totals.estimated ? ' (partly estimated)' : ''}, budget ${count(p.budgetTokens)}. An estimate is a figure someone wrote; recorded use is the tasks' own.`);
-    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${(s.agentName ?? '(agent)').padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
+    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${(s.agentName ?? '(agent)').padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.attempts > 1 ? ` over ${s.attempts} tries` : ''}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
     if (p.proposal) out(`Proposal by ${p.proposal.agentName}: ${p.proposal.steps ? `${p.proposal.steps.length} step(s), not used until you accept it (plan accept)` : p.proposal.problem ?? p.proposal.status}`);
   };
   switch (sub) {
@@ -511,9 +512,9 @@ function libraryCommand(h, sub = 'list', rest, o, out) {
     case 'remove': { const r = l.remove(pick(rest[0])); out(`Removed, with ${r.parts} part(s).`); return 0; }
     case 'adopt': { const r = l.adopt(); out(`Filed ${r.filed} document(s)${r.left ? `, left ${r.left} as they are` : ''}.`); return 0; }
     case 'cited': {
-      const task = h.get('SELECT id FROM tasks WHERE id LIKE ?', String(rest[0] ?? '') + '%');
-      if (!task || !rest[0]) throw Error('Use: library cited <task id>');
-      const list = l.cited(task.id);
+      const found = typeof rest[0] === 'string' && /^[0-9a-f-]{4,36}$/.test(rest[0]) ? h.all('SELECT id FROM tasks WHERE id LIKE ?', rest[0] + '%') : [];
+      if (found.length !== 1) throw Error(found.length ? `"${rest[0]}" matches more than one task; give more of its id.` : `No task with id ${rest[0] || '(none)'}. Use: library cited <task id>`);
+      const list = l.cited(found[0].id);
       if (!list.length) out('This task was given no memory.');
       for (const u of list) out(use(u));
       return 0;
@@ -805,7 +806,7 @@ function line(h, e) {
     'crm.imported': () => `${d.added} contact(s) imported, ${d.skipped} left out`,
     'plan.saved': () => `plan "${d.title}" saved with ${d.steps} step(s)`,
     'plan.state': () => `plan ${short(d.planId)} is ${d.status}`,
-    'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}`,
+    'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}${d.state === 'held' && d.reason ? ': ' + d.reason : ''}`,
     'plan.proposal': () => (d.state === 'asked' ? `asked for a breakdown of plan ${short(d.planId)}` : `breakdown accepted for plan ${short(d.planId)}`),
     'memory.summary': () => `asked for a summary of ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
@@ -1061,7 +1062,9 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
-  const h = new Harness(dir);
+  // Retention rules delete for good. A one-shot command does not apply them by opening the world:
+  // `run` does (it is the command that works, like the app), a finished task does, and `memory expire` does.
+  const h = new Harness(dir, { expire: cmd === 'run' });
   try {
     switch (cmd) {
       case 'status': {

@@ -39,7 +39,13 @@ export async function libraryPanel(ctx){
       text((KIND[d.kind]??d.kind)+' · '+shelf(d)+' · revision '+d.revision+' · '+d.parts+(d.parts===1?' part':' parts')+' · '+count(d.bytes)+' bytes · changed '+day(d.updatedAt)+' · given to a task '+d.retrievals+(d.retrievals===1?' time':' times'),true)];
     if(ui.read===d.id){
       const full=await call('harnessLibraryDocument',d.id);
-      const shown=ui.wording&&ui.wording!==full.revision?await call('harnessLibraryDocument',d.id,ui.wording):{revision:full.revision,name:full.name,body:full.body};
+      // An earlier wording can stop being kept while it is open (only the last few are). Then the
+      // current one is shown, and the page says so, instead of the whole screen failing.
+      let shown={revision:full.revision,name:full.name,body:full.body};
+      if(ui.wording&&ui.wording!==full.revision){
+        try{shown=await call('harnessLibraryDocument',d.id,ui.wording);}
+        catch{parts.push(text('Revision '+ui.wording+' is no longer kept. This is the current wording.'));ui.wording=null;}
+      }
       parts.push(text('Revision '+shown.revision+(shown.revision===full.revision?' (current)':' (earlier wording)')+' · sha256 '+(shown.revision===full.revision?full.sha256:full.revisions.find(v=>v.revision===shown.revision)?.sha256??''),true),
         node('pre',shown.body,{class:'library-text'}));
       const others=[...(shown.revision===full.revision?[]:[[full.revision,'current']]),...full.revisions.filter(v=>v.revision!==shown.revision).map(v=>[v.revision,day(v.at)])];
