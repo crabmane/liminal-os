@@ -125,3 +125,56 @@ before a fresh official signing/packaging pass, with actual native signature
 verification and notarization when required. This experiment has neither
 changed an exporter/preset/template nor produced, modified or signed any
 native archive. Stable release and normalized archive reproduction remain open.
+
+## Read-only current 157-member comparison (not a release gate)
+
+`compare_members.py` is a separate, Linux/POSIX local diagnostic for the
+reviewed current standalone 4.8.0 format-4 layout, not the old 109-member
+canonical writer or a general PCK reader. Use only existing locally built
+standalone resource packs and independently recorded exact whole-file digests.
+It never invokes the engine, extracts, mounts, rewrites, signs or publishes
+anything. It opens bounded regular files through no-follow directory handles;
+checks file identity/size/timestamps before and after reading and expected
+lowercase SHA-256; then reuses the original strict structure parser, allowing
+only the fixed reviewed count 157 for this comparison. The original public
+109-member parser, exact known-manifest pin, bounds and writer gates remain
+unchanged. Same-user concurrent mutation is not a security sandbox guarantee.
+
+From the repository root (local paths, exact 64-digit lowercase hashes):
+
+```sh
+python experiments/godot3d-pck-order/compare_members.py FIRST.pck FIRST_SHA256 SECOND.pck SECOND_SHA256
+python experiments/godot3d-pck-order/test_compare_members.py
+```
+
+Output is one JSON object to stdout, with no input paths, member names or
+payloads. `identical` exits 0; `member-equal-placement-differs` exits 2;
+`member-different` exits 3; malformed/unsafe/hash-mismatched input `refused`
+exits 1. Even equal member sets with differing placement remain a nonzero
+result. The member-set SHA-256 hashes length-delimited ASCII names, lengths
+and per-member SHA-256 digests in sorted order; actual content comparison is
+byte equality, not MD5 or hash equality alone. `movedCommonMembers` uses
+relative payload offsets for common paths, not a measure of performance. The
+comparison does not authenticate either pack, establish source provenance,
+certify native artifacts, or replace the actual whole-file release gate.
+It does not modify the embedded launcher, sidecar, official export templates,
+CI, shipping preset or distribution builder.
+
+Actual retained clean author vs integrated standalone resource packs on the
+existing Linux test machine, previously recorded from source console candidate
+`a77b8b08d4273f7d4c40362f754588990ecd454e` and integrated
+`f2a2d8f5b94cd0a7048d43f86ff0cbd1b503fef2`: both 2,663,120 bytes,
+whole SHA-256 respectively
+`319138ef417a389e1d5915585ffb2dc953aa6795aea3bf396aea05d172078f07` and
+`8e3e4f33edcf149890a63885b92c8482b725bebec97bdd5593b6bd63e5360509`.
+The diagnostic independently read and strictly validated both retained packs:
+157 common members, 0 changed/missing/extra, 88 moved, member-set SHA-256
+`f6f383b448985a218189539e13f65defe6c0227a487e5b703287fd9b0a96cc57`, exit 2.
+The two actual integrated same-checkout packs returned 157 common, 0 changed,
+0 moved, same member-set SHA-256 and identical whole SHA-256, exit 0. This is
+not independent-machine or cross-checkout whole-file reproducibility evidence.
+The six synthetic test methods passed, including legacy 109-member API and
+unchanged pin check (historical canonical pack files were not retained in the
+current workspace), content change with recomputed MD5, placement and path-set
+changes, malformed flags, bounds, paths, offsets, padding, EOF, hash mismatch,
+symlink/parent symlink/FIFO/directory/oversize and changed-read refusal.
