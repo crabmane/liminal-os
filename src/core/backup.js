@@ -5,6 +5,7 @@ const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
 const {restoreClasses}=require('../harness/classes');
+const {restoreOrganization}=require('../harness/org');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -128,6 +129,8 @@ function disarmHarness(file,now=Date.now()){
       if(p?.kind==='openai-compatible'&&p.remote!==false){p.remote=false;run('UPDATE agents SET provider=?,updated_at=? WHERE id=?',JSON.stringify(p),now,a.id);counts.agents++;}
     }
     if(schema>=10)restoreClasses(db);
+    // The organization's own written record carries no grant; rows this build would not have written are dropped.
+    if(schema>=11)restoreOrganization(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

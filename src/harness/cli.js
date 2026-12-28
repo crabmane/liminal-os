@@ -41,6 +41,13 @@ Commands
   task context <task id>          what the next model call would hold, part by part (estimates)
   priority <task id> low|normal|high   move a queued task in the queue
   department add --name N | department list
+  org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
+  org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
+  org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
+                                  kind: objective, product, customer, brand, procedure, policy, kpi, budget
+  org list [kind] [--none]        records of the organization (--none: the archived ones)
+  org edit <record id> [--title T] [--body B] [--input DATA_JSON] | org archive <record id> | org restore <record id>
+                                  figures are the owner's own entries; a budget here is a plan, not a cap
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
   usage                           recorded task use and historical dispatch-department ledger
@@ -202,6 +209,49 @@ function memoryCommand(h, sub, rest, o, out) {
 }
 
 // repo status|init|import|diff|log|commit|patch <project>
+// The organization this world runs as: its profile and what it has written down about itself.
+function orgCommand(h, sub = 'show', rest, o, out) {
+  const g = h.org;
+  const json = (label) => { if (o.input === undefined) return undefined; try { return JSON.parse(o.input); } catch { throw Error(`--input is ${label} written as JSON.`); } };
+  const pick = (id) => {
+    const hits = [...g.records(), ...g.records({ archived: true })].filter(r => id && r.id.startsWith(id));
+    if (hits.length !== 1) throw Error(hits.length ? `"${id}" matches ${hits.length} records; give more of the id.` : `No organization record "${id || ''}".`);
+    return hits[0];
+  };
+  const row = (r) => `${short(r.id)}  ${r.kind.padEnd(9)} ${r.title}${Object.keys(r.data).length ? '  ' + JSON.stringify(r.data) : ''}${r.status === 'archived' ? '  (archived)' : ''}`;
+  switch (sub) {
+    case 'show': {
+      const v = g.view();
+      if (o.json) { out(JSON.stringify({ ...v, records: g.records() }, null, 2)); return 0; }
+      if (!v.founded) { out('This world has no organization yet. Use: org found --name N'); return 0; }
+      out(`${v.name}${v.identity.tagline ? ' — ' + v.identity.tagline : ''}`);
+      out(`Organization ${v.id} (revision ${v.revision})`);
+      if (v.mission) out(`Mission: ${v.mission}`);
+      out(`${v.counts.agents} agent(s), ${v.counts.departments} department(s), ${v.counts.projects} project(s)`);
+      out('Records: ' + Object.entries(v.counts.records).map(([k, n]) => `${k} ${n}`).join(', '));
+      return 0;
+    }
+    case 'found': { const v = g.found({ name: o.name, mission: o.body, ...(o.input === undefined ? {} : { identity: json('the identity') }) }); out(`Founded ${v.name} (${v.id}).`); return 0; }
+    case 'set': {
+      const v = g.update({ ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { mission: o.body }), ...(o.input === undefined ? {} : { identity: json('the identity') }) }, g.view().revision);
+      out(`Saved ${v.name} (revision ${v.revision}).`); return 0;
+    }
+    case 'add': {
+      const r = g.addRecord({ kind: rest[0], title: o.title, body: o.body, data: json('the record data'),
+        departmentId: o.department ? byName(h.departments(), o.department, 'department').id : null, projectId: o.project ? byName(h.projects(), o.project, 'project').id : null });
+      out(`Saved ${short(r.id)}  ${r.kind} "${r.title}".`); return 0;
+    }
+    case 'list': { const list = g.records({ kind: rest[0] ?? null, archived: !!o.none }); if (!list.length) out('No records.'); for (const r of list) out(row(r)); return 0; }
+    case 'edit': {
+      const cur = pick(rest[0]);
+      const r = g.updateRecord(cur.id, { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }), ...(o.input === undefined ? {} : { data: json('the record data') }) }, cur.revision);
+      out(`Saved ${short(r.id)} (revision ${r.revision}).`); return 0;
+    }
+    case 'archive': case 'restore': { const cur = pick(rest[0]); const r = g.archiveRecord(cur.id, cur.revision, sub === 'archive'); out(`${short(r.id)} is ${r.status}.`); return 0; }
+    default: throw Error('Use: org show|found|set|add|list|edit|archive|restore (see help)');
+  }
+}
+
 async function repoCommand(h, sub, rest, o, out) {
   const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
   switch (sub) {
@@ -365,6 +415,10 @@ function line(h, e) {
   const text = {
     'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.priority && d.priority !== 'normal' ? ` (${d.priority} priority)` : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
     'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
+    'org.created': () => `organization ${d.name} founded`,
+    'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,
+    'org.record.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}"`,
+    'org.record.archived': () => `${d.archived ? 'archived' : 'restored'} ${d.kind} "${d.title}"`,
     'department.created': () => `department ${d.name} opened`,
     'department.removed': () => `department ${d.name} closed`,
     'agent.department': () => d.department ? `joined ${d.department}` : 'left its department',
@@ -709,6 +763,7 @@ async function main(argv, out = console.log) {
         out(`Added department ${h.createDepartment({ name: o.name }).name}.`);
         return 0;
       }
+      case 'org': return orgCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

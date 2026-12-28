@@ -9,8 +9,15 @@ const AGENT_STATES = Object.freeze(['idle', 'planning', 'working', 'tool', 'coll
 const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'waiting', 'done', 'failed', 'cancelled']);
 const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 
+// What an organization writes down about itself (src/harness/org.js).
+const ORG_KINDS = Object.freeze(['objective', 'product', 'customer', 'brand', 'procedure', 'policy', 'kpi', 'budget']);
+
 // Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
 const TYPES = Object.freeze({
+  'org.created': { orgId: 's', name: 's' },
+  'org.updated': { orgId: 's', name: 's', fields: 'o' },
+  'org.record.saved': { orgId: 's', recordId: 's', kind: ORG_KINDS, title: 's', created: 'b', revision: 'i' },
+  'org.record.archived': { orgId: 's', recordId: 's', kind: ORG_KINDS, title: 's', archived: 'b' },
   'hr.hired': { name: 's', leadId: 's', rehire: 'b' },
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },
@@ -119,4 +126,4 @@ class EventLog {
   }
 }
 
-module.exports = { EventLog, check, TYPES, AGENT_STATES, TASK_STATES, TERMINAL };
+module.exports = { EventLog, check, TYPES, AGENT_STATES, TASK_STATES, TERMINAL, ORG_KINDS };

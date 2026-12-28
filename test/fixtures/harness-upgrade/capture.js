@@ -59,6 +59,9 @@ try {
     if (id) { cli('deny', 'deny', id); cli('run4', 'run'); }
     cli('department', 'department', 'add', '--name', 'Workshop');
     cli('assign', 'assign', '--agent', 'ada', '--department', 'workshop');
+    cli('orgFound', 'org', 'found', '--name', 'Tidewater Works', '--body', 'Make tide tables people can trust.');
+    cli('orgRecord', 'org', 'add', 'procedure', '--title', 'Checking a table', '--body', 'Compare with the gauge.', '--department', 'workshop');
+    cli('orgBudget', 'org', 'add', 'budget', '--title', 'Workshop, monthly', '--input', '{"period":"month","tokens":200000}');
     cli('memoryColony', 'memory', 'add', '--layer', 'colony', '--title', 'Tide table', '--body', 'High water follows the moon by fifty minutes.');
     const memory = found(/Saved ([0-9a-f]{8})/, cli('memoryAgent', 'memory', 'add', '--layer', 'agent', '--owner', 'ada', '--title', 'Ada prefers', '--body', 'Short notes, dated.').out);
     if (memory) cli('memoryEdit', 'memory', 'edit', memory, '--body', 'Short notes, dated, in plain words.');

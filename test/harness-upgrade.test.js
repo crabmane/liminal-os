@@ -36,7 +36,8 @@ const NOTE = 'Low tide at six.';
 // What a saved world must hold from the schema that introduced it, so a capture that silently
 // skipped a feature cannot pass as a rehearsal of it.
 const HOLDS = [[1, 'projects'], [1, 'events'], [2, 'agents'], [2, 'tasks'], [2, 'approvals'], [3, 'departments'],
-  [4, 'memories'], [5, 'workflows'], [6, 'checks'], [7, 'plugins'], [8, 'settings']];
+  [4, 'memories'], [5, 'workflows'], [6, 'checks'], [7, 'plugins'], [8, 'settings'],
+  [11, 'org_profile'], [11, 'org_records']];
 
 // The schema as capture.js records it: every object but SQLite's own tables and the inner tables
 // the full-text engine writes for itself, each with a hash of its SQL.
