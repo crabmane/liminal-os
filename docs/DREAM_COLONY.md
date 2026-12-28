@@ -493,3 +493,7 @@ Quests, focus sessions, recorded commands, activity by place, opening hours and 
 ## Record seal
 
 A hash chain over each world's own events, with its newest value in a small file beside the database and a code the user can keep elsewhere. It only reads the event log; it adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#record-seal). Tests: `test/record-seal.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Departure
+
+An optional closing scene for **End shift and quit** in Settings. The main process holds a five-second limit, and no other way of closing the app waits for it. A task under way goes back to the queue on the next start, as after any close. It adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#departure). Tests: `test/departure.test.js`, `test/departure-ui.test.mjs`, and four window checks in `scripts/accept-departure.js`.
