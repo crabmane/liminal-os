@@ -29,6 +29,12 @@ where the chooser is still open or the app still running a while later, and each
 as a PACKAGED_JOURNEY_PRESSED_AGAIN line. One that is not answered the second time fails the journey,
 and an app has no longer to quit than on the other desktops, counted from the first press.
 
+macOS can refuse to name one started app's windows for as long as that app runs, and answer for the next. Where
+the windows must be named, for a chooser or because nothing has named one yet in this run, such an app is
+quit as at the end of a run, with nothing pressed in it, and started once more; that is printed as a
+PACKAGED_JOURNEY_STARTED_AGAIN line. Its window must be on the screen and its lease held, or the run stops. One
+that is refused again stops it too.
+
 The app is given a home folder of its own. Its data must stay in Library/Application Support
 there, with nothing beside the profile but a report the journey saved; no profile and no
 report may be anywhere else in that home. What macOS itself puts there is not looked at.
@@ -221,12 +227,32 @@ class Desk(journeys.Desk):
     # As long as the lights rehearsal gives the same app on the same Mac. System Events can leave a question
     # unanswered: twice half a minute was once all the time an app had, though its window was on the screen.
     opening = 90
+    named = False  # Whether a step asks for the app's windows by name.
+    refusing = 20  # How long an app whose windows must be named is asked for them again before it is started once more, in seconds.
     ignored = 10  # How long an app may go on running after Command+Q before it is pressed once more, in seconds.
 
     def folders(self):
         # The data folder follows the home folder on macOS.
         library = self.home / "Library"
         return library / "Application Support", library / "Caches", dict(os.environ, HOME=str(self.home), CFFIXED_USER_HOME=str(self.home))
+
+    def launched(self):
+        super().launched()
+        if REFUSED not in self.desktop.why or self.window and not self.named:
+            return
+        deadline = time.monotonic() + self.refusing
+        while self.window and time.monotonic() < deadline:  # Without a window it was asked for all the time it had to start.
+            if self.desktop.windows(self.window):
+                return
+            time.sleep(self.turn)
+        if self.process.poll() is not None or not self.leased() or not shows_the_app(base.drawn(self.process.pid)):
+            return
+        print(f"PACKAGED_JOURNEY_STARTED_AGAIN {self.word}, {self.at}: {self.desktop.why}")
+        at, self.window = self.at, self.process.pid
+        self.forward()
+        self.close()
+        self.at = at
+        super().launched()
 
     def back_in_front(self, front, when):
         """macOS may put a question of its own over the app, such as whether a program may use the local
@@ -306,6 +332,7 @@ class Desk(journeys.Desk):
 
 class Chooser:
     """The Mac's own file chooser, for a desk whose steps ask for one."""
+    named = True
     alone = None  # The app's windows while no chooser is open.
 
     def dialog(self):
