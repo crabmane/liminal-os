@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const cityPrefs = require('../core/city-prefs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -269,6 +270,9 @@ const api = {
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
   // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
   // before anything is saved; files are chosen in the system's own dialogs and never by path.
+  // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
+  cityPrefsGet:()=>cityView,
+  cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
   cityState:()=>tools().city.state(),
   cityAlter:(id,change)=>tools().city.alter(id,change),
   cityPlace:(building)=>tools().city.place(building),
@@ -492,6 +496,7 @@ const weather = require('../core/weather').weatherStation(PROFILE, {
   },
 });
 let shown = display.load(PROFILE);
+let cityView = cityPrefs.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
@@ -520,7 +525,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

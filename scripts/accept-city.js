@@ -1,4 +1,4 @@
-// Acceptance of the Infinite City through the real Electron window (M1).
+// Acceptance of the Infinite City through the real Electron window (M1, M2).
 // It opens the city from the dock, walks, changes camera, travels to a building from City Hall's
 // list, enters it (the real Command Mode opens), saves one change through the main-process
 // allowlist, relaunches the app and finds the change still there. It also shows that the allowlist
@@ -92,7 +92,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   await p.locator('.city-bar button', { hasText: 'Directory' }).click();
   await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
   const listed = await p.locator('#panel li[data-building]').count();
-  check('City Hall lists every named building with a way to open it', listed >= 70 && await p.locator('#panel .city-panel h3').count() === 12, { listed });
+  check('City Hall lists every named building with a way to open it', listed >= 70 && await p.locator('#panel .city-panel ul.city-directory').count() === 12, { listed });
   await p.locator('#panel li[data-building="central.admin-tower"] button', { hasText: 'Go there' }).click();
   await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'central.admin-tower', null, { timeout: 10000 });
   s = await city(p);
@@ -105,6 +105,60 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   await p.locator('#panel button', { hasText: 'Back to the city' }).click();
   await p.waitForTimeout(400);
   check('“Back to the city” returns the keyboard to the city view', await p.evaluate(() => document.activeElement?.closest?.('#city-layer') !== null && !document.getElementById('city-layer').hidden));
+
+  // ---- M2: fast travel, the map you can click, saved settings and a remapped key ---------------------
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  const places = await p.locator('#city-layer .city-travel li').count();
+  await p.keyboard.type('relay');
+  await p.waitForTimeout(200);
+  const matches = await p.locator('#city-layer .city-travel li:not([hidden])').allTextContents();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'transit.relay-tower', null, { timeout: 10000 });
+  s = await city(p);
+  check('T opens fast travel; typing filters it and Enter goes there', places >= 83 && matches.length === 1 && s.district === 'transit' && await p.locator('#city-layer .city-travel').isHidden(), { places, matches, district: s.district });
+  await shot(p, 'city-07-travelled');
+  if (webgl) {
+    await p.keyboard.press('m');
+    await p.waitForTimeout(700);
+    s = await city(p);
+    // The walker faces the building after travelling, so a point a few metres ahead of it is the building.
+    const box = await p.locator('#city-layer').boundingBox(), px = 9 * box.height / 520, yaw = Number(s.yaw);
+    await p.mouse.click(box.x + box.width / 2 + Math.sin(yaw) * px, box.y + box.height / 2 - Math.cos(yaw) * px);
+    await p.locator('#city-layer .city-card').waitFor({ state: 'visible', timeout: 5000 });
+    const cardText = await p.locator('#city-layer .city-card').textContent();
+    check('M shows the map from above and a click on a building opens its card', s.mode === 'top' && /Relay Tower/.test(cardText) && /Opens the Relay Tower/.test(cardText), { mode: s.mode, card: cardText.slice(0, 120) });
+    await shot(p, 'city-08-map-card');
+    await p.locator('#city-layer .city-card button', { hasText: 'Enter' }).click();
+    await p.locator('#panel h2', { hasText: 'Relay Tower' }).waitFor({ timeout: 10000 });
+    check('The card’s Enter opens the real Relay Tower panel', true);
+    await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+    await p.waitForTimeout(300);
+    await p.keyboard.press('m');
+    await p.waitForTimeout(500);
+  }
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  await p.evaluate(() => { const r = document.getElementById('city-set-fov'); r.value = '92'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+  const travelKey = p.locator('#panel .city-keys li[data-action="travel"]');
+  await travelKey.locator('button').click();
+  await p.keyboard.press('w');
+  await p.waitForTimeout(300);
+  const refusedKey = await p.locator('#city-keys-status').textContent();
+  await travelKey.locator('button').click();
+  await p.keyboard.press('g');
+  await p.waitForTimeout(400);
+  check('A key already in use is refused in words; a free key is taken', /already used for “Walk forward”/.test(refusedKey) && (await travelKey.locator('kbd').textContent()) === 'G', { refusedKey, now: await travelKey.locator('kbd').textContent() });
+  await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.waitForTimeout(300);
+  const oldKeyDead = await p.locator('#city-layer .city-travel').isHidden();
+  await p.keyboard.press('g');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  await p.keyboard.press('Escape');
+  check('The remapped key opens fast travel and the old one no longer does; Escape closes the menu', oldKeyDead && await p.locator('#city-layer .city-travel').isHidden());
 
   // ---- a building that is not built yet says so ---------------------------------------------------
   await p.locator('.city-bar button', { hasText: 'Directory' }).click();
@@ -134,6 +188,10 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const hall = await p.locator('#panel li[data-building="central.city-hall"] strong').textContent();
   const state = await call(p, 'cityState');
   check('After a full relaunch the renamed building and the saved revision are still there', hall === 'Town Hall' && state.value?.revision === 1 && state.value?.seed === 'liminal-city', { hall, revision: state.value?.revision });
+  const kept = await call(p, 'cityPrefsGet');
+  check('The view settings and the remapped key were kept across the relaunch', kept.value?.fov === 92 && kept.value?.keys?.travel?.[0] === 'g' && (!webgl || kept.value?.preset === 'ps2'), { fov: kept.value?.fov, travel: kept.value?.keys?.travel, preset: kept.value?.preset, mode: kept.value?.mode });
+  const badPrefs = await call(p, 'cityPrefsSet', { keys: { forward: ['Escape'] } });
+  check('The allowlist refuses a key map that would take an app-wide key', !!badPrefs.error, badPrefs.error);
   const undone = await call(p, 'cityUndo');
   check('Undo after the relaunch gives the building its name back', undone.value?.counts?.changed === 0 && undone.value?.canUndo === false, undone.value?.counts);
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();

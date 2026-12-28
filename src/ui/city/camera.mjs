@@ -11,12 +11,14 @@ export const FOV = Object.freeze({ min: 50, max: 100, start: 70 });
 // state: { mode, player:{x,z,yaw,pitch}, free:{x,y,z,yaw,pitch}, zoom, fov, back }
 export function cameraFor(state, aspect, radius) {
   const { mode, player } = state, far = (radius + 1.5) * CHUNK;
+  const pan = state.pan ?? [0, 0];
   let eye, target, focus = [player.x, player.z], half = null, need = radius;
   if (mode === 'top' || mode === 'iso') {
     half = clamp(state.zoom, ZOOM.min, ZOOM.max);
     const d = 700;
-    eye = mode === 'top' ? [player.x, d, player.z + 0.01] : [player.x + d * 0.577, d * 0.577, player.z + d * 0.577];
-    target = [player.x, 0, player.z];
+    const tx = player.x + pan[0], tz = player.z + pan[1];
+    eye = mode === 'top' ? [tx, d, tz + 0.01] : [tx + d * 0.577, d * 0.577, tz + d * 0.577];
+    target = [tx, 0, tz]; focus = [tx, tz];
     ortho(proj, half * aspect, half, 1, 2 * d);
     lookAt(view, eye, target, mode === 'top' ? [0, 0, -1] : [0, 1, 0]);
     need = Math.min(7, Math.ceil(half * Math.max(1, aspect) * (mode === 'iso' ? 1.5 : 1) / CHUNK) + 1);
@@ -33,5 +35,17 @@ export function cameraFor(state, aspect, radius) {
   multiply(both, proj, view);
   // Fog is measured from the eye when walking and from the ground under the camera when looking
   // down from far above, where it would otherwise hide the whole city.
-  return { viewProj: both, eye, focus, half, radius: need, fogFrom: half ? target : eye, fogScale: half ? 0.3 : 1, pitch: mode === 'top' || mode === 'iso' ? 0 : (mode === 'free' ? state.free.pitch : player.pitch) ?? 0 };
+  return { viewProj: both, view, eye, target, focus, half, aspect, radius: need, fogFrom: half ? target : eye, fogScale: half ? clamp(20 / half, 0.04, 0.3) : 1, pitch: mode === 'top' || mode === 'iso' ? 0 : (mode === 'free' ? state.free.pitch : player.pitch) ?? 0 };
+}
+
+// Where a point of the screen meets the ground, for the two cameras that look down (top, iso).
+// nx and ny run from -1 to 1, right and up. Returns [x, z] in metres, or null for the others.
+export function groundAt(cam, nx, ny) {
+  if (!cam.half) return null;
+  const v = cam.view, right = [v[0], v[4], v[8]], up = [v[1], v[5], v[9]], back = [v[2], v[6], v[10]];
+  const sx = nx * cam.half * cam.aspect, sy = ny * cam.half;
+  const p = [cam.target[0] + right[0] * sx + up[0] * sy, cam.target[1] + right[1] * sx + up[1] * sy, cam.target[2] + right[2] * sx + up[2] * sy];
+  if (Math.abs(back[1]) < 1e-6) return null;
+  const t = p[1] / back[1]; // along the view direction (-back) down to y = 0
+  return [p[0] - back[0] * t, p[2] - back[2] * t];
 }

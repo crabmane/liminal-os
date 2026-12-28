@@ -1,5 +1,17 @@
 # Build status
 
+## v0.49.1 · The Infinite City: navigation (M2)
+
+Third milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release.
+
+- **Fast travel.** T, or **Travel** in the city's toolbar, lists the twelve districts and every named building with a filter box. Enter takes the first match; the walker is put at that building's door, facing it. Travel is a cut, never a glide, so reduced motion needs no special case.
+- **A map you can use.** M, the **Map** button or a click on the minimap shows the city from above. Drag moves the map, the wheel zooms, and a click on a building opens its card: what it is, where it is, what it opens, with **Enter** and **Go there**. The same works in the isometric camera and in the 2D city. From above the city never gets darker than an overcast day, whatever the hour.
+- **Your choices are kept for this computer.** Graphics preset, camera, field of view (50 to 100), look speed, inverted vertical look, sprint as a switch, minimap and building names on or off. They are one small checked file in the profile (`city-view.json`), reached through two allowlisted operations.
+- **Every city key can be changed** in City Hall, **City controls**: choose Change and press the new key. A key already in use is refused and names the action that has it. Escape, Tab, F6 and ? keep their meaning in the whole app and cannot be taken.
+- **A game controller works where the system reports one**: left stick walks, right stick looks, A uses a door, B sprints, X map, Y camera, Start fast travel. It can be switched off.
+- **Honest limits.** The controller mapping is unit-tested against the standard layout and has not been tried with real hardware. The Godot 3D edition still has only the first-person walk; its map and fast travel are part of M10.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 704 tests, 703 pass, 1 skipped by design (`test/city-nav.test.mjs` is new); `xvfb-run -a npm run accept:city` 25 of 25 in the real window, including fast travel, a click on the map, a refused and an accepted key change, and the settings found again after a full relaunch. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.0 · The Infinite City: foundation (M0, M1)
 
 First two milestones of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md), [districts](city/DISTRICTS.md)). Not a published release.

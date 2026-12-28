@@ -2,15 +2,12 @@
 // the view so the rules (speed, sliding along walls, never ending inside a building) are tested.
 import { clamp } from './math.mjs';
 
+import { MODE_IDS, DEFAULT_KEYS } from '../../core/city/index.mjs';
+
+export { MODE_IDS, DEFAULT_KEYS };
 export const MODES = Object.freeze([['first', 'First person'], ['third', 'Third person'], ['iso', 'Isometric'], ['top', 'Top-down'], ['free', 'Free camera']]);
-export const MODE_IDS = Object.freeze(MODES.map((m) => m[0]));
 export const SPEED = Object.freeze({ walk: 4.5, sprint: 9, turn: 2.2, fly: 24 });
 export const RADIUS = 0.45;
-// Actions and the keys that trigger them. The owner can remap every one (M2).
-export const DEFAULT_KEYS = Object.freeze({
-  forward: ['w', 'ArrowUp'], back: ['s', 'ArrowDown'], left: ['a'], right: ['d'], turnLeft: ['ArrowLeft'], turnRight: ['ArrowRight'],
-  sprint: ['Shift'], use: ['e', 'Enter'], camera: ['v'], map: ['m'], zoomIn: ['+', '='], zoomOut: ['-', '_'], home: ['Home'], rise: [' '], sink: ['x'],
-});
 const SQ = Math.SQRT1_2;
 
 // Yaw 0 faces north (-z); a positive turn is clockwise seen from above.

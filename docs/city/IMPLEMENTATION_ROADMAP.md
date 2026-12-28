@@ -57,7 +57,8 @@ Each line under "Accept when" is a check with a command. "Here" means this cloud
 | --- | --- | --- |
 | M0 | Verified here | This audit; baseline test run above. |
 | M1 | Verified here (Linux x64, software WebGL) | v0.49.0. `npm test`: `test/city-core.test.mjs` (contract, districts, every app has a building), `test/city-store.test.js` (saving, undo, import, damaged store), `test/city-ui.test.mjs` (walking, cameras, block builder, panel, 2D fallback). `xvfb-run -a npm run accept:city`: 18 of 18 in the real window, including a full relaunch. Godot 4.8 headless: `smoke_city.gd` (same 26 sample blocks as Electron, walk, wall, door card, Mall directory round trip). Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card. |
-| M2 to M12 | Not started | |
+| M2 | Verified here (Linux x64, software WebGL) | v0.49.1. `test/city-nav.test.mjs`: view choices and their file, key rules, controller mapping, map picking in both overhead cameras, the fast-travel menu, the building card, City Hall's settings. `accept:city`: 25 of 25, with fast travel, a map click, a remapped key and settings kept across a relaunch. Open: a controller has not been tried with real hardware; the Godot edition's map and fast travel come with M10. |
+| M3 to M12 | Not started | |
 
 ## Rules this work keeps
 

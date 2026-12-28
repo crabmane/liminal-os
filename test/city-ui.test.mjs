@@ -159,7 +159,7 @@ test('the City panel lists every named building by district, with Open only wher
   ui.document.getElementById('panel').append(out);
   const items = [...out.querySelectorAll('li[data-building]')];
   assert.equal(items.length, city.directory(SEED).length);
-  assert.equal(out.querySelectorAll('h3').length, 12);
+  assert.equal(out.querySelectorAll('ul.city-directory').length, 12);
   const li = (id) => items.find((n) => n.dataset.building === id), btn = (id, label) => [...li(id).querySelectorAll('button')].find((b) => b.textContent === label);
   btn('central.admin-tower', 'Open').click();
   btn('memory.skylight-gate', 'Open').click();

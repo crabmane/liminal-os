@@ -2,6 +2,8 @@
 // a button here, so nothing in the city needs walking to reach. Also the way into the 3D view.
 import { DISTRICTS, directory, opensOf, typeOf, validEdits } from '../../core/city/index.mjs';
 import { closedReason } from './view.mjs';
+import { citySettings } from './settings.mjs';
+import { normalizePrefs } from '../../core/city/index.mjs';
 
 export async function cityPanel({ call, act, say, node, button, row, text, box, openApp, city, hasPanel, finder, goRoom }) {
   const s = await call('cityState'), all = directory(s.seed, validEdits(s.edits));
@@ -53,5 +55,8 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
     count.textContent = q ? shown + (shown === 1 ? ' building matches.' : ' buildings match.') : '';
   };
   filter.addEventListener('input', apply);
+  let prefs = normalizePrefs();
+  try { prefs = normalizePrefs(await call('cityPrefsGet')); } catch { /* the defaults are shown */ }
+  out.append(citySettings({ node, button, row, text, box, say, city }, prefs));
   return out;
 }

@@ -7,3 +7,4 @@ export * from './looks.mjs';
 export * from './districts.mjs';
 export * from './generate.mjs';
 export * from './schema.mjs';
+export * from './controls.mjs';
