@@ -34,6 +34,9 @@ def main():
             run=subprocess.run([godot,"--headless","--path",str(PROJECT),"--script","res://smoke_time_tracker_history.gd","--",stage,str(corpus)],env=env,capture_output=True,text=True,timeout=60)
             logs=run.stdout+run.stderr
             assert run.returncode==0 and f"GODOT_3D_TIME_TRACKER_HISTORY_OK:{stage}:{len(valid)+len(invalid)}" in logs and "SCRIPT ERROR" not in logs,logs
+            evidence = "AGENT_CUBICLE_SURFACES shared_triangles=[772, 88, 220] mounted_triangles=6480 raw_vertex_normal_bytes=77760"
+            assert evidence in logs,logs
+            print(evidence)
             rows,=[json.loads(line.split(":",1)[1]) for line in logs.splitlines() if line.startswith("TIME_TRACKER_ORACLE:")]
             for r,v in zip(rows,valid):
                 assert r["digest"]==hashlib.sha256(v["text"].encode()).hexdigest() and r["bytes"]==len(v["text"].encode()),r

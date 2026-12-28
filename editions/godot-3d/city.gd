@@ -41,6 +41,11 @@ const AGENT_START := Vector3(-4,0.9,153)
 const AGENT_SERVICE := "crew-workplace"
 const HISTORY_STATION := Vector3(-6.6,1.5,157.45)
 var history_station: Node3D
+# Original unassigned office furniture; never occupancy, storage or activity.
+const AgentCubicleMesh=preload("res://agent_cubicle_mesh.gd")
+var _agent_cubicle_targets:Dictionary={}
+var _agent_cubicle_meshes:Dictionary={}
+var _agent_cubicle_refused:=false
 const RESEARCH_START := Vector3(10,0.9,153)
 const RESEARCH_SERVICE := "evidence-review"
 const ENTERPRISE_START := Vector3(40,0.9,151)
@@ -814,9 +819,9 @@ func _build_agent_annex() -> void:
 		_box(Vector3(-4+side*5,2.1,142),Vector3(6,4.2,0.4),Color("#898579"),true,false,hall)
 		for z in [145.0,150.0,155.0]:
 			# Solid empty desk and partition; no assigned occupant or computer claim.
-			_box(Vector3(-4+side*6.4,0.4,z),Vector3(1.6,0.8,2.3),Color("#8c8775"),true,false,hall)
-			_box(Vector3(-4+side*5.4,0.85,z+1.25),Vector3(3.2,1.7,0.18),Color("#676e67"),true,false,hall)
-			_box(Vector3(-4+side*6.6,0.85,z),Vector3(1.6,0.15,2.3),Color("#bbb39f"),false,false,hall)
+			_agent_cubicle_register(_box(Vector3(-4+side*6.4,0.4,z),AgentCubicleMesh.DESK_SIZE,Color("#8c8775"),true,false,hall),"desk")
+			_agent_cubicle_register(_box(Vector3(-4+side*5.4,0.85,z+1.25),AgentCubicleMesh.PARTITION_SIZE,Color("#676e67"),true,false,hall),"partition")
+			_agent_cubicle_register(_box(Vector3(-4+side*6.6,0.85,z),AgentCubicleMesh.TOP_SIZE,Color("#bbb39f"),false,false,hall),"top")
 	_box(Vector3(-4,2.1,158),Vector3(16,4.2,0.4),Color("#898579"),true,false,hall)
 	for z in [132.0,138.0,145.0,150.0,155.0]:
 		_box(Vector3(-4,3.83,z),Vector3(2.4,0.14,0.35),Color("#d3d0bb"),false,true,hall)
@@ -844,6 +849,63 @@ func _build_agent_annex() -> void:
 		_box(Vector3(x,-.29,-.247),Vector3(.18,.055,.008),Color("#514b42"),false,false,station)
 	_sign("WORK HISTORY REVIEW",Vector3(0,.15,-.207),.0018,PI,station)
 	_sign("H · OPEN MANUAL REVIEW",Vector3(0,-.03,-.207),.0018,PI,station)
+
+## Track only the six original desks, worktops and privacy partitions.
+## Their original solid volumes and real Crew/History routes remain authoritative.
+func _agent_cubicle_register(visual:MeshInstance3D,kind:String) -> void:
+	var parent:=visual.get_parent() as Node3D
+	var hit:CollisionShape3D=parent.get_child(1) as CollisionShape3D if kind!="top" else null
+	var size:=AgentCubicleMesh.DESK_SIZE if kind=="desk" else (AgentCubicleMesh.TOP_SIZE if kind=="top" else AgentCubicleMesh.PARTITION_SIZE)
+	_agent_cubicle_targets[visual]={"kind":kind,"size":size,"parent":parent,"pose":visual.transform,"world":visual.global_transform,"parent_pose":parent.transform,"mesh":visual.mesh,"material":visual.material_override,"hit":hit,"shape":hit.shape if hit!=null else null,"hit_pose":hit.transform if hit!=null else Transform3D.IDENTITY}
+
+func _agent_cubicle_sources_ok(active:bool) -> bool:
+	var hall:=get_node_or_null("AgentAnnex") as Node3D
+	if hall==null or hall.transform!=Transform3D.IDENTITY or registry.is_empty() or not kiosks.has(AGENT_SERVICE) or _agent_cubicle_targets.size()!=18:return false
+	var counts:Dictionary={"desk":0,"top":0,"partition":0}
+	for visual in _agent_cubicle_targets:
+		if not is_instance_valid(visual):return false
+		var spec:Dictionary=_agent_cubicle_targets[visual]
+		if not is_instance_valid(spec.parent) or visual.get_parent()!=spec.parent or not visual.is_visible_in_tree() or visual.transform!=spec.pose or visual.global_transform!=spec.world or spec.parent.transform!=spec.parent_pose:return false
+		if not counts.has(spec.kind):return false
+		counts[spec.kind]+=1
+		if spec.kind=="desk" or spec.kind=="partition":
+			if not spec.parent is StaticBody3D or spec.parent.get_parent()!=hall or spec.parent.get_child_count()!=2 or not is_instance_valid(spec.hit) or spec.hit.get_parent()!=spec.parent or spec.hit.transform!=spec.hit_pose or spec.hit.disabled or spec.hit.shape!=spec.shape or not spec.shape is BoxShape3D or spec.shape.size!=spec.size or spec.parent.collision_layer!=1 or spec.parent.collision_mask!=1:return false
+		elif spec.parent!=hall:return false
+		if not spec.mesh is BoxMesh or spec.mesh.size!=spec.size or visual.mesh!=(_agent_cubicle_meshes.get(spec.kind) if active else spec.mesh) or visual.material_override!=(null if active else spec.material):return false
+	return counts.values()==[6,6,6]
+
+func _release_agent_cubicles() -> void:
+	if _agent_cubicle_meshes.is_empty():return
+	for visual in _agent_cubicle_targets:
+		var spec:Dictionary=_agent_cubicle_targets[visual]
+		if is_instance_valid(visual) and visual.mesh==_agent_cubicle_meshes.get(spec.kind):
+			# Do not overwrite another owner's independent material/mesh.
+			if visual.material_override==null:visual.material_override=spec.material
+			visual.mesh=spec.mesh
+	_agent_cubicle_meshes.clear()
+
+func apply_agent_cubicles(eligible:bool) -> bool:
+	if not eligible or not TransitSurfaces.available():
+		_release_agent_cubicles()
+		_agent_cubicle_refused=false
+		return false
+	if _agent_cubicle_refused:return false
+	if not _agent_cubicle_sources_ok(not _agent_cubicle_meshes.is_empty()):
+		_release_agent_cubicles()
+		_agent_cubicle_refused=true
+		return false
+	if not _agent_cubicle_meshes.is_empty():return true
+	var desk:=AgentCubicleMesh.desk()
+	var top:=AgentCubicleMesh.top()
+	var partition:=AgentCubicleMesh.partition()
+	if desk==null or top==null or partition==null or not _agent_cubicle_sources_ok(false):
+		_agent_cubicle_refused=true
+		return false
+	_agent_cubicle_meshes={"desk":desk,"top":top,"partition":partition}
+	for visual in _agent_cubicle_targets:
+		visual.mesh=_agent_cubicle_meshes[_agent_cubicle_targets[visual].kind]
+		visual.material_override=null
+	return true
 
 func can_use_history_station(visitor: Vector3,heading: Vector3) -> bool:
 	if registry.is_empty() or not kiosks.has(AGENT_SERVICE) or not is_instance_valid(history_station) or get_node_or_null("AgentAnnex/WorkHistoryStation")!=history_station or not history_station.is_visible_in_tree() or history_station.global_transform!=Transform3D(Basis.IDENTITY,HISTORY_STATION) or not in_agent_annex(visitor) or not heading.is_finite(): return false
