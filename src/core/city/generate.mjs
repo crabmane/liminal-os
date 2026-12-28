@@ -9,6 +9,8 @@ import { CHUNK, ROAD, FLOOR, PATTERNS, ZONES, ZONE_IDS, DISTRICTS, districtAt, d
 export const SPAWN = Object.freeze({ x: 36, z: 52, yaw: 0 }); // on the Central plaza, facing north
 const BLOCK0 = ROAD + 2, BLOCK1 = CHUNK - 2;                  // where lots may stand inside a block
 const LAMPS = Object.freeze([16, 32, 48]);
+const TREES = Object.freeze(['tree_small', 'tree_medium', 'tree_large']);
+const PLANTERS = Object.freeze([[29, 29], [43, 29], [29, 43], [43, 43]]);
 
 // The side of a lot nearest the street: 0 south, 1 west, 2 north, 3 east. Ties go to the first.
 function facing(lx, lz, lw, ld) {
@@ -54,20 +56,29 @@ export function chunk(seed, cx, cz) {
       continue;
     }
     if (pattern === 'plaza') continue;
-    if (roll % 8 === 0) { props.push({ kind: 'tree', x: ox + lots[k][0] + (lots[k][2] >> 1), z: oz + lots[k][1] + (lots[k][3] >> 1), s: 2 }); continue; }
+    if (roll % 8 === 0) { props.push({ part: 'tree_medium', x: ox + lots[k][0] + (lots[k][2] >> 1), z: oz + lots[k][1] + (lots[k][3] >> 1), rot: 0 }); continue; }
     const floors = zone.floors[0] + a % (zone.floors[1] - zone.floors[0] + 1);
     buildings.push(building(`g_${cx}_${cz}_${k}`, 'vacant', where.id, `Block ${cx},${cz} · ${k + 1}`, zone.styles[b % zone.styles.length],
       floors, c % 4, lots[k], 1 + e % 3, 'generated', ox, oz));
   }
-  for (const p of LAMPS) { props.push({ kind: 'lamp', x: ox + ROAD + 1, z: oz + p, s: 1 }); props.push({ kind: 'lamp', x: ox + p, z: oz + ROAD + 1, s: 1 }); }
+  for (const p of LAMPS) { props.push({ part: 'streetlight', x: ox + ROAD + 1, z: oz + p, rot: 0 }); props.push({ part: 'streetlight', x: ox + p, z: oz + ROAD + 1, rot: 0 }); }
   if (pattern === 'park' || pattern === 'plaza') {
     const count = pattern === 'park' ? 8 + r() % 5 : 4;
     for (let n = 0; n < count; n++) {
       const tx = r() % 44, tz = r() % 44, ts = r() % 3;
-      props.push({ kind: 'tree', x: ox + 14 + tx, z: oz + 14 + tz, s: 1 + ts });
+      // A plaza keeps its two walks through the middle clear; the draws are made either way.
+      if (pattern === 'plaza' && (Math.abs(14 + tx - 36) < 4 || Math.abs(14 + tz - 36) < 4)) continue;
+      props.push({ part: TREES[ts], x: ox + 14 + tx, z: oz + 14 + tz, rot: 0 });
     }
-    props.push({ kind: pattern === 'plaza' ? 'fountain' : 'bench', x: ox + 36, z: oz + 36, s: 1 });
+    props.push({ part: pattern === 'plaza' ? 'fountain' : 'bench', x: ox + 36, z: oz + 36, rot: 0 });
+    if (pattern === 'plaza') for (const [px, pz] of PLANTERS) props.push({ part: 'planter', x: ox + px, z: oz + pz, rot: 0 });
   }
+  // Street furniture, the same for a block whatever stands on it: two crossings by the corner, and
+  // on some blocks a bus stop on the west walk and a bench with a bin on the north walk.
+  props.push({ part: 'crosswalk', x: ox + (ROAD >> 1), z: oz + ROAD + 3, rot: 0 }, { part: 'crosswalk', x: ox + ROAD + 3, z: oz + (ROAD >> 1), rot: 1 });
+  const street = mix(hashText(seed + ':street'), cx, cz);
+  if (street % 4 === 0) props.push({ part: 'bus_stop', x: ox + ROAD + 1, z: oz + 40, rot: 1 });
+  if ((street >>> 2) % 3 === 0) props.push({ part: 'bench', x: ox + 24, z: oz + ROAD + 1, rot: 2 }, { part: 'trash_bin', x: ox + 27, z: oz + ROAD + 1, rot: 0 });
   return { cx, cz, districtId: where.id, core: !!core, zone: zoneId, pattern, buildings, props };
 }
 

@@ -1,0 +1,605 @@
+{
+ "blender": "5.3.1",
+ "out": "blender-kit",
+ "parts": [
+  {
+   "id": "streetlight",
+   "file": "streetlight.glb",
+   "bytes": 6744,
+   "triangles": 44,
+   "materials": [
+    "city_pole",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bench",
+   "file": "bench.glb",
+   "bytes": 4564,
+   "triangles": 24,
+   "materials": [
+    "city_trunk"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bollard",
+   "file": "bollard.glb",
+   "bytes": 5208,
+   "triangles": 32,
+   "materials": [
+    "city_concrete"
+   ],
+   "collider": true
+  },
+  {
+   "id": "trash_bin",
+   "file": "trash_bin.glb",
+   "bytes": 8112,
+   "triangles": 64,
+   "materials": [
+    "city_pole",
+    "city_concrete"
+   ],
+   "collider": true
+  },
+  {
+   "id": "planter",
+   "file": "planter.glb",
+   "bytes": 4788,
+   "triangles": 24,
+   "materials": [
+    "city_concrete",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bus_stop",
+   "file": "bus_stop.glb",
+   "bytes": 9828,
+   "triangles": 72,
+   "materials": [
+    "city_pole",
+    "city_glass",
+    "city_trunk",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "sign_post",
+   "file": "sign_post.glb",
+   "bytes": 6708,
+   "triangles": 44,
+   "materials": [
+    "city_pole",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "kiosk_terminal",
+   "file": "kiosk_terminal.glb",
+   "bytes": 6260,
+   "triangles": 36,
+   "materials": [
+    "city_kiosk",
+    "city_pole",
+    "city_screen_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "crosswalk",
+   "file": "crosswalk.glb",
+   "bytes": 5788,
+   "triangles": 60,
+   "materials": [
+    "city_marking"
+   ],
+   "collider": false
+  },
+  {
+   "id": "tree_small",
+   "file": "tree_small.glb",
+   "bytes": 6640,
+   "triangles": 44,
+   "materials": [
+    "city_trunk",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "tree_medium",
+   "file": "tree_medium.glb",
+   "bytes": 6696,
+   "triangles": 44,
+   "materials": [
+    "city_trunk",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "tree_large",
+   "file": "tree_large.glb",
+   "bytes": 6700,
+   "triangles": 44,
+   "materials": [
+    "city_trunk",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "hedge",
+   "file": "hedge.glb",
+   "bytes": 3356,
+   "triangles": 12,
+   "materials": [
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "fountain",
+   "file": "fountain.glb",
+   "bytes": 10760,
+   "triangles": 96,
+   "materials": [
+    "city_concrete",
+    "city_water"
+   ],
+   "collider": true
+  },
+  {
+   "id": "car",
+   "file": "car.glb",
+   "bytes": 17100,
+   "triangles": 164,
+   "materials": [
+    "city_wall",
+    "city_glass",
+    "city_door",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "van",
+   "file": "van.glb",
+   "bytes": 16676,
+   "triangles": 164,
+   "materials": [
+    "city_wall",
+    "city_glass",
+    "city_door"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bus",
+   "file": "bus.glb",
+   "bytes": 17056,
+   "triangles": 164,
+   "materials": [
+    "city_wall",
+    "city_glass",
+    "city_accent_glow",
+    "city_door"
+   ],
+   "collider": true
+  },
+  {
+   "id": "train_carriage",
+   "file": "train_carriage.glb",
+   "bytes": 11896,
+   "triangles": 84,
+   "materials": [
+    "city_wall",
+    "city_glass",
+    "city_accent",
+    "city_pole",
+    "city_door",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "monorail_car",
+   "file": "monorail_car.glb",
+   "bytes": 7796,
+   "triangles": 48,
+   "materials": [
+    "city_wall",
+    "city_glass",
+    "city_pole",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "subway_entrance",
+   "file": "subway_entrance.glb",
+   "bytes": 16500,
+   "triangles": 132,
+   "materials": [
+    "city_concrete",
+    "city_pole",
+    "city_accent_glow",
+    "city_door",
+    "city_marking"
+   ],
+   "collider": true
+  },
+  {
+   "id": "platform",
+   "file": "platform.glb",
+   "bytes": 5900,
+   "triangles": 36,
+   "materials": [
+    "city_concrete",
+    "city_marking"
+   ],
+   "collider": true
+  },
+  {
+   "id": "elevator_cab",
+   "file": "elevator_cab.glb",
+   "bytes": 9980,
+   "triangles": 60,
+   "materials": [
+    "city_pole",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "stairs",
+   "file": "stairs.glb",
+   "bytes": 10024,
+   "triangles": 96,
+   "materials": [
+    "city_concrete"
+   ],
+   "collider": true
+  },
+  {
+   "id": "desk",
+   "file": "desk.glb",
+   "bytes": 6976,
+   "triangles": 48,
+   "materials": [
+    "city_trunk",
+    "city_pole"
+   ],
+   "collider": true
+  },
+  {
+   "id": "office_chair",
+   "file": "office_chair.glb",
+   "bytes": 10192,
+   "triangles": 88,
+   "materials": [
+    "city_pole",
+    "city_accent"
+   ],
+   "collider": true
+  },
+  {
+   "id": "reception_desk",
+   "file": "reception_desk.glb",
+   "bytes": 7544,
+   "triangles": 48,
+   "materials": [
+    "city_trunk",
+    "city_concrete",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "conference_table",
+   "file": "conference_table.glb",
+   "bytes": 6064,
+   "triangles": 36,
+   "materials": [
+    "city_trunk",
+    "city_pole"
+   ],
+   "collider": true
+  },
+  {
+   "id": "sofa",
+   "file": "sofa.glb",
+   "bytes": 6420,
+   "triangles": 48,
+   "materials": [
+    "city_accent"
+   ],
+   "collider": true
+  },
+  {
+   "id": "plant_pot",
+   "file": "plant_pot.glb",
+   "bytes": 6568,
+   "triangles": 44,
+   "materials": [
+    "city_concrete",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "floor_lamp",
+   "file": "floor_lamp.glb",
+   "bytes": 10932,
+   "triangles": 96,
+   "materials": [
+    "city_pole",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "whiteboard",
+   "file": "whiteboard.glb",
+   "bytes": 5976,
+   "triangles": 36,
+   "materials": [
+    "city_paper",
+    "city_pole"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bookshelf",
+   "file": "bookshelf.glb",
+   "bytes": 9236,
+   "triangles": 60,
+   "materials": [
+    "city_trunk",
+    "city_accent",
+    "city_paper",
+    "city_trim",
+    "city_leaf"
+   ],
+   "collider": true
+  },
+  {
+   "id": "filing_cabinet",
+   "file": "filing_cabinet.glb",
+   "bytes": 7008,
+   "triangles": 48,
+   "materials": [
+    "city_pole",
+    "city_concrete"
+   ],
+   "collider": true
+  },
+  {
+   "id": "counter",
+   "file": "counter.glb",
+   "bytes": 4872,
+   "triangles": 24,
+   "materials": [
+    "city_trunk",
+    "city_concrete"
+   ],
+   "collider": true
+  },
+  {
+   "id": "vending_machine",
+   "file": "vending_machine.glb",
+   "bytes": 6488,
+   "triangles": 36,
+   "materials": [
+    "city_pole",
+    "city_screen_glow",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "bed",
+   "file": "bed.glb",
+   "bytes": 7464,
+   "triangles": 48,
+   "materials": [
+    "city_trunk",
+    "city_paper",
+    "city_accent"
+   ],
+   "collider": true
+  },
+  {
+   "id": "reading_table",
+   "file": "reading_table.glb",
+   "bytes": 6448,
+   "triangles": 36,
+   "materials": [
+    "city_trunk",
+    "city_pole",
+    "city_lamp_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "lab_bench",
+   "file": "lab_bench.glb",
+   "bytes": 7932,
+   "triangles": 48,
+   "materials": [
+    "city_concrete",
+    "city_pole",
+    "city_glass",
+    "city_screen_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "arcade_cabinet",
+   "file": "arcade_cabinet.glb",
+   "bytes": 8020,
+   "triangles": 48,
+   "materials": [
+    "city_wall",
+    "city_screen_glow",
+    "city_pole",
+    "city_accent_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "terminal",
+   "file": "terminal.glb",
+   "bytes": 5696,
+   "triangles": 48,
+   "materials": [
+    "city_paper",
+    "city_screen_glow"
+   ],
+   "collider": false
+  },
+  {
+   "id": "server_rack",
+   "file": "server_rack.glb",
+   "bytes": 8964,
+   "triangles": 72,
+   "materials": [
+    "city_door",
+    "city_screen_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "wall_monitor",
+   "file": "wall_monitor.glb",
+   "bytes": 3640,
+   "triangles": 24,
+   "materials": [
+    "city_door",
+    "city_screen_glow"
+   ],
+   "collider": false
+  },
+  {
+   "id": "console_desk",
+   "file": "console_desk.glb",
+   "bytes": 8520,
+   "triangles": 60,
+   "materials": [
+    "city_pole",
+    "city_door",
+    "city_screen_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "door_frame",
+   "file": "door_frame.glb",
+   "bytes": 3548,
+   "triangles": 24,
+   "materials": [
+    "city_door",
+    "city_trim"
+   ],
+   "collider": false
+  },
+  {
+   "id": "awning",
+   "file": "awning.glb",
+   "bytes": 1980,
+   "triangles": 12,
+   "materials": [
+    "city_trim"
+   ],
+   "collider": false
+  },
+  {
+   "id": "roof_unit",
+   "file": "roof_unit.glb",
+   "bytes": 6672,
+   "triangles": 44,
+   "materials": [
+    "city_trim",
+    "city_pole"
+   ],
+   "collider": true
+  },
+  {
+   "id": "water_tank",
+   "file": "water_tank.glb",
+   "bytes": 10636,
+   "triangles": 92,
+   "materials": [
+    "city_trunk",
+    "city_pole"
+   ],
+   "collider": true
+  },
+  {
+   "id": "antenna",
+   "file": "antenna.glb",
+   "bytes": 6708,
+   "triangles": 44,
+   "materials": [
+    "city_pole",
+    "city_beacon_glow"
+   ],
+   "collider": true
+  },
+  {
+   "id": "balcony",
+   "file": "balcony.glb",
+   "bytes": 5620,
+   "triangles": 48,
+   "materials": [
+    "city_concrete",
+    "city_pole"
+   ],
+   "collider": false
+  },
+  {
+   "id": "agent",
+   "file": "agent.glb",
+   "bytes": 11100,
+   "triangles": 84,
+   "materials": [
+    "city_bottom",
+    "city_top",
+    "city_skin",
+    "city_hair"
+   ],
+   "collider": true
+  }
+ ],
+ "library": "city_kit.blend",
+ "objects": 94,
+ "materials": [
+  "city_accent",
+  "city_accent_glow",
+  "city_beacon_glow",
+  "city_bottom",
+  "city_concrete",
+  "city_door",
+  "city_glass",
+  "city_hair",
+  "city_kiosk",
+  "city_lamp_glow",
+  "city_leaf",
+  "city_marking",
+  "city_paper",
+  "city_pole",
+  "city_screen_glow",
+  "city_skin",
+  "city_top",
+  "city_trim",
+  "city_trunk",
+  "city_wall",
+  "city_water"
+ ]
+}

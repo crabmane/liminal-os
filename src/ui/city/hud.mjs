@@ -1,6 +1,6 @@
 // Two small pieces of the city's HUD that are ordinary controls: the fast-travel menu and the
 // building card. Both are keyboard-first and both close with Escape.
-import { DISTRICTS, district, typeOf, opensOf, opensLabel } from '../../core/city/index.mjs';
+import { DISTRICTS, district, typeOf, opensOf, opensLabel, roomKind } from '../../core/city/index.mjs';
 
 // The fast-travel menu: every district and every named building, with a filter.
 // pick(building) is called with the chosen building; the menu closes itself.
@@ -57,17 +57,18 @@ export function travelMenu(doc, { buildings, pick, closed }) {
 }
 
 // The building card: what a selected building is, what it opens, and the two things to do with it.
-export function buildingCard(doc, { enter, go, closedReason, closed }) {
+export function buildingCard(doc, { enter, inside, go, closedReason, closed }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-card');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Building'); box.hidden = true;
   const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), row = el('div', 'city-card-row');
-  const enterButton = el('button', null, 'Enter'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
-  for (const b of [enterButton, goButton, close]) b.type = 'button';
-  row.append(enterButton, goButton, close);
+  const enterButton = el('button', null, 'Enter'), insideButton = el('button', null, 'Go inside'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
+  for (const b of [enterButton, insideButton, goButton, close]) b.type = 'button';
+  row.append(enterButton, insideButton, goButton, close);
   box.append(name, where, about, opens, row);
   let shown = null;
   enterButton.addEventListener('click', () => { const b = shown; api.close(); if (b) enter(b); });
+  insideButton.addEventListener('click', () => { const b = shown; api.close(); if (b) inside?.(b); });
   goButton.addEventListener('click', () => { const b = shown; api.close(); if (b) go(b); });
   close.addEventListener('click', () => api.close());
   box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); api.close(); } });
@@ -83,6 +84,7 @@ export function buildingCard(doc, { enter, go, closedReason, closed }) {
       about.textContent = type?.about ?? '';
       opens.textContent = why ?? 'Opens ' + opensLabel(target) + '.' + (type?.fiction ? ' Fiction: it changes no real record.' : '');
       enterButton.disabled = !!why;
+      insideButton.hidden = !inside || !roomKind(b);
       box.dataset.building = b.id; box.hidden = false;
       (why ? goButton : enterButton).focus?.();
     },

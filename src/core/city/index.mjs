@@ -8,3 +8,7 @@ export * from './districts.mjs';
 export * from './generate.mjs';
 export * from './schema.mjs';
 export * from './controls.mjs';
+export * from './meshes.mjs';
+export * from './kit.mjs';
+export * from './glb.mjs';
+export * from './interior.mjs';

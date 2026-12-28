@@ -3,6 +3,8 @@
 // because the app ships no third-party runtime code; see docs/city/CITY_DESIGN.md.
 // One instance is 14 floats: position (base centre), scale, colour + yaw, and four parameters:
 // kind, lit fraction, a per-building number, spare.
+import { UNIT_MESHES } from '../../core/city/meshes.mjs';
+
 export const STRIDE = 14;
 export const MESH = Object.freeze({ box: 0, wedge: 1, cyl: 2, cone: 3 });
 export const KIND = Object.freeze({ plain: 0, building: 1, road: 2, glow: 3, water: 4 });
@@ -86,38 +88,6 @@ precision highp float;
 in vec2 vUv; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uPitch; out vec4 o;
 void main(){ float t=clamp(vUv.y*1.4-0.2+uPitch,0.0,1.0); o=vec4(mix(uHorizon,uZenith,t),1.0); }`;
 
-// Unit solids. x and z run from -0.5 to 0.5, y from 0 to 1, so an instance's position is the
-// centre of its base and its scale is its size in metres.
-function quad(out, a, b, c, d) { out.push(...a, ...b, ...c, ...a, ...c, ...d); }
-function boxMesh() {
-  const v = [], x = 0.5;
-  quad(v, [-x, 0, x], [x, 0, x], [x, 1, x], [-x, 1, x]); quad(v, [x, 0, -x], [-x, 0, -x], [-x, 1, -x], [x, 1, -x]);
-  quad(v, [x, 0, x], [x, 0, -x], [x, 1, -x], [x, 1, x]); quad(v, [-x, 0, -x], [-x, 0, x], [-x, 1, x], [-x, 1, -x]);
-  quad(v, [-x, 1, x], [x, 1, x], [x, 1, -x], [-x, 1, -x]); quad(v, [-x, 0, -x], [x, 0, -x], [x, 0, x], [-x, 0, x]);
-  return new Float32Array(v);
-}
-function wedgeMesh() { // a gable roof: the ridge runs along x
-  const v = [], x = 0.5;
-  quad(v, [-x, 0, x], [x, 0, x], [x, 1, 0], [-x, 1, 0]); quad(v, [x, 0, -x], [-x, 0, -x], [-x, 1, 0], [x, 1, 0]);
-  v.push(x, 0, x, x, 0, -x, x, 1, 0, -x, 0, -x, -x, 0, x, -x, 1, 0);
-  return new Float32Array(v);
-}
-function ring(n) { return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * 0.5, Math.sin(a) * 0.5]; }); }
-function cylMesh(n = 8) {
-  const v = [], r = ring(n);
-  for (let i = 0; i < n; i++) {
-    const [ax, az] = r[i], [bx, bz] = r[(i + 1) % n];
-    quad(v, [ax, 0, az], [bx, 0, bz], [bx, 1, bz], [ax, 1, az]);
-    v.push(0, 1, 0, ax, 1, az, bx, 1, bz);
-  }
-  return new Float32Array(v);
-}
-function coneMesh(n = 6) {
-  const v = [], r = ring(n);
-  for (let i = 0; i < n; i++) { const [ax, az] = r[i], [bx, bz] = r[(i + 1) % n]; v.push(ax, 0, az, bx, 0, bz, 0, 1, 0); }
-  return new Float32Array(v);
-}
-
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -141,7 +111,7 @@ export function createRenderer(canvas) {
   const us = U(sky, ['uHorizon', 'uZenith', 'uPitch']);
   // Two layers of instances per mesh: 0 is the loaded city (replaced when the camera crosses into
   // another block), 1 is what moves every frame (people, vehicles, weather).
-  const shapes = [boxMesh(), wedgeMesh(), cylMesh(), coneMesh()].map((data) => {
+  const shapes = Object.keys(MESH).map((name) => new Float32Array(UNIT_MESHES[name])).map((data) => {
     const vbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return { vbo, verts: data.length / 3 };
@@ -205,6 +175,8 @@ export function createRenderer(canvas) {
       gl.uniform3fv(us.uHorizon, env.fog); gl.uniform3fv(us.uZenith, env.zenith); gl.uniform1f(us.uPitch, frame.pitch * 0.6);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      // Every solid is closed and wound outwards (meshes.mjs), so faces turned away are never drawn.
+      gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
       gl.useProgram(main);
       gl.uniformMatrix4fv(u.uViewProj, false, frame.viewProj);
       gl.uniform2f(u.uSnap, preset.snap ? w / 2 : 0, preset.snap ? h / 2 : 0);

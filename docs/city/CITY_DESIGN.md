@@ -7,8 +7,9 @@ the districts are in [DISTRICTS.md](DISTRICTS.md).
 ## One contract, three readers
 
 ```
-src/core/city/            the contract "liminal-city/1": pure data and functions, integers only
-  rng.mjs  districts.mjs  types.mjs  looks.mjs  generate.mjs  schema.mjs
+src/core/city/            the contract "liminal-city/1": pure data and functions; blocks in whole metres
+  rng.mjs  districts.mjs  types.mjs  looks.mjs  generate.mjs  schema.mjs  controls.mjs
+  meshes.mjs  kit.mjs  glb.mjs  interior.mjs      (the kit, its files and rooms: ASSET_PIPELINE.md)
         |                         |                               |
   Node (main process)       the window (renderer)          the Godot 3D edition
   src/core/city-store.js    src/ui/city/                   editions/godot-3d/city_gen.gd, city.gd
@@ -50,6 +51,18 @@ the same `openPanel` the colony map and the Station desktop call. Three honest c
 A test reads the app's own panel list and fails if any panel has no building, so no existing tool
 is left out of the city. The reverse holds too: City Hall's panel lists every named building with
 an Open button, so no tool needs walking to reach.
+
+## Inside a building
+
+- **A room is generated, like the street.** `interior(building)` returns one room of kit parts from
+  the building's id, type and size, with a way out and, for a building that opens something, one
+  terminal. Nothing about a room is saved, and a room opens nothing by itself: the terminal calls
+  the same `openBuilding` the door calls, so "Not built yet" and "Scenery" read the same inside.
+- **Walking in is a choice.** E at a door opens the app at once; R (or **Go inside** on the card)
+  walks into the room. The room takes the street's place in the renderer and the street is
+  uploaded again on the way out, at the same door.
+- **Limits kept on purpose for now:** one room per building, first person only, no room in the 2D
+  city or in the Godot edition.
 
 ## Decisions
 

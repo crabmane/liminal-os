@@ -1,6 +1,6 @@
 // The part of the city that is loaded: blocks are generated around the camera as it moves and
 // dropped behind it. Also answers the walker's questions: what is solid here, which door is near.
-import { CHUNK, chunk, applyEdits, opensOf } from '../../core/city/index.mjs';
+import { CHUNK, chunk, applyEdits, opensOf, hits } from '../../core/city/index.mjs';
 import { buildBlock, join } from './scene.mjs';
 
 const KEEP = 160; // blocks kept in memory before the farthest are dropped
@@ -11,11 +11,12 @@ export function createWorld() {
   let seed = null, edits = null, preset = null, lit = () => null, stamp = 0;
   const blocks = new Map(); // key -> { block, meshes, stamp }
   let shownKey = '';
-  function get(cx, cz, meshes = false) {
+  // lod: null for the block alone, 0 for its full meshes, 1 for the far-away version.
+  function get(cx, cz, lod = null) {
     const k = key(cx, cz);
     let e = blocks.get(k);
-    if (!e) { e = { block: applyEdits(chunk(seed, cx, cz), edits), meshes: null, stamp: 0 }; blocks.set(k, e); }
-    if (meshes && !e.meshes) e.meshes = buildBlock(e.block, { preset, lit });
+    if (!e) { e = { block: applyEdits(chunk(seed, cx, cz), edits), meshes: [null, null], stamp: 0 }; blocks.set(k, e); }
+    if (lod !== null && !e.meshes[lod]) e.meshes[lod] = buildBlock(e.block, { preset, lit, lod });
     return e;
   }
   function trim(cx, cz) {
@@ -35,7 +36,9 @@ export function createWorld() {
       blocks.clear(); shownKey = '';
     },
     // Only the look changed (lit windows): keep the blocks, rebuild their meshes.
-    relight(next) { lit = next; for (const e of blocks.values()) e.meshes = null; shownKey = ''; },
+    relight(next) { lit = next; for (const e of blocks.values()) e.meshes = [null, null]; shownKey = ''; },
+    // Something else was drawn in the city's place (a room): upload the blocks again next time.
+    touch() { shownKey = ''; },
     block: (cx, cz) => get(cx, cz).block,
     // The instances for every block within `radius` chunks of a point. `changed` is false when the
     // camera is still over the same set, so nothing is uploaded again.
@@ -45,8 +48,9 @@ export function createWorld() {
       shownKey = k; stamp++;
       const parts = [[], [], [], []];
       for (let j = cz - radius; j <= cz + radius; j++) for (let i = cx - radius; i <= cx + radius; i++) {
-        const e = get(i, j, true); e.stamp = stamp;
-        e.meshes.forEach((m, n) => parts[n].push(m));
+        // The block under the camera and its eight neighbours are drawn in full, the rest simplified.
+        const lod = Math.max(Math.abs(i - cx), Math.abs(j - cz)) <= 1 ? 0 : 1, e = get(i, j, lod); e.stamp = stamp;
+        e.meshes[lod].forEach((m, n) => parts[n].push(m));
       }
       trim(cx, cz);
       return { changed: true, meshes: parts.map(join) };
@@ -56,9 +60,7 @@ export function createWorld() {
       for (const b of get(chunkOf(x), chunkOf(z)).block.buildings) {
         if (x + r > b.x && x - r < b.x + b.w && z + r > b.z && z - r < b.z + b.d) return b;
       }
-      for (const p of get(chunkOf(x), chunkOf(z)).block.props) {
-        if (p.kind === 'fountain' && Math.hypot(x - p.x, z - p.z) < 4.6 + r) return p;
-      }
+      for (const p of get(chunkOf(x), chunkOf(z)).block.props) if (hits(p.part, p.x, p.z, p.rot, x, z, r)) return p;
       return null;
     },
     // The nearest door within `reach` metres, with what it opens.

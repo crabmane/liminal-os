@@ -349,7 +349,8 @@
    "lit": 0.12,
    "crown": true,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "brutalist": {
    "wall": [
@@ -363,7 +364,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "glass": {
    "wall": [
@@ -377,7 +379,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "hall": {
    "wall": [
@@ -391,7 +394,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "archive": {
    "wall": [
@@ -405,7 +409,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "datacenter": {
    "wall": [
@@ -419,7 +424,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": true
+   "vents": true,
+   "balcony": false
   },
   "lab": {
    "wall": [
@@ -433,7 +439,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "studio": {
    "wall": [
@@ -447,7 +454,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "mall": {
    "wall": [
@@ -461,7 +469,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": true,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "shop": {
    "wall": [
@@ -475,7 +484,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": true,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "apartment": {
    "wall": [
@@ -489,7 +499,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": true
   },
   "house": {
    "wall": [
@@ -503,7 +514,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "station": {
    "wall": [
@@ -517,7 +529,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": true,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "garage": {
    "wall": [
@@ -531,7 +544,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "venue": {
    "wall": [
@@ -545,7 +559,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": true,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "hotel": {
    "wall": [
@@ -559,7 +574,8 @@
    "lit": 0.12,
    "crown": true,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "abandoned": {
    "wall": [
@@ -573,7 +589,8 @@
    "lit": 0.015,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "warehouse": {
    "wall": [
@@ -587,7 +604,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   },
   "kiosk": {
    "wall": [
@@ -601,7 +619,8 @@
    "lit": 0.12,
    "crown": false,
    "canopy": false,
-   "vents": false
+   "vents": false,
+   "balcony": false
   }
  },
  "palette": {
@@ -617,7 +636,15 @@
   "door": "#17171c",
   "outerGround": "#3d4045",
   "outerAccent": "#999ea8",
-  "fiction": "#d966bf"
+  "fiction": "#d966bf",
+  "glass": "#1c2733",
+  "marking": "#bdb38f",
+  "paper": "#d9d4c4",
+  "kiosk": "#3f6f7a",
+  "beacon": "#ff4033",
+  "floor": "#5a5b60",
+  "wall": "#8f8d86",
+  "ceiling": "#c9c7c0"
  },
  "panels": {
   "command": "Command Mode",
@@ -661,6 +688,3922 @@
   "travel": "fast travel",
   "room": "a room of the local view"
  },
+ "slotDefaults": {
+  "$wall": "#7b7873",
+  "$trim": "#4f5a66",
+  "$accent": "#7fe9ff",
+  "$top": "#ebd180",
+  "$bottom": "#33384d",
+  "$skin": "#dbb899",
+  "$hair": "#292120",
+  "$screen": "#9fe8d0"
+ },
+ "rooms": {
+  "lobby": {
+   "name": "Lobby",
+   "floor": "#5a5b60",
+   "wall": "#8f8d86",
+   "ceiling": "#c9c7c0"
+  },
+  "office": {
+   "name": "Office floor",
+   "floor": "#4f5560",
+   "wall": "#9a9890",
+   "ceiling": "#c9c7c0"
+  },
+  "server_hall": {
+   "name": "Server hall",
+   "floor": "#2e3238",
+   "wall": "#4a5058",
+   "ceiling": "#8a8f96"
+  },
+  "library": {
+   "name": "Reading room",
+   "floor": "#5b4a3a",
+   "wall": "#a39378",
+   "ceiling": "#c9c7c0"
+  },
+  "shop": {
+   "name": "Shop floor",
+   "floor": "#6a6258",
+   "wall": "#b5a58c",
+   "ceiling": "#c9c7c0"
+  },
+  "lab": {
+   "name": "Laboratory",
+   "floor": "#6c7478",
+   "wall": "#b4c0c2",
+   "ceiling": "#c9c7c0"
+  },
+  "station": {
+   "name": "Station hall",
+   "floor": "#4c5360",
+   "wall": "#7c8798",
+   "ceiling": "#c9c7c0"
+  },
+  "home": {
+   "name": "Home",
+   "floor": "#6b5a48",
+   "wall": "#c0b29a",
+   "ceiling": "#c9c7c0"
+  },
+  "vault": {
+   "name": "Vault",
+   "floor": "#3c3c40",
+   "wall": "#6b6b70",
+   "ceiling": "#9a9a9e"
+  },
+  "arcade": {
+   "name": "Arcade",
+   "floor": "#2c2434",
+   "wall": "#5a4868",
+   "ceiling": "#6a5a78"
+  },
+  "studio": {
+   "name": "Studio",
+   "floor": "#5c4a52",
+   "wall": "#a88a96",
+   "ceiling": "#c9c7c0"
+  },
+  "hall": {
+   "name": "Hall",
+   "floor": "#5e5546",
+   "wall": "#b0a288",
+   "ceiling": "#c9c7c0"
+  },
+  "empty": {
+   "name": "Empty unit",
+   "floor": "#3f3d3b",
+   "wall": "#5a5754",
+   "ceiling": "#77746f"
+  }
+ },
+ "meshes": {
+  "box": [
+   -0.5,
+   0,
+   0.5,
+   0.5,
+   0,
+   0.5,
+   0.5,
+   1,
+   0.5,
+   -0.5,
+   0,
+   0.5,
+   0.5,
+   1,
+   0.5,
+   -0.5,
+   1,
+   0.5,
+   0.5,
+   0,
+   -0.5,
+   -0.5,
+   0,
+   -0.5,
+   -0.5,
+   1,
+   -0.5,
+   0.5,
+   0,
+   -0.5,
+   -0.5,
+   1,
+   -0.5,
+   0.5,
+   1,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   0.5,
+   0,
+   -0.5,
+   0.5,
+   1,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   0.5,
+   1,
+   -0.5,
+   0.5,
+   1,
+   0.5,
+   -0.5,
+   0,
+   -0.5,
+   -0.5,
+   0,
+   0.5,
+   -0.5,
+   1,
+   0.5,
+   -0.5,
+   0,
+   -0.5,
+   -0.5,
+   1,
+   0.5,
+   -0.5,
+   1,
+   -0.5,
+   -0.5,
+   1,
+   0.5,
+   0.5,
+   1,
+   0.5,
+   0.5,
+   1,
+   -0.5,
+   -0.5,
+   1,
+   0.5,
+   0.5,
+   1,
+   -0.5,
+   -0.5,
+   1,
+   -0.5,
+   -0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   -0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   -0.5,
+   0,
+   0.5
+  ],
+  "wedge": [
+   -0.5,
+   0,
+   0.5,
+   0.5,
+   0,
+   0.5,
+   0.5,
+   1,
+   0,
+   -0.5,
+   0,
+   0.5,
+   0.5,
+   1,
+   0,
+   -0.5,
+   1,
+   0,
+   0.5,
+   0,
+   -0.5,
+   -0.5,
+   0,
+   -0.5,
+   -0.5,
+   1,
+   0,
+   0.5,
+   0,
+   -0.5,
+   -0.5,
+   1,
+   0,
+   0.5,
+   1,
+   0,
+   0.5,
+   0,
+   0.5,
+   0.5,
+   0,
+   -0.5,
+   0.5,
+   1,
+   0,
+   -0.5,
+   0,
+   -0.5,
+   -0.5,
+   0,
+   0.5,
+   -0.5,
+   1,
+   0,
+   -0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   -0.5,
+   0,
+   -0.5,
+   0.5,
+   0,
+   0.5,
+   -0.5,
+   0,
+   0.5
+  ],
+  "cyl": [
+   0.5,
+   0,
+   0,
+   0.353553,
+   0,
+   -0.353553,
+   0.353553,
+   1,
+   -0.353553,
+   0.5,
+   0,
+   0,
+   0.353553,
+   1,
+   -0.353553,
+   0.5,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0.5,
+   1,
+   0,
+   0.353553,
+   1,
+   -0.353553,
+   0,
+   0,
+   0,
+   0.353553,
+   0,
+   -0.353553,
+   0.5,
+   0,
+   0,
+   0.353553,
+   0,
+   -0.353553,
+   0,
+   0,
+   -0.5,
+   0,
+   1,
+   -0.5,
+   0.353553,
+   0,
+   -0.353553,
+   0,
+   1,
+   -0.5,
+   0.353553,
+   1,
+   -0.353553,
+   0,
+   1,
+   0,
+   0.353553,
+   1,
+   -0.353553,
+   0,
+   1,
+   -0.5,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -0.5,
+   0.353553,
+   0,
+   -0.353553,
+   0,
+   0,
+   -0.5,
+   -0.353553,
+   0,
+   -0.353553,
+   -0.353553,
+   1,
+   -0.353553,
+   0,
+   0,
+   -0.5,
+   -0.353553,
+   1,
+   -0.353553,
+   0,
+   1,
+   -0.5,
+   0,
+   1,
+   0,
+   0,
+   1,
+   -0.5,
+   -0.353553,
+   1,
+   -0.353553,
+   0,
+   0,
+   0,
+   -0.353553,
+   0,
+   -0.353553,
+   0,
+   0,
+   -0.5,
+   -0.353553,
+   0,
+   -0.353553,
+   -0.5,
+   0,
+   0,
+   -0.5,
+   1,
+   0,
+   -0.353553,
+   0,
+   -0.353553,
+   -0.5,
+   1,
+   0,
+   -0.353553,
+   1,
+   -0.353553,
+   0,
+   1,
+   0,
+   -0.353553,
+   1,
+   -0.353553,
+   -0.5,
+   1,
+   0,
+   0,
+   0,
+   0,
+   -0.5,
+   0,
+   0,
+   -0.353553,
+   0,
+   -0.353553,
+   -0.5,
+   0,
+   0,
+   -0.353553,
+   0,
+   0.353553,
+   -0.353553,
+   1,
+   0.353553,
+   -0.5,
+   0,
+   0,
+   -0.353553,
+   1,
+   0.353553,
+   -0.5,
+   1,
+   0,
+   0,
+   1,
+   0,
+   -0.5,
+   1,
+   0,
+   -0.353553,
+   1,
+   0.353553,
+   0,
+   0,
+   0,
+   -0.353553,
+   0,
+   0.353553,
+   -0.5,
+   0,
+   0,
+   -0.353553,
+   0,
+   0.353553,
+   0,
+   0,
+   0.5,
+   0,
+   1,
+   0.5,
+   -0.353553,
+   0,
+   0.353553,
+   0,
+   1,
+   0.5,
+   -0.353553,
+   1,
+   0.353553,
+   0,
+   1,
+   0,
+   -0.353553,
+   1,
+   0.353553,
+   0,
+   1,
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   -0.353553,
+   0,
+   0.353553,
+   0,
+   0,
+   0.5,
+   0.353553,
+   0,
+   0.353553,
+   0.353553,
+   1,
+   0.353553,
+   0,
+   0,
+   0.5,
+   0.353553,
+   1,
+   0.353553,
+   0,
+   1,
+   0.5,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0.5,
+   0.353553,
+   1,
+   0.353553,
+   0,
+   0,
+   0,
+   0.353553,
+   0,
+   0.353553,
+   0,
+   0,
+   0.5,
+   0.353553,
+   0,
+   0.353553,
+   0.5,
+   0,
+   0,
+   0.5,
+   1,
+   0,
+   0.353553,
+   0,
+   0.353553,
+   0.5,
+   1,
+   0,
+   0.353553,
+   1,
+   0.353553,
+   0,
+   1,
+   0,
+   0.353553,
+   1,
+   0.353553,
+   0.5,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0.353553,
+   0,
+   0.353553
+  ],
+  "cone": [
+   0.5,
+   0,
+   0,
+   0.25,
+   0,
+   -0.433013,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0.25,
+   0,
+   -0.433013,
+   0.5,
+   0,
+   0,
+   0.25,
+   0,
+   -0.433013,
+   -0.25,
+   0,
+   -0.433013,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   -0.25,
+   0,
+   -0.433013,
+   0.25,
+   0,
+   -0.433013,
+   -0.25,
+   0,
+   -0.433013,
+   -0.5,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   -0.5,
+   0,
+   0,
+   -0.25,
+   0,
+   -0.433013,
+   -0.5,
+   0,
+   0,
+   -0.25,
+   0,
+   0.433013,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   -0.25,
+   0,
+   0.433013,
+   -0.5,
+   0,
+   0,
+   -0.25,
+   0,
+   0.433013,
+   0.25,
+   0,
+   0.433013,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0.25,
+   0,
+   0.433013,
+   -0.25,
+   0,
+   0.433013,
+   0.25,
+   0,
+   0.433013,
+   0.5,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0.25,
+   0,
+   0.433013
+  ]
+ },
+ "kit": [
+  {
+   "id": "streetlight",
+   "category": "street",
+   "name": "Streetlight",
+   "size": [
+    0.7,
+    5.6,
+    0.7
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.22,
+     5.2,
+     0.22,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     5.1,
+     0,
+     0.7,
+     0.28,
+     0.7,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.3,
+     5.6,
+     0.3
+    ]
+   ],
+   "round": 0.2,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "bench",
+   "category": "street",
+   "name": "Bench",
+   "size": [
+    2.4,
+    0.9,
+    0.7
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2.4,
+     0.45,
+     0.7,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0.45,
+     -0.3,
+     2.4,
+     0.45,
+     0.1,
+     "trunk"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.4,
+     0.9,
+     0.7
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": [
+    0,
+    0.45,
+    0.1
+   ]
+  },
+  {
+   "id": "bollard",
+   "category": "street",
+   "name": "Bollard",
+   "size": [
+    0.3,
+    0.9,
+    0.3
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.3,
+     0.9,
+     0.3,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.3,
+     0.9,
+     0.3
+    ]
+   ],
+   "round": 0.2,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "trash_bin",
+   "category": "street",
+   "name": "Litter bin",
+   "size": [
+    0.66,
+    1,
+    0.66
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.6,
+     0.9,
+     0.6,
+     "pole"
+    ],
+    [
+     "cyl",
+     0,
+     0.9,
+     0,
+     0.66,
+     0.1,
+     0.66,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.66,
+     1,
+     0.66
+    ]
+   ],
+   "round": 0.35,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "planter",
+   "category": "street",
+   "name": "Planter",
+   "size": [
+    2,
+    1.4,
+    1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2,
+     0.6,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.6,
+     0,
+     1.8,
+     0.8,
+     0.8,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2,
+     1.4,
+     1
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "bus_stop",
+   "category": "street",
+   "name": "Bus stop",
+   "size": [
+    4,
+    2.8,
+    1.6
+   ],
+   "solids": [
+    [
+     "box",
+     -1.9,
+     0,
+     -0.6,
+     0.12,
+     2.6,
+     0.12,
+     "pole"
+    ],
+    [
+     "box",
+     1.9,
+     0,
+     -0.6,
+     0.12,
+     2.6,
+     0.12,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.3,
+     -0.65,
+     3.8,
+     2.2,
+     0.06,
+     "glass"
+    ],
+    [
+     "box",
+     0,
+     2.6,
+     0,
+     4,
+     0.14,
+     1.6,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -0.25,
+     3,
+     0.45,
+     0.5,
+     "trunk"
+    ],
+    [
+     "box",
+     1.7,
+     1.4,
+     0.7,
+     0.5,
+     0.7,
+     0.06,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     -0.65,
+     4,
+     2.8,
+     0.2
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": [
+    0,
+    0.45,
+    -0.1
+   ]
+  },
+  {
+   "id": "sign_post",
+   "category": "street",
+   "name": "Street sign",
+   "size": [
+    1.2,
+    3,
+    0.13
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.12,
+     3,
+     0.12,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     2.3,
+     0.04,
+     1.2,
+     0.5,
+     0.06,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.2,
+     3,
+     0.2
+    ]
+   ],
+   "round": 0.12,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "kiosk_terminal",
+   "category": "street",
+   "name": "Public terminal",
+   "size": [
+    4.5,
+    4.5,
+    4.5
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     4,
+     4,
+     "kiosk"
+    ],
+    [
+     "box",
+     0,
+     4,
+     0,
+     4.5,
+     0.5,
+     4.5,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     1.2,
+     2.02,
+     2.2,
+     1.4,
+     0.06,
+     "$screen",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     4.5,
+     4.5,
+     4.5
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": "terminal",
+   "seat": null
+  },
+  {
+   "id": "crosswalk",
+   "category": "street",
+   "name": "Crosswalk",
+   "size": [
+    6,
+    0.02,
+    3
+   ],
+   "solids": [
+    [
+     "box",
+     -2.4,
+     0,
+     0,
+     0.6,
+     0.02,
+     3,
+     "marking"
+    ],
+    [
+     "box",
+     -1.2,
+     0,
+     0,
+     0.6,
+     0.02,
+     3,
+     "marking"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0,
+     0.6,
+     0.02,
+     3,
+     "marking"
+    ],
+    [
+     "box",
+     1.2,
+     0,
+     0,
+     0.6,
+     0.02,
+     3,
+     "marking"
+    ],
+    [
+     "box",
+     2.4,
+     0,
+     0,
+     0.6,
+     0.02,
+     3,
+     "marking"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": "road",
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "tree_small",
+   "category": "nature",
+   "name": "Small tree",
+   "size": [
+    2.6,
+    4.7,
+    2.6
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.4,
+     1.6,
+     0.4,
+     "trunk"
+    ],
+    [
+     "cone",
+     0,
+     1.3,
+     0,
+     2.6,
+     3.4,
+     2.6,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.5,
+     4.7,
+     0.5
+    ]
+   ],
+   "round": 0.3,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "tree_medium",
+   "category": "nature",
+   "name": "Tree",
+   "size": [
+    5.2,
+    9.4,
+    5.2
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.6,
+     3.2,
+     0.6,
+     "trunk"
+    ],
+    [
+     "cone",
+     0,
+     2.6,
+     0,
+     5.2,
+     6.8,
+     5.2,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.7,
+     9.4,
+     0.7
+    ]
+   ],
+   "round": 0.4,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "tree_large",
+   "category": "nature",
+   "name": "Tall tree",
+   "size": [
+    7.8,
+    14.1,
+    7.8
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.8,
+     4.8,
+     0.8,
+     "trunk"
+    ],
+    [
+     "cone",
+     0,
+     3.9,
+     0,
+     7.8,
+     10.2,
+     7.8,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.9,
+     14.1,
+     0.9
+    ]
+   ],
+   "round": 0.5,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "hedge",
+   "category": "nature",
+   "name": "Hedge",
+   "size": [
+    4,
+    1.2,
+    0.8
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     1.2,
+     0.8,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     4,
+     1.2,
+     0.8
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "fountain",
+   "category": "nature",
+   "name": "Fountain",
+   "size": [
+    9,
+    2.6,
+    9
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     9,
+     0.7,
+     9,
+     "concrete"
+    ],
+    [
+     "cyl",
+     0,
+     0.08,
+     0,
+     8,
+     0.7,
+     8,
+     "water",
+     "water"
+    ],
+    [
+     "cyl",
+     0,
+     0.08,
+     0,
+     1.2,
+     2.5,
+     1.2,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     9,
+     2.6,
+     9
+    ]
+   ],
+   "round": 4.6,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "car",
+   "category": "vehicle",
+   "name": "Car",
+   "size": [
+    1.8,
+    1.5,
+    4.2
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.25,
+     0,
+     1.8,
+     0.7,
+     4.2,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     0.95,
+     -0.2,
+     1.6,
+     0.55,
+     2.2,
+     "glass"
+    ],
+    [
+     "cyl",
+     -0.75,
+     0,
+     1.3,
+     0.3,
+     0.6,
+     0.6,
+     "door"
+    ],
+    [
+     "cyl",
+     0.75,
+     0,
+     1.3,
+     0.3,
+     0.6,
+     0.6,
+     "door"
+    ],
+    [
+     "cyl",
+     -0.75,
+     0,
+     -1.3,
+     0.3,
+     0.6,
+     0.6,
+     "door"
+    ],
+    [
+     "cyl",
+     0.75,
+     0,
+     -1.3,
+     0.3,
+     0.6,
+     0.6,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     0.5,
+     2.07,
+     1.4,
+     0.2,
+     0.06,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     1.8,
+     1.5,
+     4.2
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "van",
+   "category": "vehicle",
+   "name": "Delivery van",
+   "size": [
+    2,
+    2.4,
+    5.4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.3,
+     -0.5,
+     2,
+     2.1,
+     4.2,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     0.3,
+     2.1,
+     2,
+     1.4,
+     1.2,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     1.2,
+     2.72,
+     1.8,
+     0.6,
+     0.04,
+     "glass"
+    ],
+    [
+     "cyl",
+     -0.85,
+     0,
+     1.8,
+     0.3,
+     0.7,
+     0.7,
+     "door"
+    ],
+    [
+     "cyl",
+     0.85,
+     0,
+     1.8,
+     0.3,
+     0.7,
+     0.7,
+     "door"
+    ],
+    [
+     "cyl",
+     -0.85,
+     0,
+     -1.8,
+     0.3,
+     0.7,
+     0.7,
+     "door"
+    ],
+    [
+     "cyl",
+     0.85,
+     0,
+     -1.8,
+     0.3,
+     0.7,
+     0.7,
+     "door"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2,
+     2.4,
+     5.4
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "bus",
+   "category": "vehicle",
+   "name": "City bus",
+   "size": [
+    2.64,
+    3.2,
+    11.04
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.4,
+     0,
+     2.6,
+     2.8,
+     11,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     1.5,
+     0,
+     2.64,
+     0.9,
+     9.6,
+     "glass"
+    ],
+    [
+     "box",
+     0,
+     2.6,
+     5.52,
+     2,
+     0.4,
+     0.04,
+     "$accent",
+     "glow"
+    ],
+    [
+     "cyl",
+     -1.15,
+     0,
+     3.6,
+     0.3,
+     0.9,
+     0.9,
+     "door"
+    ],
+    [
+     "cyl",
+     1.15,
+     0,
+     3.6,
+     0.3,
+     0.9,
+     0.9,
+     "door"
+    ],
+    [
+     "cyl",
+     -1.15,
+     0,
+     -3.6,
+     0.3,
+     0.9,
+     0.9,
+     "door"
+    ],
+    [
+     "cyl",
+     1.15,
+     0,
+     -3.6,
+     0.3,
+     0.9,
+     0.9,
+     "door"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.64,
+     3.2,
+     11.04
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "train_carriage",
+   "category": "vehicle",
+   "name": "Train carriage",
+   "size": [
+    3.06,
+    3.8,
+    18.04
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.6,
+     0,
+     3,
+     3,
+     18,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     1.8,
+     0,
+     3.04,
+     1,
+     16.4,
+     "glass"
+    ],
+    [
+     "box",
+     0,
+     0.6,
+     0,
+     3.06,
+     0.3,
+     18,
+     "$accent"
+    ],
+    [
+     "box",
+     0,
+     3.6,
+     0,
+     2.4,
+     0.2,
+     17,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -6.5,
+     2.4,
+     0.6,
+     2.6,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     0,
+     6.5,
+     2.4,
+     0.6,
+     2.6,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     2.2,
+     9.02,
+     1.2,
+     0.5,
+     0.04,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     3.06,
+     3.8,
+     18.04
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "monorail_car",
+   "category": "vehicle",
+   "name": "Monorail car",
+   "size": [
+    2.84,
+    3.2,
+    12.04
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.8,
+     0,
+     2.8,
+     2.4,
+     12,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     1.7,
+     0,
+     2.84,
+     0.9,
+     10.6,
+     "glass"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0,
+     1,
+     0.8,
+     11,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     2,
+     6.02,
+     1.2,
+     0.5,
+     0.04,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.84,
+     3.2,
+     12.04
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "subway_entrance",
+   "category": "transit",
+   "name": "Subway entrance",
+   "size": [
+    5,
+    3.4,
+    8
+   ],
+   "solids": [
+    [
+     "box",
+     -2.4,
+     0,
+     0,
+     0.2,
+     1.1,
+     8,
+     "concrete"
+    ],
+    [
+     "box",
+     2.4,
+     0,
+     0,
+     0.2,
+     1.1,
+     8,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -3.9,
+     5,
+     1.1,
+     0.2,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     2.9,
+     -3.4,
+     5,
+     0.3,
+     1.2,
+     "pole"
+    ],
+    [
+     "box",
+     -2.3,
+     0,
+     -3.4,
+     0.2,
+     2.9,
+     0.2,
+     "pole"
+    ],
+    [
+     "box",
+     2.3,
+     0,
+     -3.4,
+     0.2,
+     2.9,
+     0.2,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     3,
+     -2.9,
+     3.4,
+     0.4,
+     0.08,
+     "$accent",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0.3,
+     4.6,
+     0.04,
+     7.2,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     0.04,
+     3.2,
+     4.6,
+     0.02,
+     0.2,
+     "marking"
+    ],
+    [
+     "box",
+     0,
+     0.04,
+     2,
+     4.6,
+     0.02,
+     0.2,
+     "marking"
+    ],
+    [
+     "box",
+     0,
+     0.04,
+     0.8000000000000003,
+     4.6,
+     0.02,
+     0.2,
+     "marking"
+    ]
+   ],
+   "collision": [
+    [
+     -2.4,
+     0,
+     0,
+     0.2,
+     1.1,
+     8
+    ],
+    [
+     2.4,
+     0,
+     0,
+     0.2,
+     1.1,
+     8
+    ],
+    [
+     0,
+     0,
+     -3.9,
+     5,
+     1.1,
+     0.2
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": "station",
+   "seat": null
+  },
+  {
+   "id": "platform",
+   "category": "transit",
+   "name": "Station platform",
+   "size": [
+    6,
+    1.2,
+    24
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     6,
+     1.1,
+     24,
+     "concrete"
+    ],
+    [
+     "box",
+     2.7,
+     1.1,
+     0,
+     0.5,
+     0.02,
+     24,
+     "marking"
+    ],
+    [
+     "box",
+     -2.7,
+     1.1,
+     0,
+     0.5,
+     0.02,
+     24,
+     "marking"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     6,
+     1.2,
+     24
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "elevator_cab",
+   "category": "transit",
+   "name": "Elevator",
+   "size": [
+    2.4,
+    3,
+    2.4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     -1.1,
+     2.4,
+     3,
+     0.2,
+     "pole"
+    ],
+    [
+     "box",
+     -1.1,
+     0,
+     0,
+     0.2,
+     3,
+     2.4,
+     "pole"
+    ],
+    [
+     "box",
+     1.1,
+     0,
+     0,
+     0.2,
+     3,
+     2.4,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     2.8,
+     0,
+     2.4,
+     0.2,
+     2.4,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     2.5,
+     1.17,
+     1,
+     0.25,
+     0.06,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     -1.1,
+     2.4,
+     3,
+     0.2
+    ],
+    [
+     -1.1,
+     0,
+     0,
+     0.2,
+     3,
+     2.4
+    ],
+    [
+     1.1,
+     0,
+     0,
+     0.2,
+     3,
+     2.4
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": "elevator",
+   "seat": null
+  },
+  {
+   "id": "stairs",
+   "category": "transit",
+   "name": "Stairs",
+   "size": [
+    3,
+    4,
+    8
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     -3.5,
+     3,
+     0.5,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -2.5,
+     3,
+     1,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -1.5,
+     3,
+     1.5,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     -0.5,
+     3,
+     2,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0.5,
+     3,
+     2.5,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     1.5,
+     3,
+     3,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     2.5,
+     3,
+     3.5,
+     1,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0,
+     3.5,
+     3,
+     4,
+     1,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     3,
+     4,
+     8
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": "stairs",
+   "seat": null
+  },
+  {
+   "id": "desk",
+   "category": "furniture",
+   "name": "Desk",
+   "size": [
+    1.6,
+    0.76,
+    0.8
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.7,
+     0,
+     1.6,
+     0.06,
+     0.8,
+     "trunk"
+    ],
+    [
+     "box",
+     -0.74,
+     0,
+     0,
+     0.08,
+     0.7,
+     0.74,
+     "pole"
+    ],
+    [
+     "box",
+     0.74,
+     0,
+     0,
+     0.08,
+     0.7,
+     0.74,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.2,
+     -0.34,
+     1.4,
+     0.5,
+     0.04,
+     "pole"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     1.6,
+     0.76,
+     0.8
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "office_chair",
+   "category": "furniture",
+   "name": "Office chair",
+   "size": [
+    0.6,
+    1.1,
+    0.6
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.5,
+     0.08,
+     0.5,
+     "pole"
+    ],
+    [
+     "cyl",
+     0,
+     0.08,
+     0,
+     0.1,
+     0.36,
+     0.1,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.44,
+     0,
+     0.56,
+     0.1,
+     0.56,
+     "$accent"
+    ],
+    [
+     "box",
+     0,
+     0.54,
+     -0.25,
+     0.56,
+     0.56,
+     0.08,
+     "$accent"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.5,
+     0.5,
+     0.5
+    ]
+   ],
+   "round": 0.3,
+   "on": null,
+   "use": null,
+   "seat": [
+    0,
+    0.54,
+    0
+   ]
+  },
+  {
+   "id": "reception_desk",
+   "category": "furniture",
+   "name": "Reception desk",
+   "size": [
+    4.1,
+    1.15,
+    1.1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0.3,
+     4,
+     1.1,
+     0.4,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     1.1,
+     0.3,
+     4.1,
+     0.05,
+     0.5,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.7,
+     -0.2,
+     3.8,
+     0.05,
+     0.7,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0.4,
+     0.51,
+     1.6,
+     0.4,
+     0.02,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     4.1,
+     1.15,
+     1.1
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "conference_table",
+   "category": "furniture",
+   "name": "Conference table",
+   "size": [
+    4.8,
+    0.76,
+    1.6
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.7,
+     0,
+     4.8,
+     0.06,
+     1.6,
+     "trunk"
+    ],
+    [
+     "box",
+     -1.8,
+     0,
+     0,
+     0.3,
+     0.7,
+     1,
+     "pole"
+    ],
+    [
+     "box",
+     1.8,
+     0,
+     0,
+     0.3,
+     0.7,
+     1,
+     "pole"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     4.8,
+     0.76,
+     1.6
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "sofa",
+   "category": "furniture",
+   "name": "Sofa",
+   "size": [
+    2.2,
+    0.85,
+    0.9
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0.05,
+     2.2,
+     0.42,
+     0.8,
+     "$accent"
+    ],
+    [
+     "box",
+     0,
+     0.42,
+     -0.35,
+     2.2,
+     0.43,
+     0.2,
+     "$accent"
+    ],
+    [
+     "box",
+     -1,
+     0.42,
+     0.05,
+     0.2,
+     0.2,
+     0.8,
+     "$accent"
+    ],
+    [
+     "box",
+     1,
+     0.42,
+     0.05,
+     0.2,
+     0.2,
+     0.8,
+     "$accent"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.2,
+     0.85,
+     0.9
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": [
+    0,
+    0.42,
+    0.1
+   ]
+  },
+  {
+   "id": "plant_pot",
+   "category": "furniture",
+   "name": "Potted plant",
+   "size": [
+    0.7,
+    1.6,
+    0.7
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.5,
+     0.5,
+     0.5,
+     "concrete"
+    ],
+    [
+     "cone",
+     0,
+     0.45,
+     0,
+     0.7,
+     1.15,
+     0.7,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.5,
+     1.6,
+     0.5
+    ]
+   ],
+   "round": 0.3,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "floor_lamp",
+   "category": "furniture",
+   "name": "Floor lamp",
+   "size": [
+    0.5,
+    1.9,
+    0.5
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.36,
+     0.05,
+     0.36,
+     "pole"
+    ],
+    [
+     "cyl",
+     0,
+     0.05,
+     0,
+     0.06,
+     1.5,
+     0.06,
+     "pole"
+    ],
+    [
+     "cyl",
+     0,
+     1.5,
+     0,
+     0.5,
+     0.4,
+     0.5,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.3,
+     1.9,
+     0.3
+    ]
+   ],
+   "round": 0.2,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "whiteboard",
+   "category": "furniture",
+   "name": "Whiteboard",
+   "size": [
+    2.4,
+    2,
+    0.5
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.8,
+     0,
+     2.4,
+     1.2,
+     0.06,
+     "paper"
+    ],
+    [
+     "box",
+     -1.1,
+     0,
+     0,
+     0.08,
+     0.8,
+     0.5,
+     "pole"
+    ],
+    [
+     "box",
+     1.1,
+     0,
+     0,
+     0.08,
+     0.8,
+     0.5,
+     "pole"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.4,
+     2,
+     0.5
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "bookshelf",
+   "category": "furniture",
+   "name": "Bookshelf",
+   "size": [
+    2,
+    2.4,
+    0.52
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2,
+     2.4,
+     0.5,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0.25,
+     0.2,
+     1.8,
+     0.36,
+     0.12,
+     "$accent"
+    ],
+    [
+     "box",
+     0,
+     0.85,
+     0.2,
+     1.8,
+     0.36,
+     0.12,
+     "paper"
+    ],
+    [
+     "box",
+     0,
+     1.45,
+     0.2,
+     1.8,
+     0.36,
+     0.12,
+     "$trim"
+    ],
+    [
+     "box",
+     0,
+     2,
+     0.2,
+     1.8,
+     0.36,
+     0.12,
+     "leaf"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2,
+     2.4,
+     0.52
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "filing_cabinet",
+   "category": "furniture",
+   "name": "Filing cabinet",
+   "size": [
+    0.9,
+    1.4,
+    0.62
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     0.9,
+     1.4,
+     0.6,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.15,
+     0.305,
+     0.5,
+     0.06,
+     0.02,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.6,
+     0.305,
+     0.5,
+     0.06,
+     0.02,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     1.05,
+     0.305,
+     0.5,
+     0.06,
+     0.02,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.9,
+     1.4,
+     0.62
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "counter",
+   "category": "furniture",
+   "name": "Shop counter",
+   "size": [
+    3.1,
+    1.05,
+    0.9
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     3,
+     1,
+     0.8,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     1,
+     0,
+     3.1,
+     0.05,
+     0.9,
+     "concrete"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     3.1,
+     1.05,
+     0.9
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "vending_machine",
+   "category": "furniture",
+   "name": "Vending machine",
+   "size": [
+    1,
+    1.9,
+    0.82
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     1,
+     1.9,
+     0.8,
+     "pole"
+    ],
+    [
+     "box",
+     -0.12,
+     0.7,
+     0.41,
+     0.6,
+     1,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0.36,
+     1,
+     0.41,
+     0.16,
+     0.3,
+     0.02,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     1,
+     1.9,
+     0.82
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "bed",
+   "category": "furniture",
+   "name": "Bed",
+   "size": [
+    1.2,
+    0.9,
+    2.1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     1.2,
+     0.4,
+     2.1,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0.4,
+     0.05,
+     1.1,
+     0.16,
+     1.9,
+     "paper"
+    ],
+    [
+     "box",
+     0,
+     0.4,
+     -1,
+     1.2,
+     0.5,
+     0.1,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0.56,
+     -0.7,
+     0.8,
+     0.1,
+     0.4,
+     "$accent"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     1.2,
+     0.9,
+     2.1
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": [
+    0,
+    0.56,
+    0.3
+   ]
+  },
+  {
+   "id": "reading_table",
+   "category": "furniture",
+   "name": "Reading table",
+   "size": [
+    2.4,
+    1.06,
+    1.2
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0.7,
+     0,
+     2.4,
+     0.06,
+     1.2,
+     "trunk"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0,
+     0.3,
+     0.7,
+     0.3,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.76,
+     0,
+     0.5,
+     0.3,
+     0.2,
+     "lamp",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.4,
+     1.06,
+     1.2
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "lab_bench",
+   "category": "furniture",
+   "name": "Lab bench",
+   "size": [
+    3.05,
+    1.35,
+    0.95
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     3,
+     0.9,
+     0.9,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.9,
+     0,
+     3.05,
+     0.05,
+     0.95,
+     "pole"
+    ],
+    [
+     "box",
+     -0.9,
+     0.95,
+     0,
+     0.3,
+     0.4,
+     0.3,
+     "glass"
+    ],
+    [
+     "box",
+     0.8,
+     0.95,
+     0,
+     0.5,
+     0.25,
+     0.4,
+     "$screen",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     3.05,
+     1.35,
+     0.95
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "arcade_cabinet",
+   "category": "furniture",
+   "name": "Arcade cabinet",
+   "size": [
+    0.8,
+    1.9,
+    1.1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     -0.1,
+     0.8,
+     1.9,
+     0.9,
+     "$wall"
+    ],
+    [
+     "box",
+     0,
+     1.05,
+     0.36,
+     0.6,
+     0.5,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     0.85,
+     0.4,
+     0.7,
+     0.08,
+     0.3,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     1.65,
+     0.36,
+     0.7,
+     0.2,
+     0.02,
+     "$accent",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.8,
+     1.9,
+     1.1
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "terminal",
+   "category": "tech",
+   "name": "Computer terminal",
+   "size": [
+    0.56,
+    0.5,
+    0.69
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     -0.1,
+     0.5,
+     0.06,
+     0.4,
+     "paper"
+    ],
+    [
+     "box",
+     0,
+     0.06,
+     -0.12,
+     0.56,
+     0.44,
+     0.44,
+     "paper"
+    ],
+    [
+     "box",
+     0,
+     0.12,
+     0.1,
+     0.44,
+     0.32,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     0,
+     0.26,
+     0.5,
+     0.03,
+     0.18,
+     "paper"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": "terminal",
+   "seat": null
+  },
+  {
+   "id": "server_rack",
+   "category": "tech",
+   "name": "Server rack",
+   "size": [
+    0.8,
+    2.2,
+    1.12
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     0.8,
+     2.2,
+     1.1,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     0.3,
+     0.56,
+     0.62,
+     0.05,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     0.7,
+     0.56,
+     0.62,
+     0.05,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     1.1,
+     0.56,
+     0.62,
+     0.05,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     1.5,
+     0.56,
+     0.62,
+     0.05,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     1.9,
+     0.56,
+     0.62,
+     0.05,
+     0.02,
+     "$screen",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.8,
+     2.2,
+     1.12
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "wall_monitor",
+   "category": "tech",
+   "name": "Wall monitor",
+   "size": [
+    2.4,
+    1.4,
+    0.1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2.4,
+     1.4,
+     0.08,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     0.08,
+     0.045,
+     2.24,
+     1.24,
+     0.02,
+     "$screen",
+     "glow"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": "board",
+   "seat": null
+  },
+  {
+   "id": "console_desk",
+   "category": "tech",
+   "name": "Operations console",
+   "size": [
+    3.2,
+    1.3,
+    1
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     3.2,
+     0.8,
+     1,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     0.8,
+     -0.3,
+     3.2,
+     0.5,
+     0.3,
+     "door"
+    ],
+    [
+     "box",
+     -1,
+     0.86,
+     -0.14,
+     0.8,
+     0.38,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     0,
+     0.86,
+     -0.14,
+     0.8,
+     0.38,
+     0.02,
+     "$screen",
+     "glow"
+    ],
+    [
+     "box",
+     1,
+     0.86,
+     -0.14,
+     0.8,
+     0.38,
+     0.02,
+     "$screen",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     3.2,
+     1.3,
+     1
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": "terminal",
+   "seat": null
+  },
+  {
+   "id": "door_frame",
+   "category": "building",
+   "name": "Entrance",
+   "size": [
+    2.4,
+    2.9,
+    0.4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2.2,
+     2.7,
+     0.3,
+     "door"
+    ],
+    [
+     "box",
+     0,
+     2.7,
+     0,
+     2.4,
+     0.2,
+     0.4,
+     "$trim"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "awning",
+   "category": "building",
+   "name": "Awning",
+   "size": [
+    6,
+    0.25,
+    3
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     6,
+     0.25,
+     3,
+     "$trim"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "roof_unit",
+   "category": "building",
+   "name": "Roof unit",
+   "size": [
+    2.2,
+    1.6,
+    2.2
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2.2,
+     1.4,
+     2.2,
+     "$trim"
+    ],
+    [
+     "cyl",
+     0,
+     1.4,
+     0,
+     1.2,
+     0.2,
+     1.2,
+     "pole"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.2,
+     1.6,
+     2.2
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "water_tank",
+   "category": "building",
+   "name": "Water tank",
+   "size": [
+    2.8,
+    4.2,
+    2.8
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     1.2,
+     0,
+     2.6,
+     2.4,
+     2.6,
+     "trunk"
+    ],
+    [
+     "cone",
+     0,
+     3.6,
+     0,
+     2.8,
+     0.6,
+     2.8,
+     "pole"
+    ],
+    [
+     "box",
+     -0.8,
+     0,
+     -0.8,
+     0.16,
+     1.2,
+     0.16,
+     "pole"
+    ],
+    [
+     "box",
+     0.8,
+     0,
+     -0.8,
+     0.16,
+     1.2,
+     0.16,
+     "pole"
+    ],
+    [
+     "box",
+     -0.8,
+     0,
+     0.8,
+     0.16,
+     1.2,
+     0.16,
+     "pole"
+    ],
+    [
+     "box",
+     0.8,
+     0,
+     0.8,
+     0.16,
+     1.2,
+     0.16,
+     "pole"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     2.8,
+     4.2,
+     2.8
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "antenna",
+   "category": "building",
+   "name": "Antenna mast",
+   "size": [
+    0.6,
+    9.6,
+    0.6
+   ],
+   "solids": [
+    [
+     "cyl",
+     0,
+     0,
+     0,
+     0.4,
+     9,
+     0.4,
+     "pole"
+    ],
+    [
+     "box",
+     0,
+     9,
+     0,
+     0.6,
+     0.6,
+     0.6,
+     "beacon",
+     "glow"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.4,
+     9.6,
+     0.4
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "balcony",
+   "category": "building",
+   "name": "Balcony",
+   "size": [
+    2.6,
+    1.1,
+    1.2
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     2.6,
+     0.12,
+     1.2,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.12,
+     0.55,
+     2.6,
+     0.95,
+     0.06,
+     "pole"
+    ],
+    [
+     "box",
+     -1.27,
+     0.12,
+     0,
+     0.06,
+     0.95,
+     1.2,
+     "pole"
+    ],
+    [
+     "box",
+     1.27,
+     0.12,
+     0,
+     0.06,
+     0.95,
+     1.2,
+     "pole"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "agent",
+   "category": "character",
+   "name": "Agent",
+   "size": [
+    0.82,
+    1.82,
+    0.32
+   ],
+   "solids": [
+    [
+     "box",
+     -0.14,
+     0,
+     0,
+     0.2,
+     0.8,
+     0.22,
+     "$bottom"
+    ],
+    [
+     "box",
+     0.14,
+     0,
+     0,
+     0.2,
+     0.8,
+     0.22,
+     "$bottom"
+    ],
+    [
+     "box",
+     0,
+     0.8,
+     0,
+     0.52,
+     0.62,
+     0.28,
+     "$top"
+    ],
+    [
+     "box",
+     -0.34,
+     0.82,
+     0,
+     0.14,
+     0.58,
+     0.16,
+     "$top"
+    ],
+    [
+     "box",
+     0.34,
+     0.82,
+     0,
+     0.14,
+     0.58,
+     0.16,
+     "$top"
+    ],
+    [
+     "box",
+     0,
+     1.44,
+     0,
+     0.3,
+     0.3,
+     0.3,
+     "$skin"
+    ],
+    [
+     "box",
+     0,
+     1.74,
+     0,
+     0.32,
+     0.08,
+     0.32,
+     "$hair"
+    ]
+   ],
+   "collision": [
+    [
+     0,
+     0,
+     0,
+     0.6,
+     1.82,
+     0.4
+    ]
+   ],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  }
+ ],
  "types": {
   "admin_tower": {
    "label": "Central Administration Tower",

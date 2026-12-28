@@ -6,7 +6,10 @@ extends RefCounted
 ## which scripts/city-contract.js writes from the same source.
 
 const MASK := 0xFFFFFFFF
+const TREES := ["tree_small", "tree_medium", "tree_large"]
+const PLANTERS := [[29, 29], [43, 29], [29, 43], [43, 43]]
 var data := {}
+var kit := {} # the modular kit (src/core/city/kit.mjs) by part id
 var chunk_size := 64
 var road := 8
 var floor_height := 4
@@ -21,6 +24,8 @@ func load_data(path: String = "res://city_data.json") -> bool:
 	chunk_size = int(data.chunk)
 	road = int(data.road)
 	floor_height = int(data.floor)
+	kit.clear()
+	for p: Dictionary in data.kit: kit[p.id] = p
 	_by_grid.clear()
 	for d: Dictionary in data.districts:
 		_by_grid["%d,%d" % [int(d.grid[0]), int(d.grid[1])]] = d
@@ -144,7 +149,7 @@ func chunk(seed_text: String, cx: int, cz: int) -> Dictionary:
 			continue
 		if pattern == "plaza": continue
 		if roll % 8 == 0:
-			props.append({"kind": "tree", "x": ox + int(lots[k][0]) + (int(lots[k][2]) >> 1), "z": oz + int(lots[k][1]) + (int(lots[k][3]) >> 1), "s": 2})
+			props.append({"part": "tree_medium", "x": ox + int(lots[k][0]) + (int(lots[k][2]) >> 1), "z": oz + int(lots[k][1]) + (int(lots[k][3]) >> 1), "rot": 0})
 			continue
 		var lo := int(zone.floors[0])
 		var hi := int(zone.floors[1])
@@ -152,16 +157,28 @@ func chunk(seed_text: String, cx: int, cz: int) -> Dictionary:
 		buildings.append(_building("g_%d_%d_%d" % [cx, cz, k], "vacant", where.id, "Block %d,%d · %d" % [cx, cz, k + 1],
 			styles[b % styles.size()], lo + a % (hi - lo + 1), c % 4, lots[k], 1 + e % 3, "generated", ox, oz))
 	for p: int in [16, 32, 48]:
-		props.append({"kind": "lamp", "x": ox + road + 1, "z": oz + p, "s": 1})
-		props.append({"kind": "lamp", "x": ox + p, "z": oz + road + 1, "s": 1})
+		props.append({"part": "streetlight", "x": ox + road + 1, "z": oz + p, "rot": 0})
+		props.append({"part": "streetlight", "x": ox + p, "z": oz + road + 1, "rot": 0})
 	if pattern == "park" or pattern == "plaza":
 		var count := 8 + next(r) % 5 if pattern == "park" else 4
 		for n in count:
 			var tx := next(r) % 44
 			var tz := next(r) % 44
 			var ts := next(r) % 3
-			props.append({"kind": "tree", "x": ox + 14 + tx, "z": oz + 14 + tz, "s": 1 + ts})
-		props.append({"kind": "fountain" if pattern == "plaza" else "bench", "x": ox + 36, "z": oz + 36, "s": 1})
+			# A plaza keeps its two walks through the middle clear; the draws are made either way.
+			if pattern == "plaza" and (absi(14 + tx - 36) < 4 or absi(14 + tz - 36) < 4): continue
+			props.append({"part": TREES[ts], "x": ox + 14 + tx, "z": oz + 14 + tz, "rot": 0})
+		props.append({"part": "fountain" if pattern == "plaza" else "bench", "x": ox + 36, "z": oz + 36, "rot": 0})
+		if pattern == "plaza":
+			for q: Array in PLANTERS: props.append({"part": "planter", "x": ox + int(q[0]), "z": oz + int(q[1]), "rot": 0})
+	# Street furniture, the same for a block whatever stands on it.
+	props.append({"part": "crosswalk", "x": ox + (road >> 1), "z": oz + road + 3, "rot": 0})
+	props.append({"part": "crosswalk", "x": ox + road + 3, "z": oz + (road >> 1), "rot": 1})
+	var street := mix(hash_text(seed_text + ":street"), [cx, cz])
+	if street % 4 == 0: props.append({"part": "bus_stop", "x": ox + road + 1, "z": oz + 40, "rot": 1})
+	if (street >> 2) % 3 == 0:
+		props.append({"part": "bench", "x": ox + 24, "z": oz + road + 1, "rot": 2})
+		props.append({"part": "trash_bin", "x": ox + 27, "z": oz + road + 1, "rot": 0})
 	return {"cx": cx, "cz": cz, "districtId": where.id, "core": core != null, "zone": zone_id, "pattern": pattern,
 		"buildings": buildings, "props": props}
 
@@ -170,3 +187,25 @@ func opens_of(building: Dictionary) -> Variant:
 	if building.has("app"): return building.app
 	var t: Variant = data.types.get(building.type)
 	return t.opens if t != null else null
+
+## A point of a part turned by quarter turns about y: 0 faces south, 1 west, 2 north, 3 east (kit.mjs).
+static func turn(ox: float, oz: float, quarter: int) -> Vector2:
+	match quarter & 3:
+		1: return Vector2(-oz, ox)
+		2: return Vector2(-ox, -oz)
+		3: return Vector2(oz, -ox)
+	return Vector2(ox, oz)
+
+## Whether a circle of radius r at (x, z) touches the part standing at (px, pz). Mirrors hits() in kit.mjs.
+func part_hits(id: String, px: float, pz: float, quarter: int, x: float, z: float, r: float = 0.0) -> bool:
+	var p: Variant = kit.get(id)
+	if p == null: return false
+	var round_r := float(p.round)
+	if round_r > 0.0: return (x - px) * (x - px) + (z - pz) * (z - pz) < (round_r + r) * (round_r + r)
+	var swap := (quarter & 1) == 1
+	for c: Array in p.collision:
+		var at := turn(float(c[0]), float(c[2]), quarter)
+		var w := float(c[5]) if swap else float(c[3])
+		var d := float(c[3]) if swap else float(c[5])
+		if x + r > px + at.x - w / 2.0 and x - r < px + at.x + w / 2.0 and z + r > pz + at.y - d / 2.0 and z - r < pz + at.y + d / 2.0: return true
+	return false

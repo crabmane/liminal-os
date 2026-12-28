@@ -106,6 +106,33 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   await p.waitForTimeout(400);
   check('“Back to the city” returns the keyboard to the city view', await p.evaluate(() => document.activeElement?.closest?.('#city-layer') !== null && !document.getElementById('city-layer').hidden));
 
+  // ---- M3: inside the building: a generated room, its terminal, the way back out --------------------
+  if (webgl) {
+    await surface(p).focus();
+    await p.keyboard.press('r');
+    await p.waitForFunction(() => document.getElementById('city-layer').dataset.inside === 'central.admin-tower', null, { timeout: 10000 });
+    await p.waitForTimeout(500);
+    s = await city(p);
+    check('R at the door walks inside: a lobby generated for this building, with the way out at hand', /Central Administration Tower · Lobby/.test(s.place) && /Back to the street/.test(s.prompt) && /solids/.test(s.stats), { place: s.place, prompt: s.prompt, stats: s.stats });
+    await shot(p, 'city-05b-inside');
+    await p.keyboard.down('w');
+    await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'app', null, { timeout: 20000 });
+    await p.keyboard.up('w');
+    await p.waitForTimeout(300);
+    s = await city(p);
+    await shot(p, 'city-05c-terminal');
+    await p.keyboard.press('e');
+    await p.locator('#panel h2', { hasText: 'Command Mode' }).waitFor({ timeout: 10000 });
+    check('The terminal inside opens the same real Command Mode', /Open Command Mode/.test(s.prompt), { prompt: s.prompt });
+    await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+    await p.waitForTimeout(400);
+    await surface(p).focus();
+    await p.keyboard.press('r');
+    await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return !d.inside && d.near === 'central.admin-tower'; }, null, { timeout: 10000 });
+    s = await city(p);
+    check('R again leaves the room for the same door on the street', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
+  }
+
   // ---- M2: fast travel, the map you can click, saved settings and a remapped key ---------------------
   await surface(p).focus();
   await p.keyboard.press('t');

@@ -17,7 +17,8 @@ Read docs/multiverse/LIVING_HYPERNET.md and its completion manifest before addin
 
 ## The Infinite City (2026-12-28 onward)
 Read docs/city/IMPLEMENTATION_ROADMAP.md and docs/city/CITY_DESIGN.md before city work. The city is a view of the existing app, not a second one.
-- One contract (`liminal-city/1`, src/core/city, integers only) is read by Node, the window and the Godot 3D edition. After changing it run `node scripts/city-contract.js`; tests in both editions compare the same sample blocks.
+- One contract (`liminal-city/1`, src/core/city) is read by Node, the window and the Godot 3D edition. After changing it run `node scripts/city-contract.js` and `node scripts/city-assets.js`; tests in both editions compare the same sample blocks. Blocks are in whole metres; kit parts and rooms use hundredths.
+- Every prop, piece of furniture and character is a part of the kit (src/core/city/kit.mjs): original, flat-coloured, no outside asset, never renamed. docs/city/ASSET_PIPELINE.md has the rules; `readGlb` is the only way a 3D file enters the city.
 - A building opens a real panel, or says why it does not ("Not built yet", "Scenery", "No app is assigned"). Never draw activity that no recorded event caused; label scenery as scenery.
 - Only the owner's edits are saved (tables `city_*` in the world's housing.db). The city adds no harness.db migration and no runtime. Fiction never writes to real records.
 - The window stays unprivileged: city operations go through the allowlist with validated arguments. No third-party runtime package; the renderer is src/ui/city/gl.mjs.

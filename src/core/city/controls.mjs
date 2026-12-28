@@ -5,14 +5,14 @@ export const PRESET_IDS = Object.freeze(['ps1', 'ps2', 'modern', 'lite', 'flat']
 export const MODE_IDS = Object.freeze(['first', 'third', 'iso', 'top', 'free']);
 export const ACTIONS_LIST = Object.freeze([
   ['forward', 'Walk forward'], ['back', 'Walk back'], ['left', 'Step left'], ['right', 'Step right'],
-  ['turnLeft', 'Turn left'], ['turnRight', 'Turn right'], ['sprint', 'Sprint'], ['use', 'Use the nearest door'],
+  ['turnLeft', 'Turn left'], ['turnRight', 'Turn right'], ['sprint', 'Sprint'], ['use', 'Use the nearest door'], ['enter', 'Go inside the nearest building'],
   ['camera', 'Next camera'], ['map', 'Map from above'], ['travel', 'Fast travel'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'],
   ['home', 'Back to the plaza'], ['rise', 'Rise (free camera)'], ['sink', 'Sink (free camera)'],
 ]);
 export const ACTION_IDS = Object.freeze(ACTIONS_LIST.map((a) => a[0]));
 export const DEFAULT_KEYS = Object.freeze({
   forward: ['w', 'ArrowUp'], back: ['s', 'ArrowDown'], left: ['a'], right: ['d'], turnLeft: ['ArrowLeft'], turnRight: ['ArrowRight'],
-  sprint: ['Shift'], use: ['e', 'Enter'], camera: ['v'], map: ['m'], travel: ['t'], zoomIn: ['+', '='], zoomOut: ['-', '_'], home: ['Home'], rise: [' '], sink: ['x'],
+  sprint: ['Shift'], use: ['e', 'Enter'], enter: ['r'], camera: ['v'], map: ['m'], travel: ['t'], zoomIn: ['+', '='], zoomOut: ['-', '_'], home: ['Home'], rise: [' '], sink: ['x'],
 });
 // Keys that keep their meaning everywhere in the app and so cannot be given to a city action.
 export const RESERVED_KEYS = Object.freeze(['Escape', 'Tab', 'F6', '?', 'Control', 'Alt', 'Meta']);
@@ -55,6 +55,19 @@ const RANGE = Object.freeze({ fov: [50, 100], sensitivity: [1, 10] });
 const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad']);
 const copyKeys = (keys) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, [...v]]));
 
+// Actions that came after the first saved key maps (0.49.1). A key map saved before an action
+// existed gets that action's usual keys, where they are still free; anything else missing is an error.
+const ADDED_LATER = Object.freeze(['enter']);
+function withNewActions(map) {
+  if (map === null || typeof map !== 'object' || Array.isArray(map)) return map;
+  const used = new Set(Object.values(map).flat()), out = { ...map };
+  for (const id of ADDED_LATER) {
+    if (out[id] !== undefined) continue;
+    const free = DEFAULT_KEYS[id].filter((k) => !used.has(k));
+    if (free.length) { out[id] = free; for (const k of free) used.add(k); }
+  }
+  return out;
+}
 // A whole, valid set of choices from anything: a saved file, a request from the window, nothing.
 // A bad value keeps what was there before (base).
 export function normalizePrefs(input = {}, base = VIEW_DEFAULTS) {
@@ -66,7 +79,7 @@ export function normalizePrefs(input = {}, base = VIEW_DEFAULTS) {
   for (const [field, [lo, hi]] of Object.entries(RANGE)) out[field] = Number.isInteger(src[field]) && src[field] >= lo && src[field] <= hi ? src[field] : base[field];
   for (const flag of FLAGS) out[flag] = typeof src[flag] === 'boolean' ? src[flag] : base[flag];
   let keys = base.keys;
-  if (src.keys !== undefined) { try { keys = validKeys(src.keys); } catch { keys = base.keys; } }
+  if (src.keys !== undefined) { try { keys = validKeys(withNewActions(src.keys)); } catch { keys = base.keys; } }
   out.keys = copyKeys(keys);
   return out;
 }

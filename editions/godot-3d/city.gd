@@ -127,13 +127,13 @@ func find_building(id: String) -> Dictionary:
 				if b.id == id: return b
 	return {}
 
-## The building or fountain a circle of radius r at (x, z) would cross, or an empty dictionary.
+## The building or street part a circle of radius r at (x, z) would cross, or an empty dictionary.
 func solid(x: float, z: float, r: float = RADIUS) -> Dictionary:
 	var block := block_at(_chunk_of(x), _chunk_of(z))
 	for b: Dictionary in block.buildings:
 		if x + r > b.x and x - r < b.x + b.w and z + r > b.z and z - r < b.z + b.d: return b
 	for p: Dictionary in block.props:
-		if p.kind == "fountain" and Vector2(x - p.x, z - p.z).length() < 4.6 + r: return p
+		if gen.part_hits(String(p.part), float(p.x), float(p.z), int(p.rot), x, z, r): return p
 	return {}
 
 ## One step. input.y is forward (+1) or back (-1), input.x is right (+1) or left (-1).
@@ -357,19 +357,26 @@ func _draw_block(block: Dictionary, palette: Dictionary, walls: Array, plain: Ar
 			glow.append([_at(dx + ox * 0.85, 3.2, dz + oz * 0.85, minf(float(b.w) - 1.0, 6.0) if ns else 0.25, 0.9, 0.25 if ns else minf(float(b.d) - 1.0, 6.0)), _rgb(palette.fiction) if fiction else accent])
 		if look.canopy:
 			plain.append([_at(dx + ox * 0.2, 4.4, dz + oz * 0.2, minf(b.w, 10.0) if ns else 3.0, 0.25, 3.0 if ns else minf(b.d, 10.0)), _rgb(look.wall[int(b.tint) % 4], 0.55)])
+	var slots := {"$accent": accent}
 	for p: Dictionary in block.props:
-		var px := float(p.x)
-		var pz := float(p.z)
-		var s := float(p.s)
-		if p.kind == "lamp":
-			cyls.append([_at(px, 0.18, pz, 0.22, 5.2, 0.22), _rgb(palette.pole)])
-			glow.append([_at(px, 5.3, pz, 0.7, 0.28, 0.7), _rgb(palette.lamp)])
-		elif p.kind == "tree":
-			cyls.append([_at(px, 0.2, pz, 0.4, 1.6 * s, 0.4), _rgb(palette.trunk)])
-			cones.append([_at(px, 0.2 + 1.3 * s, pz, 2.6 * s, 3.4 * s, 2.6 * s), _rgb(palette.leaf)])
-		elif p.kind == "bench":
-			plain.append([_at(px, 0.22, pz, 2.4, 0.5, 0.7), _rgb(palette.trunk)])
-		elif p.kind == "fountain":
-			cyls.append([_at(px, 0.22, pz, 9.0, 0.7, 9.0), _rgb(palette.concrete)])
-			cyls.append([_at(px, 0.3, pz, 8.0, 0.7, 8.0), _rgb(palette.water)])
-			cyls.append([_at(px, 0.3, pz, 1.2, 2.6, 1.2), _rgb(palette.concrete)])
+		var part: Variant = gen.kit.get(String(p.part))
+		if part == null: continue
+		_draw_part(part, float(p.x), 0.06 if part.on == "road" else 0.2, float(p.z), int(p.rot), slots, palette, plain, glow, cyls, cones, prisms)
+
+## One part of the shared kit as instances: every solid turned by quarter turns and moved into place.
+func _draw_part(part: Dictionary, x: float, y: float, z: float, quarter: int, slots: Dictionary, palette: Dictionary, plain: Array, glow: Array, cyls: Array, cones: Array, prisms: Array) -> void:
+	var swap := (quarter & 1) == 1
+	for s: Array in part.solids:
+		var mesh := String(s[0])
+		var at: Vector2 = gen.turn(float(s[1]), float(s[3]), quarter)
+		var name := String(s[7])
+		var color: Color = slots[name] if slots.has(name) else _rgb(gen.data.slotDefaults[name]) if name.begins_with("$") else _rgb(palette[name])
+		var lit: bool = s.size() > 8 and s[8] == "glow"
+		var sx := float(s[6]) if swap and mesh != "wedge" else float(s[4])
+		var sz := float(s[4]) if swap and mesh != "wedge" else float(s[6])
+		var item := [_at(x + at.x, y + float(s[2]), z + at.y, sx, float(s[5]), sz, -float(quarter) * PI / 2.0 if mesh == "wedge" else 0.0), color]
+		if mesh == "cyl": cyls.append(item)
+		elif mesh == "cone": cones.append(item)
+		elif mesh == "wedge": prisms.append(item)
+		elif lit: glow.append(item)
+		else: plain.append(item)

@@ -11,3 +11,4 @@ smoke.png
 harness-token
 observer-token
 worker-secret
+__pycache__/

@@ -1,6 +1,6 @@
 'use strict';
 // Writes the generated files the Godot edition, the tests and the docs share with src/core/city:
-//   editions/godot-3d/city_data.json        the tables (districts, zones, patterns, types)
+//   editions/godot-3d/city_data.json        the tables (districts, zones, patterns, types, the kit)
 //   test/fixtures/city/contract.json        the same tables plus hash vectors and sample blocks
 //   docs/city/DISTRICTS.md                  the districts and their named buildings as a document
 // `node scripts/city-contract.js` rewrites them; `--check` fails when any is out of date
@@ -12,6 +12,8 @@ const city = require('../src/core/city/index.mjs');
 const ROOT = path.join(__dirname, '..');
 const FILES = { data: 'editions/godot-3d/city_data.json', contract: 'test/fixtures/city/contract.json', districts: 'docs/city/DISTRICTS.md' };
 const SEEDS = ['liminal-city', 'after-hours'];
+// Buildings whose generated rooms the contract pins down, one of each kind of room.
+const ROOMS_OF = ['central.admin-tower', 'central.city-hall', 'enterprise.treasury', 'technology.data-center', 'memory.infinite-library', 'commercial.plugin-marketplace', 'research.research-lab', 'transit.central-station', 'residential.home-office', 'entertainment.arcade', 'creative.design-studio', 'central.notification-center'];
 const SAMPLE = [[0, 0], [0, -1], [-1, 0], [1, 0], [3, 0], [-4, -4], [7, 4], [5, 1], [-3, 2], [8, 0], [-5, -5], [20, -9], [-40, 33]];
 
 function tables() {
@@ -21,6 +23,9 @@ function tables() {
     districtChunks: city.DISTRICT_CHUNKS, grid: city.GRID, origin: city.ORIGIN, spawn: city.SPAWN,
     patterns: city.PATTERNS, zones: city.ZONES, zoneIds: city.ZONE_IDS,
     looks: city.LOOKS, palette: city.PALETTE, panels: city.PANELS, actions: city.ACTIONS,
+    slotDefaults: city.SLOT_DEFAULTS, rooms: city.ROOMS, meshes: city.UNIT_MESHES,
+    kit: city.KIT.map((p) => ({ id: p.id, category: p.category, name: p.name, size: p.size, solids: p.solids, collision: p.collision,
+      round: p.round ?? 0, on: p.on ?? null, use: p.use ?? null, seat: p.seat ?? null })),
     types: Object.fromEntries(Object.entries(city.TYPES).map(([id, t]) => [id, {
       label: t.label, style: t.style, floors: t.floors, opens: t.opens, about: t.about,
       binds: t.binds ?? null, fiction: !!t.fiction, scenery: !!t.scenery, vacant: !!t.vacant }])),
@@ -62,7 +67,9 @@ function districtsDoc() {
 }
 function build() {
   const data = tables();
-  const contract = { data, vectors: vectors(), blocks: SEEDS.flatMap((seed) => SAMPLE.map(([cx, cz]) => ({ seed, block: city.chunk(seed, cx, cz) }))) };
+  const named = city.directory(city.DEFAULT_SEED);
+  const rooms = ROOMS_OF.map((id) => { const b = named.find((x) => x.id === id); if (!b) throw Error('No building ' + id); return { building: b, room: city.interior(b) }; });
+  const contract = { data, vectors: vectors(), blocks: SEEDS.flatMap((seed) => SAMPLE.map(([cx, cz]) => ({ seed, block: city.chunk(seed, cx, cz) }))), rooms };
   return { data: JSON.stringify(data, null, 1) + '\n', contract: JSON.stringify(contract) + '\n', districts: districtsDoc() };
 }
 function stale(root = ROOT) {
