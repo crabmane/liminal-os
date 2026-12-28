@@ -350,9 +350,8 @@ class Desk:
             time.sleep(self.turn)
         self.need(False, NOT_SENT + "the app's window did not take the keyboard.")
 
-    def start(self):
-        self.starts += 1
-        self.at = f"run {self.starts}, starting"
+    def launched(self):
+        """Start the app and wait for its window and its lease; the window stays None where one of them does not come."""
         self.process = self.desktop.launch(self.app, self.env, self.log)
         self.window, deadline = None, time.monotonic() + self.opening
         while not self.window and time.monotonic() < deadline and self.process.poll() is None:
@@ -360,6 +359,11 @@ class Desk:
             window = self.desktop.window(self.process)
             # The lease is under the folder made for this run, so the app is keeping its data there.
             self.window = window if window and self.leased() else None
+
+    def start(self):
+        self.starts += 1
+        self.at = f"run {self.starts}, starting"
+        self.launched()
         self.need(self.window, "The packaged app showed no window or took no writer lease in the run's folder. "
                   f"Lease: {bool(self.leased())}. The desktop said: {getattr(self.desktop, 'why', '')!r}.")
         self.forward()
