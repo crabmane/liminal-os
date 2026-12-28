@@ -26,6 +26,12 @@ Each client refreshes about every 15 minutes, retries failures after three minut
 | Rain and snow | Wet specular patches, roughness variation and snow with tire tracks on the road |
 | Daylight | Local lighting phases on the map, stronger street lamps after dark |
 
+### Palm Court lighting
+
+The classic desktop camera and idle scene share the same skylight, reflected floor color and distance haze. With weather disconnected they follow the device clock or your fixed lighting choice. Live weather adds wind-driven clouds, slanted rain or drifting snow behind the roof. Low effects skips the cloud texture. Pausing or reducing motion freezes the camera position while allowing a single redraw when lighting or weather changes. Minimizing the camera suspends those redraws too.
+
+For a quick check, switch between fixed day and night, then reopen Palm Court with weather off. The lamps should stay warm while the floor and distant arcade change. With local lighting and weather enabled, pause the camera through a weather change. The view should update without advancing the walk.
+
 ## Verification record
 
 - **Godot 4.8** at [66a9b78](https://github.com/crabmane/liminal-os/commit/66a9b78451903613699635ba722e8e0711a36d25). Ran the Archive and Atrium headless rehearsals including return, draft continuity, offline default, invalid coordinates, expiry, Eco, camera restore, snow and clearing. Exported Linux x64, Windows x64 and macOS Universal from Linux. Opened the Linux build, used keyboard navigation to enter the street, started Tour and returned to Archive. The frame above is from that run at 1152 × 720 using Mesa software rendering. A separate live check used public test coordinates and the test environment’s HTTPS proxy. The application carries no test proxy or private location.
