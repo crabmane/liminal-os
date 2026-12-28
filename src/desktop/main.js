@@ -334,6 +334,7 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
   },
+  cityFound:(id)=>tools().city.found(id),
   cityModelMesh:(id)=>tools().city.modelMesh(id),
   cityModelRemove:(id)=>tools().city.removeModel(id),
   cityModelPlace:(input)=>tools().city.placeModel(input),

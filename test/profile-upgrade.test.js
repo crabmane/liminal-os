@@ -60,6 +60,7 @@ const SINCE = {
   '0.48.1': ['midnight-folio'],
   '0.49.0': ['city'],
   '0.49.5': ['city-build'],
+  '0.49.6': ['city-expand'],
 };
 
 // ---- a saved profile as files again -----------------------------------------------------------

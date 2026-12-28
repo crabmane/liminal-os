@@ -15,7 +15,8 @@ import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
-  peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt } from '../../core/city/index.mjs';
+  peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
+  roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
@@ -54,7 +55,8 @@ export function cityView(ctx) {
   const input = {}, padMemory = {}, dynamic = [];
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
-  let inside = null; // { building, room, back, shown } while the walker is in a building's room
+  let inside = null; // { building, room, kind, back, shown } while the walker is in a room, on a service level or in a passage
+  let above = null;  // { building, roof } while the walker stands on a building's roof, out in the city
   let models = new Map(); // imported models in use: id -> { size } once its triangles are with the renderer
   let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
@@ -74,7 +76,7 @@ export function cityView(ctx) {
     }
     return null;
   }
-  const ground = { solid: (x, z, r) => (inside ? (roomSolid(inside.room, x, z, r) ? inside.room : null) : world.solid(x, z, r) ?? modelAt(x, z, r)) };
+  const ground = { solid: (x, z, r) => (inside ? (roomSolid(inside.room, x, z, r) ? inside.room : null) : above ? (roofSolid(above.roof, x, z, r) ? above.roof : null) : world.solid(x, z, r) ?? modelAt(x, z, r)) };
   // Fetch the triangles of the models that stand in the city and tell the renderer where each stands.
   // The window never reads a file: the main process read and checked each model when it was imported.
   async function standModels() {
@@ -98,7 +100,7 @@ export function cityView(ctx) {
   const named = () => (saved.seed ? directory(saved.seed, saved.edits) : []);
   // Documents are looked up in the Memory Archive's own index when three or more letters are typed.
   const findDocuments = async (q) => { try { const r = await ctx.call('harnessMemories', { q, limit: 6 }); return (r?.memories ?? []).map((m) => documentEntry(named(), m)).filter(Boolean); } catch { return []; } };
-  const travel = travelMenu(doc, { entries: () => cityIndex(named(), live.state), find: findDocuments, closed: focusView,
+  const travel = travelMenu(doc, { entries: () => [...cityIndex(named(), live.state), ...outerEntries(saved.seed, saved.edits), ...foundEntries(saved.seed, saved.edits, saved.found ?? [])], find: findDocuments, closed: focusView,
     pick: (b, e) => { if (e?.kind !== 'agent' || !goToPerson(e.entity)) goTo(b); } });
   const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id), closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
   hud.append(place, prompt, minimap, bar, help, stats, trouble, travel.element, card.element);
@@ -116,6 +118,8 @@ export function cityView(ctx) {
     layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : prefs.preset;
     if (shownPreset !== preset()) { shownPreset = preset(); world.set({ preset: shownPreset }); if (inside) inside.shown = false; }
     if (inside) layer.dataset.inside = inside.building.id; else delete layer.dataset.inside;
+    const space = inside ? inside.kind : above ? 'roof' : null;
+    if (space) layer.dataset.space = space; else delete layer.dataset.space;
   }
   // Change one or more choices, show them at once and save them in the profile.
   async function setPrefs(change, { save = true } = {}) {
@@ -147,7 +151,7 @@ export function cityView(ctx) {
       if (s.revision === revision && world.ready) return;
       revision = s.revision;
       setPluginTypes(s.pluginTypes ?? []);
-      saved = { seed: s.seed, edits: validEdits(s.edits) };
+      saved = { seed: s.seed, edits: validEdits(s.edits), found: Array.isArray(s.found) ? s.found : [] };
       leave(true);
       world.set({ ...saved, preset: preset(), theme: THEMES[saved.edits.theme] ?? THEMES.standard });
       layer.dataset.theme = saved.edits.theme;
@@ -184,32 +188,57 @@ export function cityView(ctx) {
   // The room only shows the building; what the building opens is still opened by openBuilding.
   function enter(b) {
     if (isFlat()) { ctx.say('The 2D map has no interiors. Open ' + b.name + ' from its card instead.'); return false; }
-    const room = interior(b);
+    const room = roomOf(saved.seed, saved.edits, b);
     if (!room) { ctx.say(b.name + ' is a street terminal. It has no inside.'); return false; }
     leave(true);
-    const [bx, bz] = settle(world, b.door[0], b.door[1]);
-    inside = { building: b, room, shown: false, back: { x: bx, z: bz, yaw: Math.atan2(b.x + b.w / 2 - bx, -(b.z + b.d / 2 - bz)) + Math.PI } };
+    inside = { building: b, room, kind: 'room', shown: false, back: doorBack(b) };
     Object.assign(player, { x: room.spawn.x, z: room.spawn.z, yaw: room.spawn.yaw, pitch: 0 });
     view.pan = [0, 0]; card.close(); apply(); hudDue = 0; focusView();
     ctx.say('Inside ' + b.name + ': ' + room.name + '.');
     return true;
   }
-  // Back out to the street, by the door.
+  // Where the walker stands after leaving a building: on the street by its door, facing away from it.
+  function doorBack(b) {
+    const [bx, bz] = settle(world, b.door[0], b.door[1]);
+    return { x: bx, z: bz, yaw: Math.atan2(b.x + b.w / 2 - bx, -(b.z + b.d / 2 - bz)) + Math.PI };
+  }
+  // Back out to the street, by the door of the building the walker is in, under or on top of.
   function leave(quiet = false) {
-    if (!inside) return false;
-    const { back, building } = inside;
-    inside = null;
+    if (!inside && !above) return false;
+    const building = (inside ?? above).building, back = inside ? inside.back : doorBack(building);
+    inside = null; above = null;
     Object.assign(player, { x: back.x, z: back.z, yaw: back.yaw, pitch: 0 });
     world.touch(); apply(); hudDue = 0; void standModels();
     if (!quiet) ctx.say('Back on the street by ' + building.name + '.');
     return true;
   }
   // Inside, the use key works on the nearest point of the room: the way out, or the terminal.
+  // A link (a lift, stairs, a tunnel, an unmarked door) moves the walker and does nothing else.
   function usePoint() {
-    const p = roomPoint(inside.room, player.x, player.z);
+    const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
     if (!p) return;
     if (p.kind === 'exit') leave();
     else if (p.kind === 'app') openBuilding(inside.building);
+    else if (p.kind === 'link') follow(p);
+  }
+  const WORDS_OF_ARRIVAL = { under: (place) => 'Down on the ' + place.space.name.replace(/^S/, 's') + '.', passage: () => 'An unmarked passage. It is not on the map.',
+    room: (place) => 'Inside ' + place.building.name + ': ' + place.space.name + '.', roof: (place) => `On the roof of ${place.building.name}, ${place.building.floors} floors up.` };
+  function follow(p) {
+    const from = above ? { roof: above.building.id } : inside.kind === 'under' ? { under: inside.room.block } : { [inside.kind]: inside.building.id };
+    const place = spaceAt(saved.seed, saved.edits, p.to);
+    if (!place) { ctx.say('That way is closed: what it led to is not there any more.'); return false; }
+    // An unmarked door, used: the one thing a passage writes is that its owner has found it.
+    if (p.hidden && inside?.kind === 'room' && !(saved.found ?? []).includes(inside.building.id)) {
+      const id = inside.building.id;
+      void Promise.resolve(ctx.call('cityFound', id)).then((s) => { if (Array.isArray(s?.found)) saved = { ...saved, found: s.found }; ctx.say('You found an unmarked passage. Fast travel lists it from now on.'); }).catch(() => {});
+    }
+    const at = arrival(place.space, from), keep = inside ?? above;
+    if (place.kind === 'roof') { inside = null; above = { building: place.building, roof: place.space }; world.touch(); void standModels(); }
+    else { inside = { building: place.building ?? keep.building, room: place.space, kind: place.kind, shown: false, back: place.building ? doorBack(place.building) : keep.back ?? doorBack(keep.building) }; above = null; }
+    Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw ?? 0, pitch: 0 });
+    view.pan = [0, 0]; apply(); hudDue = 0; focusView();
+    ctx.say(WORDS_OF_ARRIVAL[place.kind](place));
+    return true;
   }
   // Fast travel: put the walker at a building's door, facing the building. A cut, never a glide.
   function goTo(b) {
@@ -232,8 +261,11 @@ export function cityView(ctx) {
   }
   // The actions that happen once per press, from the keyboard, a controller or a button.
   function trigger(action) {
-    if (action === 'use') { if (inside) usePoint(); else if (near) openBuilding(near.building); }
-    else if (action === 'enter') { if (inside) leave(); else if (near) enter(near.building); }
+    if (action === 'use') { if (inside || above) usePoint(); else if (near) openBuilding(near.building); }
+    else if (action === 'enter') {
+      if (inside && inside.kind !== 'room') ctx.say('There is no street door here. Use a door of this place.');
+      else if (inside || above) leave(); else if (near) enter(near.building);
+    }
     else if (action === 'camera') setMode(MODE_IDS[(MODE_IDS.indexOf(prefs.mode) + 1) % MODE_IDS.length]);
     else if (action === 'map') {
       if (inside) { ctx.say('The map is outside. Use the way out first.'); return; }
@@ -327,7 +359,7 @@ export function cityView(ctx) {
     shown = [];
     if (inside) {
       for (const p of people) {
-        if (p.place.space !== 'room' || p.place.buildingId !== inside.building.id) continue;
+        if (inside.kind !== 'room' || p.place.space !== 'room' || p.place.buildingId !== inside.building.id) continue;
         (p.place.seated ? seated : figure)(dynamic, p.place.x, 0, p.place.z, p.place.yaw, p.rgb, 0);
         if (BADGE[p.pose]) badge(dynamic, p.place.x, p.place.seated ? 1.72 : 2.02, p.place.z, BADGE[p.pose]);
         shown.push({ x: p.place.x, y: p.place.seated ? 1.9 : 2.2, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
@@ -371,8 +403,9 @@ export function cityView(ctx) {
   }
   function refreshHud(now) {
     layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
-    if (inside) {
-      const where = inside.building.name + ' · ' + inside.room.name, p = roomPoint(inside.room, player.x, player.z);
+    if (inside || above) {
+      const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
+      const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
       if (place.textContent !== where) place.textContent = where;
       near = null;
       if (p) {
@@ -384,7 +417,8 @@ export function cityView(ctx) {
     }
     const d = district(world.block(chunkOf(player.x), chunkOf(player.z)).districtId);
     const outer = d ? null : world.block(chunkOf(player.x), chunkOf(player.z)).districtId;
-    const where = d ? d.n + ' ' + d.name : saved.edits?.districts?.[outer]?.name ?? 'Outer city';
+    const grid = d ? null : districtAt(chunkOf(player.x), chunkOf(player.z)).grid;
+    const where = d ? d.n + ' ' + d.name : saved.edits?.districts?.[outer]?.name ?? outerName(saved.seed, grid[0], grid[1]);
     if (place.textContent !== where) place.textContent = where;
     layer.dataset.district = d ? d.id : 'outer';
     near = world.door(player.x, player.z);
@@ -437,7 +471,7 @@ export function cityView(ctx) {
       if (flatCanvas.width !== w || flatCanvas.height !== h) { flatCanvas.width = w; flatCanvas.height = h; }
       if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id });
     } else {
-      const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov }, w / h, inside ? 0 : preset().radius);
+      const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
       if (inside) {
         if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
@@ -446,7 +480,7 @@ export function cityView(ctx) {
         if (around.changed) around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0));
       }
       dynamic.length = 0;
-      if (m !== 'first') figure(dynamic, player.x, 0.2, player.z, player.yaw, WALKER, stride);
+      if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
       drawPeople(cam, now);
       renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
@@ -466,7 +500,7 @@ export function cityView(ctx) {
   const api = {
     active: () => active,
     // The walker's place and the view's state, for the panel and for tests.
-    where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : prefs.preset, webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside ? inside.building.id : null, room: inside ? inside.room.kind : null }),
+    where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : prefs.preset, webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside ? inside.building.id : null, room: inside ? inside.room.kind : null, space: inside ? inside.kind : above ? 'roof' : null, on: above ? above.building.id : null, height: above ? above.roof.y : 0 }),
     prefs: () => prefs,
     async open() {
       if (active) { focusView(); return; }
@@ -499,13 +533,17 @@ export function cityView(ctx) {
     people: () => people,
     // The block the walker stands on, for the building tools: its place, plan and whether it can be changed.
     here: () => {
-      const cx = chunkOf(inside ? inside.back.x : player.x), cz = chunkOf(inside ? inside.back.z : player.z), block = world.ready ? world.block(cx, cz) : null, at = districtAt(cx, cz);
+      // Inside, underground or on a roof, "where you stand" is the street by that building's door.
+      const off = inside ? inside.back : above ? doorBack(above.building) : null, x = off ? off.x : player.x, z = off ? off.z : player.z;
+      const cx = chunkOf(x), cz = chunkOf(z), block = world.ready ? world.block(cx, cz) : null, at = districtAt(cx, cz);
       // Three metres ahead of the walker: where a part or a model is stood, so it does not land on the walker.
-      const ahead = inside ? { x: inside.back.x, z: inside.back.z } : { x: player.x + Math.sin(player.yaw) * 3, z: player.z - Math.cos(player.yaw) * 3 };
-      return { x: inside ? inside.back.x : player.x, z: inside ? inside.back.z : player.z, ahead, cx, cz, districtId: at.id, core: !!at.core, pattern: block?.pattern ?? null, street: block?.street ?? 'road',
+      const ahead = off ? { x, z } : { x: player.x + Math.sin(player.yaw) * 3, z: player.z - Math.cos(player.yaw) * 3 };
+      return { x, z, ahead, cx, cz, districtId: at.id, core: !!at.core, grid: at.grid, zone: block?.zone ?? null, pattern: block?.pattern ?? null, street: block?.street ?? 'road',
         named: !!block?.buildings.some((b) => b.origin === 'landmark'), parts: (block?.props ?? []).filter((p) => p.owner),
         models: (saved.edits?.models ?? []).filter((m) => chunkOf(m.x) === cx && chunkOf(m.z) === cz) };
     },
+    // Put the walker at a point of the place it is in, unless something stands there. Used by tests.
+    stand: (x, z) => { if (ground.solid(x, z, 0.45)) return false; player.x = x; player.z = z; hudDue = 0; return true; },
     readLive, live: () => live.pulse,
     goTo, goToPerson, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
     // The building at a place on the ground, as a click on the map finds it.

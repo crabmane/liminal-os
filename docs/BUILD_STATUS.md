@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.6 · The Infinite City: past its first plan (M7)
+
+Eighth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **Districts past the first twelve have names and zoning.** Each has a name made from the seed and shown where you stand. City Hall's district tool renames it and zones it as one of twelve kinds (office towers, apartments, houses, studios, stations and so on); its nine blocks then grow those buildings.
+- **Growing the city never takes what you built.** A building you placed stays where it is after a new zone or a new seed, and a generated building that would now stand in the same place gives way. A change to a generated building stays with its lot. The twelve named districts keep their plans.
+- **Roofs you can stand on.** A building of two floors or more with a flat roof has a "Lift to the roof" door in its room. The roof is a place in the city: you look down on the streets from the building's real height, keep back from the edge, and walk around the vents, the water tank and the lift head. Homes and hotels have a small roof garden.
+- **A service level under the blocks.** Buildings of three floors or more, and every station, garage, data centre and warehouse, have "Stairs down" to one corridor under their block. Tunnels join it to the service levels of the blocks next to it, so you can go down in one building and come up in another.
+- **Unmarked passages.** About one generated building in sixteen (one in four in the Forgotten District) has an unmarked door. Passages come in pairs that lead to each other. Walking through one is remembered for that seed and it is then listed in fast travel. That is the only thing a passage saves; it runs and opens nothing.
+- **Every door has another side.** A test walks to every door of about 850 rooms, 200 service levels and 550 roofs and follows each link there and back.
+- **Saved profiles.** One new table (`city_found`) and one new optional field of a district (`zone`). The upgrade rehearsal has a profile captured with this version that uses both.
+- **Honest limits.** A room is still one floor; lifts and stairs are doors, not rides. Service levels are bare corridors with no trains yet (M8). The Godot 3D edition has none of this yet (M10).
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): M7_CHECKS. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.5 · The Infinite City: arrange it yourself (M6)
 
 Seventh milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

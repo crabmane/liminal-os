@@ -265,7 +265,8 @@ test('going inside: the room replaces the street, the terminal opens the real pa
   assert.match(ui.layer.querySelector('.city-place').textContent, /Lobby/);
   assert.equal(ui.layer.querySelector('.city-minimap').hidden, true);
   assert.match(ui.layer.querySelector('.city-use').textContent, /Back to the street/);
-  const room = city.interior(tower);
+  // The room as the city has it: the building's own room plus its doors to the roof and the service level.
+  const room = city.roomOf(city.DEFAULT_SEED, null, tower);
   assert.equal(ui.uploads.slice(-4).reduce((n, v) => n + v, 0), count(buildRoom(room)), 'the room is what is drawn');
   // The camera stays in first person and the map waits outside.
   ui.key('v'); assert.match(ui.said.at(-1), /first person/); assert.equal(ui.view.where().mode, 'first');

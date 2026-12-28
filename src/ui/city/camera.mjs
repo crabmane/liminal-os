@@ -8,9 +8,10 @@ const view = mat4(), proj = mat4(), both = mat4();
 export const ZOOM = Object.freeze({ min: 18, max: 420, start: 70 }); // half the screen height in metres (iso, top)
 export const FOV = Object.freeze({ min: 50, max: 100, start: 70 });
 
-// state: { mode, player:{x,z,yaw,pitch}, free:{x,y,z,yaw,pitch}, zoom, fov, back }
+// state: { mode, player:{x,z,yaw,pitch}, free:{x,y,z,yaw,pitch}, zoom, fov, back, base }
+// base is the height of what the walker stands on: 0 on the street, a roof's height on a roof.
 export function cameraFor(state, aspect, radius) {
-  const { mode, player } = state, far = (radius + 1.5) * CHUNK;
+  const { mode, player } = state, far = (radius + 1.5) * CHUNK, base = state.base ?? 0;
   const pan = state.pan ?? [0, 0];
   let eye, target, focus = [player.x, player.z], half = null, need = radius;
   if (mode === 'top' || mode === 'iso') {
@@ -26,9 +27,9 @@ export function cameraFor(state, aspect, radius) {
     const src = mode === 'free' ? state.free : player, pitch = clamp(src.pitch ?? 0, -1.45, 1.45);
     const [fx, fz] = forwardOf(src.yaw), cp = Math.cos(pitch), dir = [fx * cp, Math.sin(pitch), fz * cp];
     if (mode === 'free') { eye = [src.x, src.y, src.z]; focus = [src.x, src.z]; }
-    else if (mode === 'third') { const back = state.back ?? 6; eye = [player.x - dir[0] * back, 1.6 + 1.4 - dir[1] * back * 0.6 + 0.6, player.z - dir[2] * back]; eye[1] = Math.max(0.6, eye[1]); }
-    else eye = [player.x, 1.7, player.z];
-    target = mode === 'third' ? [player.x, 1.5, player.z] : [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
+    else if (mode === 'third') { const back = state.back ?? 6; eye = [player.x - dir[0] * back, base + 1.6 + 1.4 - dir[1] * back * 0.6 + 0.6, player.z - dir[2] * back]; eye[1] = Math.max(base + 0.6, eye[1]); }
+    else eye = [player.x, base + 1.7, player.z];
+    target = mode === 'third' ? [player.x, base + 1.5, player.z] : [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
     perspective(proj, clamp(state.fov, FOV.min, FOV.max) * Math.PI / 180, aspect, 0.25, far);
     lookAt(view, eye, target);
   }

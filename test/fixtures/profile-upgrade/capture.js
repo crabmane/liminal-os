@@ -127,6 +127,12 @@ function drive(source, profile) {
     const model = m.city.addModel('Awning', new Uint8Array(fs.readFileSync(path.join(source, 'assets', 'city', 'kit', 'awning.glb'))));
     m.city.placeModel({ asset: model.id, x: 236, z: -226 });
   });
+  // The city past its first plan: an outer district zoned by its owner, and one unmarked passage found.
+  step('city-expand', can(m.city, 'found'), () => {
+    m.city.nameDistrict('outer_4_0', { name: 'Harbour', color: '#7fb8d9', zone: 'suburb' });
+    const contract = require(path.join(source, 'src', 'core', 'city', 'index.mjs')), now = m.city.state();
+    m.city.found([...contract.passagesOf(now.seed, now.edits, 0, 0).keys()][0]);
+  });
 
   step('pack', can(m.eco, 'install'), () => {
     for (const version of ['1.0.0', '1.1.0']) {

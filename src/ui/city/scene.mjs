@@ -2,7 +2,7 @@
 // Every solid is one of four unit meshes, so a whole district is a handful of draw calls.
 import { MESH, KIND, STRIDE } from './gl.mjs';
 import { hexRgb } from './math.mjs';
-import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS } from '../../core/city/index.mjs';
+import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS, idNumber, roofOf } from '../../core/city/index.mjs';
 
 export const PRESETS = Object.freeze({
   ps1: Object.freeze({ id: 'ps1', label: 'Retro PS1', height: 240, snap: true, dither: true, smooth: false, radius: 2, fog: 1.7, labels: 6 }),
@@ -32,8 +32,6 @@ export function putPart(out, id, x, y, z, quarter = 0, slots = SLOT_RGB, palette
     out[MESH[mesh]].push(px, py, pz, sx, sy, sz, c[0], c[1], c[2], -turn * Math.PI / 2, KIND[kind] ?? KIND.plain, 0, 0, 0);
   }
 }
-// A number below 1 that is stable for one building id: it picks which windows are lit.
-function idNumber(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return h / 9973; }
 
 // lit(building) returns the share of lit windows from real activity, or null for "scenery".
 // lod 0 is a block drawn in full; lod 1 is a block far from the camera: its buildings, roofs,
@@ -76,6 +74,9 @@ export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () =
     }
     if (look.vents && full) for (let i = 0; i < 3; i++) putPart(out, 'roof_unit', b.x + b.w * (i + 1) / 4, top + 0.5, cz, 0, { ...slots, $trim: shade(wall, 1.2) });
     if (full && look.roof === 'flat' && !look.crown && !look.vents && b.floors >= 3 && b.floors <= 8 && n > 0.55 && b.w >= 8 && b.d >= 8) putPart(out, 'water_tank', b.x + b.w * 0.3, top + 0.5, b.z + b.d * 0.3);
+    // A roof the walker can stand on has a lift head and, on a home or a hotel, a small garden. They
+    // are the roof's own parts (spaces.mjs), drawn here so they are there from the street as well.
+    if (full) for (const p of roofOf(b)?.parts ?? []) if (!p.drawn) putPart(out, p.part, p.x, top + 0.5, p.z, p.rot, slots);
     // The door, and over it a lit sign in the district's colour when the building opens something.
     const [dx, dz] = b.door, ns = b.rot === 0 || b.rot === 2, ox = b.rot === 1 ? 1 : b.rot === 3 ? -1 : 0, oz = b.rot === 0 ? -1 : b.rot === 2 ? 1 : 0;
     if (full) putPart(out, 'door_frame', dx + ox * 0.9, 0.2, dz + oz * 0.9, b.rot, slots);

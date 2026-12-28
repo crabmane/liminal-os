@@ -4,6 +4,7 @@
 // Everything here is plain data with integer coordinates: the Godot edition reads the same table
 // from test/fixtures/city/contract.json.
 import { typeOf } from './types.mjs';
+import { hashText, mix } from './rng.mjs';
 
 export const CHUNK = 64;          // metres per chunk side
 export const ROAD = 8;            // road strip along a chunk's west (min x) and north (min z) edge
@@ -179,6 +180,14 @@ export function districtAt(cx, cz) {
   const core = BY_GRID.get(dx + ',' + dz) ?? null;
   const i = cx - ORIGIN[0] - dx * DISTRICT_CHUNKS, j = cz - ORIGIN[1] - dz * DISTRICT_CHUNKS;
   return { id: core ? core.id : `outer_${dx}_${dz}`, core, grid: [dx, dz], i, j };
+}
+// The name a district past the first twelve has until its owner gives it one: two words picked by
+// its place and the seed, so it is the same in every edition and after every restart.
+const NAME_A = Object.freeze(['Lower', 'Upper', 'Old', 'New', 'North', 'South', 'East', 'West', 'Far', 'Inner', 'Outer', 'Long', 'High', 'Low', 'Grey', 'Quiet']);
+const NAME_B = Object.freeze(['Annex', 'Reach', 'Terrace', 'Quarter', 'Sidings', 'Arcade', 'Commons', 'Yards', 'Heights', 'Wharf', 'Causeway', 'Parade', 'Hollow', 'Crossing', 'Exchange', 'Meadow']);
+export function outerName(seed, dx, dz) {
+  const h = mix(hashText(seed + ':district'), dx, dz);
+  return NAME_A[h % NAME_A.length] + ' ' + NAME_B[(h >>> 8) % NAME_B.length];
 }
 // The chunk at the north-west corner of a district, and its bounds in metres.
 export function districtChunks(grid) {

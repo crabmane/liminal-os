@@ -9,6 +9,7 @@ const city = require('./city/index.mjs');
 
 const HISTORY = 40;
 const LOG_KEEP = 500;
+const FOUND_KEEP = 512;
 const CHANGES = Object.freeze(['name', 'type', 'style', 'tint', 'floors', 'app', 'room']);
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d;
 const chunkOf = (v) => Math.floor(v / city.CHUNK);
@@ -22,6 +23,7 @@ class CityStore {
       CREATE TABLE IF NOT EXISTS city_history (id INTEGER PRIMARY KEY, seed TEXT NOT NULL, edits TEXT NOT NULL, damaged INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS city_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, op TEXT NOT NULL, target TEXT, detail TEXT);
       CREATE TABLE IF NOT EXISTS city_assets (id TEXT PRIMARY KEY, name TEXT NOT NULL, bytes INTEGER NOT NULL, triangles INTEGER NOT NULL, size TEXT NOT NULL, data TEXT NOT NULL, added_at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS city_found (seed TEXT NOT NULL, id TEXT NOT NULL, found_at TEXT NOT NULL, PRIMARY KEY (seed, id)) WITHOUT ROWID;
     `);
     this.db.prepare('INSERT OR IGNORE INTO city_state(singleton,seed,edits,revision) VALUES (1,?,?,0)').run(city.DEFAULT_SEED, JSON.stringify(city.emptyEdits()));
   }
@@ -39,7 +41,7 @@ class CityStore {
   }
   state() {
     const s = this.read();
-    return { format: city.FORMAT, ...s, pluginTypes: city.pluginTypes(), canUndo: !!this.db.prepare('SELECT id FROM city_history WHERE damaged=0 ORDER BY id DESC LIMIT 1').get(),
+    return { format: city.FORMAT, ...s, pluginTypes: city.pluginTypes(), found: this.db.prepare('SELECT id FROM city_found WHERE seed=? ORDER BY found_at,id').all(s.seed).map((r) => r.id), canUndo: !!this.db.prepare('SELECT id FROM city_history WHERE damaged=0 ORDER BY id DESC LIMIT 1').get(),
       counts: { placed: s.edits.buildings.length, changed: Object.keys(s.edits.overrides).length, removed: s.edits.removed.length } };
   }
   note(op, target, detail) {
@@ -66,7 +68,7 @@ class CityStore {
   }
   block(cx, cz) {
     const s = this.read();
-    return city.applyEdits(city.chunk(s.seed, cx, cz), s.edits);
+    return city.blockOf(s.seed, cx, cz, s.edits);
   }
   directory() { const s = this.read(); return city.directory(s.seed, s.edits); }
   find(id) {
@@ -88,7 +90,7 @@ class CityStore {
       const placed = edits.buildings.find((b) => b.id === id);
       if (placed) Object.assign(placed, clean);
       else {
-        if (!this.existsGenerated(seed, id)) throw Error('No such building in this city.');
+        if (!this.existsGenerated(seed, id, edits)) throw Error('No such building in this city.');
         edits.overrides[id] = { ...edits.overrides[id], ...clean };
       }
       return { edits };
@@ -98,7 +100,7 @@ class CityStore {
   fits(seed, edits, b) {
     const cx = chunkOf(b.x), cz = chunkOf(b.z), lx = b.x - cx * city.CHUNK, lz = b.z - cz * city.CHUNK, lo = city.ROAD + city.WALK;
     if (lx < lo || lz < lo || lx + b.w > city.CHUNK - city.WALK || lz + b.d > city.CHUNK - city.WALK) throw Error('A building stands inside one block, clear of the roads and sidewalks.');
-    if (city.applyEdits(city.chunk(seed, cx, cz), edits).buildings.some((o) => o.id !== b.id && overlaps(b, o))) throw Error('Another building already stands there.');
+    if (city.blockOf(seed, cx, cz, edits).buildings.some((o) => o.id !== b.id && overlaps(b, o))) throw Error('Another building already stands there.');
   }
   // Move or turn a building the owner placed. Generated and named buildings stay where the seed put them.
   move(id, to) {
@@ -106,7 +108,7 @@ class CityStore {
     if (!to || typeof to !== 'object' || Array.isArray(to)) throw Error('Say where the building goes.');
     return this.change('move', id, { x: to.x, z: to.z, rot: to.rot }, (seed, edits) => {
       const at = edits.buildings.findIndex((b) => b.id === id);
-      if (at < 0) throw Error(this.existsGenerated(seed, id) ? 'Only a building you placed can be moved.' : 'No such building in this city.');
+      if (at < 0) throw Error(this.existsGenerated(seed, id, edits) ? 'Only a building you placed can be moved.' : 'No such building in this city.');
       const next = city.validBuilding({ ...edits.buildings[at], x: to.x ?? edits.buildings[at].x, z: to.z ?? edits.buildings[at].z, rot: to.rot ?? edits.buildings[at].rot });
       this.fits(seed, edits, next);
       edits.buildings[at] = next;
@@ -158,7 +160,7 @@ class CityStore {
     const p = city.validProp({ rot: 0, ...input, id: 'k_' + randomBytes(4).toString('hex') });
     return this.change('prop', p.id, { part: p.part, x: p.x, z: p.z }, (seed, edits) => {
       if (edits.props.length >= city.LIMITS.props) throw Error(`A city keeps at most ${city.LIMITS.props} placed parts.`);
-      if (city.applyEdits(city.chunk(seed, chunkOf(p.x), chunkOf(p.z)), edits).buildings.some((b) => p.x > b.x && p.x < b.x + b.w && p.z > b.z && p.z < b.z + b.d)) throw Error('A building stands there.');
+      if (city.blockOf(seed, chunkOf(p.x), chunkOf(p.z), edits).buildings.some((b) => p.x > b.x && p.x < b.x + b.w && p.z > b.z && p.z < b.z + b.d)) throw Error('A building stands there.');
       edits.props.push(p);
       return { edits };
     });
@@ -217,7 +219,7 @@ class CityStore {
     return this.change('stand', m.id, { asset: m.asset, x: m.x, z: m.z }, (seed, edits) => {
       if (!this.db.prepare('SELECT id FROM city_assets WHERE id=?').get(m.asset)) throw Error('No such imported model.');
       if (edits.models.length >= city.LIMITS.models) throw Error(`A city keeps at most ${city.LIMITS.models} placed models.`);
-      if (city.applyEdits(city.chunk(seed, chunkOf(m.x), chunkOf(m.z)), edits).buildings.some((b) => m.x > b.x && m.x < b.x + b.w && m.z > b.z && m.z < b.z + b.d)) throw Error('A building stands there.');
+      if (city.blockOf(seed, chunkOf(m.x), chunkOf(m.z), edits).buildings.some((b) => m.x > b.x && m.x < b.x + b.w && m.z > b.z && m.z < b.z + b.d)) throw Error('A building stands there.');
       edits.models.push(m);
       return { edits };
     });
@@ -230,9 +232,26 @@ class CityStore {
       return { edits };
     });
   }
-  existsGenerated(seed, id) {
+  // The owner walked through the unmarked door of this building: it is remembered for this seed, so
+  // fast travel can list it from now on. This is the only thing a passage ever writes, and it is
+  // refused for a building that hides none. Not an edit: nothing to undo, and Reset leaves it.
+  found(id) {
+    city.validId(id);
+    return this.tx(() => {
+      const s = this.read(), b = city.buildingById(s.seed, s.edits, id);
+      if (!b || !city.passageOf(s.seed, s.edits, b)) throw Error('There is no unmarked door in that building.');
+      if (!this.db.prepare('SELECT id FROM city_found WHERE seed=? AND id=?').get(s.seed, id)) {
+        if (this.db.prepare('SELECT COUNT(*) n FROM city_found WHERE seed=?').get(s.seed).n >= FOUND_KEEP) throw Error(`A city remembers at most ${FOUND_KEEP} found passages.`);
+        this.db.prepare('INSERT INTO city_found(seed,id,found_at) VALUES (?,?,?)').run(s.seed, id, this.now());
+        this.note('found', id, null);
+      }
+      return this.state();
+    });
+  }
+  // Whether the seed makes a building with this id, in the zone its district has now.
+  existsGenerated(seed, id, edits = null) {
     const g = /^g_(-?\d+)_(-?\d+)_\d+$/.exec(id);
-    if (g) return city.chunk(seed, Number(g[1]), Number(g[2])).buildings.some((b) => b.id === id);
+    if (g) return city.chunk(seed, Number(g[1]), Number(g[2]), city.zoningOf(edits, Number(g[1]), Number(g[2]))).buildings.some((b) => b.id === id);
     return city.directory(seed).some((b) => b.id === id);
   }
   // Put a new building on free ground inside one block. The store mints the id.
@@ -254,7 +273,7 @@ class CityStore {
       const n = edits.buildings.findIndex((b) => b.id === id);
       if (n >= 0) { edits.buildings.splice(n, 1); return { edits }; }
       if (!id.startsWith('g_')) throw Error('A named building cannot be removed. Assign it a different app instead.');
-      if (!this.existsGenerated(seed, id)) throw Error('No such building in this city.');
+      if (!this.existsGenerated(seed, id, edits)) throw Error('No such building in this city.');
       if (!edits.removed.includes(id)) edits.removed.push(id);
       delete edits.overrides[id];
       return { edits };

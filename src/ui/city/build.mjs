@@ -1,9 +1,13 @@
 // City Hall's building tools: everything an owner can arrange, as ordinary forms. Each button is
 // one allowlisted city operation checked by the city contract in the main process; nothing here
 // writes a file or runs anything. No tool is locked: there is no currency in the city.
-import { STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior } from '../../core/city/index.mjs';
+import { STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior,
+  ZONE_IDS, districtAt, outerName, zoneOf } from '../../core/city/index.mjs';
 
 const STEP = 2; // metres a placed building moves per press
+// What each kind of zoning is called in the district tool.
+export const ZONE_WORDS = Object.freeze({ civic: 'Civic buildings', office: 'Office towers', housing: 'Apartments', campus: 'Campus and laboratories', stacks: 'Archives', industry: 'Data centres and warehouses',
+  studio: 'Studios', retail: 'Shops and malls', suburb: 'Houses', leisure: 'Venues', transit: 'Stations and garages', forgotten: 'Abandoned towers' });
 
 export function cityBuild({ call, act, say, node, button, row, text, box, city }, { state, all, staff, models = [] }) {
   const out = node('div', null, { class: 'city-build' });
@@ -17,7 +21,8 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
   // One change: run it, read the city again, say what happened. A refusal is shown as it is worded.
   const change = (does, done) => act(async () => { await does(); await city.refresh(); say(done); });
   const here = city.here?.() ?? { x: 36, z: 52, cx: 0, cz: 0, districtId: 'central', core: true, pattern: 'plaza', street: 'road', named: true, parts: [] };
-  const placeName = (id) => district(id)?.name ?? state.edits.districts?.[id]?.name ?? 'the outer city';
+  const grid = here.grid ?? districtAt(here.cx, here.cz).grid, generatedName = outerName(state.seed, grid[0], grid[1]);
+  const placeName = (id) => district(id)?.name ?? state.edits.districts?.[id]?.name ?? generatedName;
 
   // ---- the look of the whole city -----------------------------------------------------------------
   const theme = select('City theme', THEME_IDS.map((id) => [id, THEMES[id].name + ' · ' + THEMES[id].about]), state.edits.theme ?? 'standard');
@@ -36,10 +41,14 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
   if (state.edits.blocks?.[here.cx + ',' + here.cz]) blockActs.push(button('Give the block back to the seed', () => change(() => call('cityBlock', here.cx, here.cz, null), 'The block is as the seed made it.')));
   blockBox.append(row(...blockActs));
   if (!here.core) {
-    const name = input('District name', state.edits.districts?.[here.districtId]?.name ?? '');
-    const acts = [name, button('Name this district', () => change(() => call('cityDistrict', here.districtId, { name: name.value }), 'District named.'))];
-    if (state.edits.districts?.[here.districtId]) acts.push(button('Drop the name', () => change(() => call('cityDistrict', here.districtId, null), 'The district has its generated name again.')));
-    blockBox.append(text('Districts past the first twelve are yours to name.', true), row(...acts));
+    // A district past the first twelve: its name and what is built there are the owner's to choose.
+    const own = state.edits.districts?.[here.districtId], seeded = zoneOf(state.seed, here.cx, here.cz);
+    const name = input('District name', own?.name ?? generatedName);
+    const zoning = select('Zoning of this district', [['', `As the seed chose · ${ZONE_WORDS[seeded] ?? seeded}`], ...ZONE_IDS.map((z) => [z, ZONE_WORDS[z] ?? z])], own?.zone ?? '');
+    const acts = [name, zoning, button('Save this district', () => change(() => call('cityDistrict', here.districtId, { name: name.value || generatedName, ...(own?.color ? { color: own.color } : {}), ...(chosen(zoning) ? { zone: chosen(zoning) } : {}) }),
+      chosen(zoning) ? `District saved. Its blocks are built as ${(ZONE_WORDS[chosen(zoning)] ?? chosen(zoning)).toLowerCase()} now; what you placed stayed.` : 'District saved.'))];
+    if (own) acts.push(button('Give the district back to the seed', () => change(() => call('cityDistrict', here.districtId, null), 'The district has its generated name and zoning again.')));
+    blockBox.append(text('Districts past the first twelve are yours to name and to zone. Zoning grows other buildings on the district\'s nine blocks. What you placed stays where it is, and a change to a generated building stays as long as its lot does.', true), row(...acts));
   }
   out.append(blockBox);
 

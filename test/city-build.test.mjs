@@ -327,8 +327,13 @@ test('City Hall\'s tools: a placed building moves and turns, agents are placed, 
   assert.deepEqual(ui.calls.at(-1), ['cityMove', mine.id, { rot: 1 }]);
   await ui.press('Give the block back to the seed');
   assert.deepEqual(ui.calls.at(-1), ['cityBlock', 8, 0, null]);
-  ui.type('District name', 'Harbour Yard'); await ui.press('Name this district');
+  // An outer district: its generated name is offered, and naming it alone sends no zoning.
+  assert.equal(ui.el.querySelector('input[aria-label="District name"]').getAttribute('value'), city.outerName(SEED, 4, 1));
+  ui.type('District name', 'Harbour Yard'); await ui.press('Save this district');
   assert.deepEqual(ui.calls.at(-1), ['cityDistrict', 'outer_4_1', { name: 'Harbour Yard' }]);
+  ui.pick('Zoning of this district', 'suburb'); await ui.press('Save this district');
+  assert.deepEqual(ui.calls.at(-1), ['cityDistrict', 'outer_4_1', { name: 'Harbour Yard', zone: 'suburb' }]);
+  assert.match(ui.said.at(-1), /built as houses now; what you placed stayed/);
   ui.pick('Workplace of Mara', 'central.city-hall'); await ui.press('Move Mara');
   assert.deepEqual(ui.calls.at(-1), ['cityAssign', 'a1', 'central.city-hall']);
   ui.pick('Workplace of Mara', ''); await ui.press('Move Mara');
@@ -358,5 +363,39 @@ test('the design document counts the city operations the window may call as the 
   const said = /where (\d+) `city\*` operations are allowlisted/.exec(fs.readFileSync(new URL('../docs/city/CITY_DESIGN.md', import.meta.url), 'utf8'));
   assert.ok(said, 'docs/city/CITY_DESIGN.md says how many');
   assert.equal(Number(said[1]), ops.size, [...ops].join(' '));
+});
+
+test('the store zones an outer district, keeps what was built there, and remembers a found passage once', (t) => {
+  const store = open(t), { cx, cz } = OUTER, id = city.districtAt(cx, cz).id;
+  const placed = store.place(lot(PARK.cx, PARK.cz)).edits.buildings[0];
+  let s = store.nameDistrict(id, { name: 'Harbour', zone: 'suburb' });
+  assert.deepEqual(s.edits.districts[id], { name: 'Harbour', zone: 'suburb' });
+  assert.ok(store.block(cx, cz).buildings.every((b) => b.style === 'house'), 'the block is houses now');
+  assert.throws(() => store.nameDistrict(id, { name: 'Harbour', zone: 'casino' }), /Unknown zoning/);
+  assert.throws(() => store.nameDistrict('central', { name: 'Mine', zone: 'suburb' }), /past the first twelve/);
+  // A generated building of the new zone can be changed; one that only the old zone had is no building now.
+  const house = store.block(cx, cz).buildings[0];
+  assert.equal(store.alter(house.id, { name: 'Corner house' }).edits.overrides[house.id].name, 'Corner house');
+  assert.throws(() => store.alter(`g_${cx}_${cz}_40`, { name: 'x' }), /No such building/);
+  assert.equal(store.undo().edits.overrides[house.id], undefined);
+  assert.deepEqual(store.nameDistrict(id, null).edits.districts, {});
+  assert.deepEqual(store.block(cx, cz).buildings, OUTER.buildings, 'given back to the seed, the block is as it was');
+  assert.ok(store.state().edits.buildings.some((b) => b.id === placed.id));
+
+  // Found passages: only a building that hides one, once, kept apart from the edits and from Undo and Reset.
+  const [doorId] = [...city.passagesOf(SEED, store.state().edits, 0, 0).keys()];
+  assert.deepEqual(store.state().found, []);
+  const revision = store.state().revision;
+  assert.deepEqual(store.found(doorId).found, [doorId]);
+  assert.deepEqual(store.found(doorId).found, [doorId], 'the same door again changes nothing');
+  assert.equal(store.state().revision, revision, 'finding a passage is not an edit');
+  assert.throws(() => store.found('central.city-hall'), /no unmarked door/);
+  assert.throws(() => store.found('g_0_0_99'), /no unmarked door/);
+  assert.throws(() => store.found('../x'), /./);
+  store.reset();
+  assert.deepEqual(store.state().found, [doorId], 'clearing every change does not forget what was found');
+  store.change('seed', null, null, () => ({ seed: 'another-seed' }));
+  assert.deepEqual(store.state().found, [], 'another seed is another city: nothing is found there yet');
+  assert.deepEqual(store.log(20).filter((e) => e.op === 'found').map((e) => e.target), [doorId]);
 });
 

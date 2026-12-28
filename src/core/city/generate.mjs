@@ -36,10 +36,12 @@ export function zoneOf(seed, cx, cz) {
   return where.core ? where.core.zone : ZONE_IDS[mix(hashText(seed), where.grid[0], where.grid[1], 77) % ZONE_IDS.length];
 }
 
-export function chunk(seed, cx, cz) {
+// zoning is the owner's zone for this block's district, where one was chosen (blockOf passes it): it
+// replaces the zone the seed picked for a district past the first twelve, and nothing else.
+export function chunk(seed, cx, cz, zoning = null) {
   const where = districtAt(cx, cz), core = where.core, ox = cx * CHUNK, oz = cz * CHUNK;
   const r = rng(mix(hashText(seed), cx, cz));
-  const zoneId = zoneOf(seed, cx, cz), zone = ZONES[zoneId];
+  const zoneId = !core && zoning && Object.hasOwn(ZONES, zoning) ? zoning : zoneOf(seed, cx, cz), zone = ZONES[zoneId];
   const pick = r();
   const pattern = core ? core.plan[where.j][where.i] : zone.patterns[pick % zone.patterns.length];
   const lots = PATTERNS[pattern], buildings = [], props = [];
@@ -109,20 +111,48 @@ export function applyEdits(block, edits) {
   if (change?.pattern) { const bx = block.cx * CHUNK, bz = block.cz * CHUNK; block = landscape(block, change.pattern, edits.buildings.filter((b) => b.x >= bx && b.x < bx + CHUNK && b.z >= bz && b.z < bz + CHUNK)); }
   if (change?.street === 'walk') block = { ...block, street: 'walk', props: block.props.filter((p) => p.part !== 'crosswalk') };
   const removed = new Set(edits.removed), out = [];
+  const x0 = block.cx * CHUNK, z0 = block.cz * CHUNK;
+  const mine = edits.buildings.filter((b) => b.x >= x0 && b.x < x0 + CHUNK && b.z >= z0 && b.z < z0 + CHUNK);
   for (const b of block.buildings) {
     if (removed.has(b.id)) continue;
+    // What the owner placed stays where it is when the city around it is grown again (another seed,
+    // another zone): a generated building that would stand in the same place gives way.
+    if (b.origin === 'generated' && mine.some((m) => b.x < m.x + m.w && m.x < b.x + b.w && b.z < m.z + m.d && m.z < b.z + b.d)) continue;
     const o = edits.overrides[b.id];
     out.push(o ? { ...b, ...o, id: b.id, edited: true } : b);
   }
-  const x0 = block.cx * CHUNK, z0 = block.cz * CHUNK;
-  for (const b of edits.buildings) {
-    if (b.x >= x0 && b.x < x0 + CHUNK && b.z >= z0 && b.z < z0 + CHUNK) out.push({ ...b, districtId: block.districtId, origin: 'user', h: b.floors * FLOOR, door: doorOf(b.x, b.z, b.w, b.d, b.rot) });
-  }
+  for (const b of mine) out.push({ ...b, districtId: block.districtId, origin: 'user', h: b.floors * FLOOR, door: doorOf(b.x, b.z, b.w, b.d, b.rot) });
   // A building the owner placed clears the generated trees and furniture under it and a metre around.
-  const mine = out.filter((b) => b.origin === 'user');
   const kept = mine.length ? block.props.filter((p) => !mine.some((b) => p.x > b.x - 1 && p.x < b.x + b.w + 1 && p.z > b.z - 1 && p.z < b.z + b.d + 1)) : block.props;
   const placed = (edits.props ?? []).filter((p) => p.x >= x0 && p.x < x0 + CHUNK && p.z >= z0 && p.z < z0 + CHUNK).map((p) => ({ ...p, owner: true }));
   return { ...block, buildings: out, props: placed.length ? [...kept, ...placed] : kept };
+}
+
+// One block as the city has it now: generated from the seed, zoned as the owner zoned its district,
+// with the owner's edits laid over it. Everything that shows or asks about a block goes through here.
+export function zoningOf(edits, cx, cz) {
+  const where = districtAt(cx, cz);
+  return where.core ? null : edits?.districts?.[where.id]?.zone ?? null;
+}
+export function blockOf(seed, cx, cz, edits = null) {
+  return applyEdits(chunk(seed, cx, cz, zoningOf(edits, cx, cz)), edits);
+}
+// A building by its stable id, wherever it stands, or null. A generated id names its block; a named
+// building is looked up in its district; one the owner placed is found by where it stands.
+export function buildingById(seed, edits, id) {
+  if (typeof id !== 'string') return null;
+  const g = /^g_(-?\d+)_(-?\d+)_\d+$/.exec(id);
+  if (g) return blockOf(seed, Number(g[1]), Number(g[2]), edits).buildings.find((b) => b.id === id) ?? null;
+  const own = edits?.buildings.find((b) => b.id === id);
+  if (own) return blockOf(seed, Math.floor(own.x / CHUNK), Math.floor(own.z / CHUNK), edits).buildings.find((b) => b.id === id) ?? null;
+  const d = DISTRICTS.find((x) => id.startsWith(x.id + '.'));
+  if (!d) return null;
+  const c = districtChunks(d.grid);
+  for (let cz = c.cz0; cz <= c.cz1; cz++) for (let cx = c.cx0; cx <= c.cx1; cx++) {
+    const found = blockOf(seed, cx, cz, edits).buildings.find((b) => b.id === id);
+    if (found) return found;
+  }
+  return null;
 }
 
 // Every named building of the twelve districts with any edits applied, and every building the
@@ -132,7 +162,7 @@ export function directory(seed, edits = null) {
   for (const d of DISTRICTS) {
     const c = districtChunks(d.grid);
     for (let cz = c.cz0; cz <= c.cz1; cz++) for (let cx = c.cx0; cx <= c.cx1; cx++) {
-      for (const b of applyEdits(chunk(seed, cx, cz), edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
+      for (const b of blockOf(seed, cx, cz, edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
     }
   }
   // Past the twelve districts the city is endless, so only what the owner placed or changed there is listed.
@@ -143,7 +173,7 @@ export function directory(seed, edits = null) {
     for (const key of more) {
       const [cx, cz] = key.split(',').map(Number);
       if (districtAt(cx, cz).core) continue;
-      for (const b of applyEdits(chunk(seed, cx, cz), edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
+      for (const b of blockOf(seed, cx, cz, edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
     }
   }
   return out;

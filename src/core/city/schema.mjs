@@ -5,7 +5,7 @@ import { STYLES, PLUGIN_TYPE, typeOf } from './types.mjs';
 import { PANELS, THEME_IDS } from './looks.mjs';
 import { ROOM_KINDS } from './interior.mjs';
 import { part } from './kit.mjs';
-import { CHUNK } from './districts.mjs';
+import { CHUNK, ZONE_IDS } from './districts.mjs';
 
 export const FORMAT = 'liminal-city/1';
 export const DEFAULT_SEED = 'liminal-city';
@@ -106,8 +106,9 @@ export function validProp(v) {
   return { id: v.id, part: v.part, x: v.x, z: v.z, rot: v.rot ?? 0 };
 }
 export function validDistrict(v) {
-  only(v, ['name', 'color'], 'A district');
+  only(v, ['name', 'color', 'zone'], 'A district');
   const out = { name: validName(v.name) };
+  if (v.zone !== undefined) { if (typeof v.zone !== 'string' || !ZONE_IDS.includes(v.zone)) throw Error('Unknown zoning for a district.'); out.zone = v.zone; }
   if (v.color !== undefined) { if (typeof v.color !== 'string' || !COLOR.test(v.color)) throw Error('A district colour is written like #7fe9ff.'); out.color = v.color; }
   return out;
 }

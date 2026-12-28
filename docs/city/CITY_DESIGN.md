@@ -115,6 +115,44 @@ first twelve districts cannot be redrawn; a building's room is chosen from the g
 not furnished by hand; a single building cannot be exported as a template of its own (a layout
 file is the unit that is shared); the Godot edition does not read any of these yet (M10).
 
+## Past the first plan
+
+**The city has no edge.** `chunk(seed, cx, cz)` answers for any block up to 262 km from the plaza,
+and the window keeps at most 160 blocks loaded: blocks are generated around the camera and the
+farthest are dropped (`world.mjs`). A block walked back to is generated again and is the same block.
+
+**A district past the first twelve** has a stable id (`outer_<x>_<y>`), a name made from the seed
+(`outerName`) and a zone the seed picked. Its owner can rename it and zone it from City Hall, one of
+twelve kinds from office towers to houses. Zoning grows other buildings on the district's nine blocks
+and never touches what the owner did:
+
+- a building the owner placed stays where it is, and a generated building that would now stand in
+  the same place gives way (`applyEdits`), after a new zone and after a new seed alike;
+- a change to a generated building belongs to its lot (`g_<cx>_<cz>_<lot>`), so it is still there as
+  long as that lot is;
+- the twelve named districts keep their plans whatever the document says.
+
+**Below, above and between** (`src/core/city/spaces.mjs`). All three are generated from the seed,
+the edits and one building, like rooms: nothing is stored, and each is the same after every restart.
+
+| Place | Where | How you get there |
+| --- | --- | --- |
+| The service level | One corridor under every block that has a building of three floors or more, a station, a garage, a data centre or a warehouse | "Stairs down" in the room of each such building; a tunnel leads on wherever the next block has a service level too |
+| A roof | The flat roof of a building of two floors or more, at least 10 m square (16 m under a crown) | "Lift to the roof" in its room. The roof is a place in the city, not a separate scene: you look down on the streets. You keep back from the edge and walk around the vents, the tank, the lift head and, on homes and hotels, a small garden |
+| An unmarked passage | Behind the room of about one generated building in sixteen (one in four in the Forgotten District) | An unmarked door. Passages come in pairs that lead to each other; one without a partner comes out on the service level or the roof, one way |
+
+A door of any of these only moves the walker. Every door is generated together with its other side,
+and `test/city-expand.test.mjs` walks to every door of every room, service level, roof and passage
+in the first twelve districts and a ring around them (about 850 rooms) and follows it back.
+
+The one thing any of this saves is which unmarked doors the owner has walked through
+(`city_found`, per seed, by the operation `cityFound`), so fast travel can list them. It is not an
+edit: Undo and "Clear every change" leave it. A passage is scenery; it runs and opens nothing.
+
+Not built: a second storey inside a building (a room is one floor, the roof is the other place you
+can stand); stairs and lifts are doors, not rides; trains on the service level come with M8; the
+Godot edition has none of these yet (M10).
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
@@ -131,7 +169,7 @@ with the same doors. It can also be chosen by hand. It is the "simplified 2D cit
 
 **The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
 shell or network access. It reaches saved state through the one existing IPC entry
-(`liminal2d:call`), where 27 `city*` operations are allowlisted and world-scoped (a test counts
+(`liminal2d:call`), where 28 `city*` operations are allowlisted and world-scoped (a test counts
 them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
 the main process; the window never sees a path.
 

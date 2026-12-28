@@ -1,6 +1,6 @@
 // The part of the city that is loaded: blocks are generated around the camera as it moves and
 // dropped behind it. Also answers the walker's questions: what is solid here, which door is near.
-import { CHUNK, chunk, applyEdits, opensOf, hits } from '../../core/city/index.mjs';
+import { CHUNK, blockOf, opensOf, hits } from '../../core/city/index.mjs';
 import { buildBlock, join } from './scene.mjs';
 
 const KEEP = 160; // blocks kept in memory before the farthest are dropped
@@ -15,7 +15,7 @@ export function createWorld() {
   function get(cx, cz, lod = null) {
     const k = key(cx, cz);
     let e = blocks.get(k);
-    if (!e) { e = { block: applyEdits(chunk(seed, cx, cz), edits), meshes: [null, null], stamp: 0 }; blocks.set(k, e); }
+    if (!e) { e = { block: blockOf(seed, cx, cz, edits), meshes: [null, null], stamp: 0 }; blocks.set(k, e); }
     if (lod !== null && !e.meshes[lod]) e.meshes[lod] = buildBlock(e.block, { preset, lit, lod, theme });
     return e;
   }

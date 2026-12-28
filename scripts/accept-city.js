@@ -134,6 +134,31 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('R again leaves the room for the same door on the street', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
   }
 
+  // ---- M7: the lift to the roof, the stairs to the service level under the block ---------------------
+  if (webgl) {
+    const nearIs = (id) => p.waitForFunction((want) => document.getElementById('city-layer').dataset.near === want, id, { timeout: 20000 });
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    const walkTo = async (key, id) => { await p.keyboard.down(key); await nearIs(id); await p.keyboard.up(key); await p.waitForTimeout(200); };
+    await p.keyboard.press('r'); await spaceIs('room');
+    await walkTo('d', 'lift');
+    await p.keyboard.press('e'); await spaceIs('roof'); await p.waitForTimeout(900);
+    s = await city(p);
+    check('The lift goes to the roof: the walker stands on top of the tower, out in the city', s.place === 'Roof of Central Administration Tower' && /Lift down into Central Administration Tower/.test(s.prompt) && !s.inside && /blocks/.test(s.stats), { place: s.place, prompt: s.prompt, stats: s.stats });
+    await shot(p, 'city-05d-roof');
+    await p.keyboard.press('e'); await spaceIs('room');
+    await walkTo('a', 'down');
+    await p.keyboard.press('e'); await spaceIs('under'); await p.waitForTimeout(500);
+    s = await city(p);
+    check('Stairs lead down to the service level under the block, where the same stairs lead back up', /^Service level · block 0, -1$/.test(s.place) && /Stairs up to Central Administration Tower/.test(s.prompt), { place: s.place, prompt: s.prompt });
+    await shot(p, 'city-05e-service-level');
+    await p.keyboard.press('e'); await spaceIs('room');
+    await walkTo('d', 'exit');
+    await p.keyboard.press('e'); await spaceIs('');
+    await nearIs('central.admin-tower');
+    s = await city(p);
+    check('The way out returns to the tower\'s street door', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
+  }
+
   // ---- M5: a hired agent is a character in the city, idle because nothing is recorded for it --------
   // Hired through the same call Command Mode makes. The scripted demo provider is not AI and says so.
   const hired = await p.evaluate(async () => {
