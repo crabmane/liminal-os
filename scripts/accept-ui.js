@@ -1062,6 +1062,18 @@ let app;
   check('The Plugin Store installs a catalog plugin, runs its sandboxed tool and applies a plugin theme',
     reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
     themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
+  // Every button on the page, and one of each kind that this page may not show, against its own background.
+  const dim = await p.evaluate(() => {
+    const light = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((n) => { const v = n / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const probes = ['', 'primary', 'stop'].map((kind) => { const b = document.createElement('button'); b.className = kind; b.textContent = 'probe ' + kind; document.body.append(b); return b; });
+    const low = [...document.querySelectorAll('button')].map((b) => {
+      const s = getComputedStyle(b), [x, y] = [light(s.color), light(s.backgroundColor)].sort((m, n) => n - m);
+      return { name: b.textContent.trim().slice(0, 40), opaque: s.backgroundColor.startsWith('rgb('), ratio: Math.round((x + 0.05) / (y + 0.05) * 10) / 10 };
+    }).filter((b) => b.opaque && b.ratio < 4.5);
+    probes.forEach((b) => b.remove());
+    return low;
+  });
+  check('Every button stays readable under a plugin theme', themed.on && dim.length === 0, dim);
   await shot(p, 'accept-2e-plugin-store');
 
   // M10 Relay Tower: open the worker link on this computer, make a one-time join code, enroll a real
