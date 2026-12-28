@@ -1,5 +1,16 @@
 # Build status
 
+## v0.49.4 · The Infinite City: the agents are its people (M5)
+
+Sixth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **Every agent on staff is a character with a workplace and a seat.** An Engineer works in the Software Development Studio, an Oracle in the Research Laboratory, a Sentinel at Cybersecurity, an Archivist in the Library; a profession from a plugin works in the Employee Offices. Seats are handed out in hiring order, so a later hire never moves an earlier one.
+- **Where a character is comes from recorded state alone.** A recorded working state sits at its desk under a green light. A held agent stands at its place under a red one. An agent waiting for you stands by the door under an amber one. An idle agent stands outside with no light and is called idle; nobody pretends to work. HR's off-duty switch, where the app records one, puts the agent by its home door. No model is called and nothing is random.
+- **You can find and reach them.** Name signs over each character, "Works here: …" on a building's card, a **People** list in City Hall with what is recorded and a Go there button, and fast travel that takes you to an agent and turns you to face it. A scripted agent is always marked "scripted, not AI".
+- **Passers-by are scenery and say so.** Up to two grey, unnamed walkers per block, made from the seed. They are never listed with the people, can be switched off in City controls, are left out of the lightest preset, and stand still under reduced motion.
+- **Honest limits.** Characters do not walk between places yet: when the recorded state changes, the character is at its new place at the next reading (within fifteen seconds). The Godot 3D edition has no people. The off-duty switch is read when the app's state carries it; on this version of main it does not yet.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 770 tests, 769 pass, 1 skipped by design (`test/city-people.test.mjs` is new); `xvfb-run -a npm run accept:city` 30 of 30 in the real window, where an agent hired through the app's own call is found by name and stands idle, marked scripted, by the Software Development Studio; `xvfb-run -a npm run accept:ui` 83 of 83. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.3 · The Infinite City: buildings that show what is recorded (M4)
 
 Fifth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [building registration](city/BUILDING_API.md)). Not a published release.

@@ -134,6 +134,25 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('R again leaves the room for the same door on the street', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
   }
 
+  // ---- M5: a hired agent is a character in the city, idle because nothing is recorded for it --------
+  // Hired through the same call Command Mode makes. The scripted demo provider is not AI and says so.
+  const hired = await p.evaluate(async () => {
+    try { const world = (await window.mall.call('summary')).worldId; return (await window.mall.scopedCall(world, 'harnessAgentCreate', { name: 'Mara', profession: 'Engineer', provider: { kind: 'scripted' } })).name; } catch (e) { return 'ERR ' + e.message; }
+  });
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.people === '1', null, { timeout: 25000 }).catch(() => {});
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  await p.keyboard.type('mara');
+  await p.waitForTimeout(300);
+  const foundPeople = await p.locator('#city-layer .city-travel li:not([hidden])').allTextContents();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'technology.dev-studio', null, { timeout: 10000 }).catch(() => {});
+  const personNotice = await p.evaluate(() => document.getElementById('notice')?.textContent ?? '');
+  check('A hired agent is a character in the city: found by name, idle by its workplace door, and marked scripted',
+    hired === 'Mara' && foundPeople[0] === 'Mara · agent, Engineer, idle' && /Mara, Engineer: idle \(scripted, not AI\)\. By the door of Software Development Studio\./.test(personNotice), { hired, foundPeople, personNotice });
+  await shot(p, 'city-09-agent');
+
   // ---- M2: fast travel, the map you can click, saved settings and a remapped key ---------------------
   await surface(p).focus();
   await p.keyboard.press('t');

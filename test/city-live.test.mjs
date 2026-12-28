@@ -106,7 +106,9 @@ test('search leads to a place: apps, agents, projects, departments and documents
   assert.equal(kinds('app').length, panels.size, 'one entry for every panel a building opens');
   assert.ok(kinds('app').some((e) => /^Command Mode · app, in /.test(e.label) && city.opensOf(e.building).panel === 'command'));
   assert.deepEqual(kinds('agent').map((e) => e.label), ['Mara · agent, Engineer, working', 'Ivo · agent, Oracle, idle', 'Tess · agent, Sentinel, waiting for you', 'Bad Name · agent, Engineer, held']);
-  assert.ok(kinds('agent').every((e) => e.building.id === 'agent.employee-offices' && named.includes(e.building)));
+  // Each agent leads to where it is right now (test/city-people.test.mjs): a seat's building, or a door.
+  assert.deepEqual(kinds('agent').map((e) => e.building.id), ['technology.dev-studio', 'research.research-lab', 'technology.cybersecurity-hq', 'technology.dev-studio']);
+  assert.ok(kinds('agent').every((e) => named.includes(e.building)));
   assert.deepEqual(kinds('project').map((e) => [e.label, e.entity]), [['Atlas · project', 'p1']]);
   assert.deepEqual(kinds('department').map((e) => e.label), ['Build crew · department']);
   assert.match(kinds('documents')[0].label, /^Documents and memories \(12\) · in Infinite Library$/);
@@ -226,7 +228,7 @@ test('fast travel finds an agent, a project, an app and a document, and goes to 
   assert.equal(ui.asked.filter((n) => n === 'harnessMemories').length, 3);
   await type('mara');
   menu.querySelector('li:not([hidden]) button').click();
-  assert.match(ui.said.at(-1), /You are at Employee Offices|You are at /);
+  assert.equal(ui.said.at(-1), 'Mara, Engineer: working on “Build”. Inside Software Development Studio.');
   ui.view.frame(300); ui.view.frame(500);
-  assert.equal(ui.layer.dataset.near, 'agent.employee-offices');
+  assert.equal(ui.layer.dataset.near, 'technology.dev-studio');
 });

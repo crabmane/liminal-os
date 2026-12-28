@@ -17,6 +17,24 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
   out.append(row(...acts));
   out.append(text(`Seed “${s.seed}” · ${all.length} named buildings · ${s.counts.placed} placed, ${s.counts.changed} changed, ${s.counts.removed} removed by you. Blocks come back from the seed; only your changes are saved.`, true));
 
+  // The agent tracker: every agent on staff, what is recorded of it, and where it is in the city.
+  await city.readLive?.();
+  const staff = city.people?.() ?? [];
+  const tracker = box(node('h3', 'People'), text(staff.length ? 'Every agent on staff, from recorded state. An idle agent is shown idle; nobody here is made up. Passers-by in the street are scenery and are not listed.' : 'No agent is on staff in this world, so the city has no people of its own. Passers-by in the street are scenery.', true));
+  tracker.classList?.add('city-people');
+  if (staff.length) {
+    const list = node('ul', null, { class: 'city-staff' });
+    for (const p of staff) {
+      const where = all.find((b) => b.id === p.place.buildingId), li = node('li');
+      li.dataset.agent = p.id; li.dataset.pose = p.pose;
+      li.append(node('strong', p.name), node('span', ' · ' + p.line.slice(p.name.length + 2) + ' ' + (p.place.space === 'room' ? 'Inside ' : 'By the door of ') + (where?.name ?? 'its workplace') + '.'));
+      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goToPerson(p.id)); }); go.setAttribute('aria-label', 'Go to ' + p.name + ' in the city'); li.append(row(go)); }
+      list.append(li);
+    }
+    tracker.append(list);
+  }
+  out.append(tracker);
+
   const filter = node('input', null, { type: 'search', id: 'city-filter', 'aria-label': 'Filter the city directory', placeholder: 'Filter buildings…', maxlength: '60', autocomplete: 'off', spellcheck: 'false' });
   const count = node('p', null, { class: 'muted', role: 'status', 'aria-live': 'polite' });
   out.append(filter, count);

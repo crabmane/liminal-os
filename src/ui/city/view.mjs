@@ -8,16 +8,23 @@ import { createWorld, chunkOf } from './world.mjs';
 import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR } from './scene.mjs';
 import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
-import { figure, WALKER } from './figure.mjs';
+import { figure, seated, badge, WALKER } from './figure.mjs';
+import { hexRgb } from './math.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
-  accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes } from '../../core/city/index.mjs';
+  accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
+  peopleOf, employeesOf, passersBy, passerAt, PASSERBY_LABEL, CHUNK } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
 const MAP_ZOOM = 260;
+// What a character's status light says. Only recorded states have one; idle and off duty have none.
+const BADGE = Object.freeze({ working: [0.45, 0.95, 0.6], waiting: [1, 0.82, 0.35], held: [1, 0.35, 0.3] });
+const POSE_WORD = Object.freeze({ working: 'working', waiting: 'waiting for you', held: 'held', idle: 'idle', off_duty: 'off duty' });
+const SCENERY_LOOKS = Object.freeze([[0.42, 0.43, 0.46], [0.36, 0.38, 0.42], [0.48, 0.46, 0.44], [0.33, 0.35, 0.38]].map((c) => Object.freeze({ skin: c, top: c, bottom: c.map((v) => v * 0.7), hair: c.map((v) => v * 0.6) })));
+const SEE_PEOPLE = 140; // metres
 const MAX_FRAME = 0.25, MAX_STEP = 0.05; // seconds: the longest frame that counts in full, and the longest single walking step
 
 // Why a building opens nothing, in words. Used by the view and by the directory panel.
@@ -48,6 +55,7 @@ export function cityView(ctx) {
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
   let inside = null; // { building, room, back, shown } while the walker is in a building's room
+  let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
@@ -63,8 +71,9 @@ export function cityView(ctx) {
   const named = () => (saved.seed ? directory(saved.seed, saved.edits) : []);
   // Documents are looked up in the Memory Archive's own index when three or more letters are typed.
   const findDocuments = async (q) => { try { const r = await ctx.call('harnessMemories', { q, limit: 6 }); return (r?.memories ?? []).map((m) => documentEntry(named(), m)).filter(Boolean); } catch { return []; } };
-  const travel = travelMenu(doc, { entries: () => cityIndex(named(), live.state), find: findDocuments, pick: (b) => goTo(b), closed: focusView });
-  const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
+  const travel = travelMenu(doc, { entries: () => cityIndex(named(), live.state), find: findDocuments, closed: focusView,
+    pick: (b, e) => { if (e?.kind !== 'agent' || !goToPerson(e.entity)) goTo(b); } });
+  const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id), closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
   hud.append(place, prompt, minimap, bar, help, stats, trouble, travel.element, card.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
@@ -127,6 +136,8 @@ export function cityView(ctx) {
     const pulse = pulseOf(state, machine), key = pulseKey(pulse);
     const changed = key !== live.key;
     live = { state: pulse ? state : null, pulse, key };
+    people = pulse ? peopleOf(state, named()).map((p) => ({ ...p, rgb: { skin: hexRgb(p.look.skin), top: hexRgb(p.look.top), bottom: hexRgb(p.look.top).map((v) => v * 0.45), hair: hexRgb(p.look.hair) } })) : [];
+    layer.dataset.people = String(people.length);
     if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
     return pulse;
   }
@@ -180,6 +191,15 @@ export function cityView(ctx) {
     if (mode() === 'free') setMode('first');
     focusView();
     ctx.say('You are at ' + b.name + '.');
+  }
+  // Go to an agent: to the door of the building it is at, turned to face it when it stands outside.
+  function goToPerson(id) {
+    const who = people.find((p) => p.id === id), b = who ? named().find((x) => x.id === who.place.buildingId) : null;
+    if (!b) return false;
+    goTo(b);
+    if (who.place.space === 'street') player.yaw = Math.atan2(who.place.x - player.x, -(who.place.z - player.z));
+    ctx.say(who.line + (who.place.space === 'room' ? ' Inside ' + b.name + '.' : ' By the door of ' + b.name + '.'));
+    return true;
   }
   // The actions that happen once per press, from the keyboard, a controller or a button.
   function trigger(action) {
@@ -271,9 +291,44 @@ export function cityView(ctx) {
     while (labelPool.length <= i) { const n = el('span', 'city-label'); labels.append(n); labelPool.push(n); }
     return labelPool[i];
   }
+  // The characters in view. Agents stand or sit where their recorded state puts them; passers-by
+  // are scenery from the seed, grey and unnamed. shown is kept for the labels.
+  let shown = [];
+  function drawPeople(cam, now) {
+    shown = [];
+    if (inside) {
+      for (const p of people) {
+        if (p.place.space !== 'room' || p.place.buildingId !== inside.building.id) continue;
+        (p.place.seated ? seated : figure)(dynamic, p.place.x, 0, p.place.z, p.place.yaw, p.rgb, 0);
+        if (BADGE[p.pose]) badge(dynamic, p.place.x, p.place.seated ? 1.72 : 2.02, p.place.z, BADGE[p.pose]);
+        shown.push({ x: p.place.x, y: p.place.seated ? 1.9 : 2.2, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+      }
+      return;
+    }
+    const fx = cam.focus[0], fz = cam.focus[1];
+    for (const p of people) {
+      if (p.place.space !== 'street' || Math.abs(p.place.x - fx) > SEE_PEOPLE || Math.abs(p.place.z - fz) > SEE_PEOPLE) continue;
+      figure(dynamic, p.place.x, 0.2, p.place.z, p.place.yaw, p.rgb, 0);
+      if (BADGE[p.pose]) badge(dynamic, p.place.x, 2.22, p.place.z, BADGE[p.pose]);
+      shown.push({ x: p.place.x, y: 2.4, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+    }
+    if (!prefs.passersBy || preset().props === false || !saved.seed) return;
+    const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
+    for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j)) {
+      const at = passerAt(walker, seconds);
+      figure(dynamic, at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
+    }
+  }
   function drawLabels(cam, w, h) {
-    const signs = world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).slice(0, preset().labels ?? 8);
+    const signs = inside ? [] : world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).slice(0, preset().labels ?? 8);
     let used = 0;
+    for (const s of shown.slice(0, 12)) {
+      const p = project(cam.viewProj, s.x, s.y, s.z);
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
+      const n = label(used++);
+      n.textContent = s.text; n.hidden = false; n.dataset.state = 'agent'; n.dataset.opens = 'no';
+      n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
+    }
     for (const s of signs) {
       const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
       if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
@@ -362,11 +417,12 @@ export function cityView(ctx) {
       }
       dynamic.length = 0;
       if (m !== 'first') figure(dynamic, player.x, 0.2, player.z, player.yaw, WALKER, stride);
+      drawPeople(cam, now);
       renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
       const light = inside ? INDOOR : m === 'top' ? { ...env, ambient: env.ambient.map((v) => Math.max(v, 0.62)) } : env;
       renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1 });
-      if (prefs.labels && now >= labelDue) { labelDue = now + 90; if (inside) for (const n of labelPool) n.hidden = true; else drawLabels(cam, w, h); }
+      if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
     frames++;
     if (now - fpsAt >= 1000) {
@@ -408,9 +464,10 @@ export function cityView(ctx) {
     // The saved city changed (an edit, an import, another world): read it again.
     async refresh() { if (active) { await load(); await readLive(); } else revision = -1; },
     // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
-    record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel }),
+    record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel, employees: employeesOf(people, building.id) }),
+    people: () => people,
     readLive, live: () => live.pulse,
-    goTo, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
+    goTo, goToPerson, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
     // The building at a place on the ground, as a click on the map finds it.
     select: (x, z) => pick([x, z]),
     card, travel,

@@ -14,3 +14,4 @@ export * from './glb.mjs';
 export * from './interior.mjs';
 export * from './live.mjs';
 export * from './registry.mjs';
+export * from './people.mjs';

@@ -8,6 +8,7 @@ import { opensLabel } from './looks.mjs';
 import { interior } from './interior.mjs';
 import { liveOf } from './live.mjs';
 import { FORMAT } from './schema.mjs';
+import { peopleOf } from './people.mjs';
 
 export const BUILDING_FIELDS = Object.freeze(['id', 'type', 'districtId', 'coordinates', 'app', 'points', 'interior', 'status', 'employees', 'telemetry', 'permissions', 'customization', 'persistence']);
 
@@ -41,6 +42,7 @@ export function registration(building, { pulse = null, hasPanel = () => true, em
   };
 }
 
+const WORDS_OF_POSE = Object.freeze({ waiting: 'waiting for you', idle: 'idle', off_duty: 'off duty', working: 'working', held: 'held' });
 const cap = (s) => s.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase());
 const WORD = Object.freeze({ planning: 'planning', working: 'working', tool: 'using a tool', collaborating: 'working with a colleague', testing: 'testing', approval: 'waiting for you', dependencies: 'waiting on other work', blocked: 'held', failed: 'held', idle: 'idle' });
 // Everything fast travel can find: districts, buildings, the apps behind them and, from the
@@ -58,9 +60,10 @@ export function cityIndex(buildings, state = null) {
     out.push({ kind: 'app', label: `${cap(opensLabel(o))} · app, in ${b.name}`, hay: opensLabel(o) + ' app ' + o.panel, building: b });
   }
   if (state && typeof state === 'object') {
-    const office = first('agent_office', 'staff_tower', 'admin_tower'), projects = first('project_office', 'admin_tower'), departments = first('department_office', 'org_hq', 'admin_tower'), library = first('infinite_library', 'memory_bank');
+    const projects = first('project_office', 'admin_tower'), departments = first('department_office', 'org_hq', 'admin_tower'), library = first('infinite_library', 'memory_bank');
     const text = (v, n = 60) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n) : '');
-    if (office) for (const a of Array.isArray(state.agents) ? state.agents : []) out.push({ kind: 'agent', label: `${text(a.name)} · agent, ${text(a.profession, 40)}, ${WORD[a.state] ?? 'idle'}`, hay: `${text(a.name)} ${text(a.profession, 40)} agent`, building: office, entity: a.id });
+    // An agent leads to where it is right now: its seat's building when working, a door when not.
+    for (const p of peopleOf(state, buildings)) { const b = buildings.find((x) => x.id === p.place.buildingId); if (b) out.push({ kind: 'agent', label: `${p.name} · agent, ${p.profession}, ${p.pose === 'working' || p.pose === 'held' ? WORD[state.agents.find((a) => a.id === p.id)?.state] ?? 'idle' : WORDS_OF_POSE[p.pose]}`, hay: `${p.name} ${p.profession} agent`, building: b, entity: p.id }); }
     if (projects) for (const p of Array.isArray(state.projects) ? state.projects : []) out.push({ kind: 'project', label: `${text(p.name)} · project`, hay: `${text(p.name)} project`, building: projects, entity: p.id });
     if (departments) for (const d of Array.isArray(state.departments) ? state.departments : []) out.push({ kind: 'department', label: `${text(d.name)} · department`, hay: `${text(d.name)} department`, building: departments, entity: d.id });
     if (library && Number.isInteger(state.memories)) out.push({ kind: 'documents', label: `Documents and memories (${state.memories}) · in ${library.name}`, hay: 'documents memories notes knowledge files', building: library });

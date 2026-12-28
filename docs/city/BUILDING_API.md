@@ -20,7 +20,7 @@ registration(building, { pulse, hasPanel, employees });   // in the window: city
 | 6 | `points` | The authorized interaction points: the street door, and inside, the way out and the terminal. Each says what it does: `open`, `leave` or `explain`. Nothing else in or on a building does anything. |
 | 7 | `interior` | The generated room: kind, name, size, number of parts and seats. `null` for a street kiosk. |
 | 8 | `status` | `state` is `open`, `not_built` (the screen is not in this version), `unassigned`, `scenery` or `plugin_off`, with the `reason` in words. `activity` and `line` say what is recorded right now, or `null`. `fiction` marks the optional story buildings. |
-| 9 | `employees` | Ids of the agents whose workplace this is. Filled from recorded state; empty until M5 assigns workplaces. |
+| 9 | `employees` | Ids of the agents whose workplace this is, from the recorded roster (`staffing` in `src/core/city/people.mjs`). |
 | 10 | `telemetry` | `{ source, share, readings }` from the app's recorded state or from measurements of this computer, or `null`. `share` is the part of the windows that are lit. A reading the source does not have is left out, never shown as zero. |
 | 11 | `permissions` | What the owner may do here through the city: `open`, `enter`, `rename`, `assign`, `restyle`, `move`, `remove`. A named building cannot be removed or moved: it is the door to an app. |
 | 12 | `customization` | The name, style, tint, floors and assigned app as they are now, and whether the owner changed them. |
@@ -90,6 +90,5 @@ A plugin can add building types under the capability `city-buildings` (see
 ## What is not here yet
 
 Placing and moving buildings from the window comes with M6; today a plugin type can be placed
-only through the store's `cityPlace` operation. Workplaces for individual agents, and with them
-`employees`, come with M5. Per-building token and cost figures wait for the Treasury's recorded
+only through the store's `cityPlace` operation. Per-building token and cost figures wait for the Treasury's recorded
 limits to reach main.

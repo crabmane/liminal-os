@@ -61,6 +61,20 @@ an Open button, so no tool needs walking to reach.
 - **The city reads, it does not ask for more.** Two read-only calls that other panels already
   use; no new operation, no write, no model call.
 
+## People
+
+- **An agent is a persistent character.** `staffing` gives every agent on the recorded roster one
+  workplace (by profession) and one seat there, handed out in hiring order so a later hire never
+  moves an earlier one. `peopleOf` then puts each agent somewhere from its recorded state alone:
+  at its seat, sitting, when a working state is recorded; at its seat, standing, when it is held;
+  on the street by the workplace door when idle or waiting for the owner; by its home door when
+  HR has it off duty. No model is called and nothing is random.
+- **Idle looks idle.** Only a recorded working state sits at a desk and gets a green light. An
+  idle agent stands outside with no light. A scripted agent is always named as scripted, not AI.
+- **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two grey, unnamed walkers per
+  block from the seed. They carry no state, are never listed with the people, can be switched off,
+  and stand still under reduced motion.
+
 ## Inside a building
 
 - **A room is generated, like the street.** `interior(building)` returns one room of kit parts from
