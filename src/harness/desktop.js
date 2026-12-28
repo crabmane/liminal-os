@@ -691,6 +691,19 @@ class HarnessHub {
         if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw changed();
         return {...result,worldId};
       },
+      harnessModelTiming: (...args) => {
+        const changed=()=>Error('The retained model timing selection changed. Reopen Executive HQ.');
+        if(args.length!==2||typeof args[0]!=='string')throw changed();
+        const [worldId,input]=args,{timingSelection,retainedModelTiming}=require('./model-lab'),q=timingSelection(input);
+        const selected=world();if(selected.id!==worldId)throw changed();
+        const root=path.resolve(selected.root,'harness'),c=crmOpenFor(selected);
+        if(!c?.h.db.isOpen||c.worldId!==worldId||c.h.folder!==root)throw changed();
+        const epoch=this.toolPolicyEpoch,identity=uniqueReadScope(this.worlds,worldId,c.h,root);
+        const result=retainedModelTiming(c.h,q),after=crmOpen();
+        if(epoch!==this.toolPolicyEpoch||!after||after.h!==c.h||after.worldId!==worldId||after.scope!==c.scope||after.h.folder!==root||
+          uniqueReadScope(this.worlds,worldId,after.h,root)!==identity)throw changed();
+        return {...result,worldId};
+      },
       harnessModelCompare: (worldId,input) => {
         const contextual=isRoutingRequest(input),q=contextual?snapshotRoutingInput(input):input;
         const selected=world();

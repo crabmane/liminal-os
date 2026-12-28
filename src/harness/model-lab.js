@@ -109,4 +109,56 @@ function reviewComparison(h,input,policy){
   const result={inputTokens:input.inputTokens,outputTokens:input.outputTokens,candidates:review.map(({units,...c})=>c),actualCost:null,availabilityVerified:false};
   return policy?{...result,routing:assessRouting(review,policy)}:result;
 }
-module.exports={modelLabRoster,compareModels,isRoutingRequest,snapshotRoutingInput,MAX_AGENTS,MAX_COMPARE,MAX_TOKENS};
+// A separate, explicit historical timing read. Only exact stored step.model
+// measurements are summarized; no provider, endpoint, task or prompt is read
+// from any remote service. No model identifiers are added to the response.
+const TIMING_FORMAT='liminal-retained-model-timing/1',TIMING_LIMIT=1000,TIMING_WINDOW=10000,TIMING_MS=86400000;
+const timingProviders=new Set(['ollama','openai-compatible','magnitude','claude-code']);
+const timingBad=()=>Error('The retained model timing selection changed or is unavailable. Reopen Model Research Laboratory.');
+function timingSelection(input){
+ if(!input||typeof input!=='object'||isProxy(input)||![Object.prototype,null].includes(Object.getPrototypeOf(input))||
+     Reflect.ownKeys(input).length!==2)throw timingBad();
+ const out={};
+ for(const k of ['agentId','configRevision']){
+  const d=Object.getOwnPropertyDescriptor(input,k);if(!d?.enumerable||!Object.hasOwn(d,'value'))throw timingBad();out[k]=d.value;
+ }
+ if(typeof out.agentId!=='string'||out.agentId.length!==36||!UUID.test(out.agentId)||
+    typeof out.configRevision!=='string'||out.configRevision.length!==64||!(/^[a-f0-9]{64}$/).test(out.configRevision))throw timingBad();
+ return Object.freeze(out);
+}
+function retainedModelTiming(h,input){
+ const q=timingSelection(input);
+ if(!h?.db?.isOpen||h.db.isTransaction)throw timingBad();
+ h.db.exec('BEGIN');
+ try{
+  const selected=describe(h,q.agentId);
+  if(selected.scripted||selected.model===null||selected.route==='worker'||!timingProviders.has(selected.provider)||selected.configRevision!==q.configRevision)throw timingBad();
+  const high=h.get('SELECT CASE WHEN COALESCE(MAX(id),0) BETWEEN 0 AND 9007199254740991 THEN COALESCE(MAX(id),0) END high FROM events')?.high;
+  if(!Number.isSafeInteger(high)||high<0)throw timingBad();
+  const low=Math.max(0,high-TIMING_WINDOW);
+  // Restrict the scanned ID interval as well as returned rows and payloads.
+  // Read only the typed event data; never join task, message or output bodies.
+  const rows=h.all(`SELECT CASE WHEN typeof(data)='text' AND length(CAST(data AS BLOB))<=8192 THEN CAST(data AS BLOB) END bytes
+    FROM events WHERE id>? AND id<=? AND type='step.model' COLLATE BINARY ORDER BY id DESC LIMIT ?`,low,high,TIMING_LIMIT+1);
+  const counts={matching:0,other:0,scripted:0,worker:0,unknown:0},ms=[];
+  const {canonicalEvent}=require('./department-performance');
+  for(const row of rows.slice(0,TIMING_LIMIT)){
+   const d=canonicalEvent('step.model',row.bytes);
+   if(!d||!Number.isSafeInteger(d.ms)||d.ms<0||d.ms>TIMING_MS||d.seq<1){counts.unknown++;continue;}
+   if(d.provider==='scripted'){counts.scripted++;continue;}
+   if(d.provider==='worker'||d.worker!=null){counts.worker++;continue;}
+   if(!timingProviders.has(d.provider)||!safeModel(d.model)){counts.unknown++;continue;}
+   if(d.provider!==selected.provider||d.model!==selected.model){counts.other++;continue;}
+   counts.matching++;ms.push(d.ms);
+  }
+  ms.sort((a,b)=>a-b);
+  // Nearest-rank percentiles: both are actual observations, no interpolation.
+  const rank=p=>ms[Math.ceil(ms.length*p/100)-1];
+  const timing=ms.length?{minMs:ms[0],p50Ms:rank(50),p95Ms:rank(95),maxMs:ms.at(-1)}:null;
+  const result={format:TIMING_FORMAT,...q,inspected:Math.min(rows.length,TIMING_LIMIT),olderHistoryOmitted:low>0||rows.length>TIMING_LIMIT,
+    counts,timing,executionAuthorized:false};
+  if(Object.values(counts).reduce((a,b)=>a+b,0)!==result.inspected)throw timingBad();
+  h.db.exec('COMMIT');return result;
+ }catch(e){try{h.db.exec('ROLLBACK');}catch{}throw timingBad();}
+}
+module.exports={modelLabRoster,compareModels,isRoutingRequest,snapshotRoutingInput,timingSelection,retainedModelTiming,MAX_AGENTS,MAX_COMPARE,MAX_TOKENS};
