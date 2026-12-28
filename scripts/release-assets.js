@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Gathers what a release would carry, and refuses when a check behind it did not pass. It publishes
-// nothing and writes nothing to GitHub: .github/workflows/release.yml, which only the owner starts,
-// publishes the folder that this makes.
+// nothing and writes nothing to GitHub: .github/workflows/release.yml, which waits for the owner's
+// approval, publishes the folder that this makes.
 //
 //   node scripts/release-assets.js <commit> <new-folder> [--unrun-ok]
 //
@@ -10,9 +10,13 @@
 // each against the digest GitHub gives and against the checksums the run wrote, and leaves them in the
 // new folder with SHA256SUMS.txt and RELEASE_NOTES.md.
 //
-// A job that failed, was stopped, or is still running always refuses. GitHub sometimes has no machine
-// free for a job, which then ends as cancelled without having started. That refuses too, unless
-// --unrun-ok says the owner accepts it; the notes then name each such job and each missing download.
+// A job that failed, was stopped, or is still running always refuses. A job can also be cancelled before
+// a machine was assigned: GitHub had none free, or a person cancelled it while it waited, and the answer
+// does not say which. That refuses too, unless --unrun-ok says the owner accepts it; the notes then name
+// each such job and each missing download.
+//
+// The runs of main that count are the ones a push started and the ones a person started by hand on main:
+// the Godot workflow skips a push that changed none of its files. The newest one is read.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -35,7 +39,7 @@ function expected(version) {
   ];
 }
 
-// What the jobs of one run say. `unrun` is only for a job that GitHub never gave a machine.
+// What the jobs of one run say. `unrun` is only for a job that was cancelled before it had a machine.
 function judge(label, run, jobs) {
   const refused = [], unrun = [];
   if (!run) return { refused: [`${label}: no run of main for this commit.`], unrun };
@@ -70,7 +74,7 @@ function notes(written, { commit, repo, runs, unrun, missing, sums }) {
   const lines = [written.trimEnd(), '', '## Checks behind these files', '',
     `This repository's own hosted runs made every file here from commit \`${commit}\`:`, '',
     ...runs.map(r => `- ${r.label}: [run ${r.id}](https://github.com/${repo}/actions/runs/${r.id})`)];
-  if (unrun.length) lines.push('', '**Not checked on this commit.** GitHub had no machine free for these, so they never started:', '', ...unrun.map(u => `- ${u}`));
+  if (unrun.length) lines.push('', '**Not checked on this commit.** These were cancelled before a machine was assigned, so they never started:', '', ...unrun.map(u => `- ${u}`));
   if (missing.length) lines.push('', '**Not in this release**, because the job that makes it never started:', '', ...missing.map(m => `- ${m}`));
   lines.push('', '## SHA-256', '', '```', ...[...sums].map(([name, sum]) => `${sum}  ${name}`), '```', '',
     'A checksum shows that a file arrived whole. It is not a signature: these files are not code-signed.', '');
@@ -87,13 +91,14 @@ function gather(commit, folder, { unrunOk = false, repo = process.env.GITHUB_REP
 
   const runs = [], refused = [], unrun = [], byFile = new Map();
   for (const [file, label] of WORKFLOWS) {
-    const run = get(`repos/${repo}/actions/workflows/${file}/runs?head_sha=${commit}&branch=main&event=push&per_page=1`).workflow_runs[0];
+    const run = get(`repos/${repo}/actions/workflows/${file}/runs?head_sha=${commit}&branch=main&per_page=100`).workflow_runs
+      .filter(r => r.event === 'push' || r.event === 'workflow_dispatch').sort((a, b) => b.run_number - a.run_number)[0];
     const jobs = run ? get(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).jobs : [];
     const found = judge(label, run, jobs);
     refused.push(...found.refused); unrun.push(...found.unrun);
     if (run) { runs.push({ label, id: run.id }); byFile.set(file, run.id); }
   }
-  if (unrun.length && !unrunOk) refused.push(...unrun.map(u => `${u} never got a machine from GitHub. Run the failed jobs again, or accept it on purpose.`));
+  if (unrun.length && !unrunOk) refused.push(...unrun.map(u => `${u} was cancelled before a machine was assigned. Run the failed jobs again, or accept it on purpose.`));
   if (refused.length) throw Object.assign(new Error(`This commit cannot be released:\n- ${refused.join('\n- ')}`), { refused });
 
   fs.mkdirSync(folder, { recursive: true });

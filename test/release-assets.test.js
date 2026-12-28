@@ -60,7 +60,7 @@ function hosted(change = {}) {
     calls.push(args);
     const url = args[1], n = Number(url.match(/runs\/(\d+)/)?.[1]);
     const file = url.match(/workflows\/([a-z]+\.yml)\/runs/)?.[1];
-    if (file) return Buffer.from(JSON.stringify({ workflow_runs: change.noRun === file ? [] : [{ id: WORKFLOWS.findIndex(w => w[0] === file) + 1, status: 'completed' }] }));
+    if (file) return Buffer.from(JSON.stringify({ workflow_runs: change.runs?.[file] || (change.noRun === file ? [] : [{ id: WORKFLOWS.findIndex(w => w[0] === file) + 1, run_number: 1, event: 'push', status: 'completed' }]) }));
     if (/\/jobs\?/.test(url)) return Buffer.from(JSON.stringify({ jobs: jobs[WORKFLOWS[n - 1][0]] || [good] }));
     if (/\/artifacts\?/.test(url)) return Buffer.from(JSON.stringify({ artifacts: artifacts.filter(a => a.workflow === WORKFLOWS[n - 1][0]) }));
     return fs.readFileSync(artifacts.find(a => a.id === Number(url.match(/artifacts\/(\d+)\/zip/)[1])).zip);
@@ -83,7 +83,9 @@ test('anything that is not what the runs made refuses, and leaves no folder', { 
   const failed = [{ ...good, conclusion: 'failure' }], unrun = [{ name: 'arm64', conclusion: 'cancelled', runner_name: '', steps: [] }];
   for (const [change, says, unrunOk] of [
     [{ jobs: { 'linux.yml': failed } }, /ended as failure/, true], [{ noRun: 'godot.yml' }, /no run of main/, true],
-    [{ jobs: { 'macos.yml': unrun } }, /never got a machine/, false], [{ without: 'linux-x64' }, /kept no such download/, true],
+    [{ jobs: { 'macos.yml': unrun } }, /cancelled before a machine was assigned/, false], [{ without: 'linux-x64' }, /kept no such download/, true],
+    [{ runs: { 'godot.yml': [{ id: 4, run_number: 9, event: 'pull_request', status: 'completed' }] } }, /Godot previews: no run of main/, true],
+    [{ runs: { 'godot.yml': [{ id: 4, run_number: 1, event: 'push', status: 'completed' }, { id: 4, run_number: 2, event: 'workflow_dispatch', status: 'in_progress' }] } }, /still running/, true],
     [{ expired: 'windows-x64' }, /kept no such download/, true], [{ without: 'macos-arm64' }, /kept no such download/, true],
     [{ changed: 'windows-x64' }, /not the file that GitHub kept/, true], [{ wrongSum: 'macos-x64' }, /wrote a checksum for/, true],
     [{ extra: 'linux-arm64' }, /expected/, true], [{ written: false }, /needs its notes/, true]
@@ -91,20 +93,35 @@ test('anything that is not what the runs made refuses, and leaves no folder', { 
   assert.throws(() => gather('main', 'x'), /40-character/);
 });
 
-test('the owner can accept checks that never got a machine, and the notes say so', { skip: !hasZip && 'needs zip and unzip' }, () => {
+test('a run of main that a person started by hand counts like one that a push started', { skip: !hasZip && 'needs zip and unzip' }, () => {
+  const h = hosted({ runs: { 'godot.yml': [{ id: 4, run_number: 3, event: 'workflow_dispatch', status: 'completed' }, { id: 99, run_number: 8, event: 'pull_request', status: 'completed' }] } });
+  assert.equal(h.go(false).files.length, 9);
+});
+
+test('the owner can accept checks that were cancelled before they had a machine, and the notes say so', { skip: !hasZip && 'needs zip and unzip' }, () => {
   const h = hosted({ without: 'macos-arm64', jobs: { 'macos.yml': [good, { name: 'acceptance (arm64)', conclusion: 'cancelled', runner_name: '', steps: [] }] } });
   const result = h.go(true);
   assert.equal(result.files.length, 8); assert.deepEqual(result.missing, ['Mac with Apple silicon']);
-  assert.match(fs.readFileSync(path.join(h.folder, 'RELEASE_NOTES.md'), 'utf8'), /- macOS: acceptance \(arm64\)[^]*- Mac with Apple silicon/);
+  const text = fs.readFileSync(path.join(h.folder, 'RELEASE_NOTES.md'), 'utf8');
+  assert.match(text, /- macOS: acceptance \(arm64\)[^]*- Mac with Apple silicon/);
+  // GitHub's answer does not say whether it had no machine or a person cancelled the job, so neither do the notes.
+  assert.match(text, /cancelled before a machine was assigned/); assert.doesNotMatch(text, /no machine free/);
 });
 
-test('only the owner can start the release workflow, and only its last job may write', () => {
+test('the release workflow starts by hand, publishes only after the owner approves, and only its last job may write', () => {
   const text = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
   const on = text.match(/^on:\n([^]*?)\n(?=\S)/m)[1];
   assert.deepEqual(on.match(/^ {2}\S+/gm), ['  workflow_dispatch:']);
   assert.equal((text.match(/: write/g) || []).length, 1);
   const publish = text.slice(text.indexOf('\n  publish:'));
   assert.match(publish, /contents: write/); assert.doesNotMatch(publish, /actions\/checkout|node /);
+  // GitHub makes an environment that is not there yet, with nobody to approve, so the first job reads it.
+  assert.match(publish, /^ {4}environment: release$/m);
+  const gatherJob = text.slice(0, text.indexOf('\n  publish:'));
+  assert.match(gatherJob, /environments\/release[^]*required_reviewers[^]*test "\$approves" = "\$GITHUB_REPOSITORY_OWNER"/);
+  // A tag that is there already is found before anything is published, not after.
+  assert.ok(publish.indexOf('git/matching-refs/tags/') > 0 && publish.indexOf('git/matching-refs/tags/') < publish.indexOf('gh release create'));
+  assert.doesNotMatch(publish, /--latest/);
   // What a person types reaches the scripts as a variable, never as part of a command.
   for (const block of text.matchAll(/run: (?:\|\n((?: {10}.*\n)+)|(.*))/g)) assert.doesNotMatch(block[1] || block[2], /\$\{\{/);
   for (const other of fs.readdirSync(path.join(ROOT, '.github', 'workflows')).filter(f => f !== 'release.yml'))
