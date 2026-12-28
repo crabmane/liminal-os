@@ -208,7 +208,7 @@ test('the city in the window has no way out of the window: no network, no script
 test('only the owner changes a city: every city operation needs the active world, and no agent tool reaches the city store', () => {
   const main = source('../src/desktop/main.js');
   const ops = [...main.matchAll(/^\s{2}(city[A-Z]\w*):/gm)].map((m) => m[1]);
-  assert.equal(ops.length, 28, 'the city operations of the main process');
+  assert.equal(ops.length, 34, 'the city operations of the main process');
   const root = /const rootActions=\[([^\]]*)\]/.exec(main)[1].split(',').map((s) => s.replaceAll("'", '').trim());
   // The view's own settings belong to this computer, not to a world. Everything else is a world's.
   assert.deepEqual(ops.filter((op) => root.includes(op)).sort(), ['cityPrefsGet', 'cityPrefsSet']);
@@ -217,9 +217,11 @@ test('only the owner changes a city: every city operation needs the active world
   // What the window is told when something fails: the system's errors by their code only (their text
   // may name a path), the city's own "damaged" message in full, because it is how the owner recovers.
   assert.match(main, /err\.code && err\.code !== 'CITY_DAMAGED' \? 'Local operation could not finish \(' \+ err\.code \+ '\)\.' : err\.message/);
-  // The two files the city reads are chosen in a system dialog and read through one bounded handle.
-  for (const op of ['cityImport', 'cityModelImport']) {
-    const body = main.slice(main.indexOf(`  ${op}:async()=>{`), main.indexOf('\n  },', main.indexOf(`  ${op}:async()=>{`)));
+  // The three files the city reads are chosen in a system dialog and read through one bounded handle.
+  for (const [op, args] of [['cityImport', ''], ['cityModelImport', ''], ['cityBuildingImport', 'at']]) {
+    const head = `  ${op}:async(${args})=>{`;
+    assert.ok(main.includes(head), op + ' is where this test looks for it');
+    const body = main.slice(main.indexOf(head), main.indexOf('\n  },', main.indexOf(head)));
     assert.match(body, /dialog\.showOpenDialog/, op + ' asks the owner for the file');
     assert.match(body, /readChosen\(/, op + ' reads it bounded');
     assert.doesNotMatch(body, /readFileSync|statSync/, op + ' reads it no other way');

@@ -168,6 +168,7 @@ func load_layout_text(text: String) -> String:
 	var skipped := []
 	if int(read.skipped.models) > 0: skipped.append("%d imported models" % int(read.skipped.models))
 	if int(read.skipped.posts) > 0: skipped.append("%d agent workplaces" % int(read.skipped.posts))
+	if int(read.skipped.rooms) > 0: skipped.append("%d furnished rooms" % int(read.skipped.rooms))
 	layout_label.text = "Layout: %s · %d placed, %d changed, %d removed · theme %s%s" % [layout_name, edits.buildings.size(), edits.overrides.size(), edits.removed.size(),
 		String(gen.data.themes[edits.theme].name), "" if skipped.is_empty() else " · not shown in this edition: " + ", ".join(skipped)]
 	clear_button.show()

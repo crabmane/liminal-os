@@ -4,7 +4,7 @@
 import { STYLES, PLUGIN_TYPE, typeOf } from './types.mjs';
 import { PANELS, THEME_IDS } from './looks.mjs';
 import { ROOM_KINDS } from './interior.mjs';
-import { part } from './kit.mjs';
+import { part, KIT } from './kit.mjs';
 import { CHUNK, ZONE_IDS } from './districts.mjs';
 
 export const FORMAT = 'liminal-city/1';
@@ -12,10 +12,12 @@ export const DEFAULT_SEED = 'liminal-city';
 export const LIMITS = Object.freeze({
   buildings: 512, overrides: 2048, removed: 2048, importBytes: 512 * 1024, posts: 512, districts: 256, blocks: 1024, props: 512, models: 128, assets: 24, assetBytes: 2 * 1024 * 1024, assetTriangles: 20000, assetSide: 60,
   coord: 4096 * CHUNK, floors: 60, side: 52, name: 60,
+  rooms: 256, furniture: 40, cleared: 60, templateBytes: 64 * 1024,
 });
 const seedFormat = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
 const ID = /^(g_-?\d{1,5}_-?\d{1,5}_\d{1,2}|u_[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-z]{3,16}\.[a-z0-9-]{2,40})$/;
 const PANEL = /^[a-z][a-z0-9-]{1,23}$/;
+const ROOM_KEY = /^[a-f0-9]{8}$/;
 const ARG = /^[A-Za-z0-9_-]{1,24}$/;
 const ACTIONS = Object.freeze(['finder', 'map', 'travel', 'room']);
 // Control characters and the bidi overrides never belong in a name shown on a sign.
@@ -83,7 +85,7 @@ export function validOverride(v) {
 }
 // A building the owner placed. x, z is its north-west corner in metres; rot is the door side.
 export function validBuilding(v) {
-  only(v, ['id', 'name', 'type', 'style', 'tint', 'floors', 'app', 'room', 'x', 'z', 'w', 'd', 'rot'], 'A building');
+  only(v, ['id', 'name', 'type', 'style', 'tint', 'floors', 'app', 'room', 'roomKey', 'x', 'z', 'w', 'd', 'rot'], 'A building');
   const out = { id: validId(v.id) };
   if (!out.id.startsWith('u_')) throw Error('A placed building needs an id that starts with u_.');
   for (const k of ['name', 'type', 'style', 'floors']) if (v[k] === undefined) throw Error(`A placed building needs "${k}".`);
@@ -92,6 +94,8 @@ export function validBuilding(v) {
   for (const k of ['w', 'd']) { if (!int(v[k], 4, LIMITS.side)) throw Error(`A building is 4 to ${LIMITS.side} metres on a side.`); out[k] = v[k]; }
   if (!int(v.rot ?? 0, 0, 3)) throw Error('A door faces south (0), west (1), north (2) or east (3).');
   out.rot = v.rot ?? 0;
+  // A building placed from a template keeps the template's room: the key its small differences are drawn from.
+  if (v.roomKey !== undefined) { if (typeof v.roomKey !== 'string' || !ROOM_KEY.test(v.roomKey)) throw Error('That is not a room key.'); out.roomKey = v.roomKey; }
   return out;
 }
 // The rest of what an owner can arrange. All of it is optional in a saved city, so a city saved by
@@ -136,18 +140,45 @@ export function validModel(v) {
   if (!int(v.scale ?? 100, 10, 400)) throw Error('A model is shown at 10 to 400 percent of its size.');
   return { id: v.id, asset: validAssetId(v.asset), x: v.x, z: v.z, rot: v.rot ?? 0, scale: v.scale ?? 100 };
 }
+// ---- furniture in a room -----------------------------------------------------------------------------
+// What an owner may stand in a building's room: the kit's furniture and the two floor-standing
+// machines. A piece stands on the floor on a half-metre grid, in the room's own coordinates.
+export const ROOM_PARTS = Object.freeze(KIT.filter((p) => p.category === 'furniture' || p.id === 'server_rack' || p.id === 'console_desk').map((p) => p.id));
+const FURNITURE = /^f_[a-f0-9]{8}$/, GENERATED = /^[a-z][a-z0-9_]{1,23}@\d{1,2}(\.\d{1,2})?,\d{1,2}(\.\d{1,2})?$/;
+const half = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi && Number.isInteger(v * 2);
+export const validFurnitureId = (id) => { if (typeof id !== 'string' || !FURNITURE.test(id)) throw Error('That is not a piece of furniture you placed.'); return id; };
+// The name a generated piece of a room goes by when it is taken out: its part and where it stood.
+export const validGeneratedKey = (key) => { if (typeof key !== 'string' || !GENERATED.test(key)) throw Error('That is not a piece of this room.'); return key; };
+export function validFurniture(v) {
+  only(v, ['id', 'part', 'x', 'z', 'rot'], 'A piece of furniture');
+  validFurnitureId(v.id);
+  if (typeof v.part !== 'string' || !ROOM_PARTS.includes(v.part)) throw Error('That is not a part that can be stood in a room.');
+  for (const c of ['x', 'z']) if (!half(v[c], 0.5, 23.5)) throw Error('A piece of furniture stands on a half-metre grid inside the room.');
+  if (!int(v.rot ?? 0, 0, 3)) throw Error('A piece of furniture faces south (0), west (1), north (2) or east (3).');
+  return { id: v.id, part: v.part, x: v.x, z: v.z, rot: v.rot ?? 0 };
+}
+// One room as its owner furnished it: pieces added, and generated pieces taken out.
+export function validRoomEdit(v) {
+  only(v, ['added', 'removed'], 'A furnished room');
+  if (v.added !== undefined && (!Array.isArray(v.added) || v.added.length > LIMITS.furniture)) throw Error(`A room keeps at most ${LIMITS.furniture} pieces of your furniture.`);
+  if (v.removed !== undefined && (!Array.isArray(v.removed) || v.removed.length > LIMITS.cleared)) throw Error('Too many pieces were taken out of one room.');
+  const added = (v.added ?? []).map(validFurniture), removed = [...new Set((v.removed ?? []).map(validGeneratedKey))];
+  if (new Set(added.map((f) => f.id)).size !== added.length) throw Error('Two pieces of furniture share an id.');
+  if (!added.length && !removed.length) throw Error('A furnished room must change something.');
+  return { added, removed };
+}
 export const validOuter = (id) => { if (typeof id !== 'string' || !OUTER.test(id)) throw Error('Only a district past the first twelve can be renamed.'); return id; };
 export const validBlockKey = (key) => { if (typeof key !== 'string' || !BLOCK.test(key)) throw Error('That is not a block.'); return key; };
 export const validAgentId = (id) => { if (typeof id !== 'string' || !AGENT.test(id)) throw Error('That is not an agent.'); return id; };
 export const validTheme = (id) => { if (!THEME_IDS.includes(id)) throw Error('Unknown city theme.'); return id; };
-export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [], posts: {}, districts: {}, blocks: {}, props: [], models: [], theme: 'standard' });
+export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [], posts: {}, districts: {}, blocks: {}, props: [], models: [], rooms: {}, theme: 'standard' });
 const table = (v, max, what, key, value) => {
   if (v === undefined) return {};
   if (!plain(v) || Object.keys(v).length > max) throw Error(`Too many ${what}.`);
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [key(k), value(x)]));
 };
 export function validEdits(v) {
-  only(v, ['buildings', 'overrides', 'removed', 'posts', 'districts', 'blocks', 'props', 'models', 'theme'], 'City edits');
+  only(v, ['buildings', 'overrides', 'removed', 'posts', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme'], 'City edits');
   if (!Array.isArray(v.buildings) || v.buildings.length > LIMITS.buildings) throw Error(`A city keeps at most ${LIMITS.buildings} placed buildings.`);
   if (!plain(v.overrides) || Object.keys(v.overrides).length > LIMITS.overrides) throw Error('Too many building changes.');
   if (!Array.isArray(v.removed) || v.removed.length > LIMITS.removed) throw Error('Too many removed buildings.');
@@ -165,7 +196,8 @@ export function validEdits(v) {
   if (new Set(models.map((m) => m.id)).size !== models.length) throw Error('Two placed models share an id.');
   return { buildings, overrides, removed,
     posts: table(v.posts, LIMITS.posts, 'placed agents', validAgentId, validId), districts: table(v.districts, LIMITS.districts, 'renamed districts', validOuter, validDistrict),
-    blocks: table(v.blocks, LIMITS.blocks, 'changed blocks', validBlockKey, validBlock), props, models, theme: v.theme === undefined ? 'standard' : validTheme(v.theme) };
+    blocks: table(v.blocks, LIMITS.blocks, 'changed blocks', validBlockKey, validBlock), props, models,
+    rooms: table(v.rooms, LIMITS.rooms, 'furnished rooms', validId, validRoomEdit), theme: v.theme === undefined ? 'standard' : validTheme(v.theme) };
 }
 // A whole saved layout, as exported to a file and read by either edition.
 export function validLayout(v) {
@@ -178,6 +210,28 @@ export function parseLayout(text) {
   let v;
   try { v = JSON.parse(text); } catch { throw Error('That file is not valid JSON. Nothing was changed.'); }
   return validLayout(v);
+}
+
+// ---- one building as a file ----------------------------------------------------------------------------
+// A building with its room, without a place: what it is called, how it looks, how big it is, what
+// room it has and how that room was furnished. Placing one mints a new id; a template never
+// carries an id, a position, an app or anything of the world it came from.
+export const BUILDING_FORMAT = 'liminal-city-building/1';
+const TEMPLATE_KEYS = Object.freeze(['name', 'type', 'style', 'tint', 'floors', 'w', 'd', 'room', 'roomKey']);
+export function validBuildingTemplate(v) {
+  only(v, ['format', 'building', 'room'], 'A building template');
+  if (v.format !== BUILDING_FORMAT) throw Error(`This is not a ${BUILDING_FORMAT} file.`);
+  only(v.building, TEMPLATE_KEYS, 'A template\'s building');
+  // Checked as the placed building it will become, on a spot that is always inside the city.
+  const b = validBuilding({ ...v.building, id: 'u_00000000-0000-0000-0000-000000000000', x: 0, z: 0, rot: 0 });
+  const building = Object.fromEntries(TEMPLATE_KEYS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
+  return { format: BUILDING_FORMAT, building, room: v.room === undefined ? null : validRoomEdit(v.room) };
+}
+export function parseBuildingTemplate(text) {
+  if (typeof text !== 'string' || text.length > LIMITS.templateBytes) throw Error('A building template file is at most 64 KB of text.');
+  let v;
+  try { v = JSON.parse(text); } catch { throw Error('That file is not valid JSON. Nothing was changed.'); }
+  return validBuildingTemplate(v);
 }
 
 // One building type declared by a plugin, checked. A plugin building is data: a name, a look and,

@@ -61,6 +61,7 @@ const SINCE = {
   '0.49.0': ['city'],
   '0.49.5': ['city-build'],
   '0.49.6': ['city-expand'],
+  '0.49.11': ['city-rooms'],
 };
 
 // ---- a saved profile as files again -----------------------------------------------------------

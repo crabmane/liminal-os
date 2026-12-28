@@ -17,7 +17,7 @@ import { travelMenu, buildingCard } from './hud.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
-  roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries,
+  roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries, buildingById, roomPieces,
   stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
   walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
@@ -206,11 +206,20 @@ export function cityView(ctx) {
       revision = s.revision; loadedFor = of;
       setPluginTypes(s.pluginTypes ?? []);
       saved = { seed: s.seed, edits: validEdits(s.edits), found: Array.isArray(s.found) ? s.found : [] };
+      // In a building's room, a change to the city (a piece of furniture, say) leaves the walker in that room.
+      const was = inside?.kind === 'room' && inside.building ? { id: inside.building.id, x: player.x, z: player.z, yaw: player.yaw } : null;
       leave(true);
       world.set({ ...saved, preset: preset(), theme: THEMES[saved.edits.theme] ?? THEMES.standard });
       layer.dataset.theme = saved.edits.theme;
       await standModels();
       [player.x, player.z] = settle(ground, player.x, player.z);
+      const b = was ? buildingById(saved.seed, saved.edits, was.id) : null, room = b && !isFlat() ? roomOf(saved.seed, saved.edits, b) : null;
+      if (room) {
+        inside = { building: b, room, kind: 'room', shown: false, back: doorBack(b) };
+        // Where the walker stood, unless something stands there now: then by the door.
+        Object.assign(player, roomSolid(room, was.x, was.z) ? { x: room.spawn.x, z: room.spawn.z, yaw: room.spawn.yaw } : { x: was.x, z: was.z, yaw: was.yaw }, { pitch: 0 });
+        apply(); hudDue = 0;
+      }
       trouble.hidden = true;
     } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
   }
@@ -230,7 +239,7 @@ export function cityView(ctx) {
     for (const p of people) {
       const was = lastPlace.get(p.id);
       if (was && !samePlace(was, p.place)) {
-        const legs = active && world.ready && !reduced() ? walkBetween(was, p.place, { building: (id) => all.find((b) => b.id === id) ?? null, streetSolid: (x, z) => !!world.solid(x, z, 0.3) }) : null;
+        const legs = active && world.ready && !reduced() ? walkBetween(was, p.place, { building: (id) => all.find((b) => b.id === id) ?? null, streetSolid: (x, z) => !!world.solid(x, z, 0.3), room: (b) => roomOf(saved.seed, saved.edits, b) }) : null;
         if (legs) walks.set(p.id, { legs, metres: walkLength(legs), gone: 0 }); else walks.delete(p.id);
       }
       places.set(p.id, p.place);
@@ -802,7 +811,10 @@ export function cityView(ctx) {
       const ahead = off ? { x, z } : { x: player.x + Math.sin(player.yaw) * 3, z: player.z - Math.cos(player.yaw) * 3 };
       return { x, z, ahead, cx, cz, districtId: at.id, core: !!at.core, grid: at.grid, zone: block?.zone ?? null, pattern: block?.pattern ?? null, street: block?.street ?? 'road',
         named: !!block?.buildings.some((b) => b.origin === 'landmark'), parts: (block?.props ?? []).filter((p) => p.owner),
-        models: (saved.edits?.models ?? []).filter((m) => chunkOf(m.x) === cx && chunkOf(m.z) === cz) };
+        models: (saved.edits?.models ?? []).filter((m) => chunkOf(m.x) === cx && chunkOf(m.z) === cz),
+        // The room the walker stands in, for the furnishing tools: its pieces, and the half-metre spot a step and a half ahead.
+        room: inside?.kind === 'room' && inside.building ? { id: inside.building.id, name: inside.building.name, kind: inside.room.name, w: inside.room.w, d: inside.room.d, x: player.x, z: player.z,
+          ahead: { x: Math.round((player.x + Math.sin(player.yaw) * 1.5) * 2) / 2, z: Math.round((player.z - Math.cos(player.yaw) * 1.5) * 2) / 2 }, pieces: roomPieces(inside.room) } : null };
     },
     // Put the walker at a point of the place it is in, unless something stands there. Used by tests.
     stand: (x, z) => { if (ground.solid(x, z, 0.45)) return false; player.x = x; player.z = z; hudDue = 0; return true; },

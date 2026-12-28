@@ -8,7 +8,7 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 
 | Part | May | May not |
 |---|---|---|
-| The city in the window (`src/ui/city`, `src/core/city`) | Draw. Ask the main process for one of 28 named `city*` operations through the app's one IPC entry. | Open a file, a socket or a web address; run text as script; keep storage of its own. A test reads every city source file for these. |
+| The city in the window (`src/ui/city`, `src/core/city`) | Draw. Ask the main process for one of 34 named `city*` operations through the app's one IPC entry. | Open a file, a socket or a web address; run text as script; keep storage of its own. A test reads every city source file for these. |
 | The main process (`src/desktop/main.js`, `src/core/city-store.js`) | Save the owner's edits in the active world's `housing.db`. Read a layout file or a `.glb` model the owner picked in a system dialog. Write a layout file to a new name the owner picked. | Take a path from the window. Overwrite a file. Reach another world. Make a network request. |
 | A plugin (capability `city-buildings`) | Declare building types as data: a name, a look, floors, one line of text and at most one of the app's own panels to open. | Bring code, a screen or a permission. |
 | The Godot 3D edition | Read the shared tables and a layout file the owner picked. Show task counts the owner read by hand in the Archive's report panel. | Open the Electron edition's data, listen on a port, or save anything about the city. |
@@ -24,7 +24,16 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 - **A layout file.** At most 512 KB, read through one opened handle that answers for the file's
   kind, size and bytes, decoded as strict UTF-8, parsed, then checked field by field. A refused
   file changes nothing. The Godot reader applies the same limits and is tested against the same
-  fifteen refused files.
+  twenty-four refused files.
+- **A building template file.** At most 64 KB, read the same way as a layout, and checked whole:
+  only the fields a building and a furnished room have, every value by the contract. It carries
+  no id (the store mints them), no place and no app. Furniture that does not fit the room the
+  building gets is refused and nothing is placed. A test throws 1,500 damaged copies at it: each
+  is either still a valid template or refused in plain words.
+- **Furniture.** A piece is one of eighteen floor-standing parts on a half-metre grid. The main
+  process refuses one that would stand in a wall, on another piece, in a doorway, or between the
+  way in and a door, the terminal or a seat; it never takes out a door or an agent's seat. A
+  layout file that furnishes a room against these rules is loaded without that room.
 - **A 3D model.** At most 2 MB, 20,000 triangles and 60 m across. Static triangles only: no
   external buffer or image, no required extension, no animation or script (the format has none
   that the reader looks at). Every index and offset is checked, every number read counts against
@@ -47,7 +56,7 @@ Tests in `test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/
 - Every store operation called with every hostile value: none is used before it is checked, and
   the city is unchanged afterwards.
 - The city sources contain no network call, no script from text, no storage and no `require`.
-- All 28 operations exist, only the two for the view's settings work without the active world,
+- All 34 operations exist, only the two for the view's settings work without the active world,
   and no file under `src/harness` names the city store.
 - Two worlds' cities do not see each other. An exported layout holds a format, a seed, a name and
   the edits, and nothing else.
@@ -91,8 +100,10 @@ Tests in `test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/
 
 ## What a layout file tells whoever you give it to
 
-The seed, the names you typed for buildings and districts, your edits, and for each agent you
-seated in a building: the agent's id and the building. No agent name, task, memory, key, file
+The seed, the names you typed for buildings and districts, your edits (the furniture you stood
+in rooms among them), and for each agent you seated in a building: the agent's id and the
+building. A building template file tells less: one building's name, look and size and its
+room's furniture. No agent name, task, memory, key, file
 path or anything else from the harness. If the agents' workplaces are nobody's business, do not
 share the file as it is; the Godot edition already ignores them.
 

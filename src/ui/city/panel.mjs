@@ -30,7 +30,8 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
   if (city.active()) acts.push(button('Close the city view', () => { city.close(); say('City view closed.'); }));
   if (s.canUndo) acts.push(button('Undo last city change', () => act(async () => { await call('cityUndo'); await city.refresh(); say('Last city change undone.'); })));
   out.append(row(...acts));
-  out.append(text(`Seed “${s.seed}” · ${all.length} named buildings · ${s.counts.placed} placed, ${s.counts.changed} changed, ${s.counts.removed} removed by you. Blocks come back from the seed; only your changes are saved.`, true));
+  const furnished = Object.keys(s.edits?.rooms ?? {}).length;
+  out.append(text(`Seed “${s.seed}” · ${all.length} named buildings · ${s.counts.placed} placed, ${s.counts.changed} changed, ${s.counts.removed} removed by you${furnished ? `, ${furnished} ${furnished === 1 ? 'room' : 'rooms'} furnished` : ''}. Blocks come back from the seed; only your changes are saved.`, true));
 
   // The agent tracker: every agent on staff, what is recorded of it, and where it is in the city.
   await city.readLive?.();

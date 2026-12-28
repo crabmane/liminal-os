@@ -1,7 +1,7 @@
 // City Hall's building tools: everything an owner can arrange, as ordinary forms. Each button is
 // one allowlisted city operation checked by the city contract in the main process; nothing here
 // writes a file or runs anything. No tool is locked: there is no currency in the city.
-import { STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior,
+import { STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, ROOM_PARTS, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior,
   ZONE_IDS, districtAt, outerName, zoneOf } from '../../core/city/index.mjs';
 
 const STEP = 2; // metres a placed building moves per press
@@ -19,10 +19,36 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
   const input = (label, value = '', max = 60) => node('input', null, { type: 'text', 'aria-label': label, value, maxlength: String(max), autocomplete: 'off', spellcheck: 'false' });
   const chosen = (s) => s.value || s.querySelector('option[selected]')?.getAttribute('value') || s.querySelector('option')?.getAttribute('value') || '';
   // One change: run it, read the city again, say what happened. A refusal is shown as it is worded.
-  const change = (does, done) => act(async () => { await does(); await city.refresh(); say(done); });
+  const change = (does, done) => act(async () => { await does(); await city.refresh(); say(typeof done === 'function' ? done() : done); });
   const here = city.here?.() ?? { x: 36, z: 52, cx: 0, cz: 0, districtId: 'central', core: true, pattern: 'plaza', street: 'road', named: true, parts: [] };
   const grid = here.grid ?? districtAt(here.cx, here.cz).grid, generatedName = outerName(state.seed, grid[0], grid[1]);
   const placeName = (id) => district(id)?.name ?? state.edits.districts?.[id]?.name ?? generatedName;
+
+  // ---- the room the walker stands in ---------------------------------------------------------------
+  // Furniture is arranged from where you stand, like street parts: no dragging, every piece a row with its own buttons.
+  if (here.room) {
+    const r = here.room, named = (b, label) => { b.setAttribute('aria-label', label); return b; };
+    const spot = () => (city.here?.()?.room ?? r).ahead, snap = (v) => Math.round(v * 2) / 2;
+    const piece = select('Furniture to place', ROOM_PARTS.map((id) => [id, KIT.find((k) => k.id === id)?.name ?? id]), 'sofa'), face = select('Facing of the furniture', [['0', 'South'], ['1', 'West'], ['2', 'North'], ['3', 'East']], '0');
+    const roomBox = box(node('h3', 'This room'), text(`You stand in ${r.name}: ${r.kind}, ${r.w} by ${r.d} m. Stand furniture a step and a half in front of you, move a piece there, turn it or take it out. Doors and agents' seats stay, and a piece that would block a door, the terminal or a seat is refused. Furniture is scenery: it changes nothing an agent does.`, true),
+      row(piece, face, button('Place it in front of me', () => { const at = spot(); return change(() => call('cityRoomAdd', r.id, { part: chosen(piece), x: at.x, z: at.z, rot: Number(chosen(face)) }), 'Furniture placed.'); })));
+    const free = r.pieces.filter((p) => !p.fixed), list = node('ul', null, { class: 'city-room-pieces' });
+    for (const p of free) {
+      const li = node('li'), what = `${p.name} at ${p.x}, ${p.z}`, acts = [];
+      li.dataset.piece = p.ref;
+      if (!p.raised && ROOM_PARTS.includes(p.part)) {
+        acts.push(named(button('Move it in front of me', () => { const at = spot(); return change(() => call('cityRoomMove', r.id, p.ref, { x: at.x, z: at.z }), p.name + ' moved.'); }), `Move the ${what} in front of me`));
+        acts.push(named(button('Turn', () => change(() => call('cityRoomMove', r.id, p.ref, p.own ? { rot: (p.rot + 1) % 4 } : { x: snap(p.x), z: snap(p.z), rot: (p.rot + 1) % 4 }), p.name + ' turned.')), `Turn the ${what}`));
+      }
+      acts.push(named(button('Take it out', () => change(() => call('cityRoomRemove', r.id, p.ref), p.name + ' taken out. Undo brings it back.')), `Take out the ${what}`));
+      li.append(node('span', what + (p.own ? ' · placed by you ' : ' ')), ...acts);
+      list.append(li);
+    }
+    const stay = r.pieces.length - free.length;
+    roomBox.append(text(`In this room${stay ? ` (${stay} ${stay === 1 ? 'door or seat stays and is' : 'doors and seats stay and are'} not listed)` : ''}:`, true), list);
+    if (state.edits.rooms?.[r.id]) roomBox.append(row(button('Give the room back as it was generated', () => change(() => call('cityRoomClear', r.id), 'The room is as it was generated. Undo brings your furniture back.'))));
+    out.append(roomBox);
+  }
 
   // ---- the look of the whole city -----------------------------------------------------------------
   const theme = select('City theme', THEME_IDS.map((id) => [id, THEMES[id].name + ' · ' + THEMES[id].about]), state.edits.theme ?? 'standard');
@@ -60,7 +86,9 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
       const id = chosen(kind), plug = id.startsWith('type:') ? typeOf(id.slice(5)) : null, t = plug ? { type: id.slice(5), style: plug.style, floors: plug.floors, w: 14, d: 12, label: plug.label } : templateOf(id);
       const at = city.here?.() ?? here;
       return change(() => call('cityPlace', { name: newName.value || t.label, type: t.type, style: t.style, floors: t.floors, w: t.w, d: t.d, x: Math.round(at.x - t.w / 2), z: Math.round(at.z - t.d / 2) }), 'Building placed.');
-    }))));
+    })),
+    text('A building you saved as a template file ("Change a building" below) is placed the same way, with its room as it was furnished. A template is checked before anything is placed and carries no app.', true),
+    row(button('Place a building from a template file…', () => change(async () => { const at = city.here?.() ?? here, r = await call('cityBuildingImport', { x: Math.round(at.x), z: Math.round(at.z) }); if (!r) throw Error('No file was chosen. Nothing was placed.'); }, 'Building placed from the template, with its room.')))));
 
   // ---- street parts -------------------------------------------------------------------------------
   const parts = KIT.filter((p) => PLACEABLE.includes(p.category)), partPick = select('Part to place', parts.map((p) => [p.id, p.name]), 'bench'), facing = select('Facing', [['0', 'South'], ['1', 'West'], ['2', 'North'], ['3', 'East']], '0');
@@ -121,6 +149,7 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
       acts.push(button('Turn the door', () => change(() => call('cityMove', b.id, { rot: (b.rot + 1) % 4 }), 'Door turned.')));
       acts.push(button('Remove', () => change(() => call('cityRemove', b.id), b.name + ' removed. Undo brings it back.')));
     } else if (b.origin === 'generated') acts.push(button('Remove', () => change(() => call('cityRemove', b.id), b.name + ' removed. Undo brings it back.')));
+    if (interior(b)) acts.push(button('Save as a template file…', () => act(async () => { const r = await call('cityBuildingExport', b.id); say(r ? 'Template saved: the building and its room, without its place or its app.' : 'Nothing was saved.'); })));
     form.append(row(...acts));
   };
   pick.addEventListener('change', fill);
@@ -146,7 +175,8 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
   const seed = input('City seed', state.seed, 32), example = select('Example layout', EXAMPLE_LAYOUTS.map((e) => [e.id, e.layout.name + ' · ' + e.about]), EXAMPLE_LAYOUTS[0].id);
   out.append(box(node('h3', 'Layouts'), text('Your changes are one small document. Save it as a file, load one, or start from an example. Loading replaces your changes; Undo brings them back.', true),
     row(button('Save the layout as a file…', () => act(async () => { const r = await call('cityExport'); say(r ? 'Layout saved.' : 'Nothing was saved.'); })),
-      button('Load a layout file…', () => change(async () => { const r = await call('cityImport'); if (!r) throw Error('No file was chosen. Nothing was changed.'); }, 'Layout loaded.'))),
+      button('Load a layout file…', () => { let left = 0; return change(async () => { const r = await call('cityImport'); if (!r) throw Error('No file was chosen. Nothing was changed.'); left = r.roomsDropped ?? 0; },
+        () => 'Layout loaded.' + (left ? ` ${left} furnished ${left === 1 ? 'room' : 'rooms'} did not fit this city and ${left === 1 ? 'was' : 'were'} left as generated.` : '')); })),
     row(example, button('Load this example', () => change(() => call('cityExample', chosen(example)), 'Example loaded. Undo brings your own changes back.'))),
     row(seed, button('Grow the city from this seed', () => change(() => call('citySeed', seed.value), 'The streets were grown again from the new seed. Named buildings and your changes stayed.')),
       button('Clear every change', () => change(() => call('cityReset'), 'Every change was cleared. Undo brings them back.')))));

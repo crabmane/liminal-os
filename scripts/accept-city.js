@@ -416,6 +416,64 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const escape = await call(p, 'cityModelMesh', '../../etc/passwd');
   check('The allowlist refuses a model id that is not one', !!escape.error, escape.error);
   await shot(p, 'city-07-build-tools');
+  // ---- M14: a room furnished from City Hall, and one building saved as a file and placed from it ------
+  if (webgl) {
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    const noticeHas = (text) => p.waitForFunction((t) => document.getElementById('notice').textContent.includes(t), text, { timeout: 15000 });
+    const OFFICE = 'central.user-settings';
+    await p.locator('.city-bar button', { hasText: 'Travel' }).click();
+    await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+    await p.locator('#city-layer .city-travel input').fill('User Settings');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((id) => document.getElementById('city-layer').dataset.near === id, OFFICE, { timeout: 20000 });
+    await surface(p).focus();
+    await p.keyboard.press('r'); await spaceIs('room');
+    // The count of solids in the picture is written once a second: read it when it has settled on the room's.
+    const solids = async () => { let last = -1; for (let i = 0; i < 12; i++) { await p.waitForTimeout(700); const n = Number(/(\d+) solids/.exec((await city(p)).stats)?.[1]); if (n === last) return n; last = n; } return last; };
+    const solidsBefore = await solids();
+    // City Hall is read again where the walker stands now: inside a room it has a box for that room.
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    const roomBox = tools.locator('.city-build > *', { has: p.locator('h3', { hasText: 'This room' }) });
+    await roomBox.waitFor({ timeout: 10000 });
+    await roomBox.locator('select[aria-label="Furniture to place"]').selectOption('sofa');
+    await roomBox.locator('button', { hasText: 'Place it in front of me' }).click();
+    await noticeHas('Furniture placed.');
+    const solidsAfter = await solids();
+    const furnished = await call(p, 'cityState'), sofa = furnished.value?.edits?.rooms?.[OFFICE]?.added?.[0], inRoom = await city(p);
+    check('A sofa from the kit is stood in the room from City Hall: saved with the city, drawn at once, and the walker is still in the room',
+      sofa?.part === 'sofa' && Number.isInteger(sofa.x * 2) && inRoom.space === 'room' && inRoom.inside === OFFICE && solidsAfter > solidsBefore,
+      { sofa, space: inRoom.space, solids: [solidsBefore, solidsAfter] });
+    await shot(p, 'city-07b-furnished-room');
+    // A piece in the doorway is refused in words by the main process, and nothing is saved.
+    const blocked = await call(p, 'cityRoomAdd', OFFICE, { part: 'bookshelf', x: 9, z: 17, rot: 0 });
+    const seat = await call(p, 'cityRoomRemove', OFFICE, 'office_chair@6,6.75');
+    const outside = await call(p, 'cityRoomAdd', OFFICE, { part: 'bench', x: 4, z: 4, rot: 0 });
+    check('The allowlist refuses furniture that would block a door, the removal of an agent\'s seat, and a street part in a room',
+      /block the way/.test(blocked.error ?? '') && /seat is here/.test(seat.error ?? '') && /stood in a room/.test(outside.error ?? '') && (await call(p, 'cityState')).value?.edits?.rooms?.[OFFICE]?.added?.length === 1,
+      [blocked.error, seat.error, outside.error]);
+    // The building is saved as a template file (the system's dialog is answered in the main process), and placed from that file.
+    const templateFile = path.join(chromium, 'office-template.json');
+    await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, templateFile);
+    await tools.locator('select[aria-label="Building to change"]').selectOption(OFFICE);
+    await tools.locator('button', { hasText: 'Save as a template file' }).click();
+    await noticeHas('Template saved');
+    const template = JSON.parse(fs.readFileSync(templateFile, 'utf8'));
+    await answerDialog(templateFile);
+    const placedFrom = await call(p, 'cityBuildingImport', { x: 36, z: 52 });
+    const copy = placedFrom.value?.edits?.buildings?.at(-1), copyRoom = copy ? placedFrom.value.edits.rooms?.[copy.id] : null;
+    await answerDialog(fake);
+    const notOne = await call(p, 'cityBuildingImport', { x: 36, z: 52 });
+    check('A building is saved as a template file without its place, id or app, and placed from the file with its furnished room; a file that is no template is refused',
+      template.format === 'liminal-city-building/1' && template.building?.name === 'User Settings' && template.room?.added?.[0]?.part === 'sofa' && !/central\.|"x": 3\d\d|"app"/.test(fs.readFileSync(templateFile, 'utf8'))
+        && copy?.name === 'User Settings' && copy.id.startsWith('u_') && copyRoom?.added?.[0]?.part === 'sofa' && copyRoom.added[0].id !== sofa.id && /not valid JSON/.test(notOne.error ?? ''),
+      { template: template.building, copy: copy && { id: copy.id.slice(0, 6), x: copy.x, z: copy.z }, room: copyRoom?.added?.length, refused: notOne.error });
+    // Put the city back as it was for the steps below: the copy and the sofa are undone, and the walker goes out.
+    await call(p, 'cityUndo'); await call(p, 'cityUndo');
+    const back = await call(p, 'cityState');
+    check('Undo takes the placed copy and the sofa away again', back.value?.edits?.buildings?.length === withModel.value?.edits?.buildings?.length && !back.value?.edits?.rooms?.[OFFICE], { buildings: back.value?.edits?.buildings?.length, rooms: Object.keys(back.value?.edits?.rooms ?? {}) });
+    await surface(p).focus();
+    await p.keyboard.press('r'); await spaceIs('');
+  }
   // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
   await p.locator('#city-set-clock').selectOption('noon');
   await p.locator('#city-set-season').selectOption('autumn');

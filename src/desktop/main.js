@@ -346,6 +346,10 @@ const api = {
   cityModelUnplace:(id)=>tools().city.unplaceModel(id),
   cityProp:(input)=>tools().city.addProp(input),
   cityPropRemove:(id)=>tools().city.removeProp(id),
+  cityRoomAdd:(id,piece)=>tools().city.furnish(id,piece),
+  cityRoomMove:(id,ref,to)=>tools().city.refurnish(id,ref,to),
+  cityRoomRemove:(id,ref)=>tools().city.unfurnish(id,ref),
+  cityRoomClear:(id)=>tools().city.clearRoom(id),
   cityRestore:(id)=>tools().city.restore(id),
   citySeed:(seed)=>tools().city.setSeed(seed),
   cityUndo:()=>tools().city.undo(),
@@ -370,6 +374,30 @@ const api = {
     try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.import(text);
+  },
+  // One building with its room as a file of its own. Written only where the owner chose, never over a file that is there.
+  cityBuildingExport:async(id)=>{
+    cityTypes();
+    const text=tools().city.exportBuilding(id);
+    const selected=await dialog.showSaveDialog(win,{title:'Save this building as a template',defaultPath:`liminal-building-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not save the building template.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  // A template is a file from outside: sized and read through one opened handle, decoded strictly, and checked by the city contract before anything is placed.
+  cityBuildingImport:async(at)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Place a building from a template',properties:['openFile'],filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.templateBytes);
+    if(!bytes)throw Error('Choose a building template file under 64 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and place the building again.');
+    cityTypes();
+    return tools().city.placeTemplate(text,at);
   },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a

@@ -771,6 +771,26 @@
   "travel": "fast travel",
   "room": "a room of the local view"
  },
+ "roomParts": [
+  "desk",
+  "office_chair",
+  "reception_desk",
+  "conference_table",
+  "sofa",
+  "plant_pot",
+  "floor_lamp",
+  "whiteboard",
+  "bookshelf",
+  "filing_cabinet",
+  "counter",
+  "vending_machine",
+  "bed",
+  "reading_table",
+  "lab_bench",
+  "arcade_cabinet",
+  "server_rack",
+  "console_desk"
+ ],
  "slotDefaults": {
   "$wall": "#7b7873",
   "$trim": "#4f5a66",

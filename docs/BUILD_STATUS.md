@@ -1,15 +1,19 @@
 # Build status
 
-## Unreleased · The Infinite City: living streets (M13)
+## v0.49.11 · The Infinite City: living streets, and rooms you furnish (M13 and M14)
 
-First of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). No version change: no saved table changed, and one new choice in the city's settings file has a default.
+The first two of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.
+
+- **Rooms you furnish.** Inside any building, City Hall has a box for the room you stand in: stand furniture of the kit a step and a half in front of you, move a piece there, turn it, take it out, or give the room back as generated. Doors and agents' seats stay. The main process refuses a piece that would stand in a wall, on another piece, or between the way in and a door, the terminal or a seat, and says which. Furniture is saved with the city, undone like any change, and agents walk round it.
+- **One building as a file.** A building is saved as a template file with its room, without its place, id or app, and placed from the file somewhere else, piece for piece. The file is read like any file from outside: 64 KB at most, every field checked, nothing placed if the furniture does not fit.
+- **The other edition reads it.** A layout that furnishes rooms opens in the Godot 3D edition, which checks them against the same fixture (24 refused files now), keeps them and says it does not show them yet.
 
 - **Agents walk.** When the city reads a new recorded state and an agent's place has changed, it walks there: along the street to the door and through the room to its seat, or back out. The walk is scenery between two recorded states. The label says the recorded state from the first step and nothing is written. With motion reduced, nobody walks.
 - **Rides are watched.** A bus keeps to its roadway from stop to stop, the lift to a roof rises on the face of the building, and a train pulls out of its platform, runs a tunnel of ribs, rails and passing lamps, and stands at the next platform. Each takes a few seconds and the use key skips it. A skipped ride ends in the same place, with the same words, as a watched one. With motion reduced and on the 2D map a ride is the cut it was before.
 - **Street life is a choice.** Quiet, usual or busy, in City controls, thins out or fills up the passers-by and the traffic. The usual setting shows exactly what it showed before.
 - **A hint on the wrong clock, fixed.** The note a slow device gets after five slow seconds counted its first second from the process clock, so it came sooner or later with how long the app had been running. Frames are timed against each other now, and a test holds it.
 
-Checked here (Linux x64 container, software WebGL): `npm test` 920 tests, 919 pass, 1 skipped; the city's window run 52 of 52, its 2D run 33 of 33, and the app's window run 91 of 91. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
+Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 932 tests, 931 pass, 1 skipped; the city's window run 56 of 56; the Godot city check, four lines. The 2D run and the app's window run are named in the roadmap's ledger once repeated on this version. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
 
 ## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
 

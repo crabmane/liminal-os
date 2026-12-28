@@ -95,8 +95,13 @@ recorded and a way there.
   - *Theme*: Standard, Corporate noir, Frutiger Aero, Empty mall or Dusk for the whole city.
   - *This block*: make it a park or a plaza, close its streets to traffic, or give it back.
   - *This district* (past the first twelve): a name, a colour and what kind of buildings it grows.
-  - *Place a building* from nine templates where you stand; *Change a building*: name, look,
-    floors, the app it opens; move it, turn its door, remove it.
+  - *This room* (shown while you stand inside a building): stand furniture of the kit a step and
+    a half in front of you, move any piece there, turn it, take it out, or give the room back as
+    it was generated. Doors and agents' seats stay, and a piece that would block a door, the
+    terminal or a seat is refused with the reason.
+  - *Place a building* from nine templates where you stand, or from a template file you saved;
+    *Change a building*: name, look, floors, the app it opens; move it, turn its door, remove
+    it, or save it as a template file (the building and its room, without its place or its app).
   - *Street furniture, trees and vehicles* from the kit, three metres in front of you.
   - *Your own 3D models*: import a `.glb` file (2 MB, 20,000 triangles and 60 m at most; checked
     before anything is kept) and stand it in the street.

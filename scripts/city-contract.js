@@ -22,7 +22,7 @@ function tables() {
     chunk: city.CHUNK, road: city.ROAD, walk: city.WALK, floor: city.FLOOR,
     districtChunks: city.DISTRICT_CHUNKS, grid: city.GRID, origin: city.ORIGIN, spawn: city.SPAWN,
     patterns: city.PATTERNS, zones: city.ZONES, zoneIds: city.ZONE_IDS,
-    looks: city.LOOKS, palette: city.PALETTE, themes: city.THEMES, panels: city.PANELS, actions: city.ACTIONS,
+    looks: city.LOOKS, palette: city.PALETTE, themes: city.THEMES, panels: city.PANELS, actions: city.ACTIONS, roomParts: city.ROOM_PARTS,
     slotDefaults: city.SLOT_DEFAULTS, rooms: city.ROOMS, meshes: city.UNIT_MESHES,
     kit: city.KIT.map((p) => ({ id: p.id, category: p.category, name: p.name, size: p.size, solids: p.solids, collision: p.collision,
       round: p.round ?? 0, on: p.on ?? null, use: p.use ?? null, seat: p.seat ?? null })),
@@ -42,13 +42,14 @@ function layouts() {
   const seed = city.DEFAULT_SEED, [ocx, ocz] = OUTER_BLOCK, generated = city.chunk(seed, ocx + 2, ocz, 'office').buildings;
   const edits = { ...city.emptyEdits(),
     buildings: [{ id: 'u_00000000-0000-4000-8000-0000000000a1', name: 'Annex', type: 'vacant', style: 'house', floors: 2, x: 212, z: -236, w: 8, d: 8, rot: 1, tint: 2 },
-      { id: 'u_00000000-0000-4000-8000-0000000000a2', name: 'Works', type: 'vacant', style: 'warehouse', floors: 2, x: ocx * 64 + 22, z: ocz * 64 + 22, w: 20, d: 20, rot: 0 }],
+      { id: 'u_00000000-0000-4000-8000-0000000000a2', name: 'Works', type: 'vacant', style: 'warehouse', floors: 2, x: ocx * 64 + 22, z: ocz * 64 + 22, w: 20, d: 20, rot: 0, roomKey: '0a1b2c3d' }],
     overrides: { 'central.city-hall': { name: 'Town Hall', floors: 7 }, [generated[generated.length - 1].id]: { name: 'Kept name', style: 'glass', tint: 3 } },
     removed: ['central.notification-center'],
     districts: { outer_4_0: { name: 'Harbour', color: '#7fb8d9', zone: 'office' } },
     blocks: { '9,-4': { pattern: 'park', street: 'walk' }, '8,-3': { pattern: 'plaza' }, '9,-3': { pattern: 'park' }, '1,0': { street: 'walk' } },
     props: [{ id: 'k_0000000a', part: 'bench', x: 40, z: 60, rot: 1 }, { id: 'k_0000000b', part: 'van', x: 9 * 64 + 30, z: -4 * 64 + 30, rot: 0 }],
-    models: [{ id: 'q_0000000a', asset: 'm_0123456789ab', x: 30, z: 40, rot: 0, scale: 100 }], posts: { a1: 'central.city-hall' }, theme: 'dusk' };
+    models: [{ id: 'q_0000000a', asset: 'm_0123456789ab', x: 30, z: 40, rot: 0, scale: 100 }], posts: { a1: 'central.city-hall' }, theme: 'dusk',
+    rooms: { 'central.user-settings': { added: [{ id: 'f_0000000a', part: 'sofa', x: 4, z: 15, rot: 0 }, { id: 'f_0000000b', part: 'plant_pot', x: 8.5, z: 14.5, rot: 2 }], removed: ['desk@6,6', 'filing_cabinet@17.5,2'] } } };
   const layout = city.validLayout({ format: city.FORMAT, seed, name: 'Contract layout', edits });
   const at = [[0, 0], [0, -1], [-1, -1], [3, -4], [8, -4], [9, -4], [8, -3], [9, -3], [1, 0], [10, -4], [0, 3], [5, 1]];
   const text = JSON.stringify(layout), swap = (change) => { const v = JSON.parse(text); change(v); return JSON.stringify(v); };
@@ -59,7 +60,12 @@ function layouts() {
     ['a building id that is not one', swap((v) => { v.edits.buildings[0].id = '../../x'; })], ['a name with a control character', swap((v) => { v.edits.buildings[0].name = 'A\u0007B'; })],
     ['a block pattern nobody knows', swap((v) => { v.edits.blocks['9,-4'].pattern = 'lake'; })], ['a street part that is not one', swap((v) => { v.edits.props[0].part = 'server_rack'; })],
     ['a theme nobody knows', swap((v) => { v.edits.theme = 'neon'; })], ['zoning nobody knows', swap((v) => { v.edits.districts.outer_4_0.zone = 'casino'; })],
-    ['a named district renamed', swap((v) => { v.edits.districts.central = { name: 'Mine' }; })], ['too many removed buildings', swap((v) => { v.edits.removed = Array.from({ length: 2049 }, (_, i) => 'g_1_1_' + (i % 9)); })],
+    ['a named district renamed', swap((v) => { v.edits.districts.central = { name: 'Mine' }; })],
+    ['a room key that is not one', swap((v) => { v.edits.buildings[1].roomKey = '../key'; })],
+    ['a street part stood in a room', swap((v) => { v.edits.rooms['central.user-settings'].added[0].part = 'bench'; })], ['furniture off the half-metre grid', swap((v) => { v.edits.rooms['central.user-settings'].added[0].x = 4.3; })],
+    ['furniture with a field nobody knows', swap((v) => { v.edits.rooms['central.user-settings'].added[0].script = 'x'; })], ['furniture with an id that is not one', swap((v) => { v.edits.rooms['central.user-settings'].added[0].id = 'f_../x'; })],
+    ['two pieces of furniture with one id', swap((v) => { v.edits.rooms['central.user-settings'].added[1].id = 'f_0000000a'; })], ['a furnished room that changes nothing', swap((v) => { v.edits.rooms['central.user-settings'] = { added: [], removed: [] }; })],
+    ['a piece taken out under a name that is not one', swap((v) => { v.edits.rooms['central.user-settings'].removed = ['desk@../6']; })], ['a furnished room of a building id that is not one', swap((v) => { v.edits.rooms['../x'] = { removed: ['desk@6,6'] }; })], ['too many removed buildings', swap((v) => { v.edits.removed = Array.from({ length: 2049 }, (_, i) => 'g_1_1_' + (i % 9)); })],
   ];
   for (const [why, bad] of refused) { let ok = false; try { city.parseLayout(bad); ok = true; } catch { /* refused, as it should be */ } if (ok) throw Error('The contract lists a layout as refused that this edition accepts: ' + why); }
   return { layout, text, blocks: at.map(([cx, cz]) => ({ cx, cz, block: city.blockOf(seed, cx, cz, layout.edits) })), refused: refused.map(([why, bad]) => ({ why, text: bad })) };

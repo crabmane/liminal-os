@@ -106,6 +106,9 @@ const LAYOUT = {
   empty() {},
 };
 
+// What a room's small differences are drawn from (a second plant, a vending machine): its building's
+// id, or the key a building placed from a template carries so that its room is the template's room.
+export const roomKeyOf = (building) => building.roomKey ?? hashText('room:' + building.id).toString(16).padStart(8, '0');
 // The room of a building, or null for one with no inside. Pure: the same building gives the same room.
 export function interior(building) {
   const kind = building ? roomKind(building) : null;
@@ -114,7 +117,7 @@ export function interior(building) {
   const dist = district(building.districtId), tint = (LOOKS[building.style] ?? LOOKS.brutalist).wall[building.tint % 4];
   const parts = [], seats = [];
   const add = (id, x, z, rot = 0, y = 0) => parts.push({ part: id, x, z, rot, y });
-  LAYOUT[kind]({ w, d, mid, add, seat: (x, z, rot) => seats.push({ x, z, rot }), r: rng(hashText('room:' + building.id)) });
+  LAYOUT[kind]({ w, d, mid, add, seat: (x, z, rot) => seats.push({ x, z, rot }), r: rng(parseInt(roomKeyOf(building), 16)) });
   add('door_frame', mid, q(d - 0.2));
   const points = [{ id: 'exit', kind: 'exit', x: mid, z: q(d - 0.8), label: 'Back to the street' }];
   if (opens) points.push({ id: 'app', kind: 'app', x: mid, z: 4.2, label: 'Open ' + opensLabel(opens) });

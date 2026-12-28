@@ -20,6 +20,7 @@ import { station, stationName } from './transit.mjs';
 import { interior, roomKind, REACH } from './interior.mjs';
 import { LOOKS } from './looks.mjs';
 import { hits } from './kit.mjs';
+import { furnish } from './furnish.mjs';
 
 const q = (v) => Math.round(v * 100) / 100;
 const chunkOf = (v) => Math.floor(v / CHUNK);
@@ -186,7 +187,8 @@ function placeDoor(room, order) {
   return spots.find(free) ?? spots[0] ?? { x: q(room.w / 2 - 2.4), z: q(room.d - 0.9), fx: q(room.w / 2 - 2.4), fz: q(room.d - 0.2), rot: 0 };
 }
 // A building's room as the city has it: interior(building) with a lift to the roof, stairs to the
-// service level and, in a few buildings, an unmarked door. Pure, like interior().
+// service level and, in a few buildings, an unmarked door, and then furnished as its owner left it
+// (furnish.mjs). Pure, like interior().
 export function roomOf(seed, edits, b) {
   const base = interior(b);
   if (!base) return null;
@@ -199,7 +201,8 @@ export function roomOf(seed, edits, b) {
   if (hasRoof(b)) link('lift', { roof: b.id }, 'Lift to the roof', ['se', 'east', 'sw', 'west']);
   if (goesDown(b)) link('down', { under: blockOfBuilding(b) }, 'Stairs down to the service level', ['sw', 'west', 'se', 'east']);
   if (passageOf(seed, edits, b)) link('hidden', { passage: b.id }, 'Unmarked door', ['westFar', 'eastFar', 'sw', 'se'], { hidden: true });
-  return room;
+  // The doors are placed in the room as it was generated, so no piece of furniture ever moves one.
+  return furnish(room, edits?.rooms?.[b.id]);
 }
 
 // ---- following a link ---------------------------------------------------------------------------------

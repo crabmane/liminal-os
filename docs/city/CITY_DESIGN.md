@@ -110,22 +110,46 @@ one allowlisted operation; none is locked, and there is no currency.
 | Place a building | One of the building templates around the spot where you stand | Inside one block, clear of the streets and of every other building |
 | Street furniture, trees and vehicles | A part of the kit three metres in front of you | Only street parts; not inside a building; a placed vehicle is scenery and does not drive |
 | Your own 3D models | A `.glb` file kept with the world and stood in the street | Checked by `modelFromGlb` first, see [the asset pipeline](ASSET_PIPELINE.md) |
-| Change a building | Name, style, floors, room inside, the app behind the door; move or turn a building you placed | A named building can be changed but not moved or removed |
+| Change a building | Name, style, floors, room inside, the app behind the door; move or turn a building you placed; save it as a template file | A named building can be changed but not moved or removed |
+| This room (only while you stand in one) | Furniture of the kit stood a step and a half in front of you; any piece moved there, turned or taken out; the room given back as generated | Doors and agents' seats stay. A piece stays inside the walls and off other pieces, and the way in, every door, the terminal and every seat must still be reached on foot |
+| Place a building from a template file | A building you saved, with its room as it was furnished | The file is checked whole; it carries no id, place or app; the furniture must fit the room here or nothing is placed |
 | Where the agents work | A workplace for an agent other than its profession's | Only a building with a room; the character's pose still comes from recorded state |
 | Layouts | Save your changes as a file, load one, start from one of three examples, grow the streets from another seed, clear every change | A loaded file is validated whole before anything is replaced; Undo brings your own changes back |
 
 The saved document grew with these, and stays one small JSON value: `buildings`, `overrides`,
-`removed`, and now `posts` (agent to building), `districts`, `blocks`, `props`, `models` and
-`theme`. A document saved by an earlier version has none of the new fields and reads as before; a
+`removed`, and now `posts` (agent to building), `districts`, `blocks`, `props`, `models`, `rooms`
+and `theme`. A document saved by an earlier version has none of the new fields and reads as before; a
 layout file leaves out every field its owner never used, so it still opens in an earlier version.
 Imported model files are the one thing kept beside the document, in the table `city_assets`, as
 the checked file's own bytes.
 
+**A furnished room** (`furnish.mjs`, M14). `rooms` maps a building's id to `{ added, removed }`:
+pieces of the kit the owner stood in the room (an id `f_…`, a part, a place on a half-metre grid
+in the room's own coordinates, a quarter turn) and generated pieces taken out, each named by its
+part and place (`desk@6,6`). `roomOf` lays that over the generated room after the doors are
+placed, so no furniture ever moves a door. What stood on a piece that is taken out goes with it
+(the terminal on a desk). A door and the chair or bench an agent's seat is on stay even if a
+file lists them. The store checks every change twice: the piece fits (inside the walls, on free
+floor), and the room can still be used. "Used" is measured, not guessed: a flood from the way in
+over a 30 cm grid with the walker's own width has to reach every door (the walker stands in it),
+the terminal and every seat that it reached in the room as generated. The same check runs when a
+building's kind of room is changed (refused if the owner's furniture no longer fits), when the
+city is grown from another seed and when a layout file is loaded (a room that no longer holds is
+given back as generated, and the count is said). Furniture is scenery: agents sit where their
+recorded state puts them, and walk round it.
+
+**One building as a file.** "Save as a template file" writes `liminal-city-building/1`: the
+building's name, type, style, tint, floors and size, its kind of room, the key its room's small
+differences are drawn from, and its `rooms` entry. No id, no place, no app, nothing else of the
+world. "Place a building from a template file" reads at most 64 KB through one opened handle,
+checks the whole file with the contract, mints every id, and places the building around the spot
+where you stand with the same room, piece for piece. If the furniture does not fit, nothing is
+placed.
+
 Not built: roads stay on the grid (a street can be closed to traffic, not moved or added); the
-first twelve districts cannot be redrawn; a building's room is chosen from the generated kinds,
-not furnished by hand; a single building cannot be exported as a template of its own (a layout
-file is the unit that is shared). The Godot edition reads a layout file but changes nothing
-(see Editions).
+first twelve districts cannot be redrawn; furniture is placed from where you stand, not dragged;
+a room's walls, floor and size are its building's. The Godot edition reads a layout file,
+furnished rooms included, but shows no rooms and changes nothing (see Editions).
 
 ## Past the first plan
 
@@ -311,7 +335,7 @@ with the same doors. It can also be chosen by hand. It is the "simplified 2D cit
 
 **The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
 shell or network access. It reaches saved state through the one existing IPC entry
-(`liminal2d:call`), where 28 `city*` operations are allowlisted and world-scoped (a test counts
+(`liminal2d:call`), where 34 `city*` operations are allowlisted and world-scoped (a test counts
 them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
 the main process; the window never sees a path.
 
