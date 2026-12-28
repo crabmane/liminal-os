@@ -158,7 +158,7 @@ export function createCourt(canvas) {
     const next = light[phaseOf(doc)] ?? light.dusk;
     if (next !== palette) relight(next);
     const air = currentSky();
-    c.fillStyle = sky; c.fillRect(0,0,w,horizon);
+    c.fillStyle = sky; c.fillRect(0,0,w,h);
     c.fillStyle = stone; c.fillRect(0,horizon,w,h);
     if (air) {
       const cover = air.clouds / 100;
