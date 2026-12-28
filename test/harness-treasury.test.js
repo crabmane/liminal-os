@@ -7,6 +7,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const { Multiverse } = require('../src/core/multiverse');
+const { exportBackup, restoreBackup } = require('../src/core/backup');
 const providers = require('../src/harness/providers');
 const tools = require('../src/harness/tools');
 const { Harness } = require('../src/harness');
@@ -62,6 +66,66 @@ test('the report counts recorded tokens by agent, department and organization, f
   assert.deepEqual([r.agents.find((a) => a.id === hal.id).day.estimated, r.agents.find((a) => a.id === gil.id).day.estimated, r.organization.day.steps], [true, false, 2]);
   assert.equal(r.cost, 'unknown');
   assert.match(r.note, /no amount of money is shown/);
+
+  // Moving an agent does not move what was already spent: the record names the department of the day.
+  const other = h.createDepartment({ name: 'Harbour' });
+  h.treasury.setLimit({ scope: 'department', ownerId: charts.id, period: 'total', tokens: 1000 });
+  h.assignDepartment(gil.id, other.id);
+  const moved = h.treasury.report();
+  assert.deepEqual([tokens(moved.departments.find((d) => d.id === charts.id)), tokens(moved.departments.find((d) => d.id === other.id))], [[10, 110, 1110], [0, 0, 0]]);
+  assert.deepEqual(h.treasury.limits().map((l) => [l.used, l.reached]), [[1110, true]], 'the limit Charts reached stays reached');
+
+  // A department is not removed from under its limit; lifting the limit is its own action.
+  assert.throws(() => h.removeDepartment(charts.id), /Charts still has 1 spending limit\. Remove it in the Treasury first\./);
+  const l = h.treasury.limits()[0];
+  h.treasury.removeLimit(l.id, l.revision);
+  h.removeDepartment(charts.id);
+  assert.equal(h.departments().some((d) => d.id === charts.id), false);
+});
+
+test('rows no harness could have written are left out of the count and said to be left out; they cannot hide use from a limit or break the gate', async (t) => {
+  const { h, clock, gil, done } = world(t);
+  await done(gil, 'Real work', spend(60, 40));
+  h.treasury.setLimit({ scope: 'agent', ownerId: gil.id, period: 'day', tokens: 100 });
+  const plant = (data) => h.run("INSERT INTO events(at,type,agent_id,task_id,data) VALUES(?,'step.model',?,NULL,?)", clock.at, gil.id, data);
+  for (const data of ['{"tokensIn":-1000000000000000,"tokensOut":0}', '{"tokensIn":"5","tokensOut":5}', '{"tokensIn":1e30,"tokensOut":1}', '{"tokensIn":2.5,"tokensOut":1}', 'not json at all', '{"tokensOut":7}']) plant(data);
+  const u = h.treasury.usage('agent', gil.id, 'day');
+  assert.deepEqual([u.tokens, u.steps, u.incomplete], [100, 1, true]);
+  assert.deepEqual([h.treasury.usage('organization', null, 'total').tokens, h.treasury.usage('department', 'nobody', 'total').tokens], [100, 0]);
+  const stop = h.treasury.gate(gil.id);
+  assert.match(stop.reason, /Paused at Gil's spending limit for today \(100 of 100 tokens recorded\)/, 'the limit still holds at what was really recorded');
+  assert.equal(h.treasury.limits()[0].reached, true);
+});
+
+test('a restored backup keeps valid limits, none already holding, and drops duplicates and impossible ones', (t) => {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'treasury-backup-')));
+  const worlds = new Multiverse(path.join(parent, 'source'));
+  const open = [];
+  t.after(() => { try { for (const x of open) { try { x.close(); } catch {} } worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
+  const mall = worlds.active, h = new Harness(path.join(mall.root, 'harness'));
+  open.push(h);
+  const ada = h.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
+  const kept = h.treasury.setLimit({ scope: 'agent', ownerId: ada.id, period: 'day', tokens: 500 });
+  h.close();
+  const archive = exportBackup(mall, parent);
+  const file = path.join(archive.folder, 'harness', 'harness.db'), db = new DatabaseSync(file);
+  try {
+    db.prepare('UPDATE spend_limits SET paused_at=5 WHERE id=?').run(kept.id);
+    const add = db.prepare('INSERT INTO spend_limits(id,scope,owner_id,period,tokens,revision,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?)');
+    add.run('88888888-8888-4888-8888-888888888888', 'agent', ada.id, 'day', 1, 9, 9);                      // a second limit for the same agent and period
+    add.run('99999999-9999-4999-8999-999999999999', 'organization', null, 'month', 1152921504606846976n, 9, 9); // a number no program could read
+    add.run('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'department', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'day', 1, 9, 9); // for a department that is not there
+    add.run('not-a-uuid', 'organization', null, 'total', 1, 9, 9);
+  } finally { db.close(); }
+  const data = fs.readFileSync(file), manifest = path.join(archive.folder, 'manifest.json'), m = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  Object.assign(m.entries.find((e) => e.file === 'harness/harness.db'), { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') });
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  const out = path.join(parent, 'restored');
+  restoreBackup(archive.folder, out);
+  const r = new Harness(path.join(out, 'harness'));
+  open.push(r);
+  assert.deepEqual(r.treasury.limits().map((l) => [l.scope, l.ownerId, l.period, l.tokens, l.pausedAt]), [['agent', ada.id, 'day', 1, null]],
+    'one limit for the agent and the day, the lower of the two that claimed it, and not already holding');
 });
 
 test('an agent at its daily limit starts no further task; the task waits and goes on the next day, and the pause is said once', async (t) => {
@@ -80,6 +144,11 @@ test('an agent at its daily limit starts no further task; the task waits and goe
   assert.equal(queue.length, 1, 'no model call was made for it');
   assert.deepEqual(types('treasury.paused').map((e) => [e.data.scope, e.data.period, e.data.tokens, e.data.used, e.agentId]), [['agent', 'day', 150, 200, gil.id]], 'said once, not on every pass');
   assert.equal(typeof h.treasury.limits()[0].pausedAt, 'number');
+  assert.equal(h.agent(gil.id).state, 'blocked', 'an agent held before a task starts is shown blocked, not as it was left');
+  assert.match(h.events.list({ limit: 1000 }).filter((e) => e.type === 'agent.state' && e.agentId === gil.id).at(-1).data.reason, /Paused at Gil's spending limit for today/);
+  const fourth = task(gil, 'Fourth');
+  await settle();
+  assert.equal(h.events.list({ limit: 1000 }).filter((e) => e.type === 'agent.state' && e.data.state === 'blocked').length, 1, 'said once however many tasks wait');
 
   // Another agent has no limit and works on.
   await done(hal, 'Hal works', queue.shift());
@@ -176,6 +245,7 @@ test('limits survive a restart, and the command line reports use and sets and re
   assert.match(report, /^Recorded tokens$/m);
   assert.match(report, /Cost: unknown\./);
   await assert.rejects(run('treasury', 'limit', '--layer', 'agent', '--owner', 'ada', '--every', 'week', '--max-tokens', '5'), /covers one of/);
+  await assert.rejects(run('treasury', 'limit', '--layer', 'organization', '--owner', 'ada', '--every', 'day', '--max-tokens', '5'), /--owner does not go with --layer organization/);
   const h = new Harness(dir);
   t.after(() => { try { h.close(); } catch {} });
   assert.deepEqual(h.treasury.limits().map((l) => [l.scope, l.period, l.tokens]).sort(), [['agent', 'day', 0], ['organization', 'month', 9000]]);

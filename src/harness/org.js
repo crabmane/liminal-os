@@ -13,6 +13,7 @@
 // is a plan: nothing here pauses work, and nothing here grants a tool, a permission or a level.
 const { randomUUID } = require('node:crypto');
 const { ORG_KINDS: KINDS } = require('./events');
+const { untrusted } = require('./db');
 
 const FORMAT = 'liminal-organization/1';
 const EMBLEMS = Object.freeze(['tower', 'lantern', 'gate', 'anchor', 'compass', 'bridge', 'archive', 'signal', 'orchard', 'forge', 'harbor', 'atrium']);
@@ -272,11 +273,11 @@ class Organization {
 function restoreOrganization(db) {
   const exists = (table, id) => !!db.prepare(`SELECT 1 FROM ${table} WHERE id=?`).get(id);
   const stamp = (x) => Number.isSafeInteger(x) && x >= 0;
-  const rows = db.prepare('SELECT * FROM org_profile').all();
+  const rows = untrusted(db, 'SELECT * FROM org_profile');
   let kept = false;
   try {
     const p = rows[0];
-    kept = rows.length === 1 && p.one === 1 && typeof p.id === 'string' && UUID.test(p.id) && lineOf(p.name, 'a name', LIMITS.name) === p.name
+    kept = rows.length === 1 && !p.bad && p.one === 1 && typeof p.id === 'string' && UUID.test(p.id) && lineOf(p.name, 'a name', LIMITS.name) === p.name
       && typeof p.mission === 'string' && textOf(p.mission, 'The mission', LIMITS.mission) === p.mission
       && typeof p.identity === 'string' && JSON.stringify(identityOf(JSON.parse(p.identity))) === p.identity
       && Number.isSafeInteger(p.revision) && p.revision >= 1 && stamp(p.created_at) && stamp(p.updated_at);
@@ -286,10 +287,10 @@ function restoreOrganization(db) {
     return { profile: false, records: 0 };
   }
   let records = 0;
-  for (const r of db.prepare('SELECT rowid AS rid, * FROM org_records ORDER BY created_at, id').all()) {
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM org_records ORDER BY created_at, id')) {
     let ok = false;
     try {
-      ok = records < LIMITS.records && typeof r.id === 'string' && UUID.test(r.id) && KINDS.includes(r.kind) && ['active', 'archived'].includes(r.status)
+      ok = !r.bad && records < LIMITS.records && typeof r.id === 'string' && UUID.test(r.id) && KINDS.includes(r.kind) && ['active', 'archived'].includes(r.status)
         && lineOf(r.title, 'a title', LIMITS.title) === r.title && typeof r.body === 'string' && textOf(r.body, 'The text', LIMITS.body) === r.body
         && typeof r.data === 'string' && JSON.stringify(DATA[r.kind](JSON.parse(r.data))) === r.data
         && Number.isSafeInteger(r.revision) && r.revision >= 1 && stamp(r.created_at) && stamp(r.updated_at)

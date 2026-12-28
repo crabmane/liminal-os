@@ -104,8 +104,10 @@ class Runner {
         if (this.running.size >= this.concurrency) break;
         if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
         // A spending limit the owner set holds a model's task in the queue; a script uses no tokens.
-        if (!held.has(t.agent_id)) held.set(t.agent_id, !this.h.agent(t.agent_id).scripted && !!this.h.treasury.gate(t.agent_id));
-        if (held.get(t.agent_id)) continue;
+        if (!held.has(t.agent_id)) held.set(t.agent_id, this.h.agent(t.agent_id).scripted ? null : this.h.treasury.gate(t.agent_id));
+        const stop = held.get(t.agent_id);
+        // Shown blocked, with the reason, and recorded once: the state does not change again while it holds.
+        if (stop) { this.h.agentState(t.agent_id, 'blocked', t.id, stop.reason); continue; }
         busy.add(t.agent_id);
         const ctl = new AbortController();
         this.running.set(t.id, { agentId: t.agent_id, ctl });
@@ -226,7 +228,12 @@ class Runner {
     if (call.state === 'planned' || call.state === 'approved') {
       const refusal = h.autonomy.refusal(t.agentId, call);
       if (refusal) {
-        h.run("UPDATE approvals SET status='void', decided_at=COALESCE(decided_at,?) WHERE call_id=? AND status='approved'", Date.now(), call.id);
+        h.events.transaction(() => {
+          for (const a of h.all("SELECT id FROM approvals WHERE call_id=? AND status='approved'", call.id)) {
+            h.run("UPDATE approvals SET status='void', decided_at=COALESCE(decided_at,?) WHERE id=?", h.now(), a.id);
+            h.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: t.id });
+          }
+        });
         h.completeCall(call, 'error', refusal, 'refused');
         return false;
       }
@@ -323,6 +330,9 @@ class Runner {
     try {
       if (!target) throw Error(`There is no agent named "${call.args.agent.slice(0, 40)}".`);
       if (target.id === t.agentId) throw Error('Do this part yourself instead of delegating it to yourself.');
+      // Work a schedule or a trigger started may only reach agents cleared for it, however it gets to them.
+      const held = this.unattended(t) ? h.autonomy.scheduledRefusal(target.id) : null;
+      if (held) throw Error(held);
       h.events.transaction(() => {
         h.agentState(t.agentId, 'collaborating', t.id);
         child = h.createTask({ projectId: t.projectId, agentId: target.id, parentId: t.id, title: call.args.title, goal: call.args.goal, budget: t.budget });
@@ -335,6 +345,18 @@ class Runner {
       return false;
     }
     return true;
+  }
+
+  // True when this task, or a task it was delegated from, belongs to a workflow run that a schedule
+  // or a trigger started rather than the owner by hand.
+  unattended(t) {
+    const h = this.h;
+    for (let cur = t, hops = 0; cur && hops < 8; hops++) {
+      const run = h.get('SELECT r.trigger FROM workflow_tasks w JOIN workflow_runs r ON r.id=w.run_id WHERE w.task_id=?', cur.id);
+      if (run) return run.trigger !== 'manual';
+      cur = cur.parentId ? h.task(cur.parentId) : null;
+    }
+    return false;
   }
 
   // A delegated sub-task's result becomes the delegate call's output once the sub-task ends.

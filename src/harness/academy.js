@@ -9,6 +9,7 @@
 // An instruction is words. It cannot change which tools an agent is offered, what needs approval
 // or what an autonomy level allows: those are checked in code, whatever the words say.
 const { randomUUID } = require('node:crypto');
+const { untrusted } = require('./db');
 
 const SCOPES = Object.freeze(['colony', 'department', 'project', 'agent']);
 const KINDS = Object.freeze(['instruction', 'procedure', 'correction']);
@@ -148,8 +149,8 @@ class Academy {
     for (const r of rows) {
       if (items.length >= LIMITS.perTask) break;
       const line = `${items.length + 1}. (${FOR[r.scope]}) ${r.title}: ${r.body}`;
-      if (chars + line.length > LIMITS.perTaskChars) continue;
-      chars += line.length;
+      if (chars + 1 + line.length > LIMITS.perTaskChars) continue; // 1 for the line break that joins it
+      chars += 1 + line.length;
       items.push({ id: r.id, version: r.version });
       lines.push(line);
     }
@@ -176,23 +177,46 @@ class Academy {
 // file would not have written are dropped, with their versions and uses.
 function restoreAcademy(db) {
   const stamp = (x) => Number.isSafeInteger(x) && x >= 0;
-  let kept = 0;
-  for (const r of db.prepare('SELECT rowid AS rid, * FROM instructions ORDER BY created_at, id').all()) {
+  const kept = new Map();
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM instructions ORDER BY created_at, id')) {
     let ok = false;
     try {
-      ok = kept < LIMITS.total && typeof r.id === 'string' && UUID.test(r.id) && SCOPES.includes(r.scope) && KINDS.includes(r.kind) && titleOf(r.title) === r.title && bodyOf(r.body) === r.body
+      ok = !r.bad && kept.size < LIMITS.total && typeof r.id === 'string' && UUID.test(r.id) && SCOPES.includes(r.scope) && KINDS.includes(r.kind) && titleOf(r.title) === r.title && bodyOf(r.body) === r.body
         && Number.isSafeInteger(r.version) && r.version >= 1 && stamp(r.created_at) && stamp(r.updated_at)
-        && (r.scope === 'colony' ? r.owner_id === null : typeof r.owner_id === 'string' && !!db.prepare(`SELECT 1 FROM ${TABLE[r.scope]} WHERE id=?`).get(r.owner_id))
+        // Agents and projects are never removed, so theirs must exist. A department can be removed
+        // after its instructions were retired, and such a row is still one this file wrote.
+        && (r.scope === 'colony' ? r.owner_id === null : typeof r.owner_id === 'string' && UUID.test(r.owner_id)
+          && (r.scope === 'department' || !!db.prepare(`SELECT 1 FROM ${TABLE[r.scope]} WHERE id=?`).get(r.owner_id)))
         && (r.review_id === null || typeof r.review_id === 'string');
     } catch { ok = false; }
     if (!ok) { db.prepare('DELETE FROM instructions WHERE rowid=?').run(r.rid); continue; }
-    kept++;
+    kept.set(r.id, r);
   }
-  db.exec(`UPDATE instructions SET status='retired' WHERE status<>'retired';
-    DELETE FROM instruction_versions WHERE instruction_id NOT IN (SELECT id FROM instructions) OR typeof(title)<>'text' OR typeof(body)<>'text' OR typeof(version)<>'integer';
-    DELETE FROM instruction_uses WHERE instruction_id NOT IN (SELECT id FROM instructions) OR task_id NOT IN (SELECT id FROM tasks) OR typeof(version)<>'integer';
-    UPDATE instructions SET review_id=NULL WHERE review_id IS NOT NULL AND review_id NOT IN (SELECT id FROM agent_reviews);`);
-  return { instructions: kept };
+  // A link to a review is kept only as fromReview makes it: one agent's correction, made from a
+  // correction written about that same agent, and one instruction for each review at most.
+  const linked = new Set();
+  for (const r of kept.values()) {
+    if (r.review_id === null) continue;
+    const review = untrusted(db, 'SELECT agent_id, rating FROM agent_reviews WHERE id=?', r.review_id)[0];
+    if (review && !review.bad && review.rating === -1 && r.scope === 'agent' && r.kind === 'correction' && review.agent_id === r.owner_id && !linked.has(r.review_id)) linked.add(r.review_id);
+    else db.prepare('UPDATE instructions SET review_id=NULL WHERE rowid=?').run(r.rid);
+  }
+  // An earlier wording is one below the current version; anything else could block the next rewording.
+  for (const v of untrusted(db, 'SELECT rowid AS rid, * FROM instruction_versions')) {
+    let ok = false;
+    try {
+      const cur = typeof v.instruction_id === 'string' ? kept.get(v.instruction_id) : null;
+      ok = !v.bad && !!cur && Number.isSafeInteger(v.version) && v.version >= 1 && v.version < cur.version && titleOf(v.title) === v.title && bodyOf(v.body) === v.body && stamp(v.changed_at);
+    } catch { ok = false; }
+    if (!ok) db.prepare('DELETE FROM instruction_versions WHERE rowid=?').run(v.rid);
+  }
+  for (const u of untrusted(db, 'SELECT rowid AS rid, * FROM instruction_uses')) {
+    const cur = typeof u.instruction_id === 'string' ? kept.get(u.instruction_id) : null;
+    const ok = !u.bad && !!cur && Number.isSafeInteger(u.version) && u.version >= 1 && u.version <= cur.version && typeof u.task_id === 'string' && !!db.prepare('SELECT 1 FROM tasks WHERE id=?').get(u.task_id);
+    if (!ok) db.prepare('DELETE FROM instruction_uses WHERE rowid=?').run(u.rid);
+  }
+  db.exec("UPDATE instructions SET status='retired' WHERE status<>'retired'");
+  return { instructions: kept.size };
 }
 
 module.exports = { Academy, restoreAcademy, SCOPES, KINDS, LIMITS, STALE, HEAD };

@@ -4,7 +4,7 @@
 //
 // Experience is never stored. It is counted, each time it is asked for, from what the harness
 // already recorded: finished tasks, writes the owner approved that then ran and succeeded (the approval is marked used), checks an agent
-// ran that passed, and reviews in which the owner commended the agent. Tokens spent, steps taken
+// ran that passed (each check once for a task), and reviews in which the owner commended the agent. Tokens spent, steps taken
 // and time passed count for nothing, and work done by the scripted provider ("scripted (not AI)")
 // counts for nothing.
 //
@@ -12,6 +12,7 @@
 // Neither experience nor rank changes what an agent may do: no tool, approval, budget, department,
 // model or autonomy level follows from either. Tests hold this in place.
 const { randomUUID } = require('node:crypto');
+const { untrusted } = require('./db');
 
 const RANKS = Object.freeze([
   ['Intern', 0], ['Junior Associate', 50], ['Associate', 150], ['Specialist', 300], ['Senior Specialist', 500],
@@ -54,9 +55,10 @@ class Personnel {
       tasks: n(`SELECT COUNT(*) AS n FROM tasks t WHERE t.agent_id=? AND t.status='done' AND t.depth=0 AND ${REAL}`, id),
       subtasks: n(`SELECT COUNT(*) AS n FROM tasks t WHERE t.agent_id=? AND t.status='done' AND t.depth>0 AND ${REAL}`, id),
       approvedWrites: n(`SELECT COUNT(*) AS n FROM events s JOIN tasks t ON t.id=s.task_id
-        WHERE s.type='step.tool' AND s.agent_id=? AND json_extract(s.data,'$.outcome')='ok' AND json_extract(s.data,'$.risk')<>'read' AND ${REAL}
+        WHERE s.type='step.tool' AND s.agent_id=? AND json_extract(s.data,'$.outcome')='ok' AND json_extract(s.data,'$.risk')='write' AND ${REAL}
           AND EXISTS(SELECT 1 FROM approvals a WHERE a.call_id=json_extract(s.data,'$.callId') AND a.status='used')`, id),
-      passedChecks: n(`SELECT COUNT(*) AS n FROM events s JOIN tasks t ON t.id=s.task_id
+      // One check counts once for a task, however many times the task ran it.
+      passedChecks: n(`SELECT COUNT(DISTINCT s.task_id || ':' || json_extract(s.data,'$.check')) AS n FROM events s JOIN tasks t ON t.id=s.task_id
         WHERE s.type='check.run' AND s.agent_id=? AND json_extract(s.data,'$.status')='passed' AND json_extract(s.data,'$.by')='agent' AND ${REAL}`, id),
       commendations: n('SELECT COUNT(*) AS n FROM agent_reviews WHERE agent_id=? AND rating=1', id),
     };
@@ -135,18 +137,18 @@ class Personnel {
 function restorePersonnel(db) {
   const stamp = (x) => Number.isSafeInteger(x) && x >= 0;
   let reviews = 0;
-  for (const a of db.prepare('SELECT id, title, rank, file_revision FROM agents').all()) {
+  for (const a of untrusted(db, 'SELECT rowid AS rid, title, rank, file_revision FROM agents')) {
     let title = a.title;
     try { if (title !== null && titleOf(title) !== title) title = null; } catch { title = null; }
     const rank = Number.isSafeInteger(a.rank) && a.rank >= 0 && a.rank < RANKS.length ? a.rank : 0;
     const revision = Number.isSafeInteger(a.file_revision) && a.file_revision >= 0 ? a.file_revision : 0;
-    if (title !== a.title || rank !== a.rank || revision !== a.file_revision) db.prepare('UPDATE agents SET title=?, rank=?, file_revision=? WHERE id=?').run(title, rank, revision, a.id);
+    if (title !== a.title || rank !== a.rank || revision !== a.file_revision) db.prepare('UPDATE agents SET title=?, rank=?, file_revision=? WHERE rowid=?').run(title, rank, revision, a.rid);
   }
   const kept = new Map();
-  for (const r of db.prepare('SELECT rowid AS rid, * FROM agent_reviews ORDER BY created_at, id').all()) {
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM agent_reviews ORDER BY created_at, id')) {
     let ok = false;
     try {
-      ok = typeof r.id === 'string' && UUID.test(r.id) && typeof r.agent_id === 'string' && !!db.prepare('SELECT 1 FROM agents WHERE id=?').get(r.agent_id)
+      ok = !r.bad && typeof r.id === 'string' && UUID.test(r.id) && typeof r.agent_id === 'string' && !!db.prepare('SELECT 1 FROM agents WHERE id=?').get(r.agent_id)
         && [-1, 0, 1].includes(r.rating) && typeof r.note === 'string' && noteOf(r.note) === r.note && stamp(r.created_at)
         && (kept.get(r.agent_id) ?? 0) < LIMITS.reviews;
     } catch { ok = false; }

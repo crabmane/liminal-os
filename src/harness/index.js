@@ -539,6 +539,11 @@ class Harness {
     const d = this.department(id);
     const kept = this.get("SELECT COUNT(*) n FROM memories WHERE scope='department' AND owner_id=?", d.id).n;
     if (kept) throw Error(`${d.name} still holds ${kept} ${kept === 1 ? 'memory' : 'memories'}. Delete them in the memory archive first.`);
+    // A spending limit or a standing instruction for a department is lifted by its own owner action, never as a side effect.
+    const limits = this.get("SELECT COUNT(*) n FROM spend_limits WHERE scope='department' AND owner_id=?", d.id).n;
+    if (limits) throw Error(`${d.name} still has ${limits} spending ${limits === 1 ? 'limit' : 'limits'}. Remove ${limits === 1 ? 'it' : 'them'} in the Treasury first.`);
+    const standing = this.get("SELECT COUNT(*) n FROM instructions WHERE scope='department' AND owner_id=? AND status='active'", d.id).n;
+    if (standing) throw Error(`${d.name} still has ${standing} standing ${standing === 1 ? 'instruction' : 'instructions'}. Retire ${standing === 1 ? 'it' : 'them'} in the Training Academy first.`);
     this.events.transaction(() => {
       this.run('UPDATE agents SET department_id=NULL WHERE department_id=?', d.id);
       this.run('DELETE FROM departments WHERE id=?', d.id);

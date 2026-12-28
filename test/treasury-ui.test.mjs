@@ -50,7 +50,7 @@ test('the Treasury shows recorded use, says no price is known, and sets, changes
   assert.match(panel.textContent, /Spending limits \(0\)/);
   assert.match(panel.textContent, /Budgets written at headquarters \(1\)/);
   assert.match(panel.textContent, /They pause nothing; a limit above is what holds work\./);
-  assert.match(panel.textContent, /month · 2,000,000 tokens · 150\.00 USD \(your own figure\)/);
+  assert.match(panel.textContent, /month · 2,000,000 tokens · 15,000 USD in its smallest unit \(your own figure\)/, 'the amount is shown as it was written, not divided by a guessed unit');
 
   // A refusal from the harness is shown, and nothing is kept.
   btn('Save new limit').click();
@@ -77,6 +77,12 @@ test('the Treasury shows recorded use, says no price is known, and sets, changes
   btn('Save limit for agent: Atlas, each day').click();
   await until(() => limits().find(l => l.scope === 'agent').tokens === 750 && /0 of 750 tokens recorded/.test(panel.textContent));
   assert.doesNotMatch(panel.textContent, /Holding work now/);
+
+  // Clearing the field of a limit is refused. It is not read as a limit of zero, which would hold all of that agent's work.
+  field('Tokens for agent: Atlas, each day', '');
+  btn('Save limit for agent: Atlas, each day').click();
+  await until(() => /whole number of tokens/.test(notice()));
+  assert.equal(limits().find(l => l.scope === 'agent').tokens, 750);
 
   btn('Remove limit for agent: Atlas, each day').click();
   await until(() => limits().length === 1 && !btn('Remove limit for agent: Atlas, each day'));

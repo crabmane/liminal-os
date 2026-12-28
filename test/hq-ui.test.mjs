@@ -58,7 +58,10 @@ test('Executive Headquarters founds the organization, then writes, edits, archiv
   assert.match(panel.textContent, /0 agent\(s\) · 1 department\(s\) · 0 project\(s\)/, 'the counts are the harness\'s own');
   assert.match(panel.textContent, /does not measure these yet/);
   assert.match(panel.textContent, /does not pause work yet/);
-  assert.equal(new Set([...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label'))).size, panel.querySelectorAll('[aria-label]').length, 'every control has its own name');
+  // Every field, button and disclosure on the page, by the name a person or a screen reader meets.
+  const names = () => [...[...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')), ...[...panel.querySelectorAll('button, summary')].map(el => el.textContent)];
+  const distinct = (why) => { const all = names(); assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], why); };
+  distinct('every control has its own name');
 
   field('New kpi title', 'On time');
   field('New kpi Target', '95');
@@ -96,15 +99,23 @@ test('Executive Headquarters founds the organization, then writes, edits, archiv
   await until(() => btn('Archive On time'));
   assert.deepEqual([api.harnessOrg().records.length, api.harnessOrg().archived.length], [1, 0]);
 
+  // Records may share a title, within a kind and across kinds. Their controls still get names of their own.
+  api.harnessOrgRecordAdd({ kind: 'kpi', title: 'On time', data: { target: 1 } });
+  api.harnessOrgRecordAdd({ kind: 'policy', title: 'On time' });
+  btn('Save profile').click(); // nothing to save; the page is drawn again from the harness
+  await until(() => btn('Archive On time (2)') && btn('Archive On time (3)'));
+  distinct('records that share a title do not share a control name');
+  assert.ok(control('On time (2): title') && control('On time (3): title') && [...panel.querySelectorAll('summary')].some(s => s.textContent === 'Edit On time (2)'));
+
   // A click made from what the page read earlier is refused once the record has moved on.
   const now = api.harnessOrg().records[0];
   api.harnessOrgRecordUpdate(now.id, { body: 'Changed from elsewhere.' }, now.revision);
   btn('Archive On time').click();
   await until(() => /changed since you opened it/.test(notice()));
-  assert.equal(api.harnessOrg().records.length, 1);
+  assert.equal(api.harnessOrg().records.length, 3);
 
   const s = api.harnessState();
   assert.deepEqual([s.agents.length, s.tasks.length, s.approvals.length], [0, 0, 0], 'the screen hired no one and started nothing');
   const types = hub.open('w', root).harness.events.list({ limit: 1000 }).map(e => e.type).filter(x => x.startsWith('org.'));
-  assert.deepEqual(types, ['org.created', 'org.record.saved', 'org.record.saved', 'org.updated', 'org.record.archived', 'org.record.archived', 'org.record.saved']);
+  assert.deepEqual(types, ['org.created', 'org.record.saved', 'org.record.saved', 'org.updated', 'org.record.archived', 'org.record.archived', 'org.record.saved', 'org.record.saved', 'org.record.saved']);
 });

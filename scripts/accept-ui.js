@@ -1633,6 +1633,14 @@ let app;
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
 
+  // Opens a form that sits in a disclosure, whichever way the page drew it. Waits for the
+  // disclosure itself, then reads whether it is open, so a slow first draw cannot be mistaken for a closed form.
+  const openForm = async (cls) => {
+    const d = p.locator('#panel details.' + cls);
+    await d.waitFor({ state: 'attached', timeout: 10000 });
+    if (!(await d.evaluate(el => el.open))) await d.locator('summary').click({ timeout: 10000 });
+  };
+
   // Enterprise District: Ren's personnel file in the same HR Department. Four commendations support
   // the first rank; promoting changes the name on the file and nothing about what Ren may do.
   try {
@@ -1671,7 +1679,7 @@ let app;
   try {
     const academy = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessAcademy'));
     await click(p, 'Training Academy');
-    if (!(await p.locator('[aria-label="New instruction title"]').isVisible())) await p.locator('#panel summary', { hasText: 'Write an instruction' }).click({ timeout: 10000 });
+    await openForm('academy-add');
     await p.fill('[aria-label="New instruction title"]', 'Dates first', { timeout: 10000 });
     await p.fill('[aria-label="New instruction words"]', 'Start every note with the date.');
     await click(p, 'Save instruction');
@@ -1696,8 +1704,11 @@ let app;
     const usageSeen = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessUsage'));
     await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
     await click(p, 'Treasury');
+    await p.locator('#panel table.treasury-use').waitFor({ state: 'attached', timeout: 10000 });
     const before = await treasury(), shownTreasury = await p.locator('#panel').innerText();
-    if (!(await p.locator('[aria-label="New limit in tokens"]').isVisible())) await p.locator('#panel summary', { hasText: 'Set a limit' }).click({ timeout: 10000 });
+    // The organization's row as the page draws it: today, this month, in total, each from the record.
+    const shownRow = new RegExp('the organization\\s+' + ['day', 'month', 'total'].map(k => Number(before.report.organization[k].tokens).toLocaleString('en-US') + (before.report.organization[k].estimated ? ' \\(est\\.\\)' : '')).join('\\s+'), 'i');
+    await openForm('treasury-add');
     await p.fill('[aria-label="New limit in tokens"]', '900000000', { timeout: 10000 });
     await click(p, 'Save new limit');
     const set = (await treasury()).limits.find(l => l.scope === 'organization' && l.period === 'month');
@@ -1708,6 +1719,7 @@ let app;
     const parts = {
       shown: /cost: unknown/i.test(shownTreasury) && /no amount of money is shown/i.test(shownTreasury),
       matchesTheRecord: before.report.organization.total.tokens === total,
+      pageShowsTheRecord: shownRow.test(shownTreasury),
       set: !!set && set.tokens === 900000000 && set.reached === false && set.used === before.report.organization.month.tokens,
       removed: after.limits.length === before.limits.length,
     };

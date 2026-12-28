@@ -138,9 +138,12 @@ test('writing the organization down grants nothing: no agent, task, approval, to
 test('two worlds are two organizations: what one writes the other never sees, across switches and restarts', (t) => {
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'org-worlds-')));
   let worlds = new Multiverse(path.join(parent, 'profile'));
-  t.after(() => { try { worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
+  // One hook closes every database this test opened before the folder goes: Windows cannot remove
+  // a folder while a file inside it is open, and hooks run in the order they were added.
+  const opened = [];
+  t.after(() => { try { for (const h of opened) { try { h.close(); } catch {} } worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
   const first = worlds.activeId, second = worlds.create('Second Shift').id;
-  const harness = (id) => new Harness(path.join(worlds.get(id).root, 'harness'));
+  const harness = (id) => { const h = new Harness(path.join(worlds.get(id).root, 'harness')); opened.push(h); return h; };
 
   let a = harness(first), b = harness(second);
   const orgA = a.org.found({ name: 'Tidewater Works', mission: 'Tide tables.' });
@@ -163,7 +166,6 @@ test('two worlds are two organizations: what one writes the other never sees, ac
   worlds.close();
   worlds = new Multiverse(path.join(parent, 'profile'));
   a = harness(first); b = harness(second);
-  t.after(() => { try { a.close(); b.close(); } catch {} });
   assert.deepEqual([a.org.view().name, a.org.view().id, b.org.view().name, b.org.view().id], ['Tidewater Works', orgA.id, 'Night Ledger', orgB.id]);
   assert.deepEqual([a.org.records().length, b.org.records().length], [1, 1]);
 });

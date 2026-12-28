@@ -94,4 +94,14 @@ test('the Training Academy writes, rewords, retires and switches on instructions
   btn('Save instruction').click();
   await until(() => /Write the instruction/.test(notice()));
   assert.equal(book().instructions.length, 3);
+
+  // Two instructions may share a title, and one agent may have several corrections. No two controls share a name.
+  api.harnessAcademyAdd({ scope: 'colony', title: 'Dates first', body: 'A second one with the same title.' });
+  api.harnessPersonnelReview(lead.id, { rating: 'corrected', note: 'Units go last.' });
+  api.harnessPersonnelReview(lead.id, { rating: 'corrected', note: 'Sign every table.' });
+  btn('Retire Shelf marks').click(); // any action draws the page again from the harness
+  await until(() => btn('Switch on Shelf marks') && btn('Retire Dates first (2)'));
+  const all = [...[...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')), ...[...panel.querySelectorAll('button, summary')].map(el => el.textContent)];
+  assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two controls share a name');
+  assert.ok(btn('Make this a standing instruction for Atlas') && btn('Make this a standing instruction for Atlas (2)'));
 });

@@ -12,6 +12,7 @@
 // reply, so this is a pause at a threshold, not a guarantee about a bill. Work by the scripted
 // provider uses no tokens and is never paused. Only the owner sets or removes a limit.
 const { randomUUID } = require('node:crypto');
+const { untrusted } = require('./db');
 
 const SCOPES = Object.freeze(['agent', 'department', 'organization']);
 const PERIODS = Object.freeze(['day', 'month', 'total']);
@@ -20,7 +21,17 @@ const MAX_LIMITS = 100;
 const MAX_TOKENS = 1e12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const STALE = 'This limit changed since you opened it. Reload and try again.';
-const SUM = "COALESCE(SUM(json_extract(data,'$.tokensIn')+json_extract(data,'$.tokensOut')),0) AS tokens, COUNT(*) AS steps, COALESCE(MAX(json_extract(data,'$.estimated')),0) AS estimated";
+// A recorded call counts only if it is one the harness could have written: valid JSON with whole,
+// non-negative token counts no single call could exceed. Anything else (a hand-edited or restored
+// row) is left out of the total and reported as `incomplete`, so it can neither hide use from a
+// limit nor make the count fail. The nested CASE keeps the JSON functions off invalid text.
+const MAX_STEP = 1e9;
+const GOOD = `CASE WHEN json_valid(data) THEN CASE WHEN json_type(data,'$.tokensIn')='integer' AND json_type(data,'$.tokensOut')='integer'
+  AND json_extract(data,'$.tokensIn') BETWEEN 0 AND ${MAX_STEP} AND json_extract(data,'$.tokensOut') BETWEEN 0 AND ${MAX_STEP} THEN 1 ELSE 0 END ELSE 0 END`;
+const SUM = `COALESCE(SUM(CASE WHEN ${GOOD}=1 THEN json_extract(data,'$.tokensIn')+json_extract(data,'$.tokensOut') ELSE 0 END),0) AS tokens,
+  COALESCE(SUM(${GOOD}),0) AS steps, COALESCE(SUM(1-${GOOD}),0) AS excluded,
+  COALESCE(MAX(CASE WHEN ${GOOD}=1 AND json_extract(data,'$.estimated') IN (1, json('true')) THEN 1 ELSE 0 END),0) AS estimated`;
+const DEPT = "CASE WHEN json_valid(data) THEN json_extract(data,'$.departmentId') END";
 
 // Days and months are counted in UTC, so the same record gives the same answer on any machine.
 function since(period, now) {
@@ -36,9 +47,9 @@ class Treasury {
   usage(scope, ownerId, period) {
     const h = this.h, from = since(period, h.now());
     const r = scope === 'agent' ? h.get(`SELECT ${SUM} FROM events WHERE agent_id=? AND type='step.model' AND at>=?`, ownerId, from)
-      : scope === 'department' ? h.get(`SELECT ${SUM} FROM events WHERE type='step.model' AND at>=? AND json_extract(data,'$.departmentId')=?`, from, ownerId)
+      : scope === 'department' ? h.get(`SELECT ${SUM} FROM events WHERE type='step.model' AND at>=? AND ${DEPT}=?`, from, ownerId)
         : h.get(`SELECT ${SUM} FROM events WHERE type='step.model' AND at>=?`, from);
-    return { tokens: r.tokens, steps: r.steps, estimated: !!r.estimated };
+    return { tokens: r.tokens, steps: r.steps, estimated: !!r.estimated, incomplete: r.excluded > 0 };
   }
 
   shape(r) {
@@ -98,6 +109,11 @@ class Treasury {
   // Asked by the runner before it starts a task and before each model call. Returns null to go on,
   // or what stopped it. Says so once when a limit starts to hold work back, and once when it lets go.
   gate(agentId) {
+    // If the record cannot be read at all, a model's work waits rather than run uncounted.
+    try { return this.check(agentId); }
+    catch (e) { return { limitId: null, reason: `Paused: the recorded use could not be read (${String(e.message || e).slice(0, 120)}). Nothing was sent to a model.` }; }
+  }
+  check(agentId) {
     const h = this.h, a = h.get('SELECT name, department_id FROM agents WHERE id=?', agentId);
     if (!a) return null;
     const rows = h.all(`SELECT * FROM spend_limits WHERE (scope='agent' AND owner_id=?) OR (scope='department' AND owner_id=?) OR scope='organization'
@@ -141,11 +157,17 @@ class Treasury {
 
 // For a restored backup: a limit only holds work back, so valid ones are kept; none comes back already holding.
 function restoreTreasury(db) {
-  for (const r of db.prepare('SELECT rowid AS rid, * FROM spend_limits').all()) {
-    const ok = typeof r.id === 'string' && UUID.test(r.id) && SCOPES.includes(r.scope) && PERIODS.includes(r.period) && Number.isSafeInteger(r.tokens) && r.tokens >= 0 && r.tokens <= MAX_TOKENS
-      && Number.isSafeInteger(r.revision) && r.revision >= 1
+  const stamp = (x) => Number.isSafeInteger(x) && x >= 0;
+  const seen = new Set();
+  // Where two rows claim the same (who, period), the lower one is kept: a limit only holds work back.
+  for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM spend_limits ORDER BY tokens, created_at, id')) {
+    const key = `${r.scope}|${r.owner_id}|${r.period}`;
+    // One limit for each (who, period) and no more than the treasury keeps, as setLimit writes them.
+    const ok = !r.bad && seen.size < MAX_LIMITS && !seen.has(key) && typeof r.id === 'string' && UUID.test(r.id) && SCOPES.includes(r.scope) && PERIODS.includes(r.period)
+      && Number.isSafeInteger(r.tokens) && r.tokens >= 0 && r.tokens <= MAX_TOKENS && Number.isSafeInteger(r.revision) && r.revision >= 1 && stamp(r.created_at) && stamp(r.updated_at)
       && (r.scope === 'organization' ? r.owner_id === null : typeof r.owner_id === 'string' && !!db.prepare(`SELECT 1 FROM ${TABLE[r.scope]} WHERE id=?`).get(r.owner_id));
-    if (!ok) db.prepare('DELETE FROM spend_limits WHERE rowid=?').run(r.rid);
+    if (!ok) { db.prepare('DELETE FROM spend_limits WHERE rowid=?').run(r.rid); continue; }
+    seen.add(key);
   }
   db.exec('UPDATE spend_limits SET paused_at=NULL');
 }

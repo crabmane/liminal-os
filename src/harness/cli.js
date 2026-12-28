@@ -239,6 +239,7 @@ function treasuryCommand(h, sub = 'report', rest, o, out) {
     case 'limits': { const list = t.limits(); if (!list.length) out('No limits.'); for (const l of list) out(row(l)); return 0; }
     case 'limit': {
       const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments() }[o.layer];
+      if (o.layer === 'organization' && o.owner !== undefined) throw Error('--owner does not go with --layer organization: that limit covers everyone.');
       const input = { scope: o.layer, ownerId: owners ? byName(owners, o.owner, o.layer).id : null, period: o.every, tokens: whole(o['max-tokens'], 'max-tokens') };
       const cur = t.limits().find(l => l.scope === input.scope && l.ownerId === input.ownerId && l.period === input.period);
       out(row(t.setLimit(input, cur?.revision))); return 0;
@@ -263,6 +264,7 @@ function academyCommand(h, sub = 'list', rest, o, out) {
     case 'corrections': { const list = a.corrections(); if (!list.length) out('No corrections with a note.'); for (const c of list) out(`${c.reviewId}  ${c.agentName}: ${c.note.split('\n')[0]}${c.instructionId ? '  (already an instruction)' : ''}`); return 0; }
     case 'add': {
       const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments(), project: h.projects() }[o.layer];
+      if (o.layer === 'colony' && o.owner !== undefined) throw Error('--owner does not go with --layer colony: that instruction is for everyone.');
       const x = a.add({ kind: rest[0], scope: o.layer, ownerId: o.layer === 'colony' ? null : owners ? byName(owners, o.owner, o.layer).id : undefined, title: o.title, body: o.body });
       out(`Saved ${short(x.id)}  "${x.title}".`); return 0;
     }

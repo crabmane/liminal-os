@@ -80,6 +80,17 @@ test('experience is counted from finished, approved and checked work; tokens, fa
   await h.dev.startCheck(bad.id, { by: 'agent', taskId: second.id }).done;
   await h.dev.startCheck(check.id, { by: 'user' }).done;
   assert.equal(h.personnel.file(gil.id).xp.count.passedChecks, 1, "a failed check and the owner's own run count for nothing");
+  await h.dev.startCheck(check.id, { by: 'agent', taskId: second.id }).done;
+  await h.dev.startCheck(check.id, { by: 'agent', taskId: second.id }).done;
+  assert.equal(h.personnel.file(gil.id).xp.count.passedChecks, 1, 'running the same passing check again in the same task earns nothing more');
+
+  // A check the owner approved and that passed is a passed check. It is not also an approved write.
+  queue.push(reply({ text: '', toolCalls: [{ id: 'rc', name: 'run_check', arguments: { name: 'ok' } }] }), reply());
+  const checked = task(gil, 'Run the check');
+  await until(() => h.approvals().length === 1);
+  h.decide(h.approvals()[0].id, 'approved');
+  await until(() => h.task(checked.id).status === 'done');
+  assert.deepEqual([h.personnel.file(gil.id).xp.count.approvedWrites, h.personnel.file(gil.id).xp.count.passedChecks], [1, 2]);
 
   // The scripted provider is not AI: its finished work earns nothing, and the file says so.
   const kit = h.createAgent({ name: 'Kit', provider: { kind: 'scripted', script: [{ say: 'Scripted demo finished.' }] } });
@@ -89,7 +100,8 @@ test('experience is counted from finished, approved and checked work; tokens, fa
   assert.deepEqual([kitFile.xp.total, kitFile.xp.scriptedTasks, kitFile.scripted], [0, 1, true]);
 
   const f = h.personnel.file(gil.id);
-  assert.equal(f.xp.total, f.xp.count.tasks * POINTS.task + POINTS.approvedWrite + POINTS.passedCheck);
+  assert.deepEqual([f.xp.count.approvedWrites, f.xp.count.passedChecks, f.xp.count.subtasks, f.xp.count.commendations], [1, 2, 0, 0]);
+  assert.equal(f.xp.total, f.xp.count.tasks * POINTS.task + 1 * POINTS.approvedWrite + 2 * POINTS.passedCheck);
   assert.deepEqual(Object.keys(h.get('SELECT * FROM agents WHERE id=?', gil.id)).filter((k) => /xp|experience|points/i.test(k)), [], 'experience is not a stored column anyone could edit');
 });
 

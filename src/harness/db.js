@@ -252,4 +252,22 @@ function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
   } catch (e) { try { db?.close(); } catch {} throw damaged(e); }
 }
 
-module.exports = { openHarnessDb, migrate, tx, MIGRATIONS, SCHEMA: MIGRATIONS.length };
+// Rows of a database that may have been edited by hand (a restored backup). SQLite can hold an
+// integer that JavaScript cannot represent exactly, and reading one as a number throws. Here such
+// a value becomes NaN and the row is marked bad, so the caller can reset or drop it instead of
+// failing the whole restore. `rid` (a rowid selected for a later UPDATE or DELETE) is left as read.
+const MAX_INT = BigInt(Number.MAX_SAFE_INTEGER);
+function untrusted(db, sql, ...args) {
+  const st = db.prepare(sql);
+  st.setReadBigInts(true);
+  return st.all(...args).map((r) => {
+    let bad = false;
+    for (const k of Object.keys(r)) {
+      if (typeof r[k] !== 'bigint' || k === 'rid') continue;
+      if (r[k] >= -MAX_INT && r[k] <= MAX_INT) r[k] = Number(r[k]); else { r[k] = NaN; bad = true; }
+    }
+    return Object.assign(r, { bad });
+  });
+}
+
+module.exports = { openHarnessDb, migrate, tx, untrusted, MIGRATIONS, SCHEMA: MIGRATIONS.length };

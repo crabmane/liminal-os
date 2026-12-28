@@ -73,10 +73,13 @@ export async function hqPanel(ctx){
     }),true))));
   out.append(profile);
 
+  // Two things on one screen may share a title or a name. Each still gets a control name of its own.
+  const taken=new Set(), unique=n=>{let x=n;for(let i=2;taken.has(x);i++)x=n+' ('+i+')';taken.add(x);return x;};
+  const named=new Map([...org.records,...org.archived].map(r=>[r.id,unique(r.title)]));
   // One small form per kind. read() returns what the harness will check again.
   const form=(kind,record)=>{
     // Every control on the page gets its own name: "New kpi Target", "On time: Target".
-    const data=record?.data??{}, tag=record?record.title+': ':'New '+kind+' ';
+    const data=record?.data??{}, tag=record?named.get(record.id)+': ':'New '+kind+' ';
     const title=line(tag+'title',org.limits.title,record?.title), body=area(tag+'text',org.limits.body,record?.body);
     const inputs=FIELDS[kind].map(([key,caption,how])=>{
       const el=how==='choice'?select(tag+caption,CHOICES[key].map(c=>[c,c]),data[key])
@@ -104,12 +107,12 @@ export async function hqPanel(ctx){
     const list=org.records.filter(r=>r.kind===kind);
     out.append(node('h3',label+' ('+list.length+')'),text(note,true));
     for(const r of list){
-      const edit=form(kind,r), editor=node('details');
-      editor.append(node('summary','Edit'),box(...edit.fields,row(button('Save '+r.title,()=>act(async()=>{
+      const edit=form(kind,r), editor=node('details'), name=named.get(r.id);
+      editor.append(node('summary','Edit '+name),box(...edit.fields,row(button('Save '+name,()=>act(async()=>{
         await call('harnessOrgRecordUpdate',r.id,edit.read(),r.revision);say('Saved.');
       }),true))));
       const card=box(node('strong',r.title),...(summary(r)?[text(summary(r),true)]:[]),...(r.body?[text(r.body)]:[]),editor,
-        row(button('Archive '+r.title,()=>act(async()=>{await call('harnessOrgRecordArchive',r.id,r.revision,true);say('Archived. It is kept under Archived records.');}))));
+        row(button('Archive '+name,()=>act(async()=>{await call('harnessOrgRecordArchive',r.id,r.revision,true);say('Archived. It is kept under Archived records.');}))));
       card.classList?.add('hq-record');
       out.append(card);
     }
@@ -124,7 +127,7 @@ export async function hqPanel(ctx){
     const shelf=node('details',null,{class:'hq-archived'});
     shelf.append(node('summary','Archived records ('+org.archived.length+')'));
     for(const r of org.archived)shelf.append(box(node('strong',r.title),text(r.kind,true),
-      row(button('Restore '+r.title,()=>act(async()=>{await call('harnessOrgRecordArchive',r.id,r.revision,false);say('Restored.');})))));
+      row(button('Restore '+named.get(r.id),()=>act(async()=>{await call('harnessOrgRecordArchive',r.id,r.revision,false);say('Restored.');})))));
     out.append(shelf);
   }
   return out;

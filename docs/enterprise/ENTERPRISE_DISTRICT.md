@@ -132,8 +132,9 @@ Harness schema 12 adds `agents.title`, `agents.rank`, `agents.file_revision` and
 `agent_reviews`. `src/harness/personnel.js` is the only writer.
 
 - **Experience is never stored.** It is counted on request from the record: a finished task 10, a
-  finished delegated task 5, a write the owner approved that then ran and succeeded 5, a check
-  run for the agent's task that passed 5, an owner's commendation 15. Tokens, steps, time, failed
+  finished delegated task 5, a write (a file, a commit or a memory note) the owner approved that
+  then ran and succeeded 5, a check run for the agent's task that passed 5 (each check once for a
+  task, however often the task ran it), an owner's commendation 15. Tokens, steps, time, failed
   or denied work and anything done by the scripted provider count for nothing, and the file says
   how many scripted tasks it left out.
 - **A rank is a name the owner gives**, up only as far as the counted experience supports
@@ -178,7 +179,9 @@ Harness schema 13 adds `agents.autonomy` (0 to 5, default 5) and `agents.suspend
   is refused before any approval is asked and the agent is told why; a call approved earlier is
   refused too if the level was lowered since, and its approval is made void. The model is not
   offered tools above its level. A run started by a schedule or a trigger fails its step for an
-  agent below level 4 (`src/harness/automation.js`); the same run started by hand goes on.
+  agent below level 4 (`src/harness/automation.js`), and work inside such a run cannot be
+  delegated to one either; the same run started by hand goes on. An approval made void this way
+  is recorded as void (`approval.decided`).
 - **Suspension**: a suspended agent is given no new task, none of its queued tasks is started,
   and delegating to it fails plainly. Finished work stays on file.
 - Events: `hr.autonomy` {name, from, to}, `hr.suspended` {name, suspended}.
@@ -235,8 +238,13 @@ Harness schema 15 adds `spend_limits`. `src/harness/treasury.js` is the only wri
   organization, per day, per month or in total. The runner asks before it starts a task and
   before every model call. At a limit the task goes back to the queue as it stands and is picked
   up again when the period turns over or the limit is raised; nothing is cancelled and no step
-  is repeated. The agent is shown blocked. The pause and the release are each recorded once
-  (`treasury.paused`, `treasury.resumed`).
+  is repeated. The agent is shown blocked, with the reason, whether it was held before a task
+  started or in the middle of one. The pause and the release are each recorded once
+  (`treasury.paused`, `treasury.resumed`). A department cannot be removed while it has a limit
+  or an active standing instruction: lifting either is its own action.
+- A recorded call counts only if the harness could have written it. A hand-edited row is left
+  out and the total is marked incomplete, so such a row can neither hide use from a limit nor
+  break the count.
 - **Honest about what it is**: one call can pass a limit by the size of its own reply, so this is
   a pause at a threshold and not a guarantee about a bill. Scripted (not AI) work uses no tokens
   and is never paused. Budget records written at headquarters stay plans; only a limit holds work.
@@ -252,6 +260,21 @@ the record and sets and removes a limit. Picture: [evidence/treasury.png](eviden
 
 Not built yet: prices and money, revenue and expense entries, alerts, hardware use by agent.
 Those are phase 6.
+
+### Independent review before the merge (2026-12-28)
+
+Before this work went to main, four reviewers who had not seen how it was written each read the
+whole change against this page and AGENTS.md (permissions, restored backups and untrusted input,
+data and counting, the window and its tests), and a second reviewer tried to refute every
+finding. 26 findings were confirmed: 1 high, 9 medium, 16 low. All 26 are fixed, each with a
+test; with the fixes set aside, 15 tests fail.
+
+The ones that mattered most: a hand-edited `step.model` row could hide use from every spending
+limit or stop the scheduler; work in a scheduled run could reach an agent below level 4 by
+delegation; an approved check earned experience twice, and a repeated check earned it each time;
+a legitimately written instruction of a removed department was dropped on restore; a restored
+row with an integer JavaScript cannot hold refused the whole restore; clearing a limit's field
+set it to zero; and controls shared names when two records shared a title.
 
 ## Later phases
 

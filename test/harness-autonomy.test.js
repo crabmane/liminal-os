@@ -7,6 +7,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const { Multiverse } = require('../src/core/multiverse');
+const { exportBackup, restoreBackup } = require('../src/core/backup');
 const providers = require('../src/harness/providers');
 const tools = require('../src/harness/tools');
 const { Harness } = require('../src/harness');
@@ -120,6 +124,8 @@ test('a level lowered while a write waits for approval refuses that write even i
   assert.deepEqual(toolEvents(job.id), [['write_file', 'refused']]);
   assert.equal(fs.existsSync(path.join(h.project(project.id).workspace, 'late.txt')), false);
   assert.equal(h.get('SELECT status FROM approvals WHERE id=?', approval).status, 'void', 'the approval cannot be used later');
+  assert.deepEqual(h.events.list({ limit: 1000, taskId: job.id }).filter((e) => e.type === 'approval.decided').map((e) => [e.data.approvalId, e.data.decision]),
+    [[approval, 'approved'], [approval, 'void']], 'the record says the approval was made void, not only that it was approved');
 });
 
 test('only the owner changes a level: reviews, rank, task text and stale or malformed requests do not', async (t) => {
@@ -158,6 +164,53 @@ test('a schedule or a trigger may only use an agent cleared for scheduled work; 
   const byHand = h.automation.start(wf.id, { input: 'the tide' });
   await until(() => stepsOf(byHand)[0].taskId);
   assert.ok(stepsOf(byHand)[0].taskId, 'the same agent takes the step when the owner starts the run');
+});
+
+test('work a schedule started cannot reach an agent below level 4 by delegation either', async (t) => {
+  const { h, queue, project, gil, hal, level, toolEvents } = world(t);
+  const wf = h.automation.fromTemplate({ templateId: 'daily-digest', projectId: project.id, agentId: gil.id });
+  const step = (run) => h.automation.run(run.id).steps.find((s) => s.kind === 'agent');
+  level(hal, 2);
+  queue.push(calls('delegate', { agent: 'Hal', title: 'Help', goal: 'Say hello' }), reply({ text: 'digest' }));
+  const scheduled = h.automation.start(wf.id, { input: 'the tide', trigger: 'schedule' });
+  await until(() => step(scheduled).taskId && h.task(step(scheduled).taskId).status === 'done');
+  const first = step(scheduled).taskId;
+  assert.deepEqual(toolEvents(first), [['delegate', 'error']]);
+  assert.match(h.all('SELECT output FROM tool_calls WHERE task_id=?', first)[0].output, /Could not delegate: Hal is at autonomy level 2 .*scheduled and triggered work needs level 4/);
+  assert.equal(h.all('SELECT COUNT(*) AS n FROM tasks WHERE agent_id=?', hal.id)[0].n, 0, 'no task was made for Hal and no model call was sent for it');
+
+  // The same workflow started by hand may delegate to Hal as before.
+  queue.length = 0;
+  queue.push(calls('delegate', { agent: 'Hal', title: 'Help', goal: 'Say hello' }), reply({ text: 'hello from Hal' }), reply({ text: 'digest' }));
+  const byHand = h.automation.start(wf.id, { input: 'the tide' });
+  await until(() => step(byHand).taskId && h.task(step(byHand).taskId).status === 'done');
+  assert.deepEqual(h.all("SELECT status, result FROM tasks WHERE agent_id=?", hal.id).map((x) => [x.status, x.result]), [['done', 'hello from Hal']]);
+});
+
+test('a restored backup keeps a level and a suspension, and repairs a suspension time no program could read', (t) => {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'autonomy-backup-')));
+  const worlds = new Multiverse(path.join(parent, 'source'));
+  const open = [];
+  t.after(() => { try { for (const x of open) { try { x.close(); } catch {} } worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
+  const mall = worlds.active, h = new Harness(path.join(mall.root, 'harness'));
+  open.push(h);
+  const script = { kind: 'scripted', script: [{ say: 'ok' }] };
+  const ada = h.createAgent({ name: 'Ada', provider: script }), bo = h.createAgent({ name: 'Bo', provider: script });
+  h.autonomy.set(ada.id, 2, h.autonomy.of(ada.id).revision);
+  h.autonomy.suspend(ada.id, h.autonomy.of(ada.id).revision);
+  h.close();
+  const archive = exportBackup(mall, parent);
+  const file = path.join(archive.folder, 'harness', 'harness.db'), db = new DatabaseSync(file);
+  try { db.prepare('UPDATE agents SET suspended_at=1152921504606846976 WHERE id=?').run(bo.id); } finally { db.close(); }
+  const data = fs.readFileSync(file), manifest = path.join(archive.folder, 'manifest.json'), m = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  Object.assign(m.entries.find((e) => e.file === 'harness/harness.db'), { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') });
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  const out = path.join(parent, 'restored');
+  restoreBackup(archive.folder, out);
+  const r = new Harness(path.join(out, 'harness'));
+  open.push(r);
+  assert.deepEqual([r.autonomy.of(ada.id).level, r.autonomy.of(ada.id).suspended], [2, true], 'what the owner narrowed stays narrowed');
+  assert.deepEqual([r.autonomy.of(bo.id).level, r.autonomy.of(bo.id).suspended, r.agents().length], [5, false, 2], 'the roster opens and the impossible time is gone');
 });
 
 test('a suspended agent is given no task and starts none it has queued, until the owner reinstates it', async (t) => {

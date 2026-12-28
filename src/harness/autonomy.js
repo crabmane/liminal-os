@@ -104,7 +104,7 @@ class Autonomy {
 // For a restored backup: a level outside the ladder becomes the lowest one, never the highest.
 function restoreAutonomy(db) {
   db.exec(`UPDATE agents SET autonomy=0 WHERE typeof(autonomy)<>'integer' OR autonomy<0 OR autonomy>${TOP};
-    UPDATE agents SET suspended_at=NULL WHERE suspended_at IS NOT NULL AND (typeof(suspended_at)<>'integer' OR suspended_at<0);`);
+    UPDATE agents SET suspended_at=NULL WHERE suspended_at IS NOT NULL AND (typeof(suspended_at)<>'integer' OR suspended_at<0 OR suspended_at>${Number.MAX_SAFE_INTEGER});`);
 }
 
 module.exports = { Autonomy, restoreAutonomy, LEVELS, needs, SCHEDULED, STALE };

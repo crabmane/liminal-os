@@ -16,6 +16,8 @@ export async function treasuryPanel(ctx){
   };
   const chosen=s=>[...s.querySelectorAll('option')].find(o=>o.selected)?.getAttribute('value')??s.value??'';
   const count=n=>Number(n).toLocaleString('en-US');
+  // Two things on one screen may share a title or a name. Each still gets a control name of its own.
+  const taken=new Set(), unique=n=>{let x=n;for(let i=2;taken.has(x);i++)x=n+' ('+i+')';taken.add(x);return x;};
   const r=book.report;
 
   out.append(text('Tokens recorded from model calls: what a provider reported, or what the harness estimated and marked.'),
@@ -37,14 +39,14 @@ export async function treasuryPanel(ctx){
   out.append(node('h3','Spending limits ('+book.limits.length+')'),
     text('Checked before every model call. At a limit the task goes back to the queue and waits; nothing is cancelled. One call can pass a limit by the size of its own reply. Scripted (not AI) work uses no tokens and is never paused.',true));
   for(const l of book.limits){
-    const who=l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed');
+    const who=unique(l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed'));
     const amount=node('input',null,{type:'number',min:'0',step:'1','aria-label':'Tokens for '+who+', '+WHEN[l.period]});
     amount.value=String(l.tokens);
     out.append(box(node('strong',who+' · '+WHEN[l.period]),
       text(count(l.used)+' of '+count(l.tokens)+' tokens recorded'+(l.estimated?' (partly estimated)':'')+' · '+count(l.left)+' left',true),
       ...(l.reached?[text('Holding work now. It goes on when the period turns over or you raise the limit.')]:[]),
       row(amount,button('Save limit for '+who+', '+WHEN[l.period],()=>act(async()=>{
-        const set=await call('harnessTreasuryLimit',{scope:l.scope,ownerId:l.ownerId,period:l.period,tokens:Number(amount.value)},l.revision);say('Limit is now '+count(set.tokens)+' tokens '+WHEN[set.period]+'.');
+        const set=await call('harnessTreasuryLimit',{scope:l.scope,ownerId:l.ownerId,period:l.period,tokens:amount.value.trim()===''?NaN:Number(amount.value)},l.revision);say('Limit is now '+count(set.tokens)+' tokens '+WHEN[set.period]+'.');
       })),button('Remove limit for '+who+', '+WHEN[l.period],()=>act(async()=>{await call('harnessTreasuryUnlimit',l.id,l.revision);say('Limit removed.');})))));
   }
 
@@ -70,7 +72,7 @@ export async function treasuryPanel(ctx){
 
   const plans=org.founded?org.records.filter(x=>x.kind==='budget'):[];
   out.append(node('h3','Budgets written at headquarters ('+plans.length+')'),text('These are plans from the Executive Headquarters. They pause nothing; a limit above is what holds work.',true));
-  for(const p of plans)out.append(box(node('strong',p.title),text([p.data.period,p.data.tokens!==undefined?count(p.data.tokens)+' tokens':'',p.data.amount!==undefined?(p.data.amount/100).toFixed(2)+' '+p.data.currency+' (your own figure)':''].filter(Boolean).join(' · '),true)));
+  for(const p of plans)out.append(box(node('strong',p.title),text([p.data.period,p.data.tokens!==undefined?count(p.data.tokens)+' tokens':'',p.data.amount!==undefined?count(p.data.amount)+' '+p.data.currency+' in its smallest unit (your own figure)':''].filter(Boolean).join(' · '),true)));
   out.append(row(button('Executive Headquarters',()=>open('hq')),button('Server Room',()=>open('server')),button('HR Department',()=>open('hr'))));
   return out;
 }
