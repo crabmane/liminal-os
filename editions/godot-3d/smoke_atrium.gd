@@ -131,6 +131,14 @@ func _test() -> void:
 		_finish()
 		return
 	_need(walk.weather.endpoint.is_empty() and walk.weather.active == null,"Weather requested without consent.")
+	var pose := walk.camera.transform as Transform3D
+	walk._quality(0)
+	_need(not walk.sun.shadow_enabled,"Eco retained expensive shadows.")
+	walk._tour()
+	walk._process(0.5)
+	_need(walk.camera.transform != pose and not walk.dashboard.visible,"Tour did not move.")
+	_key(KEY_ESCAPE)
+	_need(walk.camera.transform == pose and walk.dashboard.visible,"Tour lost its position.")
 	walk.weather.start("91","10")
 	_need(walk.weather.endpoint.is_empty(),"Invalid location accepted.")
 	var now := int(Time.get_unix_time_from_system())
