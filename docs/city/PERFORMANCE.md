@@ -23,7 +23,8 @@ this page is a promise about another machine.
   drawing (see the two tables below).
 - **Three things move every frame:** people, traffic and rain or snow. Each is a small batch of its
   own. The lightest preset draws the agents and leaves out passers-by, traffic and weather.
-- **A 2D map** needs no WebGL at all and can be chosen on any device.
+- **A 2D map** needs no WebGL at all and can be chosen on any device. `ACCEPT_CITY_2D=1 npm run
+  accept:city` rehearses it in the real window with 3D switched off.
 - **A session set to low effects** in Comfort and display starts in the lightest 3D preset.
 - **A slow device is told once.** Under 20 frames a second for five seconds in a row, the city says
   where the lighter presets are. It switches nothing for you.

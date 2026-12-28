@@ -5,6 +5,7 @@
 // refuses a change the city contract does not know.
 // Linux: xvfb-run -a npm run accept:city     Windows, macOS: npm run accept:city
 // A packaged build: npm run accept:city -- --package <folder>
+// The 2D city of a device without WebGL2: ACCEPT_CITY_2D=1 npm run accept:city
 // The 3D view needs WebGL2. A machine without a graphics card gets it from Chromium's software
 // renderer, which this script asks for; where even that is missing the app shows the 2D city, and
 // the run says which of the two it rehearsed. Linux must rehearse the 3D view.
@@ -36,6 +37,9 @@ if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app
 const real = (f) => { try { return fs.realpathSync(f); } catch { return path.resolve(f); } };
 const samePath = (x, y) => (process.platform === 'win32' ? real(x).toLowerCase() === real(y).toLowerCase() : real(x) === real(y));
 const SHOTS = process.env.ACCEPT_SHOTS || '';
+// ACCEPT_CITY_2D=1 rehearses the city on a device without WebGL2: the same run with 3D switched off
+// in Chromium, so the 2D city is what opens, as it does on a Raspberry Pi with the graphics card off.
+const FLAT_RUN = process.env.ACCEPT_CITY_2D === '1';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-'));
 const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-chromium-'));
 const failures = [];
@@ -45,7 +49,7 @@ const check = (name, ok, detail) => {
 };
 const launch = () => _electron.launch({
   executablePath: TARGET.exe,
-  args: ['--user-data-dir=' + chromium, '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
+  args: ['--user-data-dir=' + chromium, FLAT_RUN ? '--disable-3d-apis' : '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof },
 });
@@ -90,7 +94,8 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   let s = await city(p);
   const webgl = s.preset !== 'flat';
   check('The City button opens the city on the Central plaza', !s.hidden && s.district === 'central' && s.place === '01 Central District' && !s.trouble, s);
-  check(process.platform === 'linux' ? 'Linux draws the city in 3D (WebGL2)' : 'The city view says how it is drawn', process.platform === 'linux' ? webgl : true, { webgl, preset: s.preset, stats: s.stats });
+  if (FLAT_RUN) check('Without WebGL2 the city opens as the 2D map and says so', !webgl && /2D map/.test(s.stats), { preset: s.preset, stats: s.stats });
+  else check(process.platform === 'linux' ? 'Linux draws the city in 3D (WebGL2)' : 'The city view says how it is drawn', process.platform === 'linux' ? webgl : true, { webgl, preset: s.preset, stats: s.stats });
   await shot(p, 'city-01-plaza');
   const start = [Number(s.x), Number(s.z)];
   await surface(p).focus();

@@ -56,6 +56,8 @@ jobs:
         run: xvfb-run -a npm run accept:ui
       - name: The Infinite City through the real app window (3D with software WebGL2)
         run: xvfb-run -a npm run accept:city
+      - name: The Infinite City as the 2D map of a device without WebGL2
+        run: ACCEPT_CITY_2D=1 xvfb-run -a npm run accept:city
       - name: Make the portable folder
         run: npm run package:linux
       - name: Check the portable folder, then drive its own window
