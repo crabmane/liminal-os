@@ -80,6 +80,10 @@ try {
       cli('taskHarbour', 'task', 'add', '--project', 'atlas', '--agent', 'bo', '--title', 'Harbour rules', '--goal', 'Say what the harbour rules ask of a boat in a storm.');
       cli('runHarbour', 'run');
     }
+    // A retention rule far from anything saved here, and a summary asked of an agent.
+    cli('memoryRetain', 'memory', 'retain', '--source', 'task', '--days', '3650');
+    cli('memorySummarize', 'memory', 'summarize', '--agent', 'bo', '--project', 'atlas', '--layer', 'colony');
+    cli('runSummary', 'run');
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

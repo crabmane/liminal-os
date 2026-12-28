@@ -158,6 +158,8 @@ class Harness {
     this.treasury = new Treasury(this);
     this.library = new Library(this);
     this.recover();
+    // The owner's retention rules are kept when a world opens and after each finished task.
+    this.memory.expire();
     this.dev.recover();
     this.workers.recover();
   }

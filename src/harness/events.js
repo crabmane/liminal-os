@@ -54,6 +54,10 @@ const TYPES = Object.freeze({
   'library.revised': { scope: ['agent', 'department', 'project', 'colony'], document: 's', kind: 's', revision: 'i', count: 'i', redacted: 'b' },
   'library.removed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
   'library.retrieved': { via: ['context', 'recall', 'summary'], count: 'i', documents: 'i' },
+  // The Memory Bank: the owner's retention rules, what they removed, and a summary asked of an agent.
+  'memory.retention': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', removed: 'b' },
+  'memory.expired': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', count: 'i' },
+  'memory.summary': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },

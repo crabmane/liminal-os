@@ -64,9 +64,14 @@ Commands
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
   usage                           recorded task use and historical dispatch-department ledger
-  memory add --layer L [--owner N] --title T --body B
+  memory add --layer L [--owner N] --title T --body B [--kind K]
                                   L is agent, department, project or colony (no owner)
-  memory list [--layer L] [--owner N] [--search words]
+                                  K: note, preference, decision, outcome, correction, summary
+  memory list [--layer L] [--owner N] [--kind K] [--search words]
+  memory retention                the owner's retention rules and what is past them now
+  memory retain --source S --days N [--layer L]   S: task, agent, user, import; one layer or all
+  memory unretain <rule id> | memory expire       remove a rule (deletes nothing) | apply the rules now
+  memory summarize --agent N --project N --layer L   ask one agent for a summary (a real task)
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
@@ -130,7 +135,7 @@ const OPTIONS = {
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
-  kind: { type: 'string' }, revision: { type: 'string' },
+  kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -184,9 +189,9 @@ function memoryCommand(h, sub, rest, o, out) {
   };
   const brief = (x) => `${short(x.id)}  ${x.title}  · ${x.attribution}`;
   switch (sub) {
-    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body }); out(`Saved ${brief(x)}`); return 0; }
+    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body, ...(o.kind === undefined ? {} : { kind: o.kind }) }); out(`Saved ${brief(x)}`); return 0; }
     case 'list': {
-      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, q: o.search ?? '', limit: 200 });
+      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, kind: o.kind ?? null, q: o.search ?? '', limit: 200 });
       if (!r.memories.length) out('No memories.');
       for (const x of r.memories) out(brief(x));
       return 0;
@@ -197,7 +202,29 @@ function memoryCommand(h, sub, rest, o, out) {
       for (const v of m.history(id).slice(1)) out(`\n--- version ${v.version} (${new Date(v.at).toISOString().slice(0, 16).replace('T', ' ')})\n${v.title}\n${v.body}`);
       return 0;
     }
-    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }), ...(o.kind === undefined ? {} : { kind: o.kind }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'retention': {
+      const r = m.retention();
+      if (!r.rules.length) out('No retention rules: memories are kept until you delete them.');
+      for (const x of r.rules) out(`${short(x.id)}  ${x.source.padEnd(7)} ${(x.scope ?? 'every layer').padEnd(12)} kept ${x.days} day(s)  ${x.due} past it now`);
+      out('Rules are applied when a world opens, after each finished task, and by: memory expire. Library documents are never covered.');
+      return 0;
+    }
+    case 'retain': {
+      const scope = o.layer ?? null, cur = m.retention().rules.find(x => x.source === o.source && x.scope === scope);
+      const x = m.setRetention({ source: o.source, scope, days: whole(o.days, 'days') }, cur ? cur.revision : null);
+      out(`Rule ${short(x.id)}: ${x.source} in ${x.scope ?? 'every layer'} kept ${x.days} day(s). ${x.due} past it now; nothing was deleted by saving.`); return 0;
+    }
+    case 'unretain': {
+      const hits = m.retention().rules.filter(x => rest[0] && x.id.startsWith(rest[0]));
+      if (hits.length !== 1) throw Error(hits.length ? `"${rest[0]}" matches ${hits.length} rules; give more of the id.` : `No retention rule "${rest[0] || ''}".`);
+      m.removeRetention(hits[0].id, hits[0].revision); out('Rule removed. Nothing was deleted.'); return 0;
+    }
+    case 'expire': { const r = m.expire(); out(`${r.removed} ${r.removed === 1 ? 'memory' : 'memories'} removed by the retention rules.`); return 0; }
+    case 'summarize': {
+      const r = m.summarize({ agentId: byName(h.agents(), o.agent, 'agent').id, projectId: byName(h.projects(), o.project, 'project').id, scope: o.layer });
+      out(`Queued ${r.task.id}  "${r.task.title}" from ${r.count} ${r.count === 1 ? 'memory' : 'memories'}. Then: run. The report is filed in the project as a summary.`); return 0;
+    }
     case 'delete': { m.remove(pick(rest[0])); out('Deleted.'); return 0; }
     case 'ingest': {
       if (!o.file) throw Error('Use: memory ingest --file F --layer L [--owner N]');
@@ -224,7 +251,7 @@ function memoryCommand(h, sub, rest, o, out) {
       out(`Imported ${r.added}, skipped ${r.skipped} (already here, or no owner of that name in this world).`);
       return 0;
     }
-    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import (see help).');
+    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import|retention|retain|unretain|expire|summarize (see help).');
   }
 }
 
@@ -301,7 +328,7 @@ function libraryCommand(h, sub = 'list', rest, o, out) {
     return fs.readFileSync(o.file, 'utf8');
   };
   const row = (d) => `${short(d.id)}  ${d.kind.padEnd(10)} ${(d.scope === 'colony' ? 'organization' : `${d.scope} ${d.ownerName ?? '(removed)'}`).padEnd(22)} r${d.revision}  ${d.parts} part(s)  given ${d.retrievals} time(s)  ${d.name}`;
-  const use = (u) => `${new Date(u.at).toISOString().slice(0, 16).replace('T', ' ')}  ${u.via === 'context' ? 'at the start' : 'by recall  '}  ${u.agent ?? '(agent)'} · ${u.task ?? '(task)'}  ←  ${u.state === 'gone' ? 'a memory deleted since' : `“${u.title}” v${u.version}`}${u.documentId ? ` of ${u.document ? `${u.kind} “${u.document}”` : 'a document removed since'} r${u.revision}` : ''}${u.state === 'changed' ? ' (reworded since)' : ''}`;
+  const use = (u) => `${new Date(u.at).toISOString().slice(0, 16).replace('T', ' ')}  ${u.via === 'context' ? 'at the start' : u.via === 'summary' ? 'to summarize' : 'by recall  '}  ${u.agent ?? '(agent)'} · ${u.task ?? '(task)'}  ←  ${u.state === 'gone' ? 'a memory deleted since' : `“${u.title}” v${u.version}`}${u.documentId ? ` of ${u.document ? `${u.kind} “${u.document}”` : 'a document removed since'} r${u.revision}` : ''}${u.state === 'changed' ? ' (reworded since)' : ''}`;
   switch (sub) {
     case 'list': {
       const r = l.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, kind: o.kind ?? null });
@@ -611,7 +638,10 @@ function line(h, e) {
     'library.filed': () => `filed "${d.document}" in the library (${d.count} part(s) taken in earlier)`,
     'library.revised': () => `"${d.document}" is at revision ${d.revision} (${d.kind}, ${d.count} part(s))${d.redacted ? ', secrets masked' : ''}`,
     'library.removed': () => `removed "${d.document}" from the library with ${d.count} part(s)`,
-    'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
+    'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : d.via === 'summary' ? 'to summarize' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
+    'memory.retention': () => d.removed ? `retention rule removed (${d.source} in ${d.scope ?? 'every layer'})` : `retention rule: ${d.source} in ${d.scope ?? 'every layer'} kept ${d.days} day(s)`,
+    'memory.expired': () => `${d.count} ${d.source} ${d.count === 1 ? 'memory' : 'memories'} in ${d.scope ?? 'every layer'} removed after ${d.days} day(s)`,
+    'memory.summary': () => `asked for a summary of ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
     'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
     'workflow.deleted': () => `workflow "${d.workflow}" deleted`,

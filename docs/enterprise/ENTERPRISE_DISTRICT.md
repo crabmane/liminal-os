@@ -343,9 +343,42 @@ fixture. `npm run check`: 761 tests, 760 passed, 1 skipped by design. `xvfb-run 
 accept:ui`: 88 of 88, with a step that files, reads and removes a document in the real window.
 Picture: [evidence/knowledge-library.png](evidence/knowledge-library.png).
 
-Not built yet (3b): retention rules, summaries (these need a real model run and will be labelled
-as such), a preferences layer, and optional local semantic search. Search is keyword search
-(SQLite FTS5), as before.
+### 3b · Memory Bank: kinds, retention, summaries (done, 2026-12-28)
+
+Harness schema 17 adds a `kind` to each memory, the owner's `memory_retention` rules and
+`memory_summaries` (which task was asked for a summary of which layer).
+
+- **Kinds.** note, preference, decision, outcome, correction, summary. A label for people and for
+  search: it changes no access and grants nothing. A finished task's report is an outcome. An
+  agent's `remember` may label its own note a preference, a decision or an outcome; a correction
+  and a summary are not its to write. A new label alone keeps the memory's version. The kind
+  travels with an export.
+- **Retention.** The owner says how many days memories of one source (task reports, agents' own
+  notes, the owner's notes, imports) are kept, in one layer or in all, counted from their last
+  change. Saving a rule removes nothing. Rules are applied when a world opens, after each
+  finished task, and when the owner asks (asked twice on the screen). Removal is real, with
+  earlier versions. Parts of a library document are never covered. Each removal is the event
+  `memory.expired` with its count.
+- **Summaries are real tasks.** "Ask for a summary" hands one agent up to 40 of the newest
+  memories of a layer it may read (its own notes, its department's, the task's project's, the
+  organization's) as quoted data. What it was handed is recorded in `memory_uses`. Its report is
+  filed in the project like any report, marked as a summary; nothing is written to the layer that
+  was summarized. With a scripted agent the report is the script's and says "scripted, not AI".
+  This code summarizes nothing itself.
+- **Restore.** A restored backup brings no retention rule back, so opening it deletes nothing;
+  the owner sets retention again. The test fails without that rule.
+
+Screen: the Memory Archive gains a kind picker and filter, "Ask for a summary" and "Retention".
+Command line: `memory add --kind`, `memory list --kind`, `memory retention|retain|unretain|expire`,
+`memory summarize`.
+
+Checked: `test/harness-memory-bank.test.js` (5), `test/memory-bank-ui.test.mjs`, the schema 17
+upgrade fixture. `npm run check`: 768 tests, 767 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 89 of 89, with a step that saves and removes a retention rule in the real window and
+checks that nothing was deleted. Picture: [evidence/memory-bank.png](evidence/memory-bank.png).
+
+Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before),
+and encrypted backups, which belong to phase 9.
 
 ## Later phases
 
@@ -355,7 +388,7 @@ the one it depends on is verified.
 | Phase | Scope | Gate |
 | --- | --- | --- |
 | 2 | Positions, schedules, spending limits, autonomy levels 0 to 5 set only by the owner, reviews, ranks and XP from verified work, academy instructions and corrections retrieved in later tasks | A promoted agent has no new permission; a correction is found again by a later task |
-| 3 | Library document types and access scopes (3a, done), retention, summaries, preferences layer (3b) | A task cites what it retrieved; a department cannot read another's private shelf |
+| 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
 | 6 | Campaigns, media queue, CRM, treasury ledger with limits that pause | A limit pauses real work; nothing is sent or published without approval |

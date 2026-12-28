@@ -569,6 +569,10 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
 .library p,.library strong{overflow-wrap:anywhere}
 
+/* Memory Bank controls in the Memory Archive (Enterprise District) */
+.memory-retention p,.memory-summary p,.memory-retention strong{overflow-wrap:anywhere}
+.memory-retention input[type=number]{width:9rem}
+
 /* Treasury (Enterprise District) */
 .treasury table{border-collapse:collapse;width:100%;font-family:monospace}
 .treasury th,.treasury td{text-align:right;padding:.25rem .5rem;border-bottom:1px solid #475b80}

@@ -10,7 +10,7 @@ const { Runner } = require('./runner');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
-const { INGEST_MAX } = require('./memory');
+const { INGEST_MAX, KINDS: MEMORY_KINDS } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
@@ -256,16 +256,16 @@ class HarnessHub {
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
       harnessMemories: (query = {}) => {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
-        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
+        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, kind: query.kind ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
       },
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
-        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });
+        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body, ...(input.kind == null ? {} : { kind: input.kind }) });
       },
       harnessMemoryUpdate: (id, input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory change.');
-        return use().harness.memory.update(id, { title: input.title, body: input.body });
+        return use().harness.memory.update(id, { title: input.title, body: input.body, ...(input.kind == null ? {} : { kind: input.kind }) });
       },
       harnessMemoryDelete: (id) => use().harness.memory.remove(id),
       harnessMemoryIngest: (input) => {
@@ -306,6 +306,16 @@ class HarnessHub {
       harnessLibraryRemove: (id) => use().harness.library.remove(id),
       harnessLibraryAdopt: () => use().harness.library.adopt(),
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Memory Bank: kinds of memory, the owner's retention rules, and a summary asked of an agent.
+      harnessMemoryBank: () => ({ kinds: MEMORY_KINDS, ...use().harness.memory.retention() }),
+      harnessMemoryRetentionSet: (input, revision) => use().harness.memory.setRetention(input, revision),
+      harnessMemoryRetentionRemove: (id, revision) => use().harness.memory.removeRetention(id, revision),
+      harnessMemoryExpire: () => use().harness.memory.expire(),
+      harnessMemorySummarize: (input) => {
+        if (!input || typeof input !== 'object') throw Error('A summary names an agent, a project and a memory layer.');
+        const r = use().harness.memory.summarize({ agentId: input.agentId, projectId: input.projectId, scope: input.scope });
+        return { taskId: r.task.id, title: r.task.title, count: r.count };
+      },
       harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
       harnessMemoryExportData: () => use().harness.memory.export(),
       harnessMemoryImportData: (data) => use().harness.memory.import(data),

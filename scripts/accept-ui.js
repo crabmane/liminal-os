@@ -1834,6 +1834,38 @@ let app;
     check('The Knowledge Library files a document, shows it from the record and removes it for good in the real window', false, String(e));
   }
 
+  // Enterprise District: the Memory Bank's retention rules, reached from the Knowledge Library.
+  // A rule is saved and removed through the real window; saving it deletes nothing. The rule
+  // covers imported memories for ten years, so nothing in this run could be past it.
+  try {
+    const bankNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; return { bank: await window.mall.scopedCall(w, 'harnessMemoryBank'), total: (await window.mall.scopedCall(w, 'harnessMemories', {})).total }; });
+    await p.locator('#district-strip [data-district="archive"]').click({ timeout: 10000 });
+    await click(p, 'Knowledge Library');
+    await click(p, 'Open the memory archive');
+    await p.locator('#panel section.memory-retention').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await bankNow();
+    await p.selectOption('[aria-label="Retention source"]', 'import', { timeout: 10000 });
+    await p.fill('[aria-label="Days to keep"]', '3650', { timeout: 10000 });
+    await click(p, 'Save retention rule');
+    const remove = p.getByRole('button', { name: 'Remove rule: Imported memories in every layer', exact: true });
+    await remove.waitFor({ state: 'attached', timeout: 10000 });
+    const set = await bankNow(), shownBank = await p.locator('#panel section.memory-retention').innerText();
+    await remove.scrollIntoViewIfNeeded();
+    await shot(p, 'memory-bank');
+    await click(p, 'Remove rule: Imported memories in every layer');
+    await remove.waitFor({ state: 'detached', timeout: 10000 });
+    const after = await bankNow();
+    const parts = {
+      saved: set.bank.rules.length === before.bank.rules.length + 1 && set.bank.rules.some(r => r.source === 'import' && r.scope === null && r.days === 3650 && r.due === 0),
+      shown: /imported memories in every layer · kept 3650 days/i.test(shownBank) && /nothing is past it now/i.test(shownBank),
+      nothingDeleted: set.total === before.total && after.total === before.total,
+      removed: after.bank.rules.length === before.bank.rules.length,
+    };
+    check('The Memory Archive saves a retention rule and removes it again, deleting nothing, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Memory Archive saves a retention rule and removes it again, deleting nothing, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

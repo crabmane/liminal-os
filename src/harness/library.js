@@ -7,8 +7,8 @@
 //
 // - A document keeps its earlier wordings (the last few), each with its hash and size.
 // - Text is masked for known secret shapes before it is stored, like any memory.
-// - memory_uses records which memories a task was really given, by the opening recall or by the
-//   recall tool, and the event library.retrieved says so. Nothing is recorded for a miss.
+// - memory_uses records which memories a task was really given, by the opening recall, by the
+//   recall tool or to summarize, and the event library.retrieved says so. Nothing is recorded for a miss.
 // - A document is data. It never adds a tool, a permission or an instruction.
 const { randomUUID, createHash } = require('node:crypto');
 const tools = require('./tools');

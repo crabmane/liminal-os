@@ -79,11 +79,11 @@ export async function libraryPanel(ctx){
   out.append(adder);
 
   out.append(node('h3','Given to tasks, newest first ('+book.recent.length+')'),
-    text('Each line is one memory a task was really given: at its start, or when the agent used recall. A search that found nothing leaves no line.',true));
+    text('Each line is one memory a task was really given: at its start, when the agent used recall, or to write a summary. A search that found nothing leaves no line.',true));
   if(!book.recent.length)out.append(text('No task has been given a memory yet.',true));
   else{
     const list=node('ol',null,{class:'library-uses'});
-    for(const u of book.recent)list.append(node('li',day(u.at)+' · '+(u.agent??'an agent')+' · “'+(u.task??'a task')+'” · '+(u.via==='context'?'at its start':'by recall')+' · '
+    for(const u of book.recent)list.append(node('li',day(u.at)+' · '+(u.agent??'an agent')+' · “'+(u.task??'a task')+'” · '+(u.via==='context'?'at its start':u.via==='summary'?'to summarize':'by recall')+' · '
       +(u.state==='gone'?'a memory deleted since':'“'+u.title+'”, version '+u.version)
       +(u.documentId?' of '+(u.document?(KIND[u.kind]??u.kind).toLowerCase()+' “'+u.document+'”':'a document removed since')+', revision '+u.revision:'')
       +(u.state==='changed'?' (reworded since)':'')));
