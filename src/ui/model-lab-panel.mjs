@@ -49,6 +49,20 @@ function expectedRouting(rows,input,worldId){
     actualCost:null,availabilityVerified:false,routing:assessRouting(review,input.policy),worldId};
 }
 
+const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const count=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max&&!Object.is(n,-0);
+function validTiming(v,q,world){
+ if(!exact(v,['format','worldId','agentId','configRevision','inspected','olderHistoryOmitted','counts','timing','executionAuthorized'])||
+    v.format!=='liminal-retained-model-timing/1'||v.worldId!==world||v.agentId!==q.agentId||v.configRevision!==q.configRevision||
+    !count(v.inspected,1000)||typeof v.olderHistoryOmitted!=='boolean'||v.executionAuthorized!==false||
+    !exact(v.counts,['matching','other','scripted','worker','unknown'])||!Object.values(v.counts).every(n=>count(n,1000))||
+    Object.values(v.counts).reduce((a,b)=>a+b,0)!==v.inspected)return false;
+ if(v.counts.matching===0)return v.timing===null;
+ if(!exact(v.timing,['minMs','p50Ms','p95Ms','maxMs']))return false;
+ const {minMs,p50Ms,p95Ms,maxMs}=v.timing,ms=[minMs,p50Ms,p95Ms,maxMs];
+ return ms.every((n,i)=>count(n,86400000)&&(!i||n>=ms[i-1]))&&(v.counts.matching!==1||minMs===maxMs);
+}
+
 export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent=()=>false,worldId}){
   const section=node('section',null,{'aria-label':'Model Research Laboratory'}),form=node('div');
   let routingEpoch=0,opening=false,invalidateRouting=()=>{};
@@ -80,6 +94,7 @@ export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent
         text(history,true),label('Input USD/million (your rate)',a),label('Output USD/million (your rate)',b))};
     });
     const current=()=>section.isConnected&&form.isConnected&&form.contains(input);
+    const timingResult=node('div',null,{'role':'status','aria-live':'polite','aria-label':'Retained model timing result'});
     const routingResult=node('div',null,{'role':'status','aria-live':'polite','aria-label':'Contextual routing dry run'});
     const route=node('select',null,{'aria-label':'Routing route boundary'});
     for(const [value,caption] of Object.entries(routePolicyText))route.append(node('option',caption,{value,selected:value==='loopback-address'}));
@@ -89,7 +104,7 @@ export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent
     const viableRoster=openedEpoch===routingEpoch&&v.worldId===worldId&&modelLabCurrent();
     const routingCurrent=()=>viableRoster&&current()&&modelLabCurrent()&&!opening;
     let inputEpoch=0;
-    const invalidateView=()=>{inputEpoch++;routingResult.replaceChildren();};
+    const invalidateView=()=>{inputEpoch++;routingResult.replaceChildren();timingResult.replaceChildren();};
     invalidateRouting=invalidateView;
     const candidates=()=>rows.filter(x=>x.select.checked).map(({c,a,b})=>({agentId:c.id,configRevision:c.configRevision,inputRate:a.value,outputRate:b.value}));
     const tokensValid=()=>[input.value,output.value].every(s=>/^(?:0|[1-9]\d{0,7})$/.test(s));
@@ -122,8 +137,34 @@ export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent
       }catch{if(same())routingResult.replaceChildren(text('Routing review unavailable or changed. Reload Model Research Laboratory.',true));}
       finally{busy=false;syncBusy();}
     });
+    const timingCurrent=()=>routingCurrent()&&openedEpoch===routingEpoch;
+    const timingRead=button('Read retained model timing',async()=>{
+      if(busy||!current())return;
+      invalidateView();
+      if(!timingCurrent()){timingResult.replaceChildren(text('Timing selection changed. Reopen Model Research Laboratory.',true));return;}
+      const chosen=rows.filter(r=>r.select.checked);
+      if(chosen.length!==1||chosen[0].c.scripted||chosen[0].c.model===null||chosen[0].c.route==='worker'){
+        timingResult.replaceChildren(text('Choose exactly one non-scripted, non-worker model with an identifiable model label.',true));return;
+      }
+      const c=chosen[0].c,q={agentId:c.id,configRevision:c.configRevision},capturedInput=inputEpoch,capturedScope=routingEpoch;
+      const same=()=>timingCurrent()&&capturedInput===inputEpoch&&capturedScope===routingEpoch&&
+        rows.filter(r=>r.select.checked).length===1&&chosen[0].select.checked;
+      busy=true;syncBusy();
+      try{
+        const v=await call('harnessModelTiming',viewId,q);
+        if(!same())return;
+        if(!validTiming(v,q,worldId))throw Error();
+        const k=v.counts,m=v.timing;
+        timingResult.replaceChildren(node('h4','Retained model timing · historical only'),
+          text(c.provider+' · '+modelLabel(c)),
+          text(v.inspected+' returned steps inspected · '+k.matching+' exact provider/model matches · '+k.other+' other labels · '+k.scripted+' scripted · '+k.worker+' worker · '+k.unknown+' unknown'+(v.olderHistoryOmitted?' · earlier history omitted':''),true),
+          text(m?'Recorded elapsed ms: minimum '+m.minMs+' · p50 '+m.p50Ms+' · p95 '+m.p95Ms+' · maximum '+m.maxMs+'.':'No matching valid elapsed measurements; timing unavailable.'),
+          text('Recorded harness elapsed duration for retained returned steps; nearest-rank percentiles. Inputs, endpoints, caches and workload may differ across records. Not a controlled benchmark, model quality, throughput, success rate, provider processing time or a speed ranking. No new inference or model selection.',true));
+      }catch{if(same())timingResult.replaceChildren(text('Retained timing unavailable or changed. Reload Model Research Laboratory.',true));}
+      finally{busy=false;if(current())syncBusy();}
+    });
     const syncBusy=()=>{
-      compare.disabled=busy;dryRun.disabled=busy;toggle.disabled=busy;input.disabled=busy;output.disabled=busy;
+      timingRead.disabled=busy;compare.disabled=busy;dryRun.disabled=busy;toggle.disabled=busy;input.disabled=busy;output.disabled=busy;
       for(const r of rows){r.select.disabled=busy;r.a.disabled=busy||r.c.scripted||r.c.model===null;r.b.disabled=busy||r.c.scripted||r.c.model===null;}
       for(const el of [route,tools,context,cap])el.disabled=busy;
     };
@@ -153,6 +194,7 @@ export function modelLabPanel({call,say,node,button,row,text,box,modelLabCurrent
       text(usage?.available?usage.inspectedSteps+' latest returned world steps inspected · '+usage.scriptedSteps+' scripted · '+usage.unknownSteps+' unknown · '+usage.omittedModelSteps+' omitted groups'+(usage.olderHistoryOmitted?' · older history omitted':''):'Recorded usage unavailable.',true),
       text((v.omitted?'Roster capped at 100. ':'')+(v.invalid?v.invalid+' invalid configurations excluded.':''),true),
       label('Requested input tokens',input),label('Requested output tokens',output),...rows.map(r=>r.card),row(compare),result,
+      node('h4','Historical timing evidence'),text('Select one model configuration above. Read at most the latest 1,000 returned step records in the latest 10,000 event IDs in this world. Exact recorded provider/model group only; worker, scripted and invalid records are counted separately. No provider request, task text, prompt, endpoint or secret is returned.',true),timingRead,timingResult,
       node('h4','Contextual routing dry run'),text('Use the same selected configurations and entered tokens/rates to exclude options that do not meet your review policy. Verified privacy, tools or context are currently unknown and therefore fail closed if required. A blank cap does not filter unknown estimates.',true),
       label('Route boundary',route),label('Require verified model tool support',tools),label('Require verified model context capacity',context),
       label('Maximum estimated request USD (optional; 0–100000, six decimal places)',cap),row(dryRun),routingResult);
