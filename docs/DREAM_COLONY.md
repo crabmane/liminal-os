@@ -485,3 +485,7 @@ No bundled tracks or streams. Playback uses a local blob URL for one selected fi
 ## Local models in the Server Room
 
 The Server Room (v0.32.0) also says which installed Ollama models this computer can hold, and measures one model's speed on request. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#local-models-in-the-server-room). Tests: `test/local-models.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Station Board
+
+Quests, focus sessions, recorded commands, activity by place, opening hours and optional desktop notices, all read from the open world's own events. Nothing in it starts work or changes the harness; it adds no table. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#station-board). Tests: `test/station-tools.test.js`, and one window check in `scripts/accept-ui.js`.

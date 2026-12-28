@@ -525,3 +525,7 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   .retro-window.forecast{left:53%;top:42%;width:45%;height:42%}
   .retro-bar time{display:none}
 }
+/* Station Board: a recorded command can be one long word. */
+.station-board{min-width:0;overflow-wrap:anywhere}
+.station-board button{white-space:normal;text-align:left}
+.station-board input,.station-board select{max-width:100%}

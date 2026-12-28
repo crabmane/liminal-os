@@ -4,6 +4,19 @@
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
 
+### Station Board
+
+Six tools that had tests and no screen now read what the open world has recorded. Open **Station Board** from the Atrium's station tools or the Observatory.
+
+- **Quest Board**: a quest names a check, a commit or a finished task, and finishes only when the world records that event after the quest was put up. It keeps the event's number and time. There is no button to finish one, and a scripted demo task never counts.
+- **Focus Cave**: one session at a time. You say whether you met the goal, or that you cannot tell. Crew members are named as company only if a real step of theirs was recorded during it.
+- **Black Box**: recorded checks with their exit codes, and the crew's tool calls, which have none and say so. Text that looks like a key is hidden, as far as the masking can recognise it.
+- **Activity Map**: events of the last 24 hours by place. A place that records nothing is shown as unknown, not quiet.
+- **Mall Hours**: a schedule is open only while this app is running it. A relay worker nobody has heard from is unknown.
+- **Post Office**: desktop notices, all off until turned on, shown only when the window is not in front, at most one of each kind every ten seconds. A notice names the crew member and never the task, a file or a command. Its receipt is the computer's own answer.
+- Quests, focus sessions and notice choices are one small file, `station.json`, in the world's folder. **World backups do not contain it.** A damaged file is left as it is and the board says so.
+- Not verified: a notice on a real Windows, macOS or Linux desktop. Windows shows notices only for programs with a Start Menu shortcut that carries their identity, and the portable ZIP makes none, so they may not appear there.
+
 ### Local models in the Server Room
 
 - **Check local models** lists the graphics cards, the free disk space and every installed Ollama model, and says for each model whether it fits in the memory that is free now, only after other programs close, or not at all. It reads only this computer, downloads nothing and changes no setting.

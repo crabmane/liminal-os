@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Notification } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -32,6 +32,7 @@ const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {scoutApi}=require('./scout-api');
 const {localModels}=require('./local-models');
+const {stationApi}=require('./station-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -89,12 +90,32 @@ async function pickStaffTranscript(provider){
 }
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
-  send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
+  send:(worldId,event)=>{
+    if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
+    const heard=stationWorld(worldId);if(heard)station.hear(heard,event);
+  },
   claudeExecutable:()=>tools().staff.find('claude',true),
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
     return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+});
+const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
+// A notice is kept here until it is gone, or the system may drop its events with it.
+const notices=new Set();
+const station=stationApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  away:()=>!(win&&!win.isDestroyed()&&win.isFocused()),
+  notify:({title,body},done)=>{
+    if(!Notification.isSupported())return done(false,'This computer does not offer desktop notices.');
+    const notice=new Notification({title,body});
+    notices.add(notice);if(notices.size>20)notices.delete(notices.values().next().value);
+    notice.once('show',()=>done(true));
+    notice.once('failed',(_event,why)=>{notices.delete(notice);done(false,String(why).slice(0,200));});
+    notice.once('close',()=>notices.delete(notice));
+    notice.once('click',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus();}});
+    notice.show();
   },
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
@@ -103,6 +124,7 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   ...scout.actions,
+  ...station.actions,
   ...localAi.actions,
   weatherGet: () => weather.view(),
   weatherEnable: (lat, lon) => weather.enable(lat, lon),
@@ -134,7 +156,7 @@ const api = {
   worldsCreate:(label)=>worlds.create(label),
   worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();hub.close(id);
+    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();hub.close(id);station.forget(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();

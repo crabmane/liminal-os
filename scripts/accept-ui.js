@@ -1084,6 +1084,38 @@ let app;
     boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
   await shot(p, 'accept-2d-engineering-lab');
 
+  // The Station Board: a quest put up now is finished by the next real run of that check and by
+  // nothing else, and the Black Box shows the command with the exit code the run recorded.
+  const noticeBoard = p.locator('section[aria-label="Station Board"]'), boardSays = async (what) => {
+    await p.waitForFunction((w) => document.querySelector('section[aria-label="Station Board"]')?.innerText.includes(w), what, { timeout: 10000 });
+    return noticeBoard.innerText();
+  };
+  let station;
+  try {
+    const go = async () => { await click(p, 'Back to Atrium'); await click(p, 'Station Board'); await noticeBoard.waitFor({ timeout: 10000 }); };
+    await go();
+    const off = await noticeBoard.getByRole('button', { name: /^Turn on: / }).count();
+    await noticeBoard.getByLabel('Quest', { exact: true }).fill('Garden stays green');
+    await noticeBoard.getByLabel('Which one', { exact: true }).selectOption('test');
+    await noticeBoard.getByRole('button', { name: 'Put up the quest', exact: true }).click();
+    const open = await boardSays('Garden stays green');
+    await noticeBoard.getByLabel('Goal', { exact: true }).fill('Watch the garden check');
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).waitFor({ timeout: 10000 });
+    await p.click('#command-open');
+    await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await p.waitForFunction(() => document.querySelectorAll('.engineering-lab [data-run-status="passed"]').length === 2, null, { timeout: 20000 });
+    await go();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).waitFor({ timeout: 10000 });
+    await shot(p, 'accept-2d2-station-board');
+    station = { off, open, done: await noticeBoard.innerText(), wide: await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; }) };
+  } catch (error) { station = { failure: String(error.message).slice(0, 800), panel: (await p.locator('#panel').innerText()).slice(0, 1200) }; }
+  check('A Station Board quest is finished only by the next real check run, and the Black Box shows its exit code',
+    !station.failure && station.off === 3 && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
+    /exit code 0/.test(station.done) && /Watch the garden check[^\n]*goal met/i.test(station.done) && /Dream Radio[^\n]*unknown/i.test(station.done) && station.wide <= 0, station);
+
   // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
   // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});

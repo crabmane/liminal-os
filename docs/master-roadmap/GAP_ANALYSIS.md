@@ -90,7 +90,7 @@ that own a row now: the Infinite City and the Enterprise District. Rows they own
 | 81 command palette | implemented | Station Finder, navigation only |
 | 82, 83, 85, 87 universal search, own shortcuts, macros, deep links | missing | No source |
 | 84 workspace profiles | partial | Separate worlds |
-| 86, 89 notifications and one inbox | partial | Approvals are counted on the desk; the post office module has no screen |
+| 86, 89 notifications and one inbox | partial | Approvals are counted on the desk; the Station Board sends optional desktop notices, not yet seen on a real desktop; no single inbox |
 | 88 artifacts | implemented | Reports, patches and archives with their source task |
 | 90 model routing | partial | Each agent names its provider; nothing chooses for you |
 | 91 departments | implemented | `src/harness/hr.js` |
@@ -99,13 +99,13 @@ that own a row now: the Infinite City and the Enterprise District. Rows they own
 | 94 workload balancing | partial | One task per agent, a few at once, by priority |
 | 96, 98, 99, 100 proposals, joint work, history, policies | partial | Shift proposals, mixed providers in one team, stored events, fixed policies in code |
 
-Built modules without a screen: `focus-cave`, `quest-board`, `black-box`, `post-office`, `activity-heatmap` and
-`mall-hours` in `src/core` have tests and nothing in the app calls them.
+`focus-cave`, `quest-board`, `black-box`, `post-office`, `activity-heatmap` and `mall-hours` in `src/core` had tests and
+no screen until the Station Board.
 
 ## What is built next from this list, in order
 
 1. **Local model fit** (categories 1 and 15; features 52, 54, 60 and part of 24): the first priority in `ROADMAP.md`. Built; not yet tried on a real graphics card.
-2. **Station tools fed by real events** (features 86 and 89, and the modules without a screen).
+2. **Station tools fed by real events** (features 86 and 89, and the modules without a screen). Built as the Station Board; desktop notices not yet seen on a real desktop.
 3. **Sealed activity record** (feature 45; category 23).
 4. **Departure** (category 19; the open items in `docs/ARRIVAL_ORIENTATION.md`).
 
