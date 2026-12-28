@@ -4,6 +4,14 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## OLED mode · Electron desktop
+
+Open **Comfort and display → OLED mode**. Select 1, 3 or 5 minutes to darken fixed panels, dim the window after 30 idle seconds and go black at the selected time. **Preview black screen** tests the cover. Move the pointer, tap or press a key to return. The first gesture on black only wakes the desk. **Off** is the default and restores the separate Palm Court timer. Preferences are local to this installation.
+
+The cover applies to the app content, including the classic desktop. It leaves the OS taskbar, window frame, other applications and monitor settings alone. Pending approvals, orientation and busy interactions can keep the desk visible. This can reduce static exposure but cannot guarantee against burn-in. Keep the display's own safeguards enabled.
+
+[Build prompt](prompts/OLED-MODE.md) · Tests cover local preference validation, inactivity, approvals and input. Electron acceptance checks the rendered black pixels, keyboard focus and restoration of Palm Court settings. Physical panel wear has not been measured.
+
 ## Project Photoreality · first environment and desktop
 
 [Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.

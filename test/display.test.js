@@ -18,7 +18,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(odd, display.normalize());
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  assert.deepEqual(good, { oledMinutes: 0, idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -64,6 +64,22 @@ test('idle delay survives restart and ignores unsupported values', t => {
     assert.equal(prefs.idleMinutes, idleMinutes);
     for (const invalid of [-1, 2, '10', null, Infinity]) {
       assert.equal(display.merge(prefs, { idleMinutes: invalid }).idleMinutes, idleMinutes);
+    }
+  }
+});
+
+test('OLED mode is optional, validated and independent of the saved Palm Court delay', t => {
+  const dir = tmp(t);
+  fs.writeFileSync(path.join(dir, display.FILE), '{"idleMinutes":10}');
+  const old = display.load(dir);
+  assert.equal(old.oledMinutes, 0);
+  for (const oledMinutes of [1, 3, 5, 0]) {
+    display.save(dir, display.merge(old, { oledMinutes }));
+    const prefs = display.load(dir);
+    assert.equal(prefs.oledMinutes, oledMinutes);
+    assert.equal(prefs.idleMinutes, 10);
+    for (const value of [-1, true, '1', null, 10, NaN]) {
+      assert.equal(display.merge(prefs, { oledMinutes: value }).oledMinutes, oledMinutes);
     }
   }
 });

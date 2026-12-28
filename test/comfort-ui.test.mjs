@@ -136,6 +136,13 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
 
   assert.ok(panel.querySelector('#display-idleMinutes-5').hasAttribute('checked'));
   assert.ok(btn('Preview Palm Court'));
+  assert.ok(btn('Preview black screen'));
+  assert.ok(panel.querySelector('#display-oledMinutes-0').hasAttribute('checked'));
+  await pick('display-oledMinutes-1');
+  assert.deepEqual(sets.at(-1), { oledMinutes: 1 });
+  assert.equal(root.oled, 'on');
+  await pick('display-oledMinutes-0');
+  assert.equal(root.oled, undefined);
   await pick('display-idleMinutes-3');
   assert.deepEqual(sets.at(-1), { idleMinutes: 3 });
   await pick('display-effects-low');
@@ -153,7 +160,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [], idleMinutes: 3 });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [], idleMinutes: 3, oledMinutes: 0 });
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

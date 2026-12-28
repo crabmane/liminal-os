@@ -523,3 +523,18 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   .retro-window.forecast{left:53%;top:42%;width:45%;height:42%}
   .retro-bar time{display:none}
 }
+
+/* OLED mode leaves map lighting, focus rings and status colours intact. */
+:root[data-oled] body,
+:root[data-oled] .mast,
+:root[data-oled] .tabbar,
+:root[data-oled] main.station > :is(.desk,.crew-dock),
+:root[data-oled] .mast .colony-stats{background:#000}
+:root[data-oled] .mast :is(.brand,.mark,.hour,.colony-stats){color:#b1bcd1;text-shadow:none}
+:root[data-oled] .tabbar button:not(:hover):not(:focus-visible):not([aria-current]):not([aria-expanded="true"]){background:#080c14;color:#b1bcd1}
+:root[data-oled-dim]::after,
+:root[data-oled-dim] :is(#retro-workspace,#finder-dialog)[open]::after{
+  content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:rgb(0 0 0 / 65%)
+}
+#idle-court[data-black],#idle-court[data-black]::backdrop{background:#000;forced-color-adjust:none}
+#idle-court[data-black] canvas{display:none}

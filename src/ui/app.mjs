@@ -843,7 +843,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1264,12 +1264,13 @@ fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   await refresh(); render(); fit();
-  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+  const interrupted = () => arrival.active() || busy || !!drag ||
     !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+  const blocked = () => interrupted() || finder.active();
   retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
     snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
       receipts:data.receipts.length, paused:data.paused}) });
-  screensaver = idleCourt(window, () => retro?.active() || blocked());
+  screensaver = idleCourt(window, () => currentDisplay().oledMinutes ? interrupted() : retro?.active() || blocked());
   await arrival.start();
 }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }
