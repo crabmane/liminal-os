@@ -736,6 +736,14 @@ let app;
   await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
   const room = await p.evaluate(() => document.getElementById('panel').innerText);
   await shot(p, 'accept-2c3-server-room');
+  await click(p, 'Check local models');
+  await p.waitForFunction(() => /Checked \d/.test(document.getElementById('panel').innerText), null, { timeout: 20000 });
+  const local = await p.evaluate(() => document.getElementById('panel').innerText);
+  await shot(p, 'accept-2c4-local-models');
+  // A machine with Ollama lists its models; one without says so and shows no model.
+  check('The Server Room reads this computer for local models and says plainly when Ollama is not running',
+    /Disk that holds this app’s data: [\d.]+ GB free of [\d.]+ GB/.test(local) && /graphics card|No graphics card was reported|graphics memory/.test(local) &&
+    (/Ollama is not running locally on port 11434\./.test(local) ? !/Measure the speed of/.test(local) : /Estimate:|In memory now:|no local model installed/.test(local)), local.slice(0, 900));
   await click(p, 'Back to the wing');
   const wingAgain = await p.evaluate(() => document.getElementById('panel').innerText);
   check('A Server Room built in a wing stands on the map and opens measured numbers', !!plot && raised.on.includes(plot + ' server_room') && /This wing has a Server Room/.test(raised.said) &&
@@ -1076,6 +1084,57 @@ let app;
     boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
   await shot(p, 'accept-2d-engineering-lab');
 
+  // The Station Board: a quest put up now is finished by the next real run of that check and by
+  // nothing else, and the Black Box shows the command with the exit code the run recorded.
+  const noticeBoard = p.locator('section[aria-label="Station Board"]'), boardSays = async (what) => {
+    await p.waitForFunction((w) => document.querySelector('section[aria-label="Station Board"]')?.innerText.includes(w), what, { timeout: 10000 });
+    return noticeBoard.innerText();
+  };
+  let station;
+  try {
+    const go = async () => { await click(p, 'Back to Atrium'); await click(p, 'Station Board'); await noticeBoard.waitFor({ timeout: 10000 }); };
+    await go();
+    const off = await noticeBoard.getByRole('button', { name: /^Turn on: / }).count();
+    await noticeBoard.getByLabel('Quest', { exact: true }).fill('Garden stays green');
+    await noticeBoard.getByLabel('Which one', { exact: true }).selectOption('test');
+    await noticeBoard.getByRole('button', { name: 'Put up the quest', exact: true }).click();
+    const open = await boardSays('Garden stays green');
+    await noticeBoard.getByLabel('Goal', { exact: true }).fill('Watch the garden check');
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).waitFor({ timeout: 10000 });
+    await p.click('#command-open');
+    await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await p.waitForFunction(() => document.querySelectorAll('.engineering-lab [data-run-status="passed"]').length === 2, null, { timeout: 20000 });
+    await go();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).waitFor({ timeout: 10000 });
+    await shot(p, 'accept-2d2-station-board');
+    station = { off, open, done: await noticeBoard.innerText(), wide: await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; }) };
+  } catch (error) { station = { failure: String(error.message).slice(0, 800), panel: (await p.locator('#panel').innerText()).slice(0, 1200) }; }
+  check('A Station Board quest is finished only by the next real check run, and the Black Box shows its exit code',
+    !station.failure && station.off === 3 && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
+    /exit code 0/.test(station.done) && /Watch the garden check[^\n]*goal met/i.test(station.done) && /Dream Radio[^\n]*unknown/i.test(station.done) && station.wide <= 0, station);
+
+  // The Record Seal on the same board: the record is whole, a code copied now still matches after more is
+  // recorded, and the same code with one digit changed does not.
+  const seal = {};
+  try {
+    const said = (what) => p.waitForFunction((w) => document.body.innerText.includes(w), what, { timeout: 10000 }).then(() => true, () => false);
+    seal.first = await boardSays('Whole when last compared');
+    const code = await noticeBoard.getByLabel('Code to keep outside this computer', { exact: true }).inputValue();
+    seal.shape = /^\d+\.[0-9a-f]{64}$/.test(code);
+    const compare = async (text) => { await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).fill(text); await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click(); };
+    await compare(code); seal.same = await said('Same: the record up to event');
+    await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')); seal.different = await said('Different: the record up to event');
+    await noticeBoard.getByRole('button', { name: 'Check the whole record now', exact: true }).click(); seal.whole = await said('The whole record matches its seal.');
+    await p.evaluate(() => document.getElementById('seal-code')?.scrollIntoView({ block: 'center' })); // the panel may be drawn again meanwhile
+    await shot(p, 'accept-2d3-record-seal');
+    seal.wide = await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; });
+  } catch (error) { seal.failure = String(error.message).slice(0, 800); }
+  check('The activity record is sealed: a code copied from the board matches the record, and a changed code does not',
+    !seal.failure && seal.shape && seal.same && seal.different && seal.whole && seal.wide <= 0, seal);
+
   // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
   // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
@@ -1100,6 +1159,18 @@ let app;
   check('The Plugin Store installs a catalog plugin, runs its sandboxed tool and applies a plugin theme',
     reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
     themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
+  // Every button on the page, and one of each kind that this page may not show, against its own background.
+  const dim = await p.evaluate(() => {
+    const light = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((n) => { const v = n / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const probes = ['', 'primary', 'stop'].map((kind) => { const b = document.createElement('button'); b.className = kind; b.textContent = 'probe ' + kind; document.body.append(b); return b; });
+    const low = [...document.querySelectorAll('button')].map((b) => {
+      const s = getComputedStyle(b), [x, y] = [light(s.color), light(s.backgroundColor)].sort((m, n) => n - m);
+      return { name: b.textContent.trim().slice(0, 40), opaque: s.backgroundColor.startsWith('rgb('), ratio: Math.round((x + 0.05) / (y + 0.05) * 10) / 10 };
+    }).filter((b) => b.opaque && b.ratio < 4.5);
+    probes.forEach((b) => b.remove());
+    return low;
+  });
+  check('Every button stays readable under a plugin theme', themed.on && dim.length === 0, dim);
   await shot(p, 'accept-2e-plugin-store');
 
   // M10 Relay Tower: open the worker link on this computer, make a one-time join code, enroll a real

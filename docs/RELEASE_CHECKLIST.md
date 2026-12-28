@@ -57,7 +57,10 @@ Test on an otherwise clean OS account or disposable test machine, never on the o
 ## 5. Release (the owner only)
 
 - [ ] Merge the pull request.
-- [ ] Tag the merge commit `v<version>` and, if wanted, make a GitHub release with the archives from that commit's CI run and their SHA-256 hashes.
+- [ ] Once only: in the repository's Settings, under Environments, make `release` and name yourself as its only required reviewer. "Publish a release" refuses without it.
+- [ ] `docs/releases/v<version>.md` is in that commit and says what this version is, what changed, and what was not verified.
+- [ ] The Linux, Windows, macOS and Godot runs of that commit on main are finished. If the merge changed no Godot file, start "Godot preview builds" by hand on main while that commit is still its newest.
+- [ ] On the Actions page run "Publish a release" on main, type the version, and approve it when it asks. It takes the archives those runs made and tested, checks them again, makes the tag `v<version>` and publishes them with `SHA256SUMS.txt`. Do not make the tag by hand: it refuses a tag that is already there.
 - [ ] Keep the previous release's packages for rollback.
 
 Anything unticked goes in the release notes as not verified, in plain words. Do not describe a failed or untested gate as passing. Archive checksums establish matching bytes, not a publisher signature.

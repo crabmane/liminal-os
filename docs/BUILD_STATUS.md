@@ -4,6 +4,39 @@
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
 
+### Station Board
+
+Six tools that had tests and no screen now read what the open world has recorded. Open **Station Board** from the Atrium's station tools or the Observatory.
+
+- **Quest Board**: a quest names a check, a commit or a finished task, and finishes only when the world records that event after the quest was put up. It keeps the event's number and time. There is no button to finish one, and a scripted demo task never counts.
+- **Focus Cave**: one session at a time. You say whether you met the goal, or that you cannot tell. Crew members are named as company only if a real step of theirs was recorded during it.
+- **Black Box**: recorded checks with their exit codes, and the crew's tool calls, which have none and say so. Text that looks like a key is hidden, as far as the masking can recognise it.
+- **Activity Map**: events of the last 24 hours by place. A place that records nothing is shown as unknown, not quiet.
+- **Mall Hours**: a schedule is open only while this app is running it. A relay worker nobody has heard from is unknown.
+- **Post Office**: desktop notices, all off until turned on, shown only when the window is not in front, at most one of each kind every ten seconds. A notice names the crew member and never the task, a file or a command. Its receipt is the computer's own answer.
+- Quests, focus sessions and notice choices are one small file, `station.json`, in the world's folder. **World backups do not contain it.** A damaged file is left as it is and the board says so.
+- Not verified: a notice on a real Windows, macOS or Linux desktop. Windows shows notices only for programs with a Start Menu shortcut that carries their identity, and the portable ZIP makes none, so they may not appear there.
+
+### Record seal
+
+The activity record of each world is sealed, so a change made to it behind the app's back shows. Open **Station Board**, then **Record Seal**.
+
+- Every event is hashed together with the one before it. The app keeps the newest hash and one for every 100 events in `seal.json` in the world's folder, so a difference is narrowed to about 100 events.
+- The whole record is compared once each time the app runs, and again on request. A changed, removed or inserted event is reported on the board and once in the window. Nothing is sealed over a difference. Starting a new seal is your choice; it keeps the old file and goes on listing the difference.
+- **Code to keep outside this computer**: an event number and a hash. Compared later, it says whether the record up to that event is still the same.
+- It is not a lock, and no secret is stored. Someone who can rewrite both the record and `seal.json` can hide a change from the app; only a code kept elsewhere shows it.
+- It says that something differs, not who did it. A power cut can lose the newest events and looks the same.
+- It does not vouch for what happened to events recorded before sealing began.
+- **World backups do not contain `seal.json`.** A restored world starts a new seal.
+
+### Local models in the Server Room
+
+- **Check local models** lists the graphics cards, the free disk space and every installed Ollama model, and says for each model whether it fits in the memory that is free now, only after other programs close, or not at all. It reads only this computer, downloads nothing and changes no setting.
+- **The machine's numbers are measured; the memory a model needs is an estimate** and says so. It follows Ollama's own method: the size of the weights plus two 16-bit values for every layer, attention head and token of context. A model whose layout is not reported gets the size of its weights alone. A model already in memory shows Ollama's own figures.
+- **Measure the speed of a model** runs one fixed prompt of at most 64 tokens and shows Ollama's own token count and time. It needs its own press, is refused while dispatch is stopped, runs one at a time, and Stop All ends it. The text is thrown away and nothing is saved.
+- **Graphics memory is shown only where a driver reports it**: NVIDIA through the `nvidia-smi` program its driver installs, and AMD on Linux. Other cards are named without a number. The NVIDIA program is started from one fixed path with fixed arguments, no shell and no provider key in its environment.
+- Not verified: any of this on a real graphics card or against a real Ollama. The tests use stand-in replies in the shape Ollama documents.
+
 ## v0.48.0 · Colony expansion and research
 
 The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.

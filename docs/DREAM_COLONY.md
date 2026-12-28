@@ -489,3 +489,15 @@ The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territor
 Open Comfort and display → Dream Radio, or search Station Finder for a genre. Choose Commercial Vaporwave, Mallsoft, Weatherwave, Synthwave, Eccojams, Broken Transmission, Slushwave, Frutiger Aero, Dreampunk or Bossa Nova. Use Add music to select your own audio files, then press Play. Each genre has its own looping queue. Changing stations stops playback. Leaving settings keeps audio running. Clear station drops that queue and quitting clears every queue.
 
 No bundled tracks or streams. Playback uses a local blob URL for one selected file at a time. No file paths, uploads, new IPC methods or profile writes. Notification settings are independent. Queue and settings behavior are covered by `test/dream-radio.test.mjs` using a stand-in audio device. Native audio output still needs device verification.
+
+## Local models in the Server Room
+
+The Server Room (v0.32.0) also says which installed Ollama models this computer can hold, and measures one model's speed on request. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#local-models-in-the-server-room). Tests: `test/local-models.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Station Board
+
+Quests, focus sessions, recorded commands, activity by place, opening hours and optional desktop notices, all read from the open world's own events. Nothing in it starts work or changes the harness; it adds no table. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#station-board). Tests: `test/station-tools.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Record seal
+
+A hash chain over each world's own events, with its newest value in a small file beside the database and a code the user can keep elsewhere. It only reads the event log; it adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#record-seal). Tests: `test/record-seal.test.js`, and one window check in `scripts/accept-ui.js`.
