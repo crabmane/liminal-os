@@ -265,21 +265,27 @@ class Desk(journeys.Desk):
         self.need(self.interrupted <= INTERRUPTIONS, journeys.NOT_SENT + f"the app was no longer in front: {front}.")
         self.forward()
 
-    def send(self, step):
-        commands = [command(events) for events in self.presses(self.rule, step)]
+    def press_all(self, commands, gap, when):
+        """Press these in order; returns who was in front after the last. A press goes out only while the app is in
+        front, so one that finds another process there was not sent: the app is brought back and the rest follow."""
         front, tries = self.window, 0
         while commands:
             self.alive()
             held = self.desktop.held()
             self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
-            front, pressed, said = self.desktop.press(self.window, commands[:AT_ONCE], self.gap)
+            front, pressed, said = self.desktop.press(self.window, commands[:AT_ONCE], gap)
             self.need(pressed is not None, journeys.NOT_SENT + f"System Events did not press the key: {said}")
             self.keys += pressed
             commands = commands[pressed:]
             if front is None and commands:
                 tries += 1
                 self.need(tries < 3, journeys.NOT_SENT + "the app did not stay in front.")
+                print(f"PACKAGED_JOURNEY_RESUMED {self.word}, {when}: another process was in front before {len(commands)} of the presses.")
                 self.forward()
+        return front
+
+    def send(self, step):
+        front = self.press_all([command(events) for events in self.presses(self.rule, step)], self.gap, step["name"])
         self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
         self.back_in_front(front, step["name"])
         self.alive()
@@ -344,12 +350,7 @@ class Chooser:
 
     def hand(self, commands):
         """Send these to the chooser. It belongs to the app, so the app stays the frontmost process."""
-        held = self.desktop.held()
-        self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
-        front, pressed, said = self.desktop.press(self.window, commands, 1)
-        self.need(pressed == len(commands), journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
-        self.keys += pressed
-        self.back_in_front(front, "in the chooser")
+        self.back_in_front(self.press_all(commands, 1, "in the chooser"), "in the chooser")
 
     def finish(self, key):
         """The key that ends the chooser. A question of the system's own can swallow it, and so can a chooser that is
