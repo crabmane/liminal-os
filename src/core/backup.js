@@ -6,6 +6,7 @@ const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
 const {restoreClasses}=require('../harness/classes');
 const {restoreOrganization}=require('../harness/org');
+const {restorePersonnel}=require('../harness/personnel');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -131,6 +132,8 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=10)restoreClasses(db);
     // The organization's own written record carries no grant; rows this build would not have written are dropped.
     if(schema>=11)restoreOrganization(db);
+    // Titles, ranks and reviews are names and words on a file. They grant nothing, and are kept only in the shape this build writes.
+    if(schema>=12)restorePersonnel(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

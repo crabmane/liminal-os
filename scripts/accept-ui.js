@@ -1633,6 +1633,32 @@ let app;
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
 
+  // Enterprise District: Ren's personnel file in the same HR Department. Four commendations support
+  // the first rank; promoting changes the name on the file and nothing about what Ren may do.
+  try {
+    const book = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPersonnel'));
+    const renBefore = (await hrState()).agents.find(a => a.id === chosenHire), tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#panel [data-personnel="' + chosenHire + '"] summary').click({ timeout: 10000 });
+    const lockedAtFirst = await p.getByRole('button', { name: 'Promote Ren to Junior Associate', exact: true }).isDisabled();
+    for (let i = 0; i < 4; i++) {
+      await p.fill('[aria-label="Review note for Ren"]', 'Checked in a real window, ' + (i + 1) + '.', { timeout: 10000 });
+      await click(p, 'Commend Ren');
+    }
+    await click(p, 'Promote Ren to Junior Associate');
+    const file = (await book()).files[chosenHire], renAfter = (await hrState()).agents.find(a => a.id === chosenHire), shownFile = await p.locator('#panel [data-personnel="' + chosenHire + '"]').innerText();
+    const parts = {
+      lockedAtFirst,
+      counted: file.xp.total === 60 && file.xp.count.commendations === 4 && file.reviews.length === 4,
+      promoted: file.rank.index === 1 && file.rank.name === 'Junior Associate',
+      shown: /junior associate/i.test(shownFile) && /change no tool, approval, budget or permission/i.test(shownFile),
+      grantedNothing: JSON.stringify([renAfter.provider, renAfter.departmentId, renAfter.leadId, renAfter.profession]) === JSON.stringify([renBefore.provider, renBefore.departmentId, renBefore.leadId, renBefore.profession]) &&
+        (await hrState()).tasks.length === tasksBefore,
+    };
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

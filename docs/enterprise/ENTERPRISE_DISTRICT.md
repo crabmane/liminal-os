@@ -124,6 +124,46 @@ Evidence:
 Not yet covered: Windows and macOS windows (hosted checks run on the pull request), the Godot
 editions, and the organization shown on the 3D city (phase 8, with the Infinite City).
 
+## Phase 2 — HR, profiles, progression, training
+
+### 2a · Personnel files (done at source level, 2026-12-28)
+
+Harness schema 12 adds `agents.title`, `agents.rank`, `agents.file_revision` and the table
+`agent_reviews`. `src/harness/personnel.js` is the only writer.
+
+- **Experience is never stored.** It is counted on request from the record: a finished task 10, a
+  finished delegated task 5, a write the owner approved that then ran and succeeded 5, a check
+  run for the agent's task that passed 5, an owner's commendation 15. Tokens, steps, time, failed
+  or denied work and anything done by the scripted provider count for nothing, and the file says
+  how many scripted tasks it left out.
+- **A rank is a name the owner gives**, up only as far as the counted experience supports
+  (Intern 0, Junior Associate 50, Associate 150, Specialist 300, Senior Specialist 500, Team Lead
+  800, Department Manager 1200, Director 1700, Executive 2300, Chief Operator 3000), down at any
+  time. Neither experience nor rank changes a tool, approval, budget, department, model or
+  permission. A promoted agent's next write still waits for the owner.
+- Reviews are the owner's words: commended, noted or corrected, with a note and optionally one of
+  that agent's tasks. A former employee's file stays readable and is not reviewed or promoted.
+- Events: `hr.title`, `hr.reviewed`, `hr.rank`. A check run for an agent's task is now
+  recorded against that task and agent, so it stays traceable after old runs are pruned.
+- Command line: `hr file|ranks|title|review|rank`. Window: a "Personnel file" in each card of the
+  HR Department (`src/ui/personnel-file.mjs`), through four named harness actions.
+- Backup restore resets an impossible rank or title and drops reviews this build would not have
+  written.
+
+Evidence (Linux): `test/harness-personnel.test.js` (6 tests; the model is a stand-in function
+handed to the real runner, a fixture and not inference) and `test/personnel-ui.test.mjs`.
+Checks before schema 12 carry no task link, so they are not counted; nothing is back-filled.
+
+### 2b · Autonomy levels and suspension (next)
+
+Levels 0 to 5 as the brief names them, set only by the owner, enforced where a tool call is
+planned and where a workflow picks its agent. Existing agents keep exactly what they can do today.
+
+### 2c · Academy (after 2b)
+
+Standing instructions and corrections as scoped, versioned, reviewable records that later tasks
+retrieve; shown apart from any claim of model fine-tuning.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when

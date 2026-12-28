@@ -41,6 +41,9 @@ Commands
   task context <task id>          what the next model call would hold, part by part (estimates)
   priority <task id> low|normal|high   move a queued task in the queue
   department add --name N | department list
+  hr file <agent> | hr ranks | hr title <agent> [--title T]
+  hr review <agent> commended|noted|corrected [--message NOTE] [--task ID]
+  hr rank <agent> <0-9>             the owner names a rank, up to what verified work supports; it grants nothing
   org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
   org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
   org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
@@ -209,6 +212,28 @@ function memoryCommand(h, sub, rest, o, out) {
 }
 
 // repo status|init|import|diff|log|commit|patch <project>
+// Personnel files. Experience is counted from finished, approved and checked work; a rank is only a name.
+function hrCommand(h, sub = 'ranks', rest, o, out) {
+  const p = h.personnel;
+  const who = () => byName(h.all('SELECT id, name FROM agents ORDER BY created_at'), rest[0], 'agent').id;
+  const show = (f) => {
+    out(`${f.name} · ${f.title || f.profession} · ${f.rank.name}${f.onStaff ? '' : ' · former staff'}`);
+    out(`Experience ${f.xp.total} from verified work: ${Object.entries(f.xp.count).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    if (f.xp.scriptedTasks) out(`${f.xp.scriptedTasks} scripted (not AI) task(s) earn no experience.`);
+    out(f.next ? `Supports ${f.eligible.name}; ${f.next.name} needs ${f.next.short} more.` : `Supports ${f.eligible.name}, the top of the ladder.`);
+    for (const r of f.reviews.slice(0, 10)) out(`  ${new Date(r.at).toISOString().slice(0, 10)} ${r.rating}${r.note ? ': ' + r.note : ''}`);
+    out('A title and a rank are names on this file. They change no tool, approval, budget or permission.');
+  };
+  switch (sub) {
+    case 'ranks': { const l = p.ladder(); for (const r of l.ranks) out(`${r.index}  ${r.name.padEnd(20)} ${r.needs}`); out('Points: ' + Object.entries(l.points).map(([k, n]) => `${k} ${n}`).join(', ')); return 0; }
+    case 'file': { const f = p.file(who()); if (o.json) out(JSON.stringify(f, null, 2)); else show(f); return 0; }
+    case 'title': { const id = who(); show(p.setTitle(id, o.title ?? '', p.file(id).revision)); return 0; }
+    case 'review': { const id = who(); show(p.review(id, { rating: rest[1], note: o.message, ...(o.task ? { taskId: o.task } : {}) })); return 0; }
+    case 'rank': { const id = who(); show(p.setRank(id, /^\d$/.test(rest[1] ?? '') ? Number(rest[1]) : -1, p.file(id).revision)); return 0; }
+    default: throw Error('Use: hr file|ranks|title|review|rank (see help)');
+  }
+}
+
 // The organization this world runs as: its profile and what it has written down about itself.
 function orgCommand(h, sub = 'show', rest, o, out) {
   const g = h.org;
@@ -415,6 +440,9 @@ function line(h, e) {
   const text = {
     'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.priority && d.priority !== 'normal' ? ` (${d.priority} priority)` : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
     'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
+    'hr.title': () => d.title ? `title set to "${d.title}"` : 'title cleared',
+    'hr.reviewed': () => `reviewed by the owner: ${d.rating}`,
+    'hr.rank': () => `rank ${d.from} to ${d.to} at ${d.xp} experience`,
     'org.created': () => `organization ${d.name} founded`,
     'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,
     'org.record.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}"`,
@@ -764,6 +792,7 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'org': return orgCommand(h, sub, rest, o, out);
+      case 'hr': return hrCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

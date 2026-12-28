@@ -18,7 +18,7 @@
   "phases": [
     { "phase": 0, "title": "Audit and compatibility", "state": "complete", "evidence": "docs/enterprise/ENTERPRISE_DISTRICT.md" },
     { "phase": 1, "title": "Organization and shared data", "state": "partial", "evidence": "Source: test/harness-org.test.js, test/hq-ui.test.mjs, schema 11 fixture. Real window on Linux: accept:ui 80 of 80. Built and verified on Linux; held at partial until the hosted Windows and macOS checks pass on this head. Other editions not yet run." },
-    { "phase": 2, "title": "HR, profiles, skills, progression, training", "state": "planned" },
+    { "phase": 2, "title": "HR, profiles, skills, progression, training", "state": "partial", "evidence": "2a personnel files: test/harness-personnel.test.js, test/personnel-ui.test.mjs, schema 12 fixture. 2b autonomy levels and 2c academy not started." },
     { "phase": 3, "title": "Knowledge, memory, retrieval", "state": "planned" },
     { "phase": 4, "title": "Orchestration, scheduling, approvals", "state": "planned" },
     { "phase": 5, "title": "Model routing, MCP, integrations", "state": "planned" },
