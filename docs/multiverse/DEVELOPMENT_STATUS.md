@@ -8730,3 +8730,52 @@ in-app Godot screenshot, native GPU or FPS measurement, AAA
 certification, or production asset. No native graphical, device,
 installer, signing, cross-machine, release or new acceptance criterion
 is claimed. Frontier and Master evidence counts remain unchanged.
+
+### Model Research Laboratory — historical elapsed timing evidence
+
+Implemented an explicit retained-model timing read for exactly one
+selected non-scripted, non-worker model configuration. Existing Harness
+SQLite returned step.model events are bounded by the latest 10,000 event
+IDs, newest 1,000 rows, strict canonical typed payload validation and
+reviewed elapsed bounds. Exact provider/returned-model matches yield
+minimum, nearest-rank p50, p95 and maximum recorded elapsed ms, or
+unavailable if absent. Other, scripted, worker and unknown counts
+reconcile with inspected records; earlier omissions are identified.
+The selected label is already in the Lab roster; the new return carries
+no labels, task/prompt/answer contents, individual durations, timestamps,
+endpoint or secret. Read-only instance/configuration/world and operation
+epoch validation before/after, plus mounted selection, Finder/cover,
+route, Stop/Resume, world and stale reply refusal. No dispatch, model
+selection or live provider call. Different workloads/endpoints may be
+mixed; not a controlled benchmark, quality score, provider compute time,
+success rate, throughput, or comparative speed claim.
+
+Approved local source 2a67e094609d5087d2a93eca1836b6bc10b97fe1,
+tree 3b31bc4597d2616733be04fa80ba9756652f7dae, detached 1bd1f733.
+True local merge 4bede65c2976e6c22fca787ce5f423f59216d40b and detached
+f614a923faabdc08df5d0f79cef4c270ce416bc5 share exact tree
+42470541ef8571e9ae30f9133b547cb9630a393c; ordered parents
+0dd9fc8bd9fbbc89b7871ae2d5d9ea067a3b3736 and
+1bd1f733a661c6aeac1c8400caded50f3896c2a5, common ancestor 59ce159.
+Independent recursive source-union review approved the exact tree.
+Only six timing leaves differ from the staging parent, preserving prior
+Technology Annex graphics, existing approval rules and all other gates.
+
+Actual integrated focused tests 19/19 exit 0 including new source
+and mounted HQ, retained Runner measured elapsed with synthetic transport,
+SQLite reopen, malformed records, both history caps, stale and foreign
+scope and zero read dispatch. CORE exit 0, scripted-offline cloudUsd 0.
+Initial expanded concurrency-2 run interrupted by executor disconnect;
+no completion verdict. Actual completed rerun Node 24.24.0, Godot 4.8,
+existing six local fixture flags, test concurrency 4: 1,821 total,
+1,799 pass, 3 skipped, 19 failures, zero cancelled, exit 1. All
+19 failures are the same restricted-host Discord AF_UNIX listen EPERM
+(19 matching errors and 19 matching error codes); all new timing tests
+passed. Existing byte-identical locked dependencies copied locally;
+no fresh install, registry audit or actual inference. No native
+GUI/device, accessibility, controlled benchmark, live provider or
+cross-edition performance evidence.
+
+Only NF-024-1's bounded actual-data operation is credited. Frontier
+narrow criteria 82/400 (20.5%), broad 0/100, Master exits 0/8; all other
+399 criteria and classifications unchanged. No release claim.

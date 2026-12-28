@@ -23,9 +23,9 @@
     "totalFeatures": 100,
     "verifiedFeatures": 0,
     "totalCriteria": 400,
-    "verifiedCriteria": 81,
+    "verifiedCriteria": 82,
     "featureCompletionPercent": 0,
-    "criterionCompletionPercent": 20.25
+    "criterionCompletionPercent": 20.5
   },
   "features": [
     {
@@ -1055,15 +1055,26 @@
       "referencePaths": [
         "src/harness/model-lab.js",
         "test/enterprise-model-lab.test.js",
-        "docs/BENCHMARKS.md"
+        "docs/BENCHMARKS.md",
+        "src/ui/model-lab-panel.mjs",
+        "test/model-timing.test.js",
+        "test/model-timing-ui.test.mjs",
+        "docs/frontier/RETAINED_MODEL_TIMING.md"
       ],
-      "evidenceScope": "Adjacent or partially matching code/doc/source tests; not production proof. Missing/blocked rows list related inspected seams, not an implementation claim.",
-      "remainingWork": "Model comparison/estimate and local host benchmarks, not comparative live inference quality metrics.",
+      "evidenceScope": "Bounded historical timing evidence: explicit selected non-scripted, non-worker model configuration, exact current-world stored returned step.model records, reconciled counts and observed nearest-rank elapsed min/p50/p95/max. Actual Runner timing records with synthetic transport, SQLite reopen and mounted HQ checks; no new inference or controlled comparative model benchmark.",
+      "remainingWork": "Model comparison/estimates, local host benchmarks and historical returned-step timing do not establish comparative live inference quality, equivalent inputs, throughput, availability, model speed, controlled benchmarking, resource/device performance, native GUI or cross-edition verification.",
       "acceptanceCriteria": [
         {
           "id": "NF-024-1",
           "requirement": "Implement and exercise one bounded useful operation for model benchmarking, exposing actual data or execution rather than a decorative control.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "f614a923faabdc08df5d0f79cef4c270ce416bc5",
+            "tree": "42470541ef8571e9ae30f9133b547cb9630a393c",
+            "observedAtUTC": "2026-12-28T10:04:53Z",
+            "testPath": "test/model-timing.test.js",
+            "scope": "Exact reviewed source 1bd1f73 plus independent recursive union. Actual retained Runner elapsed measurements from synthetic injected transport, SQLite reopen, 1000/10000 event bounds, strict malformed/unavailable counts, stale scope and no model/prompt/output disclosure. Actual mounted HQ selection, forged response, Finder, held, Stop/Resume and cross-world guards, no provider call on read. Integrated focused 19/19, expanded concurrency-four 1821/1799 pass/3 skips/19 established Discord AF_UNIX listen EPERM only, CORE0 scripted-offline cloudUsd0. Initial concurrency-two run interrupted with no verdict. Narrow historical timing operation supports benchmarking evidence only; no controlled comparative benchmark, quality or live model inference."
+          }
         },
         {
           "id": "NF-024-2",

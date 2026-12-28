@@ -1516,3 +1516,29 @@ Private preview only; no physical performance or stable release claim.
 This spatial/platform foundation strengthens the existing low-resource
 goal; 61/400 narrow (15.25%), zero broad gates; no additional narrow
 criterion credit without corresponding acceptance evidence.
+
+### NF-024-1 — retained model timing evidence (28 December)
+
+[Reviewed source](https://github.com/crabmane/liminal-os/commit/1bd1f733a661c6aeac1c8400caded50f3896c2a5)
+and [source integration](https://github.com/crabmane/liminal-os/commit/f614a923faabdc08df5d0f79cef4c270ce416bc5)
+add an explicit read-only historical elapsed timing report in the existing
+Model Research Laboratory, for one selected current non-scripted,
+non-worker configuration. Exact current-world retained returned-step
+provider/model matches are measured from existing stored elapsed
+milliseconds, with counts and nearest-rank min/p50/p95/max or unavailable.
+No task/answer/prompt/endpoint/credential output or model requests.
+Inputs, workloads, hosts and endpoints can differ: this is evidence for
+benchmarking, not a controlled comparative benchmark, quality score or
+speed ranking. See [scope and limitations](RETAINED_MODEL_TIMING.md).
+
+Independent source and exact recursive integration review approved the
+tree. Actual integrated focused 19/19, CORE 0 scripted-offline, and
+full expanded source rerun with concurrency 4: 1,821 tests, 1,799 pass,
+3 skips, 19 failures (same restricted-host AF_UNIX Discord listen EPERM),
+exit 1, not fully green. Initial concurrency-2 run was interrupted and
+does not count. Actual measured Runner records used injected synthetic
+provider answers and read-only checks, not live model inference.
+
+Only NF-024-1 is now verified; other three criteria and Partial
+classification are unchanged. 82/400 narrow criteria (20.5%), 0/100
+broad; Master 0/8 unchanged. No native/device/release evidence.
