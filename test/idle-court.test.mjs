@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { idleCourt } from '../src/ui/idle-court.mjs';
 import { createCourt } from '../src/ui/palm-court.mjs';
-import { applyDisplay } from '../src/ui/comfort.mjs';
+import { applyDisplay, applySky } from '../src/ui/comfort.mjs';
 import display from '../src/core/display.js';
 import { useDocument } from './dom.mjs';
 
@@ -115,4 +115,30 @@ test('Projected geometry stays finite through bay crossings and the canvas has a
   assert.equal(canvas.width,1440);
   for (const s of [0, 4.9999/1.12, 5/1.12, 5.0001/1.12, 86400]) court.frame(s);
   assert.ok(count > 1000);
+});
+
+test('still Palm Court relights in place only when the visible weather changes', t => {
+  const f = fixture(t, {motion:'reduce', lighting:'local'});
+  t.after(() => applySky(null,null));
+  applySky('day',null);
+  f.saver.preview();
+  f.elapse(1000);
+  applySky('dusk',null);
+  f.elapse(1000);
+  const rain = {clouds:90,mist:.08,fall:'rain',drift:-30,strength:.35};
+  applySky('dusk',rain);
+  f.elapse(1000);
+  applySky('dusk',{...rain});
+  f.elapse(1000);
+  assert.deepEqual(f.frames,[0,0,0]);
+  applySky('dusk',{...rain,drift:30});
+  f.elapse(1000);
+  applySky('dusk',null);
+  f.elapse(1000);
+  assert.deepEqual(f.frames,[0,0,0,0,0]);
+  f.pending(true);
+  applySky('night',null);
+  f.elapse(1000);
+  assert.equal(f.modal.open,false);
+  assert.equal(f.frames.length,5);
 });
