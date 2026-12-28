@@ -75,6 +75,11 @@ Commands
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
+  plan list | plan show <id> | plan new --project N --title T --body OBJECTIVE [--max-tokens N]
+  plan step <id> --title T --goal G --agent N [--after 1,2] [--max-tokens ESTIMATE] | plan unstep <id>
+  plan propose <id> --agent N | plan accept <id>   ask an agent for a breakdown (a real task); use it
+  plan start <id> | plan stop <id> | plan go <id> | plan retry <id> <step>   (then: run)
+                                  a step's task is made when the steps it follows are done
   library list [--layer L] [--owner N] [--kind K] | library show <id> [--revision N]
   library add --file F --layer L [--owner N] [--kind K] [--title T]   file a text document on a shelf
                                   K: reference, policy, procedure, report, research, contract, brand, note
@@ -306,6 +311,44 @@ function academyCommand(h, sub = 'list', rest, o, out) {
     case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
     case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
     default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
+// The Planning Room: an objective broken into steps that become real tasks in order.
+function planCommand(h, sub = 'list', rest, o, out) {
+  const pl = h.planning;
+  const pick = (prefix) => {
+    const hits = pl.list().filter(p => prefix && p.id.startsWith(prefix));
+    if (hits.length !== 1) throw Error(hits.length ? `"${prefix}" matches ${hits.length} plans; give more of the id.` : `No plan "${prefix || ''}".`);
+    return pl.get(hits[0].id);
+  };
+  const count = (n) => (n == null ? '-' : String(n));
+  const show = (p) => {
+    out(`${short(p.id)}  ${p.status.padEnd(7)} ${p.done} of ${p.steps.length} step(s) done  ${p.projectName}  ${p.title}`);
+    out(`Objective: ${p.objective}`);
+    if (p.risks) out(`Risks: ${p.risks}`);
+    out(`Tokens: estimate ${count(p.totals.estimateTokens)}, recorded ${p.totals.actualTokens}${p.totals.estimated ? ' (partly estimated)' : ''}, budget ${count(p.budgetTokens)}. An estimate is a figure someone wrote; recorded use is the tasks' own.`);
+    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${(s.agentName ?? '(agent)').padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
+    if (p.proposal) out(`Proposal by ${p.proposal.agentName}: ${p.proposal.steps ? `${p.proposal.steps.length} step(s), not used until you accept it (plan accept)` : p.proposal.problem ?? p.proposal.status}`);
+  };
+  switch (sub) {
+    case 'list': { const list = pl.list(); if (!list.length) out('No plans.'); for (const p of list) out(`${short(p.id)}  ${p.status.padEnd(7)} ${p.done} of ${p.steps} step(s) done  ${p.projectName}  ${p.title}`); return 0; }
+    case 'show': { const p = pick(rest[0]); if (o.json) out(JSON.stringify(p, null, 2)); else show(p); return 0; }
+    case 'new': { const p = pl.create({ projectId: byName(h.projects(), o.project, 'project').id, title: o.title, objective: o.body, ...(o['max-tokens'] === undefined ? {} : { budgetTokens: whole(o['max-tokens'], 'max-tokens') }) }); out(`Saved ${short(p.id)}  "${p.title}" as a draft.`); return 0; }
+    case 'step': {
+      const p = pick(rest[0]);
+      const after = o.after === undefined || o.after === '' ? [] : String(o.after).split(',').map(x => (/^\s*\d{1,3}\s*$/.test(x) ? Number(x) : NaN));
+      const next = pl.addStep(p.id, { title: o.title, goal: o.goal, agentId: byName(h.agents(), o.agent, 'agent').id, after, ...(o['max-tokens'] === undefined ? {} : { estimateTokens: whole(o['max-tokens'], 'max-tokens') }) }, p.revision);
+      out(`Step ${next.steps.length} added to "${next.title}".`); return 0;
+    }
+    case 'unstep': { const p = pick(rest[0]); const next = pl.removeLastStep(p.id, p.revision); out(`"${next.title}" has ${next.steps.length} step(s).`); return 0; }
+    case 'propose': { const p = pick(rest[0]); const next = pl.propose(p.id, byName(h.agents(), o.agent, 'agent').id, p.revision); out(`Queued ${next.proposal.taskId}  a breakdown asked of ${next.proposal.agentName}. Then: run, plan show, plan accept.`); return 0; }
+    case 'accept': { const p = pick(rest[0]); const next = pl.accept(p.id, p.revision); out(`"${next.title}" now has ${next.steps.length} step(s). Nothing has started.`); return 0; }
+    case 'start': { const p = pick(rest[0]); const next = pl.start(p.id, p.revision); out(`"${next.title}" is ${next.status}. ${next.steps.filter(s => s.taskId).length} of ${next.steps.length} step(s) have a task. Then: run.`); return 0; }
+    case 'stop': { const p = pick(rest[0]); pl.stop(p.id, p.revision); out('Stopped. No further step will be dispatched; tasks already made go on.'); return 0; }
+    case 'go': { const p = pick(rest[0]); const next = pl.go(p.id, p.revision); out(`${next.dispatched} step(s) dispatched.`); return 0; }
+    case 'retry': { const p = pick(rest[0]); const next = pl.retry(p.id, whole(rest[1], 'step'), p.revision); out(`Step ${rest[1]} has a new task. Then: run.`); void next; return 0; }
+    default: throw Error('Use: plan list|show|new|step|unstep|propose|accept|start|stop|go|retry (see help)');
   }
 }
 
@@ -641,6 +684,10 @@ function line(h, e) {
     'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : d.via === 'summary' ? 'to summarize' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
     'memory.retention': () => d.removed ? `retention rule removed (${d.source} in ${d.scope ?? 'every layer'})` : `retention rule: ${d.source} in ${d.scope ?? 'every layer'} kept ${d.days} day(s)`,
     'memory.expired': () => `${d.count} ${d.source} ${d.count === 1 ? 'memory' : 'memories'} in ${d.scope ?? 'every layer'} removed after ${d.days} day(s)`,
+    'plan.saved': () => `plan "${d.title}" saved with ${d.steps} step(s)`,
+    'plan.state': () => `plan ${short(d.planId)} is ${d.status}`,
+    'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}`,
+    'plan.proposal': () => (d.state === 'asked' ? `asked for a breakdown of plan ${short(d.planId)}` : `breakdown accepted for plan ${short(d.planId)}`),
     'memory.summary': () => `asked for a summary of ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
     'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
@@ -973,6 +1020,7 @@ async function main(argv, out = console.log) {
       case 'treasury': return treasuryCommand(h, sub, rest, o, out);
       case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'library': return libraryCommand(h, sub, rest, o, out);
+      case 'plan': return planCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

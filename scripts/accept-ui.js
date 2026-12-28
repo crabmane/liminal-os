@@ -1866,6 +1866,44 @@ let app;
     check('The Memory Archive saves a retention rule and removes it again, deleting nothing, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Planning Room, opened from the Nexus menu. A plan is written with two
+  // steps, the second after the first, through the real window, bridge and harness. It is left a
+  // draft on purpose: starting it would queue real work for an agent in the middle of this run.
+  try {
+    const plansNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const list = await window.mall.scopedCall(w, 'harnessPlans'); const mine = list.find(x => x.title === 'Acceptance plan');
+      return { count: list.length, plan: mine ? await window.mall.scopedCall(w, 'harnessPlan', mine.id) : null, tasks: (await window.mall.scopedCall(w, 'harnessState')).tasks.length }; });
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Planning Room');
+    await p.locator('#panel section.planning').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await plansNow();
+    await openForm('planning-add');
+    await p.fill('[aria-label="New plan title"]', 'Acceptance plan', { timeout: 10000 });
+    await p.fill('[aria-label="New plan objective"]', 'Survey the bay, then draw the chart.', { timeout: 10000 });
+    await p.fill('[aria-label="New plan budget in tokens"]', '50000', { timeout: 10000 });
+    await click(p, 'Save new plan');
+    for (const [title, goal, follows] of [['Survey', 'Survey the bay.', ''], ['Draw', 'Draw the chart from the survey.', '1']]) {
+      await openForm('planning-step-add');
+      await p.fill('[aria-label="Acceptance plan: new step title"]', title, { timeout: 10000 });
+      await p.fill('[aria-label="Acceptance plan: new step goal"]', goal, { timeout: 10000 });
+      await p.fill('[aria-label="Acceptance plan: new step follows"]', follows, { timeout: 10000 });
+      await click(p, 'Add step to Acceptance plan');
+      await p.locator('#panel li[data-step="' + (follows ? 2 : 1) + '"]').waitFor({ state: 'attached', timeout: 10000 });
+    }
+    const after = await plansNow(), shownPlan = await p.locator('#panel section.planning').innerText();
+    await p.locator('#panel ol.planning-steps').scrollIntoViewIfNeeded();
+    await shot(p, 'planning');
+    const steps = after.plan?.steps ?? [];
+    const parts = {
+      saved: after.count === before.count + 1 && after.plan?.status === 'draft' && after.plan.budgetTokens === 50000,
+      ordered: steps.length === 2 && steps[0].state === 'ready' && steps[1].state === 'pending' && steps[1].after.join() === '1',
+      shown: /a plan grants nothing/i.test(shownPlan) && /ready, no task yet/i.test(shownPlan) && /waits for earlier steps · after step 1/i.test(shownPlan),
+      nothingStarted: steps.every(s => s.taskId === null) && after.tasks === before.tasks,
+    };
+    check('The Planning Room writes a plan with two ordered steps and keeps it a draft: no task is made until it is started, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Planning Room writes a plan with two ordered steps and keeps it a draft: no task is made until it is started, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

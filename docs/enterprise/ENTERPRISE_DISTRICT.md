@@ -69,7 +69,7 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq`, `academy`, `treasury` and `library` have landed; then `crm`, `marketing`, `studio`,
+- Panel ids: `hq`, `academy`, `treasury`, `library` and `planning` have landed; then `crm`, `marketing`, `studio`,
   `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
@@ -379,6 +379,51 @@ checks that nothing was deleted. Picture: [evidence/memory-bank.png](evidence/me
 
 Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before),
 and encrypted backups, which belong to phase 9.
+
+## Phase 4 — orchestration, scheduling, approvals
+
+### 4a · Planning Room: objectives into ordered real tasks (done, 2026-12-28)
+
+Main already had tasks with parents, a board, budgets, approvals, and delegation from one agent to
+another. What was missing was the owner's own plan: an objective, its breakdown, who does what, in
+what order, against what estimate. Harness schema 18 adds `plans` and `plan_steps`.
+
+- **A plan is a draft until the owner starts it.** Title, objective, risks, a token budget and a
+  deadline; steps with a title, a goal, one agent, the earlier steps it follows, an estimate and
+  a deadline. A step may only follow steps before it, so a breakdown cannot loop.
+- **Starting makes real tasks, in order.** Every step that waits for nothing gets a task through
+  the ordinary `createTask`. A later step's task is made only when the steps it follows are
+  done, and it is handed their reports as quoted data. A step's state is its task's state; no
+  step is ever shown as run by this code. A plan whose every step is done is done.
+- **A failed step holds what follows it.** The plan stays open and says so; the owner tries the
+  step again (a new task) or stops the plan. A stopped plan dispatches nothing.
+- **A plan grants nothing.** Each task goes through the same approvals, autonomy levels and
+  spending limits as any other. A step whose agent is suspended is left ready and says why; a
+  first step that cannot start refuses the start.
+- **An agent can propose the breakdown, as a real task.** Its report is read as data: parsed as
+  JSON, each field checked as an owner's entry would be, anything else in it left out. Nothing of
+  it is used until the owner accepts it, and accepting starts nothing.
+- **Estimate against recorded use.** An estimate is a figure someone wrote; recorded use is the
+  tasks' own count. Both are shown beside the budget, per step and for the plan. A deadline is
+  shown and marked when passed; it starts and stops nothing.
+- **Restore.** A plan that was running comes back stopped, so opening a restored world dispatches
+  nothing. Rows this build would not have written are dropped; a breakdown that loops keeps no
+  step. The test fails without it.
+
+Screen: **Planning Room**, on the Nexus menu beside the Executive Headquarters. Command line:
+`plan list|show|new|step|unstep|propose|accept|start|stop|go|retry`. Events: `plan.saved`,
+`plan.state`, `plan.step`, `plan.proposal`.
+
+Checked: `test/harness-planning.test.js` (7), `test/planning-ui.test.mjs`, the schema 18 upgrade
+fixture. `npm run check`: 777 tests, 776 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 90 of 90, with a step that writes a plan with two ordered steps in the real window
+and checks that no task exists before it is started. Picture:
+[evidence/planning-room.png](evidence/planning-room.png).
+
+Not built yet in phase 4: cron expressions and the further triggers of the Automation Control
+Room, an approval office that gathers every waiting approval in one queue, milestones, and a
+visual workflow builder. No live model has run a plan; the tests use a stand-in function handed
+to the real runner, and scripted (not AI) agents.
 
 ## Later phases
 

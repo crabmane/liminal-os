@@ -84,6 +84,15 @@ try {
     cli('memoryRetain', 'memory', 'retain', '--source', 'task', '--days', '3650');
     cli('memorySummarize', 'memory', 'summarize', '--agent', 'bo', '--project', 'atlas', '--layer', 'colony');
     cli('runSummary', 'run');
+    // A plan run to its end (two steps, the second after the first), and a draft left as it is.
+    const plan = found(/Saved ([0-9a-f]{8})/, cli('planNew', 'plan', 'new', '--project', 'atlas', '--title', 'Chart the bay', '--body', 'Survey the bay, then draw the chart.', '--max-tokens', '50000').out);
+    if (plan) {
+      cli('planStep1', 'plan', 'step', plan, '--title', 'Survey', '--goal', 'Say hello to the bay.', '--agent', 'bo', '--max-tokens', '2000');
+      cli('planStep2', 'plan', 'step', plan, '--title', 'Draw', '--goal', 'Say hello to the chart.', '--agent', 'bo', '--after', '1');
+      cli('planStart', 'plan', 'start', plan);
+      cli('planRun', 'run');
+      cli('planDraft', 'plan', 'new', '--project', 'atlas', '--title', 'Next season', '--body', 'To be decided.');
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

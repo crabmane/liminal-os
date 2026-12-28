@@ -569,6 +569,16 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
 .library p,.library strong{overflow-wrap:anywhere}
 
+/* Planning Room (Enterprise District) */
+.planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.planning label{display:grid;gap:.2rem;margin:.35rem 0}
+.planning textarea,.planning input,.planning select{max-width:100%}
+.planning p,.planning strong,.planning li{overflow-wrap:anywhere}
+.planning ol{padding-left:1.4rem}
+.planning ol.planning-steps li{margin:.5rem 0}
+.planning li[data-state=failed] strong,.planning li[data-state=cancelled] strong{color:#ff9d9d}
+.planning li[data-state=done] strong{color:#9dffb8}
+
 /* Memory Bank controls in the Memory Archive (Enterprise District) */
 .memory-retention p,.memory-summary p,.memory-retention strong{overflow-wrap:anywhere}
 .memory-retention input[type=number]{width:9rem}

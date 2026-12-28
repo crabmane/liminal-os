@@ -58,6 +58,11 @@ const TYPES = Object.freeze({
   'memory.retention': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', removed: 'b' },
   'memory.expired': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', count: 'i' },
   'memory.summary': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },
+  // The Planning Room. A step's own progress is its task's events; these say what the plan did.
+  'plan.saved': { planId: 's', title: 's', steps: 'i' },
+  'plan.state': { planId: 's', status: ['active', 'stopped', 'done'] },
+  'plan.step': { planId: 's', seq: 'i', state: ['dispatched', 'done', 'failed'] },
+  'plan.proposal': { planId: 's', state: ['asked', 'accepted'] },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },

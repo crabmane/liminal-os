@@ -25,6 +25,7 @@ const { Autonomy } = require('./autonomy');
 const { Academy } = require('./academy');
 const { Treasury } = require('./treasury');
 const { Library } = require('./library');
+const { Planning } = require('./planning');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -157,6 +158,7 @@ class Harness {
     this.academy = new Academy(this);
     this.treasury = new Treasury(this);
     this.library = new Library(this);
+    this.planning = new Planning(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     this.memory.expire();
@@ -403,6 +405,7 @@ class Harness {
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
       this.automation.taskFinished({ ...t, status, result, error });
+      this.planning.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
