@@ -13,6 +13,7 @@
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
 const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-arrival');
+const { tryDeparture } = require('./accept-departure');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
@@ -1974,6 +1975,8 @@ let app;
       cleared?.body?.cmd === 'SET_ACTIVITY' && !('activity' in cleared.body.args) && gone?.gone === true, { cleared, gone, quitMs: Date.now() - quitAt });
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
+
+  await tryDeparture({ launch, closeForRelaunch, check, shot, errors, onApp: (opened) => { app = opened; } });
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);

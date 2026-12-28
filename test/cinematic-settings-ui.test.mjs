@@ -41,14 +41,14 @@ function fixture(t, initial = {}) {
     if (name === 'cinematicSet') { writes.push(change); return transport.write(change); }
     throw Error(name);
   };
-  const open = async (mount=true) => {
+  const open = async (mount=true, more={}) => {
     if (mount) document.body.replaceChildren(); // An explicit close/reopen detaches the old holder.
     const panel = await settingsPanel({
       call, say:() => {}, node,
       button:(label,fn) => { const b=node('button',label); b.addEventListener('click',fn); return b; },
       row:(...items) => { const r=node('div'); r.append(...items); return r; },
       text:value => node('p',value),
-      resumeOrientation:async () => {},
+      resumeOrientation:async () => {}, ...more,
     });
     if (mount) document.body.replaceChildren(panel);
     const part = panel.querySelector('[data-setting="cinematics"]');
@@ -161,4 +161,19 @@ test('a discarded passive redraw does not reread or disable the mounted section 
   assert.equal(old.input('opening').checked,true);
   assert.equal(discarded.input('opening').checked,true);
   assert.deepEqual(f.writes,[{opening:true}]);
+});
+
+test('Comfort offers End shift and quit and a separate replay, and says what closing does', async t => {
+  const f=fixture(t,{closing:false}), pressed=[];
+  const v=await f.open(true,{endShift:() => pressed.push('end'), replayDeparture:() => pressed.push('replay')});
+  const press=label=>v.buttons.find(b=>b.textContent===label).click();
+  press('Replay departure');
+  assert.deepEqual(pressed,['replay'],'a replay never reaches the button that quits');
+  press('End shift and quit');
+  assert.deepEqual(pressed,['replay','end']);
+  assert.deepEqual(f.writes,[],'neither button changes a saved choice');
+  const said=v.panel.querySelector('[data-setting="cinematics"]').textContent;
+  assert.match(said,/never runs past five/);
+  assert.match(said,/Text you typed but did not save is not kept/);
+  assert.match(said,/Closing the window or quitting from the system is always immediate/);
 });
