@@ -51,6 +51,7 @@ try {
     cli('agentBo', 'agent', 'add', '--name', 'Bo', '--profession', 'Scout', '--provider', 'scripted', '--script', bo);
     cli('project', 'project', 'add', '--name', 'Atlas');
     // One write approved and used, one denied.
+    cli('academyAdd', 'academy', 'add', 'instruction', '--layer', 'colony', '--title', 'Dates first', '--body', 'Start every note with the date.');
     cli('task1', 'task', 'add', '--project', 'atlas', '--agent', 'ada', '--title', 'Field note', '--goal', 'Write notes.md');
     let id = found(/approve ([0-9a-f-]{36})/, cli('run1', 'run').out);
     if (id) { cli('approve', 'approve', id); cli('run2', 'run'); }

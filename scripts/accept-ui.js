@@ -1666,6 +1666,29 @@ let app;
     check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', false, String(e));
   }
 
+  // Enterprise District: the Training Academy, from the same HR Department. An instruction is saved
+  // and then retired again, so the checks after this one run as they did before.
+  try {
+    const academy = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessAcademy'));
+    await click(p, 'Training Academy');
+    if (!(await p.locator('[aria-label="New instruction title"]').isVisible())) await p.locator('#panel summary', { hasText: 'Write an instruction' }).click({ timeout: 10000 });
+    await p.fill('[aria-label="New instruction title"]', 'Dates first', { timeout: 10000 });
+    await p.fill('[aria-label="New instruction words"]', 'Start every note with the date.');
+    await click(p, 'Save instruction');
+    const saved = (await academy()).instructions.find(x => x.title === 'Dates first'), shownAcademy = await p.locator('#panel').innerText();
+    await shot(p, 'training-academy');
+    await click(p, 'Retire Dates first');
+    const after = await academy();
+    const parts = {
+      saved: !!saved && saved.scope === 'colony' && saved.version === 1 && saved.status === 'active',
+      shown: /dates first/i.test(shownAcademy) && /no model is trained or tuned/i.test(shownAcademy),
+      retired: after.instructions.length === 0 && after.retired.some(x => x.title === 'Dates first'),
+    };
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

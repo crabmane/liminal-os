@@ -531,3 +531,8 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .hq details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .hq label{display:grid;gap:.2rem;margin:.35rem 0}
 .hq textarea,.hq input,.hq select{max-width:100%}
+
+/* Training Academy (Enterprise District) */
+.academy details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.academy label{display:grid;gap:.2rem;margin:.35rem 0}
+.academy textarea,.academy input,.academy select{max-width:100%}

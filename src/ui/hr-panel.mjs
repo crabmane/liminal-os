@@ -107,6 +107,6 @@ export async function hrPanel(ctx) {
       out.append(card);
     }
   }
-  out.append(row(button('Command Mode',()=>open('command')),button('Automation Plant',()=>open('automation'))));
+  out.append(row(button('Command Mode',()=>open('command')),button('Training Academy',()=>open('academy')),button('Automation Plant',()=>open('automation'))));
   return out;
 }

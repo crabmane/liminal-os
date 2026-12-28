@@ -16,6 +16,7 @@ const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
+const ACADEMY = require('./academy');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -183,6 +184,12 @@ class HarnessHub {
       harnessPersonnelTitle: (id, title, revision) => use().harness.personnel.setTitle(id, title, revision),
       harnessPersonnelReview: (id, input) => use().harness.personnel.review(id, input),
       harnessPersonnelRank: (id, to, revision) => use().harness.personnel.setRank(id, to, revision),
+      // Training Academy: standing instructions later tasks are given to read. No model is trained here.
+      harnessAcademy: () => { const a = use().harness.academy; return { instructions: a.list(), retired: a.list({ retired: true }), corrections: a.corrections(), scopes: ACADEMY.SCOPES, kinds: ACADEMY.KINDS, limits: ACADEMY.LIMITS }; },
+      harnessAcademyAdd: (input) => use().harness.academy.add(input),
+      harnessAcademyUpdate: (id, patch, version) => use().harness.academy.update(id, patch, version),
+      harnessAcademyRetire: (id, version, retired) => use().harness.academy.retire(id, version, retired),
+      harnessAcademyFromReview: (reviewId) => use().harness.academy.fromReview(reviewId),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
       harnessRehire: (id, version) => use().harness.hr.rehire(id, version),

@@ -7,6 +7,7 @@ import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { hrPanel } from './hr-panel.mjs';
 import { hqPanel } from './hq-panel.mjs';
+import { academyPanel } from './academy-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
@@ -828,7 +829,7 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
@@ -845,7 +846,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -931,7 +932,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.

@@ -46,6 +46,11 @@ Commands
   hr rank <agent> <0-9>             the owner names a rank, up to what verified work supports; it grants nothing
   hr levels | hr level <agent> <0-5>   autonomy: how far an agent may go; only you change it
   hr suspend <agent> | hr reinstate <agent>   a suspended agent takes no new task and starts none it has queued
+  academy list [--none] | academy show <id> | academy corrections
+  academy add <instruction|procedure|correction> --layer L [--owner N] --title T --body B
+                                  L is colony, department, project or agent; later tasks are given it to read
+  academy edit <id> [--title T] [--body B] | academy retire <id> | academy restore <id> | academy from-review <review id>
+                                  reading only: no model is trained or tuned, and no permission changes
   org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
   org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
   org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
@@ -214,6 +219,31 @@ function memoryCommand(h, sub, rest, o, out) {
 }
 
 // repo status|init|import|diff|log|commit|patch <project>
+// The Training Academy: standing instructions that later tasks are given to read.
+function academyCommand(h, sub = 'list', rest, o, out) {
+  const a = h.academy;
+  const pick = (id) => {
+    const hits = [...a.list(), ...a.list({ retired: true })].filter(x => id && x.id.startsWith(id));
+    if (hits.length !== 1) throw Error(hits.length ? `"${id}" matches ${hits.length} instructions; give more of the id.` : `No instruction "${id || ''}".`);
+    return hits[0];
+  };
+  const row = (x) => `${short(x.id)}  ${x.kind.padEnd(11)} ${(x.scope === 'colony' ? 'everyone' : `${x.scope} ${x.ownerName ?? '(removed)'}`).padEnd(22)} v${x.version}  given to ${x.uses} task(s)  ${x.title}${x.status === 'retired' ? '  (retired)' : ''}`;
+  switch (sub) {
+    case 'list': { const list = a.list({ retired: !!o.none }); if (!list.length) out('No instructions.'); for (const x of list) out(row(x)); out('Agents read these at the start of each task. No model is trained or tuned.'); return 0; }
+    case 'show': { const x = a.get(pick(rest[0]).id); if (o.json) { out(JSON.stringify(x, null, 2)); return 0; } out(row(x)); out(x.body); for (const v of x.versions) out(`  earlier v${v.version}: ${v.title}`); return 0; }
+    case 'corrections': { const list = a.corrections(); if (!list.length) out('No corrections with a note.'); for (const c of list) out(`${c.reviewId}  ${c.agentName}: ${c.note.split('\n')[0]}${c.instructionId ? '  (already an instruction)' : ''}`); return 0; }
+    case 'add': {
+      const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments(), project: h.projects() }[o.layer];
+      const x = a.add({ kind: rest[0], scope: o.layer, ownerId: o.layer === 'colony' ? null : owners ? byName(owners, o.owner, o.layer).id : undefined, title: o.title, body: o.body });
+      out(`Saved ${short(x.id)}  "${x.title}".`); return 0;
+    }
+    case 'edit': { const cur = pick(rest[0]); const x = a.update(cur.id, { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }, cur.version); out(`Saved ${short(x.id)} (version ${x.version}).`); return 0; }
+    case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
+    case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
+    default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
 // Personnel files. Experience is counted from finished, approved and checked work; a rank is only a name.
 function hrCommand(h, sub = 'ranks', rest, o, out) {
   const p = h.personnel;
@@ -451,6 +481,9 @@ function line(h, e) {
     'hr.autonomy': () => `autonomy level ${d.from} to ${d.to}, set by the owner`,
     'hr.suspended': () => d.suspended ? 'suspended by the owner' : 'reinstated by the owner',
     'hr.rank': () => `rank ${d.from} to ${d.to} at ${d.xp} experience`,
+    'academy.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}" (v${d.version})`,
+    'academy.retired': () => `${d.retired ? 'retired' : 'restored'} instruction "${d.title}"`,
+    'academy.applied': () => `given ${d.count} standing instruction(s) to read`,
     'org.created': () => `organization ${d.name} founded`,
     'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,
     'org.record.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}"`,
@@ -801,6 +834,7 @@ async function main(argv, out = console.log) {
       }
       case 'org': return orgCommand(h, sub, rest, o, out);
       case 'hr': return hrCommand(h, sub, rest, o, out);
+      case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

@@ -191,10 +191,37 @@ level; scheduled against hand-started runs; suspension and reinstatement; restar
 line. Three of them fail when the runner's check is set aside. `test/personnel-ui.test.mjs`
 drives the controls in the page.
 
-### 2c · Academy (next)
+### 2c · Training Academy (done, 2026-12-28)
 
-Standing instructions and corrections as scoped, versioned, reviewable records that later tasks
-retrieve; shown apart from any claim of model fine-tuning.
+Harness schema 14 adds `instructions`, `instruction_versions` and `instruction_uses`.
+`src/harness/academy.js` is the only writer.
+
+- **Standing instructions** for everyone, one department, one project or one agent, as an
+  instruction, a procedure or a correction. Rewording keeps the earlier wording. Retiring keeps
+  the record and gives it to no further task.
+- **Later tasks really read them.** When a task is created the harness adds the instructions that
+  cover it (the agent's own first, then its department's, the project's, everyone's; at most 12
+  and 6,000 characters), records which wording each task was given, and appends
+  `academy.applied`. The screen shows how many tasks each instruction was given to.
+- **Corrections stick.** A "corrected" review with a note becomes, in one press and only once, a
+  standing instruction for that agent; their next task reads it.
+- **This is reading, not training.** No model is trained or tuned, and the screen and the command
+  line say so. An instruction is words: tool offers, approvals and autonomy levels are checked in
+  code whatever it says, and a test tries exactly that. Below level 5 the agent is also told its
+  level in its opening words; at level 5 the opening words are what they always were.
+- A restored backup brings every instruction back switched off, for the owner to read first.
+- Events: `academy.saved`, `academy.retired`, `academy.applied`. Command line:
+  `academy list|show|corrections|add|edit|retire|restore|from-review`. Window: panel `academy`
+  (`src/ui/academy-panel.mjs`), from the Residential district's menu and the HR Department.
+
+Evidence (Linux): `test/harness-academy.test.js` (6 tests; the stand-in model records exactly
+what it was sent) and `test/academy-ui.test.mjs`. `xvfb-run -a npm run accept:ui` passed 82 of
+82 with a step that saves and retires an instruction in the real window. Picture:
+[evidence/training-academy.png](evidence/training-academy.png).
+
+Not built yet from the brief's academy list: evaluation sets, benchmarks, model comparison and
+regression runs. They need real model runs to mean anything and are planned with the model
+router in phase 5. Skill libraries stay with the existing skill registry until then.
 
 ## Later phases
 

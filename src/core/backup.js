@@ -8,6 +8,7 @@ const {restoreClasses}=require('../harness/classes');
 const {restoreOrganization}=require('../harness/org');
 const {restorePersonnel}=require('../harness/personnel');
 const {restoreAutonomy}=require('../harness/autonomy');
+const {restoreAcademy}=require('../harness/academy');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -137,6 +138,8 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=12)restorePersonnel(db);
     // An autonomy level only narrows what an agent may do, so it is kept; one outside the ladder becomes the lowest.
     if(schema>=13)restoreAutonomy(db);
+    // Standing instructions are words put in front of a model, so each comes back switched off for the person to read first.
+    if(schema>=14)restoreAcademy(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

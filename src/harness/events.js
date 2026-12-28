@@ -14,6 +14,9 @@ const ORG_KINDS = Object.freeze(['objective', 'product', 'customer', 'brand', 'p
 
 // Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
 const TYPES = Object.freeze({
+  'academy.saved': { instructionId: 's', scope: ['colony', 'department', 'project', 'agent'], kind: ['instruction', 'procedure', 'correction'], title: 's', version: 'i', created: 'b' },
+  'academy.retired': { instructionId: 's', title: 's', retired: 'b' },
+  'academy.applied': { count: 'i' },
   'org.created': { orgId: 's', name: 's' },
   'org.updated': { orgId: 's', name: 's', fields: 'o' },
   'org.record.saved': { orgId: 's', recordId: 's', kind: ORG_KINDS, title: 's', created: 'b', revision: 'i' },
