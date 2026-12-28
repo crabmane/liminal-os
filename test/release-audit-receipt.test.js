@@ -166,3 +166,68 @@ test('actual local partial clone missing blob cannot lazy fetch before npm; ordi
  const clean=cp.spawnSync(git,['-C',f.folder,'status','--porcelain','--untracked-files=no'],{env:{...env,GIT_OPTIONAL_LOCKS:'0',GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''},encoding:'utf8'});
  a.equal(clean.status,0);a.equal(clean.stdout,'');a.equal(sha(fs.readFileSync(index)),before);
 });
+
+function findingReport(severity='high'){
+ const r=report();
+ r.vulnerabilities.ws={name:'ws',severity,isDirect:true,via:[{name:'ws',severity,title:'SYNTHETIC_PRIVATE_TEXT',url:'https://example.invalid/SYNTHETIC_PRIVATE_URI'}],effects:[],range:'<9.0.0',nodes:['node_modules/ws'],fixAvailable:false};
+ r.metadata.vulnerabilities[severity]=1;r.metadata.vulnerabilities.total=1;return r;
+}
+const findingResponse=(r=findingReport(),status=1)=>({status,signal:null,stdout:json(r),stderr:Buffer.from('SYNTHETIC_PRIVATE_STDERR')});
+test('recognized nonzero advisory report produces only aggregate closed-gate receipt after exact snapshot proof',t=>{
+ for(const [severity,status] of [['high',1],['info',0]]){
+  const f=fixture(t);
+  let error;a.throws(()=>f.run({audit:()=>findingResponse(findingReport(severity),status)}),e=>{error=e;return /release gate remains closed/.test(e.message);});
+  a.equal(error.receipt.schema,'liminal-npm-audit/1');a.equal(error.receipt.status,'reported-vulnerabilities');
+  a.equal(error.receipt.revision,f.revision);a.equal(error.receipt.packageSha256,sha(manifest));a.equal(error.receipt.lockSha256,sha(lock));
+  a.equal(error.receipt.reportedVulnerabilities[severity],1);a.equal(error.receipt.reportedVulnerabilities.total,1);
+  a.deepEqual(error.receipt.reportedDependencies,inspected.dependencies);
+  a.ok(!JSON.stringify(error.receipt).includes('SYNTHETIC_PRIVATE'));a.ok(!JSON.stringify(error.receipt).includes('node_modules'));
+  a.equal(f.requests(),1);a.equal(fs.existsSync(f.work()),false);
+ }
+});
+test('ambiguous finding reports and process/coverage errors never classify or emit receipts',t=>{
+ const mutations=[
+  r=>{r.metadata.dependencies.total--;},
+  r=>{r.metadata.vulnerabilities.high=0;r.metadata.vulnerabilities.critical=1;},
+  r=>{r.metadata.vulnerabilities.total=2;},
+  r=>{r.vulnerabilities.ws.nodes=['node_modules/not-in-lock'];},
+  r=>{r.vulnerabilities.ws.nodes=['node_modules/ws','node_modules/ws'];},
+  r=>{r.vulnerabilities.ws.extra='unknown';},
+  r=>{r.vulnerabilities.ws.severity='unknown';},
+  r=>{r.vulnerabilities.ws.via=[];},
+  r=>{r.error={code:'E503'};}
+ ];
+ const variants=mutations.map(m=>{const r=findingReport();m(r);return findingResponse(r);});
+ variants.push(findingResponse(findingReport(),0),findingResponse(findingReport('info'),1),{...findingResponse(),signal:'SIGTERM'}, {...findingResponse(),error:{code:'ETIMEDOUT'}},
+  {...findingResponse(),stdout:Buffer.from(json(findingReport()).toString().replace('"name": "ws",','"name": "ws", "name": "ws",'))},
+  {...findingResponse(),stdout:Buffer.from(JSON.stringify(findingReport()))},
+  {...findingResponse(),stdout:Buffer.from(JSON.stringify({error:{code:'E503'}}))});
+ for(const v of variants){
+  const f=fixture(t);a.throws(()=>f.run({audit:()=>v}),e=>!e.receipt);a.equal(f.requests(),1);a.equal(fs.existsSync(f.work()),false);
+ }
+});
+test('valid finding report cannot bypass final snapshot or config check',t=>{
+ for(const which of ['head','copy','config']){
+  const f=fixture(t);
+  a.throws(()=>f.run({audit:(args,opts)=>{
+   if(which==='head')f.command('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','--allow-empty','-qm','new revision');
+   if(which==='copy')fs.appendFileSync(path.join(opts.cwd,'package-lock.json'),' ');
+   if(which==='config')fs.writeFileSync(args.find(x=>x.startsWith('--globalconfig=')).slice('--globalconfig='.length),'changed');
+   return findingResponse();
+  }}),e=>!e.receipt);
+  a.equal(fs.existsSync(f.work()),false);
+ }
+});
+test('actual bundled npm JSON reporter and severity exit code, synthetic input only',t=>{
+ const node=fs.realpathSync(process.execPath),cli=process.platform==='win32'?path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js'):path.resolve(path.dirname(node),'../lib/node_modules/npm/bin/npm-cli.js');
+ const modulePath=path.join(path.dirname(path.dirname(cli)),'node_modules','npm-audit-report');
+ if(!fs.existsSync(modulePath)){t.skip('Standard bundled npm audit reporter unavailable');return;}
+ const npmReport=require(modulePath);
+ for(const severity of ['info','high']){
+  const f=fixture(t),data=findingReport(severity);
+  data.vulnerabilities.ws.fixAvailable={name:'ws',version:'9.0.0',isSemVerMajor:true};
+  const {report,exitCode}=npmReport(data,{reporter:'json',auditLevel:'low',indent:2});
+  a.equal(exitCode,severity==='info'?0:1);
+  a.throws(()=>f.run({audit:()=>({status:exitCode,signal:null,stdout:Buffer.from(report+'\n')})}),e=>e.receipt?.reportedVulnerabilities[severity]===1);
+ }
+});

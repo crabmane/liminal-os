@@ -80,3 +80,24 @@ toolchain validation remain explicitly unverified until authorized.
 
 NF-046-1 is not credited from these synthetic transport tests alone.
 The existing offline portable release:check gate remains separate.
+
+## Failed audit classification
+
+The approval-scoped run at the earlier reviewed commit exited 1 and emitted no
+receipt. Its deliberately generic failure could not distinguish findings from
+registry, timeout or other execution failures. It was not repeated. No
+vulnerability counts were established and NF-046-1 remains uncredited.
+
+This source-only follow-up recognizes a bounded canonical npm v2 advisory
+report when the process status matches the reported severity threshold,
+dependency categories match the committed lock, every affected node is in
+that lock under the corresponding package name, and per-record severity
+counts exactly reconcile. Unknown shapes, including unsupported future
+report fields, remain generic failures. Only after the same final source,
+copy, configuration and tool checks can it issue a sanitized **failed-gate**
+receipt with status `reported-vulnerabilities` on stderr and exit 1.
+No finding text, package names, advisory URLs or raw stdout/stderr are emitted.
+Zero-report success behavior is unchanged; even info-only findings fail
+the release gate. This is local unsigned evidence of a report, not independent
+proof of registry completeness or advisory accuracy; synthetic tests alone
+cannot establish live findings. No new live audit was performed.

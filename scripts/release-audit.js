@@ -68,6 +68,43 @@ function parseResult(result,expected){
  return {dependencies:{...deps},vulnerabilities:{...report.metadata.vulnerabilities}};
 }
 function validate(result){parseResult(result);return true;}
+// Recognize only a structurally consistent completed advisory report. It is
+// never success evidence: no raw finding name, URL, text or stderr is emitted.
+function recognizedFindingCounts(result,initial){
+ try{
+  if(!plain(result)||!['status','signal','stdout'].every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(result,k)??{},'value'))||
+     (Object.hasOwn(result,'error')&&(!Object.hasOwn(Object.getOwnPropertyDescriptor(result,'error')??{},'value')||own(result,'error')))||
+     own(result,'signal')!==null||![0,1].includes(own(result,'status')))return null;
+  const raw=decode(own(result,'stdout'),LIMIT.output),report=JSON.parse(raw);
+  // Match the bundled JSON reporter exactly, allowing its terminal LF.
+  // Reserializing rejects duplicate keys and ambiguous spellings even deep
+  // inside advisories; huge malformed nesting fails closed in this catch.
+  const pretty=JSON.stringify(report,null,2);
+  if(raw!==pretty&&raw!==pretty+'\n')return null;
+  if(!exactObject(report,['auditReportVersion','vulnerabilities','metadata'])||report.auditReportVersion!==2||
+     !plain(report.vulnerabilities)||!exactObject(report.metadata,['vulnerabilities','dependencies']))return null;
+  const expected=initial.dependencies,counts=report.metadata.vulnerabilities,deps=report.metadata.dependencies;
+  if(!exactObject(deps,DEPENDENCIES)||!DEPENDENCIES.every(k=>Number.isSafeInteger(deps[k])&&deps[k]===expected[k])||
+     !exactObject(counts,COUNTS)||!COUNTS.every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0&&counts[k]<=initial.packages))return null;
+  const rows=Object.entries(report.vulnerabilities),actual=Object.fromEntries(COUNTS.map(k=>[k,0]));
+  if(!rows.length||rows.length!==counts.total||rows.length>initial.packages)return null;
+  const lock=canonicalJson(initial.lock.bytes,LIMIT.lock).packages;
+  const validFields=['name','severity','isDirect','via','effects','range','nodes','fixAvailable'];
+  for(const [name,row] of rows){
+   if(!nameOk(name)||!exactObject(row,validFields)||row.name!==name||!COUNTS.slice(0,-1).includes(row.severity)||
+      typeof row.isDirect!=='boolean'||typeof row.range!=='string'||!row.range.length||row.range.length>4096||
+      !Array.isArray(row.via)||!row.via.length||row.via.length>LIMIT.packages||
+      !row.via.every(v=>nameOk(v)||(plain(v)&&typeof v.name==='string'&&nameOk(v.name)&&typeof v.severity==='string'&&COUNTS.slice(0,-1).includes(v.severity)))||
+      !Array.isArray(row.effects)||row.effects.length>LIMIT.packages||!row.effects.every(nameOk)||
+      !Array.isArray(row.nodes)||!row.nodes.length||row.nodes.length>initial.packages||new Set(row.nodes).size!==row.nodes.length||
+      !row.nodes.every(n=>typeof n==='string'&&Object.hasOwn(lock,n)&&packageNameAt(n)===name)||
+      !(typeof row.fixAvailable==='boolean'||(exactObject(row.fixAvailable,['name','version','isSemVerMajor'])&&nameOk(row.fixAvailable.name)&&versionOk(row.fixAvailable.version)&&typeof row.fixAvailable.isSemVerMajor==='boolean')))return null;
+   actual[row.severity]++;actual.total++;
+  }
+  if(!COUNTS.every(k=>actual[k]===counts[k])||own(result,'status')!==(actual.total>actual.info?1:0))return null;
+  return {dependencies:{...deps},vulnerabilities:actual};
+ }catch{return null;}
+}
 const stamp=s=>[s.dev,s.ino,s.mode,s.nlink,s.size,s.mtimeNs,s.ctimeNs].join(':');
 function readRegular(file,cap){
  const a=fs.lstatSync(file,{bigint:true});if(!a.isFile()||a.nlink!==1n||a.ino===0n||a.size<1n||a.size>BigInt(cap)||fs.realpathSync(file)!==file)throw fail('Public dependency snapshot unavailable.');
@@ -216,15 +253,26 @@ function runAudit({root=path.join(__dirname,'..'),run=spawnSync,tools=fixedTools
   const configs=checkIsolation(work);
   const args=[tools.cli,...ARGS,'--userconfig='+work.userconfig,'--globalconfig='+work.globalconfig,'--cache='+work.cache];
   const result=run(tools.node,args,{cwd:work.project,env:minimalEnv(work,tools),timeout:LIMIT.timeout,maxBuffer:LIMIT.output,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
-  const report=parseResult(result,initial.dependencies);
+  let report,findings=false;
+  try{report=parseResult(result,initial.dependencies);}catch(error){
+   report=recognizedFindingCounts(result,initial);
+   if(!report)throw error;
+   findings=true;
+  }
   const stamp=now();if(!clock(stamp))throw fail('Audit receipt identity unavailable.');
   const final=gitSnapshot(root,tools,work,run);
   const after=[readRegular(pm,LIMIT.manifest),readRegular(pl,LIMIT.lock)];
   if(!before.every((v,i)=>sameFile(v,after[i]))||JSON.stringify(checkIsolation(work,false))!==JSON.stringify(configs)||
      !initial.manifest.bytes.equals(after[0].bytes)||!initial.lock.bytes.equals(after[1].bytes)||!unchanged(initial,final))
    throw fail('Public dependency snapshot changed during audit.');
-  return {schema:'liminal-npm-audit/1',status:'zero-reported-vulnerabilities',revision:initial.revision,packageSha256:initial.manifest.sha256,lockSha256:initial.lock.sha256,
+  const receipt={schema:'liminal-npm-audit/1',status:findings?'reported-vulnerabilities':'zero-reported-vulnerabilities',revision:initial.revision,packageSha256:initial.manifest.sha256,lockSha256:initial.lock.sha256,
     registry:REGISTRY,lockPackages:initial.packages,lockDependencies:initial.dependencies,reportedDependencies:report.dependencies,reportedVulnerabilities:report.vulnerabilities,npmVersion:tools.npmVersion,nodeVersion:tools.nodeVersion,observedAtUTC:new Date(stamp).toISOString()};
+  if(findings){
+   const error=fail('npm audit reported vulnerabilities; release gate remains closed.');
+   error.receipt=receipt;
+   throw error;
+  }
+  return receipt;
  }finally{fs.rmSync(work.dir,{recursive:true,force:true});}
 }
 function main(){
@@ -233,5 +281,5 @@ function main(){
  console.log('Full npm audit: zero vulnerabilities reported (including development dependencies).');
  console.log(JSON.stringify(receipt));
 }
-if(require.main===module){try{main();}catch(error){console.error('Release audit failed: '+(error instanceof AuditFailure?error.message:'Local release audit unavailable.'));process.exitCode=1;}}
+if(require.main===module){try{main();}catch(error){console.error('Release audit failed: '+(error instanceof AuditFailure?error.message:'Local release audit unavailable.'));if(error instanceof AuditFailure&&error.receipt)console.error(JSON.stringify(error.receipt));process.exitCode=1;}}
 module.exports={validate,ARGS,REGISTRY,LIMIT,inspectSnapshot,runAudit,parseResult,fixedTools};
