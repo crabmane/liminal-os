@@ -481,3 +481,7 @@ The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territor
 Open Comfort and display → Dream Radio, or search Station Finder for a genre. Choose Commercial Vaporwave, Mallsoft, Weatherwave, Synthwave, Eccojams, Broken Transmission, Slushwave, Frutiger Aero, Dreampunk or Bossa Nova. Use Add music to select your own audio files, then press Play. Each genre has its own looping queue. Changing stations stops playback. Leaving settings keeps audio running. Clear station drops that queue and quitting clears every queue.
 
 No bundled tracks or streams. Playback uses a local blob URL for one selected file at a time. No file paths, uploads, new IPC methods or profile writes. Notification settings are independent. Queue and settings behavior are covered by `test/dream-radio.test.mjs` using a stand-in audio device. Native audio output still needs device verification.
+
+## Local models in the Server Room
+
+The Server Room (v0.32.0) also says which installed Ollama models this computer can hold, and measures one model's speed on request. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#local-models-in-the-server-room). Tests: `test/local-models.test.js`, and one window check in `scripts/accept-ui.js`.

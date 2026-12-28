@@ -4,6 +4,14 @@
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
 
+### Local models in the Server Room
+
+- **Check local models** lists the graphics cards, the free disk space and every installed Ollama model, and says for each model whether it fits in the memory that is free now, only after other programs close, or not at all. It reads only this computer, downloads nothing and changes no setting.
+- **The machine's numbers are measured; the memory a model needs is an estimate** and says so. It follows Ollama's own method: the size of the weights plus two 16-bit values for every layer, attention head and token of context. A model whose layout is not reported gets the size of its weights alone. A model already in memory shows Ollama's own figures.
+- **Measure the speed of a model** runs one fixed prompt of at most 64 tokens and shows Ollama's own token count and time. It needs its own press, is refused while dispatch is stopped, runs one at a time, and Stop All ends it. The text is thrown away and nothing is saved.
+- **Graphics memory is shown only where a driver reports it**: NVIDIA through the `nvidia-smi` program its driver installs, and AMD on Linux. Other cards are named without a number. The NVIDIA program is started from one fixed path with fixed arguments, no shell and no provider key in its environment.
+- Not verified: any of this on a real graphics card or against a real Ollama. The tests use stand-in replies in the shape Ollama documents.
+
 ## v0.48.0 · Colony expansion and research
 
 The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.

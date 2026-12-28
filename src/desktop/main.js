@@ -31,6 +31,7 @@ const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {scoutApi}=require('./scout-api');
+const {localModels}=require('./local-models');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -44,6 +45,8 @@ let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
 const scout=scoutApi();
+const localAi=localModels({os,fs,execFile:require('node:child_process').execFile,env:process.env,gpuInfo:()=>app.getGPUInfo('basic'),
+  ollama:()=>mall().ollama,folder:()=>PROFILE,isPaused:()=>mall().isPaused(),isBusy:()=>!!chatAbort});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -100,6 +103,7 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   ...scout.actions,
+  ...localAi.actions,
   weatherGet: () => weather.view(),
   weatherEnable: (lat, lon) => weather.enable(lat, lon),
   weatherDisable: () => weather.disable(),
@@ -121,16 +125,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();scout.clear();hub.close(id);
+    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -222,6 +226,7 @@ const api = {
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{
     if(chatAbort)throw Error('A crew reply is already on its way.');
+    if(localAi.running)throw Error('A local model speed check is running. Wait for it to finish.');
     const scoped=mall(), t=tools(), epoch=dispatchEpoch, controller=new AbortController();
     chatAbort=controller;
     try{
@@ -517,7 +522,7 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

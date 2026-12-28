@@ -736,6 +736,14 @@ let app;
   await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
   const room = await p.evaluate(() => document.getElementById('panel').innerText);
   await shot(p, 'accept-2c3-server-room');
+  await click(p, 'Check local models');
+  await p.waitForFunction(() => /Checked \d/.test(document.getElementById('panel').innerText), null, { timeout: 20000 });
+  const local = await p.evaluate(() => document.getElementById('panel').innerText);
+  await shot(p, 'accept-2c4-local-models');
+  // A machine with Ollama lists its models; one without says so and shows no model.
+  check('The Server Room reads this computer for local models and says plainly when Ollama is not running',
+    /Disk that holds this app’s data: [\d.]+ GB free of [\d.]+ GB/.test(local) && /graphics card|No graphics card was reported|graphics memory/.test(local) &&
+    (/Ollama is not running locally on port 11434\./.test(local) ? !/Measure the speed of/.test(local) : /Estimate:|In memory now:|no local model installed/.test(local)), local.slice(0, 900));
   await click(p, 'Back to the wing');
   const wingAgain = await p.evaluate(() => document.getElementById('panel').innerText);
   check('A Server Room built in a wing stands on the map and opens measured numbers', !!plot && raised.on.includes(plot + ' server_room') && /This wing has a Server Room/.test(raised.said) &&
