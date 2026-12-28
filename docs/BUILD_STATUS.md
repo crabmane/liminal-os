@@ -12,7 +12,7 @@ Eighth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROA
 - **Every door has another side.** A test walks to every door of about 850 rooms, 200 service levels and 550 roofs and follows each link there and back.
 - **Saved profiles.** One new table (`city_found`) and one new optional field of a district (`zone`). The upgrade rehearsal has a profile captured with this version that uses both.
 - **Honest limits.** A room is still one floor; lifts and stairs are doors, not rides. Service levels are bare corridors with no trains yet (M8). The Godot 3D edition has none of this yet (M10).
-- Verified on Linux x64 here (cloud container, Chromium's software WebGL): M7_CHECKS. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 800 tests, 799 pass, 1 skipped by design (`test/city-expand.test.mjs` is new, 9 tests; the upgrade rehearsal opens twelve saved profiles); `xvfb-run -a npm run accept:city` 38 of 38 in the real window, where the walker takes the lift to the roof of the Central Administration Tower, the stairs to the service level under its block and the tower's own door back to the street, all with real key presses; `xvfb-run -a npm run accept:ui` 83 of 83; the Godot 3D city's headless smoke test still passes on the unchanged contract. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
 
 ## v0.49.5 · The Infinite City: arrange it yourself (M6)
 
