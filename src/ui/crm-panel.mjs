@@ -28,13 +28,16 @@ export async function crmPanel(ctx){
   const tick=caption=>node('input',null,{type:'checkbox','aria-label':caption});
   const count=n=>Number(n).toLocaleString('en-US');
   const day=at=>at==null?'':new Date(at).toISOString().slice(0,10);
-  const date=v=>v.trim()===''?null:/^\d{4}-\d{2}-\d{2}$/.test(v.trim())?Date.parse(v.trim()+'T00:00:00Z'):NaN;
+  // A day the calendar does not have (2027-02-31) is not a date: it is never moved to another day.
+  const date=v=>{const s=v.trim();if(s==='')return null;const at=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===s?at:NaN;};
   const whole=v=>v.trim()===''?null:/^\d+$/.test(v.trim())?Number(v.trim()):NaN;
   const tags=v=>v.split(/[,;]/).map(x=>x.trim()).filter(Boolean);
   const stages=book.stages.map(s=>[s,STAGE[s]??s]);
   const staff=state.agents, projects=state.projects;
   // An agent with any model off this computer: a draft would send the contact's record there.
-  const off=new Map(routes.map(r=>[r.agentId,[r.primary,...r.fallbacks].find(p=>p.where!=='here')??null]));
+  // A setting this build refuses cannot be placed, so it counts as off this computer too: that
+  // is the rule the harness applies when the draft is asked.
+  const off=new Map(routes.map(r=>[r.agentId,[r.primary,...r.fallbacks].find(p=>p.where!=='here'||p.problem)??null]));
   const s=book.summary;
 
   out.append(text('Contacts of this organization, kept on this computer. Nothing here sends anything to a contact: a draft is text an agent wrote for you to read, and a “message” entry is your own note of something said outside the app.'),
@@ -94,10 +97,10 @@ export async function crmPanel(ctx){
       if(x.consent==='refused')draft.append(node('summary','Ask an agent for a draft'),text('This contact refused to be contacted. No draft is written.',true));
       else if(!staff.length||!projects.length)draft.append(node('summary','Ask an agent for a draft'),text('A draft is a task: it needs an agent on staff and a project to belong to.',true));
       else{
-        const da=select('Agent for the draft for '+name,staff.map(a=>[a.id,a.name+(off.get(a.id)?' (a model off this computer)':'')])), dp=select('Project for the draft for '+name,projects.map(p=>[p.id,p.name]));
+        const da=select('Agent for the draft for '+name,staff.map(a=>[a.id,a.name+(!off.get(a.id)?'':off.get(a.id).problem?' (a model setting this build refuses)':' (a model off this computer)')])), dp=select('Project for the draft for '+name,projects.map(p=>[p.id,p.name]));
         const dq=area('Request for the draft for '+name,''), allow=tick('Allow this contact’s record to be sent off this computer for this draft');
         const warn=text('',true);
-        const tell=()=>{const p=off.get(chosen(da));warn.textContent=p?'This agent has a model '+p.place+' ('+p.label+'). The record would be sent there. Tick the box to allow it for this one request.':'This agent’s models run on this computer.';allow.disabled=!p;if(!p)allow.checked=false;};
+        const tell=()=>{const p=off.get(chosen(da));warn.textContent=!p?'This agent’s models run on this computer.':p.problem?'This agent has a model setting this build refuses, so where it runs cannot be told. Fix it in the Model Lab, or tick the box to allow a model off this computer for this one request.':'This agent has a model '+p.place+' ('+p.label+'). The record would be sent there. Tick the box to allow it for this one request.';allow.disabled=!p;if(!p)allow.checked=false;};
         da.addEventListener('change',tell);tell();
         draft.append(node('summary','Ask an agent for a draft'),box(
           text('The agent is handed the name, company, stage, consent, notes and the newest entries: not the e-mail address or the phone number. Its report is filed in this history. '+(x.consent==='granted'?'':'Consent is not recorded for this contact; the draft says so.'),true),
@@ -129,7 +132,7 @@ export async function crmPanel(ctx){
       ...(ui.confirm===x.id
         ?[button('Delete '+name+' and its history for good',()=>act(async()=>{
             const r=await call('harnessCrmRemove',x.id,x.revision);ui.open=null;ui.confirm=null;
-            say('Deleted.'+(r.tasks.length?' '+r.tasks.length+(r.tasks.length===1?' task an agent ran for it keeps':' tasks an agent ran for it keep')+' its own record in Command Mode.':''));})),
+            say('Deleted.'+(r.cancelled.length?' '+r.cancelled.length+(r.cancelled.length===1?' task for it that had not ended was':' tasks for it that had not ended were')+' cancelled.':'')+(r.tasks.length?' '+r.tasks.length+(r.tasks.length===1?' task written for it keeps':' tasks written for it keep')+' its own record in Command Mode.':''));})),
           button('Keep '+name,()=>act(async()=>{ui.confirm=null;}))]
         :[button('Delete '+name,()=>act(async()=>{ui.confirm=x.id;}))])));
     out.append(box(...parts));

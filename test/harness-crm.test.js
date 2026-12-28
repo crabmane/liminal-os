@@ -11,7 +11,7 @@ const path = require('node:path');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const providers = require('../src/harness/providers');
-const { parseCsv, LIMITS, STALE } = require('../src/harness/crm');
+const { parseCsv, parseDay, decodeCsv, LIMITS, STALE } = require('../src/harness/crm');
 const { main } = require('../src/harness/cli');
 const { removeLater } = require('./tempdir');
 
@@ -56,7 +56,8 @@ test('a contact is added, changed, moved, put away and deleted, and every event 
   assert.throws(() => c.add({ name: 'A\u0000B' }), /one line/);
   assert.equal(c.summary().total, 0);
 
-  let m = c.add({ ...MARA, followUpAt: clock.now - 1000, ownerAgentId: ada.id });
+  assert.throws(() => c.add({ name: 'A', followUpAt: clock.now - 1000 }), /A follow-up is a date/, 'a follow-up is a day, not a time of day');
+  let m = c.add({ ...MARA, followUpAt: Date.UTC(2027, 0, 4), ownerAgentId: ada.id });
   assert.deepEqual([m.stage, m.consent, m.consentAt, m.due, m.revision, m.ownerName, m.tags, m.entries], ['lead', 'unknown', null, true, 1, 'Ada', ['charts', 'north'], []]);
   const ilse = c.add({ name: 'Ilse Brandt', consent: 'granted', consentNote: 'said so at the fair', value: 300, currency: 'EUR', stage: 'won' });
   assert.deepEqual([ilse.consentAt, ilse.entries.map((e) => [e.kind, e.body])], [clock.now, [['consent', 'granted: said so at the fair']]]);
@@ -93,7 +94,7 @@ test('a contact is added, changed, moved, put away and deleted, and every event 
   assert.deepEqual([c.list().total, c.list({ archived: true }).contacts.map((x) => x.name), c.summary().archived], [1, ['Mara Voss'], 1]);
   m = c.restore(m.id, m.revision);
   assert.throws(() => c.remove(m.id, m.revision - 1), new RegExp(STALE));
-  assert.deepEqual(c.remove(m.id, m.revision), { removed: true, tasks: [] });
+  assert.deepEqual(c.remove(m.id, m.revision), { removed: true, tasks: [], cancelled: [] });
   assert.throws(() => c.get(m.id), /Unknown contact/);
   assert.equal(h.get('SELECT COUNT(*) AS n FROM crm_entries WHERE contact_id=?', m.id).n, 0, 'its history went with it');
 
@@ -166,20 +167,202 @@ test('a draft is a real task that is handed the record without the address, file
   assert.deepEqual(gone.tasks, [task.id, allowed.taskId]);
 });
 
-test('a draft whose contact is deleted first still stays out of memory, and one that fails says so', async (t) => {
-  const { h } = world(t); // no runner: the tasks are ended by hand
+test('deleting a contact or recording a refusal cancels a draft that has not ended, and one that fails says so', async (t) => {
+  const { h, r, asked } = world(t); // the runner is not started yet: the drafts wait
   const c = h.crm, project = h.createProject({ name: 'Sales' });
   const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
-  const a = c.add({ name: 'Mara Voss' }), b = c.add({ name: 'Ilse Brandt' });
+  const a = c.add({ name: 'Mara Voss' }), b = c.add({ name: 'Ilse Brandt' }), d = c.add({ name: 'Kit Reed' }), e = c.add({ name: 'Noor Haddad' });
   const first = c.draft(a.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' });
   const second = c.draft(b.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' });
-  c.remove(a.id, c.get(a.id).revision);
-  h.finish(first.taskId, 'done', { result: 'Dear Mara Voss, hello.' });
-  assert.deepEqual(memories(h), [], 'the record of which tasks held a contact outlives the contact');
-  h.finish(second.taskId, 'failed', { error: 'The model could not be reached.' });
-  const e = c.get(b.id).entries[0];
-  assert.deepEqual([e.kind, e.body, e.taskStatus], ['draft', '', 'failed']);
-  assert.deepEqual(h.events.list({ limit: 100 }).filter((x) => x.type === 'crm.draft').map((x) => x.data.state), ['asked', 'asked', 'ended']);
+  const third = c.draft(d.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' });
+  const fourth = c.draft(e.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' });
+
+  // A deleted contact's waiting draft is cancelled, and the owner is told which task that was.
+  const gone = c.remove(a.id, c.get(a.id).revision);
+  assert.deepEqual([gone.removed, gone.cancelled, gone.tasks], [true, [first.taskId], [first.taskId]]);
+  assert.deepEqual([h.task(first.taskId).status, h.task(first.taskId).error], ['cancelled', 'The contact was deleted.']);
+  // So is the draft for a person who then refuses to be contacted.
+  c.setConsent(b.id, { state: 'refused', note: 'asked us to stop' }, c.get(b.id).revision);
+  assert.deepEqual([h.task(second.taskId).status, h.task(second.taskId).error], ['cancelled', 'The contact refused to be contacted.']);
+  const stopped = c.get(b.id).entries.find((x) => x.kind === 'draft');
+  assert.deepEqual([stopped.body, stopped.taskStatus], ['', 'cancelled']);
+  // A draft that fails says so on the contact.
+  h.finish(fourth.taskId, 'failed', { error: 'The model could not be reached.' });
+  const failed = c.get(e.id).entries[0];
+  assert.deepEqual([failed.kind, failed.body, failed.taskStatus], ['draft', '', 'failed']);
+
+  // Only the draft that still stands reaches a model: no record of a deleted or refused contact does.
+  r.start();
+  await until(() => h.task(third.taskId).status === 'done');
+  await new Promise((x) => setTimeout(x, 60));
+  assert.equal(asked.length, 1);
+  assert.match(asked[0].text, /Name: Kit Reed/);
+  assert.doesNotMatch(asked[0].text, /Mara Voss|Ilse Brandt/);
+
+  // A sub-task still open under a draft that has ended holds the record too, and is cancelled with it.
+  r.stopAll({ quiet: true });
+  const sub = h.createTask({ projectId: project.id, agentId: ada.id, parentId: third.taskId, title: 'Polish', goal: 'Polish the draft.' });
+  const last = c.remove(d.id, c.get(d.id).revision);
+  assert.deepEqual([last.cancelled, last.tasks, h.task(sub.id).status], [[sub.id], [third.taskId], 'cancelled']);
+  // The record of which tasks held a contact outlives the contact: nothing of it reached memory.
+  assert.notEqual(c.holds(third.taskId), null);
+  assert.deepEqual(memories(h), []);
+  assert.deepEqual(h.events.list({ limit: 200 }).filter((x) => x.type === 'crm.draft').sort((x, y) => x.id - y.id).map((x) => x.data.state), ['asked', 'asked', 'asked', 'asked', 'ended', 'ended', 'ended', 'filed']);
+});
+
+test('a record handed over for models on this computer only reaches no model elsewhere, whatever the route becomes', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-route-'));
+  removeLater(dir);
+  const h = new Harness(dir), calls = [], down = new Set(['qwen3:8b']);
+  // The stand-in: a model named in `down` cannot be reached; any other answers with its own name.
+  const r = new Runner(h, { chat: async (config) => {
+    const model = providers.base(config).model;
+    calls.push(model);
+    if (down.has(model)) throw Object.assign(Error(`Could not reach ${model}. Is it running?`), { unreachable: true });
+    return { text: 'from ' + model, toolCalls: [], model, usage: { input: 10, output: 5, estimated: false } };
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  const c = h.crm, project = h.createProject({ name: 'Sales' });
+  const local = (model) => ({ kind: 'ollama', model });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: local('qwen3:8b') });
+  const bea = h.createAgent({ name: 'Bea', profession: 'Editor', provider: local('gemma3:4b') });
+  const m = c.add(MARA);
+  const rev = (agent) => h.models.route(agent.id).revision;
+  const moved = (task) => h.events.list({ limit: 1000 }).filter((e) => e.type === 'route.fallback' && e.taskId === task).map((e) => [e.data.from, e.data.to]);
+
+  // The draft waits (the runner is not started). It was asked for models on this computer only.
+  const asking = c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A short hello.' });
+  const sub = h.createTask({ projectId: project.id, agentId: bea.id, parentId: asking.taskId, title: 'Polish', goal: 'Polish the draft.' });
+  assert.deepEqual(c.holds(asking.taskId), { taskId: asking.taskId, offDevice: false });
+
+  // While it is open, no model elsewhere joins the route of an agent that holds the record,
+  // even with the owner's yes for the route: that yes is not a yes for this record.
+  const refused = /has an open task that was handed a contact's record for models on this computer only\. Finish or cancel it/;
+  assert.throws(() => h.models.setFallbacks(ada.id, [REMOTE], rev(ada), { allowOffDevice: true }), refused);
+  assert.throws(() => h.models.setFallbacks(bea.id, [{ kind: 'claude-code', model: 'sonnet' }], rev(bea), { allowOffDevice: true }), refused, 'the agent of a sub-task holds it too');
+  assert.deepEqual([h.models.route(ada.id).fallbacks, h.models.route(bea.id).fallbacks], [[], []]);
+  // A model on this computer may still join.
+  h.models.setFallbacks(ada.id, [local('llama3.2:3b')], rev(ada));
+
+  // A route changed behind the app (a hand-edited file) still sends the record nowhere else: the
+  // model elsewhere is left out, and the next one on this computer is asked.
+  h.run('UPDATE agents SET fallbacks=? WHERE id=?', JSON.stringify([REMOTE, local('llama3.2:3b')]), ada.id);
+  r.start();
+  await until(() => h.task(asking.taskId).status === 'done' && h.task(sub.id).status === 'done');
+  assert.deepEqual(calls.filter((x) => x !== 'gemma3:4b'), ['qwen3:8b', 'llama3.2:3b']);
+  assert.equal(calls.includes('big-model'), false, 'the model off this computer was never asked');
+  assert.equal(h.task(asking.taskId).result, 'from llama3.2:3b');
+  assert.deepEqual(moved(asking.taskId), [['ollama qwen3:8b', 'ollama llama3.2:3b']]);
+
+  // A task that holds no contact's record uses the whole route, as before.
+  calls.length = 0;
+  const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Tide note', goal: 'Say when low tide is.' });
+  await until(() => h.task(plain.id).status === 'done');
+  assert.deepEqual([calls, h.task(plain.id).result], [['qwen3:8b', 'big-model'], 'from big-model']);
+
+  // With nothing left on this computer the draft fails with the reason, and goes nowhere.
+  r.stopAll({ quiet: true });
+  h.run('UPDATE agents SET fallbacks=? WHERE id=?', '[]', ada.id);
+  const again = c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'One more.' });
+  h.run('UPDATE agents SET fallbacks=? WHERE id=?', JSON.stringify([REMOTE]), ada.id);
+  calls.length = 0;
+  r.resume();
+  await until(() => h.task(again.taskId).status === 'failed');
+  assert.deepEqual([calls, moved(again.taskId)], [['qwen3:8b'], []]);
+  assert.match(h.task(again.taskId).error, /Could not reach qwen3:8b/);
+
+  // Even an agent whose own model was moved elsewhere behind the app is not asked.
+  r.stopAll({ quiet: true });
+  h.run('UPDATE agents SET fallbacks=? WHERE id=?', '[]', ada.id);
+  const third = c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A third.' });
+  h.run('UPDATE agents SET provider=? WHERE id=?', JSON.stringify(REMOTE), ada.id);
+  calls.length = 0;
+  r.resume();
+  await until(() => h.task(third.taskId).status === 'failed');
+  assert.deepEqual(calls, []);
+  assert.match(h.task(third.taskId).error, /handed a contact's record for models on this computer only, and Ada has no model here/);
+
+  // Once no such task is open, the owner may put a model elsewhere on the route again.
+  h.run('UPDATE agents SET provider=? WHERE id=?', JSON.stringify(local('qwen3:8b')), ada.id);
+  assert.equal(h.models.setFallbacks(ada.id, [REMOTE], rev(ada), { allowOffDevice: true }).fallbacks.length, 1);
+});
+
+test('the event log never repeats a contact\'s words for a task that holds its record, and such a task saves nothing to memory', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-log-'));
+  removeLater(dir);
+  const h = new Harness(dir);
+  const out = (toolCalls, text = '') => ({ text, toolCalls, model: 'qwen3:8b', usage: { input: 10, output: 5, estimated: false } });
+  let offered = [];
+  // The stand-in model does what a careless one might: it names the person in a sub-task's title,
+  // tries to save the record to memory, and writes it to a file.
+  const r = new Runner(h, { chat: async (config, request) => {
+    const goal = String(request.messages.find((x) => x.role === 'user').content), said = request.messages.filter((x) => x.role === 'assistant').length;
+    if (!/^Write a short draft/.test(goal)) return out([], 'Mara Voss of Harbour Charts will like it. Tone is fine.');
+    offered = request.tools.map((d) => d.function.name);
+    if (said === 0) return out([{ id: 'c1', name: 'delegate', arguments: { agent: 'Bea', title: 'Letter to Mara Voss, Harbour Charts', goal: 'Say whether a letter to Mara Voss of Harbour Charts reads well.' } }]);
+    if (said === 1) return out([{ id: 'c2', name: 'remember', arguments: { scope: 'project', title: 'Mara Voss', body: 'Mara Voss of Harbour Charts wants tide tables.' } }]);
+    if (said === 2) return out([{ id: 'c3', name: 'write_file', arguments: { path: 'letter.txt', content: 'Dear Mara Voss of Harbour Charts, hello.' } }]);
+    return out([], 'Dear Mara, hello.');
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const c = h.crm, project = h.createProject({ name: 'Sales' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  h.createAgent({ name: 'Bea', profession: 'Editor', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  h.autonomy.set(ada.id, 5, h.autonomy.of(ada.id).revision);
+  const m = c.add(MARA);
+  const asking = c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A short hello.' });
+
+  // The file write waits for the owner, who reads the whole request where approvals are read.
+  await until(() => h.approvals().length === 1);
+  const waiting = h.approvals()[0];
+  assert.match(waiting.summary, /letter\.txt/);
+  assert.match(waiting.summary, /Mara Voss/, 'the request the owner decides on is kept whole');
+  h.decide(waiting.id, 'approved');
+  await until(() => h.task(asking.taskId).status === 'done');
+
+  // What the task itself keeps: the sub-task's own title, the refusal the model was told, the draft.
+  const child = h.all('SELECT id, title FROM tasks WHERE parent_id=?', asking.taskId);
+  assert.deepEqual(child.map((x) => x.title), ['Letter to Mara Voss, Harbour Charts']);
+  assert.equal(offered.includes('remember'), false, 'a task that holds a record is not offered the memory tool');
+  assert.match(h.all("SELECT output FROM tool_calls WHERE task_id=? AND tool='remember'", asking.taskId)[0].output, /handed a contact's record, so it saves nothing to memory/);
+  assert.deepEqual(memories(h), [], 'nothing of the record reached memory, from the task or its sub-task');
+  assert.equal(c.get(m.id).entries.find((e) => e.kind === 'draft').body, 'Dear Mara, hello.');
+
+  // The event log: every kind of event, not only the Sales Floor's own.
+  const log = h.events.list({ limit: 1000 });
+  const naming = log.filter((e) => /Mara|Voss|Harbour|tide tables/i.test(JSON.stringify(e.data)));
+  assert.deepEqual(naming.map((e) => e.type), [], 'no event repeats the contact\'s name, company or notes');
+  const of = (type) => log.filter((e) => e.type === type).sort((x, y) => x.id - y.id);
+  assert.deepEqual(of('task.created').map((e) => e.data.title), ['Draft for contact ' + m.id.slice(0, 8), 'Sub-task of draft ' + asking.taskId.slice(0, 8)]);
+  assert.deepEqual(of('step.tool').map((e) => [e.data.tool, e.data.outcome, /^\d+ characters, kept in the task$/.test(e.data.summary)]),
+    [['delegate', 'ok', true], ['remember', 'refused', true], ['write_file', 'ok', true]]);
+  assert.deepEqual(of('approval.requested').map((e) => e.data.summary), ['write file in a task that holds a contact\'s record. Read the request in the Approval Office.']);
+
+  // A task that holds no record is logged as before, with its own words.
+  const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Tide note', goal: 'Say when low tide is.' });
+  await until(() => h.task(plain.id).status === 'done');
+  assert.equal(h.events.list({ limit: 1000 }).some((e) => e.type === 'task.created' && e.data.title === 'Tide note'), true);
+});
+
+test('a long record gives way to the owner\'s request: the goal always fits, and the request is never the part that is cut', (t) => {
+  const { h } = world(t);
+  const c = h.crm, project = h.createProject({ name: 'Sales' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  const m = c.add({ name: 'Mara Voss', company: 'Harbour Charts ' + 'C'.repeat(100), notes: 'n'.repeat(1500), tags: Array.from({ length: 10 }, (_, i) => 'tag-number-' + i + '-of-ten') });
+  c.setConsent(m.id, { state: 'granted', note: 'c'.repeat(100) }, m.revision);
+  for (let i = 1; i <= 5; i++) c.log(m.id, { kind: 'call', body: `call ${i} ` + 'x'.repeat(250) });
+  const ask = 'Please write ' + 'a'.repeat(980) + ' END';
+  assert.equal(ask.length, 997);
+  const task = h.task(c.draft(m.id, { agentId: ada.id, projectId: project.id, ask }).taskId);
+  assert.ok(task.goal.length <= 4000, String(task.goal.length));
+  assert.ok(task.goal.includes(ask), 'the owner\'s request is handed over whole');
+  assert.match(task.goal, /Name: Mara Voss/);
+  assert.match(task.goal, /Notes: n+…/, 'the notes were shortened to make room');
+  // A short request leaves room for the whole of what a draft is handed.
+  const short = h.task(c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' }).taskId);
+  assert.equal((short.goal.match(/- \d{4}-\d{2}-\d{2} call:/g) || []).length, 5);
+  assert.ok(short.goal.includes('n'.repeat(1199) + '…'));
 });
 
 test('contacts leave and come back as CSV: cells are never formulas, a bad row adds nothing, a known address is left out', (t) => {
@@ -219,13 +402,30 @@ test('contacts leave and come back as CSV: cells are never formulas, a bad row a
   const before = c.list().total;
   assert.throws(() => c.importCsv('name,stage\nGood One,lead\nBad One,maybe\n'), /Row 3: A stage is one of: .* Nothing was added\./);
   assert.throws(() => c.importCsv('name,value,currency\nA,12.5,EUR\n'), /Row 2: Give the value as a whole number\. Nothing was added\./);
-  assert.throws(() => c.importCsv('name,follow_up\nA,next week\n'), /Row 2: Give the follow-up as a date like 2027-03-31/);
+  assert.throws(() => c.importCsv('name,follow_up\nA,next week\n'), /Row 2: Give the follow-up as a day of the calendar, like 2027-03-31/);
+  // A day the calendar does not have is refused, never moved to another day.
+  assert.throws(() => c.importCsv('name,follow_up\nFeb Person,2027-02-31\n'), /Row 2: Give the follow-up as a day of the calendar/);
+  assert.deepEqual([parseDay('2027-02-28'), Number.isNaN(parseDay('2027-02-31')), Number.isNaN(parseDay('2027-13-01')), Number.isNaN(parseDay('27-1-1'))], [Date.UTC(2027, 1, 28), true, true, true]);
+  // A file that is not UTF-8 is refused whole: its letters are never stored as replacement marks.
+  const latin = Buffer.from('name,company\nJ\u00f6rg M\u00fcller,Caf\u00e9 S\u00f8ren\n', 'latin1');
+  assert.throws(() => decodeCsv(latin), /not UTF-8 text\. Save it as “CSV UTF-8”/);
+  assert.equal(decodeCsv(Buffer.from('name\nJ\u00f6rg\n', 'utf8')), 'name\nJ\u00f6rg\n');
+  assert.throws(() => c.importCsv(latin.toString('utf8')), /Row 2: It has a letter that could not be read/);
   assert.throws(() => c.importCsv('company\nNo Names Ltd\n'), /one of them is “name”/);
   assert.throws(() => c.importCsv('name,Name\nA,B\n'), /named twice/);
   assert.throws(() => c.importCsv('name\n"unfinished'), /ends inside a quoted cell/);
   assert.throws(() => c.importCsv(''), /no rows/);
   assert.throws(() => c.importCsv('name\n' + 'x'.repeat(LIMITS.importBytes)), /at most 256 KB/);
   assert.equal(c.list().total, before);
+
+  // An address is one address in any case, in every script; so is a search, and a tag is its own text.
+  const known = c.summary().total;
+  c.add({ name: 'J\u00f6rg \u00d6l', email: 'J\u00d6RG@Example.com', tags: ['north'] });
+  assert.deepEqual(c.importCsv('name,email\nSomeone,j\u00f6rg@example.com\n'), { added: 0, skipped: 1, ignored: [] });
+  assert.equal(c.summary().total, known + 1);
+  for (const q of ['J\u00d6RG', 'j\u00f6rg', '\u00f6l', '\u00d6L', 'NORTH']) assert.equal(c.list({ q }).contacts.some((x) => x.name === 'J\u00f6rg \u00d6l'), true, q);
+  for (const q of [']', '[]', '%', '_']) assert.equal(c.list({ q }).total, 0, 'the marks a list of tags is stored between are not text to find: ' + q);
+  assert.deepEqual(c.list({ q: '"' }).contacts.map((x) => x.name), ['=HYPERLINK("http://x","y")'], 'a quote finds the contact that has one in its own text');
 });
 
 test('contacts are still there after the world is closed and opened again', (t) => {
@@ -260,6 +460,9 @@ test('the command line keeps contacts: add, list, move, consent, log, files, del
   assert.match((await cli('crm', 'summary')).text, /1 contact\(s\), 1 open, 0 to follow up now, 0 put away\.\nBy stage: lead 0, contacted 1/);
   await assert.rejects(cli('crm', 'move', id, '--stage', 'maybe'), /A stage is one of/);
   await assert.rejects(cli('crm', 'show', 'ffff'), /No contact with id ffff/);
+  // A day the calendar does not have is refused, not moved to another day.
+  await assert.rejects(cli('crm', 'edit', id, '--follow-up', '2027-02-31'), /--follow-up is a day of the calendar like 2027-03-31/);
+  assert.doesNotMatch((await cli('crm', 'list')).text, /follow up/);
 
   const file = path.join(dir, 'contacts.csv');
   assert.match((await cli('crm', 'export', '--out', file)).text, /1 contact\(s\) written\./);
@@ -268,6 +471,16 @@ test('the command line keeps contacts: add, list, move, consent, log, files, del
   assert.match((await cli('crm', 'import', '--file', file)).text, /0 contact\(s\) added, 1 left out \(e-mail address already on file\)\./);
   fs.writeFileSync(path.join(dir, 'more.csv'), 'name,stage\nIlse Brandt,qualified\n');
   assert.match((await cli('crm', 'import', '--file', path.join(dir, 'more.csv'))).text, /1 contact\(s\) added, 0 left out/);
+  // A file saved in another encoding is refused whole, and says how to save it.
+  fs.writeFileSync(path.join(dir, 'latin.csv'), Buffer.from('name,company\nJ\u00f6rg M\u00fcller,Caf\u00e9 S\u00f8ren\n', 'latin1'));
+  await assert.rejects(cli('crm', 'import', '--file', path.join(dir, 'latin.csv')), /not UTF-8 text\. Save it as “CSV UTF-8”/);
+  assert.doesNotMatch((await cli('crm', 'list')).text, /J.rg|\ufffd/);
+  // A waiting draft is cancelled with its contact, and the owner is told.
+  await cli('project', 'add', '--name', 'Sales');
+  await cli('agent', 'add', '--name', 'Ada', '--provider', 'ollama', '--model', 'qwen3:8b');
+  const ilse = /([0-9a-f]{8})  qualified +Ilse Brandt/.exec((await cli('crm', 'list')).text)[1];
+  assert.match((await cli('crm', 'draft', ilse, '--agent', 'Ada', '--project', 'Sales', '--body', 'A hello.')).text, /Asked for a draft: task [0-9a-f]{8}\./);
+  assert.match((await cli('crm', 'remove', ilse)).text, /Deleted Ilse Brandt and its history\. 1 task\(s\) for it that had not ended were cancelled\. 1 task\(s\) written for it keep their own record: [0-9a-f]{8}\./);
 
   assert.match((await cli('crm', 'archive', id)).text, /put away/);
   assert.match((await cli('crm', 'list', '--none')).text, /Mara Voss .* put away/);

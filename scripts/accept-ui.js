@@ -1956,8 +1956,9 @@ let app;
   // record holds, no event names the person, and nothing is sent anywhere.
   try {
     const floor = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const book = await window.mall.scopedCall(w, 'harnessCrm', {});
-      const events = (await window.mall.scopedCall(w, 'harnessEvents', { latest: 300 })).filter(e => e.type.startsWith('crm.')).sort((a, b) => a.id - b.id); // oldest first
-      return { book, one: book.contacts[0] ? await window.mall.scopedCall(w, 'harnessCrmContact', book.contacts[0].id) : null, events: events.map(e => e.type + ':' + (e.data.state ?? '')), named: /Acceptance|Quay|quay\.example/.test(JSON.stringify(events)) }; });
+      // Every kind of event is read for the person's name, not only the Sales Floor's own.
+      const log = await window.mall.scopedCall(w, 'harnessEvents', { latest: 300 }), events = log.filter(e => e.type.startsWith('crm.')).sort((a, b) => a.id - b.id); // oldest first
+      return { book, one: book.contacts[0] ? await window.mall.scopedCall(w, 'harnessCrmContact', book.contacts[0].id) : null, events: events.map(e => e.type + ':' + (e.data.state ?? '')), named: /Acceptance Contact|Quay Lanterns|quay\.example/.test(JSON.stringify(log)) }; });
     const tasksBefore = (await hrState()).tasks.length;
     await p.locator('#district-strip [data-district="mall"]').click({ timeout: 10000 });
     await click(p, 'Sales Floor');

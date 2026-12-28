@@ -253,6 +253,14 @@ test('on the command line a rule can be seen and removed before it deletes anyth
   await cli('memory', 'retain', '--source', 'user', '--days', '3');
   assert.match((await cli('memory', 'expire')).text, /^2 memories removed by the retention rules\.$/);
   assert.match((await cli('memory', 'list')).text, /No memories\./);
+  // The one command that applies the rules by itself is `run`, when it starts: it is the one that
+  // works unattended, as the window does. Until then a memory past its rule is still there.
+  await cli('memory', 'add', '--layer', 'colony', '--title', 'Old chart', '--body', 'The sandbank moved north.');
+  const again = new DatabaseSync(path.join(dir, 'harness.db'));
+  try { again.prepare('UPDATE memories SET updated_at=updated_at-?').run(10 * DAY); } finally { again.close(); }
+  assert.match((await cli('memory', 'list')).text, /Old chart/);
+  assert.equal((await cli('run')).code, 0);
+  assert.match((await cli('memory', 'list')).text, /No memories\./, 'a run applied the rule when it started');
   // A rule covers a whole layer: an owner or a kind it could not honour is refused, not dropped.
   await assert.rejects(cli('memory', 'retain', '--source', 'user', '--days', '7', '--layer', 'project', '--owner', 'Harbour'), /covers a whole layer, every owner and every kind/);
   await assert.rejects(cli('memory', 'retain', '--source', 'user', '--days', '7', '--kind', 'decision'), /--owner and --kind do not apply/);

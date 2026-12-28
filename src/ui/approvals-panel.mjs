@@ -11,10 +11,12 @@ export async function approvalsPanel(ctx){
   const ago=ms=>ms==null?'':ms<60000?'under a minute':ms<3600000?Math.floor(ms/60000)+' min':ms<86400000?Math.floor(ms/3600000)+' h':Math.floor(ms/86400000)+' d';
   const when=at=>new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC';
   // A request is named by what does not change while it waits: who asks, for what, in which task.
-  // One that reads the same as another on this screen, waiting or decided below, carries the start
-  // of its own id, never a position in the list. So a request keeps its name when another is
-  // decided, and a name is never passed from one request to another.
-  const label=x=>x.kind==='step'?x.workflow+' · '+x.title:x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
+  // A workflow step always carries its own step id: two steps of one run may share a title, and
+  // a decided step leaves this screen, so nothing else would keep the name the same. One that
+  // still reads the same as another on this screen, waiting or decided below, carries the start
+  // of its own id too (a step, of its run), never a position in the list. So a request keeps its
+  // name when another is decided, and a name is never passed from one request to another.
+  const label=x=>x.kind==='step'?x.workflow+' · '+x.title+' (step '+x.stepId+')':x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
   const heard=x=>label(x).toLowerCase().replace(/\s+/g,' ').trim(), shared=new Map();
   for(const x of [...office.items,...office.history])shared.set(heard(x),(shared.get(heard(x))??0)+1);
   const named=new Map(office.items.map(x=>[x.id,label(x)+(shared.get(heard(x))>1?' ('+String(x.id).slice(0,8)+')':'')]));

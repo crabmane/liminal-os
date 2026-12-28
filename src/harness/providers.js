@@ -113,11 +113,18 @@ async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, priv
   const controller = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
   let res;
   try {
-    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'error' });
+    // A redirect is never followed: the task's text goes to the address the owner set and no other.
+    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'manual' });
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
     if (e?.name === 'TimeoutError') throw unreachable(`${name} did not answer within ${Math.round(timeoutMs / 1000)} s.`);
     throw unreachable(`Could not reach ${name} at ${new URL(url).origin}. Is it running?`);
+  }
+  // Something answered, with another address. That is a setting to fix, not a model that is
+  // away: the task fails with this reason and no fallback is asked.
+  if (res.status >= 300 && res.status < 400) {
+    try { await res.body?.cancel(); } catch {}
+    throw Error(`${name} at ${new URL(url).origin} answered with a redirect (HTTP ${res.status}) and was not followed. Check its address.`);
   }
   const reader = res.body?.getReader();
   const chunks = []; let size = 0;

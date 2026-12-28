@@ -10,6 +10,7 @@ const providers = require('./providers');
 const tools = require('./tools');
 const { TERMINAL } = require('./events');
 const { departmentSnapshot } = require('./economy');
+const { where } = require('./models');
 
 const MEMORY_TOOLS = ['recall', 'remember'];
 const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
@@ -156,7 +157,10 @@ class Runner {
         h.agentState(agent.id, 'working', id);
         const department = departmentSnapshot(h, agent.id);
         const started = Date.now();
-        const request = { messages: h.messages(id), tools: h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin'), signal, timeoutMs: t.budget.callTimeoutMs };
+        // A task that was handed a contact's record (a Sales Floor draft, or a sub-task of one).
+        const held = h.crm.holds(id);
+        const offered = h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin');
+        const request = { messages: h.messages(id), tools: held ? offered.filter(d => d.function.name !== 'remember') : offered, signal, timeoutMs: t.budget.callTimeoutMs };
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
@@ -173,8 +177,16 @@ class Runner {
         }
         // The agent's own model first, then the fallbacks the owner put on its route, in order.
         // A script has none. Which one answered is what the step records.
-        const route = providers.isScripted(agent.provider) ? [agent.provider] : [agent.provider, ...h.models.fallbacks(agent.id)];
-        const named = (c, i) => { if (i === 0) return agent.providerLabel; try { return providers.label(providers.validate(c)); } catch { return 'a setting this build refuses'; } };
+        const whole = providers.isScripted(agent.provider) ? [agent.provider] : [agent.provider, ...h.models.fallbacks(agent.id)];
+        // A record handed over for models on this computer only goes to no other model, whatever
+        // the route says now: a model elsewhere, or a setting this build cannot place, is left out.
+        const here = (c) => { try { return where(providers.validate(c)) === 'here'; } catch { return false; } };
+        const route = held && !held.offDevice ? whole.filter(here) : whole;
+        if (!route.length) {
+          h.finish(id, 'failed', { error: `This task was handed a contact's record for models on this computer only, and ${agent.name} has no model here.` });
+          return;
+        }
+        const named = (c) => { if (c === agent.provider) return agent.providerLabel; try { return providers.label(providers.validate(c)); } catch { return 'a setting this build refuses'; } };
         let reply, answered = agent.provider;
         for (let i = 0; ; i++) {
           try {
@@ -189,11 +201,11 @@ class Runner {
           } catch (e) {
             if (signal.aborted || e.aborted) throw e;
             const message = String(e.message || e).slice(0, 500);
-            h.events.append('provider.error', { provider: named(route[i], i), message }, { agentId: agent.id, taskId: id });
+            h.events.append('provider.error', { provider: named(route[i]), message }, { agentId: agent.id, taskId: id });
             // Only a model that could not be reached is stood in for. A model that answered with a
             // refusal or a bad reply fails the task with its reason: the task's text goes nowhere else.
             if (i + 1 >= route.length || e.unreachable !== true) throw e;
-            h.events.append('route.fallback', { from: named(route[i], i), to: named(route[i + 1], i + 1), reason: message.slice(0, 300) }, { agentId: agent.id, taskId: id });
+            h.events.append('route.fallback', { from: named(route[i]), to: named(route[i + 1]), reason: message.slice(0, 300) }, { agentId: agent.id, taskId: id });
           }
         }
         if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true }); // a late reply is not kept
@@ -249,6 +261,12 @@ class Runner {
         h.completeCall(call, 'error', refusal, 'refused');
         return false;
       }
+    }
+    // A task that was handed a contact's record saves nothing to memory, where later tasks would
+    // be handed it: its report is filed on the contact. Refused before any approval is asked.
+    if (call.tool === 'remember' && (call.state === 'planned' || call.state === 'approved') && h.crm.holds(t.id)) {
+      h.completeCall(call, 'error', "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact.", 'refused');
+      return false;
     }
     if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
     if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);

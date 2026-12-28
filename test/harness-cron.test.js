@@ -29,6 +29,13 @@ test('a cron expression names minutes in local time: lists, ranges, steps, and e
   assert.equal(next('30 6 * * 0', 2027, 1, 1), at(2027, 1, 3, 6, 30));
   assert.equal(next('0 12 13 * 5', 2027, 1, 1), at(2027, 1, 1, 12, 0), 'with both day fields limited, a Friday counts though it is not the 13th');
   assert.equal(next('0 12 13 * 5', 2027, 1, 9), at(2027, 1, 13, 12, 0), 'and so does the 13th though it is a Wednesday');
+  // A day field that starts with * is not a limit of the either-one kind, as in cron: then a day must match both.
+  assert.equal(next('0 0 */2 * 1', 2027, 1, 1), at(2027, 1, 11), 'every second day and Mondays: a Monday on an odd day, not Sunday the 3rd or Monday the 4th');
+  assert.equal(next('0 0 */2 * 1', 2027, 1, 11), at(2027, 1, 25));
+  assert.equal(next('0 0 13 * */2', 2027, 1, 1), at(2027, 2, 13), 'the 13th and every second weekday: a 13th that is such a day, not Saturday the 2nd');
+  assert.equal(next('0 0 */2 * *', 2027, 1, 1), at(2027, 1, 3), 'alone, every second day of the month is what it says');
+  assert.equal(next('0 0 1-31/2 * 1', 2027, 1, 1), at(2027, 1, 3), 'written without the star, both fields are limited and either one counts');
+  assert.deepEqual([parseCron('0 0 */2 * 1').anyDom, parseCron('0 0 1-31/2 * 1').anyDom, parseCron('0 0 * * */2').anyDow], [true, false, true]);
   assert.equal(next('0 0 29 2 *', 2027, 1, 1), at(2028, 2, 29), 'a leap day is found years ahead');
   assert.equal(next('0 0 1 1 *', 2027, 1, 1, 0, 0), at(2028, 1, 1));
   assert.equal(next('10-20/5 3 * * *', 2027, 1, 1, 3, 11), at(2027, 1, 1, 3, 15));

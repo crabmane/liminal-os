@@ -149,6 +149,8 @@ test('a model that answers with a refusal or a bad reply is not stood in for: on
     req.on('end', () => {
       got[name]++;
       const json = (code, x) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(typeof x === 'string' ? x : JSON.stringify(x)); };
+      // An answer that points at the other server: followed, it would hand B the task's text.
+      if (name === 'a' && [301, 302, 307, 308].includes(mode.a)) { res.writeHead(mode.a, { location: 'http://127.0.0.1:' + b.address().port + '/v1/chat/completions' }); return res.end(); }
       if (name === 'a' && mode.a === 'text') return json(200, 'this is not JSON');
       if (name === 'a' && mode.a === 'empty') return json(200, { choices: [] });
       if (name === 'a' && mode.a !== 200) return json(mode.a, { error: { message: 'no' } });
@@ -177,6 +179,14 @@ test('a model that answers with a refusal or a bad reply is not stood in for: on
     assert.match(task.error, why);
     assert.deepEqual([got.b, moved(task)], [0, 0], `after ${answer} the task's text went to no other model`);
   }
+  // A redirect is an answer too. It is never followed, and no other model is asked.
+  for (const answer of [301, 302, 307, 308]) {
+    mode.a = answer; got.b = 0;
+    const task = await run('Redirected ' + answer);
+    assert.equal(task.status, 'failed', String(answer));
+    assert.match(task.error, /answered with a redirect \(HTTP 30\d\) and was not followed\. Check its address/);
+    assert.deepEqual([got.b, moved(task)], [0, 0], `after ${answer} the task's text went nowhere else`);
+  }
   for (const answer of [502, 503, 504]) {
     mode.a = answer; got.b = 0;
     const task = await run('Unavailable ' + answer);
@@ -185,6 +195,75 @@ test('a model that answers with a refusal or a bad reply is not stood in for: on
   await new Promise((x) => a.close(x)); closedA = true; got.b = 0;
   const task = await run('Nothing listening');
   assert.deepEqual([task.status, task.result, got.b, moved(task)], ['done', 'from B', 1, 1]);
+});
+
+test('a model that times out, a Claude Code that is not there and a worker that is away all count as not reached, and the task moves on', async (t) => {
+  const { EventEmitter } = require('node:events');
+  const { WorkerNode, join } = require('../src/harness/worker');
+  const got = { b: 0 };
+  const silent = http.createServer(() => {}); // takes the call and never answers
+  const b = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => { got.b++; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ model: 'm', choices: [{ message: { role: 'assistant', content: 'from B' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } })); });
+  });
+  await Promise.all([silent, b].map((s) => new Promise((r) => s.listen(0, '127.0.0.1', r))));
+  // Registered before the first check, so a failed check still lets the servers go.
+  const nodes = [], opened = [];
+  t.after(async () => { try { t.mock.timers.reset(); } catch {} for (const n of nodes) { try { n.stop(); } catch {} } for (const x of opened) { try { x.close(); } catch {} } await Promise.all([silent, b].map((s) => new Promise((x) => { s.closeAllConnections?.(); s.close(x); }))); });
+  const url = (s) => 'http://127.0.0.1:' + s.address().port + '/v1';
+  const messages = [{ role: 'system', content: 'You are a test.' }, { role: 'user', content: 'Say hello.' }];
+  const away = (pattern) => (e) => { assert.equal(e.unreachable, true, e.message); assert.match(e.message, pattern); return true; };
+
+  // Each of these is marked where it is raised: the runner moves on only for an error so marked.
+  await assert.rejects(providers.chat(providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: url(silent) }), { messages, tools: [], timeoutMs: 150 }), away(/did not answer within/));
+  const claude = providers.validate({ kind: 'claude-code', model: 'sonnet' });
+  await assert.rejects(providers.chat(claude, { messages, tools: [], timeoutMs: 1000, claudeExecutable: () => null }), away(/No native Claude Code executable/));
+  await assert.rejects(providers.chat(claude, { messages, tools: [], timeoutMs: 1000, claudeExecutable: () => '/usr/bin/claude', launch: () => { throw Error('spawn failed'); }, env: {} }), away(/Could not start Claude Code\./));
+  const mute = () => Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { write() {}, end() {}, on() {} }, kill() {} });
+  await assert.rejects(providers.chat(claude, { messages, tools: [], timeoutMs: 120, claudeExecutable: () => '/usr/bin/claude', launch: mute, env: {} }), away(/Claude Code did not answer within/));
+  // A Claude Code that started and answered badly was reached: that is a failure to read, not to stand in for.
+  const bad = () => { const c = mute(); setImmediate(() => { c.stdout.emit('data', Buffer.from('not json')); c.emit('close', 1); }); return c; };
+  await assert.rejects(providers.chat(claude, { messages, tools: [], timeoutMs: 1000, claudeExecutable: () => '/usr/bin/claude', launch: bad, env: {} }), (e) => { assert.notEqual(e.unreachable, true); assert.match(e.message, /exited with code 1 and no reply/); return true; });
+
+  // Through the real runner: Claude Code is not installed here, a worker's link is off.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-away-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h, { claudeExecutable: () => null });
+  opened.push(r, { close: () => { if (h.db.isOpen) h.close(); } });
+  r.start();
+  const project = h.createProject({ name: 'Garden' });
+  const fallback = [{ kind: 'openai-compatible', model: 'm', endpoint: url(b) }];
+  const cy = h.createAgent({ name: 'Cy', provider: { kind: 'claude-code', model: 'sonnet' } });
+  h.models.setFallbacks(cy.id, fallback, h.models.route(cy.id).revision);
+  const dee = h.createAgent({ name: 'Dee', provider: { kind: 'worker', provider: { kind: 'ollama', model: 'm' } } });
+  h.models.setFallbacks(dee.id, fallback, h.models.route(dee.id).revision);
+  const run = async (agent, title) => { const task = h.createTask({ projectId: project.id, agentId: agent.id, title, goal: title }); await until(() => ['done', 'failed'].includes(h.task(task.id).status)); return h.task(task.id); };
+  const reason = (task) => h.events.list({ limit: 1000 }).filter((e) => e.type === 'route.fallback' && e.taskId === task.id).map((e) => e.data.reason);
+  let task = await run(cy, 'No Claude Code here');
+  assert.deepEqual([task.status, task.result, got.b], ['done', 'from B', 1]);
+  assert.match(reason(task)[0], /No native Claude Code executable/);
+  task = await run(dee, 'Worker link off');
+  assert.deepEqual([task.status, task.result, got.b], ['done', 'from B', 2]);
+  assert.match(reason(task)[0], /The worker link is off on this computer/);
+
+  // A worker that is enrolled and offers the model, but is not there to take the job: the wait
+  // ends as a model that could not be reached. The clock is moved by hand, so no test waits it out.
+  await h.workers.listen({ host: '127.0.0.1', port: 0 });
+  const wdir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-worker-'));
+  removeLater(wdir);
+  await join(h.workers.enroll().code, { dir: wdir, name: 'pi-five' });
+  const node = new WorkerNode({ dir: wdir, discover: async () => ({ needs: ['model:ollama'], models: ['m:latest'] }), backoffMs: 20 });
+  nodes.push(node);
+  node.start();
+  await until(() => h.workers.list().some((w) => w.name === 'pi-five' && w.online));
+  node.stop();
+  await until(() => h.workers.list().every((w) => !w.online));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const waited = h.workers.chat(providers.validate({ kind: 'worker', provider: { kind: 'ollama', model: 'm' } }), { messages, tools: [], timeoutMs: 1000 });
+  const settled = assert.rejects(waited, away(/No worker that runs .* was free within 1 s/));
+  t.mock.timers.tick(6001);
+  await settled;
+  t.mock.timers.reset();
 });
 
 test('changing an agent\'s model removes its fallbacks, so none outlives the model it was allowed for', (t) => {

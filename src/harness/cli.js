@@ -16,7 +16,7 @@ const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
-const { LIMITS: CRM_LIMITS } = require('./crm');
+const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -343,7 +343,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
     return c.get(ids[0].id);
   };
   const day = (at) => (at == null ? '' : new Date(at).toISOString().slice(0, 10));
-  const date = (raw) => { const at = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? Date.parse(raw + 'T00:00:00Z') : NaN; if (!Number.isFinite(at)) throw Error('--follow-up is a date like 2027-03-31, or "none".'); return at; };
+  const date = (raw) => { const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error('--follow-up is a day of the calendar like 2027-03-31, or "none".'); return at; };
   const fields = () => ({
     ...(o.name === undefined ? {} : { name: o.name }), ...(o.company === undefined ? {} : { company: o.company }), ...(o.email === undefined ? {} : { email: o.email }),
     ...(o.phone === undefined ? {} : { phone: o.phone }), ...(o.value === undefined ? {} : { value: o.value === 'none' ? null : whole(o.value, 'value') }),
@@ -395,7 +395,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
     }
     case 'archive': { const x = pick(rest[0]); c.archive(x.id, x.revision); out(`${x.name} is put away.`); return 0; }
     case 'restore': { const x = pick(rest[0]); c.restore(x.id, x.revision); out(`${x.name} is back.`); return 0; }
-    case 'remove': { const x = pick(rest[0]); const r = c.remove(x.id, x.revision); out(`Deleted ${x.name} and its history.${r.tasks.length ? ` ${r.tasks.length} task(s) an agent ran for it keep their own record: ${r.tasks.map(short).join(', ')}.` : ''}`); return 0; }
+    case 'remove': { const x = pick(rest[0]); const r = c.remove(x.id, x.revision); out(`Deleted ${x.name} and its history.${r.cancelled.length ? ` ${r.cancelled.length} task(s) for it that had not ended were cancelled.` : ''}${r.tasks.length ? ` ${r.tasks.length} task(s) written for it keep their own record: ${r.tasks.map(short).join(', ')}.` : ''}`); return 0; }
     case 'export': {
       if (!o.out) throw Error('Use: crm export --out F');
       const r = c.exportCsv({ archived: !!o.none });
@@ -405,7 +405,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
     case 'import': {
       if (!o.file) throw Error('Use: crm import --file F');
       if (fs.statSync(o.file).size > CRM_LIMITS.importBytes) throw Error(`Choose a CSV file of at most ${CRM_LIMITS.importBytes / 1024} KB.`);
-      const r = c.importCsv(fs.readFileSync(o.file, 'utf8'));
+      const r = c.importCsv(decodeCsv(fs.readFileSync(o.file)));
       out(`${r.added} contact(s) added, ${r.skipped} left out (e-mail address already on file).${r.ignored.length ? ` Columns not read: ${r.ignored.join(', ')}.` : ''}`); return 0;
     }
     default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');

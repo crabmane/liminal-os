@@ -455,10 +455,16 @@ for "weekdays at seven" or "the first of the month".
 - **Five fields, numbers only.** Minute, hour, day of month, month, day of week, with `*`, lists,
   ranges and steps; Sunday is 0 or 7. Names (`MON`), `@daily` and a seconds field are refused with
   the reason, so nothing is guessed. When both day fields are limited, either one makes a day
-  count, as cron does. `parseCron` and `cronNext` are in `src/harness/automation.js`; no new
-  dependency and no schema step (a schedule is already saved as written).
+  count, as cron does. A day field counts as limited only when it does not start with `*`, also
+  as cron does: with `*/2` in one of them, a day must match both (`0 0 */2 * 1` is a Monday on
+  an odd day; write `1-31/2` for "odd days, and Mondays too"). `parseCron` and `cronNext` are in
+  `src/harness/automation.js`; no new dependency and no schema step (a schedule is already saved
+  as written).
 - **This computer's local time**, like the daily schedule, and the screen says so. A time that a
-  clock change removes is skipped; one that a clock change repeats starts once.
+  clock change removes is skipped that day. In the hour a clock change repeats, a fixed time
+  starts once, on its first pass; a schedule for every hour (`*/15 * * * *`) goes on through
+  both passes. The next time is counted on the clock that never repeats, so it is never a time
+  already gone: a workflow made or checked inside the repeated hour does not start on every tick.
 - **A schedule that never comes is refused** (`0 0 31 2 *`), instead of being saved and never
   running.
 - **Nothing else changed.** A missed time still starts once, a run still in progress is still
@@ -469,6 +475,8 @@ Screen: **Automation Plant**, schedule picker "Cron expression". Command line:
 
 Checked: `test/harness-cron.test.js` (3: the times, built from local parts so they hold in any
 time zone; a workflow that starts once at its minute and next on Monday; the command line),
+`test/harness-clock-change.test.js` (the repeated and the skipped hour in America/Chicago and
+Europe/Berlin, and a workflow made or missed inside the repeated hour),
 `test/automation-ui.test.mjs` (saved as written, shown in words, a bad one refused with the saved
 one kept). `npm run check`: 791 tests, 790 passed, 1 skipped by design. `xvfb-run -a npm run
 accept:ui`: 93 of 93, with a step that saves a cron schedule in the real window, is refused a bad
@@ -586,29 +594,49 @@ The people and companies the organization deals with, kept in this world's `harn
 - **A contact** has a name, company, e-mail address, phone number, a stage (lead, contacted,
   qualified, proposal, won, lost), a value in whole units of a currency (the owner's own
   figure), tags, a follow-up date, an agent who looks after it, and notes. Changes need the
-  revision last read.
+  revision last read. A follow-up is a day of the calendar: it is due from the start of that day
+  on this computer, in any time zone, and a day the calendar does not have (31 February) is
+  refused, never moved to another day. A search finds a name, company, address or tag in any
+  case and any script.
 - **History.** A stage change and a consent change each leave an entry. The owner adds notes,
   calls, meetings and messages; a "message" entry records something said outside the app.
 - **Consent is the owner's record** of what the person agreed to: not recorded, granted or
-  refused, with a note. It sends nothing and asks no one. A contact who refused gets no draft.
+  refused, with a note. It sends nothing and asks no one. A contact who refused gets no draft,
+  and a draft still waiting or being written when the refusal is recorded is cancelled.
 - **A draft is a real task.** The owner asks one agent for a draft in one project. The agent is
   handed the name, company, stage, consent, notes and the five newest entries as quoted data, and
   never the e-mail address or the phone number. The task is named by the contact's id, not by the
-  person. Its report is filed in the contact's history for the owner to read.
+  person. Its report is filed in the contact's history for the owner to read. The request and
+  the record share the task's goal (4000 characters): a long record gives way, notes first and
+  then the oldest entries, and the owner's request is never the part that is cut.
 - **A contact's record stays out of shared memory.** A draft task's report is not filed in
   project memory and does not start a workflow that runs on finished tasks, and the same holds
-  for a sub-task of it. This is kept by task id in `crm_draft_tasks`, which holds no personal
-  data and outlives a deleted contact.
+  for a sub-task of it. Such a task is not offered the `remember` tool, and a call to it is
+  refused before any approval is asked. This is kept by task id in `crm_draft_tasks`, which
+  holds no personal data and outlives a deleted contact.
 - **Off this computer only with a yes for that request.** If any model the agent may use runs
   off this computer, the request is refused unless the owner allows it for that one draft; a
-  sub-task of a draft that was not allowed may not go to such an agent either.
-- **Events carry ids and states only**: no name, company or address is in the event log.
-- **Deleting** removes the contact and its history for good, on a second press. A task an agent
-  already ran for it keeps its own record, with what it was handed; the tasks are named.
+  sub-task of a draft that was not allowed may not go to such an agent either. A model setting
+  this build cannot place counts as off this computer, and the page says so. The rule holds for
+  as long as the task is open, whatever the route becomes: while an agent holds such a record,
+  no model elsewhere can be added to its route (even with the owner's yes for the route), and
+  the runner leaves out of that task's route every model that is not on this computer, so a
+  route changed behind the app sends the record nowhere either. If no model here is left, the
+  task fails and says why.
+- **The event log never repeats a contact's words.** The Sales Floor's own events carry ids and
+  states only. For a task that holds a contact's record, the events that would carry its text
+  say something neutral instead: a sub-task is named by the draft it belongs to, a tool's
+  result by its length, and an approval request by its tool. The task keeps its own title and
+  results, and the request the owner decides on is kept whole in the Approval Office.
+- **Deleting** removes the contact and its history for good, on a second press. A task for it
+  that has not ended is cancelled first, a sub-task still open under a finished draft included,
+  and the owner is told how many. A task that was written for it keeps its own record, with
+  what it was handed; the tasks are named.
 - **Files.** Contacts leave and come back as CSV through native dialogs (nothing is overwritten,
   256 KB at most). A cell a spreadsheet would run as a formula is written as text. An import
   adds every row or none, names the row it refuses, and leaves out a row whose e-mail address
-  is already on file.
+  is already on file (in any case, in any script). A file that is not UTF-8 is refused whole,
+  with how to save it, so no letter is stored as a replacement mark.
 - **Backup.** A world backup carries the three tables as they are. Nothing in them acts by
   itself, so no rule changes them on restore; a draft whose task was still running then ends
   with the task, as any restored task does.
@@ -616,18 +644,66 @@ The people and companies the organization deals with, kept in this world's `harn
 Screen: **Sales Floor**, on the Infinite Mall menu (panel id `crm`). Command line: `crm list|show|
 summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import`.
 
-Checked: `test/harness-crm.test.js` (6: the record and its refusals; a draft through the real
+Checked: `test/harness-crm.test.js` (9: the record and its refusals; a draft through the real
 runner with a stand-in model function, with the address withheld, the report on the contact and
-out of memory, no workflow started, sub-tasks held on this computer; a contact deleted before
-its draft ends; CSV out and back; restart; the command line), `test/crm-ui.test.mjs` (the page's
-own controls over a real harness, with a scripted (not AI) agent writing the draft), the schema
-20 fixture. Picture: [evidence/sales-floor.png](evidence/sales-floor.png).
+out of memory, no workflow started, sub-tasks held on this computer; drafts cancelled when a
+contact is deleted or refuses; a record for this computer only that reaches no model elsewhere
+when the route is changed, in the app or behind it; an event log read whole for the contact's
+words while a stand-in model delegates, tries to remember and writes a file; a goal that
+always fits; CSV out and back; restart; the command line), `test/harness-clock-change.test.js`
+(a follow-up due from the start of its day in Chicago and in Tokyo), `test/crm-ui.test.mjs`
+(the page's own controls over a real harness, with a scripted (not AI) agent writing the
+draft), the schema 20 fixture. Picture: [evidence/sales-floor.png](evidence/sales-floor.png).
 
 Limits, said plainly: nothing is sent, so there is no sending policy to check yet; one fixed
 pipeline, no custom stages; no proposals, segments or charts; a draft task's own record still
-holds what it was handed after the contact is deleted; an agent can still ask to save a note
-with the `remember` tool, which the owner approves or denies one call at a time; no live model
-has written a draft here.
+holds what it was handed after the contact is deleted; a model that is answering when a draft
+is cancelled already has what it was handed (its reply is not kept); a draft task can still
+ask to write a file in its project folder, which the owner approves or denies one call at a
+time with the whole request in front of them; no live model has written a draft here.
+
+### Second independent review: the fixes, cron schedules and the Sales Floor (2026-12-28)
+
+Before this batch was merged, two reviewers who had not seen how it was written read the fix
+commit of the first review and the two pieces that review had not covered (4c and 6a), and a
+second pair tried to refute every finding by running it. 20 findings were confirmed: 1 high,
+5 medium, 14 low. All 20 are fixed, each with a test that fails with its fix set aside.
+
+- **High.** A draft asked for models on this computer only could still reach a model elsewhere:
+  a fallback off this computer could be added to the agent's route while the draft was open,
+  and the runner did not look at what the draft was asked for. Both are closed, as described in
+  6a above.
+- **Sales Floor.** The event log no longer repeats a contact's words for a task that holds its
+  record. A follow-up is due by the calendar day here, not by the instant of midnight in UTC.
+  A file that is not UTF-8 is refused. Deleting a contact or recording a refusal cancels its
+  open drafts. A long record gives way to the request instead of the task being refused with a
+  message about a field the owner did not type. A day the calendar does not have is refused in
+  the file, on the page and on the command line. Search and the known-address check work in any
+  case and script, and a search no longer matches the brackets a list of tags is stored
+  between. The page no longer says "on this computer" of a model setting it cannot place.
+- **Cron.** A schedule asked about inside the hour a clock change repeats no longer names a time
+  already gone, and a day field that starts with `*` is read as cron reads it.
+- **Library.** A restored backup files documents under the same name rule as the library itself,
+  so it never drops one the library accepted (two names that differ only in the case of a letter
+  outside A to Z). A second edit of a long paragraph, after the first changed how it is cut,
+  leaves the rest as written. An edit that moves the spaces inside words (1 000 to 10 00) is a
+  new wording and the document follows it.
+- **Models.** An endpoint that answers with a redirect was treated as one that could not be
+  reached, so the task moved to the fallback with a false reason. A redirect is now an answer:
+  it is never followed, the task fails with that reason, and nothing is asked of another model.
+- **Approval Office.** Two approval steps of one run that share a title had the same control
+  names. A step's name now always carries its own step id.
+- **Tests.** Approve is pinned to the call it names when it is not first in the queue. A model
+  that times out, a Claude Code that is not installed or does not start or answer, a worker
+  link that is off and a worker that never takes the job are each pinned as "not reached", at
+  the line that marks them and through the real runner. The command line's `run` is pinned as
+  the command that applies retention rules when it starts.
+
+After the fixes: `npm run check` 830 tests, 829 passed, 1 skipped by design; `xvfb-run -a npm run
+accept:ui` 98 of 98, with the Sales Floor step now reading every kind of event for the
+contact's name. One older test changed with the behaviour it described: `test/magnitude.test.js`
+expected "Could not reach" for a redirect; it now expects the redirect to be named, and still
+pins that it is never followed.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

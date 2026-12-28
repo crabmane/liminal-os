@@ -368,7 +368,10 @@ class Harness {
       }
       // The owner's standing instructions for this agent, its department, this project and everyone.
       this.academy.apply(id, agent, project);
-      this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
+      // A sub-task of a Sales Floor draft is named by its model, which was handed the contact's
+      // record. The task keeps that title; the event log names the draft it belongs to instead.
+      const draft = input.parentId != null ? this.crm.holds(input.parentId) : null;
+      this.events.append('task.created', { title: draft ? `Sub-task of draft ${draft.taskId.slice(0, 8)}` : title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
     return this.task(id);
@@ -492,7 +495,9 @@ class Harness {
     this.events.transaction(() => {
       this.run('UPDATE tool_calls SET state=?, output=?, updated_at=? WHERE id=?', state, text, this.now(), call.id);
       this.addMessage(call.taskId, { role: 'tool', content: text, toolCallId: call.ref, toolName: call.tool });
-      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary: text.slice(0, 200) }, { agentId: t.agent_id, taskId: call.taskId });
+      // In a task that holds a contact's record, a result's words stay in the task.
+      const summary = this.crm.holds(call.taskId) ? `${text.length} characters, kept in the task` : text.slice(0, 200);
+      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary }, { agentId: t.agent_id, taskId: call.taskId });
     });
   }
 
@@ -505,7 +510,10 @@ class Harness {
         const id = randomUUID(), summary = this.dev.summary(call, t) ?? this.plugins.approvalText(call) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
         approval = { id };
-        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: summary.slice(0, 700) }, { agentId: t.agentId, taskId: t.id });
+        // The request itself is kept whole for the owner to read; the event log says only that
+        // one waits, when the task holds a contact's record.
+        const said = this.crm.holds(t.id) ? `${call.tool.replaceAll('_', ' ')} in a task that holds a contact's record. Read the request in the Approval Office.` : summary.slice(0, 700);
+        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said }, { agentId: t.agentId, taskId: t.id });
       }
       this.callState(call.id, 'pending');
       if (t.status !== 'approval') this.setStatus(t.id, 'approval');

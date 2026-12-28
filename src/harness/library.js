@@ -38,45 +38,62 @@ function kindOf(v) {
 }
 const partTitle = (name, i, n) => (n > 1 ? `${name} · part ${i + 1} of ${n}`.slice(0, TITLE_MAX) : name);
 
-// A document's text after one of its parts was edited or deleted. Everything outside that part
-// stays exactly as it was written, spacing included: each part is found again in the text (its
-// words in order, whatever the spacing), an edited part's own stretch is replaced by its new
-// text, and a deleted part's stretch goes, with a blank line where it stood between two others.
-// If the parts cannot be found in the text again, the text becomes the parts, a blank line apart.
-const words = (x) => String(x).replace(/\s+/g, '');
-function rebuilt(text, parts) {
-  const plain = () => parts.join('\n\n');
-  const old = chunks(text), spans = [];
+// The words of a text in their order, with every run of spacing as one space.
+const words = (x) => String(x).trim().replace(/\s+/g, ' ');
+// Whether a text is these parts in their order with nothing but spacing between them. A part may
+// end inside a word (a long paragraph is cut by length), so the parts are walked through the text
+// and not compared word by word.
+function made(text, parts) {
+  const t = words(text);
   let at = 0;
-  for (const c of old) {
-    const re = new RegExp(c.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'g');
-    re.lastIndex = at;
-    const m = re.exec(text);
-    if (!m) return plain();
-    spans.push([m.index, m.index + m[0].length]);
-    at = m.index + m[0].length;
+  for (const p of parts) {
+    const q = words(p);
+    if (t.startsWith(q, at)) at += q.length;
+    else if (t[at] === ' ' && t.startsWith(q, at + 1)) at += q.length + 1;
+    else return false;
   }
-  const same = (i, j) => words(parts[i]) === words(old[j]);
-  if (parts.length === old.length) {
-    let out = '', from = 0;
-    spans.forEach(([a, b], i) => { out += text.slice(from, a) + (same(i, i) ? text.slice(a, b) : parts[i]); from = b; });
-    return out + text.slice(from);
+  return at === t.length;
+}
+// A document's text after one of its parts was edited or deleted. Everything outside that part
+// stays exactly as it was written, spacing included. The parts are walked through the text as it
+// stands (each one's words in order, whatever the spacing): a part that still stands keeps its
+// stretch; with as many parts as before (count), the one that does not is the edited one, and
+// its stretch, up to where the next part begins, becomes its new text; with fewer, the stretch
+// before the next standing part is a part that went, and leaves a blank line between two others.
+// The result must be the parts in their order and nothing else. If it is not, or the parts
+// cannot be walked, the text becomes the parts, a blank line apart.
+function rebuilt(text, parts, count) {
+  const plain = () => parts.join('\n\n');
+  const pattern = (p) => p.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  const here = (p, at) => { const re = new RegExp('\\s*(?:' + pattern(p) + ')', 'y'); re.lastIndex = at; const m = re.exec(text); return m ? at + m[0].length : -1; };
+  const next = (p, at) => { const re = new RegExp(pattern(p), 'g'); re.lastIndex = at; const m = re.exec(text); return m ? m.index : -1; };
+  if (parts.length > count || parts.some((p) => !p.trim())) return plain();
+  const edit = parts.length === count;
+  let out = '', at = 0, changed = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const end = here(parts[i], at);
+    if (end >= 0) { out += text.slice(at, end); at = end; continue; }
+    if (changed++ > count) return plain();
+    if (edit) {
+      if (changed > 1) return plain(); // one part is edited at a time
+      const k = i + 1 < parts.length ? next(parts[i + 1], at) : text.length;
+      if (k < 0) return plain();
+      const old = text.slice(at, k), lead = /^\s*/.exec(old)[0], tail = old.length > lead.length ? /\s*$/.exec(old)[0] : '';
+      out += lead + parts[i] + tail;
+      at = k;
+    } else {
+      const k = next(parts[i], at);
+      if (k < 0) return plain();
+      out = out.replace(/\s+$/, '');
+      if (out) out += '\n\n';
+      at = k; i--; // this part stands here: take it on the next turn
+    }
   }
-  if (parts.length === old.length - 1) {
-    let gone = 0;
-    while (gone < parts.length && same(gone, gone)) gone++;
-    if (!parts.every((p, i) => same(i, i < gone ? i : i + 1))) return plain();
-    const keep = spans.filter((_, i) => i !== gone);
-    let out = text.slice(0, gone === 0 ? spans[0][0] : 0), from = gone === 0 ? null : 0;
-    keep.forEach(([a, b], k) => {
-      const after = k === gone && gone > 0; // the first part after the one that went
-      out += from === null ? '' : after ? '\n\n' : text.slice(from, a);
-      out += text.slice(a, b);
-      from = b;
-    });
-    return out + (gone === old.length - 1 ? text.slice(spans[gone][1]) : text.slice(from));
-  }
-  return plain();
+  // What is left is spacing, or, after a deletion, the last parts that went.
+  const rest = text.slice(at);
+  if (edit && rest.trim()) return plain();
+  out += /\s*$/.exec(rest)[0];
+  return made(out, parts) ? out : plain();
 }
 
 class Library {
@@ -245,7 +262,7 @@ class Library {
       this.h.events.append('library.removed', { scope: d.scope, document: d.name, count: 0 });
       return;
     }
-    const body = rebuilt(d.body, parts);
+    const body = rebuilt(d.body, parts, d.parts);
     if (body === d.body && parts.length === d.parts) return;
     this.h.run('INSERT OR REPLACE INTO library_revisions(document_id,revision,name,body,sha256,bytes,changed_at) VALUES(?,?,?,?,?,?,?)', d.id, d.revision, d.name, d.body, d.sha256, d.bytes, d.updated_at);
     this.h.run('DELETE FROM library_revisions WHERE document_id=? AND revision<=?', d.id, d.revision - LIMITS.revisions);
@@ -326,11 +343,13 @@ function restoreLibrary(db) {
     db.prepare("UPDATE memories SET document_id=NULL WHERE document_id=? AND (source<>'document' OR scope<>? OR owner_id IS NOT ?)").run(r.id, r.scope, r.owner_id);
     const parts = db.prepare('SELECT COUNT(*) n FROM memories WHERE document_id=?').get(r.id).n;
     if (!parts) { unfile(r.rid, r.id); continue; }
-    // What the library shows must be what agents are handed under its name: the same characters
-    // in the same order, whatever the spacing between parts. And one document of a name per shelf.
-    const handed = untrusted(db, 'SELECT body FROM memories WHERE document_id=? ORDER BY n', r.id).map((p) => p.body).join('');
-    const shelf = JSON.stringify([r.scope, r.owner_id, r.name.toLowerCase()]);
-    if (words(handed) !== words(r.body) || names.has(shelf)) { unfile(r.rid, r.id); continue; }
+    // What the library shows must be what agents are handed under its name: the same words in
+    // the same order, with only spacing between the parts. And one document of a name per shelf,
+    // by the rule the library itself files under (byName: SQLite's lower(), which folds A to Z
+    // and no other letter), so a restore never drops a document the library accepted.
+    const handed = untrusted(db, 'SELECT body FROM memories WHERE document_id=? ORDER BY n', r.id).map((p) => p.body);
+    const shelf = JSON.stringify([r.scope, r.owner_id, r.name.replace(/[A-Z]/g, (c) => c.toLowerCase())]);
+    if (handed.some((p) => typeof p !== 'string') || !made(r.body, handed) || names.has(shelf)) { unfile(r.rid, r.id); continue; }
     names.add(shelf);
     db.prepare('UPDATE library_documents SET sha256=?, bytes=?, parts=? WHERE rowid=?').run(sha(r.body), size(r.body), parts, r.rid);
     kept.set(r.id, r);

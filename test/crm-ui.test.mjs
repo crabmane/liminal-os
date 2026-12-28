@@ -24,6 +24,10 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   window.mall = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return key === 'summary' ? { ...summary } : api[key](...args); }, onUpdate() {}, onHarness() {} };
   const ada = harness.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Dear Mara, the tide tables are ready.' }] } });
   const cy = harness.createAgent({ name: 'Cy', profession: 'Writer', provider: { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true } });
+  // Eve's own model is on this computer, but her route holds a setting this build refuses (as a
+  // file from another build, or one edited by hand, might).
+  const eve = harness.createAgent({ name: 'Eve', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  harness.run('UPDATE agents SET fallbacks=? WHERE id=?', JSON.stringify([{ kind: 'mystery', model: 'x' }]), eve.id);
   const project = api.harnessProjectCreate({ name: 'Sales' });
   await import('../src/ui/app.mjs?crm');
   const panel = document.getElementById('panel');
@@ -85,7 +89,7 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   await until(() => /Asked for a quote by Friday\./.test(panel.querySelector('.crm-history')?.textContent ?? ''));
 
   await until(() => btn('Save Mara Voss'));
-  field('Company of Mara Voss', 'Harbour Charts Ltd'); field('Follow-up date of Mara Voss', 'soon');
+  field('Company of Mara Voss', 'Harbour Charts Ltd'); field('Follow-up date of Mara Voss', '2027-02-31'); // a day the calendar does not have
   btn('Save Mara Voss').click();
   await until(() => /A follow-up is a date/.test(notice()));
   assert.equal(record().company, 'Harbour Charts', 'a refused change saved nothing');
@@ -103,6 +107,18 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   field('Request for the draft for Mara Voss', 'A short hello after the fair.');
   btn('Ask for a draft for Mara Voss').click();
   await until(() => /Cy has a model that runs off this computer/.test(notice()));
+  assert.equal(api.harnessState().tasks.length, 0, 'no task was made');
+
+  // A model setting that cannot be placed is not called "on this computer": the page says what
+  // the harness will say, and leaves the choice to the owner.
+  await until(() => btn('Ask for a draft for Mara Voss'));
+  assert.match(panel.textContent, /Eve \(a model setting this build refuses\)/);
+  choose('Agent for the draft for Mara Voss', eve.id);
+  assert.match(panel.textContent, /This agent has a model setting this build refuses, so where it runs cannot be told/);
+  assert.equal(control('Allow this contact’s record to be sent off this computer for this draft').disabled, false, 'the owner can allow it, or fix the setting');
+  field('Request for the draft for Mara Voss', 'A short hello after the fair.');
+  btn('Ask for a draft for Mara Voss').click();
+  await until(() => /Eve has a model that runs off this computer/.test(notice()));
   assert.equal(api.harnessState().tasks.length, 0, 'no task was made');
 
   await until(() => btn('Ask for a draft for Mara Voss'));
@@ -144,5 +160,5 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   assert.equal(contacts().length, 1, 'the first press deletes nothing');
   btn('Delete Mara Voss and its history for good').click();
   await until(() => contacts().length === 0 && /None yet\. Add one below\./.test(panel.textContent));
-  assert.match(notice(), /Deleted\. 1 task an agent ran for it keeps its own record in Command Mode\./);
+  assert.match(notice(), /Deleted\. 1 task written for it keeps its own record in Command Mode\./);
 });

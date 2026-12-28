@@ -58,10 +58,18 @@ test('the Approval Office shows what waits, and approving or denying there decid
   const all = [...panel.querySelectorAll('button')].map(b => b.textContent);
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two buttons share a name');
 
-  // The newer of the two is denied first. A press decides the call its name says: the older one
-  // still waits, under the same name as before, and nothing was written.
+  // Bo's request, the last in the queue, is approved first. A press decides the call its name
+  // says, wherever it stands: that one file is written, and the two before it still wait.
+  btn('Approve Bo’s write file in “Tide table”').click();
+  await until(() => api.harnessTask(second.id).task.status === 'done');
+  assert.equal(fs.readFileSync(file('table.md'), 'utf8'), 'Low tide at six.');
+  assert.deepEqual([api.harnessTask(first.id).task.status, api.harnessTask(again.id).task.status, fs.existsSync(file('notes.md'))], ['approval', 'approval', false], 'approving the last request approved no other');
+  await until(() => /Waiting for you \(2\)/.test(panel.textContent) && btn('Approve ' + nameOf(older)) && btn('Approve ' + nameOf(newer)));
+
+  // The newer of the two is denied next. The older one still waits, under the same name as
+  // before, and nothing was written.
   btn('Deny ' + nameOf(newer)).click();
-  await until(() => /Denied\. The agent is told\./.test(notice()) && /Waiting for you \(2\)/.test(panel.textContent));
+  await until(() => /Denied\. The agent is told\./.test(notice()) && /Waiting for you \(1\)/.test(panel.textContent));
   await until(() => ['done', 'failed'].includes(api.harnessTask(again.id).task.status));
   assert.equal(api.harnessTask(first.id).task.status, 'approval', 'the older call still waits for its own decision');
   assert.equal(fs.existsSync(file('notes.md')), false, 'the denied write did not happen, and the other was not approved by it');
@@ -69,16 +77,11 @@ test('the Approval Office shows what waits, and approving or denying there decid
   assert.equal(btn('Approve ' + nameOf(newer)), undefined);
   assert.equal(btn('Approve Ada’s write file in “Field note”'), undefined, 'and no shorter name passed to it');
 
-  // Approving one call writes that one file; Bo's still waits.
+  // Approving the call that is left writes its file.
   btn('Approve ' + nameOf(older)).click();
   await until(() => api.harnessTask(first.id).task.status === 'done');
   assert.equal(fs.readFileSync(file('notes.md'), 'utf8'), 'Low tide at six.');
-  assert.equal(fs.existsSync(file('table.md')), false);
-  await until(() => /Waiting for you \(1\)/.test(panel.textContent) && !btn('Approve ' + nameOf(older)));
-  btn('Deny Bo’s write file in “Tide table”').click();
   await until(() => /Waiting for you \(0\)/.test(panel.textContent));
-  await until(() => ['done', 'failed'].includes(api.harnessTask(second.id).task.status));
-  assert.equal(fs.existsSync(file('table.md')), false, 'the denied write did not happen');
   btn('Open Command Mode').click();
   await until(() => !panel.querySelector('section.approvals'));
   document.querySelector('#district-strip [data-district="nexus"]').click();
@@ -87,6 +90,56 @@ test('the Approval Office shows what waits, and approving or denying there decid
   await until(() => /Decided \(3\)/.test(panel.textContent));
   assert.match(panel.textContent, /Approved and carried out · Ada · write file · task “Field note”/);
   assert.match(panel.textContent, /Denied · Ada · write file · task “Field note”/);
-  assert.match(panel.textContent, /Denied · Bo · write file · task “Tide table”/);
+  assert.match(panel.textContent, /Approved and carried out · Bo · write file · task “Tide table”/);
   assert.match(panel.textContent, /Nothing is waiting\./);
+});
+
+// Two approval steps of one workflow run may share a title. Each button still names one step.
+test('two steps of one run that read the same are told apart by their own step ids, and a press decides the step it names', async t => {
+  keepGlobals(t, 'window', 'document');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-approval-steps-'));
+  const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
+  Object.assign(globalThis, { window, document: window.document });
+  const hub = new HarnessHub();
+  const api = hub.actions(() => ({ id: 'w', root, paused: false }));
+  const { harness } = hub.open('w', root, { paused: false });
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const summary = { worldId: 'w', worldLabel: 'Mall', projects: [], receipts: [], jobs: [], events: [], paused: false };
+  window.mall = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return key === 'summary' ? { ...summary } : api[key](...args); }, onUpdate() {}, onHarness() {} };
+  const project = api.harnessProjectCreate({ name: 'Garden' });
+  const flow = harness.automation.create({ name: 'Nightly release', projectId: project.id, enabled: true, steps: [
+    { id: 'legal', kind: 'approval', title: 'Sign-off', prompt: 'Has legal read it?' },
+    { id: 'money', kind: 'approval', title: 'Sign-off', prompt: 'Is the budget agreed?' }] });
+  const run = api.harnessWorkflowRun(flow.id);
+  await import('../src/ui/app.mjs?approval-steps');
+  const panel = document.getElementById('panel');
+  const notice = () => document.getElementById('notice').textContent;
+  const btn = name => [...panel.querySelectorAll('button')].find(b => b.textContent === name);
+  const until = async fn => {
+    for (let i = 0; i < 400; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 5)); }
+    assert.fail(panel.textContent.slice(0, 1800) + ' | notice: ' + notice());
+  };
+  const waiting = () => api.harnessApprovalOffice().items.filter(x => x.kind === 'step').map(x => x.stepId).sort();
+  await until(() => waiting().length === 2);
+  await until(() => document.querySelector('#district-strip [data-district="nexus"]'));
+  document.querySelector('#district-strip [data-district="nexus"]').click();
+  await until(() => btn('Approval Office'));
+  btn('Approval Office').click();
+  await until(() => btn('Approve Nightly release · Sign-off (step legal)') && btn('Approve Nightly release · Sign-off (step money)'));
+  const all = [...panel.querySelectorAll('button')].map(b => b.textContent);
+  assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two buttons share a name');
+  assert.ok(btn('Deny Nightly release · Sign-off (step legal)') && btn('Deny Nightly release · Sign-off (step money)'));
+  assert.match(panel.textContent, /Has legal read it\?/);
+  assert.match(panel.textContent, /Is the budget agreed\?/);
+
+  // The second of the two is approved: the first still waits, under the name it had.
+  btn('Approve Nightly release · Sign-off (step money)').click();
+  await until(() => /Approved\. The workflow goes on\./.test(notice()) && /Waiting for you \(1\)/.test(panel.textContent));
+  assert.deepEqual(waiting(), ['legal']);
+  const steps = () => Object.fromEntries(harness.all('SELECT step_id, status FROM workflow_steps WHERE run_id=?', run.id).map(s => [s.step_id, s.status]));
+  assert.deepEqual(steps(), { legal: 'waiting', money: 'done' });
+  assert.ok(btn('Deny Nightly release · Sign-off (step legal)'), 'the step that still waits kept its name');
+  btn('Deny Nightly release · Sign-off (step legal)').click();
+  await until(() => /Waiting for you \(0\)/.test(panel.textContent));
+  assert.equal(steps().legal !== 'waiting' && steps().money === 'done', true);
 });
