@@ -87,6 +87,34 @@ an Open button, so no tool needs walking to reach.
 - **Limits kept on purpose for now:** one room per building, first person only, no room in the 2D
   city or in the Godot edition.
 
+## Arranging the city
+
+City Hall has a section **Build and arrange the city**. Every tool there is an ordinary form and
+one allowlisted operation; none is locked, and there is no currency.
+
+| Tool | What it changes | Rule the main process keeps |
+| --- | --- | --- |
+| Theme | One of five looks (standard, corporate noir, Frutiger Aero, empty mall, long dusk): a tint on walls, lamps and air | Changes no building and no app |
+| This block | A park or a plaza in place of generated buildings; its two streets closed to traffic; an outer district's name and colour | A block with a named building keeps its plan; the first twelve districts keep their names |
+| Place a building | One of the building templates around the spot where you stand | Inside one block, clear of the streets and of every other building |
+| Street furniture, trees and vehicles | A part of the kit three metres in front of you | Only street parts; not inside a building; a placed vehicle is scenery and does not drive |
+| Your own 3D models | A `.glb` file kept with the world and stood in the street | Checked by `modelFromGlb` first, see [the asset pipeline](ASSET_PIPELINE.md) |
+| Change a building | Name, style, floors, room inside, the app behind the door; move or turn a building you placed | A named building can be changed but not moved or removed |
+| Where the agents work | A workplace for an agent other than its profession's | Only a building with a room; the character's pose still comes from recorded state |
+| Layouts | Save your changes as a file, load one, start from one of three examples, grow the streets from another seed, clear every change | A loaded file is validated whole before anything is replaced; Undo brings your own changes back |
+
+The saved document grew with these, and stays one small JSON value: `buildings`, `overrides`,
+`removed`, and now `posts` (agent to building), `districts`, `blocks`, `props`, `models` and
+`theme`. A document saved by an earlier version has none of the new fields and reads as before; a
+layout file leaves out every field its owner never used, so it still opens in an earlier version.
+Imported model files are the one thing kept beside the document, in the table `city_assets`, as
+the checked file's own bytes.
+
+Not built: roads stay on the grid (a street can be closed to traffic, not moved or added); the
+first twelve districts cannot be redrawn; a building's room is chosen from the generated kinds,
+not furnished by hand; a single building cannot be exported as a template of its own (a layout
+file is the unit that is shared); the Godot edition does not read any of these yet (M10).
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
@@ -103,8 +131,9 @@ with the same doors. It can also be chosen by hand. It is the "simplified 2D cit
 
 **The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
 shell or network access. It reaches saved state through the one existing IPC entry
-(`liminal2d:call`), where eleven `city*` operations are allowlisted and world-scoped. Layout files
-are chosen in the system's own dialogs by the main process; the window never sees a path.
+(`liminal2d:call`), where 27 `city*` operations are allowlisted and world-scoped (a test counts
+them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
+the main process; the window never sees a path.
 
 **Editions exchange files, never profiles.** The Godot edition reads the shared tables and, from
 M10, a layout file the owner exported. It opens no Electron database and no listener, as the

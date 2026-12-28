@@ -183,3 +183,19 @@ export function readGlb(input, limits = GLB_LIMITS) {
   if (!positions.length) fail('it holds no triangles.');
   return { positions: new Float32Array(positions), colors: new Float32Array(colors), triangles: positions.length / 9, min, max, nodes: names, collision, extras: nodes[roots[0]]?.extras ?? null };
 }
+
+// An imported model as the city keeps it: checked by readGlb, then stood on the ground with the
+// middle of its base at the origin. Returns { positions, colors, triangles, size: [w, h, d] }.
+// limits adds what an imported model may be on top of the reader's own bounds.
+export function modelFromGlb(bytes, { maxBytes, maxTriangles, maxSide }) {
+  const read = readGlb(bytes, { ...GLB_LIMITS, bytes: maxBytes, triangles: maxTriangles, nodes: 500, depth: 16, extent: 1000 });
+  const size = [0, 1, 2].map((i) => read.max[i] - read.min[i]);
+  if (Math.max(...size) > maxSide) fail(`it is ${Math.ceil(Math.max(...size))} m across; a model in the city is at most ${maxSide} m. Scale it down in the program that made it.`);
+  if (Math.max(...size) < 0.05) fail('it is smaller than 5 cm.');
+  const dx = (read.min[0] + read.max[0]) / 2, dy = read.min[1], dz = (read.min[2] + read.max[2]) / 2, positions = new Float32Array(read.positions.length);
+  for (let i = 0; i < positions.length; i += 3) { positions[i] = read.positions[i] - dx; positions[i + 1] = read.positions[i + 1] - dy; positions[i + 2] = read.positions[i + 2] - dz; }
+  // A glTF file keeps its colours in linear light; the city draws in display values (as its own palette is
+  // written), so each is turned back here. Without this an imported model comes out far too dark.
+  const colors = Float32Array.from(read.colors, (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
+  return { positions, colors, triangles: read.triangles, size: size.map((v) => Math.round(v * 100) / 100) };
+}

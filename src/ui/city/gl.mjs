@@ -16,6 +16,7 @@ layout(location=1) in vec3 iPos;
 layout(location=2) in vec3 iScale;
 layout(location=3) in vec4 iColor;
 layout(location=4) in vec4 iParam;
+layout(location=5) in vec3 aColor;
 uniform mat4 uViewProj;
 uniform vec2 uSnap;
 out vec3 vWorld; out vec3 vLocal; out vec3 vColor; out vec4 vParam; out vec3 vScale;
@@ -23,7 +24,7 @@ void main(){
   float c=cos(iColor.a), s=sin(iColor.a);
   vec3 p=aPos*iScale;
   vec3 w=vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z)+iPos;
-  vWorld=w; vLocal=p; vColor=iColor.rgb; vParam=iParam; vScale=iScale;
+  vWorld=w; vLocal=p; vColor=iColor.rgb*aColor; vParam=iParam; vScale=iScale;
   vec4 clip=uViewProj*vec4(w,1.0);
   if(uSnap.x>0.0 && clip.w>0.0){ vec2 g=clip.xy/clip.w; g=floor(g*uSnap+0.5)/uSnap; clip.xy=g*clip.w; }
   gl_Position=clip;
@@ -130,6 +131,7 @@ export function createRenderer(canvas) {
   }));
   gl.bindVertexArray(null);
   const skyVao = gl.createVertexArray();
+  const models = new Map(); // imported models by id: { vao, vbo, cbo, ibo, verts, count }
   let fbo = null, tex = null, depth = null, tw = 0, th = 0, lost = false;
   const stats = { instances: 0, draws: 0, width: 0, height: 0 };
   canvas.addEventListener?.('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
@@ -149,6 +151,31 @@ export function createRenderer(canvas) {
   return {
     gl, stats,
     get lost() { return lost; },
+    // An imported model: its own triangles and a colour for every corner, drawn where its instances
+    // say. Instances have the same 14 floats as the four solids'. A model may be open or wound
+    // either way, so both sides of its faces are drawn.
+    model(id, positions, colors) {
+      const old = models.get(id);
+      if (old) { gl.deleteVertexArray(old.vao); gl.deleteBuffer(old.vbo); gl.deleteBuffer(old.cbo); gl.deleteBuffer(old.ibo); }
+      const vao = gl.createVertexArray(), vbo = gl.createBuffer(), cbo = gl.createBuffer(), ibo = gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cbo); gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ibo);
+      [[1, 3, 0], [2, 3, 12], [3, 4, 24], [4, 4, 40]].forEach(([loc, size, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE * 4, off); gl.vertexAttribDivisor(loc, 1); });
+      gl.bindVertexArray(null);
+      models.set(id, { vao, vbo, cbo, ibo, verts: positions.length / 3, count: 0 });
+    },
+    hasModel: (id) => models.has(id),
+    // Where a model stands: count * STRIDE floats, as for upload().
+    stand(id, data, count) {
+      const m = models.get(id);
+      if (!m) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.ibo); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STRIDE), gl.STATIC_DRAW);
+      m.count = count;
+    },
     // Replace the instances of one mesh in one layer. data holds count * STRIDE floats.
     upload(mesh, data, count, layer = 0) {
       const m = layers[layer][mesh];
@@ -185,7 +212,16 @@ export function createRenderer(canvas) {
       gl.uniform1f(u.uFogDensity, env.fogDensity * (preset.fog ?? 1) * (frame.fogScale ?? 1)); gl.uniform1f(u.uNight, env.night); gl.uniform1f(u.uTime, frame.time);
       gl.uniform1f(u.uDither, preset.dither ? 1 : 0); gl.uniform1f(u.uWindows, preset.windows === false ? 0 : 1); gl.uniform1f(u.uWet, env.wet ?? 0);
       stats.instances = 0; stats.draws = 0;
+      // The four solids carry no colour of their own: their corners multiply the instance colour by one.
+      gl.vertexAttrib3f(5, 1, 1, 1);
       for (const m of layers.flat()) {
+        if (!m.count) continue;
+        gl.bindVertexArray(m.vao);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, m.verts, m.count);
+        stats.instances += m.count; stats.draws++;
+      }
+      gl.disable(gl.CULL_FACE);
+      for (const m of models.values()) {
         if (!m.count) continue;
         gl.bindVertexArray(m.vao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, m.verts, m.count);

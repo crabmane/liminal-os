@@ -3,7 +3,10 @@
 import { DISTRICTS, directory, opensOf, typeOf, validEdits } from '../../core/city/index.mjs';
 import { closedReason } from './view.mjs';
 import { citySettings } from './settings.mjs';
+import { cityBuild } from './build.mjs';
 import { normalizePrefs } from '../../core/city/index.mjs';
+
+let toolsOpen = false;
 
 export async function cityPanel({ call, act, say, node, button, row, text, box, openApp, city, hasPanel, finder, goRoom }) {
   const s = await call('cityState'), all = directory(s.seed, validEdits(s.edits));
@@ -34,6 +37,15 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
     tracker.append(list);
   }
   out.append(tracker);
+  // The building tools: place, change, landscape, theme, layouts.
+  const tools = node('details', null, { class: 'city-tools' }), summary = node('summary', 'Build and arrange the city');
+  // The section stays open across a change: every tool redraws the panel, and an owner arranging a block presses several.
+  if (toolsOpen) tools.setAttribute('open', '');
+  tools.addEventListener('toggle', () => { toolsOpen = tools.open === true || tools.hasAttribute('open'); });
+  let models = [];
+  try { models = await call('cityModels'); } catch { /* an older main process has no models */ }
+  tools.append(summary, cityBuild({ call, act, say, node, button, row, text, box, city }, { state: { ...s, edits: validEdits(s.edits) }, all, staff, models: Array.isArray(models) ? models : [] }));
+  out.append(tools);
 
   const filter = node('input', null, { type: 'search', id: 'city-filter', 'aria-label': 'Filter the city directory', placeholder: 'Filter buildings…', maxlength: '60', autocomplete: 'off', spellcheck: 'false' });
   const count = node('p', null, { class: 'muted', role: 'status', 'aria-live': 'polite' });

@@ -2,13 +2,15 @@
 // Everything that crosses a boundary (the window's IPC call, a file the owner picks, the Godot
 // edition) goes through these validators. Unknown fields and unknown versions are refused.
 import { STYLES, PLUGIN_TYPE, typeOf } from './types.mjs';
-import { PANELS } from './looks.mjs';
+import { PANELS, THEME_IDS } from './looks.mjs';
+import { ROOM_KINDS } from './interior.mjs';
+import { part } from './kit.mjs';
 import { CHUNK } from './districts.mjs';
 
 export const FORMAT = 'liminal-city/1';
 export const DEFAULT_SEED = 'liminal-city';
 export const LIMITS = Object.freeze({
-  buildings: 512, overrides: 2048, removed: 2048, importBytes: 512 * 1024,
+  buildings: 512, overrides: 2048, removed: 2048, importBytes: 512 * 1024, posts: 512, districts: 256, blocks: 1024, props: 512, models: 128, assets: 24, assetBytes: 2 * 1024 * 1024, assetTriangles: 20000, assetSide: 60,
   coord: 4096 * CHUNK, floors: 60, side: 52, name: 60,
 });
 const seedFormat = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
@@ -65,18 +67,19 @@ const look = (v, out) => {
   if (v.tint !== undefined) { if (!int(v.tint, 0, 3)) throw Error('A tint is 0 to 3.'); out.tint = v.tint; }
   if (v.floors !== undefined) { if (!int(v.floors, 1, LIMITS.floors)) throw Error(`A building has 1 to ${LIMITS.floors} floors.`); out.floors = v.floors; }
   if (v.app !== undefined) out.app = validApp(v.app);
+  if (v.room !== undefined) { if (!ROOM_KINDS.includes(v.room)) throw Error('Unknown kind of room.'); out.room = v.room; }
   return out;
 };
 // A change to a generated or named building. Position and size of those never change.
 export function validOverride(v) {
-  only(v, ['name', 'type', 'style', 'tint', 'floors', 'app'], 'A building change');
+  only(v, ['name', 'type', 'style', 'tint', 'floors', 'app', 'room'], 'A building change');
   const out = look(v, {});
   if (!Object.keys(out).length) throw Error('A building change must change something.');
   return out;
 }
 // A building the owner placed. x, z is its north-west corner in metres; rot is the door side.
 export function validBuilding(v) {
-  only(v, ['id', 'name', 'type', 'style', 'tint', 'floors', 'app', 'x', 'z', 'w', 'd', 'rot'], 'A building');
+  only(v, ['id', 'name', 'type', 'style', 'tint', 'floors', 'app', 'room', 'x', 'z', 'w', 'd', 'rot'], 'A building');
   const out = { id: validId(v.id) };
   if (!out.id.startsWith('u_')) throw Error('A placed building needs an id that starts with u_.');
   for (const k of ['name', 'type', 'style', 'floors']) if (v[k] === undefined) throw Error(`A placed building needs "${k}".`);
@@ -87,9 +90,59 @@ export function validBuilding(v) {
   out.rot = v.rot ?? 0;
   return out;
 }
-export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [] });
+// The rest of what an owner can arrange. All of it is optional in a saved city, so a city saved by
+// an earlier version reads as one with none of it.
+const AGENT = /^[A-Za-z0-9_-]{1,64}$/, OUTER = /^outer_-?\d{1,4}_-?\d{1,4}$/, BLOCK = /^-?\d{1,5},-?\d{1,5}$/, PROP = /^k_[a-f0-9]{8}$/, COLOR = /^#[0-9a-f]{6}$/;
+export const BLOCK_PATTERNS = Object.freeze(['park', 'plaza']);
+// A street part the owner stood somewhere: one of the kit's street, nature or vehicle parts.
+export const PLACEABLE = Object.freeze(['street', 'nature', 'vehicle']);
+export function validProp(v) {
+  only(v, ['id', 'part', 'x', 'z', 'rot'], 'A placed part');
+  if (typeof v.id !== 'string' || !PROP.test(v.id)) throw Error('A placed part needs an id.');
+  const k = typeof v.part === 'string' ? part(v.part) : null;
+  if (!k || !PLACEABLE.includes(k.category)) throw Error('That is not a part that can be placed in the street.');
+  for (const c of ['x', 'z']) if (!int(v[c], -LIMITS.coord, LIMITS.coord)) throw Error('That place is outside the city.');
+  if (!int(v.rot ?? 0, 0, 3)) throw Error('A part faces south (0), west (1), north (2) or east (3).');
+  return { id: v.id, part: v.part, x: v.x, z: v.z, rot: v.rot ?? 0 };
+}
+export function validDistrict(v) {
+  only(v, ['name', 'color'], 'A district');
+  const out = { name: validName(v.name) };
+  if (v.color !== undefined) { if (typeof v.color !== 'string' || !COLOR.test(v.color)) throw Error('A district colour is written like #7fe9ff.'); out.color = v.color; }
+  return out;
+}
+export function validBlock(v) {
+  only(v, ['pattern', 'street'], 'A block');
+  const out = {};
+  if (v.pattern !== undefined) { if (!BLOCK_PATTERNS.includes(v.pattern)) throw Error('A block can be laid out as a park or a plaza.'); out.pattern = v.pattern; }
+  if (v.street !== undefined) { if (v.street !== 'walk') throw Error('A block\'s streets are roads, or "walk" for people only.'); out.street = 'walk'; }
+  if (!Object.keys(out).length) throw Error('A block change must change something.');
+  return out;
+}
+// A 3D model the owner imported, stood somewhere. The model itself is kept by the store, not in
+// the city document; a placement names it by the id the store gave it.
+const ASSET = /^m_[a-f0-9]{12}$/, MODEL = /^q_[a-f0-9]{8}$/;
+export const validAssetId = (id) => { if (typeof id !== 'string' || !ASSET.test(id)) throw Error('That is not an imported model.'); return id; };
+export function validModel(v) {
+  only(v, ['id', 'asset', 'x', 'z', 'rot', 'scale'], 'A placed model');
+  if (typeof v.id !== 'string' || !MODEL.test(v.id)) throw Error('A placed model needs an id.');
+  for (const c of ['x', 'z']) if (!int(v[c], -LIMITS.coord, LIMITS.coord)) throw Error('That place is outside the city.');
+  if (!int(v.rot ?? 0, 0, 3)) throw Error('A model faces south (0), west (1), north (2) or east (3).');
+  if (!int(v.scale ?? 100, 10, 400)) throw Error('A model is shown at 10 to 400 percent of its size.');
+  return { id: v.id, asset: validAssetId(v.asset), x: v.x, z: v.z, rot: v.rot ?? 0, scale: v.scale ?? 100 };
+}
+export const validOuter = (id) => { if (typeof id !== 'string' || !OUTER.test(id)) throw Error('Only a district past the first twelve can be renamed.'); return id; };
+export const validBlockKey = (key) => { if (typeof key !== 'string' || !BLOCK.test(key)) throw Error('That is not a block.'); return key; };
+export const validAgentId = (id) => { if (typeof id !== 'string' || !AGENT.test(id)) throw Error('That is not an agent.'); return id; };
+export const validTheme = (id) => { if (!THEME_IDS.includes(id)) throw Error('Unknown city theme.'); return id; };
+export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [], posts: {}, districts: {}, blocks: {}, props: [], models: [], theme: 'standard' });
+const table = (v, max, what, key, value) => {
+  if (v === undefined) return {};
+  if (!plain(v) || Object.keys(v).length > max) throw Error(`Too many ${what}.`);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [key(k), value(x)]));
+};
 export function validEdits(v) {
-  only(v, ['buildings', 'overrides', 'removed'], 'City edits');
+  only(v, ['buildings', 'overrides', 'removed', 'posts', 'districts', 'blocks', 'props', 'models', 'theme'], 'City edits');
   if (!Array.isArray(v.buildings) || v.buildings.length > LIMITS.buildings) throw Error(`A city keeps at most ${LIMITS.buildings} placed buildings.`);
   if (!plain(v.overrides) || Object.keys(v.overrides).length > LIMITS.overrides) throw Error('Too many building changes.');
   if (!Array.isArray(v.removed) || v.removed.length > LIMITS.removed) throw Error('Too many removed buildings.');
@@ -99,7 +152,15 @@ export function validEdits(v) {
   for (const [id, o] of Object.entries(v.overrides)) { if (validId(id).startsWith('u_')) throw Error('Change a placed building directly.'); overrides[id] = validOverride(o); }
   const removed = [...new Set(v.removed.map(validId))];
   if (removed.some((id) => id.startsWith('u_'))) throw Error('A placed building is deleted, not listed as removed.');
-  return { buildings, overrides, removed };
+  if (v.props !== undefined && (!Array.isArray(v.props) || v.props.length > LIMITS.props)) throw Error(`A city keeps at most ${LIMITS.props} placed parts.`);
+  const props = (v.props ?? []).map(validProp);
+  if (new Set(props.map((p) => p.id)).size !== props.length) throw Error('Two placed parts share an id.');
+  if (v.models !== undefined && (!Array.isArray(v.models) || v.models.length > LIMITS.models)) throw Error(`A city keeps at most ${LIMITS.models} placed models.`);
+  const models = (v.models ?? []).map(validModel);
+  if (new Set(models.map((m) => m.id)).size !== models.length) throw Error('Two placed models share an id.');
+  return { buildings, overrides, removed,
+    posts: table(v.posts, LIMITS.posts, 'placed agents', validAgentId, validId), districts: table(v.districts, LIMITS.districts, 'renamed districts', validOuter, validDistrict),
+    blocks: table(v.blocks, LIMITS.blocks, 'changed blocks', validBlockKey, validBlock), props, models, theme: v.theme === undefined ? 'standard' : validTheme(v.theme) };
 }
 // A whole saved layout, as exported to a file and read by either edition.
 export function validLayout(v) {

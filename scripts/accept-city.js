@@ -243,6 +243,49 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   check('The allowlist refuses a key map that would take an app-wide key', !!badPrefs.error, badPrefs.error);
   const undone = await call(p, 'cityUndo');
   check('Undo after the relaunch gives the building its name back', undone.value?.counts?.changed === 0 && undone.value?.canUndo === false, undone.value?.counts);
+  // ---- City Hall's building tools: a theme, a street part, and an imported 3D model -----------------
+  const layerData = (key) => p.evaluate((k) => document.getElementById('city-layer').dataset[k] ?? '', key);
+  const tools = p.locator('#panel details.city-tools');
+  await tools.locator('summary').click();
+  await tools.locator('select[aria-label="City theme"]').selectOption('noir');
+  await tools.locator('button', { hasText: 'Use this theme' }).click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.theme === 'noir', null, { timeout: 15000 });
+  await p.waitForFunction(() => document.getElementById('notice').textContent.includes('City theme: Corporate noir.'), null, { timeout: 15000 });
+  const themed = await call(p, 'cityState');
+  check('A theme chosen in City Hall is saved and the open city takes it; the tools stay open for the next change',
+    themed.value?.edits?.theme === 'noir' && await tools.evaluate((d) => d.open), { theme: themed.value?.edits?.theme });
+  await tools.locator('select[aria-label="Part to place"]').selectOption('bench');
+  await tools.locator('.city-build > *', { has: p.locator('h3', { hasText: 'Street furniture' }) }).locator('button', { hasText: 'Place it in front of me' }).click();
+  await p.waitForFunction(() => document.getElementById('notice').textContent.includes('Part placed.'), null, { timeout: 15000 });
+  const withPart = await call(p, 'cityState');
+  const bench = withPart.value?.edits?.props?.[0];
+  check('A bench is placed three metres in front of the walker, not on the walker', withPart.value?.edits?.props?.length === 1 && bench.part === 'bench' && Math.abs(Math.hypot(bench.x - 36, bench.z - 52) - 3) < 1, withPart.value?.edits?.props);
+  // The file dialog belongs to the system, so the run answers it in the main process: first with a file that
+  // is no model, then with a part of the app's own kit. The page never sees a path either way.
+  const fake = path.join(chromium, 'not-a-model.glb');
+  fs.writeFileSync(fake, 'This is a text file with a model\'s name.\n'.repeat(4));
+  const answerDialog = (file) => app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+  await answerDialog(fake);
+  await tools.locator('button', { hasText: 'Import a .glb file' }).click();
+  await p.waitForFunction(() => /binary glTF/.test(document.getElementById('notice').textContent), null, { timeout: 15000 });
+  const afterFake = await call(p, 'cityModels');
+  check('A file that is not a model is refused in words and nothing is kept', afterFake.value?.length === 0, { notice: await p.locator('#notice').textContent(), kept: afterFake.value?.length });
+  await answerDialog(path.join(APP, 'assets', 'city', 'kit', 'car.glb'));
+  await tools.locator('button', { hasText: 'Import a .glb file' }).click();
+  await tools.locator('.city-models li').first().waitFor({ timeout: 15000 });
+  await tools.locator('.city-models li button', { hasText: 'Stand it in front of me' }).first().click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.models !== undefined && document.getElementById('notice').textContent.includes('placed.'), null, { timeout: 15000 });
+  const withModel = await call(p, 'cityState'), imported = await call(p, 'cityModels');
+  const stood = await layerData('models');
+  check('A checked .glb file is imported and stood in the street' + (webgl ? ', and the 3D view draws it' : ''),
+    imported.value?.length === 1 && imported.value[0].placed === 1 && withModel.value?.edits?.models?.length === 1 && (!webgl || stood === '1'),
+    { name: imported.value?.[0]?.name, triangles: imported.value?.[0]?.triangles, placed: imported.value?.[0]?.placed, drawn: stood });
+  const escape = await call(p, 'cityModelMesh', '../../etc/passwd');
+  check('The allowlist refuses a model id that is not one', !!escape.error, escape.error);
+  await shot(p, 'city-07-build-tools');
+  await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+  await p.waitForTimeout(800);
+  await shot(p, 'city-08-themed-street');
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();
   check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
   check('No page error after the relaunch', errors.length === 0, errors);

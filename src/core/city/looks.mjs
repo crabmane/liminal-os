@@ -40,6 +40,17 @@ export const PANELS = Object.freeze({
   hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'Customer records', approvals: 'the Approval Office',
   academy: 'the Training Academy', library: 'the Knowledge Library', studio: 'the Media Studio',
 });
+// City-wide looks the owner can choose. Each is a few multipliers over the same city: wall colour,
+// the light and fog of the hour, and the colour of the lamps. Nothing else changes.
+const TH = (name, about, wall, air, glow, lamp) => Object.freeze({ name, about, wall: Object.freeze(wall), air: Object.freeze(air), glow, lamp });
+export const THEMES = Object.freeze({
+  standard: TH('Standard', 'Overcast concrete, as generated.', [1, 1, 1], [1, 1, 1], 1, '#ffdb99'),
+  noir: TH('Corporate noir', 'Cold stone, blue shadows, white lamps.', [0.8, 0.84, 0.92], [0.82, 0.9, 1.06], 0.86, '#cfe0ff'),
+  aero: TH('Frutiger Aero', 'Clean glass and a bright, cool sky.', [1.04, 1.1, 1.14], [0.94, 1.08, 1.14], 1.12, '#dff6ff'),
+  mall: TH('Empty mall', 'Warm tile and cream light, after closing.', [1.1, 1.03, 0.92], [1.08, 1.0, 0.9], 1.0, '#ffe9c4'),
+  dusk: TH('Long dusk', 'Brick warmed by a low sun that never sets.', [1.04, 0.92, 0.86], [1.16, 0.92, 0.84], 0.92, '#ffc890'),
+});
+export const THEME_IDS = Object.freeze(Object.keys(THEMES));
 export const ACTIONS = Object.freeze({ finder: 'the Station Finder', map: 'the city map', travel: 'fast travel', room: 'a room of the local view' });
 // "Command Mode", "the Station Finder": what a building opens, in words. null when it opens nothing.
 export function opensLabel(opens) {

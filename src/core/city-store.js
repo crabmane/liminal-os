@@ -4,12 +4,12 @@
 // Only the owner's edits are kept: every generated block comes back from the seed (src/core/city).
 // Each change is one transaction, validated by the contract, with a bounded undo history and an
 // audit log. A stored document this code cannot read is refused and left as it is.
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const city = require('./city/index.mjs');
 
 const HISTORY = 40;
 const LOG_KEEP = 500;
-const CHANGES = Object.freeze(['name', 'type', 'style', 'tint', 'floors', 'app']);
+const CHANGES = Object.freeze(['name', 'type', 'style', 'tint', 'floors', 'app', 'room']);
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d;
 const chunkOf = (v) => Math.floor(v / city.CHUNK);
 
@@ -21,6 +21,7 @@ class CityStore {
       CREATE TABLE IF NOT EXISTS city_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), seed TEXT NOT NULL, edits TEXT NOT NULL, revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS city_history (id INTEGER PRIMARY KEY, seed TEXT NOT NULL, edits TEXT NOT NULL, damaged INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS city_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, op TEXT NOT NULL, target TEXT, detail TEXT);
+      CREATE TABLE IF NOT EXISTS city_assets (id TEXT PRIMARY KEY, name TEXT NOT NULL, bytes INTEGER NOT NULL, triangles INTEGER NOT NULL, size TEXT NOT NULL, data TEXT NOT NULL, added_at TEXT NOT NULL);
     `);
     this.db.prepare('INSERT OR IGNORE INTO city_state(singleton,seed,edits,revision) VALUES (1,?,?,0)').run(city.DEFAULT_SEED, JSON.stringify(city.emptyEdits()));
   }
@@ -93,6 +94,142 @@ class CityStore {
       return { edits };
     });
   }
+  // Where a placed building may stand: inside one block, clear of roads and walks, on free ground.
+  fits(seed, edits, b) {
+    const cx = chunkOf(b.x), cz = chunkOf(b.z), lx = b.x - cx * city.CHUNK, lz = b.z - cz * city.CHUNK, lo = city.ROAD + city.WALK;
+    if (lx < lo || lz < lo || lx + b.w > city.CHUNK - city.WALK || lz + b.d > city.CHUNK - city.WALK) throw Error('A building stands inside one block, clear of the roads and sidewalks.');
+    if (city.applyEdits(city.chunk(seed, cx, cz), edits).buildings.some((o) => o.id !== b.id && overlaps(b, o))) throw Error('Another building already stands there.');
+  }
+  // Move or turn a building the owner placed. Generated and named buildings stay where the seed put them.
+  move(id, to) {
+    city.validId(id);
+    if (!to || typeof to !== 'object' || Array.isArray(to)) throw Error('Say where the building goes.');
+    return this.change('move', id, { x: to.x, z: to.z, rot: to.rot }, (seed, edits) => {
+      const at = edits.buildings.findIndex((b) => b.id === id);
+      if (at < 0) throw Error(this.existsGenerated(seed, id) ? 'Only a building you placed can be moved.' : 'No such building in this city.');
+      const next = city.validBuilding({ ...edits.buildings[at], x: to.x ?? edits.buildings[at].x, z: to.z ?? edits.buildings[at].z, rot: to.rot ?? edits.buildings[at].rot });
+      this.fits(seed, edits, next);
+      edits.buildings[at] = next;
+      return { edits };
+    });
+  }
+  // Give an agent a workplace of the owner's choosing, or (null) give the choice back to its profession.
+  // Only the place is saved here: who the agent is and what it does stay in the app's own records.
+  assign(agentId, buildingId) {
+    city.validAgentId(agentId);
+    if (buildingId !== null) city.validId(buildingId);
+    return this.change('assign', agentId, { building: buildingId }, (seed, edits) => {
+      if (buildingId === null) { delete edits.posts[agentId]; return { edits }; }
+      const b = city.directory(seed, edits).find((x) => x.id === buildingId);
+      if (!b) throw Error('Choose a named building or one you placed or changed.');
+      if (!city.interior(b)) throw Error(b.name + ' has no inside to work in.');
+      if (!edits.posts[agentId] && Object.keys(edits.posts).length >= city.LIMITS.posts) throw Error(`A city keeps at most ${city.LIMITS.posts} placed agents.`);
+      edits.posts[agentId] = buildingId;
+      return { edits };
+    });
+  }
+  // Name a district past the first twelve, or (null) give it back its generated name.
+  nameDistrict(id, change) {
+    city.validOuter(id);
+    const clean = change === null ? null : city.validDistrict(change);
+    return this.change('district', id, clean, (seed, edits) => {
+      if (clean === null) delete edits.districts[id];
+      else { if (!edits.districts[id] && Object.keys(edits.districts).length >= city.LIMITS.districts) throw Error(`A city keeps at most ${city.LIMITS.districts} renamed districts.`); edits.districts[id] = clean; }
+      return { edits };
+    });
+  }
+  // Lay a block out as a park or a plaza, close its two streets to traffic, or (null) undo both.
+  // A block with a named building keeps its plan: those are the doors to the apps.
+  landscape(cx, cz, change) {
+    if (!Number.isInteger(cx) || !Number.isInteger(cz)) throw Error('That is not a block.');
+    const key = city.validBlockKey(cx + ',' + cz), clean = change === null ? null : city.validBlock(change);
+    return this.change('block', key, clean, (seed, edits) => {
+      if (clean === null) { delete edits.blocks[key]; return { edits }; }
+      if (clean.pattern && city.chunk(seed, cx, cz).buildings.some((b) => b.origin === 'landmark')) throw Error('A block with a named building keeps its plan.');
+      if (clean.pattern && edits.buildings.some((b) => chunkOf(b.x) === cx && chunkOf(b.z) === cz)) throw Error('Move or remove the buildings you placed on this block first.');
+      if (!edits.blocks[key] && Object.keys(edits.blocks).length >= city.LIMITS.blocks) throw Error(`A city keeps at most ${city.LIMITS.blocks} changed blocks.`);
+      edits.blocks[key] = { ...edits.blocks[key], ...clean };
+      return { edits };
+    });
+  }
+  setTheme(id) { return this.change('theme', null, { theme: id }, (seed, edits) => { edits.theme = city.validTheme(id); return { edits }; }); }
+  // Stand a street part somewhere: a bench, a tree, a parked car. Not inside a building.
+  addProp(input) {
+    const p = city.validProp({ rot: 0, ...input, id: 'k_' + randomBytes(4).toString('hex') });
+    return this.change('prop', p.id, { part: p.part, x: p.x, z: p.z }, (seed, edits) => {
+      if (edits.props.length >= city.LIMITS.props) throw Error(`A city keeps at most ${city.LIMITS.props} placed parts.`);
+      if (city.applyEdits(city.chunk(seed, chunkOf(p.x), chunkOf(p.z)), edits).buildings.some((b) => p.x > b.x && p.x < b.x + b.w && p.z > b.z && p.z < b.z + b.d)) throw Error('A building stands there.');
+      edits.props.push(p);
+      return { edits };
+    });
+  }
+  removeProp(id) {
+    return this.change('unprop', id, null, (seed, edits) => {
+      const n = edits.props.findIndex((p) => p.id === id);
+      if (n < 0) throw Error('No such placed part.');
+      edits.props.splice(n, 1);
+      return { edits };
+    });
+  }
+  // ---- 3D models the owner imported ----------------------------------------------------------------
+  // A model is a .glb file the owner chose. It is read by the city's guarded reader before anything
+  // is kept: static triangles only, nothing outside the file, bounded in bytes, triangles and size.
+  // The checked file's own bytes are stored (as base64 text, so every saved row can be read and written down),
+  // so a backup of the world holds them.
+  models() {
+    const placed = this.read().edits.models;
+    return this.db.prepare('SELECT id,name,bytes,triangles,size,added_at FROM city_assets ORDER BY added_at,id').all()
+      .map((r) => ({ id: r.id, name: r.name, bytes: r.bytes, triangles: r.triangles, size: JSON.parse(r.size), addedAt: r.added_at, placed: placed.filter((m) => m.asset === r.id).length }));
+  }
+  addModel(name, bytes) {
+    const clean = city.validName(name);
+    if (!(bytes instanceof Uint8Array)) throw Error('Choose a .glb file.');
+    const L = city.LIMITS, made = city.modelFromGlb(bytes, { maxBytes: L.assetBytes, maxTriangles: L.assetTriangles, maxSide: L.assetSide });
+    const id = 'm_' + createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+    return this.tx(() => {
+      if (!this.db.prepare('SELECT id FROM city_assets WHERE id=?').get(id)) {
+        if (this.db.prepare('SELECT COUNT(*) n FROM city_assets').get().n >= L.assets) throw Error(`A world keeps at most ${L.assets} imported models. Remove one first.`);
+        this.db.prepare('INSERT INTO city_assets(id,name,bytes,triangles,size,data,added_at) VALUES (?,?,?,?,?,?,?)').run(id, clean, bytes.length, made.triangles, JSON.stringify(made.size), Buffer.from(bytes).toString('base64'), this.now());
+        this.note('model', id, { name: clean, bytes: bytes.length, triangles: made.triangles });
+      }
+      return { id, models: this.models() };
+    });
+  }
+  // The triangles of a model, for the window to draw. Read again from the stored file every time.
+  modelMesh(id) {
+    const r = this.db.prepare('SELECT data FROM city_assets WHERE id=?').get(city.validAssetId(id));
+    if (!r) throw Error('No such imported model.');
+    const L = city.LIMITS;
+    return city.modelFromGlb(new Uint8Array(Buffer.from(String(r.data), 'base64')), { maxBytes: L.assetBytes, maxTriangles: L.assetTriangles, maxSide: L.assetSide });
+  }
+  removeModel(id) {
+    city.validAssetId(id);
+    return this.tx(() => {
+      const used = this.read().edits.models.filter((m) => m.asset === id).length;
+      if (used) throw Error(`This model stands in the city ${used === 1 ? 'once' : used + ' times'}. Remove it from the street first.`);
+      if (!this.db.prepare('DELETE FROM city_assets WHERE id=?').run(id).changes) throw Error('No such imported model.');
+      this.note('unmodel', id, null);
+      return { models: this.models() };
+    });
+  }
+  placeModel(input) {
+    const m = city.validModel({ rot: 0, scale: 100, ...input, id: 'q_' + randomBytes(4).toString('hex') });
+    return this.change('stand', m.id, { asset: m.asset, x: m.x, z: m.z }, (seed, edits) => {
+      if (!this.db.prepare('SELECT id FROM city_assets WHERE id=?').get(m.asset)) throw Error('No such imported model.');
+      if (edits.models.length >= city.LIMITS.models) throw Error(`A city keeps at most ${city.LIMITS.models} placed models.`);
+      if (city.applyEdits(city.chunk(seed, chunkOf(m.x), chunkOf(m.z)), edits).buildings.some((b) => m.x > b.x && m.x < b.x + b.w && m.z > b.z && m.z < b.z + b.d)) throw Error('A building stands there.');
+      edits.models.push(m);
+      return { edits };
+    });
+  }
+  unplaceModel(id) {
+    return this.change('unstand', id, null, (seed, edits) => {
+      const n = edits.models.findIndex((m) => m.id === id);
+      if (n < 0) throw Error('No such placed model.');
+      edits.models.splice(n, 1);
+      return { edits };
+    });
+  }
   existsGenerated(seed, id) {
     const g = /^g_(-?\d+)_(-?\d+)_\d+$/.exec(id);
     if (g) return city.chunk(seed, Number(g[1]), Number(g[2])).buildings.some((b) => b.id === id);
@@ -102,12 +239,9 @@ class CityStore {
   place(input) {
     const b = city.validBuilding({ tint: 0, rot: 0, ...input, id: 'u_' + randomUUID() });
     if (!city.typeOf(b.type)) throw Error('That building type comes from a plugin that is not switched on.');
-    const cx = chunkOf(b.x), cz = chunkOf(b.z), lx = b.x - cx * city.CHUNK, lz = b.z - cz * city.CHUNK, lo = city.ROAD + city.WALK;
-    if (lx < lo || lz < lo || lx + b.w > city.CHUNK - city.WALK || lz + b.d > city.CHUNK - city.WALK) throw Error('A building stands inside one block, clear of the roads and sidewalks.');
     return this.change('place', b.id, { type: b.type, x: b.x, z: b.z }, (seed, edits) => {
       if (edits.buildings.length >= city.LIMITS.buildings) throw Error(`A city keeps at most ${city.LIMITS.buildings} placed buildings.`);
-      const there = city.applyEdits(city.chunk(seed, cx, cz), edits).buildings;
-      if (there.some((o) => overlaps(b, o))) throw Error('Another building already stands there.');
+      this.fits(seed, edits, b);
       edits.buildings.push(b);
       return { edits };
     });
@@ -148,7 +282,10 @@ class CityStore {
   }
   export(name = 'City layout') {
     const s = this.read();
-    return JSON.stringify(city.validLayout({ format: city.FORMAT, seed: s.seed, name, edits: s.edits }), null, 2);
+    const layout = city.validLayout({ format: city.FORMAT, seed: s.seed, name, edits: s.edits }), blank = city.emptyEdits();
+    // What the owner never used is left out, so a plain city still reads in an earlier version of the app.
+    for (const k of ['posts', 'districts', 'blocks', 'props', 'models', 'theme']) if (JSON.stringify(layout.edits[k]) === JSON.stringify(blank[k])) delete layout.edits[k];
+    return JSON.stringify(layout, null, 2);
   }
   import(text) {
     if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > city.LIMITS.importBytes) throw Error('A city layout file is at most 512 KB.');

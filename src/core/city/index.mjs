@@ -15,3 +15,4 @@ export * from './interior.mjs';
 export * from './live.mjs';
 export * from './registry.mjs';
 export * from './people.mjs';
+export * from './templates.mjs';

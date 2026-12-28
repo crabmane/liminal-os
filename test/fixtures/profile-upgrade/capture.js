@@ -115,6 +115,18 @@ function drive(source, profile) {
   step('wing-many', can(m.layout, 'wingSetMany'), () => m.layout.wingSetMany(SEED, [[5, -2], [6, -2], [3, -2]], 'plant'));
   step('building', !!m.build, () => { m.build.build(SEED, [7, 3], { kind: 'server_room' }); m.build.build(SEED, [8, 3], { kind: 'commons' }); });
   step('city', !!m.city, () => { m.city.alter('central.city-hall', { name: 'Town Hall' }); m.city.place({ name: 'Annex', type: 'vacant', style: 'house', floors: 2, x: 212, z: -236, w: 8, d: 8 }); });
+  // City building tools: a placed building turned, an agent given a workplace, an outer district named, a block
+  // laid out, a theme, a street part, and one imported model standing in the street (a part of the app's own kit).
+  step('city-build', can(m.city, 'addModel'), () => {
+    m.city.move(m.city.state().edits.buildings[0].id, { rot: 1 });
+    m.city.assign('agent-sample', 'central.city-hall');
+    m.city.nameDistrict('outer_4_0', { name: 'Harbour', color: '#7fb8d9' });
+    m.city.landscape(8, -3, { pattern: 'park', street: 'walk' });
+    m.city.setTheme('dusk');
+    m.city.addProp({ part: 'bench', x: 232, z: -216, rot: 1 });
+    const model = m.city.addModel('Awning', new Uint8Array(fs.readFileSync(path.join(source, 'assets', 'city', 'kit', 'awning.glb'))));
+    m.city.placeModel({ asset: model.id, x: 236, z: -226 });
+  });
 
   step('pack', can(m.eco, 'install'), () => {
     for (const version of ['1.0.0', '1.1.0']) {

@@ -2,7 +2,7 @@
 // Every solid is one of four unit meshes, so a whole district is a handful of draw calls.
 import { MESH, KIND, STRIDE } from './gl.mjs';
 import { hexRgb } from './math.mjs';
-import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, part, place, SLOT_DEFAULTS } from '../../core/city/index.mjs';
+import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS } from '../../core/city/index.mjs';
 
 export const PRESETS = Object.freeze({
   ps1: Object.freeze({ id: 'ps1', label: 'Retro PS1', height: 240, snap: true, dither: true, smooth: false, radius: 2, fog: 1.7, labels: 6 }),
@@ -27,8 +27,8 @@ function put(list, x, y, z, sx, sy, sz, c, rot = 0, kind = KIND.plain, a = 0, b 
 }
 // One part of the kit (src/core/city/kit.mjs) as instances: out is the four lists, one per mesh.
 // slots gives the part's "$" colours as [r, g, b]; it has to name every slot (start from SLOT_RGB).
-export function putPart(out, id, x, y, z, quarter = 0, slots = SLOT_RGB) {
-  for (const [mesh, px, py, pz, sx, sy, sz, c, kind, turn] of place(id, x, y, z, quarter, slots, P)) {
+export function putPart(out, id, x, y, z, quarter = 0, slots = SLOT_RGB, palette = P) {
+  for (const [mesh, px, py, pz, sx, sy, sz, c, kind, turn] of place(id, x, y, z, quarter, slots, palette)) {
     out[MESH[mesh]].push(px, py, pz, sx, sy, sz, c[0], c[1], c[2], -turn * Math.PI / 2, KIND[kind] ?? KIND.plain, 0, 0, 0);
   }
 }
@@ -38,20 +38,28 @@ function idNumber(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 
 // lit(building) returns the share of lit windows from real activity, or null for "scenery".
 // lod 0 is a block drawn in full; lod 1 is a block far from the camera: its buildings, roofs,
 // signs and streetlights, without street furniture, door frames or roof clutter.
-export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () => null, lod = 0 } = {}) {
+// theme is one of THEMES: it tints the walls and colours the lamps, nothing else.
+const themed = new Map();
+function paletteOf(theme) {
+  if (!themed.has(theme)) themed.set(theme, { ...P, lamp: hexRgb(theme.lamp) });
+  return themed.get(theme);
+}
+export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () => null, lod = 0, theme = THEMES.standard } = {}) {
   const out = [[], [], [], []], box = out[MESH.box], wedge = out[MESH.wedge];
   const d = district(block.districtId), ground = d ? hexRgb(d.ground) : OUTER_GROUND, accent = d ? hexRgb(d.color) : OUTER_ACCENT;
   const x0 = block.cx * CHUNK, z0 = block.cz * CHUNK, mid = CHUNK / 2, bm = ROAD + (CHUNK - ROAD) / 2, bs = CHUNK - ROAD;
   put(box, x0 + mid, -0.3, z0 + mid, CHUNK, 0.3, CHUNK, ASPHALT);
-  put(box, x0 + ROAD / 2, 0, z0 + mid, ROAD, 0.05, CHUNK, ASPHALT, 0, KIND.road);
-  put(box, x0 + mid, 0, z0 + ROAD / 2, CHUNK, 0.05, ROAD, ASPHALT, 0, KIND.road);
+  // A block's two streets: asphalt with a centre line, or paving when the owner closed them to traffic.
+  const walk = block.street === 'walk', palette = paletteOf(theme), tw = theme.wall;
+  put(box, x0 + ROAD / 2, 0, z0 + mid, ROAD, 0.05, CHUNK, walk ? PAVING : ASPHALT, 0, walk ? KIND.plain : KIND.road);
+  put(box, x0 + mid, 0, z0 + ROAD / 2, CHUNK, 0.05, ROAD, walk ? PAVING : ASPHALT, 0, walk ? KIND.plain : KIND.road);
   put(box, x0 + bm, 0, z0 + bm, bs, 0.18, bs, CONCRETE);
   const inner = block.pattern === 'park' ? GRASS : block.pattern === 'plaza' ? PAVING : shade(ground, 1.15);
   put(box, x0 + bm, 0.18, z0 + bm, bs - 4, 0.04, bs - 4, inner);
 
   const full = lod === 0 && preset.props !== false, street = { ...SLOT_RGB, $accent: accent };
   for (const b of block.buildings) {
-    const look = LOOK[b.style] ?? LOOK.brutalist, wall = look.wall[b.tint % 4], cx = b.x + b.w / 2, cz = b.z + b.d / 2, n = idNumber(b.id);
+    const look = LOOK[b.style] ?? LOOK.brutalist, base = look.wall[b.tint % 4], wall = [Math.min(1, base[0] * tw[0]), Math.min(1, base[1] * tw[1]), Math.min(1, base[2] * tw[2])], cx = b.x + b.w / 2, cz = b.z + b.d / 2, n = idNumber(b.id);
     const slots = { ...SLOT_RGB, $wall: wall, $trim: shade(wall, 0.55), $accent: accent };
     const real = lit(b), share = real ?? look.lit;
     put(box, cx, 0.2, cz, b.w, b.h, b.d, wall, 0, look.windows && preset.windows !== false ? KIND.building : KIND.plain, share, n);
@@ -83,9 +91,15 @@ export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () =
   for (const p of block.props) {
     const k = part(p.part);
     if (!k || (!full && p.part !== 'streetlight')) continue;
-    putPart(out, p.part, p.x, k.on === 'road' ? 0.06 : 0.2, p.z, p.rot, street);
+    putPart(out, p.part, p.x, k.on === 'road' ? 0.06 : 0.2, p.z, p.rot, street, palette);
   }
   return out.map((list) => new Float32Array(list));
+}
+// The hour's light under a city theme: its air tints the fog and the sky, its glow the ambient light.
+export function themedEnv(env, theme) {
+  if (!theme || theme === THEMES.standard) return env;
+  const mul = (c, m) => c.map((v, i) => Math.min(1, v * m[i]));
+  return { ...env, fog: mul(env.fog, theme.air), zenith: mul(env.zenith, theme.air), ambient: env.ambient.map((v) => Math.min(1, v * theme.glow)) };
 }
 // The light inside a building: even, cool, fluorescent, the same at every hour.
 export const INDOOR = Object.freeze({ sun: [0.19, 0.95, 0.24], sunColor: [0.42, 0.42, 0.4], ambient: [0.56, 0.57, 0.56], fog: [0.03, 0.03, 0.04], zenith: [0.03, 0.03, 0.04], fogDensity: 0.006, night: 0.55, wet: 0 });

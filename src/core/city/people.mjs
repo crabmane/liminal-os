@@ -33,11 +33,13 @@ export function poseOf(agent) {
 // Who works where. agents is the recorded roster in hiring order; buildings is directory(seed, edits).
 // An agent keeps its seat when others are hired after it: seats are handed out in hiring order,
 // each agent taking the seat its id points at, or the next free one.
-export function staffing(agents, buildings) {
+// posts is the owner's own placing of agents (agent id to building id); it wins over the profession.
+export function staffing(agents, buildings, posts = {}) {
   const out = new Map(), taken = new Map();
   for (const a of Array.isArray(agents) ? agents : []) {
     if (!a || typeof a.id !== 'string') continue;
-    const work = first(buildings, WORKPLACES[a.profession] ?? FALLBACK) ?? first(buildings, FALLBACK), home = first(buildings, HOMES) ?? work;
+    const chosen = typeof posts?.[a.id] === 'string' ? buildings.find((b) => b.id === posts[a.id] && interior(b)) : null;
+    const work = chosen ?? first(buildings, WORKPLACES[a.profession] ?? FALLBACK) ?? first(buildings, FALLBACK), home = first(buildings, HOMES) ?? work;
     if (!work) continue;
     const room = interior(work), seats = room?.seats ?? [], used = taken.get(work.id) ?? new Set();
     let seat = null;
@@ -47,7 +49,7 @@ export function staffing(agents, buildings) {
       if (!used.has(n)) { used.add(n); seat = n; }
     }
     taken.set(work.id, used);
-    out.set(a.id, { agentId: a.id, workId: work.id, homeId: home.id, seat });
+    out.set(a.id, { agentId: a.id, workId: work.id, homeId: home.id, seat, placed: !!chosen });
   }
   return out;
 }
@@ -60,11 +62,11 @@ function byDoor(building, n) {
 }
 // Every agent as a character: who it is, where it is, and what it is doing, in words.
 // state is the window's harnessState answer. Returns [] when nothing is recorded.
-export function peopleOf(state, buildings) {
+export function peopleOf(state, buildings, posts = {}) {
   const agents = Array.isArray(state?.agents) ? state.agents : [], tasks = Array.isArray(state?.tasks) ? state.tasks : [];
-  const posts = staffing(agents, buildings), byId = new Map(buildings.map((b) => [b.id, b])), waiting = new Map(), out = [];
+  const staff = staffing(agents, buildings, posts), byId = new Map(buildings.map((b) => [b.id, b])), waiting = new Map(), out = [];
   for (const a of agents) {
-    const post = posts.get(a?.id);
+    const post = staff.get(a?.id);
     if (!post) continue;
     const pose = poseOf(a), work = byId.get(post.workId), home = byId.get(post.homeId), room = interior(work), seat = post.seat === null ? null : room.seats[post.seat];
     const job = tasks.find((t) => t.agentId === a.id && !['done', 'failed', 'cancelled'].includes(t.status));

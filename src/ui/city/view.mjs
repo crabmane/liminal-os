@@ -5,7 +5,7 @@
 import { createRenderer, MESH, STRIDE } from './gl.mjs';
 import { project, clamp } from './math.mjs';
 import { createWorld, chunkOf } from './world.mjs';
-import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR } from './scene.mjs';
+import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR, themedEnv } from './scene.mjs';
 import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
 import { figure, seated, badge, WALKER } from './figure.mjs';
@@ -15,7 +15,7 @@ import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
-  peopleOf, employeesOf, passersBy, passerAt, PASSERBY_LABEL, CHUNK } from '../../core/city/index.mjs';
+  peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
@@ -55,6 +55,7 @@ export function cityView(ctx) {
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
   let inside = null; // { building, room, back, shown } while the walker is in a building's room
+  let models = new Map(); // imported models in use: id -> { size } once its triangles are with the renderer
   let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
@@ -63,7 +64,33 @@ export function cityView(ctx) {
   const preset = () => PRESETS[prefs.preset] ?? PRESETS[DEFAULT_PRESET];
   const mode = () => (isFlat() ? 'top' : inside ? 'first' : prefs.mode);
   // What stops the walker: the room's walls and furniture inside, the city's buildings and props outside.
-  const ground = { solid: (x, z, r) => (inside ? (roomSolid(inside.room, x, z, r) ? inside.room : null) : world.solid(x, z, r)) };
+  // An imported model stops the walker like a box of its own size.
+  function modelAt(x, z, r) {
+    for (const m of saved.edits?.models ?? []) {
+      const size = models.get(m.asset)?.size;
+      if (!size) continue;
+      const k = m.scale / 100, w = (m.rot % 2 ? size[2] : size[0]) * k / 2, d = (m.rot % 2 ? size[0] : size[2]) * k / 2;
+      if (x + r > m.x - w && x - r < m.x + w && z + r > m.z - d && z - r < m.z + d) return m;
+    }
+    return null;
+  }
+  const ground = { solid: (x, z, r) => (inside ? (roomSolid(inside.room, x, z, r) ? inside.room : null) : world.solid(x, z, r) ?? modelAt(x, z, r)) };
+  // Fetch the triangles of the models that stand in the city and tell the renderer where each stands.
+  // The window never reads a file: the main process read and checked each model when it was imported.
+  async function standModels() {
+    const placed = saved.edits?.models ?? [];
+    for (const id of new Set(placed.map((m) => m.asset))) {
+      if (models.has(id)) continue;
+      try { const mesh = await ctx.call('cityModelMesh', id); models.set(id, { size: mesh.size }); renderer?.model?.(id, new Float32Array(mesh.positions), new Float32Array(mesh.colors)); }
+      catch { models.set(id, { size: null }); /* a layout that names a model this world does not have: nothing is drawn for it */ }
+    }
+    for (const id of models.keys()) {
+      const mine = placed.filter((m) => m.asset === id), data = new Float32Array(mine.length * STRIDE);
+      mine.forEach((m, i) => data.set([m.x, 0.2, m.z, m.scale / 100, m.scale / 100, m.scale / 100, 1, 1, 1, -m.rot * Math.PI / 2, 0, 0, 0, 0], i * STRIDE));
+      renderer?.stand?.(id, data, mine.length);
+    }
+    layer.dataset.models = String(placed.filter((m) => models.get(m.asset)?.size).length);
+  }
   const mapMode = () => mode() === 'top' || mode() === 'iso';
   const surface = () => (isFlat() ? flatCanvas : canvas);
   const focusView = () => surface().focus?.();
@@ -122,8 +149,10 @@ export function cityView(ctx) {
       setPluginTypes(s.pluginTypes ?? []);
       saved = { seed: s.seed, edits: validEdits(s.edits) };
       leave(true);
-      world.set({ ...saved, preset: preset() });
-      [player.x, player.z] = settle(world, player.x, player.z);
+      world.set({ ...saved, preset: preset(), theme: THEMES[saved.edits.theme] ?? THEMES.standard });
+      layer.dataset.theme = saved.edits.theme;
+      await standModels();
+      [player.x, player.z] = settle(ground, player.x, player.z);
       trouble.hidden = true;
     } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
   }
@@ -136,7 +165,7 @@ export function cityView(ctx) {
     const pulse = pulseOf(state, machine), key = pulseKey(pulse);
     const changed = key !== live.key;
     live = { state: pulse ? state : null, pulse, key };
-    people = pulse ? peopleOf(state, named()).map((p) => ({ ...p, rgb: { skin: hexRgb(p.look.skin), top: hexRgb(p.look.top), bottom: hexRgb(p.look.top).map((v) => v * 0.45), hair: hexRgb(p.look.hair) } })) : [];
+    people = pulse ? peopleOf(state, named(), saved.edits?.posts ?? {}).map((p) => ({ ...p, rgb: { skin: hexRgb(p.look.skin), top: hexRgb(p.look.top), bottom: hexRgb(p.look.top).map((v) => v * 0.45), hair: hexRgb(p.look.hair) } })) : [];
     layer.dataset.people = String(people.length);
     if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
     return pulse;
@@ -171,7 +200,7 @@ export function cityView(ctx) {
     const { back, building } = inside;
     inside = null;
     Object.assign(player, { x: back.x, z: back.z, yaw: back.yaw, pitch: 0 });
-    world.touch(); apply(); hudDue = 0;
+    world.touch(); apply(); hudDue = 0; void standModels();
     if (!quiet) ctx.say('Back on the street by ' + building.name + '.');
     return true;
   }
@@ -354,7 +383,8 @@ export function cityView(ctx) {
       return;
     }
     const d = district(world.block(chunkOf(player.x), chunkOf(player.z)).districtId);
-    const where = d ? d.n + ' ' + d.name : 'Outer city';
+    const outer = d ? null : world.block(chunkOf(player.x), chunkOf(player.z)).districtId;
+    const where = d ? d.n + ' ' + d.name : saved.edits?.districts?.[outer]?.name ?? 'Outer city';
     if (place.textContent !== where) place.textContent = where;
     layer.dataset.district = d ? d.id : 'outer';
     near = world.door(player.x, player.z);
@@ -410,7 +440,7 @@ export function cityView(ctx) {
       const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
       if (inside) {
-        if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); inside.shown = true; }
+        if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
       } else {
         const around = world.around(cam.focus[0], cam.focus[1], cam.radius);
         if (around.changed) around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0));
@@ -420,7 +450,8 @@ export function cityView(ctx) {
       drawPeople(cam, now);
       renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
-      const light = inside ? INDOOR : m === 'top' ? { ...env, ambient: env.ambient.map((v) => Math.max(v, 0.62)) } : env;
+      const air = themedEnv(env, THEMES[saved.edits?.theme]);
+      const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
       renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1 });
       if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
@@ -466,6 +497,15 @@ export function cityView(ctx) {
     // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
     record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel, employees: employeesOf(people, building.id) }),
     people: () => people,
+    // The block the walker stands on, for the building tools: its place, plan and whether it can be changed.
+    here: () => {
+      const cx = chunkOf(inside ? inside.back.x : player.x), cz = chunkOf(inside ? inside.back.z : player.z), block = world.ready ? world.block(cx, cz) : null, at = districtAt(cx, cz);
+      // Three metres ahead of the walker: where a part or a model is stood, so it does not land on the walker.
+      const ahead = inside ? { x: inside.back.x, z: inside.back.z } : { x: player.x + Math.sin(player.yaw) * 3, z: player.z - Math.cos(player.yaw) * 3 };
+      return { x: inside ? inside.back.x : player.x, z: inside ? inside.back.z : player.z, ahead, cx, cz, districtId: at.id, core: !!at.core, pattern: block?.pattern ?? null, street: block?.street ?? 'road',
+        named: !!block?.buildings.some((b) => b.origin === 'landmark'), parts: (block?.props ?? []).filter((p) => p.owner),
+        models: (saved.edits?.models ?? []).filter((m) => chunkOf(m.x) === cx && chunkOf(m.z) === cz) };
+    },
     readLive, live: () => live.pulse,
     goTo, goToPerson, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
     // The building at a place on the ground, as a click on the map finds it.

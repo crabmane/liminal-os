@@ -314,6 +314,32 @@ const api = {
   cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
   cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
   cityRemove:(id)=>tools().city.remove(id),
+  cityMove:(id,to)=>tools().city.move(id,to),
+  cityAssign:(agentId,buildingId)=>tools().city.assign(agentId,buildingId),
+  cityDistrict:(id,change)=>tools().city.nameDistrict(id,change),
+  cityBlock:(cx,cz,change)=>tools().city.landscape(cx,cz,change),
+  cityTheme:(id)=>tools().city.setTheme(id),
+  // One of the example layouts that ship with the app (src/core/city/templates.mjs), grown on this city's own seed.
+  cityExample:(id)=>{const e=cityContract.exampleOf(id);if(!e)throw Error('No such example layout.');const store=tools().city;cityTypes();return store.import(JSON.stringify({...e.layout,seed:store.read().seed}));},
+  // The owner's own 3D models. The file is chosen in a native dialog and read here, never by the window;
+  // the city's guarded reader checks it before anything is kept (src/core/city/glb.mjs).
+  cityModels:()=>tools().city.models(),
+  cityModelImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.lstatSync(file);
+    if(!st.isFile()||st.size>cityContract.LIMITS.assetBytes)throw Error('Choose a .glb file of at most 2 MB.');
+    const bytes=new Uint8Array(fs.readFileSync(file));
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
+  },
+  cityModelMesh:(id)=>tools().city.modelMesh(id),
+  cityModelRemove:(id)=>tools().city.removeModel(id),
+  cityModelPlace:(input)=>tools().city.placeModel(input),
+  cityModelUnplace:(id)=>tools().city.unplaceModel(id),
+  cityProp:(input)=>tools().city.addProp(input),
+  cityPropRemove:(id)=>tools().city.removeProp(id),
   cityRestore:(id)=>tools().city.restore(id),
   citySeed:(seed)=>tools().city.setSeed(seed),
   cityUndo:()=>tools().city.undo(),

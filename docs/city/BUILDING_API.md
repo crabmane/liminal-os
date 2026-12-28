@@ -89,6 +89,6 @@ A plugin can add building types under the capability `city-buildings` (see
 
 ## What is not here yet
 
-Placing and moving buildings from the window comes with M6; today a plugin type can be placed
-only through the store's `cityPlace` operation. Per-building token and cost figures wait for the Treasury's recorded
+Buildings are placed, moved and changed from City Hall (see "Arranging the city" in
+[the design](CITY_DESIGN.md)); a plugin's building type is offered there while its plugin is on. Per-building token and cost figures wait for the Treasury's recorded
 limits to reach main.

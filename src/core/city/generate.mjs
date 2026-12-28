@@ -83,8 +83,31 @@ export function chunk(seed, cx, cz) {
 }
 
 // The owner's edits laid over a generated block. edits is the validated document from schema.mjs.
+// A block the owner turned into a park or a plaza: its generated buildings give way to trees or
+// paving, named buildings and street furniture stay. The trees come from the block's own place,
+// so the same block is landscaped the same way every time.
+const KEEP = Object.freeze(['streetlight', 'crosswalk', 'bus_stop', 'trash_bin']);
+function landscape(block, pattern, placed = []) {
+  const ox = block.cx * CHUNK, oz = block.cz * CHUNK, r = rng(mix(0x9e3779b9, block.cx, block.cz, pattern === 'park' ? 1 : 2));
+  const named = block.buildings.filter((b) => b.origin !== 'generated');
+  const props = block.props.filter((p) => KEEP.includes(p.part) || (p.part === 'bench' && p.z === oz + ROAD + 1));
+  // Trees, the fountain and planters keep clear of every building that stays: named ones and the owner's.
+  const clear = (x, z) => ![...named, ...placed].some((b) => x > b.x - 5 && x < b.x + b.w + 5 && z > b.z - 5 && z < b.z + b.d + 5);
+  const count = pattern === 'park' ? 8 + r() % 5 : 4;
+  for (let n = 0; n < count; n++) {
+    const tx = r() % 44, tz = r() % 44, ts = r() % 3, x = ox + 14 + tx, z = oz + 14 + tz;
+    if (pattern === 'plaza' && (Math.abs(14 + tx - 36) < 4 || Math.abs(14 + tz - 36) < 4)) continue;
+    if (clear(x, z)) props.push({ part: TREES[ts], x, z, rot: 0 });
+  }
+  if (clear(ox + 36, oz + 36)) props.push({ part: pattern === 'plaza' ? 'fountain' : 'bench', x: ox + 36, z: oz + 36, rot: 0 });
+  if (pattern === 'plaza') for (const [px, pz] of PLANTERS) if (clear(ox + px, oz + pz)) props.push({ part: 'planter', x: ox + px, z: oz + pz, rot: 0 });
+  return { ...block, pattern, buildings: named, props, landscaped: true };
+}
 export function applyEdits(block, edits) {
   if (!edits) return block;
+  const change = edits.blocks?.[block.cx + ',' + block.cz];
+  if (change?.pattern) { const bx = block.cx * CHUNK, bz = block.cz * CHUNK; block = landscape(block, change.pattern, edits.buildings.filter((b) => b.x >= bx && b.x < bx + CHUNK && b.z >= bz && b.z < bz + CHUNK)); }
+  if (change?.street === 'walk') block = { ...block, street: 'walk', props: block.props.filter((p) => p.part !== 'crosswalk') };
   const removed = new Set(edits.removed), out = [];
   for (const b of block.buildings) {
     if (removed.has(b.id)) continue;
@@ -95,15 +118,31 @@ export function applyEdits(block, edits) {
   for (const b of edits.buildings) {
     if (b.x >= x0 && b.x < x0 + CHUNK && b.z >= z0 && b.z < z0 + CHUNK) out.push({ ...b, districtId: block.districtId, origin: 'user', h: b.floors * FLOOR, door: doorOf(b.x, b.z, b.w, b.d, b.rot) });
   }
-  return { ...block, buildings: out };
+  // A building the owner placed clears the generated trees and furniture under it and a metre around.
+  const mine = out.filter((b) => b.origin === 'user');
+  const kept = mine.length ? block.props.filter((p) => !mine.some((b) => p.x > b.x - 1 && p.x < b.x + b.w + 1 && p.z > b.z - 1 && p.z < b.z + b.d + 1)) : block.props;
+  const placed = (edits.props ?? []).filter((p) => p.x >= x0 && p.x < x0 + CHUNK && p.z >= z0 && p.z < z0 + CHUNK).map((p) => ({ ...p, owner: true }));
+  return { ...block, buildings: out, props: placed.length ? [...kept, ...placed] : kept };
 }
 
-// Every named building of the twelve districts, with any edits applied: the city's directory.
+// Every named building of the twelve districts with any edits applied, and every building the
+// owner placed or changed anywhere: the city's directory.
 export function directory(seed, edits = null) {
   const out = [];
   for (const d of DISTRICTS) {
     const c = districtChunks(d.grid);
     for (let cz = c.cz0; cz <= c.cz1; cz++) for (let cx = c.cx0; cx <= c.cx1; cx++) {
+      for (const b of applyEdits(chunk(seed, cx, cz), edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
+    }
+  }
+  // Past the twelve districts the city is endless, so only what the owner placed or changed there is listed.
+  if (edits) {
+    const more = new Set();
+    for (const b of edits.buildings) more.add(Math.floor(b.x / CHUNK) + ',' + Math.floor(b.z / CHUNK));
+    for (const id of Object.keys(edits.overrides)) { const g = /^g_(-?\d+)_(-?\d+)_\d+$/.exec(id); if (g) more.add(g[1] + ',' + g[2]); }
+    for (const key of more) {
+      const [cx, cz] = key.split(',').map(Number);
+      if (districtAt(cx, cz).core) continue;
       for (const b of applyEdits(chunk(seed, cx, cz), edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
     }
   }

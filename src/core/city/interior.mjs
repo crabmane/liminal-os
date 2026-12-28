@@ -27,6 +27,8 @@ export const REACH = 2.2; // how near a point has to be to use it, in metres
 // Which room a building has. A building that opens nothing is an empty unit; a street kiosk has no inside.
 export function roomKind(building) {
   if (building.style === 'kiosk') return null;
+  // The owner's choice of room wins, for any building with an inside.
+  if (building.room && Object.hasOwn(ROOMS, building.room)) return building.room;
   if (!opensOf(building)) return 'empty';
   return BY_TYPE[building.type] ?? BY_STYLE[building.style] ?? 'lobby';
 }

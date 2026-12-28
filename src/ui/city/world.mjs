@@ -8,7 +8,7 @@ const key = (cx, cz) => cx + ',' + cz;
 export const chunkOf = (v) => Math.floor(v / CHUNK);
 
 export function createWorld() {
-  let seed = null, edits = null, preset = null, lit = () => null, stamp = 0;
+  let seed = null, edits = null, preset = null, theme = undefined, lit = () => null, stamp = 0;
   const blocks = new Map(); // key -> { block, meshes, stamp }
   let shownKey = '';
   // lod: null for the block alone, 0 for its full meshes, 1 for the far-away version.
@@ -16,7 +16,7 @@ export function createWorld() {
     const k = key(cx, cz);
     let e = blocks.get(k);
     if (!e) { e = { block: applyEdits(chunk(seed, cx, cz), edits), meshes: [null, null], stamp: 0 }; blocks.set(k, e); }
-    if (lod !== null && !e.meshes[lod]) e.meshes[lod] = buildBlock(e.block, { preset, lit, lod });
+    if (lod !== null && !e.meshes[lod]) e.meshes[lod] = buildBlock(e.block, { preset, lit, lod, theme });
     return e;
   }
   function trim(cx, cz) {
@@ -33,6 +33,7 @@ export function createWorld() {
       if (next.edits !== undefined) edits = next.edits;
       if (next.preset !== undefined) preset = next.preset;
       if (next.lit !== undefined) lit = next.lit;
+      if (next.theme !== undefined) theme = next.theme;
       blocks.clear(); shownKey = '';
     },
     // Only the look changed (lit windows): keep the blocks, rebuild their meshes.

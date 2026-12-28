@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.5 · The Infinite City: arrange it yourself (M6)
+
+Seventh milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **City Hall has building tools.** A section "Build and arrange the city" with ordinary forms: place a building from a template around the spot where you stand, rename and restyle any building, give it another room inside and another app behind its door, move or turn a building you placed, remove one, and undo. Each button is one allowlisted operation that the main process checks against the city contract. Nothing is locked and there is no currency.
+- **Blocks, streets and districts.** A generated block can become a park or a plaza, its two streets can be closed to traffic, and a district past the first twelve can be given a name and a colour. A block with a named building keeps its plan.
+- **Street parts and your own 3D models.** Benches, trees, lamps and vehicles of the kit are stood three metres in front of you. A `.glb` file you made is checked before anything is kept (plain triangles only, at most 2 MB, 20,000 triangles and 60 m across, nothing that points outside the file), stored with the world, and stood in the street as solid scenery. The file is chosen in the system's own dialog; the window never sees a path.
+- **Themes, templates and layouts.** Five city themes tint walls, lamps and air without changing a building. Nine building templates and three example layouts ship with the app. The whole arrangement is one small file you can save, load and share; loading replaces your changes and Undo brings them back.
+- **Agents can be given another workplace.** "Where the agents work" moves an agent to any building with a room; where its character stands and what it does there still come from recorded state only.
+- **Found and fixed while looking at it.** An imported model came out nearly black: glTF keeps colours in linear light and the city draws display values. They are converted on reading now, with a test that fails without the fix. A part or model used to land on the walker; it is placed three metres ahead.
+- **Saved profiles.** The saved city document has six new fields and the world has one new table (`city_assets`). A profile saved by any earlier version opens unchanged; the upgrade rehearsal has a profile captured with this version that uses every new field.
+- **Honest limits.** Roads stay on the grid: a street can be closed to traffic, not moved or added. The first twelve districts cannot be redrawn. A room is chosen from the generated kinds, not furnished by hand. One building cannot be exported as a template of its own. A placed vehicle does not drive (M8). The Godot 3D edition reads none of this yet (M10).
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): M6_CHECKS. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.4 · The Infinite City: the agents are its people (M5)
 
 Sixth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

@@ -74,12 +74,35 @@ seconds.
 ## Reading a file somebody else made
 
 `readGlb` in `src/core/city/glb.mjs` is the only way a 3D file gets into the city, for the kit's
-own files and, from M6, for a file a person imports. It treats the file as untrusted: at most
+own files and for a file a person imports. It treats the file as untrusted: at most
 8 MB, 100,000 triangles, 2,000 nodes and 32 levels; static triangle meshes with positions and
 optional vertex colours only; no reference to anything outside the file (a buffer or image with a
 URI is refused), no required extension, no sparse or out-of-range accessor, no point further than
 10 km from the origin. It returns plain triangles and colours, never anything executable, and says
 in words why it refused a file. `test/city-kit.test.mjs` feeds it sixteen broken files.
+
+## Importing your own model
+
+City Hall → Build and arrange the city → **Your own 3D models** takes a `.glb` file you made or
+have the right to use. The app ships no third-party model and downloads none.
+
+1. The main process opens the system's file dialog; the window never sees a path. A link, a
+   folder or a file over 2 MB is refused before it is read.
+2. `modelFromGlb` runs the reader above with tighter limits: 2 MB, 20,000 triangles, 500 nodes,
+   and at most 60 m across (and not smaller than 5 cm). A refusal is shown in words and nothing
+   is kept.
+3. The checked file's own bytes are stored in the world's `city_assets` table (as base64 text),
+   at most 24 per world, under an id made from the file's SHA-256, so the same file is kept once
+   and a backup of the world holds it.
+4. To draw it, the stored file is read by the same checker again and only plain triangles and a
+   colour per corner cross to the window. glTF keeps colours in linear light; they are turned to
+   display values here, so a model looks as it did in the program that made it.
+5. A placed model is scenery: it runs nothing, opens nothing, and has no script, animation,
+   texture or material beyond vertex colours and a base colour. Its footprint is solid, so you
+   walk around it.
+
+`test/city-build.test.mjs` covers the checks, the limits, the same-file rule, the colours and
+that a model still standing in the street cannot be deleted.
 
 ## Rooms
 
