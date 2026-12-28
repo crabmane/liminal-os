@@ -13,7 +13,7 @@ The first two of the gaps the brief asks for that M0 to M12 left open ([plan and
 - **Street life is a choice.** Quiet, usual or busy, in City controls, thins out or fills up the passers-by and the traffic. The usual setting shows exactly what it showed before.
 - **A hint on the wrong clock, fixed.** The note a slow device gets after five slow seconds counted its first second from the process clock, so it came sooner or later with how long the app had been running. Frames are timed against each other now, and a test holds it.
 
-Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 932 tests, 931 pass, 1 skipped; the city's window run 56 of 56; the Godot city check, four lines. The 2D run and the app's window run are named in the roadmap's ledger once repeated on this version. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
+Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 936 tests, 935 pass, 1 skipped; the city's window run 56 of 56; the Godot city check, four lines. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
 
 ## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
 
