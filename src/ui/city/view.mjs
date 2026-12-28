@@ -12,7 +12,8 @@ import { figure, WALKER } from './figure.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
-import { SPAWN, MODE_IDS, district, typeOf, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint } from '../../core/city/index.mjs';
+import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
+  accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
@@ -20,12 +21,7 @@ const MAP_ZOOM = 260;
 const MAX_FRAME = 0.25, MAX_STEP = 0.05; // seconds: the longest frame that counts in full, and the longest single walking step
 
 // Why a building opens nothing, in words. Used by the view and by the directory panel.
-export function closedReason(building, hasPanel) {
-  const opens = opensOf(building), type = typeOf(building.type);
-  if (!opens) return type?.scenery ? 'Scenery. Nothing runs here.' : 'No app is assigned to this building.';
-  if (opens.panel && !hasPanel(opens.panel)) return 'Not built yet: this version has no “' + opens.panel + '” screen.';
-  return null;
-}
+export const closedReason = (building, hasPanel) => accessOf(building, hasPanel).reason;
 
 export function cityView(ctx) {
   const layer = ctx.layer, doc = layer.ownerDocument, win = doc.defaultView ?? globalThis;
@@ -52,6 +48,7 @@ export function cityView(ctx) {
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
   let inside = null; // { building, room, back, shown } while the walker is in a building's room
+  let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
   const isFlat = () => prefs.preset === FLAT || !renderer;
@@ -63,8 +60,11 @@ export function cityView(ctx) {
   const surface = () => (isFlat() ? flatCanvas : canvas);
   const focusView = () => surface().focus?.();
 
-  const travel = travelMenu(doc, { buildings: () => (saved.seed ? directory(saved.seed, saved.edits) : []), pick: (b) => goTo(b), closed: focusView });
-  const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
+  const named = () => (saved.seed ? directory(saved.seed, saved.edits) : []);
+  // Documents are looked up in the Memory Archive's own index when three or more letters are typed.
+  const findDocuments = async (q) => { try { const r = await ctx.call('harnessMemories', { q, limit: 6 }); return (r?.memories ?? []).map((m) => documentEntry(named(), m)).filter(Boolean); } catch { return []; } };
+  const travel = travelMenu(doc, { entries: () => cityIndex(named(), live.state), find: findDocuments, pick: (b) => goTo(b), closed: focusView });
+  const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
   hud.append(place, prompt, minimap, bar, help, stats, trouble, travel.element, card.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
@@ -110,12 +110,25 @@ export function cityView(ctx) {
       const s = await ctx.call('cityState');
       if (s.revision === revision && world.ready) return;
       revision = s.revision;
+      setPluginTypes(s.pluginTypes ?? []);
       saved = { seed: s.seed, edits: validEdits(s.edits) };
       leave(true);
       world.set({ ...saved, preset: preset() });
       [player.x, player.z] = settle(world, player.x, player.z);
       trouble.hidden = true;
     } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
+  }
+  // Read the app's recorded state and light the windows from it. A building with no live source
+  // keeps its scenery windows; a failed read leaves the last reading and never invents one.
+  async function readLive() {
+    let state = null, machine = null;
+    try { state = await ctx.call('harnessState'); } catch { /* no harness in this world, or it is closed */ }
+    try { machine = await ctx.call('serverRoom'); } catch { /* no reading */ }
+    const pulse = pulseOf(state, machine), key = pulseKey(pulse);
+    const changed = key !== live.key;
+    live = { state: pulse ? state : null, pulse, key };
+    if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
+    return pulse;
   }
   function openBuilding(b) {
     const why = closedReason(b, ctx.hasPanel), opens = opensOf(b);
@@ -265,7 +278,8 @@ export function cityView(ctx) {
       const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
       if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
       const n = label(used++);
-      n.textContent = b.name; n.hidden = false;
+      const now = liveOf(b, live.pulse);
+      n.textContent = now?.state === 'attention' ? b.name + ' · needs you' : b.name; n.hidden = false; n.dataset.state = now?.state ?? 'scenery';
       n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
       n.dataset.opens = opensOf(b) ? 'yes' : 'no';
     }
@@ -319,6 +333,7 @@ export function cityView(ctx) {
     // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
     if (!world.ready) return;
+    if (now >= liveDue) { liveDue = now + 15000; void readLive(); }
     if (now >= envDue) { envDue = now + 20000; const t = new Date(); env = envAt(t.getHours() + t.getMinutes() / 60); layer.dataset.night = env.night.toFixed(2); }
     const m = mode(), held = withPad(dt);
     const moving = { ...held, sprint: prefs.toggleSprint ? sprinting : held.sprint };
@@ -391,7 +406,10 @@ export function cityView(ctx) {
     },
     toggle() { return active ? api.close() : api.open(); },
     // The saved city changed (an edit, an import, another world): read it again.
-    async refresh() { if (active) await load(); else revision = -1; },
+    async refresh() { if (active) { await load(); await readLive(); } else revision = -1; },
+    // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
+    record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel }),
+    readLive, live: () => live.pulse,
     goTo, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
     // The building at a place on the ground, as a click on the map finds it.
     select: (x, z) => pick([x, z]),

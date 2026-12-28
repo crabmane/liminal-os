@@ -1,5 +1,17 @@
 # Build status
 
+## v0.49.3 · The Infinite City: buildings that show what is recorded (M4)
+
+Fifth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [building registration](city/BUILDING_API.md)). Not a published release.
+
+- **Buildings are lit by what the app has recorded.** The Headquarters and the Employee Offices light up with agents that are working; the Administration Tower with open tasks and approvals; the Library with memories kept; the Data Center with this computer's measured processor load and memory. A building's card says the same in words ("Now: 1 of 4 agents working, 1 waiting for you"), and a building that needs you is marked on its sign. Read from the two read-only calls other panels already use, when the city opens, when the app refreshes and every fifteen seconds.
+- **Nothing is simulated.** A building with no live source says "Its lit windows are scenery: nothing is measured here". With no agent on staff the Headquarters is dark and says so. A value the app has not recorded is left out, never shown as zero; on a system without a load average the Data Center says that and uses memory.
+- **One record per building, thirteen fields**: id, type, district, coordinates, app, interaction points, interior, status, employees, telemetry, permissions, customization and persistence. Worked out on request and never stored.
+- **Fast travel finds more than places.** T now also finds every app ("Command Mode · app, in …"), and from recorded state agents, projects and departments; documents are looked up in the Memory Archive's own index after three letters. Each leads to a building.
+- **Plugins can add building types as data.** A new plugin capability, `city-buildings`: a name, a style, floors, a line about it and at most one of the app's own panels to open. No permission, no code, no screen of its own. A building of a switched-off plugin stays in the saved city and says why it opens nothing.
+- **Honest limits.** Workplaces for individual agents come with M5, so a record's `employees` is empty for now. Placing a plugin building from the window comes with M6. There is no token or cost figure per building yet.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 763 tests, 762 pass, 1 skipped by design (`test/city-live.test.mjs` is new); `xvfb-run -a npm run accept:city` 29 of 29 in the real window, with the card of the Relay Tower reading "Now: No worker machine is enrolled." in a new profile; `xvfb-run -a npm run accept:ui` 83 of 83. One acceptance check (the picture size after a preset change) read a line that is rewritten once a second after a fixed wait and failed once here; it now waits for the line. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.2 · The Infinite City: modular kit, street furniture and rooms (M3)
 
 Fourth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [asset pipeline](city/ASSET_PIPELINE.md), [the kit](city/KIT.md)). Not a published release.

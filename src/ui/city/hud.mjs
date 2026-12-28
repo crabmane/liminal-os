@@ -2,37 +2,49 @@
 // building card. Both are keyboard-first and both close with Escape.
 import { DISTRICTS, district, typeOf, opensOf, opensLabel, roomKind } from '../../core/city/index.mjs';
 
-// The fast-travel menu: every district and every named building, with a filter.
-// pick(building) is called with the chosen building; the menu closes itself.
-export function travelMenu(doc, { buildings, pick, closed }) {
+// The fast-travel menu: districts, named buildings, the apps behind them and, from the app's
+// recorded state, agents, projects and departments, with a filter. entries() returns the list
+// (cityIndex); find(text) may add documents once three letters are typed. pick(building) is called
+// with the building the chosen entry leads to; the menu closes itself.
+export function travelMenu(doc, { entries, find, pick, closed }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-travel');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Fast travel'); box.hidden = true;
   const title = el('h3', null, 'Fast travel'), filter = el('input'), count = el('p', 'city-travel-count'), list = el('ul'), close = el('button', null, 'Close');
-  filter.type = 'search'; filter.setAttribute('aria-label', 'Filter places'); filter.placeholder = 'District or building…'; filter.maxLength = 60; filter.autocomplete = 'off'; filter.spellcheck = false;
+  filter.type = 'search'; filter.setAttribute('aria-label', 'Filter places'); filter.placeholder = 'Place, app, agent, project or document…'; filter.maxLength = 60; filter.autocomplete = 'off'; filter.spellcheck = false;
   count.setAttribute('role', 'status'); count.setAttribute('aria-live', 'polite');
   close.type = 'button';
   box.append(title, filter, count, list, close);
   let items = [];
   function fill() {
     list.replaceChildren(); items = [];
-    const all = buildings(), add = (label, b, hay) => {
-      const li = el('li'), button = el('button', null, label);
-      button.type = 'button'; button.addEventListener('click', () => { api.close(); pick(b); });
-      li.append(button); list.append(li); items.push({ li, button, hay: hay.toLowerCase() });
-    };
-    for (const d of DISTRICTS) {
-      const first = all.find((b) => b.districtId === d.id);
-      if (first) add(`${d.n} ${d.name}`, first, d.name + ' district');
-    }
-    for (const b of all) { const d = district(b.districtId); add(`${b.name} · ${d ? d.name : 'Outer city'}`, b, b.name + ' ' + (d?.name ?? '')); }
+    for (const e of entries()) add(e);
     show();
   }
+  function add(e, found = false) {
+    const li = el('li'), button = el('button', null, e.label);
+    button.type = 'button'; button.addEventListener('click', () => { api.close(); pick(e.building, e); });
+    li.dataset.kind = e.kind; li.append(button); list.append(li);
+    const item = { li, button, hay: e.hay.toLowerCase(), found };
+    items.push(item);
+    return item;
+  }
+  let asked = 0;
   function show() {
     const q = String(filter.value ?? '').trim().toLowerCase();
+    for (const it of items.filter((x) => x.found)) it.li.remove();
+    items = items.filter((x) => !x.found);
     let n = 0;
     for (const it of items) { it.li.hidden = !!q && !it.hay.includes(q); if (!it.li.hidden) n++; }
-    count.textContent = q ? n + (n === 1 ? ' place' : ' places') : '';
+    const say = (extra = 0) => { count.textContent = q ? (n + extra) + (n + extra === 1 ? ' place' : ' places') : ''; };
+    say();
+    if (!find || q.length < 3) return;
+    const mine = ++asked;
+    Promise.resolve(find(q)).then((more) => {
+      if (mine !== asked || box.hidden || String(filter.value ?? '').trim().toLowerCase() !== q) return;
+      for (const e of more ?? []) add(e, true);
+      say((more ?? []).length);
+    }, () => {});
   }
   const visible = () => items.filter((it) => !it.li.hidden);
   filter.addEventListener('input', show);
@@ -57,15 +69,15 @@ export function travelMenu(doc, { buildings, pick, closed }) {
 }
 
 // The building card: what a selected building is, what it opens, and the two things to do with it.
-export function buildingCard(doc, { enter, inside, go, closedReason, closed }) {
+export function buildingCard(doc, { enter, inside, go, live, closedReason, closed }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-card');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Building'); box.hidden = true;
-  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), row = el('div', 'city-card-row');
+  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), row = el('div', 'city-card-row');
   const enterButton = el('button', null, 'Enter'), insideButton = el('button', null, 'Go inside'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
   for (const b of [enterButton, insideButton, goButton, close]) b.type = 'button';
   row.append(enterButton, insideButton, goButton, close);
-  box.append(name, where, about, opens, row);
+  box.append(name, where, about, opens, now, row);
   let shown = null;
   enterButton.addEventListener('click', () => { const b = shown; api.close(); if (b) enter(b); });
   insideButton.addEventListener('click', () => { const b = shown; api.close(); if (b) inside?.(b); });
@@ -83,6 +95,10 @@ export function buildingCard(doc, { enter, inside, go, closedReason, closed }) {
       where.textContent = (d ? d.n + ' ' + d.name : 'Outer city') + ' · ' + b.floors + (b.floors === 1 ? ' floor' : ' floors') + (b.origin === 'user' ? ' · placed by you' : b.edited ? ' · changed by you' : '');
       about.textContent = type?.about ?? '';
       opens.textContent = why ?? 'Opens ' + opensLabel(target) + '.' + (type?.fiction ? ' Fiction: it changes no real record.' : '');
+      // What is recorded right now, or a plain statement that this building's lit windows are scenery.
+      const reading = live?.(b) ?? null;
+      now.textContent = reading ? 'Now: ' + reading.line + (reading.source === 'machine' ? ' Measured on this computer.' : '') : type?.live ? 'No live reading right now.' : 'Its lit windows are scenery: nothing is measured here.';
+      now.dataset.state = reading?.state ?? 'scenery';
       enterButton.disabled = !!why;
       insideButton.hidden = !inside || !roomKind(b);
       box.dataset.building = b.id; box.hidden = false;

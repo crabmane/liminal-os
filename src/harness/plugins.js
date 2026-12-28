@@ -19,6 +19,8 @@ const { createHash, randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const avatars = require('./avatar');
 const APP_VERSION = require('../../package.json').version;
+// The city contract checks the building types a plugin adds (src/core/city/schema.mjs).
+const cityContract = require('../core/city/index.mjs');
 
 const SCHEMA_ID = 'liminal-plugin/1';
 const SDK_VERSION = '1.0.0';
@@ -37,12 +39,12 @@ const PROFESSION = /^[A-Za-z][A-Za-z -]{1,39}$/;
 const HEX = /^#[0-9a-f]{6}$/;
 const TOOL_NAME = /^plugin__([a-z][a-z0-9-]{1,29})__([a-z][a-z0-9_]{0,23})$/;
 const LIMITS = Object.freeze({ files: 12, fileBytes: 512 * 1024, totalBytes: 1024 * 1024, pages: 256, input: 256 * 1024, reply: 1024 * 1024,
-  running: 2, versions: 5, plugins: 24, tools: 8, professions: 8, templates: 8, themes: 8, steps: 12 });
+  running: 2, versions: 5, plugins: 24, tools: 8, professions: 8, templates: 8, themes: 8, steps: 12, buildings: 8 });
 const PERMISSIONS = Object.freeze({
   compute: 'Run its WebAssembly code when a call is approved: in a separate locked-down process, with no access to files, the network or other programs.',
   'workspace:read': 'Be handed one file of a project workspace that an agent names, when you approve that call.',
 });
-const CAPABILITIES = Object.freeze({ tools: 'tools', professions: 'professions', 'workflow-templates': 'workflowTemplates', themes: 'themes' });
+const CAPABILITIES = Object.freeze({ tools: 'tools', professions: 'professions', 'workflow-templates': 'workflowTemplates', themes: 'themes', 'city-buildings': 'cityBuildings' });
 const THEME_KEYS = Object.freeze(['bg', 'panel', 'panel2', 'fg', 'muted', 'edge', 'accent', 'cyan', 'green']);
 const TEMPLATE_KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive']);
 const MANIFEST_KEYS = Object.freeze(['schema', 'id', 'version', 'name', 'description', 'author', 'license', 'compat', 'permissions', 'capabilities', 'contributes']);
@@ -251,8 +253,10 @@ function validate(files) {
   each('professions', LIMITS.professions, profession, x => x.name);
   each('workflowTemplates', LIMITS.templates, template, x => x.id);
   each('themes', LIMITS.themes, theme, x => x.id);
-  if (!Object.keys(contributes).length) throw Error('A plugin must contribute at least one tool, profession, workflow template or theme.');
-  const caps = list(m.capabilities, 'capabilities', 4);
+  // A building type for the Infinite City: a name, a look and at most one of the app's own panels to open. Data only.
+  each('cityBuildings', LIMITS.buildings, (b) => { const t = cityContract.validPluginType(out.id, b); return { id: b.id, name: t.label, style: t.style, floors: t.floors, about: t.about, ...(t.opens ? { opens: t.opens } : {}) }; }, x => x.id);
+  if (!Object.keys(contributes).length) throw Error('A plugin must contribute at least one tool, profession, workflow template, theme or city building.');
+  const caps = list(m.capabilities, 'capabilities', 5);
   for (const k of caps) if (!Object.hasOwn(CAPABILITIES, k)) throw Error(`"${String(k).slice(0, 30)}" is not a capability (${Object.keys(CAPABILITIES).join(', ')}).`);
   unique(caps, 'The capability');
   const used = Object.keys(CAPABILITIES).filter(k => contributes[CAPABILITIES[k]]);
@@ -273,7 +277,8 @@ function summarize(c) {
   return { tools: (c.tools || []).map(t => ({ name: t.name, description: t.description, input: t.input })),
     professions: (c.professions || []).map(p => ({ name: p.name, focus: p.focus })),
     workflowTemplates: (c.workflowTemplates || []).map(w => ({ id: w.id, name: w.name, steps: w.steps.length })),
-    themes: (c.themes || []).map(t => ({ id: t.id, name: t.name, colors: t.colors })) };
+    themes: (c.themes || []).map(t => ({ id: t.id, name: t.name, colors: t.colors })),
+    cityBuildings: (c.cityBuildings || []).map(b => ({ id: b.id, name: b.name, style: b.style, floors: b.floors, opens: b.opens?.panel ?? null })) };
 }
 
 // Runs one call in a fresh host process. Resolves { ok, output } or { ok: false, error, ... }.
@@ -493,6 +498,12 @@ class Plugins {
     return out;
   }
   template(id) { return this.templates().find(t => t.id === id) ?? null; }
+  // Building types for the Infinite City, as the city contract's type records (ids are plugin.<plugin id>.<id>).
+  cityBuildings() {
+    const out = [];
+    for (const p of this.enabled()) for (const b of p.manifest.contributes.cityBuildings || []) { try { out.push(cityContract.validPluginType(p.id, b)); } catch { /* a type this version no longer accepts is left out */ } }
+    return out;
+  }
   themes() {
     const out = [];
     for (const p of this.enabled()) for (const t of p.manifest.contributes.themes || []) out.push({ key: `${p.id}/${t.id}`, name: t.name, plugin: p.manifest.name, colors: t.colors });

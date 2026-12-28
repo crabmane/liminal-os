@@ -12,3 +12,5 @@ export * from './meshes.mjs';
 export * from './kit.mjs';
 export * from './glb.mjs';
 export * from './interior.mjs';
+export * from './live.mjs';
+export * from './registry.mjs';

@@ -16,6 +16,7 @@ const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
 const cityPrefs = require('../core/city-prefs');
+const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -104,6 +105,8 @@ const hub=new HarnessHub({
     return selected.canceled?null:selected.filePaths?.[0]??null;
   },
 });
+// Building types of the plugins switched on in the active world, told to the city contract before a city call that reads or checks a type.
+const cityTypes=()=>{try{cityContract.setPluginTypes(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.plugins.cityBuildings());}catch{cityContract.setPluginTypes([]);}};
 const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
 // The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
 const seal=sealApi({
@@ -307,9 +310,9 @@ const api = {
   // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
   cityPrefsGet:()=>cityView,
   cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
-  cityState:()=>tools().city.state(),
-  cityAlter:(id,change)=>tools().city.alter(id,change),
-  cityPlace:(building)=>tools().city.place(building),
+  cityState:()=>{cityTypes();return tools().city.state();},
+  cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
+  cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
   cityRemove:(id)=>tools().city.remove(id),
   cityRestore:(id)=>tools().city.restore(id),
   citySeed:(seed)=>tools().city.setSeed(seed),

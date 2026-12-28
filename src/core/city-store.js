@@ -38,7 +38,7 @@ class CityStore {
   }
   state() {
     const s = this.read();
-    return { format: city.FORMAT, ...s, canUndo: !!this.db.prepare('SELECT id FROM city_history WHERE damaged=0 ORDER BY id DESC LIMIT 1').get(),
+    return { format: city.FORMAT, ...s, pluginTypes: city.pluginTypes(), canUndo: !!this.db.prepare('SELECT id FROM city_history WHERE damaged=0 ORDER BY id DESC LIMIT 1').get(),
       counts: { placed: s.edits.buildings.length, changed: Object.keys(s.edits.overrides).length, removed: s.edits.removed.length } };
   }
   note(op, target, detail) {
@@ -101,6 +101,7 @@ class CityStore {
   // Put a new building on free ground inside one block. The store mints the id.
   place(input) {
     const b = city.validBuilding({ tint: 0, rot: 0, ...input, id: 'u_' + randomUUID() });
+    if (!city.typeOf(b.type)) throw Error('That building type comes from a plugin that is not switched on.');
     const cx = chunkOf(b.x), cz = chunkOf(b.z), lx = b.x - cx * city.CHUNK, lz = b.z - cz * city.CHUNK, lo = city.ROAD + city.WALK;
     if (lx < lo || lz < lo || lx + b.w > city.CHUNK - city.WALK || lz + b.d > city.CHUNK - city.WALK) throw Error('A building stands inside one block, clear of the roads and sidewalks.');
     return this.change('place', b.id, { type: b.type, x: b.x, z: b.z }, (seed, edits) => {

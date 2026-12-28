@@ -52,6 +52,15 @@ A test reads the app's own panel list and fails if any panel has no building, so
 is left out of the city. The reverse holds too: City Hall's panel lists every named building with
 an Open button, so no tool needs walking to reach.
 
+## What a building shows
+
+- **Recorded state only.** `pulseOf` counts what the app recorded and what the Server Room measures;
+  `liveOf` turns that into one reading for a building's type. The share of lit windows, the line
+  on the card and the mark on the sign all come from that reading. A type with no source is
+  scenery and says so. Details: [BUILDING_API.md](BUILDING_API.md).
+- **The city reads, it does not ask for more.** Two read-only calls that other panels already
+  use; no new operation, no write, no model call.
+
 ## Inside a building
 
 - **A room is generated, like the street.** `interior(building)` returns one room of kit parts from

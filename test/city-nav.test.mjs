@@ -171,12 +171,15 @@ test('the fast-travel menu lists districts and buildings, filters, and puts the 
   const menu = ui.layer.querySelector('.city-travel');
   assert.equal(menu.hidden, false);
   const items = () => [...menu.querySelectorAll('li')].filter((li) => !li.hidden).map((li) => li.textContent);
-  assert.equal(items().length, 12 + city.directory(SEED).length);
+  // Districts, named buildings and the apps behind them; agents and projects join from recorded state (test/city-live.test.mjs).
+  assert.equal(items().length, city.cityIndex(city.directory(SEED)).length);
+  assert.ok(items().length > 12 + city.directory(SEED).length);
   assert.equal(items()[0], '01 Central District');
   const filter = menu.querySelector('input');
   filter.value = 'relay'; filter.dispatchEvent(new ui.document.defaultView.Event('input'));
-  assert.deepEqual(items(), ['Relay Tower · Transit District']);
-  assert.match(menu.querySelector('[role=status]').textContent, /1 place/);
+  assert.equal(items()[0], 'Relay Tower · Transit District');
+  assert.ok(items().length >= 1 && items().every((text) => /relay/i.test(text)));
+  assert.match(menu.querySelector('[role=status]').textContent, /\d+ places?/);
   // Enter in the filter takes the first match.
   ui.key(filter, 'keydown', 'Enter');
   assert.equal(menu.hidden, true);

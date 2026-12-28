@@ -1,0 +1,232 @@
+// M4 of the Infinite City: functional buildings. What a building shows comes from the app's
+// recorded state and from measurements, never from invention; the registration record; search
+// that leads to a place; building types added by plugins as data.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { parseHTML } from 'linkedom';
+import * as city from '../src/core/city/index.mjs';
+import { cityView } from '../src/ui/city/view.mjs';
+
+const require = createRequire(import.meta.url);
+const { CityStore } = require('../src/core/city-store.js');
+const { removeLater } = require('./tempdir.js');
+const SEED = city.DEFAULT_SEED;
+const named = city.directory(SEED);
+const at = (id) => named.find((b) => b.id === id);
+const STATE = Object.freeze({
+  agents: [{ id: 'a1', name: 'Mara', profession: 'Engineer', state: 'working' }, { id: 'a2', name: 'Ivo', profession: 'Oracle', state: 'idle', scripted: true },
+    { id: 'a3', name: 'Tess', profession: 'Sentinel', state: 'approval' }, { id: 'a4', name: 'Bad\u0007Name', profession: 'Engineer', state: 'blocked' }],
+  tasks: [{ agentId: 'a1', status: 'running', title: 'Build' }, { agentId: 'a2', status: 'done', title: 'Old' }, { agentId: 'a3', status: 'review', title: 'Check' }],
+  approvals: [{ id: 'x' }], automation: { approvals: [{ id: 'y' }] }, projects: [{ id: 'p1', name: 'Atlas' }], departments: [{ id: 'd1', name: 'Build crew' }], memories: 12,
+  plugins: { installed: 2, enabled: 1, running: 0 }, lab: { repos: 1, checks: 3, running: 1 }, workers: [{ id: 'w', online: true }, { id: 'v', online: false }], relay: { listening: true },
+});
+const MACHINE = Object.freeze({ measuredAt: '2026-12-28T19:00:00.000Z', system: { platform: 'linux', arch: 'x64', cpus: 4, totalMB: 8000, freeMB: 2000, load: [1, 0.8, 0.5], uptimeHours: 3.5 }, app: { processes: [], memoryMB: 310 }, harness: null });
+
+test('the pulse is counted from recorded state, and what is not recorded stays unknown', () => {
+  const p = city.pulseOf(STATE, MACHINE);
+  assert.deepEqual(p.agents, { total: 4, working: 1, review: 1, held: 1, scripted: 1 });
+  assert.deepEqual(p.tasks, { open: 2, done: 1, listed: 3 });
+  assert.equal(p.approvals, 2, 'approvals and workflow approvals together');
+  assert.deepEqual([p.projects, p.departments, p.memories], [1, 1, 12]);
+  assert.deepEqual(p.workers, { enrolled: 2, online: 1 });
+  assert.equal(p.machine.loadShare, 0.25);
+  assert.equal(p.machine.memoryShare, 0.75);
+  assert.equal(city.pulseOf(null), null);
+  assert.equal(city.pulseOf('nonsense'), null);
+  const bare = city.pulseOf({});
+  assert.deepEqual([bare.agents.total, bare.projects, bare.memories, bare.plugins, bare.lab, bare.workers, bare.machine], [0, null, null, null, null, null, null], 'a missing value is null, never a made-up zero');
+  // Windows reports no load average: the reading says so and uses memory instead.
+  const win = city.pulseOf(STATE, { ...MACHINE, system: { ...MACHINE.system, load: null } });
+  assert.equal(win.machine.loadShare, null);
+  assert.match(city.liveOf(at('technology.data-center'), win).line, /Processor load is not reported on this system, memory 75% in use/);
+  assert.equal(city.pulseKey(p), city.pulseKey(city.pulseOf(STATE, MACHINE)));
+  assert.notEqual(city.pulseKey(p), city.pulseKey(city.pulseOf({ ...STATE, approvals: [] }, MACHINE)));
+});
+
+test('every live source belongs to a building type, and a building without one has no reading', () => {
+  const p = city.pulseOf(STATE, MACHINE);
+  const used = new Set();
+  for (const [id, t] of Object.entries(city.TYPES)) if (t.live) { assert.ok(city.LIVE_SOURCES.includes(t.live), id); used.add(t.live); }
+  assert.deepEqual([...used].sort(), [...city.LIVE_SOURCES].sort());
+  for (const b of named) {
+    const live = city.liveOf(b, p);
+    if (!city.typeOf(b.type).live) { assert.equal(live, null, b.id); continue; }
+    assert.ok(live.share >= 0 && live.share <= 1, b.id);
+    assert.ok(['quiet', 'busy', 'attention', 'held'].includes(live.state), b.id);
+    assert.ok(live.line.length > 8 && live.readings.length > 0 && live.readings.every((r) => r.value !== null), b.id);
+    assert.equal(city.liveOf(b, null), null);
+  }
+  assert.equal(city.liveOf(at('central.admin-tower'), p).state, 'attention');
+  assert.match(city.liveOf(at('central.admin-tower'), p).line, /2 open tasks, 2 approvals waiting for you/);
+  assert.match(city.liveOf(at('enterprise.headquarters'), p).line, /1 of 4 agents working, 1 waiting for you, 1 held/);
+  assert.match(city.liveOf(at('technology.data-center'), p).line, /Processor load 25%, memory 75% in use, this app 310 MB/);
+  assert.match(city.liveOf(at('transit.relay-tower'), p).line, /1 of 2 worker machines online/);
+  assert.match(city.liveOf(at('memory.infinite-library'), p).line, /12 memories kept/);
+  assert.match(city.liveOf(at('enterprise.headquarters'), city.pulseOf({ agents: [] })).line, /No agent is on staff/);
+  const generated = city.chunk(SEED, 5, 1).buildings[0];
+  assert.equal(city.liveOf(generated, p), null, 'a vacant building is scenery');
+});
+
+test('the registration record has the thirteen fields and says what a building is, does and may do', () => {
+  const p = city.pulseOf(STATE, MACHINE);
+  const tower = city.registration(at('central.admin-tower'), { pulse: p, employees: ['a1'] });
+  assert.deepEqual(Object.keys(tower), [...city.BUILDING_FIELDS]);
+  assert.equal(city.BUILDING_FIELDS.length, 13);
+  assert.deepEqual([tower.id, tower.type, tower.districtId], ['central.admin-tower', 'admin_tower', 'central']);
+  assert.deepEqual(tower.coordinates.chunk, [0, -1]);
+  assert.deepEqual(tower.app, { panel: 'command', label: 'Command Mode' });
+  assert.deepEqual(tower.points.map((x) => [x.id, x.space, x.does]), [['door', 'street', 'open'], ['exit', 'room', 'leave'], ['app', 'room', 'open']]);
+  assert.equal(tower.interior.kind, 'lobby');
+  assert.deepEqual([tower.status.state, tower.status.activity], ['open', 'attention']);
+  assert.deepEqual(tower.employees, ['a1']);
+  assert.equal(tower.telemetry.source, 'tasks');
+  assert.deepEqual(tower.permissions, { open: true, enter: true, rename: true, assign: true, restyle: true, move: false, remove: false });
+  assert.deepEqual([tower.persistence.origin, tower.persistence.saved, tower.persistence.format], ['landmark', 'generated', city.FORMAT]);
+  assert.equal(JSON.stringify(tower).includes('function'), false);
+  // A screen that is not in this build: the record explains, and no point opens anything.
+  const treasury = city.registration(at('enterprise.treasury'), { hasPanel: (id) => id !== 'treasury' });
+  assert.deepEqual([treasury.status.state, treasury.permissions.open], ['not_built', false]);
+  assert.ok(treasury.points.every((x) => x.does !== 'open'));
+  assert.equal(treasury.telemetry, null);
+  const vacant = city.registration(city.chunk(SEED, 5, 1).buildings[0]);
+  assert.deepEqual([vacant.status.state, vacant.app, vacant.interior.kind, vacant.permissions.remove, vacant.persistence.origin], ['unassigned', null, 'empty', true, 'generated']);
+  const kiosk = city.registration(at('central.search-terminal'));
+  assert.deepEqual([kiosk.interior, kiosk.permissions.enter, kiosk.points.length], [null, false, 1]);
+});
+
+test('search leads to a place: apps, agents, projects, departments and documents', () => {
+  const index = city.cityIndex(named, STATE), kinds = (k) => index.filter((e) => e.kind === k);
+  assert.equal(kinds('district').length, 12);
+  assert.equal(kinds('building').length, named.length);
+  const panels = new Set(named.map((b) => city.opensOf(b)?.panel).filter(Boolean));
+  assert.equal(kinds('app').length, panels.size, 'one entry for every panel a building opens');
+  assert.ok(kinds('app').some((e) => /^Command Mode · app, in /.test(e.label) && city.opensOf(e.building).panel === 'command'));
+  assert.deepEqual(kinds('agent').map((e) => e.label), ['Mara · agent, Engineer, working', 'Ivo · agent, Oracle, idle', 'Tess · agent, Sentinel, waiting for you', 'Bad Name · agent, Engineer, held']);
+  assert.ok(kinds('agent').every((e) => e.building.id === 'agent.employee-offices' && named.includes(e.building)));
+  assert.deepEqual(kinds('project').map((e) => [e.label, e.entity]), [['Atlas · project', 'p1']]);
+  assert.deepEqual(kinds('department').map((e) => e.label), ['Build crew · department']);
+  assert.match(kinds('documents')[0].label, /^Documents and memories \(12\) · in Infinite Library$/);
+  for (const e of index) { assert.ok(e.building && e.label && e.hay, e.label); assert.equal(/[\u0000-\u001f]/.test(e.label), false); }
+  assert.equal(city.cityIndex(named).some((e) => ['agent', 'project', 'department', 'documents'].includes(e.kind)), false, 'nothing is listed that was not recorded');
+  const doc = city.documentEntry(named, { id: 'm1', title: 'Launch\nplan' });
+  assert.deepEqual([doc.label, doc.building.id, doc.entity], ['Launch plan · document, in Infinite Library', 'memory.infinite-library', 'm1']);
+  assert.equal(city.documentEntry(named, { id: 'm2' }), null);
+});
+
+test('a plugin may add a building type as data; switched off, its buildings stay and say why', (t) => {
+  t.after(() => city.setPluginTypes([]));
+  const def = { id: 'depot', name: 'Acme Depot', style: 'warehouse', floors: 2, about: 'Spare parts.', opens: { panel: 'market' } };
+  const type = city.validPluginType('acme', def);
+  assert.deepEqual(type, { id: 'plugin.acme.depot', label: 'Acme Depot', style: 'warehouse', floors: 2, opens: { panel: 'market' }, about: 'Spare parts.', plugin: 'acme' });
+  assert.equal(city.validPluginType('acme', { ...def, opens: undefined }).opens, null);
+  for (const [bad, why] of [[{ ...def, id: 'Depot' }, /lowercase/], [{ ...def, style: 'castle' }, /needs a style/], [{ ...def, floors: 0 }, /floors/], [{ ...def, about: '' }, /line about it/],
+    [{ ...def, opens: { panel: 'shell' } }, /one of the app's own panels/], [{ ...def, opens: { action: 'finder' } }, /own panels/], [{ ...def, run: 'rm -rf' }, /has no "run"/], [{ ...def, name: 'x'.repeat(80) }, /./]]) assert.throws(() => city.validPluginType('acme', bad), why);
+  assert.throws(() => city.validPluginType('Acme!', def), /plugin id/);
+  assert.equal(city.typeOf('plugin.acme.depot'), null);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-citylive-')); removeLater(dir);
+  const db = new (require('node:sqlite').DatabaseSync)(path.join(dir, 'housing.db'));
+  t.after(() => db.close());
+  const store = new CityStore({ db });
+  // A park block has no building, so the lot is free.
+  assert.equal(city.chunk(SEED, 3, -4).pattern, 'park');
+  const clear = { name: 'Depot', type: 'plugin.acme.depot', style: 'warehouse', floors: 2, x: 3 * 64 + 20, z: -4 * 64 + 20, w: 12, d: 12 };
+  assert.throws(() => store.place(clear), /plugin that is not switched on/);
+  city.setPluginTypes([type]);
+  assert.equal(city.typeOf('plugin.acme.depot').label, 'Acme Depot');
+  assert.deepEqual(city.pluginTypes().map((x) => x.id), ['plugin.acme.depot']);
+  const placed = store.place(clear);
+  {
+    assert.deepEqual(placed.pluginTypes.map((x) => x.id), ['plugin.acme.depot']);
+    const b = city.directory(SEED, placed.edits).find((x) => x.type === 'plugin.acme.depot');
+    assert.deepEqual(city.opensOf(b), { panel: 'market' });
+    assert.equal(city.registration(b).persistence.plugin, 'acme');
+    // The plugin is switched off: the saved city is still valid, the building stays, and it explains itself.
+    city.setPluginTypes([]);
+    assert.doesNotThrow(() => city.validEdits(store.state().edits));
+    const off = city.directory(SEED, store.state().edits).find((x) => x.type === 'plugin.acme.depot');
+    assert.deepEqual(city.accessOf(off), { state: 'plugin_off', reason: 'The plugin this building came from is not switched on.' });
+    assert.equal(city.opensOf(off), null);
+    assert.equal(city.interior(off).kind, 'empty');
+  }
+  assert.throws(() => city.validEdits({ ...city.emptyEdits(), buildings: [{ ...clear, id: 'u_00000000-0000-4000-8000-000000000000', tint: 0, rot: 0, type: 'plugin.evil/../x.y' }] }), /Unknown building type/);
+});
+
+// The view with a stand-in renderer and a recorded state to read.
+function open3d(extra = {}) {
+  const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
+  const said = [], asked = [], uploads = [];
+  const saved = { format: city.FORMAT, seed: SEED, edits: city.emptyEdits(), revision: 1, canUndo: false, pluginTypes: [], counts: { placed: 0, changed: 0, removed: 0 } };
+  const layer = document.getElementById('city-layer');
+  let state = extra.state === undefined ? STATE : extra.state;
+  const call = async (name, arg) => {
+    asked.push(name);
+    if (name.startsWith('cityPrefs')) return city.normalizePrefs();
+    if (name === 'harnessState') { if (!state) throw Error('No harness.'); return state; }
+    if (name === 'serverRoom') return MACHINE;
+    if (name === 'harnessMemories') return { memories: [{ id: 'm1', title: 'Launch plan for ' + arg.q }], total: 1 };
+    return saved;
+  };
+  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l === 0) uploads.push(n); }, draw: () => true });
+  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
+  return { document, layer, view, said, asked, uploads, set: (s) => { state = s; } };
+}
+
+test('the window lights buildings from recorded state, says so on the card, and never invents a reading', async () => {
+  const ui = open3d();
+  await ui.view.open(); ui.view.frame(0);
+  await ui.view.readLive();
+  assert.equal(ui.layer.dataset.live, 'on');
+  assert.deepEqual(ui.view.live().agents, { total: 4, working: 1, review: 1, held: 1, scripted: 1 });
+  const before = ui.uploads.length;
+  ui.view.frame(100);
+  assert.ok(ui.uploads.length > before, 'the blocks are drawn again with the new light');
+  const card = ui.layer.querySelector('.city-card'), liveLine = () => card.querySelector('.city-card-live');
+  ui.view.card.show(at('central.admin-tower'));
+  assert.equal(liveLine().textContent, 'Now: 2 open tasks, 2 approvals waiting for you.');
+  assert.equal(liveLine().dataset.state, 'attention');
+  ui.view.card.show(at('technology.data-center'));
+  assert.equal(liveLine().textContent, 'Now: Processor load 25%, memory 75% in use, this app 310 MB. Measured on this computer.');
+  ui.view.card.show(at('central.city-hall'));
+  assert.equal(liveLine().textContent, 'Its lit windows are scenery: nothing is measured here.');
+  const record = ui.view.record(at('technology.data-center'));
+  assert.deepEqual(Object.keys(record), [...city.BUILDING_FIELDS]);
+  assert.deepEqual(record.telemetry.readings.find((r) => r.label === 'Processor load'), { label: 'Processor load', value: 25, unit: '%' });
+  // The same reading again changes nothing; no reading at all turns the live light off.
+  const still = ui.uploads.length;
+  await ui.view.readLive(); ui.view.frame(200);
+  assert.equal(ui.uploads.length, still, 'an unchanged pulse rebuilds nothing');
+  ui.set(null);
+  await ui.view.readLive();
+  assert.equal(ui.layer.dataset.live, 'off');
+  assert.equal(ui.view.live(), null);
+  ui.view.card.show(at('central.admin-tower'));
+  assert.equal(liveLine().textContent, 'No live reading right now.');
+});
+
+test('fast travel finds an agent, a project, an app and a document, and goes to their building', async () => {
+  const ui = open3d();
+  await ui.view.open(); ui.view.frame(0);
+  await ui.view.readLive();
+  ui.view.trigger('travel');
+  const menu = ui.layer.querySelector('.city-travel'), filter = menu.querySelector('input');
+  const shown = () => [...menu.querySelectorAll('li')].filter((li) => !li.hidden).map((li) => li.textContent);
+  const type = async (text) => { filter.value = text; filter.dispatchEvent(new ui.document.defaultView.Event('input')); await new Promise((r) => setTimeout(r, 0)); };
+  await type('mara');
+  assert.deepEqual(shown(), ['Mara · agent, Engineer, working', 'Launch plan for mara · document, in Infinite Library']);
+  await type('atl');
+  assert.ok(shown().includes('Atlas · project'));
+  await type('command mode');
+  assert.ok(shown().some((s) => /^Command Mode · app, in /.test(s)));
+  await type('ma');
+  assert.equal(shown().some((s) => /document, in/.test(s)), false, 'documents are looked up from three letters on');
+  assert.equal(ui.asked.filter((n) => n === 'harnessMemories').length, 3);
+  await type('mara');
+  menu.querySelector('li:not([hidden]) button').click();
+  assert.match(ui.said.at(-1), /You are at Employee Offices|You are at /);
+  ui.view.frame(300); ui.view.frame(500);
+  assert.equal(ui.layer.dataset.near, 'agent.employee-offices');
+});

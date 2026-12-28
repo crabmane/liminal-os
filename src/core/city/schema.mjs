@@ -1,7 +1,8 @@
 // The city contract, format "liminal-city/1": what may be saved, exported and imported.
 // Everything that crosses a boundary (the window's IPC call, a file the owner picks, the Godot
 // edition) goes through these validators. Unknown fields and unknown versions are refused.
-import { TYPES, STYLES } from './types.mjs';
+import { STYLES, PLUGIN_TYPE, typeOf } from './types.mjs';
+import { PANELS } from './looks.mjs';
 import { CHUNK } from './districts.mjs';
 
 export const FORMAT = 'liminal-city/1';
@@ -58,7 +59,8 @@ export function validApp(v) {
 }
 const look = (v, out) => {
   if (v.name !== undefined) out.name = validName(v.name);
-  if (v.type !== undefined) { if (!Object.hasOwn(TYPES, v.type)) throw Error('Unknown building type.'); out.type = v.type; }
+  // A plugin's type stays valid in a saved city while its plugin is off: the building is kept and says why it opens nothing.
+  if (v.type !== undefined) { if (typeof v.type !== 'string' || (!typeOf(v.type) && !PLUGIN_TYPE.test(v.type))) throw Error('Unknown building type.'); out.type = v.type; }
   if (v.style !== undefined) { if (!STYLES.includes(v.style)) throw Error('Unknown building style.'); out.style = v.style; }
   if (v.tint !== undefined) { if (!int(v.tint, 0, 3)) throw Error('A tint is 0 to 3.'); out.tint = v.tint; }
   if (v.floors !== undefined) { if (!int(v.floors, 1, LIMITS.floors)) throw Error(`A building has 1 to ${LIMITS.floors} floors.`); out.floors = v.floors; }
@@ -110,4 +112,25 @@ export function parseLayout(text) {
   let v;
   try { v = JSON.parse(text); } catch { throw Error('That file is not valid JSON. Nothing was changed.'); }
   return validLayout(v);
+}
+
+// One building type declared by a plugin, checked. A plugin building is data: a name, a look and,
+// if it opens anything, a panel the app already has. It brings no screen and no code.
+const PART = /^[a-z][a-z0-9-]{0,29}$/;
+const TYPE_KEYS = Object.freeze(['id', 'name', 'style', 'floors', 'about', 'opens']);
+export function validPluginType(pluginId, def) {
+  if (typeof pluginId !== 'string' || !PART.test(pluginId)) throw Error('A plugin id is 1 to 30 lowercase letters, digits and hyphens.');
+  if (!plain(def)) throw Error('A city building is an object.');
+  for (const k of Object.keys(def)) if (!TYPE_KEYS.includes(k)) throw Error(`A city building has no "${String(k).slice(0, 30)}".`);
+  if (typeof def.id !== 'string' || !PART.test(def.id)) throw Error('A city building id is 1 to 30 lowercase letters, digits and hyphens.');
+  const label = validName(def.name);
+  if (!STYLES.includes(def.style)) throw Error(`The city building ${def.id} needs a style: ${STYLES.join(', ')}.`);
+  if (!Number.isInteger(def.floors) || def.floors < 1 || def.floors > LIMITS.floors) throw Error(`The city building ${def.id} has 1 to ${LIMITS.floors} floors.`);
+  if (typeof def.about !== 'string' || !def.about.trim() || def.about.length > 200 || /[\u0000-\u001f\u007f]/.test(def.about)) throw Error(`The city building ${def.id} needs a line about it, up to 200 characters.`);
+  let opens = null;
+  if (def.opens !== undefined && def.opens !== null) {
+    if (!plain(def.opens) || Object.keys(def.opens).length !== 1 || !Object.hasOwn(PANELS, def.opens.panel)) throw Error(`The city building ${def.id} may open one of the app's own panels: ${Object.keys(PANELS).join(', ')}.`);
+    opens = { panel: def.opens.panel };
+  }
+  return { id: `plugin.${pluginId}.${def.id}`, label, style: def.style, floors: def.floors, opens, about: def.about.trim(), plugin: pluginId };
 }

@@ -76,7 +76,8 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     for (let i = 0; i < 5; i++) { await p.keyboard.press('v'); await p.waitForTimeout(500); seen.push((await city(p)).mode); if (i === 1) await shot(p, 'city-02-isometric'); }
     check('V steps through the five cameras and back', seen.join() === 'first,third,iso,top,free,first', seen);
     await p.locator('.city-bar select').selectOption('ps1');
-    await p.waitForTimeout(900);
+    // The line of figures is rewritten once a second, so wait for it rather than for a fixed time.
+    await p.waitForFunction(() => /×240/.test(document.querySelector('#city-layer .city-stats')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     s = await city(p);
     check('The graphics preset changes the picture size', s.preset === 'ps1' && /×240/.test(s.stats), { stats: s.stats });
     await shot(p, 'city-03-ps1');
@@ -144,7 +145,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'transit.relay-tower', null, { timeout: 10000 });
   s = await city(p);
-  check('T opens fast travel; typing filters it and Enter goes there', places >= 83 && matches.length === 1 && s.district === 'transit' && await p.locator('#city-layer .city-travel').isHidden(), { places, matches, district: s.district });
+  check('T opens fast travel; typing filters it and Enter goes there', places >= 83 && matches.length >= 1 && matches[0].startsWith('Relay Tower') && s.district === 'transit' && await p.locator('#city-layer .city-travel').isHidden(), { places, matches, district: s.district });
   await shot(p, 'city-07-travelled');
   if (webgl) {
     await p.keyboard.press('m');
@@ -156,6 +157,8 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     await p.locator('#city-layer .city-card').waitFor({ state: 'visible', timeout: 5000 });
     const cardText = await p.locator('#city-layer .city-card').textContent();
     check('M shows the map from above and a click on a building opens its card', s.mode === 'top' && /Relay Tower/.test(cardText) && /Opens the Relay Tower/.test(cardText), { mode: s.mode, card: cardText.slice(0, 120) });
+    const liveLine = await p.locator('#city-layer .city-card .city-card-live').textContent();
+    check('The card says what is recorded right now: no worker machine is enrolled in a new profile', /^Now: No worker machine is enrolled\./.test(liveLine) && s.live === 'on', { liveLine, live: s.live });
     await shot(p, 'city-08-map-card');
     await p.locator('#city-layer .city-card button', { hasText: 'Enter' }).click();
     await p.locator('#panel h2', { hasText: 'Relay Tower' }).waitFor({ timeout: 10000 });
