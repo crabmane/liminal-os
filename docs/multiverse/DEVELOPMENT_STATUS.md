@@ -8779,3 +8779,89 @@ cross-edition performance evidence.
 Only NF-024-1's bounded actual-data operation is credited. Frontier
 narrow criteria 82/400 (20.5%), broad 0/100, Master exits 0/8; all other
 399 criteria and classifications unchanged. No release claim.
+
+### Agent Annex — passive empty cubicle refinement
+
+Reviewed source candidate 62d75020ca050970680e11fb2353b11c3aec6c7b
+(tree 21ac7f0863f81fbba4b3896348ba256674059797) is integrated in
+detached source candidate 8c90ee800a1ffaabe722d45f693846dc1e2aa9f5
+(tree 465afb13cc394527b8d55ff066fbfc086d397d4f; ordered parents
+0ade88a73052deffb21c56e5c9cd7289feb1022e and 62d75020, common
+0dd9fc8). This is the exact source tree of genuine local merge
+388ba3041f4b8da1fd3fa4d5259b28af832a6cb0. NF-024 retained timing
+and its verified manifest and previous documentation remain intact.
+The full Godot 3D subtree is identical to the separately reviewed
+source candidate (ab5dad5da33d1684cc61f886b5f05b4ee14e6e23).
+
+The six existing unassigned desks, separate worktops and privacy
+partitions now share three original passive ArrayMeshes in a qualified
+ordinary first-person Agent Annex visit. Satin cabinet and beveled
+laminate drawer fronts, inert pulls, layered worktop edges, visible
+recessed knee space and framed woven-fabric partition panels replace
+the former rectangle visuals. Only the partition panels use three
+existing original procedural 256-square PBR maps; no external art.
+The three meshes contain 772, 88 and 220 shared triangles, 6,480
+mounted instance triangles and 77,760 raw CPU vertex/normal bytes.
+Existing visual AABBs, node count, twelve solid colliders and six
+separate worktop placements are unchanged. The visible knee recess is
+not new walkable space; original collision footprints remain solid.
+No furniture storage, computers, occupants or fabricated work/status
+were introduced. Existing signed F Crew and H manual Work History
+routes and unassigned-desk signage remain in place. Startup, other
+rooms, modal/overview/foreign camera, low-power and unsupported
+renderers retain or restore original simple visuals. Independent
+source conflict refuses allocation and another visual owner's
+replacement is preserved. No new remembered settings or changes to
+the four existing high-detail requests.
+
+Actual Godot 4.8 author source History review/reopen passed all 34
+oracle cases per process; the same 2D/3D historical parser bytes and
+existing profile contents/mtime remained unchanged. Cubicle tests
+exercised exact bounds/finite normals/clockwise triangle winding,
+symmetric rays through empty knee space and on inert handles,
+recessed partition center versus trim, original physical collisions,
+steady-frame ownership/low-power/camera/conflict restoration, and
+existing F/H routes. The repeated actual history sessions preserved
+resource/node lifetimes. Author Crew portraits (actual exported
+Electron and Godot 2D identities), navigation seven plus persistent
+search/refusal, overview two, atmosphere nine, prior Technology
+read/reopen and broad Memory/evidence forty plus three panels passed.
+Merged focused tests History 34+34, actual
+Crew portraits, navigation seven plus persistent search/refusal,
+overview two, atmosphere nine, previous Technology read/reopen, and
+combined model timing/manifest tests 7/7 (four timing and three
+structural) all exited 0.
+Full regression on the exact tree used Node 24.24.0 and Godot 4.8,
+existing six local fixture flags, and concurrency 2: 1,821 total,
+1,799 pass, 3 skipped, 19 failures, zero cancelled, exit 1. All 19
+failures were the established restricted-host Discord AF_UNIX listen
+EPERM in test/presence.test.js (19 matching errors and error codes),
+not a green suite. The same physical dependency installation was copied
+locally with the identical lock SHA-256
+b6e521dc60d23c061a3072fc12f35d3bbfff0c0b19911931ce28affcb791ccbe;
+npm ls --all passed, no install, registry audit or live inference.
+Actual CORE scripted-offline rehearsal exit 0, cloudUsd 0.
+
+The exact merged full source archive (not the separate production
+source staging method) used the unchanged Linux x64 Preview editor
+preset in a fresh isolated configuration to create two same-checkout
+resource-only packs of 2,673,276 bytes, both SHA-256
+9b1d9241cfe4dbe8185ed2cce2d7f34358608f700e3e7159b0f1d47e777d10de.
+Import, both exports, direct byte comparison and both external
+editor-runtime mounts from an unrelated CWD exited 0. Each actual
+mounted probe built and released the new cubicle and previous
+Technology rack visuals and checked their original source ownership.
+No native template launch, cross-checkout comparison, changed
+production preset or satisfied whole-file distribution reproducibility
+gate is implied. Prior UID-cache staging distinctions remain.
+
+A separate matched Blender 4.3.2 Cycles CPU comparison used actual
+source-exported Agent hall arrays (34 original versus 58 enhanced
+material surfaces, 408 versus 6,672 triangles) and original procedural
+fabric maps with the same five actual light positions and identical
+camera/illumination for both. Lighting and UV interpretation are
+approximate, 64 samples without denoising. This is not a rendered
+Godot frame, native GPU/FPS measurement, AAA quality certification,
+new production asset or platform acceptance. No new acceptance
+criterion is claimed; Frontier 82/400 narrow (20.5%), broad 0/100 and
+Master 0/8 remain unchanged, with no stable release.
