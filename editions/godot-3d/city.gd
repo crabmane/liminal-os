@@ -31,6 +31,12 @@ const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
 const DEVICE_TERMINAL := Vector3(-39.45,1.5,114.5)
 var device_terminal: Node3D
+# Original bounded scenery only; existing manual device/CORE tools
+# retain their routes, labels and permission boundaries.
+const TechnologyRackMesh=preload("res://technology_rack_mesh.gd")
+var _technology_rack_targets:Dictionary={}
+var _technology_rack_meshes:Dictionary={}
+var _technology_rack_refused:=false
 const AGENT_START := Vector3(-4,0.9,153)
 const AGENT_SERVICE := "crew-workplace"
 const HISTORY_STATION := Vector3(-6.6,1.5,157.45)
@@ -695,9 +701,9 @@ func _build_technology_annex() -> void:
 		_box(Vector3(-32,2.1,118+side*8),Vector3(16,4.2,0.4),Color("#7b8380"),true,false,hall)
 		_box(Vector3(-24,2.1,118+side*5),Vector3(0.4,4.2,6),Color("#7b8380"),true,false,hall)
 		for x in [-27.0,-32.0,-37.0]:
-			_box(Vector3(x,1.35,118+side*6.6),Vector3(1.8,2.7,1.2),Color("#414c50"),true,false,hall)
+			_technology_rack_register(_box(Vector3(x,1.35,118+side*6.6),TechnologyRackMesh.CASE_SIZE,Color("#414c50"),true,false,hall),"case")
 			for tier in range(6):
-				_box(Vector3(x,0.3+tier*0.4,118+side*5.95),Vector3(1.55,0.22,0.1),Color("#697475"),false,false,hall)
+				_technology_rack_register(_box(Vector3(x,0.3+tier*0.4,118+side*5.95),TechnologyRackMesh.TIER_SIZE,Color("#697475"),false,false,hall),"tier")
 	_box(Vector3(-40,2.1,118),Vector3(0.4,4.2,16),Color("#7b8380"),true,false,hall)
 	for x in [-15.0,-21.0,-28.0,-34.0,-38.0]:
 		_box(Vector3(x,3.83,118),Vector3(2.4,0.14,0.35),Color("#ced7d1"),false,true,hall)
@@ -723,6 +729,61 @@ func _build_technology_annex() -> void:
 	_box(Vector3(.32,-.31,0),Vector3(.04,.12,.9),Color("#9b937d"),false,false,terminal)
 	_sign("LOCAL CPU / MEMORY",Vector3(.36,.08,0),.0018,PI/2,terminal)
 	_sign("R · OPEN MANUAL READ",Vector3(.36,-.1,0),.0018,PI/2,terminal)
+
+## Track only the existing passive rack visual owners; all original
+## collision bodies, signs, device terminals and registry IDs stay intact.
+func _technology_rack_register(visual:MeshInstance3D,kind:String) -> void:
+	var parent:=visual.get_parent() as Node3D
+	var hit:CollisionShape3D=parent.get_child(1) as CollisionShape3D if kind=="case" else null
+	var size:=TechnologyRackMesh.CASE_SIZE if kind=="case" else TechnologyRackMesh.TIER_SIZE
+	_technology_rack_targets[visual]={"kind":kind,"size":size,"parent":parent,"pose":visual.transform,"world":visual.global_transform,"parent_pose":parent.transform,"mesh":visual.mesh,"material":visual.material_override,"hit":hit,"shape":hit.shape if hit!=null else null,"hit_pose":hit.transform if hit!=null else Transform3D.IDENTITY}
+
+func _technology_rack_sources_ok(active:bool) -> bool:
+	var hall:=get_node_or_null("TechnologyAnnex") as Node3D
+	if hall==null or hall.transform!=Transform3D.IDENTITY or registry.is_empty() or not kiosks.has(TECHNOLOGY_SERVICE) or _technology_rack_targets.size()!=42:return false
+	var cases:=0
+	for visual in _technology_rack_targets:
+		if not is_instance_valid(visual):return false
+		var spec:Dictionary=_technology_rack_targets[visual]
+		if not is_instance_valid(spec.parent) or visual.get_parent()!=spec.parent or not visual.is_visible_in_tree() or visual.transform!=spec.pose or visual.global_transform!=spec.world or spec.parent.transform!=spec.parent_pose:return false
+		if spec.kind=="case":
+			cases+=1
+			if not spec.parent is StaticBody3D or spec.parent.get_parent()!=hall or spec.parent.get_child_count()!=2 or not is_instance_valid(spec.hit) or spec.hit.get_parent()!=spec.parent or spec.hit.transform!=spec.hit_pose or spec.hit.disabled or spec.hit.shape!=spec.shape or not spec.shape is BoxShape3D or spec.shape.size!=spec.size or spec.parent.collision_layer!=1 or spec.parent.collision_mask!=1:return false
+		elif spec.kind!="tier" or spec.parent!=hall:return false
+		if not spec.mesh is BoxMesh or spec.mesh.size!=spec.size or visual.mesh!=(_technology_rack_meshes.get(spec.kind) if active else spec.mesh) or visual.material_override!=(null if active else spec.material):return false
+	return cases==6
+
+func _release_technology_racks() -> void:
+	if _technology_rack_meshes.is_empty():return
+	for visual in _technology_rack_targets:
+		var spec:Dictionary=_technology_rack_targets[visual]
+		# Do not restore over an independently replaced mesh or override.
+		if is_instance_valid(visual) and visual.mesh==_technology_rack_meshes.get(spec.kind):
+			if visual.material_override==null:visual.material_override=spec.material
+			visual.mesh=spec.mesh
+	_technology_rack_meshes.clear()
+
+func apply_technology_racks(eligible:bool) -> bool:
+	if not eligible or not TransitSurfaces.available():
+		_release_technology_racks()
+		_technology_rack_refused=false
+		return false
+	if _technology_rack_refused:return false
+	if not _technology_rack_sources_ok(not _technology_rack_meshes.is_empty()):
+		_release_technology_racks()
+		_technology_rack_refused=true
+		return false
+	if not _technology_rack_meshes.is_empty():return true
+	var casing:=TechnologyRackMesh.casing()
+	var tier:=TechnologyRackMesh.tier()
+	if casing==null or tier==null or not _technology_rack_sources_ok(false):
+		_technology_rack_refused=true
+		return false
+	_technology_rack_meshes={"case":casing,"tier":tier}
+	for visual in _technology_rack_targets:
+		visual.mesh=_technology_rack_meshes[_technology_rack_targets[visual].kind]
+		visual.material_override=null
+	return true
 
 ## World-space proximity and facing, without adding a collider or a
 ## registry destination. The existing CORE approach remains unchanged.

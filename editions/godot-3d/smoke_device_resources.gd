@@ -19,6 +19,58 @@ func key(code: Key) -> void:
 func compact(c: Control) -> bool:
 	return c.is_visible_in_tree() and root.get_visible_rect().encloses(c.get_global_rect())
 
+func _rack_original(city:Node) -> bool:
+	if not city._technology_rack_meshes.is_empty():return false
+	for visual in city._technology_rack_targets:
+		var spec:Dictionary=city._technology_rack_targets[visual]
+		if visual.mesh!=spec.mesh or visual.material_override!=spec.material or visual.global_transform!=spec.world:return false
+	return true
+
+func _rack_math(city:Node) -> void:
+	var counts:Array[int]=[]
+	var total_bytes:=0
+	for kind:String in ["case","tier"]:
+		var mesh:ArrayMesh=city._technology_rack_meshes[kind]
+		var size:Vector3=city.TechnologyRackMesh.CASE_SIZE if kind=="case" else city.TechnologyRackMesh.TIER_SIZE
+		need(mesh.get_aabb().size.is_equal_approx(size) and mesh.get_aabb().position.is_equal_approx(-size*.5),"Rack changed visual bounds.")
+		var triangles:Array=[]
+		var count:=0
+		for i in mesh.get_surface_count():
+			var mat:=mesh.surface_get_material(i) as StandardMaterial3D
+			need(mat!=null and not mat.emission_enabled and mat.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL,"Rack has simulated activity light or missing PBR.")
+			if kind=="case":
+				need(mat.albedo_texture!=null and mat.normal_texture!=null and mat.roughness_texture!=null and mat.albedo_texture.get_width()==256 and mat.albedo_texture.get_height()==256 and mat.normal_enabled and mat.uv1_world_triplanar,"Original bounded case surface maps missing.")
+			else:
+				need(mat.albedo_texture==null and mat.normal_texture==null and mat.roughness_texture==null,"Unexpected tier texture.")
+			var arr:=mesh.surface_get_arrays(i)
+			var verts:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			var normals:PackedVector3Array=arr[Mesh.ARRAY_NORMAL]
+			need(verts.size()%3==0 and normals.size()==verts.size() and arr[Mesh.ARRAY_INDEX]==null,"Unexpected rack vertex/index contract.")
+			total_bytes+=(verts.size()+normals.size())*12
+			for j in range(0,verts.size(),3):
+				var n:=normals[j]
+				var va:=verts[j]
+				var vb:=verts[j+1]
+				var vc:=verts[j+2]
+				need(va.is_finite() and vb.is_finite() and vc.is_finite() and n.is_finite() and is_equal_approx(n.length(),1.0) and n.is_equal_approx(normals[j+1]) and n.is_equal_approx(normals[j+2]) and (vb-va).cross(vc-va).dot(n)<0.0,"Degenerate, nonfinite or reversed rack face.")
+				for vertex:Vector3 in [va,vb,vc]:need(absf(vertex.x)<=size.x*.5+.00001 and absf(vertex.y)<=size.y*.5+.00001 and absf(vertex.z)<=size.z*.5+.00001,"Rack triangle exceeds original footprint.")
+				triangles.append([va,vb,vc])
+				count+=1
+		counts.append(count)
+		if kind=="tier":
+			# The center gap reaches the recessed backing, while the slat
+			# is materially closer. Check actual two-sided triangle hits.
+			for side:int in [-1,1]:
+				for x:float in [0,.092]:
+					var origin:=Vector3(x,0,side)
+					var nearest:=INF
+					for tri in triangles:
+						var hit:Variant=Geometry3D.ray_intersects_triangle(origin,Vector3(0,0,-side),tri[0],tri[1],tri[2])
+						if hit!=null:nearest=minf(nearest,origin.distance_to(hit))
+					need(is_equal_approx(nearest,.991 if x==0 else .9535),"Rack recessed face or slat depth changed.")
+	need(counts==[44,380] and total_bytes==30528,"Exact rack shared mesh budget changed.")
+	print("TECHNOLOGY_RACK_SURFACES shared_triangles=",counts," mounted_triangles=",counts[0]*6+counts[1]*36," raw_vertex_normal_bytes=",total_bytes)
+
 func _test() -> void:
 	for bad: Variant in [null,-1,0,true,8.0,"8",1048577]:
 		need(Resources.project(bad,{},false,100).logical_cpus==null,"Invalid CPU value accepted.")
@@ -37,6 +89,12 @@ func _test() -> void:
 	await process_frame
 	await physics_frame
 	var origin:Vector3=scene.walker.position
+	var city:Node=scene.city
+	var hall:Node3D=city.get_node("TechnologyAnnex")
+	var original_nodes:=hall.get_child_count()
+	need(city._technology_rack_targets.size()==42 and _rack_original(city),"Startup allocated details or lost original rack.")
+	var old_power:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
 	var panel:Control=scene.device_resources_panel
 	need(not panel.is_open() and panel.last_sample.is_empty(),"Resources automatically measured at launch.")
 	scene._open_directory()
@@ -93,8 +151,54 @@ func _test() -> void:
 	await physics_frame
 	need(scene.active_room=="technology" and scene.city.interact_at(scene.walker.position)==scene.city.TECHNOLOGY_SERVICE,"Physical Technology approach unavailable.")
 	var kiosk:Vector3=scene.walker.position
+	await process_frame
+	await process_frame
+	need(city._technology_rack_meshes.size()==2 and city._technology_rack_sources_ok(true),"Technology ordinary visit did not mount shared passive rack meshes.")
+	if city._technology_rack_meshes.size()==2:
+		_rack_math(city)
+		var first_mesh:Mesh=city._technology_rack_meshes.case
+		for visual in city._technology_rack_targets:
+			var spec:Dictionary=city._technology_rack_targets[visual]
+			if spec.kind=="case":
+				need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(visual.global_position.x,.9,visual.global_position.z)),Vector3.ZERO,null,.001,true),"Technology rack original solid collision disappeared.")
+		await process_frame
+		need(city._technology_rack_meshes.get("case")==first_mesh and hall.get_child_count()==original_nodes,"Repeated frames reallocated or inserted rack nodes.")
+		OS.low_processor_usage_mode=true
+		await process_frame
+		await process_frame
+		need(_rack_original(city),"Low power failed to restore original racks.")
+		OS.low_processor_usage_mode=false
+		await process_frame
+		await process_frame
+		need(city._technology_rack_meshes.size()==2 and city._technology_rack_meshes.get("case")!=first_mesh,"Ordinary graphics failed to rebuild after release.")
+		var foreign_view:=Camera3D.new()
+		root.add_child(foreign_view)
+		foreign_view.make_current()
+		await process_frame
+		await process_frame
+		need(_rack_original(city) and foreign_view.is_current(),"Foreign camera retained rack details or lost ownership.")
+		scene.first_person_camera.make_current()
+		foreign_view.queue_free()
+		await process_frame
+		await process_frame
+		var target:MeshInstance3D=city._technology_rack_targets.keys()[0]
+		var original:Dictionary=city._technology_rack_targets[target]
+		var independent:=StandardMaterial3D.new()
+		target.material_override=independent
+		await process_frame
+		await process_frame
+		need(city._technology_rack_meshes.is_empty() and target.mesh==original.mesh and target.material_override==independent and city._technology_rack_refused,"Foreign material conflict overwritten or details retained.")
+		target.material_override=original.material
+		await process_frame
+		need(city._technology_rack_meshes.is_empty(),"Conflicted owner reallocated in same context.")
+		scene._open_directory()
+		need(_rack_original(city),"Directory did not release passive graphics.")
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._technology_rack_meshes.size()==2,"Safe context did not reapply corrected rack owners.")
 	key(KEY_F)
-	need(scene.snapshot_panel.visible and scene.snapshot_choose.has_focus() and scene.observer_request==null,"Physical kiosk no longer opens CORE.")
+	need(scene.snapshot_panel.visible and scene.snapshot_choose.has_focus() and scene.observer_request==null and _rack_original(city),"Physical kiosk no longer opens CORE or retained passive detail.")
 	for i:int in 5:key(KEY_TAB)
 	need(scene.snapshot_device.has_focus(),"Physical resources route unreachable.")
 	key(KEY_ENTER)
@@ -192,6 +296,7 @@ func _test() -> void:
 	key(KEY_TAB)
 	key(KEY_ENTER)
 	need(scene.snapshot_panel.visible and scene.snapshot_device.has_focus(),"Conventional Back broken after direct physical use.")
+	OS.low_processor_usage_mode=old_power
 	for problem:String in failures:printerr(problem)
 	if failures.is_empty(): print("GODOT_3D_LOCAL_DEVICE_RESOURCES_OK")
 	quit(0 if failures.is_empty() else 1)

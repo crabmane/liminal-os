@@ -568,3 +568,5 @@ hashes, not arbitrary replacement textures. Both actual source and sealed
 Linux resource-pack paths are verified; native rendered visual quality
 and GPU/FPS measurements still require hardware qualification. See
 [City atmosphere evidence](../../docs/city/CITY_ATMOSPHERE.md).
+
+**Technology Annex rack appearance.** The ordinary first-person visit uses six original beveled, brushed-steel cabinet shells and 36 inset two-sided vent panels, with passive slats and handles. The bodies share three bounded procedural 256×256 PBR maps; the panels use plain physical materials. The original collision footprints, signed CORE route, resource terminal and explicit read-only operations remain unchanged. The racks are decorative, not device telemetry. Low-power, unsupported renderer, another room, modal or foreign camera restores the original simple visuals and releases resources. No new settings, third-party material, live hardware reading, or measured graphical performance is claimed.
