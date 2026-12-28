@@ -426,13 +426,15 @@ class Harness {
       }
       // A task that was handed a contact's record files its report on the contact: not in project
       // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
-      const sales = this.crm.holds(id);
-      if (status === 'done' && !sales) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      // The same for a draft asked at the Campaign Desk: its report is kept beside the piece, and the
+      // owner may drop it. Both hold for a sub-task too.
+      const kept = this.crm.holds(id) || this.campaigns.holds(id);
+      if (status === 'done' && !kept) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      if (!sales) this.automation.taskFinished({ ...t, status, result, error });
+      if (!kept) this.automation.taskFinished({ ...t, status, result, error });
       this.planning.taskFinished({ ...t, status, result, error });
       this.crm.taskFinished({ ...t, status, result, error });
       this.campaigns.taskFinished({ ...t, status, result, error });

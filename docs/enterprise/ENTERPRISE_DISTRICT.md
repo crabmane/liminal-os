@@ -796,6 +796,29 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
   campaign's project. The agent is handed the campaign, the piece and the organization's brand
   notes from headquarters as quoted data. Its report is kept beside the piece; the owner uses it
   or drops it. It never becomes the piece by itself, and it approves nothing.
+- **What the agent is handed fits one goal.** The request and the quoted parts share the task's
+  goal (4000 characters). The owner's request, the piece's title and the closing lines are
+  always whole. The quoted parts are shortened to fit, least important first: the draft so far,
+  then the brand notes (the three newest), then the campaign's goal and audience. Key-like
+  strings in the quoted parts are replaced. If even the shortest form does not fit, the request
+  is refused in a plain sentence and no task is made; with the limits the fields have today that
+  does not happen.
+- **A draft's report stays out of shared memory.** It is kept beside the piece, and on its own
+  task in the task list. It is not filed in project memory and does not start a workflow that
+  runs on finished tasks, and the same holds for a sub-task of the draft task. So a proposal
+  the owner dropped is not handed to a later task. A draft task is known by its piece and by
+  the event that recorded the request, which outlives a new request and a removed piece.
+- **A report changes a piece only while it is a draft.** If the owner moved the piece on (in
+  review, approved, published) before the task ended, the report is not put beside it: the
+  draft is recorded as ended, and the piece's state, wording, approval and revision stay as
+  they were. A task that failed, was cancelled or ended with an empty report leaves no
+  proposal. In the harness a waiting proposal can be dropped in any state and used only in
+  draft, at the revision the owner saw.
+- **Asking again keeps what waits.** A waiting proposal stays, under the name of the agent that
+  wrote it, while a new draft is written. It is replaced only when the new task ends with a
+  report.
+- **Removing stops the draft.** Removing a piece or a campaign cancels the draft task still open
+  for it, and its open sub-tasks, in the same change, and returns how many tasks it cancelled.
 - **Restore.** A restored backup brings no approval back. The hash kept with an approval is
   worked out from the words alone, so anyone who edits a backup file can work it out again for
   other words: in a restored file it proves nothing. An approved piece is in review again, for
@@ -812,17 +835,22 @@ Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). Com
 `campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|
 draft|use|drop`.
 
-Checked: `test/harness-campaigns.test.js` (5), `test/campaigns-ui.test.mjs` (a scripted (not AI)
-agent writes the proposal), `test/enterprise-restore.test.js` (two tests restore a backup edited
-by hand, one with the hash worked out again for other words; both fail with the restore rule set
-aside), the schema 22 fixture, and a real-window step in accept:ui. `npm run
-check`: 833 tests, 832 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 100 of 100.
+Checked: `test/harness-campaigns.test.js` (each of the rules above on drafts fails its test with
+the rule set aside, and the model in them is a stand-in function, not inference),
+`test/campaign-desk-cli.test.js` (the command line and the calendar), `test/campaigns-ui.test.mjs`
+(a scripted (not AI) agent writes the proposal), `test/enterprise-restore.test.js` (two tests
+restore a backup edited by hand, one with the hash worked out again for other words; both fail
+with the restore rule set aside), the schema 22 fixture, and a real-window step in accept:ui.
+CAMPAIGNTOTALS
 Picture: [evidence/campaign-desk.png](evidence/campaign-desk.png).
 
 Limits, said plainly: nothing is published, so there is no sending or posting to gate yet; when
 an integration can publish, it must take only a piece whose approval holds, and that is not
 built. No analytics, SEO checks, advertisement spend or competitor notes. No live model has
-written a draft here.
+written a draft here. A campaign draft task is still offered the `remember` tool if its agent
+has it (the Sales Floor withholds it from its draft tasks), so a model could save words of its
+draft to memory by its own call; and the task keeps its own report in the task list after the
+owner drops the proposal.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

@@ -61,8 +61,8 @@ test('a campaign and its pieces are the organization\'s own plan: checked, dated
   assert.deepEqual(c.get(camp.id).list.map((p) => p.title), ['Tide charts are here', 'Second note', 'How a chart is made'], 'by day, the undated last');
   assert.deepEqual(c.calendar({ from: D(2027, 3, 1), to: D(2027, 3, 10) }).map((p) => [p.title, p.campaign]), [['Tide charts are here', 'Spring charts']]);
   assert.deepEqual(c.get(camp.id).counts, { draft: 3, review: 0, approved: 0, published: 0 });
-  assert.deepEqual(c.removePiece(undated.id, undated.revision), { removed: true });
-  assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true });
+  assert.deepEqual(c.removePiece(undated.id, undated.revision), { removed: true, cancelled: 0 });
+  assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true, cancelled: 0 });
   assert.throws(() => c.piece(first.id), /Unknown piece/);
   assert.equal(later.state, 'draft');
 });
@@ -216,4 +216,244 @@ test('the command line keeps a campaign: pieces, review, approval, the record of
   assert.match((await cli('campaign', 'list')).text, /finished Spring charts  \[Launch\]  1 piece\(s\): draft 0, review 0, approved 0, published 1/);
   assert.match((await cli('events')).text, /campaign piece [0-9a-f]{8} published/);
   assert.match((await cli('campaign', 'remove', cid)).text, /Removed “Spring charts” and its 1 piece\(s\)\./);
+});
+
+// What follows pins how a draft task is handed its goal, where its report is kept, and what the
+// desk does when the piece, or the request, changes under it.
+
+// A world with two agents whose stand-in model says what the test tells it to (`say.text`).
+function desk(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-campaigns-'));
+  removeLater(dir);
+  const h = new Harness(dir), sent = [], say = { text: 'A draft.' };
+  const r = new Runner(h, { chat: async (config, request) => {
+    sent.push(request.messages.map((m) => String(m.content)).join('\n---\n'));
+    return { text: say.text, toolCalls: [], model: 'm', usage: { input: 10, output: 5, estimated: false } };
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  const project = h.createProject({ name: 'Launch' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  const bob = h.createAgent({ name: 'Bob', profession: 'Editor', provider: { kind: 'ollama', model: 'other:1b' } });
+  const events = (type) => h.events.list({ limit: 1000 }).filter((e) => e.type === type);
+  const memories = () => h.all('SELECT title, body FROM memories').map((m) => ({ title: m.title, body: m.body }));
+  return { dir, h, r, sent, say, project, ada, bob, events, memories };
+}
+const END = '\n>>>\n\nReply with the draft only.';
+
+test('a draft\'s report is kept beside the piece and nowhere else: not in project memory, not in a workflow, not handed to a later task, and the same for a sub-task', async (t) => {
+  const { h, r, sent, say, project, ada, bob, memories } = desk(t);
+  const c = h.campaigns, leaks = (s) => /SECRET-DROPPED-DRAFT|SECRET-POLISH/.test(s);
+  h.automation.create({ name: 'Review finished work', projectId: project.id, steps: [{ id: 'hold', kind: 'approval', title: 'Hold', prompt: 'Look?' }], trigger: { on: 'task.done' }, enabled: true });
+  const camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  let p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here' });
+  r.start();
+
+  say.text = 'SECRET-DROPPED-DRAFT: tide charts at half price, call 555-0100.';
+  const asked = c.askDraft(p.id, { agentId: ada.id, ask: 'Short.' }, p.revision);
+  assert.deepEqual(c.holds(asked.taskId), { taskId: asked.taskId });
+  await until(() => h.task(asked.taskId).status === 'done');
+  p = c.pieceMap(c.piece(p.id));
+  assert.equal(p.proposal, say.text, 'the report is beside the piece');
+  say.text = 'SECRET-POLISH: tide charts at half price, this week only.';
+  const sub = h.createTask({ projectId: project.id, agentId: bob.id, parentId: asked.taskId, title: 'Polish', goal: 'Polish the draft about tide charts at half price.' });
+  assert.deepEqual(c.holds(sub.id), { taskId: asked.taskId }, 'a sub-task belongs to the draft it was handed off from');
+  await until(() => h.task(sub.id).status === 'done');
+  const afterDraft = { filed: memories().filter((m) => leaks(m.title + m.body)).length, runs: h.automation.runs().length };
+
+  // The owner drops the proposal. A later task of the same project, about the same things, is handed none of it.
+  p = c.dropProposal(p.id, p.revision);
+  assert.equal(p.proposal, '');
+  const mark = sent.length;
+  say.text = 'The harbour office opens at nine.';
+  const later = h.createTask({ projectId: project.id, agentId: bob.id, title: 'Harbour office hours', goal: 'List the harbour office opening hours next to the tide charts at half price.' });
+  assert.equal(c.holds(later.id), null);
+  await until(() => h.task(later.id).status === 'done');
+  say.text = 'Another draft.';
+  const again = c.askDraft(p.id, { agentId: ada.id, ask: 'Tide charts at half price.' }, p.revision);
+  await until(() => h.task(again.taskId).status === 'done');
+  // A sub-task of the first request that ends after the owner asked again is still that draft's.
+  say.text = 'SECRET-POLISH: a second pass at the dropped draft.';
+  const late = h.createTask({ projectId: project.id, agentId: bob.id, parentId: asked.taskId, title: 'Polish again', goal: 'Polish the draft once more.' });
+  await until(() => h.task(late.id).status === 'done');
+  assert.deepEqual({ ...afterDraft, handed: [later.id, again.taskId].some((id) => leaks(JSON.stringify(h.messages(id)))) || sent.slice(mark).some(leaks), stillFiled: memories().some((m) => leaks(m.title + m.body)) },
+    { filed: 0, runs: 0, handed: false, stillFiled: false });
+  // An ordinary task is still filed and still starts the workflow: the rule is for drafts only.
+  assert.deepEqual(memories(), [{ title: 'Harbour office hours', body: 'The harbour office opens at nine.' }]);
+  assert.equal(h.automation.runs().length, 1);
+
+  // The event that recorded the request still names the task once the piece is gone.
+  assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true, cancelled: 0 });
+  assert.deepEqual([asked.taskId, sub.id, late.id, again.taskId].map((id) => c.holds(id)?.taskId), [asked.taskId, asked.taskId, asked.taskId, again.taskId]);
+});
+
+test('the goal handed to a draft task fits a task\'s goal: the owner\'s request, the title and the closing lines are whole, and the quoted parts give way', (t) => {
+  const { h, project, ada } = desk(t);
+  const c = h.campaigns;
+  h.org.found({ name: 'Tidewater Works' });
+  // Nothing at its limit, and still too much for one goal: the draft so far gives way first.
+  for (const [title, letter] of [['Look', 'l'], ['Names', 'n'], ['Tone', 'o']]) h.org.addRecord({ kind: 'brand', title, body: letter.repeat(380) });
+  let camp = c.create({ projectId: project.id, name: 'Spring charts', goal: 'g'.repeat(780), audience: 'u'.repeat(480) });
+  let p = c.addPiece(camp.id, { kind: 'post', channel: 'Harbour board', title: 'Tide charts are here', body: 'd'.repeat(1250) });
+  let goal = h.task(c.askDraft(p.id, { agentId: ada.id, ask: '' }, p.revision).taskId).goal;
+  assert.ok(goal.length <= 4000, `${goal.length} characters`);
+  assert.ok(goal.endsWith(`\nGoal: ${'g'.repeat(780)}\nAudience: ${'u'.repeat(480)}\nThe draft so far:\n${'d'.repeat(599)}…\nBrand notes:\n- Tone: ${'o'.repeat(380)}\n- Names: ${'n'.repeat(380)}\n- Look: ${'l'.repeat(380)}${END}`), 'the draft so far is cut to half; the rest is whole');
+
+  // Every field at its limit.
+  for (const k of ['Voice', 'Colours', 'Words']) h.org.addRecord({ kind: 'brand', title: (k + ' ').padEnd(120, 't'), body: 'b'.repeat(4000) });
+  const ask = 'Please write ' + 'a'.repeat(983) + ' END';
+  camp = c.create({ projectId: project.id, name: 'N'.repeat(120), goal: 'g'.repeat(2000), audience: 'u'.repeat(1000) });
+  p = c.addPiece(camp.id, { kind: 'article', channel: 'c'.repeat(60), title: 'T'.repeat(160), body: 'd'.repeat(20000) });
+  assert.equal(ask.length, 1000);
+  goal = h.task(c.askDraft(p.id, { agentId: ada.id, ask }, p.revision).taskId).goal;
+  assert.ok(goal.length <= 4000, `${goal.length} characters`);
+  assert.ok(goal.startsWith(`Write a draft of one article for ${'c'.repeat(60)}, titled “${'T'.repeat(160)}”, for the owner of this organization to read.`));
+  assert.ok(goal.includes(`\n\nWhat the owner asks for: ${ask}\n\n`), 'the request is whole');
+  assert.ok(goal.endsWith(END), 'the closing mark and the last line are there');
+  assert.match(goal, new RegExp(`<<<\\nCampaign: N{120}\\nGoal: g+…\\nAudience: u+…\\nThe draft so far:\\nd+…\\nBrand notes:\\n- Words t+: b+…\\n- Colours t+: b+…\\n- Voice t+: b+…${END}$`), 'every quoted part is there, shortened');
+
+  // A title put in behind the app's back that leaves no room: refused in plain words, and no task is made.
+  const q = c.addPiece(camp.id, { kind: 'post', title: 'Short' });
+  h.run('UPDATE campaign_pieces SET title=? WHERE id=?', 'T'.repeat(4000), q.id);
+  const tasks = h.tasks().length;
+  assert.throws(() => c.askDraft(q.id, { agentId: ada.id, ask: 'x' }, q.revision), /^Error: This request, with the piece's title and the campaign's name, is too long to hand to an agent\. Shorten one of them\.$/);
+  assert.deepEqual([h.tasks().length, c.piece(q.id).proposal_task_id, c.piece(q.id).revision], [tasks, null, q.revision]);
+});
+
+test('a report that arrives after the piece moved on changes nothing on the piece: the draft is recorded as ended', async (t) => {
+  const { h, r, say, project, ada, events } = desk(t);
+  const c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  const see = (id) => { const p = c.pieceMap(c.piece(id)); return [p.state, p.body, p.proposal, p.approvalHolds, p.revision]; };
+  // Three drafts are asked for. Before an agent answers, the owner writes the pieces and moves them on.
+  const moved = ['review', 'approved', 'published'].map((to) => {
+    let p = c.addPiece(camp.id, { kind: 'post', title: `To ${to}`, body: 'The owner\'s own words.' });
+    const { taskId, revision } = c.askDraft(p.id, { agentId: ada.id, ask: '' }, p.revision);
+    p = c.submit(p.id, revision);
+    if (to !== 'review') p = c.approve(p.id, p.revision);
+    if (to === 'published') p = c.recordPublished(p.id, { url: 'https://example.com/out' }, p.revision);
+    return { id: p.id, taskId, before: see(p.id) };
+  });
+  assert.deepEqual(moved.map((m) => m.before.slice(0, 4)), [['review', 'The owner\'s own words.', '', false], ['approved', 'The owner\'s own words.', '', true], ['published', 'The owner\'s own words.', '', true]]);
+  say.text = 'A late draft.';
+  r.start();
+  await until(() => moved.every((m) => h.task(m.taskId).status === 'done'));
+  assert.deepEqual(moved.map((m) => see(m.id)), moved.map((m) => m.before), 'state, words, approval and revision are as the owner left them');
+  assert.deepEqual(events('campaign.proposal').map((e) => e.data.state), ['asked', 'asked', 'asked', 'ended', 'ended', 'ended']);
+  assert.deepEqual(moved.map((m) => h.task(m.taskId).result), ['A late draft.', 'A late draft.', 'A late draft.'], 'the task keeps its own report');
+});
+
+test('a proposal that waits is the owner\'s to use only in draft and at the revision they saw, and to drop in any state', async (t) => {
+  const { h, r, say, project, ada } = desk(t);
+  const c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  say.text = 'A draft that waits.';
+  r.start();
+  for (const to of ['review', 'approved', 'published']) {
+    let p = c.addPiece(camp.id, { kind: 'post', title: `Waiting, ${to}`, body: 'The owner\'s own words.' });
+    const asked = c.askDraft(p.id, { agentId: ada.id, ask: '' }, p.revision);
+    await until(() => h.task(asked.taskId).status === 'done');
+    p = c.pieceMap(c.piece(p.id));
+    assert.equal(p.proposal, 'A draft that waits.');
+    assert.throws(() => c.useProposal(p.id, p.revision - 1), new RegExp(STALE), 'the owner uses the proposal they were looking at');
+    p = c.submit(p.id, p.revision);
+    if (to !== 'review') p = c.approve(p.id, p.revision);
+    if (to === 'published') p = c.recordPublished(p.id, { url: 'https://example.com/out' }, p.revision);
+    assert.throws(() => c.useProposal(p.id, p.revision), new RegExp(`This piece is ${to === 'review' ? 'in review' : to}, not draft\\.`));
+    assert.deepEqual([p.state, p.body, p.proposal], [to, 'The owner\'s own words.', 'A draft that waits.']);
+    assert.throws(() => c.dropProposal(p.id, p.revision - 1), new RegExp(STALE));
+    p = c.dropProposal(p.id, p.revision);
+    assert.deepEqual([p.state, p.body, p.proposal, p.approvalHolds], [to, 'The owner\'s own words.', '', to !== 'review'], 'dropped, and nothing else about the piece changed');
+  }
+});
+
+test('asking again keeps the proposal that waits until the new task ends with a report', (t) => {
+  const { h, project, ada, bob, events } = desk(t);
+  const c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  const p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here' });
+  const see = () => { const x = c.pieceMap(c.piece(p.id)); return [x.proposal, x.proposalBy, x.proposalTaskStatus]; };
+  const ask = (agent) => c.askDraft(p.id, { agentId: agent.id, ask: '' }, c.piece(p.id).revision).taskId;
+  // The runner is not started: each task is ended by hand, the way the runner ends one.
+  h.finish(ask(ada), 'done', { result: 'First draft.' });
+  assert.deepEqual(see(), ['First draft.', 'Ada', 'done']);
+  let task = ask(bob);
+  assert.deepEqual(see(), ['First draft.', 'Ada', 'queued'], 'asking again does not drop what waits, or rename who wrote it');
+  h.finish(task, 'failed', { error: 'The model stopped.' });
+  assert.deepEqual(see(), ['First draft.', 'Ada', 'failed']);
+  h.cancelTask(ask(bob));
+  assert.deepEqual(see(), ['First draft.', 'Ada', 'cancelled']);
+  h.finish(ask(bob), 'done', { result: ' \n\x07 ' });
+  assert.deepEqual(see(), ['First draft.', 'Ada', 'done'], 'an empty report is no report');
+  h.finish(ask(bob), 'done', { result: 'Second draft.' });
+  assert.deepEqual(see(), ['Second draft.', 'Bob', 'done'], 'a new report takes its place');
+  assert.deepEqual(events('campaign.proposal').map((e) => e.data.state), ['asked', 'ready', 'asked', 'ended', 'asked', 'ended', 'asked', 'ended', 'asked', 'ready']);
+});
+
+test('removing a piece or a campaign cancels the draft being written for it, in the same change, and says how many tasks that stopped', (t) => {
+  const { h, project, ada, bob, memories } = desk(t);
+  const c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  const ask = (title, agent) => { const p = c.addPiece(camp.id, { kind: 'post', title }); return { id: p.id, taskId: c.askDraft(p.id, { agentId: agent.id, ask: '' }, p.revision).taskId }; };
+  const state = (...ids) => ids.map((id) => [h.task(id).status, h.task(id).error]);
+
+  // A piece whose draft is still open, with a sub-task the draft handed off.
+  const one = ask('One', ada);
+  const sub = h.createTask({ projectId: project.id, agentId: bob.id, parentId: one.taskId, title: 'Polish', goal: 'Polish the draft.' });
+  assert.deepEqual(c.removePiece(one.id, c.piece(one.id).revision), { removed: true, cancelled: 2 });
+  assert.deepEqual(state(one.taskId, sub.id), [['cancelled', 'The piece was removed.'], ['cancelled', 'Its parent task was cancelled.']]);
+
+  // A campaign with a draft still open, a draft that ended with a sub-task still open, a draft that ended, and a piece nobody was asked about.
+  const two = ask('Two', ada), three = ask('Three', bob), four = ask('Four', ada);
+  c.addPiece(camp.id, { kind: 'post', title: 'Five' });
+  const left = h.createTask({ projectId: project.id, agentId: ada.id, parentId: three.taskId, title: 'Check', goal: 'Check it.' });
+  h.finish(three.taskId, 'done', { result: 'Done early.' });
+  h.finish(four.taskId, 'done', { result: 'Done.' });
+  assert.throws(() => c.remove(camp.id, c.get(camp.id).revision + 1), new RegExp(STALE));
+  assert.deepEqual(state(two.taskId, left.id), [['queued', null], ['queued', null]], 'a refused removal cancels nothing');
+  assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true, cancelled: 2 });
+  assert.deepEqual(state(two.taskId, three.taskId, left.id, four.taskId), [['cancelled', 'The campaign was removed.'], ['done', null], ['cancelled', 'The campaign was removed.'], ['done', null]]);
+  assert.deepEqual(memories(), [], 'and nothing of it was filed in project memory');
+});
+
+test('what a draft task is handed and what it leaves are checked: no key in its goal, no proposal from a task that failed or was cancelled, a report cleaned and cut to the text\'s limit', (t) => {
+  const { h, project, ada, events } = desk(t);
+  const c = h.campaigns, key = 'sk-' + 'a1B2c3D4'.repeat(3);
+  h.org.found({ name: 'Tidewater Works' });
+  h.org.addRecord({ kind: 'brand', title: 'Voice', body: `Plain words. The press account key is ${key} for now.` });
+  const camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  let p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here' });
+  const ask = () => c.askDraft(p.id, { agentId: ada.id, ask: '' }, c.piece(p.id).revision).taskId;
+  const see = () => { p = c.pieceMap(c.piece(p.id)); return [p.proposal, p.proposalTaskStatus]; };
+
+  let task = ask();
+  assert.ok(h.task(task).goal.includes('\nBrand notes:\n- Voice: Plain words. The press account key is [redacted secret] for now.\n>>>'));
+  assert.equal(JSON.stringify([h.task(task), h.messages(task)]).includes(key), false, 'the key is not handed to the agent');
+  // A task that failed or was cancelled leaves no proposal, whatever it had written so far.
+  h.finish(task, 'failed', { result: 'Half a draft.', error: 'The model stopped.' });
+  assert.deepEqual(see(), ['', 'failed']);
+  h.finish(ask(), 'cancelled', { result: 'Half a draft.', error: 'Stopped.' });
+  assert.deepEqual(see(), ['', 'cancelled']);
+  // A report is text: control characters go, line ends are one kind, and it is cut to what a piece's text holds.
+  h.finish(ask(), 'done', { result: '\x00\x07  First line.\r\nSecond line.\x1b\rThird.' + ' x'.repeat(11000) + ' \n' });
+  assert.equal(see()[1], 'done');
+  assert.deepEqual([p.proposal.length, p.proposal.slice(0, 36), p.proposal.slice(-4), /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\r]/.test(p.proposal)], [20000, 'First line.\nSecond line.\nThird. x x ', 'x x…', false]);
+  assert.deepEqual(events('campaign.proposal').map((e) => e.data.state), ['asked', 'ended', 'asked', 'ended', 'asked', 'ready']);
+  assert.equal(c.useProposal(p.id, p.revision).body.length, 20000, 'and it fits the piece when the owner uses it');
+});
+
+test('new wording for a piece in review is a draft again, and the desk keeps up to 200 campaigns of up to 200 pieces', (t) => {
+  const { h, project, events } = desk(t);
+  const c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  let p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here', body: 'The new tide charts are in.' });
+  p = c.submit(p.id, p.revision);
+  p = c.updatePiece(p.id, { dueDay: D(2027, 3, 5) }, p.revision);
+  assert.equal(p.state, 'review', 'a day is not wording');
+  p = c.updatePiece(p.id, { body: 'The new tide charts are in. Half price!' }, p.revision);
+  assert.equal(p.state, 'draft', 'what was sent for review was other words');
+  assert.throws(() => c.approve(p.id, p.revision), /This piece is draft, not in review/);
+  assert.deepEqual(events('campaign.piece').map((e) => e.data.state), ['added', 'submitted', 'changed', 'reopened']);
+
+  for (let i = 2; i <= 200; i++) c.addPiece(camp.id, { kind: 'post', title: `Piece ${i}` });
+  assert.throws(() => c.addPiece(camp.id, { kind: 'post', title: 'Piece 201' }), /A campaign keeps up to 200 pieces\./);
+  assert.equal(c.get(camp.id).pieces, 200);
+  for (let i = 2; i <= 200; i++) c.create({ projectId: project.id, name: `Campaign ${i}` });
+  assert.throws(() => c.create({ projectId: project.id, name: 'Campaign 201' }), /The Campaign Desk keeps up to 200 campaigns\./);
+  assert.equal(c.list().length, 200);
+  assert.equal(c.addPiece(c.list().find((x) => x.name === 'Campaign 2').id, { kind: 'post', title: 'The limit is each campaign\'s own' }).state, 'draft');
 });
