@@ -2,13 +2,15 @@
 // and everything is asked of that open handle: whether it is a regular file, how large it is, and
 // its bytes, never more than `limit`. A file that is swapped or grows between the dialog and the
 // read cannot get past the limit that way. Returns the bytes, or null when the file is not a
-// regular file, is larger than the limit, or cannot be opened.
+// regular file (a folder, a device, a named pipe), is larger than the limit, or cannot be opened.
 const fs = require('node:fs');
 
 function readChosen(file, limit, { afterOpen = null } = {}) {
   if (typeof file !== 'string' || !Number.isSafeInteger(limit) || limit < 0) return null;
   let fd;
-  try { fd = fs.openSync(file, 'r'); } catch { return null; }
+  // Opened without waiting: a named pipe with nobody writing to it would otherwise hold the main
+  // process at this line for good. It then fails the regular-file check below like any other non-file.
+  try { fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)); } catch { return null; }
   try {
     const st = fs.fstatSync(fd);
     if (!st.isFile() || st.size > limit) return null;

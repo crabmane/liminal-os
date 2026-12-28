@@ -107,6 +107,7 @@ export function readGlb(input, limits = GLB_LIMITS) {
   try { return readChecked(input, limits); } catch (e) { if (e?.constructor === Error && e.message.startsWith(REFUSED)) throw e; fail('it is damaged.'); }
 }
 function readChecked(input, limits) {
+  if (!(input instanceof Uint8Array) && !(input instanceof ArrayBuffer)) fail('it is not a file\'s bytes.');
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length < 28 || bytes.length > limits.bytes) fail(`it must be a GLB of at most ${Math.round(limits.bytes / 1048576)} MB.`);
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -188,7 +189,12 @@ function readChecked(input, limits) {
     }
     for (const child of node.children ?? []) visit(child, world, depth + 1, seen);
   };
-  const roots = gltf.scenes?.[gltf.scene ?? 0]?.nodes ?? nodes.map((_, i) => i).filter((i) => !nodes.some((n) => (n.children ?? []).includes(i)));
+  // A node has one parent, so a tree has fewer links than nodes. Counting them once also finds the
+  // roots without comparing every node with every other node's list.
+  const linked = new Set();
+  let links = 0;
+  for (const n of nodes) for (const c of list(n?.children)) { if (++links > nodes.length) fail('its node tree is damaged.'); linked.add(c); }
+  const roots = gltf.scenes?.[gltf.scene ?? 0]?.nodes ?? nodes.map((_, i) => i).filter((i) => !linked.has(i));
   const seen = new Set(), identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   for (const r of roots) visit(r, identity, 0, seen);
   if (!positions.length) fail('it holds no triangles.');

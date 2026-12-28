@@ -67,6 +67,13 @@ Tests in `test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/
    reduced to their code, because their text can name a path.
 6. A damaged seed or a missing row gave a program error instead of the recovery message, and
    City Hall could not open on a damaged city, so the reset it names could not be pressed.
+7. A named pipe chosen as a layout or a model would have held the main process for good: opening
+   one the plain way waits for a writer. The chosen file is now opened without waiting and a pipe
+   is refused like any other thing that is not a file. (Pointed at by the second reader below,
+   then proven: the read did not return in five seconds before the fix.)
+8. A model file without a scene made the reader compare every node with every other node's list
+   of children (289 ms for a file inside the limits). The links are counted once now, and more
+   links than nodes is refused.
 
 ## Records, backup and recovery
 
@@ -122,7 +129,13 @@ exists in code. It is the shape a change would have to take to be accepted.
 
 ## Not reviewed
 
-- An independent review by someone who did not write this code. This page is the author's own.
+- An independent review of all of it. A second reader with no part in writing this code was
+  asked to go through the trust boundary and stopped early, having read only the chosen-file
+  reader and the model reader. Its two leads there were real and are items 7 and 8 above; its
+  other three were checked and needed no change (the model reader's caller always passes bytes,
+  only the kit's own script reads node names, and every refusal is shown as text, never as
+  markup). The contract's checks, the store, the IPC entry, City Hall's pages and the Godot
+  reader have had the author's review and the tests above, nobody else's.
 - The plugin manifest reader outside the city's part (`src/harness/plugins.js`), which quotes
   an unknown field name back at 40 characters without stripping control characters. It was noted,
   not changed here.

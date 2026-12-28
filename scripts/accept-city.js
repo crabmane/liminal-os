@@ -244,7 +244,12 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const hired = await p.evaluate(async () => {
     try { const world = (await window.mall.call('summary')).worldId; return (await window.mall.scopedCall(world, 'harnessAgentCreate', { name: 'Mara', profession: 'Engineer', provider: { kind: 'scripted' } })).name; } catch (e) { return 'ERR ' + e.message; }
   });
+  const hiredAt = Date.now();
   await p.waitForFunction(() => document.getElementById('city-layer').dataset.people === '1', null, { timeout: 25000 }).catch(() => {});
+  // The city looks at recorded state every 15 seconds by itself. The app's own event for this
+  // world makes it look at once, so the new agent is in the city within a moment of being hired.
+  const appeared = Date.now() - hiredAt;
+  check('An event of this world reaches the city at once: the hired agent is there within five seconds, not at the next look', hired === 'Mara' && appeared < 5000, { ms: appeared });
   await surface(p).focus();
   await p.keyboard.press('t');
   await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });

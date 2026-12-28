@@ -1162,6 +1162,9 @@ window.mall?.onHarness?.((message)=>{
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
+    // The city shows recorded state: an event of this world is the moment to read it again,
+    // so a window lights or an agent sits down now and not at the city's next look.
+    if(cityDesk?.active())void cityDesk.readLive?.();
     if(busy)return;
     const d=data, project=selected;
     try{

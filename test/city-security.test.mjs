@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import * as city from '../src/core/city/index.mjs';
 
 const require = createRequire(import.meta.url);
@@ -113,6 +114,8 @@ test('a damaged or hostile 3D file is refused with a plain reason, in bounded ti
   // A node that is its own child, a tree deeper than any model, and a file that points outside itself.
   attempt(edited(good, (g) => { g.nodes[0].children = [0]; }), 'a node that is its own child');
   attempt(edited(good, (g) => { for (let i = 0; i < 400; i++) g.nodes.push({ children: [g.nodes.length - 1] }); g.scenes = [{ nodes: [g.nodes.length - 1] }]; g.scene = 0; }), 'a tree 400 deep');
+  attempt(edited(good, (g) => { delete g.scenes; delete g.scene; const kids = Array.from({ length: 900 }, () => 499); g.nodes = Array.from({ length: 500 }, (_, i) => (i === 499 ? { mesh: 0 } : { children: kids })); }), 'no scene, and every node lists one child 900 times');
+  assert.throws(() => city.modelFromGlb(12345678, LIMITS), /not a file's bytes/, 'a number is not taken for a size to allocate');
   attempt(edited(good, (g) => { g.buffers[0].uri = 'file:///etc/passwd'; }), 'a buffer outside the file');
   attempt(edited(good, (g) => { g.images = [{ uri: 'https://example.invalid/x.png' }]; }), 'an image outside the file');
   attempt(edited(good, (g) => { g.extensionsRequired = ['KHR_draco_mesh_compression']; }), 'a required extension');
@@ -175,6 +178,15 @@ test('a chosen file is read through one opened handle, never past its limit, and
   assert.equal(readChosen(over, 1000), null, 'one byte too many is refused');
   assert.equal(readChosen(dir, 1000), null, 'a folder is not a file');
   assert.equal(readChosen(path.join(dir, 'missing'), 1000), null, 'a file that is gone is refused, not thrown');
+  // A named pipe with nobody writing to it: opening one the plain way waits for ever, and this is the
+  // main process. It is refused like any other thing that is not a file, at once.
+  if (process.platform !== 'win32') {
+    const pipe = path.join(dir, 'pipe.glb');
+    execFileSync('mkfifo', [pipe]);
+    const started = Date.now();
+    assert.equal(readChosen(pipe, 1000), null);
+    assert.ok(Date.now() - started < 1000, 'without waiting');
+  }
   // A file that grows after it was opened is still read no further than the limit allows.
   const growing = path.join(dir, 'growing.bin');
   fs.writeFileSync(growing, Buffer.alloc(900, 1));
