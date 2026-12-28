@@ -8656,3 +8656,77 @@ the retained earlier production-staged export. No native archive, device,
 cross-machine, installer, signing, release or new acceptance criterion
 is claimed. This is research documentation only; source suite evidence
 and the 81/400 narrow, 0/100 broad, 0/8 Master counts above are unchanged.
+
+### Technology Annex — passive rack appearance refinement
+
+Reviewed source candidate 90e4b9a6135b97484e39580cd005b0a2108df4ca
+(tree d98148a4a998506d22b11753e1abac91a37ea89b) is merged in source
+candidate 902b6cfa4555553cb3dc3540c7e837ab9c8a3c70
+(tree 348be6837a248afb943102084c2f4b9ffafcd9b6; ordered parents
+59ce159 and 90e4b9a, common 99fb9d69). This is the exact tree of the
+actual local merge a3a1e36fb1579070eb173178cc21e5fd69ad5e70,
+recovered after the cloud executor reset. The prior UID-cache research
+appendix is retained intact. No production packaging or profile schema
+change.
+
+The six existing Technology cabinet visual bodies and 36 existing
+tier visuals now share two original procedural ArrayMeshes during a
+qualified ordinary first-person Technology visit. The bodies have
+beveled edges and restrained brushed-steel material, reusing three
+existing original 256-square albedo, roughness and normal maps; the
+symmetric tier frames have real recessed backing, slats and handles
+with two non-emissive physically shaded finishes. There are 44 and 380
+shared triangles respectively, 13,944 mounted instance triangles and
+30,528 raw CPU vertex/normal bytes for the two shared meshes. Existing
+visual bounds, nodes, six rack collision shapes, signed CORE kiosk,
+separate manual R resource terminal and original "decorative racks /
+no device telemetry" signage remain unchanged. No animated indicator,
+fake hardware, automatic measurement or task execution is introduced.
+The original simple geometry is maintained for startup, other rooms,
+modal/foreign-camera/overview ownership, and low-power or unsupported
+renderer. Source conflict refuses allocation; another visual owner's
+replacement is not overwritten. No new remembered graphics setting or
+changes to the four existing choices.
+
+Actual Godot 4.8 headless source and merged Technology read/reopen
+each passed with the exact mesh receipts above, finite winding/normals
+and symmetric actual ray-hit depths (.991 m recessed face versus
+.9535 m slat). Original colliders, repeated-frame resource identity,
+low-power release/reentry, foreign camera, material-conflict refusal,
+existing physical F/R tools and profile bytes/mtime were checked.
+Author Memory/evidence wrapper exit 0 included actual previously
+scoped SQLite report fixtures, Research/Operations/Broadcast panels,
+the existing open shelves, console visual ownership, and invalid
+registry/boundary cases. Merged navigation seven plus persistent
+search/refusal, overview two, atmosphere nine (including the four
+remembered high-detail requests), and manifest structural three all
+passed. Full regression on recovered exact tree Node 24.24.0 / Godot 4.8 at concurrency 2 and the six existing local fixture flags: 1,817 total, 1,795 passed, 3 skipped, 19 failed, zero cancelled, exit 1. All 19 failures were the established restricted-host Discord AF_UNIX listen EPERM in test/presence.test.js (19 matching error and code receipts), not a green suite. Matching physical dependency installation was copied with the identical lockfile SHA b6e521dc60d23c061a3072fc12f35d3bbfff0c0b19911931ce28affcb791ccbe; npm ls --all passed, no network install or audit. Actual CORE scripted-offline rehearsal exit 0 and cloudUsd 0.
+
+Using the full source checkout (not the separate production source
+staging procedure), the unchanged Linux x64 Preview editor preset
+created two same-checkout resource-only packs of 2,667,480 bytes, both
+SHA-256 4502de785ba6e8717e1a48525bcae84418788624d54c59cfcb6d03e06d709664.
+Both were mounted from an unrelated CWD in the editor runtime and
+actually built, verified and released the shared Technology geometry.
+The first pair's terminal report was observed, but its temporary files
+were lost on cloud reset. A retained rerun from the exact recovered
+full Git archive at a new workspace had import, both same-checkout
+exports and both external mounted probes exit 0. Each pack was also
+2,667,480 bytes, both SHA-256
+78d01ac092cd82cde7294ef029750de2dc4bb96812c68a50350271f303455d5e.
+The differing historical whole hashes across workspaces are not a
+claim about payload equality or placement cause; no cross-checkout
+reproducibility is established. No native template launch is implied;
+the separate unresolved whole-file distribution reproducibility gate
+and previous staging/UID-cache distinctions remain in force.
+
+A separately generated matched offline Blender 4.3.2 Cycles CPU view
+used exact source-exported hall mesh arrays (58 original versus 94
+enhanced material surfaces, 696 versus 14,136 triangles) and original
+procedural source maps, with the same five actual light positions,
+identical camera and illumination for both. The Blender lighting and
+UV interpretation are approximate, without denoising; it is not an
+in-app Godot screenshot, native GPU or FPS measurement, AAA
+certification, or production asset. No native graphical, device,
+installer, signing, cross-machine, release or new acceptance criterion
+is claimed. Frontier and Master evidence counts remain unchanged.
