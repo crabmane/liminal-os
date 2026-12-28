@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
+
+Twelfth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [performance](city/PERFORMANCE.md), [security](city/SECURITY.md)). Not a published release.
+
+- **A benchmark you can run.** `npm run bench:city` drives the real window through every graphics preset and reports frame times with the machine and the renderer named. It sets no target and fails on no number.
+- **Its first finding, fixed.** The small picture was scaled up in a second pass at the window's size, which cost most of a frame where the processor does the drawing. It is drawn straight into a small canvas now and the page scales it. On this container's software renderer the two lightest presets went from about 50 frames a second to the screen's 60, and Enhanced PS2 from 32 to about 40.
+- **A slow device is told once.** Under 20 frames a second for five seconds, the city says where the lighter presets are. It switches nothing for you.
+- **Hostile files by the thousand.** More than 12,000 damaged and hostile layout and model files are thrown at the readers in the tests. Found and fixed: a model file that could keep the app busy for minutes by naming one small mesh millions of times; malformed models refused with a program error instead of a reason; a hostile field name quoted raw in a message. A chosen file is now sized and read through one opened handle.
+- **Recovery that can be reached.** A damaged saved city used to show a bare code, and City Hall, where the message sent you, could not open. Now the view and City Hall say what happened, and one press starts the city again from its seed with the unreadable copy kept. A damaged seed and a missing record are handled the same way.
+- **Hints that tell the truth.** The help line, the picture's description and the prompt at a door name the keys as you set them. A screen reader hears what is in reach. The small text over the picture has a dark backing and a measured contrast. Building labels keep off the minimap.
+- **The Enterprise District's doors, checked in the window.** Company Headquarters opens the real Executive Headquarters panel.
+- **Honest limits.** No number here comes from a machine with a graphics card, from Windows, macOS or a Raspberry Pi. Modern atmospheric is too heavy for software rendering (about 18 frames a second). The security review is the author's own, not an independent one. No real screen reader or controller was used.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 902 tests, 901 pass, 1 skipped by design (`test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/city-backup.test.js` are new, 18 tests); `xvfb-run -a npm run accept:city` 48 of 48 from source and 49 of 49 with `--package` against the portable folder made here, both with the recovery drill between two launches; `xvfb-run -a npm run accept:ui` 91 of 91; Godot `smoke_city.gd` four OK lines; `xvfb-run -a npm run bench:city` as recorded in [PERFORMANCE.md](city/PERFORMANCE.md); `node scripts/city-contract.js --check`, `node scripts/city-assets.js --check` and `node scripts/release-check.js versions` report nothing. The work limit's test was shown to run past 60 seconds without the limit; the recovery tests failed in four places before the fixes. Not run: Windows, macOS, a Raspberry Pi, a machine with a graphics card, a real screen reader.
+
 ## v0.49.9 · The Infinite City: both editions, one city (M10)
 
 Eleventh milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

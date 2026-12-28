@@ -88,8 +88,10 @@ const city = (p) => p.evaluate(() => {
       const saved = await window.mall.call('cityPrefsSet', { ...(await window.mall.call('cityPrefsGet')), clock: 'noon', season: 'summer', weather: 'clear' });
       return { clock: saved.clock, season: saved.season, weather: saved.weather };
     });
+    const pressed = Date.now();
     await p.locator('#city-open').click();
     await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 20000 });
+    report.openMs = Date.now() - pressed; // from the press on "City" to the first district being shown
     report.window = await p.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
     const presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'flat'] : ['flat'];
     for (const preset of presets) {
@@ -105,10 +107,14 @@ const city = (p) => p.evaluate(() => {
       await p.waitForTimeout(1200);
       const s = await city(p);
       const m = /(\d+) solids · (\d+)×(\d+) · (\d+) blocks/.exec(s.stats);
-      report.cases.push({ preset, solids: m ? Number(m[1]) : null, picture: m ? `${m[2]}×${m[3]}` : null, blocks: m ? Number(m[4]) : null, standing: still, walking });
+      const heapMb = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null));
+      report.cases.push({ preset, solids: m ? Number(m[1]) : null, picture: m ? `${m[2]}×${m[3]}` : null, blocks: m ? Number(m[4]) : null, pageHeapMb: heapMb, standing: still, walking });
       // Back to the plaza, so every preset is measured over the same ground.
       await p.keyboard.press('Home').catch(() => {});
     }
+    // What the whole app holds in memory with the city open, as the system counts it, by kind of process.
+    const procs = await app.evaluate(({ app: a }) => a.getAppMetrics().map((x) => ({ type: x.type, mb: Math.round(x.memory.workingSetSize / 1024) })));
+    report.memory = { totalMb: procs.reduce((n, x) => n + x.mb, 0), processes: procs };
   } finally {
     const child = app.process();
     const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : once(child, 'exit');
@@ -117,7 +123,7 @@ const city = (p) => p.evaluate(() => {
   }
   const m = report.machine;
   console.log(`${report.date} · ${m.platform} ${m.arch} · ${m.cpu} (${m.cores} cores, ${m.memoryGb} GB) · ${m.renderer}${m.software ? ' · SOFTWARE RENDERING' : ''}`);
-  console.log(`app ${report.app.version}${report.app.packaged ? ' (packaged)' : ''} · Electron ${report.app.electron} · window ${report.window.width}×${report.window.height}`);
+  console.log(`app ${report.app.version}${report.app.packaged ? ' (packaged)' : ''} · Electron ${report.app.electron} · window ${report.window.width}×${report.window.height} · city opened in ${report.openMs} ms · app memory ${report.memory?.totalMb ?? '-'} MB in ${report.memory?.processes.length ?? '-'} processes`);
   console.log('preset   picture     solids  blocks | standing fps  median  p95   | walking fps  median  p95   worst');
   for (const c of report.cases) {
     const a = c.standing, b = c.walking, f = (v, n) => String(v ?? '-').padStart(n);

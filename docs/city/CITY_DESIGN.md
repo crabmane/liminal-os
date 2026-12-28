@@ -249,6 +249,30 @@ are checked in or that the owner hands over, and nothing else.
 - **Where each has run.** See the ledger in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
   `scripts/accept-city.js` takes `--package <folder>` and drives a packaged build's own window.
 
+## Reaching everything without sight, a mouse or a steady hand
+
+- **Nothing needs walking.** City Hall lists every building with "Open" and "Go there", the
+  people, the layout tools and the view's settings, as ordinary forms. Fast travel is a search
+  box and a list.
+- **The keyboard does all of it,** and every key can be changed. The help line under the picture,
+  the picture's own description and the prompt at a door are written from the keys as they are
+  set, so a changed key is never taught wrongly. Tab, Escape and the app's own keys cannot be
+  taken. A controller works through the browser's gamepad support (not tried with a real one).
+- **A screen reader hears where you are and what is in reach.** The district is a live status
+  line; the prompt's words ("E · Enter Central Administration Tower", or why a door is closed) are
+  repeated in a second live line when they change; a fault (no WebGL2, a damaged city) is an
+  alert. The list of figures and the name labels are decoration and are hidden from it.
+- **Text over the picture stays readable.** Labels, the place, the weather line, the figures and
+  the help line sit on a dark backing; a test computes their contrast over a white picture and
+  asks for 4.5 to 1. Building labels keep out of the minimap corner and the button row. A state
+  is always written in words ("needs you", "held"), never shown by colour alone.
+- **Motion can be stilled.** With reduced motion set in Comfort and display, rain hangs, traffic
+  stands and fast travel stays a cut. Rides are cuts for everybody.
+- **Sound carries nothing you need.** Ambient sound is off unless sound is on, and has its own
+  switch.
+- **Not checked:** a real screen reader reading the city aloud, a real controller, switch access.
+  What is tested is the markup and the behaviour behind it.
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
@@ -256,7 +280,7 @@ ships zero runtime npm packages: `scripts/release-check.js` fails the build if a
 copied into a release, the licence audit assumes it, and the archives are reproducible because of
 it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, about 230 lines):
 four unit meshes drawn with instancing, flat shading from screen-space derivatives, fog, procedural
-windows, and a small off-screen target scaled up to the window. That is also what gives the PS1 and
+windows, and a small picture that the page scales up to the window. That is also what gives the PS1 and
 PS2 presets their look, and it keeps the lightest preset light. Godot 4 remains the native 3D city.
 
 **A 2D city is always available.** Without WebGL2 (a Raspberry Pi with the graphics card off, a
@@ -293,5 +317,5 @@ casebook. City edits live in `housing.db`; nothing in the city writes to `harnes
 
 Presets: Retro PS1 (240 lines, vertex snapping, 15-bit colour with ordered dither), Enhanced PS2
 (448 lines), Modern atmospheric (native resolution), Ultra-lightweight (180 lines, no windows or
-props, one block of view distance), and the 2D map. Measured frame times will be recorded in
-`docs/city/PERFORMANCE.md` at M11; none are claimed here.
+props, one block of view distance), and the 2D map. What was measured, and on what, is in
+[PERFORMANCE.md](PERFORMANCE.md).

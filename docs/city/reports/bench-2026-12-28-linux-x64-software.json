@@ -7,6 +7,7 @@
       "solids": 229,
       "picture": "301×180",
       "blocks": 49,
+      "pageHeapMb": 10,
       "standing": {
         "frames": 361,
         "fps": 60,
@@ -18,7 +19,7 @@
         "frames": 361,
         "fps": 60,
         "medianMs": 16.7,
-        "p95Ms": 16.8,
+        "p95Ms": 16.7,
         "worstMs": 16.8
       }
     },
@@ -27,6 +28,7 @@
       "solids": 1240,
       "picture": "402×240",
       "blocks": 51,
+      "pageHeapMb": 10,
       "standing": {
         "frames": 361,
         "fps": 60,
@@ -38,7 +40,7 @@
         "frames": 361,
         "fps": 60,
         "medianMs": 16.7,
-        "p95Ms": 16.7,
+        "p95Ms": 16.8,
         "worstMs": 16.8
       }
     },
@@ -46,20 +48,21 @@
       "preset": "ps2",
       "solids": 1891,
       "picture": "750×448",
-      "blocks": 50,
+      "blocks": 51,
+      "pageHeapMb": 10,
       "standing": {
-        "frames": 241,
-        "fps": 40.1,
-        "medianMs": 16.8,
-        "p95Ms": 33.4,
-        "worstMs": 50
-      },
-      "walking": {
-        "frames": 229,
-        "fps": 38.1,
-        "medianMs": 33.3,
+        "frames": 251,
+        "fps": 41.6,
+        "medianMs": 16.7,
         "p95Ms": 33.4,
         "worstMs": 33.5
+      },
+      "walking": {
+        "frames": 212,
+        "fps": 35.2,
+        "medianMs": 33.3,
+        "p95Ms": 33.4,
+        "worstMs": 50.1
       }
     },
     {
@@ -67,18 +70,19 @@
       "solids": 2865,
       "picture": "1180×705",
       "blocks": 81,
+      "pageHeapMb": 10,
       "standing": {
-        "frames": 123,
-        "fps": 20.3,
+        "frames": 112,
+        "fps": 18.5,
         "medianMs": 50,
-        "p95Ms": 66.6,
-        "worstMs": 66.8
+        "p95Ms": 66.7,
+        "worstMs": 83.2
       },
       "walking": {
-        "frames": 106,
-        "fps": 17.6,
-        "medianMs": 50.1,
-        "p95Ms": 66.7,
+        "frames": 96,
+        "fps": 16,
+        "medianMs": 66.6,
+        "p95Ms": 83.3,
         "worstMs": 83.4
       }
     },
@@ -87,6 +91,7 @@
       "solids": null,
       "picture": null,
       "blocks": null,
+      "pageHeapMb": 10,
       "standing": {
         "frames": 361,
         "fps": 60,
@@ -114,7 +119,7 @@
     "software": true
   },
   "app": {
-    "version": "0.49.9",
+    "version": "0.49.10",
     "electron": "45.6.1",
     "chrome": "156.0.8078.129",
     "packaged": false
@@ -125,9 +130,31 @@
     "season": "summer",
     "weather": "clear"
   },
+  "openMs": 309,
   "window": {
     "width": 1180,
     "height": 793,
     "dpr": 1
+  },
+  "memory": {
+    "totalMb": 767,
+    "processes": [
+      {
+        "type": "Browser",
+        "mb": 179
+      },
+      {
+        "type": "Utility",
+        "mb": 86
+      },
+      {
+        "type": "Tab",
+        "mb": 312
+      },
+      {
+        "type": "GPU",
+        "mb": 190
+      }
+    ]
   }
 }

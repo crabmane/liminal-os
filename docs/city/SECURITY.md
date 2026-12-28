@@ -1,0 +1,109 @@
+# The Infinite City: security
+
+What the city may touch, what it treats as hostile, what was reviewed for M11, what the review
+found, and what is not built. The app's own rules (`AGENTS.md`, the Dream Colony and Multiverse
+threat models) stay binding; this page adds the city's part and takes nothing away.
+
+## What the city is allowed to do
+
+| Part | May | May not |
+|---|---|---|
+| The city in the window (`src/ui/city`, `src/core/city`) | Draw. Ask the main process for one of 28 named `city*` operations through the app's one IPC entry. | Open a file, a socket or a web address; run text as script; keep storage of its own. A test reads every city source file for these. |
+| The main process (`src/desktop/main.js`, `src/core/city-store.js`) | Save the owner's edits in the active world's `housing.db`. Read a layout file or a `.glb` model the owner picked in a system dialog. Write a layout file to a new name the owner picked. | Take a path from the window. Overwrite a file. Reach another world. Make a network request. |
+| A plugin (capability `city-buildings`) | Declare building types as data: a name, a look, floors, one line of text and at most one of the app's own panels to open. | Bring code, a screen or a permission. |
+| The Godot 3D edition | Read the shared tables and a layout file the owner picked. Show task counts the owner read by hand in the Archive's report panel. | Open the Electron edition's data, listen on a port, or save anything about the city. |
+| An agent | Nothing. No harness tool reaches the city store. | Change the city. Only the owner does, from the window. |
+
+## What is treated as hostile
+
+- **Everything the window sends.** Each operation's arguments are checked by the contract
+  (`schema.mjs`) before anything is saved: ids by pattern, names without control characters,
+  numbers as whole numbers inside the city's limits, unknown fields refused. The IPC entry accepts
+  calls only from the app's own window and main frame, only for names on its list, and (except the
+  view's own settings) only for the world that is active.
+- **A layout file.** At most 512 KB, read through one opened handle that answers for the file's
+  kind, size and bytes, decoded as strict UTF-8, parsed, then checked field by field. A refused
+  file changes nothing. The Godot reader applies the same limits and is tested against the same
+  fifteen refused files.
+- **A 3D model.** At most 2 MB, 20,000 triangles and 60 m across. Static triangles only: no
+  external buffer or image, no required extension, no animation or script (the format has none
+  that the reader looks at). Every index and offset is checked, every number read counts against
+  a work limit, and anything else that goes wrong while reading is answered as "it is damaged".
+- **Text from a file in a message.** A field name quoted back in a refusal is cut to 30
+  characters and stripped of control and direction-changing characters.
+- **A saved city that was changed behind the app's back.** It is checked on every read like a file.
+
+## Reviewed for M11
+
+Tests in `test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/city-backup.test.js`:
+
+- More than 4,000 damaged and hostile layout files (characters cut, doubled and swapped; every value
+  and every key replaced by `__proto__`, paths, script, 5,000-character strings, huge numbers;
+  nesting 200,000 deep): each is refused in plain words or is exactly a layout of the contract.
+  Nothing is added to `Object.prototype`.
+- More than 8,000 damaged and hostile `.glb` files (bytes flipped, cut short, every JSON field
+  replaced, a node that is its own child, a tree 400 deep, data outside the file): each is refused
+  in plain words or is a model inside the limits. The whole set runs in a few seconds.
+- Every store operation called with every hostile value: none is used before it is checked, and
+  the city is unchanged afterwards.
+- The city sources contain no network call, no script from text, no storage and no `require`.
+- All 28 operations exist, only the two for the view's settings work without the active world,
+  and no file under `src/harness` names the city store.
+- Two worlds' cities do not see each other. An exported layout holds a format, a seed, a name and
+  the edits, and nothing else.
+
+**Found and fixed:**
+
+1. A model file under the size limit could name one small mesh millions of times and keep the
+   main process busy for minutes. A work limit now refuses it at once (the test fails after 60
+   seconds without the limit).
+2. Several malformed model files were refused with a program error instead of a reason. All
+   refusals now read "This 3D file cannot be used: ...".
+3. A refusal quoted a hostile field name raw, control characters included.
+4. A chosen file was sized by its path and then read by its path. It is now opened once and
+   sized and read through that handle.
+5. The message that tells the owner how to recover a damaged city never reached the window: the
+   IPC entry replaced it with a bare code. It passes now; the system's own errors are still
+   reduced to their code, because their text can name a path.
+6. A damaged seed or a missing row gave a program error instead of the recovery message, and
+   City Hall could not open on a damaged city, so the reset it names could not be pressed.
+
+## Records, backup and recovery
+
+- **Audit.** Every city change writes a line (what, which building, when) to `city_log`, the
+  newest 500 kept. Undo keeps 40 steps.
+- **Backup.** Maintenance's world backup copies the whole `housing.db`. A test backs up a world
+  with a rearranged city and an imported model, damages the live city, restores the backup to a
+  new profile and finds the edits, the undo history, the model and the audit lines there.
+- **Recovery.** A saved city damaged in eight ways (cut short, not JSON, empty, wrong shape,
+  unknown field, out-of-range value, bad seed, row gone) is named in plain words, left as found,
+  and recovered from City Hall with one press: the city from its seed, the unreadable copy kept
+  and marked, earlier undo steps still there. `accept:city` does this in the real window between
+  two launches. A model whose saved bytes are damaged is left out of the picture and can be
+  removed. A damaged settings file gives the default settings.
+
+## What a layout file tells whoever you give it to
+
+The seed, the names you typed for buildings and districts, your edits, and for each agent you
+seated in a building: the agent's id and the building. No agent name, task, memory, key, file
+path or anything else from the harness. If the agents' workplaces are nobody's business, do not
+share the file as it is; the Godot edition already ignores them.
+
+## Not built, on purpose
+
+- **Multiplayer.** There is none: no listener, no peer protocol, no account, no shared session.
+  If it is ever built, it starts switched off, runs in its own process with its own small
+  presence record (a position and a look, never the city document or anything of the harness),
+  and gets its own threat model before a line of it is merged.
+- **Network use by the city.** None. Live weather is the app's existing opt-in reading; the city
+  only reads what the app already holds.
+- **Roles.** The app has one owner per profile. The city adds no roles, and agents have no way
+  to change it.
+
+## Not reviewed
+
+- An independent review by someone who did not write this code. This page is the author's own.
+- The plugin manifest reader outside the city's part (`src/harness/plugins.js`), which quotes
+  an unknown field name back at 40 characters without stripping control characters. It was noted,
+  not changed here.
+- Windows and macOS file-system corners of the chosen-file reader (it was run on Linux).
