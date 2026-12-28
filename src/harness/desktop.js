@@ -19,6 +19,7 @@ const ORG = require('./org');
 const ACADEMY = require('./academy');
 const TREASURY = require('./treasury');
 const CRM = require('./crm');
+const LEDGER = require('./ledger');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -307,6 +308,17 @@ class HarnessHub {
       harnessLibraryRemove: (id) => use().harness.library.remove(id),
       harnessLibraryAdopt: () => use().harness.library.adopt(),
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Ledger: the owner's record of money in and out, and an estimate of model cost at the
+      // owner's own prices. Nothing here moves money or asks a provider what it charged.
+      harnessLedger: (q) => { const l = use().harness.ledger, range = q ?? {}; return { ...l.list(range), summary: l.summary({ from: range.from, to: range.to }), recurring: l.recurring(), prices: l.prices(), costs: l.modelCosts({ from: range.from, to: range.to }), kinds: LEDGER.KINDS, every: LEDGER.EVERY, limits: LEDGER.LIMITS }; },
+      harnessLedgerAdd: (input) => use().harness.ledger.add(input),
+      harnessLedgerUpdate: (id, patch, revision) => use().harness.ledger.update(id, patch, revision),
+      harnessLedgerRemove: (id, revision) => use().harness.ledger.remove(id, revision),
+      harnessLedgerRecurringAdd: (input) => use().harness.ledger.addRecurring(input),
+      harnessLedgerRecurringPost: (id, revision) => use().harness.ledger.post(id, revision),
+      harnessLedgerRecurringEnd: (id, revision) => use().harness.ledger.endRecurring(id, revision),
+      harnessLedgerPrice: (input, revision) => use().harness.ledger.setPrice(input, revision),
+      harnessLedgerUnprice: (provider, model, revision) => use().harness.ledger.removePrice(provider, model, revision),
       // Sales Floor: the organization's contacts. Nothing here sends anything to a contact.
       harnessCrm: (filter) => { const c = use().harness.crm; return { ...c.list(filter ?? {}), summary: c.summary(), stages: CRM.STAGES, open: CRM.OPEN, consents: CRM.CONSENTS, logs: CRM.LOGS, limits: CRM.LIMITS }; },
       harnessCrmContact: (id) => { const c = use().harness.crm, x = c.get(id); return { ...x, drafts: x.entries.filter((e) => e.kind === 'draft').length }; },

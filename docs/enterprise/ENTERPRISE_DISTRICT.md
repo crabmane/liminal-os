@@ -498,7 +498,7 @@ the one it depends on is verified.
 | 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
-| 6 | CRM (6a, done); campaigns, media queue, treasury ledger with limits that pause (open) | A limit pauses real work; nothing is sent or published without approval |
+| 6 | CRM (6a, done); ledger (6b, done); campaigns, media queue (open) | A limit pauses real work; nothing is sent or published without approval |
 | 7 | Engineering and web production flows | A site preview is built locally and checked |
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
@@ -704,6 +704,42 @@ accept:ui` 98 of 98, with the Sales Floor step now reading every kind of event f
 contact's name. One older test changed with the behaviour it described: `test/magnitude.test.js`
 expected "Could not reach" for a redirect; it now expects the redirect to be named, and still
 pins that it is never followed.
+
+### 6b · Ledger: money in and out, and model cost as an estimate (done at source and window level, 2026-12-28)
+
+The Treasury (2d) counts tokens and pauses work at a limit, and shows no money because the app
+knows no price. The Ledger adds the owner's own record of money (schema 21: `ledger_entries`,
+`ledger_recurring`, `model_prices`). Nothing in `src/harness/ledger.js` moves money, talks to a
+bank or a provider's billing, or starts a task.
+
+- **An entry** is something the owner wrote down: revenue or an expense, an amount kept to two
+  decimals (stored as whole hundredths, so sums are exact), a currency, a day, a category, a
+  memo, and optionally the project, department and agent it belongs to.
+- **Sums** are per currency for a range of days (this month by default, in UTC), and by
+  category, project, department and agent. Currencies are never added together or converted.
+- **What comes round** (rent, a subscription, a retainer) is the owner's statement of it. It is
+  never recorded by itself: the owner records each occurrence with one press, on the day it was
+  due, and one that is not due yet is refused. An item set for the 31st uses a short month's last
+  day and goes back to the 31st after.
+- **Model cost is an estimate, and says so.** The owner writes a price per million tokens for a
+  model. The cost shown is the recorded tokens of that model in the range times that price. A
+  model with no price is listed with its tokens and no cost, and is in no total: it is not
+  counted as free. What a provider really charged is an expense the owner enters from the bill.
+- **Events** say that an entry, a recurring item or a price was added, changed or removed. No
+  amount or memo is in the log.
+- **Backup.** A world backup carries the three tables as they are. Nothing in them acts by
+  itself, so no rule changes them on restore.
+
+Screen: **Ledger**, on the Observatory menu (panel id `ledger`). Command line: `ledger list|add|
+edit|remove|summary|recurring|repeat|post|end|price|unprice|costs`.
+
+Checked: `test/harness-ledger.test.js` (4), `test/ledger-ui.test.mjs`, the schema 21 fixture,
+and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 skipped by design.
+`xvfb-run -a npm run accept:ui`: 99 of 99. Picture: [evidence/ledger.png](evidence/ledger.png).
+
+Limits, said plainly: no exchange rates; no taxes or invoices; a budget written at headquarters is
+still a plan and is not compared here yet; a cost alert in money is not built (limits that pause
+work are in tokens, in the Treasury); no bill has been matched against an estimate.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

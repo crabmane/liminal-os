@@ -74,6 +74,9 @@ function eventText(e,names,titles){
     case 'route.saved':return who+'’s route was saved with '+d.fallbacks+' fallback'+(d.fallbacks===1?'':'s');
     case 'route.fallback':return who+' moved from '+d.from+' to '+d.to+' · '+task;
     case 'provider.health':return d.provider+' '+d.model+' · '+(d.ok==='yes'?'reachable':d.ok==='no'?'not reachable':'not asked');
+    case 'ledger.entry':return 'Ledger: '+(d.kind==='revenue'?'a revenue':'an expense')+' entry was '+d.state;
+    case 'ledger.recurring':return 'Ledger: a recurring item was '+d.state;
+    case 'ledger.price':return 'Ledger: your price for '+d.provider+' '+d.model+' was '+(d.removed?'removed':'saved');
     case 'crm.contact':return 'Sales Floor: a contact was '+d.state;
     case 'crm.stage':return 'Sales Floor: a contact moved from '+d.from+' to '+d.to;
     case 'crm.consent':return 'Sales Floor: consent recorded as '+d.state;

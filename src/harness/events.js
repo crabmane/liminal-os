@@ -101,6 +101,10 @@ const TYPES = Object.freeze({
   'crm.entry': { contactId: 's', kind: ['note', 'call', 'meeting', 'message'] },
   'crm.draft': { contactId: 's', state: ['asked', 'filed', 'ended'], offDevice: 'b' },
   'crm.imported': { added: 'i', skipped: 'i' },
+  // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
+  'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
+  'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
+  'ledger.price': { provider: 's', model: 's', removed: 'b' },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },

@@ -87,6 +87,15 @@ Commands
                                   ask an agent for a draft (a real task); it is filed on the contact, never sent
   crm archive <id> | crm restore <id> | crm remove <id>   put away | bring back | delete for good
   crm export --out F | crm import --file F   contacts as CSV; an import adds all rows or none
+  ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month, UTC)
+  ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
+             [--project N] [--department N] [--agent N]      your own record; nothing is paid or charged
+  ledger edit <id> [--amount A] [--currency C] [--category C] [--note M] [--day D] | ledger remove <id>
+  ledger summary [--from D --to D]   sums per currency, by category, project, department and agent
+  ledger recurring                   what comes round; ledger repeat --kind K --amount A --currency C --every week|month|year [--day D] ...
+  ledger post <id> | ledger end <id> record the occurrence that is due (never by itself) | end a recurring item
+  ledger price --provider P --model M --in-price A --out-price A --currency C   your price per million tokens
+  ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate)
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
   models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
                                   add a model to fall back to (at most 3); off this computer only if you say so
@@ -160,6 +169,7 @@ const OPTIONS = {
   cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
   company: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, stage: { type: 'string' }, consent: { type: 'string' }, note: { type: 'string' },
   value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
+  amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -409,6 +419,79 @@ function crmCommand(h, sub = 'list', rest, o, out) {
       out(`${r.added} contact(s) added, ${r.skipped} left out (e-mail address already on file).${r.ignored.length ? ` Columns not read: ${r.ignored.join(', ')}.` : ''}`); return 0;
     }
     default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');
+  }
+}
+function ledgerCommand(h, sub = 'list', rest, o, out) {
+  const l = h.ledger;
+  const money = (n, cur) => `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 100)}.${String(Math.abs(n) % 100).padStart(2, '0')}${cur ? ' ' + cur : ''}`;
+  const cents = (raw, name) => { const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(String(raw ?? '')); if (!m) throw Error(`--${name} is an amount like 12.50.`); return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')); };
+  const date = (raw, name) => { const at = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? Date.parse(raw + 'T00:00:00Z') : NaN; if (!Number.isFinite(at)) throw Error(`--${name} is a date like 2027-03-31.`); return at; };
+  const day = (at) => new Date(at).toISOString().slice(0, 10);
+  const range = () => ({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) });
+  const refs = () => ({ ...(o.project === undefined ? {} : { projectId: o.project === 'none' ? null : byName(h.projects(), o.project, 'project').id }),
+    ...(o.department === undefined ? {} : { departmentId: o.department === 'none' ? null : byName(h.departments(), o.department, 'department').id }),
+    ...(o.agent === undefined ? {} : { agentId: o.agent === 'none' ? null : byName(h.agents(), o.agent, 'agent').id }) });
+  const fields = () => ({ ...(o.amount === undefined ? {} : { amount: cents(o.amount, 'amount') }), ...(o.currency === undefined ? {} : { currency: o.currency }), ...(o.category === undefined ? {} : { category: o.category }),
+    ...(o.note === undefined ? {} : { memo: o.note }), ...refs() });
+  const pick = (prefix, table, what) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id, revision FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
+    return ids[0];
+  };
+  const row = (e) => `${short(e.id)}  ${day(e.day)}  ${e.kind.padEnd(7)} ${money(e.amount, e.currency).padStart(16)}  ${e.category || '-'}${e.memo ? '  ' + e.memo : ''}${[e.projectName, e.departmentName, e.agentName].filter(Boolean).length ? '  [' + [e.projectName, e.departmentName, e.agentName].filter(Boolean).join(', ') + ']' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = l.list({ ...range(), ...(o.kind === undefined ? {} : { kind: o.kind }) });
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      out(`Entries from ${day(r.from)} to ${day(r.to)} (UTC days)`);
+      if (!r.entries.length) out('None.');
+      for (const e of r.entries) out(row(e));
+      if (r.total > r.entries.length) out(`${r.total - r.entries.length} more not shown.`);
+      return 0;
+    }
+    case 'add': { const e = l.add({ kind: o.kind, ...fields(), ...(o.day === undefined ? {} : { day: date(o.day, 'day') }) }); out(`Recorded ${row(e)}`); out('This is your own record. Nothing was paid or charged.'); return 0; }
+    case 'edit': { const x = pick(rest[0], 'ledger_entries', 'entry'); const e = l.update(x.id, { ...fields(), ...(o.day === undefined ? {} : { day: date(o.day, 'day') }) }, x.revision); out(e.revision === x.revision ? 'Nothing changed.' : `Now ${row(e)}`); return 0; }
+    case 'remove': { const x = pick(rest[0], 'ledger_entries', 'entry'); l.remove(x.id, x.revision); out('Entry removed.'); return 0; }
+    case 'summary': {
+      const s = l.summary(range());
+      if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+      out(`From ${day(s.from)} to ${day(s.to)} (UTC days). Currencies are never added together.`);
+      if (!s.totals.length) out('No entries.');
+      for (const t of s.totals) out(`${t.currency}: revenue ${money(t.revenue)}, expenses ${money(t.expense)}, net ${money(t.net)} (${t.entries} entr${t.entries === 1 ? 'y' : 'ies'})`);
+      for (const [title, list] of [['By category', s.byCategory], ['By project', s.byProject], ['By department', s.byDepartment], ['By agent', s.byAgent]]) {
+        if (!list.length) continue;
+        out(title + ':');
+        for (const x of list) out(`  ${String(x.name).padEnd(24)} ${x.currency}  revenue ${money(x.revenue)}  expenses ${money(x.expense)}`);
+      }
+      return 0;
+    }
+    case 'recurring': {
+      const list = l.recurring();
+      if (!list.length) out('No recurring items.');
+      for (const r of list) out(`${short(r.id)}  ${r.kind.padEnd(7)} ${money(r.amount, r.currency).padStart(16)}  every ${r.every}  ${r.endedAt ? 'ended' : 'next ' + day(r.nextDay) + (r.due ? ' (due: ledger post ' + short(r.id) + ')' : '')}  ${r.category || '-'}${r.memo ? '  ' + r.memo : ''}`);
+      out('A recurring item is never recorded by itself: post each occurrence when it is due.');
+      return 0;
+    }
+    case 'repeat': { const r = l.addRecurring({ kind: o.kind, ...fields(), every: o.every, ...(o.day === undefined ? {} : { nextDay: date(o.day, 'day') }) }); out(`Recurring item ${short(r.id)}: ${r.kind} ${money(r.amount, r.currency)} every ${r.every}, next ${day(r.nextDay)}. Nothing was recorded yet.`); return 0; }
+    case 'post': { const x = pick(rest[0], 'ledger_recurring', 'recurring item'); const r = l.post(x.id, x.revision); out(`Recorded ${row(r.entry)}`); out(`Next occurrence: ${day(r.recurring.nextDay)}.`); return 0; }
+    case 'end': { const x = pick(rest[0], 'ledger_recurring', 'recurring item'); l.endRecurring(x.id, x.revision); out('Recurring item ended. Its recorded entries are kept.'); return 0; }
+    case 'price': {
+      const have = l.prices().find((p) => p.provider === o.provider && p.model === o.model);
+      const p = l.setPrice({ provider: o.provider, model: o.model, inputPerMillion: cents(o['in-price'], 'in-price'), outputPerMillion: cents(o['out-price'], 'out-price'), currency: o.currency }, have ? have.revision : null);
+      out(`Your price for ${p.provider} ${p.model}: ${money(p.inputPerMillion)} in, ${money(p.outputPerMillion)} out, ${p.currency} per million tokens.`); return 0;
+    }
+    case 'unprice': { const have = l.prices().find((p) => p.provider === o.provider && p.model === o.model); if (!have) throw Error('No price for that model.'); l.removePrice(have.provider, have.model, have.revision); out('Price removed.'); return 0; }
+    case 'costs': {
+      const c = l.modelCosts(range());
+      if (o.json) { out(JSON.stringify(c, null, 2)); return 0; }
+      out(`Model calls recorded from ${day(c.from)} to ${day(c.to)} (UTC days)`);
+      if (!c.models.length) out('None.');
+      for (const m of c.models) out(`  ${(m.provider + ' ' + m.model).padEnd(34)} ${String(m.calls).padStart(5)} call(s)  ${m.tokensIn} in / ${m.tokensOut} out${m.tokensEstimated ? ' (partly estimated)' : ''}  ${m.priced ? '~' + money(m.cost, m.currency) : 'no price written'}`);
+      for (const t of c.totals) out(`Estimated: ~${money(t.cost, t.currency)}`);
+      if (c.unpriced) out(`${c.unpriced} model(s) have no price and are in no total.`);
+      out(c.note); return 0;
+    }
+    default: throw Error('Use: ledger list|add|edit|remove|summary|recurring|repeat|post|end|price|unprice|costs (see help)');
   }
 }
 async function modelsCommand(h, sub = 'show', rest, o, out) {
@@ -798,6 +881,9 @@ function line(h, e) {
     'route.saved': () => `route saved with ${d.fallbacks} fallback(s)${d.offDevice ? ', one off this computer' : ''}`,
     'route.fallback': () => `moved from ${d.from} to ${d.to}: ${d.reason}`,
     'provider.health': () => `${d.provider} ${d.model} ${d.ok === 'yes' ? 'reachable' : d.ok === 'no' ? 'NOT reachable' : 'not asked'} (${d.ms} ms): ${d.message}`,
+    'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
+    'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
+    'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
     'crm.contact': () => `contact ${short(d.contactId)} ${d.state}`,
     'crm.stage': () => `contact ${short(d.contactId)} moved from ${d.from} to ${d.to}`,
     'crm.consent': () => `consent for contact ${short(d.contactId)} recorded as ${d.state}`,
@@ -1145,6 +1231,7 @@ async function main(argv, out = console.log) {
       case 'plan': return planCommand(h, sub, rest, o, out);
       case 'models': return modelsCommand(h, sub, rest, o, out);
       case 'crm': return crmCommand(h, sub, rest, o, out);
+      case 'ledger': return ledgerCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');

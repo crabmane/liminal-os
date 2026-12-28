@@ -1998,6 +1998,46 @@ let app;
     check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Ledger, opened from the Observatory menu. An entry is recorded and
+  // removed through the real window; the sums on the page are the record's; model calls with no
+  // price written show no cost; nothing is paid, and no task is made.
+  try {
+    const ledgerNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessLedger', {}));
+    const tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Ledger');
+    await p.locator('#panel section.ledger').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await ledgerNow();
+    if (!(await p.locator('#panel details.ledger-add').first().evaluate(d => d.open))) await p.locator('#panel details.ledger-add summary').first().click({ timeout: 10000 });
+    await p.selectOption('[aria-label="New entry kind"]', 'revenue', { timeout: 10000 });
+    await p.fill('[aria-label="New entry amount"]', '1234.50');
+    await p.fill('[aria-label="New entry currency"]', 'EUR');
+    await p.fill('[aria-label="New entry category"]', 'acceptance');
+    await click(p, 'Save new entry');
+    await p.waitForFunction(() => /EUR: revenue 1,234\.50 · expenses 0\.00 · net 1,234\.50 · 1 entry/i.test(document.querySelector('#panel section.ledger')?.innerText ?? ''), null, { timeout: 10000 });
+    const added = await ledgerNow(), shownLedger = (await p.locator('#panel section.ledger').innerText()).toLowerCase();
+    await shot(p, 'ledger');
+    const entry = added.entries[0], name = new Date(entry.day).toISOString().slice(0, 10) + ' acceptance 1,234.50 EUR';
+    await click(p, 'Remove ' + name);
+    const kept = (await ledgerNow()).total;
+    await click(p, 'Remove ' + name + ' for good');
+    await p.waitForFunction(() => /no entries in these days\./i.test(document.querySelector('#panel section.ledger')?.innerText ?? ''), null, { timeout: 10000 });
+    const end = await ledgerNow();
+    const unpriced = added.costs.models.filter(m => !m.priced);
+    const parts = {
+      emptyAtStart: start.total === 0 && start.prices.length === 0,
+      saved: added.total === 1 && entry.kind === 'revenue' && entry.amount === 123450 && entry.currency === 'EUR' && entry.category === 'acceptance',
+      sums: added.summary.totals.length === 1 && added.summary.totals[0].revenue === 123450 && added.summary.totals[0].net === 123450,
+      noCostWithoutAPrice: added.costs.totals.length === 0 && unpriced.length === added.costs.models.length && !/estimated: about/.test(shownLedger) && (added.costs.models.length === 0 ? /no model call is recorded in these days\./.test(shownLedger) : /no price written/.test(shownLedger)),
+      rule: /nothing here pays, charges or asks a provider for a bill/.test(shownLedger),
+      twoPresses: kept === 1 && end.total === 0,
+      noTask: (await hrState()).tasks.length === tasksBefore,
+    };
+    check('The Ledger records an entry, shows the sums of the record and no model cost without a price, and removes on a second press, in the real window', Object.values(parts).every(Boolean), { ...parts, models: added.costs.models.length });
+  } catch (e) {
+    check('The Ledger records an entry, shows the sums of the record and no model cost without a price, and removes on a second press, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
   // agent's own model on the page is the one the record holds, and opening the screen records no
   // health check, because no provider is asked anything until the owner presses Check.

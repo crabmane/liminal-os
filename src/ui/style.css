@@ -579,6 +579,14 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .crm ol.crm-history li{overflow-wrap:anywhere;margin:.35rem 0}
 .crm p,.crm strong,.crm span{overflow-wrap:anywhere}
 
+/* Ledger (Enterprise District) */
+.ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.ledger label{display:grid;gap:.2rem;margin:.35rem 0}
+.ledger input[type=text],.ledger select{max-width:100%}
+.ledger table.ledger-sums{border-collapse:collapse;margin:.4rem 0;max-width:100%}
+.ledger table.ledger-sums th,.ledger table.ledger-sums td{border:1px solid #475b80;padding:.2rem .45rem;text-align:left;overflow-wrap:anywhere}
+.ledger p,.ledger strong,.ledger span{overflow-wrap:anywhere}
+
 /* Model Lab (Enterprise District) */
 .models details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .models label{display:grid;gap:.2rem;margin:.35rem 0}

@@ -107,6 +107,11 @@ try {
       const away = /Added contact ([0-9a-f]{8})/.exec(cli('crmAdd2', 'crm', 'add', '--name', 'Ilse Brandt', '--stage', 'lost').out)?.[1];
       if (away) cli('crmArchive', 'crm', 'archive', away);
     }
+    // Ledger: an entry, a recurring item with one occurrence recorded, and a price the owner wrote.
+    cli('ledgerAdd', 'ledger', 'add', '--kind', 'revenue', '--amount', '2500', '--currency', 'EUR', '--category', 'sales', '--note', 'First order', '--project', 'atlas', '--day', '2027-01-15');
+    const item = /Recurring item ([0-9a-f]{8})/.exec(cli('ledgerRepeat', 'ledger', 'repeat', '--kind', 'expense', '--amount', '1200', '--currency', 'EUR', '--category', 'rent', '--every', 'month', '--day', '2026-01-31').out)?.[1];
+    if (item) cli('ledgerPost', 'ledger', 'post', item);
+    cli('ledgerPrice', 'ledger', 'price', '--provider', 'ollama', '--model', 'qwen3:8b', '--in-price', '0.50', '--out-price', '1.50', '--currency', 'EUR');
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end
