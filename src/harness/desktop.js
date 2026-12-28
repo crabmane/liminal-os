@@ -15,6 +15,7 @@ const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
+const ORG = require('./org');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -166,6 +167,14 @@ class HarnessHub {
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
       harnessClassAssign: (input) => assignClass(use().harness, input),
+      // Enterprise District: the organization the active world runs as. The harness makes every ID and
+      // checks every field again; the window only names what it wants changed and the revision it read.
+      harnessOrg: () => { const g = use().harness.org; return { ...g.view(), records: g.records(), archived: g.records({ archived: true }), kinds: ORG.KINDS, emblems: ORG.EMBLEMS, limits: ORG.LIMITS }; },
+      harnessOrgFound: (input) => use().harness.org.found(input),
+      harnessOrgUpdate: (patch, revision) => use().harness.org.update(patch, revision),
+      harnessOrgRecordAdd: (input) => use().harness.org.addRecord(input),
+      harnessOrgRecordUpdate: (id, patch, revision) => use().harness.org.updateRecord(id, patch, revision),
+      harnessOrgRecordArchive: (id, revision, archived) => use().harness.org.archiveRecord(id, revision, archived),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
       harnessRehire: (id, version) => use().harness.hr.rehire(id, version),

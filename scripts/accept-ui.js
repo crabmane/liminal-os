@@ -1633,6 +1633,39 @@ let app;
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
 
+  // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
+  // Founding the organization and writing a record go through the real window, bridge and harness.
+  try {
+    const orgNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessOrg'));
+    const workBefore = await hrState();
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Executive Headquarters');
+    const wasFounded = (await orgNow()).founded;
+    if (!wasFounded) {
+      await p.fill('[aria-label="Organization name"]', 'Acceptance Works', { timeout: 10000 });
+      await p.fill('[aria-label="Mission"]', 'Checked in a real window.');
+      await click(p, 'Found organization');
+    }
+    await p.locator('#panel summary', { hasText: 'Add to policies' }).click({ timeout: 10000 });
+    await p.fill('[aria-label="New policy title"]', 'Nothing ships unreviewed', { timeout: 10000 });
+    await click(p, 'Save new policy');
+    await shot(p, 'executive-headquarters');
+    const org = await orgNow(), workAfter = await hrState(), shown = await p.locator('#panel').innerText();
+    const policy = org.records.find(r => r.kind === 'policy' && r.title === 'Nothing ships unreviewed');
+    // The page's headings are drawn in capitals, so what is shown is compared without regard to case.
+    const seen = (x) => shown.toLowerCase().includes(String(x).toLowerCase());
+    const parts = {
+      founded: org.founded && /^[0-9a-f-]{36}$/.test(org.id) && (wasFounded || org.name === 'Acceptance Works'),
+      saved: !!policy && policy.revision === 1,
+      shown: seen(org.name) && seen('Nothing ships unreviewed') && seen('Policies (' + org.counts.records.policy + ')'),
+      startedNothing: workAfter.tasks.length === workBefore.tasks.length && workAfter.agents.length === workBefore.agents.length,
+    };
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work',
+      Object.values(parts).every(Boolean), { ...parts, wasFounded, tasks: [workBefore.tasks.length, workAfter.tasks.length] });
+  } catch (e) {
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work', false, String(e));
+  }
+
   // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As
   // above, only the system's file dialog is stood in for; the panel, the bridge and the harness are real.
   const crewFile = path.join(out, 'godot-crew.json');

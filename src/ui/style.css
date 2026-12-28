@@ -523,3 +523,11 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   .retro-window.forecast{left:53%;top:42%;width:45%;height:42%}
   .retro-bar time{display:none}
 }
+
+/* Executive Headquarters (Enterprise District) */
+.hq .hq-plaque{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;color:#ffe0a6;border:1px solid #b7925d;border-left-width:6px;padding:.7rem .8rem;font-family:monospace;background:#1a2944}
+.hq .hq-plaque strong{letter-spacing:.12em}
+.hq .hq-plaque span{color:#e0f2e8}
+.hq details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.hq label{display:grid;gap:.2rem;margin:.35rem 0}
+.hq textarea,.hq input,.hq select{max-width:100%}

@@ -1,11 +1,23 @@
 {
   "version": 1,
   "updated": "2026-12-28",
-  "baseline": { "main": "a246389", "check": "npm run check", "tests": 664, "passed": 663, "skipped": 1 },
-  "states": ["complete", "partial", "existing", "planned", "blocked"],
+  "baseline": {
+    "main": "a246389",
+    "check": "npm run check",
+    "tests": 664,
+    "passed": 663,
+    "skipped": 1
+  },
+  "states": [
+    "complete",
+    "partial",
+    "existing",
+    "planned",
+    "blocked"
+  ],
   "phases": [
     { "phase": 0, "title": "Audit and compatibility", "state": "complete", "evidence": "docs/enterprise/ENTERPRISE_DISTRICT.md" },
-    { "phase": 1, "title": "Organization and shared data", "state": "partial", "evidence": "1a: test/harness-org.test.js, schema 11 fixture. 1b (screen) not started." },
+    { "phase": 1, "title": "Organization and shared data", "state": "partial", "evidence": "Source: test/harness-org.test.js, test/hq-ui.test.mjs, schema 11 fixture. Real window on Linux: accept:ui 80 of 80. Built and verified on Linux; held at partial until the hosted Windows and macOS checks pass on this head. Other editions not yet run." },
     { "phase": 2, "title": "HR, profiles, skills, progression, training", "state": "planned" },
     { "phase": 3, "title": "Knowledge, memory, retrieval", "state": "planned" },
     { "phase": 4, "title": "Orchestration, scheduling, approvals", "state": "planned" },
@@ -17,7 +29,7 @@
     { "phase": 10, "title": "Documents, migration, packaging, release candidate", "state": "planned" }
   ],
   "criteria": [
-    { "id": "create_organization", "state": "partial", "evidence": "Founded and edited through the harness and command line with tests; no screen yet." },
+    { "id": "create_organization", "state": "partial", "evidence": "Founded and edited in the real Electron window on Linux (accept:ui) and through the command line, with source tests. Windows and macOS windows not yet run, so not marked complete." },
     { "id": "hire_specialized_employees", "state": "existing", "evidence": "HR hire, dismiss, rehire and 16 classes are in main; role templates and positions are phase 2." },
     { "id": "configure_models_skills_permissions", "state": "existing", "evidence": "Per-agent provider is in main; skills, autonomy levels and spending limits are phase 2." },
     { "id": "provide_shared_knowledge", "state": "existing", "evidence": "Layered memory with ingest is in main; library scopes are phase 3." },
@@ -35,5 +47,12 @@
     { "id": "cross_platform_tests", "state": "planned", "evidence": "New code runs in the existing Linux source suite only so far." },
     { "id": "product_launch_end_to_end", "state": "planned" }
   ],
-  "summary": { "complete": 0, "partial": 3, "existing": 9, "planned": 5, "blocked": 0, "of": 17 }
+  "summary": {
+    "complete": 0,
+    "partial": 3,
+    "existing": 9,
+    "planned": 5,
+    "blocked": 0,
+    "of": 17
+  }
 }

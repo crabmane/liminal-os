@@ -101,10 +101,28 @@ and drops changed ones (this test fails when the restore step is set aside); the
 `test/harness-upgrade.test.js` opens worlds saved at schemas 1 to 11.
 Not yet covered: a screen in the app, native packaged run, other editions.
 
-### 1b · Executive Headquarters screen (next)
+### 1b · Executive Headquarters screen (done, 2026-12-28)
 
-Panel `hq` in the Electron window: found, edit, list and write records through typed, allowlisted
-calls; reachable from a menu without walking; real-window acceptance step.
+Panel `hq` in the Electron window (`src/ui/hq-panel.mjs`), opened from the Nexus district's menu
+and from Station tools in the Atrium, with no walking. A building can open it too (`opens: 'hq'`).
+It founds the organization, edits the profile, and writes, edits, archives and restores records of
+all eight kinds. The window calls six named harness actions (`harnessOrg`, `harnessOrgFound`,
+`harnessOrgUpdate`, `harnessOrgRecordAdd`, `harnessOrgRecordUpdate`, `harnessOrgRecordArchive`)
+through the existing allowlisted bridge; the harness makes every ID and checks every field again.
+The screen says in place that KPI values are the owner's own readings and that a budget does not
+pause work yet. Every control has its own accessible name.
+
+Evidence:
+- `test/hq-ui.test.mjs`: the page's own controls over a real harness: found, add a KPI, a refused
+  budget shown with the harness's reason and nothing kept, edit, rename, archive, restore, a stale
+  click refused, and no agent, task or approval made.
+- `xvfb-run -a npm run accept:ui` on Linux: 80 of 80 checks passed, including "Executive
+  Headquarters founds the organization and saves a record in the real window, starting no work".
+  Picture from that run: [evidence/executive-headquarters.png](evidence/executive-headquarters.png).
+- `npm run check`: see the commit message for the count at this head.
+
+Not yet covered: Windows and macOS windows (hosted checks run on the pull request), the Godot
+editions, and the organization shown on the 3D city (phase 8, with the Infinite City).
 
 ## Later phases
 
