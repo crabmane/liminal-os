@@ -276,6 +276,23 @@ a legitimately written instruction of a removed department was dropped on restor
 row with an integer JavaScript cannot hold refused the whole restore; clearing a limit's field
 set it to zero; and controls shared names when two records shared a title.
 
+A second and last round then read only the fixes. The reviewer of the harness fixes found
+nothing. The reviewer of the screens found five things, two medium and three low, and a second
+reader confirmed all five. They were about one subject: the name of a control for a record that
+shares its title with another. The Treasury numbered the owner alone, so a daily and a monthly
+limit of one owner got a "(2)" that came and went; Headquarters and the Academy numbered by
+position on each draw, so after an archive the same name pointed at another record; a title
+could equal one of the page's own control names; and the acceptance pattern for the
+organization's row did not end at the row's end. Now a limit is named by its owner and period,
+records are numbered in the order they were made over every record the screen can show, and names
+are compared as they are heard. `src/ui/names.mjs` does it for all three screens, and
+`test/control-names.test.mjs` draws each screen over a real harness and presses its buttons:
+with the screen changes set aside, three of its four tests fail.
+
+After both rounds and a merge of main (`48ba120`, which added the Station Board and the release
+button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
+`xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when
