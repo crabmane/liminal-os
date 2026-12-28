@@ -41,6 +41,9 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 - **Text from a file in a message.** A field name quoted back in a refusal is cut to 30
   characters and stripped of control and direction-changing characters.
 - **A saved city that was changed behind the app's back.** It is checked on every read like a file.
+- **Names in recorded state.** A scene writes a project's name, an agent's name or a task's title
+  on a sign, a card and a list. Each is cut to length and stripped of control and
+  direction-changing characters before it is shown, and is set as text, never as markup.
 
 ## Reviewed for M11
 
@@ -127,7 +130,9 @@ exists in code. It is the shape a change would have to take to be accepted.
   process's IPC entry or to a store. It gets a read-only *presence view*: a seed, a layout the
   owner chose to publish (the same file City Hall exports, with the agents' workplaces left
   out), and other visitors' positions and looks. The city document, the harness, memory, files,
-  keys and logs are not reachable from it by construction, not by a permission check.
+  keys and logs are not reachable from it by construction, not by a permission check. Scenes,
+  boards and overlays are read from the harness in the owner's own window and are not part of
+  that view: a visitor would see a city with dark signs.
 - **Doors do nothing for a visitor.** A building shows its name and look. What it opens, what is
   recorded about it and who works there are the owner's, and are not sent.
 - **Invitations, not discovery.** The owner gives a one-time invitation to a named person. No

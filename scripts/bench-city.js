@@ -95,7 +95,7 @@ const city = (p) => p.evaluate(() => {
     report.window = await p.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
     const presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'flat'] : ['flat'];
     for (const preset of presets) {
-      await p.locator('.city-bar select').selectOption(preset);
+      await p.locator('.city-bar select[aria-label="City graphics"]').selectOption(preset);
       await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: 10000 }).catch(() => {});
       await p.waitForTimeout(1500);
       await p.locator('#city-layer canvas:not([hidden])').first().focus();

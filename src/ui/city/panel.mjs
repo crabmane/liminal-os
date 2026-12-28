@@ -50,6 +50,25 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
     tracker.append(list);
   }
   out.append(tracker);
+  // The city at work: every scene that is on, as a sentence, with the way there. The same sentences
+  // are on the buildings' cards; nobody has to walk the streets to learn what is going on.
+  const atWork = city.atWork?.() ?? [];
+  const work = box(node('h3', 'At work now'), text(atWork.length ? 'What the app recorded, as the city shows it: a lit sign over a door stands for one of these lines. Nothing here is made up, and a sign goes dark when the record no longer says so.' : 'No scene is on: no two agents on one project, no open task, no failed task in the last day, no memory kept and no token use recorded.', true));
+  work.classList?.add('city-work');
+  if (atWork.length) {
+    const list = node('ul', null, { class: 'city-scenes' });
+    for (const s of atWork) {
+      const where = all.find((b) => b.id === s.id), li = node('li');
+      li.dataset.scene = s.id; // not data-building: the directory below has one row per building under that name
+      li.append(node('strong', s.name), node('span', ' · ' + s.lines.join(' ')));
+      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goTo(where)); }); go.setAttribute('aria-label', 'Go to ' + s.name + ' in the city'); li.append(row(go)); }
+      list.append(li);
+    }
+    work.append(list);
+  }
+  const shown = city.overlay?.();
+  if (shown) work.append(text(`Map overlay: ${shown.title}. ` + shown.legend.map((e) => e.label).join('; ') + '.', true));
+  out.append(work);
   // The building tools: place, change, landscape, theme, layouts.
   const tools = node('details', null, { class: 'city-tools' }), summary = node('summary', 'Build and arrange the city');
   // The section stays open across a change: every tool redraws the panel, and an owner arranging a block presses several.

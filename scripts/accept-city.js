@@ -111,7 +111,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const seen = [s.mode];
     for (let i = 0; i < 5; i++) { await p.keyboard.press('v'); await p.waitForTimeout(500); seen.push((await city(p)).mode); if (i === 1) await shot(p, 'city-02-isometric'); }
     check('V steps through the five cameras and back', seen.join() === 'first,third,iso,top,free,first', seen);
-    await p.locator('.city-bar select').selectOption('ps1');
+    await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('ps1');
     // The line of figures is rewritten once a second, so wait for it rather than for a fixed time.
     await p.waitForFunction(() => /×240/.test(document.querySelector('#city-layer .city-stats')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     s = await city(p);
@@ -120,11 +120,11 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const drawn = await p.evaluate(() => { const c = document.querySelector('#city-layer .city-canvas'); return { height: c.height, shown: Math.round(c.getBoundingClientRect().height) }; });
     check('The 3D picture is drawn small and scaled up by the page', drawn.height === 240 && drawn.shown > 240, drawn);
     await shot(p, 'city-03-ps1');
-    await p.locator('.city-bar select').selectOption('flat');
+    await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('flat');
     await p.waitForTimeout(600);
     check('The 2D map can be chosen on any device', (await city(p)).preset === 'flat' && await p.locator('#city-layer .city-flat').isVisible());
     await shot(p, 'city-04-2d');
-    await p.locator('.city-bar select').selectOption('ps2');
+    await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('ps2');
     await p.waitForTimeout(600);
   }
 
@@ -473,6 +473,27 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('Undo takes the placed copy and the sofa away again', back.value?.edits?.buildings?.length === withModel.value?.edits?.buildings?.length && !back.value?.edits?.rooms?.[OFFICE], { buildings: back.value?.edits?.buildings?.length, rooms: Object.keys(back.value?.edits?.rooms ?? {}) });
     await surface(p).focus();
     await p.keyboard.press('r'); await spaceIs('');
+  }
+  // ---- M15: the city at work. A memory the owner keeps is a record; the archive's counter shows it -----
+  {
+    const before = Number(await layerData('scenes'));
+    const kept = await call(p, 'harnessMemoryCreate', { scope: 'colony', title: 'Where the spare keys are', body: 'In the blue tin on the second shelf.' });
+    await p.waitForFunction((n) => Number(document.getElementById('city-layer').dataset.scenes) > n, before, { timeout: 25000 }).catch(() => {});
+    const scenesOn = Number(await layerData('scenes'));
+    await p.locator('#city-layer select[aria-label="Map overlay"]').selectOption('infrastructure');
+    await p.waitForFunction(() => document.getElementById('city-layer').dataset.overlay === 'infrastructure', null, { timeout: 10000 });
+    const legend = await p.locator('#city-layer .city-legend li').allTextContents(), legendTitle = await p.locator('#city-layer .city-legend h4').textContent();
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    await p.locator('#panel .city-work').waitFor({ timeout: 10000 });
+    const atWork = await p.locator('#panel .city-work li').allTextContents(), said = await p.locator('#panel .city-work').textContent();
+    check('A memory the owner keeps lights the archive\'s counter, City Hall says it in words, and the chosen overlay shows its legend and is named there too',
+      !!kept.value?.id && scenesOn > before && atWork.some((t) => /Archive Warehouse · 1 memory kept\./.test(t)) && legend.length === 4 && legend.includes('No reading right now') && /This computer, the relay, plugins and checks/.test(legendTitle) && /Map overlay: This computer/.test(said),
+      { memory: kept.value?.id ? 'kept' : kept.error, scenes: [before, scenesOn], atWork: atWork.slice(0, 3), legend });
+    await shot(p, 'city-07c-at-work');
+    await p.locator('#city-layer select[aria-label="Map overlay"]').selectOption('none');
+    await p.waitForFunction(() => document.getElementById('city-layer').querySelector('.city-legend').hidden, null, { timeout: 10000 });
+    const overlayKept = await call(p, 'cityPrefsGet');
+    check('The overlay is one of the view\'s saved choices, and choosing none takes the legend away', overlayKept.value?.overlay === 'none' && (await layerData('overlay')) === 'none', { overlay: overlayKept.value?.overlay });
   }
   // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
   await p.locator('#city-set-clock').selectOption('noon');

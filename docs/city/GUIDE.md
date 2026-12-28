@@ -52,6 +52,21 @@ what is recorded about it right now, and how to get there. A door that opens not
 Windows are lit by recorded state: agents working, open tasks, approvals waiting, memories kept,
 this computer's load. A building with nothing to show says its windows are scenery.
 
+Some buildings also show a **scene** for something the app recorded, as a lit sign over the door
+and a few words on the label: a meeting at the Planning Rooms while two agents work on one
+project, an open sign at the Research Lab while a project has open tasks, an alert at the
+operations centres for a task that failed in the last day, the count of memories at the archive,
+the tokens the listed tasks used at the Treasury. Inside a workplace, the board says what each
+agent who works there used. City Hall's **At work now** lists every scene that is on, in words,
+with a way there. Nothing is shown that was not recorded.
+
+**Overlay** in the city's bar asks the map one question: *projects* (where the agents of each
+open project work), *infrastructure* (this computer, the relay, plugins and checks) or *usage*
+(where tokens were used). The answer is in colour on the map and the roofs, with a legend in
+words, and on each building's card.
+
+![An overlay with its legend, and City Hall beside the city](pictures/14-overlay-and-city-hall.png)
+
 ![Inside a building](pictures/05-inside-a-building.png)
 
 ## People
@@ -99,6 +114,9 @@ recorded and a way there.
     a half in front of you, move any piece there, turn it, take it out, or give the room back as
     it was generated. Doors and agents' seats stay, and a piece that would block a door, the
     terminal or a seat is refused with the reason.
+
+    ![A sofa stood in an office from City Hall](pictures/13-furnished-room.png)
+
   - *Place a building* from nine templates where you stand, or from a template file you saved;
     *Change a building*: name, look, floors, the app it opens; move it, turn its door, remove
     it, or save it as a template file (the building and its room, without its place or its app).

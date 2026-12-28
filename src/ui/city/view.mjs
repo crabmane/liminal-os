@@ -20,13 +20,14 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries, buildingById, roomPieces,
   stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
+  scenesOf, scenesAt, overlayOf, OVERLAYS, OVERLAY_WORDS,
   walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 // Whether a building's name label anchored at (x, y) in a picture w by h stays clear of the corner that holds
 // the place name, the minimap and the figures, and of the row of buttons along the bottom. A label
 // is centred on its anchor and may be 200 px wide, so the corner counts 100 px wider than it is.
-export const labelClear = (x, y, w, h, minimap = true) => !(x < 290 && y < (minimap ? 312 : 72)) && y < h - 64 && y > 20;
+export const labelClear = (x, y, w, h, minimap = true, legend = false) => !(x < 290 && y < (minimap ? 312 : 72) + (legend ? 130 : 0)) && y < h - 64 && y > 20;
 export const SLOW_FPS = 20, SLOW_SECONDS = 5; // below this for this long, the owner is told about the lighter presets
 // The first key set for an action, as it is written on screen.
 const keyFor = (keys, action) => keyLabel((keys?.[action]?.length ? keys[action] : DEFAULT_KEYS[action])[0]);
@@ -69,6 +70,14 @@ export function cityView(ctx) {
   const graphics = el('select'); graphics.setAttribute('aria-label', 'City graphics');
   for (const p of [...Object.values(PRESETS), { id: FLAT, label: '2D map (lightest)' }]) { const o = el('option', null, p.label); o.value = p.id; graphics.append(o); }
   for (const b of [camButton, mapButton, travelButton, dirButton, closeButton]) b.type = 'button';
+  // The question the map answers in colour, with its legend in words beside the picture.
+  const overlayPick = el('select'); overlayPick.setAttribute('aria-label', 'Map overlay');
+  for (const id of OVERLAYS) { const o = el('option', null, id === 'none' ? 'Overlay: none' : 'Overlay: ' + OVERLAY_WORDS[id].toLowerCase()); o.value = id; overlayPick.append(o); }
+  const legend = el('div', 'city-legend'); legend.hidden = true; legend.setAttribute('role', 'region'); legend.setAttribute('aria-label', 'Map overlay');
+  // The list and its legend sit together by the minimap, clear of the app's panel on the right.
+  const overlayBox = el('div', 'city-overlay'); overlayBox.append(overlayPick, legend);
+  // What the room's building shows of the app's work, in words, while the walker is inside it.
+  const workLine = el('p', 'city-board'); workLine.hidden = true; workLine.setAttribute('role', 'status');
   bar.append(camButton, mapButton, travelButton, graphics, dirButton, closeButton);
 
   const world = createWorld();
@@ -97,6 +106,21 @@ export function cityView(ctx) {
   const walks = new Map();
   let lastPlace = new Map();
   let padSprint = false; // a controller's sprint button, held this frame
+  // The city at work (src/core/city/scenes.mjs): what the record says, the scenes each building
+  // shows for it, and the overlay chosen for the map. All of it is read from the last recorded state.
+  let scenes = null, overlay = null, shownOverlay = null, nearSigns = [], signsDue = 0;
+  const sceneCache = new Map();
+  const scenesFor = (b) => { if (!sceneCache.has(b.id)) sceneCache.set(b.id, scenesAt(b, scenes, people)); return sceneCache.get(b.id); };
+  const SCENE_RGB = { meeting: hexRgb('#ffe7a8'), office: hexRgb('#9bf6a5'), alert: hexRgb('#ff6b6b'), archive: hexRgb('#8fb8ff'), budget: hexRgb('#ffd95a') };
+  function refreshOverlay(pulse = live.pulse) {
+    overlay = overlayOf(prefs.overlay, { scenes, pulse, people, buildings: named() });
+    layer.dataset.overlay = prefs.overlay; mapDue = 0;
+    legend.hidden = !overlay;
+    if (!overlay) { legend.replaceChildren(); return; }
+    const list = el('ul');
+    for (const e of overlay.legend) { const li = el('li'); if (e.color) { const sw = el('span', 'city-swatch'); sw.style.background = e.color; li.append(sw); } li.append(el('span', null, e.label)); list.append(li); }
+    legend.replaceChildren(el('h4', null, overlay.title), list);
+  }
   // A ride being watched: { plan, t, y, leg, words, finish, onLeg }. The rider's eye follows the plan
   // (src/core/city/rides.mjs) until it ends or the use key skips it; finish puts the walker where
   // the ride leads. With motion reduced, and on the 2D map, there is no ride to watch: only finish.
@@ -152,8 +176,9 @@ export function cityView(ctx) {
   const rides = travelMenu(doc, { entries: () => rideList, pick: (b, e) => e.go(), closed: focusView, heading: 'Where to?', hint: 'Station or stop…', what: 'stop', name: 'city-rides' });
   const standing = () => { const off = inside ? inside.back : above ? doorBack(above.building) : null; return off ?? { x: player.x, z: player.z }; };
   const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id),
-    route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
-  hud.append(place, skyLine, prompt, spoken, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
+    route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView,
+    work: (b) => [...scenesFor(b).map((s) => s.line), ...(overlay?.entries.has(b.id) ? [`${OVERLAY_WORDS[prefs.overlay]} overlay: ${overlay.entries.get(b.id).line}`] : [])] });
+  hud.append(place, skyLine, workLine, prompt, spoken, minimap, overlayBox, bar, help, stats, trouble, travel.element, rides.element, card.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
   function apply() {
@@ -167,6 +192,9 @@ export function cityView(ctx) {
     const chosen = unsupported() ? FLAT : prefs.preset;
     for (const o of graphics.querySelectorAll('option')) { o.disabled = unsupported() && o.value !== FLAT; o.toggleAttribute('selected', o.value === chosen); }
     try { graphics.value = chosen; } catch { /* a document without live form controls keeps the attribute */ }
+    for (const o of overlayPick.querySelectorAll('option')) o.toggleAttribute('selected', o.value === prefs.overlay);
+    try { overlayPick.value = prefs.overlay; } catch { /* as above */ }
+    if (shownOverlay !== prefs.overlay) { shownOverlay = prefs.overlay; refreshOverlay(); }
     layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : prefs.preset;
     if (shownPreset !== preset()) { shownPreset = preset(); world.set({ preset: shownPreset }); if (inside) inside.shown = false; }
     if (inside?.building) layer.dataset.inside = inside.building.id; else delete layer.dataset.inside;
@@ -248,6 +276,10 @@ export function cityView(ctx) {
     for (const id of walks.keys()) if (!places.has(id)) walks.delete(id);
     layer.dataset.walking = String(walks.size);
     layer.dataset.people = String(people.length);
+    // The scenes and the overlay are read from the same state, each time it is read.
+    scenes = scenesOf(state, Date.now()); sceneCache.clear();
+    layer.dataset.scenes = String(all.reduce((n, b) => n + scenesFor(b).filter((s) => s.on).length, 0));
+    refreshOverlay(pulse);
     if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
     return pulse;
   }
@@ -512,6 +544,7 @@ export function cityView(ctx) {
   mapButton.addEventListener('click', () => { trigger('map'); focusView(); });
   travelButton.addEventListener('click', () => travel.show());
   graphics.addEventListener('change', () => setPreset(graphics.value));
+  overlayPick.addEventListener('change', () => { void setPrefs({ overlay: overlayPick.value }); });
   dirButton.addEventListener('click', () => ctx.open('city'));
   closeButton.addEventListener('click', () => api.close());
   prompt.addEventListener('click', () => trigger('use'));
@@ -566,10 +599,13 @@ export function cityView(ctx) {
     }
     for (const s of signs) {
       const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
-      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1 || !labelClear((p[0] * 0.5 + 0.5) * w, (1 - (p[1] * 0.5 + 0.5)) * h, w, h, prefs.minimap)) continue;
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1 || !labelClear((p[0] * 0.5 + 0.5) * w, (1 - (p[1] * 0.5 + 0.5)) * h, w, h, prefs.minimap, !!overlay)) continue;
       const n = label(used++);
       const now = liveOf(b, live.pulse);
-      n.textContent = now?.state === 'attention' ? b.name + ' · needs you' : b.name; n.hidden = false; n.dataset.state = now?.state ?? 'scenery';
+      // A scene that is on is written on the sign: what the record says is happening here.
+      const scene = scenesFor(b).find((x) => x.on && x.short);
+      n.textContent = b.name + (now?.state === 'attention' ? ' · needs you' : '') + (scene ? ' · ' + scene.short : ''); n.hidden = false; n.dataset.state = now?.state ?? 'scenery';
+      if (scene) n.dataset.scene = scene.kind; else delete n.dataset.scene;
       n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
       n.dataset.opens = opensOf(b) ? 'yes' : 'no';
     }
@@ -602,6 +638,9 @@ export function cityView(ctx) {
     }
     if (inside || above) {
       const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
+      const work = inside?.kind === 'room' && inside.building ? scenesFor(inside.building).map((s) => s.line).join(' ') : '';
+      if (workLine.textContent !== work) workLine.textContent = work;
+      workLine.hidden = !work; overlayBox.hidden = true; // the overlay is about the map: indoors it is put away
       const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
       if (place.textContent !== where) place.textContent = where;
       near = null; spot = null;
@@ -613,6 +652,7 @@ export function cityView(ctx) {
       speak();
       return;
     }
+    workLine.hidden = true; overlayBox.hidden = false;
     const d = district(world.block(chunkOf(player.x), chunkOf(player.z)).districtId);
     const outer = d ? null : world.block(chunkOf(player.x), chunkOf(player.z)).districtId;
     const grid = d ? null : districtAt(chunkOf(player.x), chunkOf(player.z)).grid;
@@ -635,7 +675,7 @@ export function cityView(ctx) {
     if (prefs.minimap && now >= mapDue) {
       mapDue = now + 250;
       const g = minimap.getContext?.('2d');
-      if (g) drawMap(g, minimap.width, minimap.height, world, { x: player.x, z: player.z, scale: 0.42 }, { player });
+      if (g) drawMap(g, minimap.width, minimap.height, world, { x: player.x, z: player.z, scale: 0.42 }, { player, overlay });
     }
   }
   // A connected controller adds to what the keyboard holds, for this frame only.
@@ -701,7 +741,7 @@ export function cityView(ctx) {
     if (isFlat()) {
       const g = flatCanvas.getContext?.('2d');
       if (flatCanvas.width !== w || flatCanvas.height !== h) { flatCanvas.width = w; flatCanvas.height = h; }
-      if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id });
+      if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id, overlay });
     } else {
       const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: ride ? ride.y : above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
@@ -719,6 +759,19 @@ export function cityView(ctx) {
         for (const [bx, by, bz, sx, sy, sz, tone] of tunnelParts(inside.room, player.z)) { const c = TUNNEL_RGB[tone]; dynamic.push(bx, by, bz, sx, sy, sz, c[0], c[1], c[2], 0, 0, 0, 0, 0); }
         for (const [lx, ly, lz] of tunnelLamps(inside.room, player.z)) dynamic.push(lx, ly, lz, 0.25, 0.25, 0.7, 0.98, 0.9, 0.66, 0, 3, 0, 0, 0);
       }
+      // The city at work: a lit sign over the door of a building whose scene is on and, with an
+      // overlay chosen, that building's colour laid on its roof. Steady lights: nothing blinks to look busy.
+      let beacons = 0;
+      if (!inside && (scenes || overlay)) {
+        if (now >= signsDue) { signsDue = now + 500; nearSigns = world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).map((s) => s.building); }
+        for (const b of nearSigns) {
+          const on = scenes ? scenesFor(b).find((x) => x.on && SCENE_RGB[x.kind]) : null;
+          if (on) { const c = SCENE_RGB[on.kind]; dynamic.push(b.door[0], 3.3, b.door[1], 2.4, 0.5, 0.5, c[0], c[1], c[2], 0, 3, 0, 0, 0); beacons++; }
+          const tint = overlay?.entries.get(b.id);
+          if (tint) { const c = paintRgb(tint.color); dynamic.push(b.x + b.w / 2, b.h + 0.2, b.z + b.d / 2, b.w * 0.86, 0.5, b.d * 0.86, c[0], c[1], c[2], 0, 3, 0, 0, 0); }
+        }
+      }
+      layer.dataset.beacons = String(beacons);
       // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
       if (!inside) for (const e of strange) {
         if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
@@ -802,6 +855,9 @@ export function cityView(ctx) {
     // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
     record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel, employees: employeesOf(people, building.id) }),
     people: () => people,
+    // What the record says is happening, building by building, for City Hall's list; and the overlay with its legend.
+    atWork: () => named().map((b) => ({ id: b.id, name: b.name, lines: scenesFor(b).filter((s) => s.on).map((s) => s.line) })).filter((x) => x.lines.length),
+    overlay: () => overlay, scenes: () => scenes,
     // The block the walker stands on, for the building tools: its place, plan and whether it can be changed.
     here: () => {
       // Inside, underground or on a roof, "where you stand" is the street by that building's door.

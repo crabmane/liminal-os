@@ -1,11 +1,13 @@
 # Build status
 
-## v0.49.11 · The Infinite City: living streets, and rooms you furnish (M13 and M14)
+## v0.49.11 · The Infinite City: living streets, rooms you furnish, the city at work (M13 to M15)
 
-The first two of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.
+The first three of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.
 
 - **Rooms you furnish.** Inside any building, City Hall has a box for the room you stand in: stand furniture of the kit a step and a half in front of you, move a piece there, turn it, take it out, or give the room back as generated. Doors and agents' seats stay. The main process refuses a piece that would stand in a wall, on another piece, or between the way in and a door, the terminal or a seat, and says which. Furniture is saved with the city, undone like any change, and agents walk round it.
 - **One building as a file.** A building is saved as a template file with its room, without its place, id or app, and placed from the file somewhere else, piece for piece. The file is read like any file from outside: 64 KB at most, every field checked, nothing placed if the furniture does not fit.
+- **The city at work.** Buildings show scenes for what the app recorded: a meeting at the Planning Rooms while two agents work on one project, an open sign at the Research Lab while a project has open tasks, an alert at the operations centres for a task that failed in the last day, the memory count at the archive, the tokens the listed tasks used at the Treasury, and a board in every workplace. Each is a steady lit sign, a few words on the label and a sentence on the card and in City Hall's new **At work now** list. An empty record lights nothing.
+- **Map overlays.** Projects, infrastructure or usage, chosen in the city's bar: colour on the 2D map, the minimap and the roofs, a legend in words, and the same answer on each building's card.
 - **The other edition reads it.** A layout that furnishes rooms opens in the Godot 3D edition, which checks them against the same fixture (24 refused files now), keeps them and says it does not show them yet.
 
 - **Agents walk.** When the city reads a new recorded state and an agent's place has changed, it walks there: along the street to the door and through the room to its seat, or back out. The walk is scenery between two recorded states. The label says the recorded state from the first step and nothing is written. With motion reduced, nobody walks.
@@ -13,7 +15,7 @@ The first two of the gaps the brief asks for that M0 to M12 left open ([plan and
 - **Street life is a choice.** Quiet, usual or busy, in City controls, thins out or fills up the passers-by and the traffic. The usual setting shows exactly what it showed before.
 - **A hint on the wrong clock, fixed.** The note a slow device gets after five slow seconds counted its first second from the process clock, so it came sooner or later with how long the app had been running. Frames are timed against each other now, and a test holds it.
 
-Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 936 tests, 935 pass, 1 skipped; the city's window run 56 of 56; the Godot city check, four lines. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
+Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 944 tests, 943 pass, 1 skipped; the city's window run 58 of 58 and its 2D run 35 of 35; the app's window run 91 of 91; the Godot city check, four lines. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
 
 ## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
 

@@ -69,15 +69,15 @@ export function travelMenu(doc, { entries, find, pick, closed, heading = 'Fast t
 }
 
 // The building card: what a selected building is, what it opens, and the two things to do with it.
-export function buildingCard(doc, { enter, inside, go, live, staff, route, closedReason, closed }) {
+export function buildingCard(doc, { enter, inside, go, live, staff, route, closedReason, closed, work = null }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-card');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Building'); box.hidden = true;
-  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), who = el('p', 'city-card-staff'), way = el('p', 'city-card-route'), row = el('div', 'city-card-row');
+  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), doing = el('p', 'city-card-work'), who = el('p', 'city-card-staff'), way = el('p', 'city-card-route'), row = el('div', 'city-card-row');
   const enterButton = el('button', null, 'Enter'), insideButton = el('button', null, 'Go inside'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
   for (const b of [enterButton, insideButton, goButton, close]) b.type = 'button';
   row.append(enterButton, insideButton, goButton, close);
-  box.append(name, where, about, opens, now, who, way, row);
+  box.append(name, where, about, opens, now, doing, who, way, row);
   let shown = null;
   enterButton.addEventListener('click', () => { const b = shown; api.close(); if (b) enter(b); });
   insideButton.addEventListener('click', () => { const b = shown; api.close(); if (b) inside?.(b); });
@@ -99,6 +99,9 @@ export function buildingCard(doc, { enter, inside, go, live, staff, route, close
       const reading = live?.(b) ?? null;
       now.textContent = reading ? 'Now: ' + reading.line + (reading.source === 'machine' ? ' Measured on this computer.' : '') : type?.live ? 'No live reading right now.' : 'Its lit windows are scenery: nothing is measured here.';
       now.dataset.state = reading?.state ?? 'scenery';
+      // The scenes this building shows for what the app recorded, each as a sentence.
+      const lines = work?.(b) ?? [];
+      doing.hidden = !lines.length; doing.textContent = lines.join(' ');
       // The agents whose workplace this is, each with what is recorded of it right now.
       const here = staff?.(b) ?? [];
       who.hidden = !here.length;

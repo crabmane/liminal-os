@@ -60,6 +60,33 @@ an Open button, so no tool needs walking to reach.
   scenery and says so. Details: [BUILDING_API.md](BUILDING_API.md).
 - **The city reads, it does not ask for more.** Two read-only calls that other panels already
   use; no new operation, no write, no model call.
+- **Scenes stand for recorded events** (`scenes.mjs`, M15). `scenesOf` counts the same recorded
+  state once more, and `scenesAt` says what one building shows for it:
+
+  | Scene | On while the record says | Shown at |
+  | --- | --- | --- |
+  | Meeting | two or more agents in a working state each have an open task in the same project | Planning Rooms |
+  | Project office | a project has an open task | Research Lab, Research Terminals |
+  | Alert | a task's status is failed and it finished within the last day | Network Operations Center, Operations Center |
+  | Counter | memories are kept (the count) | Archive Warehouse, Memory Bank |
+  | Budget | the listed tasks recorded token use (in, out, and whether any is an estimate) | Treasury |
+  | Board | an agent who works here used tokens in the listed tasks | every workplace, inside |
+
+  A scene that is on is a steady lit sign over the building's door, a few words after its name
+  on its label ("Planning Rooms · meeting: Harbour"), a full sentence on its card and in City
+  Hall's **At work now** list, and, for a board, a line read out while you stand in the room.
+  When the record no longer says so the sign is dark and the sentence says that instead. An
+  empty record lights nothing (a test walks every building). The state lists the 50 newest
+  tasks, so "the listed tasks" is said wherever a sum is shown. Nothing blinks or moves to look
+  busy, and no agent is moved to a meeting: a character is where its own recorded state puts it.
+- **The map answers one question at a time** (`overlayOf`). An overlay chosen in the city's bar
+  or in City controls colours the buildings the question concerns, on the 2D map, the minimap
+  and the roofs in 3D, greys the others on the flat map, and puts a legend in words beside the
+  picture: *Projects* (one colour per project with open tasks, on the buildings where its agents
+  work), *Infrastructure* (the buildings that measure this computer, the relay, plugins and
+  checks, by their reading: quiet, busy, needs a look, no reading) and *Usage* (where the tokens
+  of the listed tasks were used, in four steps). The building's card says the same in a
+  sentence, so no answer is in colour alone.
 
 ## People
 
