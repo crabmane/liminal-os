@@ -87,11 +87,15 @@ class Campaigns {
   }
   pieceMap(p) {
     const h = this.h, task = p.proposal_task_id ? h.get('SELECT status FROM tasks WHERE id=?', p.proposal_task_id) : null;
+    // A proposal is the report of one task. It is a script's line (scripted, not AI) unless that
+    // task's own event says it was made for a real model, whatever the agent runs today.
+    const real = p.proposal_task_id ? h.get("SELECT 1 FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", p.proposal_task_id) : null;
     return { id: p.id, campaignId: p.campaign_id, kind: p.kind, channel: p.channel, title: p.title, body: p.body, dueDay: p.due_day, state: p.state,
       // An approval holds only while the wording is the one that was approved.
       approvedAt: p.approved_at, approvalHolds: p.state === 'approved' || p.state === 'published' ? p.approved_sha === wording(p.title, p.body) : false,
       publishedAt: p.published_at, publishedUrl: p.published_url, note: p.note,
       proposal: p.proposal, proposalTaskId: p.proposal_task_id, proposalTaskStatus: task?.status ?? null, proposalBy: p.proposal_agent_id ? h.get('SELECT name FROM agents WHERE id=?', p.proposal_agent_id)?.name ?? null : null,
+      proposalScripted: !!p.proposal_task_id && !real,
       revision: p.revision, createdAt: p.created_at, updatedAt: p.updated_at };
   }
   map(r, withPieces = false) {
@@ -104,12 +108,17 @@ class Campaigns {
   }
   list() { return this.h.all('SELECT * FROM campaigns ORDER BY (run=\'finished\'), (starts_on IS NULL), starts_on, created_at').map((r) => this.map(r)); }
   get(id) { return this.map(this.row(id), true); }
-  // Every piece with a day in a range, across campaigns: the calendar.
+  // Every piece with a day in a range, across campaigns: the calendar. At most 500 pieces are
+  // listed, the earliest days first; total says how many the range holds, so a caller can say
+  // when some were left out.
   calendar(q = {}) {
     only(q, ['from', 'to'], 'A calendar query');
     const from = day(q.from, 'first day') ?? 0, to = day(q.to, 'last day') ?? LAST;
-    return this.h.all(`SELECT p.*, c.name AS campaign FROM campaign_pieces p JOIN campaigns c ON c.id=p.campaign_id WHERE p.due_day BETWEEN ? AND ? ORDER BY p.due_day, p.created_at, p.rowid LIMIT 500`, from, to)
+    if (to < from) throw Error('The last day is before the first.');
+    const range = 'FROM campaign_pieces p JOIN campaigns c ON c.id=p.campaign_id WHERE p.due_day BETWEEN ? AND ?';
+    const pieces = this.h.all(`SELECT p.*, c.name AS campaign ${range} ORDER BY p.due_day, p.created_at, p.rowid LIMIT 500`, from, to)
       .map((p) => ({ ...this.pieceMap(p), campaign: p.campaign }));
+    return { pieces, total: this.h.get(`SELECT COUNT(*) AS n ${range}`, from, to).n };
   }
 
   create(input) {

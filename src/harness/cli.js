@@ -87,14 +87,19 @@ Commands
                                   ask an agent for a draft (a real task); it is filed on the contact, never sent
   crm archive <id> | crm restore <id> | crm remove <id>   put away | bring back | delete for good
   crm export --out F | crm import --file F   contacts as CSV; an import adds all rows or none
-  campaign [list] | campaign show <id> | campaign calendar [--from D --to D]
+  campaign [list] | campaign show <campaign or piece id> [--json] | campaign calendar [--from D --to D]
+                                  show prints each piece's revision and text, and any proposal (marked, with who wrote it);
+                                  the calendar lists at most 500 pieces and says when a range holds more
   campaign new --project N --name T [--goal G] [--audience A] [--from D] [--to D]
   campaign edit <id> [--name T] [--goal G] [--audience A] [--from D] [--to D] [--state planned|running|finished] | campaign remove <id>
   campaign piece <campaign id> --kind K --title T [--channel C] [--body TEXT] [--day D]   K: post, email, article, ad, page, other
   campaign reword <piece id> [--title T] [--body TEXT] [--channel C] [--day D] [--kind K]   new wording after approval goes back to draft
-  campaign submit|approve|unpiece <piece id> | campaign back <piece id> [--note WHY]   your approval is for the exact wording
+  campaign submit|approve <piece id> --revision N   N is the revision "campaign show" printed beside the words you read:
+                                  your approval is for that exact wording, and a wording that changed since is refused
+  campaign back <piece id> [--note WHY] | campaign unpiece <piece id>
   campaign published <piece id> [--url https://...]   your record that you put it out; the app publishes nothing
-  campaign draft <piece id> --agent N [--body REQUEST] | campaign use|drop <piece id>   an agent's draft is a proposal until you use it
+  campaign draft <piece id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
+  campaign use <piece id> --revision N | campaign drop <piece id>   use takes the proposal you read as the text; it stays a draft
   ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
   ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
              [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
@@ -434,8 +439,9 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
   const c = h.campaigns;
   const date = (raw, name) => { if (raw === 'none') return null; const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31, or "none".`); return at; };
   const day = (at) => (at == null ? 'no day' : new Date(at).toISOString().slice(0, 10));
+  const named = (prefix, table) => (typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : []);
   const pick = (prefix, table, what) => {
-    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
+    const ids = named(prefix, table);
     if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
     return ids[0].id;
   };
@@ -446,38 +452,69 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
   const words = () => ({ ...(o.kind === undefined ? {} : { kind: o.kind }), ...(o.channel === undefined ? {} : { channel: o.channel }), ...(o.title === undefined ? {} : { title: o.title }),
     ...(o.body === undefined ? {} : { body: o.body }), ...(o.day === undefined ? {} : { dueDay: date(o.day, 'day') }) });
   const row = (x) => `${short(x.id)}  ${x.run.padEnd(8)} ${x.name}  [${x.projectName}]  ${x.pieces} piece(s): ${Object.entries(x.counts).map(([k, n]) => `${k} ${n}`).join(', ')}`;
-  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? '  · a proposal waits' : p.proposalTaskStatus && !['done', 'failed', 'cancelled'].includes(p.proposalTaskStatus) ? '  · an agent is writing' : ''}${p.note ? `  · sent back: ${p.note}` : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
+  // Who wrote a proposal. A script's line always carries its label: it is not AI.
+  const by = (p) => (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
+  // The exact words, each line under a mark, so that text cannot pass for anything else on the screen.
+  const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
+  const exact = (title, body) => { out(`      title: ${title}`); if (body) quoted(body, '|'); else out('      (no text yet)'); };
+  // What the owner reads before deciding: the revision to give back, the text, and any proposal, marked as one.
+  const shown = (p) => {
+    out(`      revision ${p.revision}, the text:`);
+    if (p.body) quoted(p.body, '|'); else out('      (no text yet)');
+    if (p.proposal) { out(`      PROPOSAL by ${by(p)}. It is not the piece until you use it:`); quoted(p.proposal, '?'); }
+  };
+  // The piece as the owner read it. --revision is the number "campaign show" printed beside those words;
+  // any other number is refused with the sentence the window uses.
+  const read = (verb) => {
+    const n = whole(o.revision, 'revision');
+    if (n === undefined) throw Error(`Use: campaign ${verb} <piece id> --revision N. N is the revision "campaign show" prints beside the words, so that you ${verb} the words you read and no others.`);
+    return c.pieceMap(c.fresh(c.piece(pick(rest[0], 'campaign_pieces', 'piece')), n));
+  };
+  const closing = 'Nothing is published from here. An approval is for the exact wording; "published" is your own record.';
+  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : p.proposalTaskStatus && !['done', 'failed', 'cancelled'].includes(p.proposalTaskStatus) ? `  · ${by(p)} is writing a draft` : ''}${p.note ? `  · sent back: ${p.note}` : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
   switch (sub) {
     case 'list': { const list = c.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No campaigns.'); for (const x of list) out(row(x)); return 0; }
     case 'show': {
+      if (!named(rest[0], 'campaigns').length && named(rest[0], 'campaign_pieces').length) { // one piece, by its own id
+        const p = piece();
+        if (o.json) { out(JSON.stringify(p, null, 2)); return 0; }
+        out(line(p) + `  [${c.get(p.campaignId).name}]`); shown(p); out(closing);
+        return 0;
+      }
       const x = camp();
       if (o.json) { out(JSON.stringify(x, null, 2)); return 0; }
       out(row(x));
       if (x.goal) out('  goal: ' + x.goal.replace(/\n/g, '\n        '));
       if (x.audience) out('  audience: ' + x.audience.replace(/\n/g, '\n            '));
       out(`  from ${day(x.startsOn)} to ${day(x.endsOn)}`);
-      for (const p of x.list) out(line(p));
-      out('Nothing is published from here. An approval is for the exact wording; "published" is your own record.');
+      for (const p of x.list) { out(line(p)); shown(p); }
+      out(closing);
       return 0;
     }
-    case 'calendar': { const list = c.calendar({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) }); if (!list.length) out('No piece has a day in that range.'); for (const p of list) out(line(p) + `  [${p.campaign}]`); return 0; }
+    case 'calendar': {
+      const { pieces, total } = c.calendar({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) });
+      if (!pieces.length) out('No piece has a day in that range.');
+      for (const p of pieces) out(line(p) + `  [${p.campaign}]`);
+      if (total > pieces.length) out(`These are the first ${pieces.length} of ${total} pieces, the earliest days first. Give a shorter range with --from and --to to see the rest.`);
+      return 0;
+    }
     case 'new': { const x = c.create({ projectId: byName(h.projects(), o.project, 'project').id, ...fields() }); out(`Campaign ${short(x.id)} “${x.name}” is planned.`); return 0; }
     case 'edit': { const x = camp(); const y = c.update(x.id, { ...fields(), ...(o.state === undefined ? {} : { run: o.state }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved “${y.name}” (${y.run}).`); return 0; }
     case 'remove': { const x = camp(); c.remove(x.id, x.revision); out(`Removed “${x.name}” and its ${x.pieces} piece(s).`); return 0; }
     case 'piece': { const x = camp(); const p = c.addPiece(x.id, words()); out(`Added piece ${short(p.id)} “${p.title}”, a draft.`); return 0; }
     case 'reword': { const p = piece(); const y = c.updatePiece(p.id, words(), p.revision); out(y.revision === p.revision ? 'Nothing changed.' : `Saved “${y.title}”. It is ${y.state === 'review' ? 'in review' : y.state}${p.state !== y.state ? ': new wording is a new thing to approve' : ''}.`); return 0; }
     case 'unpiece': { const p = piece(); c.removePiece(p.id, p.revision); out(`Removed “${p.title}”.`); return 0; }
-    case 'submit': { const p = piece(); c.submit(p.id, p.revision); out(`“${p.title}” is in review.`); return 0; }
-    case 'approve': { const p = piece(); c.approve(p.id, p.revision); out(`Approved “${p.title}” as it is worded now. Nothing was published.`); return 0; }
+    case 'submit': { const p = read('submit'); const y = c.submit(p.id, p.revision); out(`“${p.title}” is in review. It is now revision ${y.revision}. The title and text you sent, as worded at revision ${p.revision}:`); exact(p.title, p.body); return 0; }
+    case 'approve': { const p = read('approve'); const y = c.approve(p.id, p.revision); out(`Approved “${p.title}” as worded at revision ${p.revision}. Nothing was published. It is now revision ${y.revision}. The title and text you approved:`); exact(p.title, p.body); return 0; }
     case 'back': { const p = piece(); c.sendBack(p.id, o.note === undefined ? {} : { note: o.note }, p.revision); out(`“${p.title}” is a draft again.`); return 0; }
     case 'published': { const p = piece(); const y = c.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}. The app published nothing.`); return 0; }
     case 'draft': {
       const p = piece();
       if (!o.agent) throw Error('Use: campaign draft <piece id> --agent N [--body REQUEST]');
       const y = c.askDraft(p.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, p.revision);
-      out(`Asked for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
+      out(`Asked ${by(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
     }
-    case 'use': { const p = piece(); c.useProposal(p.id, p.revision); out(`The proposal is now the text of “${p.title}”. It is still a draft.`); return 0; }
+    case 'use': { const p = read('use'); const y = c.useProposal(p.id, p.revision); out(`The proposal by ${by(p)} that you read at revision ${p.revision} is now the text of “${p.title}”. It is still a draft. It is now revision ${y.revision}. The title and text:`); exact(p.title, p.proposal); return 0; }
     case 'drop': { const p = piece(); c.dropProposal(p.id, p.revision); out('Proposal dropped.'); return 0; }
     default: throw Error('Use: campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|draft|use|drop (see help)');
   }

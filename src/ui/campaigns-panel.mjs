@@ -5,6 +5,20 @@ import { nameAll } from './names.mjs';
 const KIND={post:'Post',email:'E-mail',article:'Article',ad:'Advertisement',page:'Page',other:'Other'};
 const STATE={draft:'Draft',review:'In review',approved:'Approved',published:'Published by you'};
 const RUN={planned:'Planned',running:'Running',finished:'Finished'};
+// Every name a control of this page can carry. The page writes its labels from these tables, and
+// campaigns and pieces are named against them, so no two controls are ever called the same: not
+// when a piece is titled like its campaign, like a fixed label, or like the button of another piece.
+const FIXED={plan:'Plan a campaign',project:'New campaign project',name:'New campaign name',goal:'New campaign goal',audience:'New campaign audience',from:'New campaign first day',to:'New campaign last day',save:'Save new campaign',
+  add:'Add a piece',kind:'New piece kind',channel:'New piece channel',title:'New piece title',text:'New piece text',day:'New piece day',savePiece:'Save new piece',crm:'Sales Floor',approvals:'Approval Office',hq:'Executive Headquarters'};
+const CAMPAIGN={open:n=>'Open '+n,run:n=>'State of '+n,saveRun:n=>'Save state of '+n,close:n=>'Close '+n,remove:n=>'Remove '+n,keep:n=>'Keep '+n};
+const removeAll=(n,k)=>'Remove '+n+' and its '+k+(k===1?' piece':' pieces')+' for good';
+const PIECE={use:p=>'Use the proposal for '+p,drop:p=>'Drop the proposal for '+p,kind:p=>'Kind of '+p,channel:p=>'Channel of '+p,title:p=>'Title of '+p,text:p=>'Text of '+p,day:p=>'Day of '+p,
+  save:p=>'Save '+p,leave:p=>'Leave '+p+' as it is',send:p=>'Send '+p+' for review',why:p=>'Reason to send back '+p,approve:p=>'Approve '+p+' as worded',back:p=>'Send '+p+' back',
+  where:p=>'Where '+p+' was published',record:p=>'Record '+p+' as published by me',reword:p=>'Reword '+p,removeNow:p=>'Remove '+p+' for good',keep:p=>'Keep '+p,remove:p=>'Remove '+p,
+  agent:p=>'Agent to draft '+p,ask:p=>'Request for the draft of '+p,draft:p=>'Ask for a draft of '+p,drafting:p=>'Ask an agent for a draft of '+p};
+const every=table=>n=>Object.values(table).map(f=>f(n));
+// A script's line always carries its label: it is not AI.
+const SCRIPTED=' (scripted, not AI)';
 // Kept between draws: the open campaign, the piece being reworded, a removal waiting for a second press.
 const ui={open:null,edit:null,confirm:null};
 
@@ -33,87 +47,90 @@ export async function campaignsPanel(ctx){
 
   out.append(node('h3','Campaigns ('+desk.campaigns.length+')'));
   if(!desk.campaigns.length)out.append(text('None yet. Plan one below.',true));
-  const named=nameAll(desk.campaigns,{label:c=>c.name,made:c=>c.createdAt,reserved:['new campaign','new piece']});
+  const named=nameAll(desk.campaigns,{label:c=>c.name,made:c=>c.createdAt,reserved:['new campaign','new piece',...Object.values(FIXED)],forms:every(CAMPAIGN)});
   for(const c of desk.campaigns){
     const name=named.get(c.id), parts=[node('strong',c.name),
       text([RUN[c.run],c.projectName?'project '+c.projectName:'',c.startsOn||c.endsOn?'from '+(day(c.startsOn)||'no day')+' to '+(day(c.endsOn)||'no day'):'',
         c.pieces+(c.pieces===1?' piece':' pieces')+(c.pieces?': '+desk.states.filter(s=>c.counts[s]).map(s=>STATE[s].toLowerCase()+' '+c.counts[s]).join(', '):'')].filter(Boolean).join(' · '),true)];
-    if(ui.open!==c.id||!shown){parts.push(row(button('Open '+name,()=>act(async()=>{ui.open=c.id;ui.edit=null;ui.confirm=null;}))));out.append(box(...parts));continue;}
+    if(ui.open!==c.id||!shown){parts.push(row(button(CAMPAIGN.open(name),()=>act(async()=>{ui.open=c.id;ui.edit=null;ui.confirm=null;}))));out.append(box(...parts));continue;}
     const x=shown;
     if(x.goal)parts.push(text('Goal: '+x.goal));
     if(x.audience)parts.push(text('Audience: '+x.audience,true));
-    const run=select('State of '+name,desk.runs.map(k=>[k,RUN[k]]),x.run);
-    parts.push(row(field('Campaign is',run),button('Save state of '+name,()=>act(async()=>{const y=await call('harnessCampaignUpdate',x.id,{run:chosen(run)},x.revision);say(y.name+' is '+RUN[y.run].toLowerCase()+'.');}))));
+    const run=select(CAMPAIGN.run(name),desk.runs.map(k=>[k,RUN[k]]),x.run);
+    parts.push(row(field('Campaign is',run),button(CAMPAIGN.saveRun(name),()=>act(async()=>{const y=await call('harnessCampaignUpdate',x.id,{run:chosen(run)},x.revision);say(y.name+' is '+RUN[y.run].toLowerCase()+'.');}))));
 
-    // Pieces: each keeps a control name of its own, by title, in the order they were made.
-    const pieces=nameAll(x.list,{label:p=>p.title,made:p=>p.createdAt,reserved:['new piece']});
+    // Pieces: each keeps a control name of its own, by title, in the order they were made, that
+    // nothing else this page can show already carries: the fixed controls, every campaign's
+    // "Open", and this campaign's own controls, with its removal at any number of pieces.
+    const pieces=nameAll(x.list,{label:p=>p.title,made:p=>p.createdAt,forms:every(PIECE),reserved:['new piece',...Object.values(FIXED),...desk.campaigns.map(k=>CAMPAIGN.open(named.get(k.id))),
+      ...every(CAMPAIGN)(name),...Array.from({length:Math.max(desk.limits.pieces,x.pieces)+1},(_,k)=>removeAll(name,k))]});
     parts.push(node('h4','Pieces ('+x.list.length+')'));
     if(!x.list.length)parts.push(text('None yet.',true));
     for(const p of x.list){
-      const pn=pieces.get(p.id), writing=p.proposalTaskStatus&&!['done','failed','cancelled'].includes(p.proposalTaskStatus);
+      const pn=pieces.get(p.id), scripted=p.proposalScripted?SCRIPTED:'', writing=p.proposalTaskStatus&&!['done','failed','cancelled'].includes(p.proposalTaskStatus);
       const bits=[node('strong',p.title),text([KIND[p.kind],p.channel,p.dueDay!=null?'for '+day(p.dueDay):'no day',STATE[p.state],p.state==='approved'?(p.approvalHolds?'approved as worded':'the approval is not for this wording'):''].filter(Boolean).join(' · '),true)];
       if(p.note&&p.state==='draft')bits.push(text('Sent back: '+p.note,true));
       if(p.publishedUrl)bits.push(text('Where: '+p.publishedUrl,true));
       if(p.body){const pre=node('pre',null,{class:'campaigns-text'});pre.textContent=p.body;bits.push(pre);}
       else bits.push(text('No text yet.',true));
-      if(writing)bits.push(text((p.proposalBy??'An agent')+' is writing a draft (task '+p.proposalTaskStatus+').',true));
+      if(writing)bits.push(text((p.proposalBy??'An agent')+scripted+' is writing a draft (task '+p.proposalTaskStatus+').',true));
       if(p.proposal){
         const pre=node('pre',null,{class:'campaigns-text campaigns-proposal'});pre.textContent=p.proposal;
-        bits.push(text('Proposal by '+(p.proposalBy??'an agent')+'. It is not the piece until you use it:'),pre,
-          ...(p.state==='draft'?[row(button('Use the proposal for '+pn,()=>act(async()=>{await call('harnessPieceUseProposal',p.id,p.revision);say('The proposal is now the text. It is still a draft.');}),true),
-            button('Drop the proposal for '+pn,()=>act(async()=>{await call('harnessPieceDropProposal',p.id,p.revision);say('Proposal dropped.');})))]:[]));
+        bits.push(text('Proposal by '+(p.proposalBy??'an agent')+scripted+'. It is not the piece until you use it:'),pre,
+          ...(p.state==='draft'?[row(button(PIECE.use(pn),()=>act(async()=>{await call('harnessPieceUseProposal',p.id,p.revision);say('The proposal is now the text. It is still a draft.');}),true),
+            button(PIECE.drop(pn),()=>act(async()=>{await call('harnessPieceDropProposal',p.id,p.revision);say('Proposal dropped.');})))]:[]));
       }
       if(ui.edit===p.id&&p.state!=='published'){
-        const f={kind:select('Kind of '+pn,kinds,p.kind),channel:line('Channel of '+pn,p.channel,desk.limits.channel),title:line('Title of '+pn,p.title,desk.limits.title),body:area('Text of '+pn,p.body,6),due:line('Day of '+pn,day(p.dueDay),10,{placeholder:'YYYY-MM-DD'})};
+        const f={kind:select(PIECE.kind(pn),kinds,p.kind),channel:line(PIECE.channel(pn),p.channel,desk.limits.channel),title:line(PIECE.title(pn),p.title,desk.limits.title),body:area(PIECE.text(pn),p.body,6),due:line(PIECE.day(pn),day(p.dueDay),10,{placeholder:'YYYY-MM-DD'})};
         bits.push(box(...(p.state==='approved'||p.state==='review'?[text('New wording is a new thing to approve: the piece goes back to draft.',true)]:[]),
           field('Kind',f.kind),field('Channel',f.channel),field('Title',f.title),field('Text',f.body),field('Day',f.due),
-          row(button('Save '+pn,()=>act(async()=>{const y=await call('harnessPieceUpdate',p.id,{kind:chosen(f.kind),channel:f.channel.value,title:f.title.value,body:f.body.value,dueDay:date(f.due.value)},p.revision);ui.edit=null;
+          row(button(PIECE.save(pn),()=>act(async()=>{const y=await call('harnessPieceUpdate',p.id,{kind:chosen(f.kind),channel:f.channel.value,title:f.title.value,body:f.body.value,dueDay:date(f.due.value)},p.revision);ui.edit=null;
             say(y.revision===p.revision?'Nothing changed.':y.state!==p.state?'Saved. It is a draft again: the approval was for the earlier wording.':'Saved.');}),true),
-            button('Leave '+pn+' as it is',()=>act(async()=>{ui.edit=null;})))));
+            button(PIECE.leave(pn),()=>act(async()=>{ui.edit=null;})))));
       }else{
         const acts=[];
-        if(p.state==='draft')acts.push(button('Send '+pn+' for review',()=>act(async()=>{await call('harnessPieceSubmit',p.id,p.revision);say('In review.');})));
+        if(p.state==='draft')acts.push(button(PIECE.send(pn),()=>act(async()=>{await call('harnessPieceSubmit',p.id,p.revision);say('In review.');})));
         if(p.state==='review'){
-          const why=line('Reason to send back '+pn,'',desk.limits.note,{placeholder:'what to change'});
-          acts.push(button('Approve '+pn+' as worded',()=>act(async()=>{await call('harnessPieceApprove',p.id,p.revision);say('Approved as it is worded now. Nothing was published.');}),true),why,
-            button('Send '+pn+' back',()=>act(async()=>{await call('harnessPieceSendBack',p.id,{note:why.value},p.revision);say('A draft again.');})));
+          const why=line(PIECE.why(pn),'',desk.limits.note,{placeholder:'what to change'});
+          acts.push(button(PIECE.approve(pn),()=>act(async()=>{await call('harnessPieceApprove',p.id,p.revision);say('Approved as it is worded now. Nothing was published.');}),true),why,
+            button(PIECE.back(pn),()=>act(async()=>{await call('harnessPieceSendBack',p.id,{note:why.value},p.revision);say('A draft again.');})));
         }
         if(p.state==='approved'){
-          const url=line('Where '+pn+' was published','',desk.limits.url,{placeholder:'https://… or leave empty'});
-          acts.push(url,button('Record '+pn+' as published by me',()=>act(async()=>{await call('harnessPiecePublished',p.id,{url:url.value},p.revision);say('Recorded as published by you. The app published nothing.');})));
+          const url=line(PIECE.where(pn),'',desk.limits.url,{placeholder:'https://… or leave empty'});
+          acts.push(url,button(PIECE.record(pn),()=>act(async()=>{await call('harnessPiecePublished',p.id,{url:url.value},p.revision);say('Recorded as published by you. The app published nothing.');})));
         }
-        if(p.state!=='published')acts.push(button('Reword '+pn,()=>act(async()=>{ui.edit=p.id;ui.confirm=null;})));
-        acts.push(...(ui.confirm===p.id?[button('Remove '+pn+' for good',()=>act(async()=>{await call('harnessPieceRemove',p.id,p.revision);ui.confirm=null;say('Piece removed.');})),button('Keep '+pn,()=>act(async()=>{ui.confirm=null;}))]
-          :[button('Remove '+pn,()=>act(async()=>{ui.confirm=p.id;ui.edit=null;}))]));
+        if(p.state!=='published')acts.push(button(PIECE.reword(pn),()=>act(async()=>{ui.edit=p.id;ui.confirm=null;})));
+        acts.push(...(ui.confirm===p.id?[button(PIECE.removeNow(pn),()=>act(async()=>{await call('harnessPieceRemove',p.id,p.revision);ui.confirm=null;say('Piece removed.');})),button(PIECE.keep(pn),()=>act(async()=>{ui.confirm=null;}))]
+          :[button(PIECE.remove(pn),()=>act(async()=>{ui.confirm=p.id;ui.edit=null;}))]));
         bits.push(row(...acts));
         if(p.state==='draft'&&!writing&&state.agents.length){
-          const who=select('Agent to draft '+pn,state.agents.map(a=>[a.id,a.name])), ask=line('Request for the draft of '+pn,'',desk.limits.ask,{placeholder:'tone, length, what to stress'});
+          const who=select(PIECE.agent(pn),state.agents.map(a=>[a.id,a.name+(a.scripted?SCRIPTED:'')])), ask=line(PIECE.ask(pn),'',desk.limits.ask,{placeholder:'tone, length, what to stress'});
           const d=node('details',null,{class:'campaigns-draft'});
-          d.append(node('summary','Ask an agent for a draft'),box(text('A real task in the campaign’s project. The agent is handed the campaign, this piece and your brand notes from headquarters as quoted data. Its report is shown here as a proposal.',true),
-            field('Agent',who),field('What you ask for',ask),row(button('Ask for a draft of '+pn,()=>act(async()=>{await call('harnessPieceAskDraft',p.id,{agentId:chosen(who),ask:ask.value},p.revision);say('Asked. The draft is shown here as a proposal when the task ends.');}),true))));
+          d.append(node('summary',PIECE.drafting(pn)),box(text('A real task in the campaign’s project. The agent is handed the campaign, this piece and your brand notes from headquarters as quoted data. Its report is shown here as a proposal.',true),
+            field('Agent',who),field('What you ask for',ask),row(button(PIECE.draft(pn),()=>act(async()=>{await call('harnessPieceAskDraft',p.id,{agentId:chosen(who),ask:ask.value},p.revision);say('Asked. The draft is shown here as a proposal when the task ends.');}),true))));
           bits.push(d);
         }
       }
       parts.push(box(...bits));
     }
-    const np={kind:select('New piece kind',kinds,'post'),channel:line('New piece channel','',desk.limits.channel,{placeholder:'newsletter, blog, a social account'}),title:line('New piece title','',desk.limits.title),body:area('New piece text','',4),due:line('New piece day','',10,{placeholder:'YYYY-MM-DD'})};
+    const np={kind:select(FIXED.kind,kinds,'post'),channel:line(FIXED.channel,'',desk.limits.channel,{placeholder:'newsletter, blog, a social account'}),title:line(FIXED.title,'',desk.limits.title),body:area(FIXED.text,'',4),due:line(FIXED.day,'',10,{placeholder:'YYYY-MM-DD'})};
     const add=node('details',null,{class:'campaigns-add'});
     add.open=!x.list.length;
-    add.append(node('summary','Add a piece'),box(field('Kind',np.kind),field('Channel',np.channel),field('Title',np.title),field('Text (may stay empty for now)',np.body),field('Day',np.due),
-      row(button('Save new piece',()=>act(async()=>{const y=await call('harnessPieceAdd',x.id,{kind:chosen(np.kind),channel:np.channel.value,title:np.title.value,body:np.body.value,dueDay:date(np.due.value)});say('Added “'+y.title+'”, a draft.');}),true))));
-    parts.push(add,row(button('Close '+name,()=>act(async()=>{ui.open=null;ui.edit=null;ui.confirm=null;})),
-      ...(ui.confirm===x.id?[button('Remove '+name+' and its '+x.pieces+(x.pieces===1?' piece':' pieces')+' for good',()=>act(async()=>{await call('harnessCampaignRemove',x.id,x.revision);ui.open=null;ui.confirm=null;say('Campaign removed.');})),button('Keep '+name,()=>act(async()=>{ui.confirm=null;}))]
-        :[button('Remove '+name,()=>act(async()=>{ui.confirm=x.id;ui.edit=null;}))])));
+    add.append(node('summary',FIXED.add),box(field('Kind',np.kind),field('Channel',np.channel),field('Title',np.title),field('Text (may stay empty for now)',np.body),field('Day',np.due),
+      row(button(FIXED.savePiece,()=>act(async()=>{const y=await call('harnessPieceAdd',x.id,{kind:chosen(np.kind),channel:np.channel.value,title:np.title.value,body:np.body.value,dueDay:date(np.due.value)});say('Added “'+y.title+'”, a draft.');}),true))));
+    parts.push(add,row(button(CAMPAIGN.close(name),()=>act(async()=>{ui.open=null;ui.edit=null;ui.confirm=null;})),
+      ...(ui.confirm===x.id?[button(removeAll(name,x.pieces),()=>act(async()=>{await call('harnessCampaignRemove',x.id,x.revision);ui.open=null;ui.confirm=null;say('Campaign removed.');})),button(CAMPAIGN.keep(name),()=>act(async()=>{ui.confirm=null;}))]
+        :[button(CAMPAIGN.remove(name),()=>act(async()=>{ui.confirm=x.id;ui.edit=null;}))])));
     out.append(box(...parts));
   }
 
-  const nc={project:select('New campaign project',state.projects.map(p=>[p.id,p.name])),name:line('New campaign name','',desk.limits.name),goal:area('New campaign goal','',3),audience:area('New campaign audience','',2),
-    from:line('New campaign first day','',10,{placeholder:'YYYY-MM-DD'}),to:line('New campaign last day','',10,{placeholder:'YYYY-MM-DD'})};
+  const nc={project:select(FIXED.project,state.projects.map(p=>[p.id,p.name])),name:line(FIXED.name,'',desk.limits.name),goal:area(FIXED.goal,'',3),audience:area(FIXED.audience,'',2),
+    from:line(FIXED.from,'',10,{placeholder:'YYYY-MM-DD'}),to:line(FIXED.to,'',10,{placeholder:'YYYY-MM-DD'})};
   const adder=node('details',null,{class:'campaigns-add'});
   adder.open=!desk.campaigns.length;
-  if(!state.projects.length)adder.append(node('summary','Plan a campaign'),text('A campaign belongs to a project, so an agent’s draft has somewhere to be a task. Create a project first.',true));
-  else adder.append(node('summary','Plan a campaign'),box(field('Project',nc.project),field('Name',nc.name),field('Goal',nc.goal),field('Audience',nc.audience),field('First day',nc.from),field('Last day',nc.to),
-    row(button('Save new campaign',()=>act(async()=>{const y=await call('harnessCampaignCreate',{projectId:chosen(nc.project),name:nc.name.value,goal:nc.goal.value,audience:nc.audience.value,startsOn:date(nc.from.value),endsOn:date(nc.to.value)});ui.open=y.id;ui.edit=null;ui.confirm=null;say('Planned “'+y.name+'”.');}),true))));
-  out.append(adder,row(button('Sales Floor',()=>open('crm')),button('Approval Office',()=>open('approvals')),button('Executive Headquarters',()=>open('hq'))));
+  if(!state.projects.length)adder.append(node('summary',FIXED.plan),text('A campaign belongs to a project, so an agent’s draft has somewhere to be a task. Create a project first.',true));
+  else adder.append(node('summary',FIXED.plan),box(field('Project',nc.project),field('Name',nc.name),field('Goal',nc.goal),field('Audience',nc.audience),field('First day',nc.from),field('Last day',nc.to),
+    row(button(FIXED.save,()=>act(async()=>{const y=await call('harnessCampaignCreate',{projectId:chosen(nc.project),name:nc.name.value,goal:nc.goal.value,audience:nc.audience.value,startsOn:date(nc.from.value),endsOn:date(nc.to.value)});ui.open=y.id;ui.edit=null;ui.confirm=null;say('Planned “'+y.name+'”.');}),true))));
+  out.append(adder,row(button(FIXED.crm,()=>open('crm')),button(FIXED.approvals,()=>open('approvals')),button(FIXED.hq,()=>open('hq'))));
   return out;
 }

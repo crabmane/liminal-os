@@ -6,6 +6,134 @@ import path from 'node:path';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
 import { HarnessHub } from '../src/harness/desktop.js';
+import { namer } from '../src/ui/names.mjs';
+import { campaignsPanel } from '../src/ui/campaigns-panel.mjs';
+
+// The way a control's name is heard: case, runs of spaces and the Unicode form of a letter make no difference.
+const heard = s => String(s).normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+const pause = () => new Promise(r => setTimeout(r, 3)); // records made in order, never in one millisecond
+
+// The screen drawn by its own module over a real harness in a paused world. Only the page helpers
+// (node, button, row, text, box) are the test's own, so a press goes to the real action. Every
+// draw checks that no two controls on the page are heard the same.
+function stage(t, prefix) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const hub = new HarnessHub();
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const api = hub.actions(() => ({ id: 'w', root, paused: true }));
+  const { harness } = hub.open('w', root, { paused: true });
+  const { document } = parseHTML('<!doctype html><html><body></body></html>');
+  const node = (tag, text, attrs = {}) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
+  const ctx = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return api[key](...args); }, act: fn => fn(), say() {}, open() {}, node,
+    button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; },
+    row: group, box: group, text: s => node('p', s) };
+  const draw = async () => {
+    const el = await campaignsPanel(ctx);
+    const names = [...el.querySelectorAll('button, summary')].map(b => b.textContent)
+      .concat([...el.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')));
+    const said = names.map(heard);
+    assert.deepEqual(said.filter((n, i) => said.indexOf(n) !== i), [], 'no two controls on the screen are heard the same');
+    return { el, names, count: name => names.filter(n => n === name).length,
+      press: async name => { const b = [...el.querySelectorAll('button')].filter(x => x.textContent === name); assert.equal(b.length, 1, name); b[0].dispatchEvent(new document.defaultView.Event('click')); await pause(); } };
+  };
+  return { api, harness, draw };
+}
+
+test('no two controls of the Campaign Desk are called the same, whatever a piece is titled', async t => {
+  // A name is given only when no control written with it is taken, in any Unicode form.
+  assert.deepEqual(['Tide', 'Tide for good', 'Caf\u00e9', 'Cafe\u0301', 'new one'].map(namer(['Remove new one'], n => ['Remove ' + n, 'Remove ' + n + ' for good'])),
+    ['Tide', 'Tide for good (2)', 'Caf\u00e9', 'Cafe\u0301 (2)', 'new one (2)']);
+
+  const { api, harness, draw } = stage(t, 'liminal-ui-campaign-names-');
+  harness.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'x' }] } });
+  api.harnessProjectCreate({ name: 'Launch' });
+  const projectId = api.harnessState().projects[0].id;
+  const spring = api.harnessCampaignCreate({ projectId, name: 'Spring' }); await pause();
+  api.harnessCampaignCreate({ projectId, name: 'Tide' }); await pause(); // stays closed: only its "Open" is on the page
+  // Titled like the campaign, like the page's own labels, like another piece's second press, and twice
+  // the same word in two Unicode forms (one é, and e with a combining accent).
+  const titles = ['Spring', 'new campaign', 'state of Spring', 'Tide', 'Tide for good', 'Caf\u00e9', 'Cafe\u0301', 'Spring and its 8 pieces'];
+  for (const title of titles) { api.harnessPieceAdd(spring.id, { kind: 'post', title, body: 'Words.' }); await pause(); }
+  const kept = () => api.harnessCampaign(spring.id).list.map(p => p.title);
+  assert.deepEqual(kept(), titles, 'the titles are kept as they were written');
+  const named = ['Spring (2)', 'new campaign (2)', 'state of Spring (2)', 'Tide', 'Tide for good (2)', 'Caf\u00e9', 'Cafe\u0301 (2)', 'Spring and its 8 pieces (2)'];
+
+  let page = await draw();
+  assert.deepEqual(page.names.filter(n => n.startsWith('Open ')), ['Open Spring', 'Open Tide']);
+  await page.press('Open Spring');
+  page = await draw();
+  assert.deepEqual(page.names.filter(n => n.startsWith('Reword ')), named.map(n => 'Reword ' + n));
+  assert.deepEqual(page.names.filter(n => n.startsWith('Ask an agent for a draft')), named.map(n => 'Ask an agent for a draft of ' + n), 'each piece\'s request has a heading of its own');
+  // Every piece in turn, being reworded and then one press from removal.
+  for (const name of named) {
+    await page.press('Reword ' + name);
+    page = await draw();
+    assert.deepEqual([page.count('Save ' + name), page.count('Text of ' + name)], [1, 1]);
+    await page.press('Leave ' + name + ' as it is');
+    page = await draw();
+    await page.press('Remove ' + name);
+    page = await draw();
+    assert.deepEqual([page.count('Remove ' + name + ' for good'), page.count('Keep ' + name)], [1, 1]);
+    await page.press('Keep ' + name);
+    page = await draw();
+  }
+  assert.deepEqual(kept(), titles);
+  // "Remove Spring" is the campaign's own, and a first press only asks.
+  await page.press('Remove Spring');
+  page = await draw();
+  assert.deepEqual([page.count('Remove Spring and its 8 pieces for good'), page.count('Keep Spring'), kept().length], [1, 1, 8]);
+  await page.press('Keep Spring');
+  page = await draw();
+  // "Remove Tide for good" is the second press on the piece titled Tide, and on nothing else.
+  await page.press('Remove Tide');
+  page = await draw();
+  await page.press('Remove Tide for good');
+  assert.deepEqual(kept(), titles.filter(x => x !== 'Tide'));
+  page = await draw();
+  await page.press('Close Spring');
+  assert.deepEqual((await draw()).names.filter(n => n.startsWith('Open ')), ['Open Spring', 'Open Tide']);
+});
+
+test('the Campaign Desk says a scripted agent is scripted (not AI) where it is picked and while it writes', async t => {
+  const { api, harness, draw } = stage(t, 'liminal-ui-campaign-scripted-');
+  harness.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'The new tide charts are in.' }] } }); await pause();
+  harness.createAgent({ name: 'Bo', profession: 'Scout', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  api.harnessProjectCreate({ name: 'Launch' });
+  const camp = api.harnessCampaignCreate({ projectId: api.harnessState().projects[0].id, name: 'Spring charts' });
+  api.harnessPieceAdd(camp.id, { kind: 'post', title: 'By the script', dueDay: Date.UTC(2027, 2, 5) }); await pause();
+  api.harnessPieceAdd(camp.id, { kind: 'post', title: 'By the model' });
+  let page = await draw();
+  await page.press('Open Spring charts');
+  page = await draw();
+  const picker = title => page.el.querySelector('[aria-label="Agent to draft ' + title + '"]');
+  assert.deepEqual([...picker('By the script').querySelectorAll('option')].map(o => o.textContent).sort(), ['Ada (scripted, not AI)', 'Bo']);
+  const choose = (title, label) => {
+    picker(title).querySelector('option[selected]')?.removeAttribute('selected');
+    [...picker(title).querySelectorAll('option')].find(o => o.textContent === label).setAttribute('selected', '');
+  };
+  choose('By the script', 'Ada (scripted, not AI)');
+  await page.press('Ask for a draft of By the script');
+  page = await draw();
+  choose('By the model', 'Bo');
+  await page.press('Ask for a draft of By the model');
+  page = await draw();
+  // The world is paused, so both tasks wait: the page names who writes, and which of them is a script.
+  const lines = [...page.el.querySelectorAll('p')].map(p => p.textContent).filter(s => / is writing a draft /.test(s));
+  assert.deepEqual(lines, ['Ada (scripted, not AI) is writing a draft (task queued).', 'Bo is writing a draft (task queued).']);
+  assert.deepEqual(api.harnessCampaign(camp.id).list.map(p => [p.proposalBy, p.proposalScripted]), [['Ada', true], ['Bo', false]]);
+
+  // The window's calendar action hands the rows over with the number the range holds, and refuses a range read backwards.
+  const month = await api.harnessCampaignCalendar({ from: Date.UTC(2027, 2, 1), to: Date.UTC(2027, 2, 31) });
+  assert.deepEqual([month.pieces.map(p => [p.title, p.campaign]), month.total], [[['By the script', 'Spring charts']], 1]);
+  assert.throws(() => api.harnessCampaignCalendar({ from: Date.UTC(2027, 2, 31), to: Date.UTC(2027, 2, 1) }), /The last day is before the first\./);
+  await page.press('Close Spring charts');
+});
 
 // Enterprise District, phase 6c: the Campaign Desk screen, driven through the page's own controls
 // over a real harness. The agent that drafts is scripted (not AI), so the proposal is the script's.
@@ -70,6 +198,7 @@ test('the Campaign Desk plans a campaign, shows an agent’s draft as a proposal
 
   // An agent's draft arrives as a proposal beside the piece; the piece itself is unchanged until the owner uses it.
   await until(() => btn('Ask for a draft of Tide charts are here'));
+  assert.deepEqual([...control('Agent to draft Tide charts are here').querySelectorAll('option')].map(o => o.textContent), ['Ada (scripted, not AI)'], 'the agent to pick is named as what it is');
   field('Request for the draft of Tide charts are here', 'Warm and short.');
   btn('Ask for a draft of Tide charts are here').click();
   await until(() => piece().proposal === 'The new tide charts are in.');
@@ -78,7 +207,7 @@ test('the Campaign Desk plans a campaign, shows an agent’s draft as a proposal
   await until(() => btn('Open Spring charts'));
   btn('Open Spring charts').click();
   await until(() => btn('Use the proposal for Tide charts are here'));
-  assert.match(panel.textContent, /Proposal by Ada\. It is not the piece until you use it:/);
+  assert.match(panel.textContent, /Proposal by Ada \(scripted, not AI\)\. It is not the piece until you use it:/);
   btn('Use the proposal for Tide charts are here').click();
   await until(() => piece().body === 'The new tide charts are in.' && /It is still a draft\./.test(notice()));
 

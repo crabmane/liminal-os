@@ -786,16 +786,24 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
 - **A campaign** belongs to a project and has a name, a goal, an audience, first and last days,
   and is planned, running or finished.
 - **A piece** (post, e-mail, article, advertisement, page, other) has a channel, a title, a text
-  and a day. It goes draft, review, approved, published. The calendar lists pieces by day.
+  and a day. It goes draft, review, approved, published. The calendar lists pieces by day, the
+  earliest first and at most 500 at a time. When a range holds more it says so ("the first 500
+  of 600") and a shorter range shows the rest. A range whose last day is before its first is
+  refused. The calendar is read on the command line; the page has no calendar view.
 - **Approval is the owner's, for the exact wording.** Approving keeps a hash of the title and
   text. A new title or text after it sends the piece back to draft; a new day or channel does
   not. A piece is recorded as published only if it is approved as it stands, and "published" is
   the owner's record that they put it out themselves, with an https address if they give one.
-  A published piece is kept as it went out.
+  A published piece is kept as it went out. On the command line the owner reads the words
+  first: `campaign show` prints each piece's revision and text. `campaign submit` and `campaign
+  approve` take that revision (`--revision N`), refuse a wording that changed since with the
+  sentence the page uses, and print the exact title and text they acted on.
 - **An agent's draft is a proposal.** The owner asks one agent for a draft as a real task in the
   campaign's project. The agent is handed the campaign, the piece and the organization's brand
   notes from headquarters as quoted data. Its report is kept beside the piece; the owner uses it
-  or drops it. It never becomes the piece by itself, and it approves nothing.
+  or drops it. It never becomes the piece by itself, and it approves nothing. `campaign show`
+  prints a waiting proposal marked as a proposal, with who wrote it, and `campaign use` takes
+  the revision the owner read, as an approval does.
 - **What the agent is handed fits one goal.** The request and the quoted parts share the task's
   goal (4000 characters). The owner's request, the piece's title and the closing lines are
   always whole. The quoted parts are shortened to fit, least important first: the draft so far,
@@ -819,6 +827,9 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
   report.
 - **Removing stops the draft.** Removing a piece or a campaign cancels the draft task still open
   for it, and its open sub-tasks, in the same change, and returns how many tasks it cancelled.
+- **A scripted agent is called "(scripted, not AI)"** where it is picked on the page, when it is
+  asked on the command line, while it writes and on its proposal. The label follows the task
+  that wrote the proposal, not what the agent runs today.
 - **Restore.** A restored backup brings no approval back. The hash kept with an approval is
   worked out from the words alone, so anyone who edits a backup file can work it out again for
   other words: in a restored file it proves nothing. An approved piece is in review again, for
@@ -831,9 +842,12 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
   its pieces, and an agent's proposal is kept only with the finished task that wrote it. The
   restore does not list what it left out. The restore tests fail with the rule set aside.
 
-Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). Command line:
+Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). No two controls on
+the page share a name, whatever a campaign or a piece is called: a name is given only if no
+label the page can write with it is already taken, and two titles that differ only in how
+Unicode writes them count as one. Command line:
 `campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|
-draft|use|drop`.
+draft|use|drop`; `show` takes a campaign's id or a piece's.
 
 Checked: `test/harness-campaigns.test.js` (each of the rules above on drafts fails its test with
 the rule set aside, and the model in them is a stand-in function, not inference),
