@@ -1,6 +1,6 @@
 import { currentDisplay } from './comfort.mjs';
 import { still } from './map.mjs';
-import { createCourt } from './palm-court.mjs';
+import { createCourt, courtLightKey } from './palm-court.mjs';
 
 // Runs on the station's existing clock. No desktop-wide input monitoring,
 // saved timestamps, separate timers, or animation loops while the desk is in use.
@@ -9,7 +9,7 @@ export function idleCourt(win, blocked, makeScene = createCourt) {
   if (!dialog?.showModal || !win.requestAnimationFrame) return;
   const canvas = dialog.querySelector('canvas');
   const now = () => win.performance.now();
-  let last = now(), scene, start, next, raf, calm;
+  let last = now(), scene, start, next, raf, calm, lighting;
   let wakeKey, pointerWake = false, wheelUntil = 0;
   const unavailable = () => doc.hidden || !doc.hasFocus() || blocked();
 
@@ -39,6 +39,7 @@ export function idleCourt(win, blocked, makeScene = createCourt) {
       scene = makeScene(canvas);
       start = next = now();
       calm = still();
+      lighting = courtLightKey(doc);
       scene.frame(0);
       if (!calm) raf = win.requestAnimationFrame(animate);
       return true;
@@ -52,7 +53,13 @@ export function idleCourt(win, blocked, makeScene = createCourt) {
   function tick() {
     if (unavailable()) return wake();
     if (dialog.open) {
-      if (calm !== still()) wake();
+      if (calm !== still()) return wake();
+      if (!calm) return;
+      const nextLight = courtLightKey(doc);
+      if (lighting !== nextLight) {
+        lighting = nextLight;
+        scene.frame(0);
+      }
       return;
     }
     const minutes = currentDisplay().idleMinutes;
