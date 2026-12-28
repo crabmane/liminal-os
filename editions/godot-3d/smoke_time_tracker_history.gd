@@ -34,6 +34,65 @@ func find_button(host: Node,caption: String) -> Button:
 		if found!=null: return found
 	return null
 
+func _cubicle_original(city:Node) -> bool:
+	if not city._agent_cubicle_meshes.is_empty():return false
+	for visual in city._agent_cubicle_targets:
+		var spec:Dictionary=city._agent_cubicle_targets[visual]
+		if visual.mesh!=spec.mesh or visual.material_override!=spec.material or visual.global_transform!=spec.world:return false
+	return true
+
+func _cubicle_math(city:Node) -> void:
+	var counts:Array[int]=[]
+	var total_bytes:=0
+	for kind:String in ["desk","top","partition"]:
+		var mesh:ArrayMesh=city._agent_cubicle_meshes[kind]
+		var size:Vector3=city.AgentCubicleMesh.DESK_SIZE if kind=="desk" else (city.AgentCubicleMesh.TOP_SIZE if kind=="top" else city.AgentCubicleMesh.PARTITION_SIZE)
+		need(mesh.get_aabb().size.is_equal_approx(size) and mesh.get_aabb().position.is_equal_approx(-size*.5),"Cubicle changed old visual bounds.")
+		var triangles:Array=[]
+		var count:=0
+		for i in mesh.get_surface_count():
+			var mat:=mesh.surface_get_material(i) as StandardMaterial3D
+			need(mat!=null and not mat.emission_enabled and mat.shading_mode==BaseMaterial3D.SHADING_MODE_PER_PIXEL,"Cubicle simulated work light or missing physical material.")
+			if kind=="partition" and i==1:
+				need(mat.albedo_texture!=null and mat.normal_texture!=null and mat.roughness_texture!=null and mat.albedo_texture.get_width()==256 and mat.albedo_texture.get_height()==256 and mat.normal_enabled and mat.uv1_world_triplanar,"Original woven partition maps missing.")
+			else:
+				need(mat.albedo_texture==null and mat.normal_texture==null and mat.roughness_texture==null,"Unexpected furniture texture.")
+			var arr:=mesh.surface_get_arrays(i)
+			var verts:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			var normals:PackedVector3Array=arr[Mesh.ARRAY_NORMAL]
+			need(verts.size()%3==0 and normals.size()==verts.size() and arr[Mesh.ARRAY_INDEX]==null,"Unexpected cubicle vertex/index contract.")
+			total_bytes+=(verts.size()+normals.size())*12
+			for j in range(0,verts.size(),3):
+				var n:=normals[j]
+				var va:=verts[j]
+				var vb:=verts[j+1]
+				var vc:=verts[j+2]
+				need(va.is_finite() and vb.is_finite() and vc.is_finite() and n.is_finite() and is_equal_approx(n.length(),1.0) and n.is_equal_approx(normals[j+1]) and n.is_equal_approx(normals[j+2]) and (vb-va).cross(vc-va).dot(n)<0.0,"Degenerate, nonfinite or reversed cubicle face.")
+				for vertex:Vector3 in [va,vb,vc]:need(absf(vertex.x)<=size.x*.5+.00001 and absf(vertex.y)<=size.y*.5+.00001 and absf(vertex.z)<=size.z*.5+.00001,"Cubicle triangle leaves original bounds.")
+				triangles.append([va,vb,vc])
+				count+=1
+		counts.append(count)
+		if kind=="desk":
+			for side:int in [-1,1]:
+				for z:float in [0,.84]:
+					var origin:=Vector3(side*2.0,-.04,z)
+					var nearest:=INF
+					for tri in triangles:
+						var hit:Variant=Geometry3D.ray_intersects_triangle(origin,Vector3(-side,0,0),tri[0],tri[1],tri[2])
+						if hit!=null:nearest=minf(nearest,origin.distance_to(hit))
+					need(is_inf(nearest) if z==0 else is_equal_approx(nearest,1.2),"Open knee recess or inert drawer pulls not actual two-sided geometry.")
+		if kind=="partition":
+			for side:int in [-1,1]:
+				for x:float in [0,1.55]:
+					var origin:=Vector3(x,0,side)
+					var nearest:=INF
+					for tri in triangles:
+						var hit:Variant=Geometry3D.ray_intersects_triangle(origin,Vector3(0,0,-side),tri[0],tri[1],tri[2])
+						if hit!=null:nearest=minf(nearest,origin.distance_to(hit))
+					need(is_equal_approx(nearest,.94 if x==0 else .91),"Partition face is not recessed behind its frame.")
+	need(counts==[772,88,220] and total_bytes==77760,"Exact cubicle shared mesh budget changed: "+str([counts,total_bytes]))
+	print("AGENT_CUBICLE_SURFACES shared_triangles=",counts," mounted_triangles=",counts[0]*6+counts[1]*6+counts[2]*6," raw_vertex_normal_bytes=",total_bytes)
+
 func _run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	if args.size()!=2 or args[0] not in ["review","reopen"]:quit(2);return
@@ -53,6 +112,12 @@ func _run() -> void:
 	root.add_child(scene)
 	await physics_frame
 	var origin:Vector3=scene.walker.position
+	var city:Node=scene.city
+	var cubicle_hall:Node3D=city.get_node("AgentAnnex")
+	var original_nodes:=cubicle_hall.get_child_count()
+	need(city._agent_cubicle_targets.size()==18 and _cubicle_original(city),"Startup allocated or lost original cubicle visuals.")
+	var old_power:=OS.low_processor_usage_mode
+	OS.low_processor_usage_mode=false
 	var panel:Control=scene.time_tracker_history
 	need(reach(scene.directory_button),"Directory not reachable.")
 	key(KEY_ENTER)
@@ -160,10 +225,61 @@ func _run() -> void:
 	scene._travel_city_kiosk("agent.crew")
 	await physics_frame
 	need(scene.active_room=="agent" and scene.city.interact_at(scene.walker.position)==scene.city.AGENT_SERVICE,"Existing signed crew approach unavailable.")
+	await process_frame
+	await process_frame
+	need(city._agent_cubicle_meshes.size()==3 and city._agent_cubicle_sources_ok(true),"Actual Agent visit did not mount shared cubicle visuals.")
+	if city._agent_cubicle_meshes.size()==3:
+		_cubicle_math(city)
+		var shared:Mesh=city._agent_cubicle_meshes.desk
+		for visual in city._agent_cubicle_targets:
+			var spec:Dictionary=city._agent_cubicle_targets[visual]
+			if spec.kind!="top":
+				need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(visual.global_position.x,.9,visual.global_position.z)),Vector3.ZERO,null,.001,true),"Original cubicle collision disappeared.")
+		await process_frame
+		need(city._agent_cubicle_meshes.get("desk")==shared and cubicle_hall.get_child_count()==original_nodes,"Repeated frame reallocated or inserted furniture nodes.")
+		OS.low_processor_usage_mode=true
+		await process_frame
+		await process_frame
+		need(_cubicle_original(city),"Low power failed to restore old cubicle geometry.")
+		OS.low_processor_usage_mode=false
+		await process_frame
+		await process_frame
+		need(city._agent_cubicle_meshes.size()==3 and city._agent_cubicle_meshes.get("desk")!=shared,"Qualified ordinary view did not rebuild.")
+		var foreign_view:=Camera3D.new()
+		root.add_child(foreign_view)
+		foreign_view.make_current()
+		await process_frame
+		await process_frame
+		need(_cubicle_original(city) and foreign_view.is_current(),"Foreign camera retained cubicle detail or lost ownership.")
+		scene.first_person_camera.make_current()
+		foreign_view.queue_free()
+		await process_frame
+		await process_frame
+		var target:MeshInstance3D=city._agent_cubicle_targets.keys()[0]
+		var original:Dictionary=city._agent_cubicle_targets[target]
+		var independent:=StandardMaterial3D.new()
+		var replacement:=BoxMesh.new()
+		target.mesh=replacement
+		target.material_override=independent
+		await process_frame
+		await process_frame
+		need(city._agent_cubicle_meshes.is_empty() and target.mesh==replacement and target.material_override==independent and city._agent_cubicle_refused,"Foreign geometry/material conflict overwritten or visuals retained.")
+		for visual in city._agent_cubicle_targets:
+			if visual!=target:need(visual.mesh==city._agent_cubicle_targets[visual].mesh and visual.material_override==city._agent_cubicle_targets[visual].material,"Unrelated original cubicle visual not restored.")
+		target.mesh=original.mesh
+		target.material_override=original.material
+		await process_frame
+		need(city._agent_cubicle_meshes.is_empty(),"Conflicted owner reallocated in same context.")
+		scene._open_directory()
+		need(_cubicle_original(city),"Directory did not restore original cubicles.")
+		key(KEY_ESCAPE)
+		await process_frame
+		await process_frame
+		need(city._agent_cubicle_meshes.size()==3,"Safe context did not reapply corrected cubicles.")
 	key(KEY_H)
 	need(not panel.is_open(),"Signed crew kiosk mistakenly opened History.")
 	key(KEY_F)
-	need(scene.roster_panel.visible,"Old signed crew F route changed.")
+	need(scene.roster_panel.visible and _cubicle_original(city),"Old signed crew F route changed or retained cubicle resources.")
 	key(KEY_ESCAPE)
 	var station:Node3D=scene.city.get_node("AgentAnnex/WorkHistoryStation")
 	need(station.get_child_count()==9 and station.get_children().all(func(n):return n is MeshInstance3D or n is Label3D) and station.get_children().filter(func(n):return n is Label3D).size()==2,"Station is not bounded passive geometry and grouped signage.")
@@ -226,7 +342,7 @@ func _run() -> void:
 	need(not panel.is_open(),"Invalid registry allowed History station.")
 	scene.city.registry=registry
 	key(KEY_H)
-	need(panel.is_open() and panel.source.has_focus() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed." and panel._link==null and panel.close_button.text=="Back to Agent annex" and scene.walker.position.distance_to(physical)<.02,"Physical H not an empty mounted review.")
+	need(panel.is_open() and panel.source.has_focus() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed." and panel._link==null and panel.close_button.text=="Back to Agent annex" and scene.walker.position.distance_to(physical)<.02 and _cubicle_original(city),"Physical H not an empty mounted review.")
 	root.size=Vector2i(600,960)
 	await process_frame
 	need(compact(panel) and compact(panel.source) and compact(panel.close_button),"Physical portrait overflow.")
@@ -278,6 +394,7 @@ func _run() -> void:
 	var resources_after:=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	need(nodes_after==nodes_before and resources_after==resources_before and station.get_child_count()==9,"Repeated sessions retained nodes/resources.")
 	print("HISTORY_STATION_LIFETIME triangles=",triangles," nodes=",nodes_before,"->",nodes_after," peak=",peak," resources=",resources_before,"->",resources_after)
+	OS.low_processor_usage_mode=old_power
 	for error:String in errors:printerr(error)
 	if errors.is_empty():print("GODOT_3D_TIME_TRACKER_HISTORY_OK:",args[0],":",records.size())
 	quit(0 if errors.is_empty() else 1)

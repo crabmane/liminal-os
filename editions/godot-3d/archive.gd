@@ -960,6 +960,7 @@ func _process(delta: float) -> void:
 	_update_memory_shelves()
 	_update_work_console()
 	_update_technology_racks()
+	_update_agent_cubicles()
 	if freight != null:
 		_update_city_guide(delta)
 		return
@@ -1143,6 +1144,7 @@ func _update_room() -> void:
 	city.apply_memory_shelves(false)
 	city.apply_work_console("")
 	city.apply_technology_racks(false)
+	city.apply_agent_cubicles(false)
 	if next!="atrium": _suspend_atrium_lighting()
 	if next!="transit": _suspend_transit_detail()
 	_suspend_central_surfaces()
@@ -3111,6 +3113,7 @@ func _suspend_city_overview() -> void:
 	city.apply_memory_shelves(false)
 	city.apply_work_console("")
 	city.apply_technology_racks(false)
+	city.apply_agent_cubicles(false)
 	_hide_guide_marker()
 	_restore_guide_focus()
 	_suspend_atrium_lighting()
@@ -3499,6 +3502,11 @@ func _update_technology_racks() -> void:
 	if not is_instance_valid(city):return
 	var eligible:bool=active_room=="technology" and City.in_technology(walker.global_position) and _ordinary_annex_view()
 	city.apply_technology_racks(eligible)
+
+func _update_agent_cubicles() -> void:
+	if not is_instance_valid(city):return
+	var eligible:bool=active_room=="agent" and City.in_agent_annex(walker.global_position) and _ordinary_annex_view()
+	city.apply_agent_cubicles(eligible)
 
 func _update_central_surfaces() -> void:
 	if not is_instance_valid(central_surface_controls): return
