@@ -18,7 +18,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(odd, display.normalize());
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  assert.deepEqual(good, { idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -54,4 +54,16 @@ test('display choices are saved whole beside the worlds and read back', (t) => {
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   fs.writeFileSync(file, '{ not json');
   assert.deepEqual(display.load(dir), display.normalize(), 'a broken file: defaults');
+});
+
+test('idle delay survives restart and ignores unsupported values', t => {
+  const dir = tmp(t);
+  for (const idleMinutes of [0,1,3,5,10,15,30]) {
+    display.save(dir, { idleMinutes });
+    const prefs = display.load(dir);
+    assert.equal(prefs.idleMinutes, idleMinutes);
+    for (const invalid of [-1, 2, '10', null, Infinity]) {
+      assert.equal(display.merge(prefs, { idleMinutes: invalid }).idleMinutes, idleMinutes);
+    }
+  }
 });

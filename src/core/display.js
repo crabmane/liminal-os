@@ -11,6 +11,7 @@ const CHOICES = Object.freeze({
   effects: ['full', 'balanced', 'low'],
   lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
+  idleMinutes: [0, 1, 3, 5, 10, 15, 30],
   gpu: ['on', 'off'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
@@ -26,7 +27,7 @@ const DESKTOP_APP_IDS = Object.freeze([
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on',
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5,
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
@@ -56,10 +57,18 @@ function normalize(input = {}, base = DEFAULTS) {
   return out;
 }
 
-// Change some choices and keep the rest.
-function merge(current, change) {
+// A launch override, never a new saved preference. Keep the operator's choices
+// for normal launches even if a client sends the entire effective view back.
+const LOW_POWER = Object.freeze({ motion: 'reduce', effects: 'low', lighting: 'night' });
+function forSession(saved, lowPower) {
+  return lowPower ? { ...saved, ...LOW_POWER, lowPower: true } : saved;
+}
+
+function merge(current, change, lowPower = false) {
   const c = change && typeof change === 'object' ? change : {};
-  return normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  const next = normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+  if (lowPower) for (const key of Object.keys(LOW_POWER)) next[key] = current[key];
+  return next;
 }
 
 function load(dir) {
@@ -77,4 +86,4 @@ function save(dir, prefs) {
   return value;
 }
 
-module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, forSession, merge, load, save };

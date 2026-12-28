@@ -6,6 +6,12 @@ const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
+const Freight = preload("res://freight.gd")
+var freight: Freight
+const MotorCourt = preload("res://motor_court.gd")
+var street: MotorCourt
+var mall_hud: CanvasLayer
+var walker_camera: Camera3D
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
@@ -88,6 +94,7 @@ func _ready() -> void:
 	shape.shape.height = 1.55
 	walker.add_child(shape)
 	var camera := Camera3D.new()
+	walker_camera = camera
 	camera.position.y = 0.6
 	camera.rotation_degrees.x = -8.0
 	walker.add_child(camera)
@@ -117,6 +124,7 @@ func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) 
 func _build_ui() -> void:
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
+	mall_hud = overlay
 	var hud := VBoxContainer.new()
 	hud.position = Vector2(20,20)
 	hud.size.x = 440
@@ -398,6 +406,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
+	if freight != null or street != null: return
 	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
@@ -410,6 +419,7 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if freight != null or street != null: return
 	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_snapshot()
@@ -434,6 +444,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if freight != null or street != null: return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
@@ -471,6 +482,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Open notebook here", _open],
 		["Open traveler card here", _open_card],
 		["Inspect CORE report", _open_snapshot],
+		["Roofline Express · flight simulation", _launch_freight],
+		["Motor Court · weather walk", _launch_street],
 		["Close directory", _close_directory],
 	]:
 		var action := Button.new()
@@ -639,3 +652,38 @@ func _cancel_observer() -> void:
 		pending.cancel_request()
 		pending.queue_free()
 	observer_read.disabled = false
+
+func _launch_freight() -> void:
+	if freight != null or not directory_panel.visible: return
+	_close_directory()
+	mall_hud.hide()
+	freight = Freight.new()
+	freight.position = Vector3(0,200,0)
+	freight.leave.connect(_land_freight)
+	add_child(freight)
+
+func _land_freight() -> void:
+	freight.set_process_input(false)
+	freight.set_physics_process(false)
+	freight.queue_free()
+	freight = null
+	walker_camera.make_current()
+	mall_hud.show()
+	directory_button.grab_focus()
+
+func _launch_street() -> void:
+	if street != null or not directory_panel.visible: return
+	_close_directory()
+	mall_hud.hide()
+	street = MotorCourt.new()
+	street.position = Vector3(0,400,0)
+	street.leave.connect(_return_from_street)
+	add_child(street)
+
+func _return_from_street() -> void:
+	street.set_process_input(false)
+	street.queue_free()
+	street = null
+	walker_camera.make_current()
+	mall_hud.show()
+	directory_button.grab_focus()

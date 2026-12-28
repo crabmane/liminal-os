@@ -12,10 +12,11 @@
 // exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
+const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-arrival');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
-const { execFile, spawn } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const { once } = require('node:events');
 const net = require('net');
 
@@ -70,7 +71,7 @@ const launch = (env = {}) => _electron.launch({
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
-  env: { ...process.env, LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
+  env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
 });
 // The full-relaunch case starts only after the old main process has released its
 // OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
@@ -209,6 +210,7 @@ let app;
   // firstClockMs: from just before the app was started to the first right clock, for a person
   // reading the run to see how near the 10 s limit a start came. Nothing compares it.
   check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()), { firstClockMs });
+  await completeFirstArrival(p, check);
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
@@ -424,6 +426,24 @@ let app;
   });
   const ride0 = await rideAt();
   await shot(p, 'accept-0-colony-plan');
+  // Use the real modal, including native focus restoration, before boarding.
+  await p.locator('#finder-open').press('Enter');
+  const finderQuery = p.locator('#finder-query');
+  await finderQuery.fill('#');
+  await p.keyboard.press('ArrowDown');
+  const selection = await finderQuery.getAttribute('aria-activedescendant');
+  await p.keyboard.press('Escape');
+  await p.locator('#finder-dialog').waitFor({ state: 'hidden', timeout: 5000 });
+  const returned = await p.evaluate(() => document.activeElement.id);
+  await p.keyboard.press(MAC ? 'Meta+k' : 'Control+k');
+  await finderQuery.fill('>SRV');
+  const preview = await p.locator('#finder-preview').innerText();
+  await p.locator('#finder-route').click();
+  check('Station Finder keeps navigation keys in the dialog and prepares a route to the Server Room without boarding',
+    selection === 'finder-option-1' && returned === 'finder-open' &&
+    preview.includes('The Observatory') && await p.locator('#ride-to').inputValue() === 'observatory' &&
+    (await p.locator('#panel h2').innerText()) === '12 Hypernet Transit Hub' && !await p.locator('#ride-arrive').count(),
+    { selection, returned, preview });
   await p.selectOption('#ride-to', 'observatory');
   await p.waitForTimeout(200);
   const carded = await rideAt();
@@ -965,13 +985,31 @@ let app;
     const project = state.projects.find((x) => x.name === 'Moon garden');
     return { runs: (await window.mall.scopedCall(w, 'harnessWorkflowRuns', null)).map((r) => r.status),
       archived: (await window.mall.scopedCall(w, 'harnessMemories', { scope: 'project', ownerId: project?.id, q: 'Morning digest' })).memories.map((m) => m.title),
+      archiveBelt: !!document.querySelector('.production-floor [data-from="digest"][data-to="archive"]'),
+      archivedMachine: !!document.querySelector('[data-machine="archive"][data-phase="done"]'),
       stations: [...document.querySelectorAll('.wf-station')].map((x) => x.dataset.step + ':' + x.dataset.status),
       memories: (await window.mall.scopedCall(w, 'harnessMemories', {})).total };
   });
   check('The Automation Plant runs a Daily digest workflow through a real agent task and archives the run',
     made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
-    ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
+    ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
+
+  // Recover through the UI. The original selection and its finished run must survive.
+  await p.click('.blueprint-review summary', { timeout: 10000 });
+  await p.fill('[aria-label="Recovered workflow name"]', 'Spare digest', { timeout: 5000 });
+  await click(p, 'Save disabled copy');
+  await p.waitForFunction(() => document.querySelectorAll('[data-workflow]').length === 2, null, { timeout: 10000 });
+  const savedLayout = await p.evaluate(async () => {
+    const world = (await window.mall.call('summary')).worldId;
+    const flows = await window.mall.scopedCall(world, 'harnessWorkflows');
+    const original = flows.find(w => w.name === 'Morning digest'), copy = flows.find(w => w.name === 'Spare digest');
+    return { originalOpen: document.querySelector('[data-open-workflow]')?.dataset.openWorkflow === original.id,
+      sameStations: JSON.stringify(original.steps) === JSON.stringify(copy.steps),
+      disabled: !copy.enabled && !copy.schedule && !copy.trigger && !copy.nextRunAt,
+      untouched: original.lastRun?.status === 'done' && copy.lastRun === null };
+  });
+  check('Saving a disabled production line copies the stations without running them', Object.values(savedLayout).every(Boolean), savedLayout);
 
   // M8 engineering lab: a repository for Moon garden, a check added through the native
   // confirmation (stubbed here, and it must show the exact command), run by hand, and the file
@@ -1400,8 +1438,42 @@ let app;
   // again at the keyboard list (checked again after the relaunch).
   await click(p, 'Back to Atrium').catch(() => {});
   const dprBefore = await p.evaluate(() => window.devicePixelRatio);
-  await click(p, 'Comfort and display').catch(() => {});
+  await p.locator('#desktop-open').press('Enter', {timeout:10000});
+  await p.getByRole('button', {name:'Open classic desktop',exact:true}).press('Enter', {timeout:10000});
+  const retro = p.locator('#retro-workspace[open]');
+  await retro.waitFor({timeout:10000});
+  await p.waitForFunction(() => {
+    const c = document.querySelector('#retro-workspace canvas');
+    return c && c.width > 1 && new Set(c.getContext('2d').getImageData(0,Math.floor(c.height/3),c.width,1).data).size > 10;
+  }, null, {timeout:10000});
+  await shot(p, 'classic-desktop');
+  await retro.locator('[aria-label="Minimize Palm Court"]').press('Enter');
+  check('Classic desktop renders Palm Court and real counts with weather off by default',
+    await retro.locator('.court').isHidden() && /Receipts/.test(await retro.locator('pre').innerText()) &&
+    /Weather off/.test(await retro.locator('.forecast').innerText()));
+  await retro.locator('.forecast').getByText('Comfort and display',{exact:true}).press('Enter',{timeout:10000});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
+  // Exercise the same modal and camera used by the idle timer. Enter opens
+  // the preview and the first Escape must leave the settings panel intact.
+  await p.bringToFront();
+  const preview = p.getByRole('button', { name: 'Preview Palm Court', exact: true });
+  await preview.press('Enter', { timeout: 10000 });
+  const court = p.locator('#idle-court[open] canvas');
+  await court.waitFor({ state: 'visible', timeout: 5000 });
+  const courtSample = () => court.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.getImageData(0, Math.floor(canvas.height * .35), canvas.width, 1).data;
+    return { width: canvas.width, colors: new Set(pixels).size, row: pixels.join(',') };
+  });
+  const startCourt = await courtSample();
+  await p.waitForTimeout(750);
+  const endCourt = await courtSample();
+  const stillCourt = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await p.keyboard.press('Escape');
+  const returned = await preview.evaluate(el => document.activeElement === el && !document.getElementById('idle-court').open);
+  check('Palm Court draws the mall, respects motion and consumes the wake key before the desk',
+    returned && startCourt.colors > 10 && (startCourt.row === endCourt.row) === stillCourt,
+    { returned, stillCourt, width: startCourt.width, moved: startCourt.row !== endCourt.row });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
@@ -1439,6 +1511,7 @@ let app;
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await confirmArrivalDoesNotReplay(p, check);
   // From the ordinary Command Mode shortcut, an accessible alternative to the physical
   // district, reopen the desk after the full process exit and verify the same assignment,
   // task identities, exact recorded ledger and archived memory identities/attribution.
@@ -1518,8 +1591,9 @@ let app;
     return { all: (await window.mall.scopedCall(w, 'harnessMemories', {})).total, hit: (await window.mall.scopedCall(w, 'harnessMemories', { q: 'midnight' })).memories.map((m) => m.title) };
   });
   check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
-  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
-  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done']]), kept7);
+  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows'))
+    .map(w => w.name === 'Spare digest' ? [w.name, w.lastRun, w.enabled, w.schedule, w.trigger] : [w.name, w.lastRun?.status]));
+  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done'], ['Spare digest', null, false, null, null]]), kept7);
   const kept9 = await p.evaluate(async () => {
     const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
     return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
@@ -1613,8 +1687,69 @@ let app;
   await p.waitForFunction(() => document.getElementById('notice')?.textContent === 'No crew file was chosen.', null, { timeout: 10000 }).catch(() => {});
   const crewCancelNote = await p.locator('#notice').textContent().catch(() => '');
   check('A cancelled crew file dialog takes no one in', crewCancelNote === 'No crew file was chosen.' && (await hrState()).agents.length === crewAfter.agents.length, crewCancelNote);
-  await app.close();
+  const testPower = PACKAGE && process.platform === 'linux';
+  if (testPower) await closeForRelaunch(app);
+  else await app.close();
   stopWorker();
+
+  // Exercise the Linux session override in the actual packaged renderer.
+  // The hosted ARM runner can check the launch prerequisites, not Pi hardware.
+  if (testPower) {
+    if (process.arch === 'arm64') {
+      const home = fs.mkdtempSync(path.join(out, 'Pi home '));
+      const env = { ...process.env, HOME: home, XDG_DATA_HOME: path.join(home, 'data'), XDG_CONFIG_HOME: path.join(home, 'config') };
+      const pi = (...args) => execFileSync('/usr/bin/python3', ['-I', path.join(PACKAGE, 'liminal_pi.py'), ...args],
+        { env, encoding: 'utf8', timeout: 10000 });
+      const preflight = pi('--check', '--auto');
+      console.log(preflight.trim());
+      const entry = 'io.github.crabmane.LiminalOS.Pi.desktop';
+      const menu = path.join(env.XDG_DATA_HOME, 'applications', entry);
+      const login = path.join(env.XDG_CONFIG_HOME, 'autostart', entry);
+      const initial = pi('--status');
+      pi('--menu', 'on', '--auto');
+      const menuOnly = !fs.existsSync(login) && fs.readFileSync(menu, 'utf8').endsWith(' --auto\n');
+      pi('--autostart', 'on', '--software');
+      const both = pi('--status');
+      const software = fs.readFileSync(login, 'utf8').endsWith(' --software\n');
+      pi('--autostart', 'off');
+      const keptMenu = fs.existsSync(menu) && !fs.existsSync(login);
+      pi('--menu', 'off');
+      check('Packaged Pi shortcuts are opt-in, keep separate options and uninstall independently',
+        /Automatic display choice: (low|standard)/.test(preflight) && initial.includes('menu: off') && initial.includes('autostart: off') &&
+        menuOnly && software && both.includes('menu: on (auto)') && both.includes('autostart: on (low, software)') &&
+        keptMenu && !fs.existsSync(menu) && pi('--status') === initial);
+    }
+    const saved = fs.readFileSync(path.join(prof, 'display.json'), 'utf8');
+    app = await launch({ LIMINAL_LOW_POWER: '1' });
+    p = await app.firstWindow();
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    const power = await p.evaluate(() => ({
+      ...document.documentElement.dataset,
+      scenery: document.querySelectorAll('[data-colony="stars"], [data-colony="clouds"]').length,
+    }));
+    await p.keyboard.press('?');
+    await p.waitForSelector('#display-effects-low', { state: 'attached', timeout: 10000 });
+    const locked = await p.evaluate(() => document.querySelector('.settings')?.textContent.includes('Low-power session') &&
+      ['motion-reduce', 'effects-low', 'lighting-night'].every(id => document.getElementById('display-' + id)?.matches(':disabled:checked')));
+    check('Low-power session skips scenery, explains locked choices and keeps saved settings',
+      power.motion === 'reduce' && power.effects === 'low' && power.lighting === 'night' && power.scenery === 0 &&
+      locked && saved === fs.readFileSync(path.join(prof, 'display.json'), 'utf8'), { power, locked });
+    await p.bringToFront();
+    const lowPreview = p.getByRole('button', { name: 'Preview Palm Court', exact: true });
+    await lowPreview.press('Enter', { timeout: 10000 });
+    await p.waitForSelector('#idle-court[open] canvas', { timeout: 5000 });
+    const clock = p.locator('#station-clock-value');
+    const before = await clock.textContent();
+    await p.waitForTimeout(1500);
+    const held = await clock.textContent();
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(stamp => !document.getElementById('idle-court').open &&
+      document.getElementById('station-clock-value').textContent !== stamp, before, { timeout: 5000 });
+    check('Low power holds the covered clock and catches up on return from Palm Court',
+      !!before && before === held && await lowPreview.evaluate(el => document.activeElement === el));
+    await closeForRelaunch(app);
+  }
 
   // Discord status, with a made-up application ID and a stand-in on the first name Discord would use. The
   // stand-in is not Discord. If something already listens there, the step is left out and says so.
@@ -1625,6 +1760,7 @@ let app;
     p = await app.firstWindow();
     p.on('pageerror', (e) => errors.push(e.message));
     await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    await confirmArrivalDoesNotReplay(p, check);
     const told = async (count) => { for (let i = 0; i < 100 && discord.activities().length < count; i++) await p.waitForTimeout(100); return discord.activities().length; };
     const stateIs = (want) => p.waitForFunction((w) => document.getElementById('discord-state')?.textContent === w, want, { timeout: 10000 }).then(() => true, () => false);
     await p.keyboard.press('?');

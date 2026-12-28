@@ -30,6 +30,7 @@ const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
+const {scoutApi}=require('./scout-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -42,6 +43,7 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const scout=scoutApi();
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -97,10 +99,16 @@ const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...scout.actions,
+  weatherGet: () => weather.view(),
+  weatherEnable: (lat, lon) => weather.enable(lat, lon),
+  weatherDisable: () => weather.disable(),
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
-  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
+  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change, lowPower)); applyScale(); return displayView(); },
+  cinematicGet: () => cinematicPrefs,
+  cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -113,16 +121,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();scout.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -441,7 +449,19 @@ const api = {
 };
 // The profile folder holds the worlds and this computer's comfort and display choices.
 const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+const lowPower = process.platform === 'linux' && process.env.LIMINAL_LOW_POWER === '1';
+const weather = require('../core/weather').weatherStation(PROFILE, {
+  confirm: async ({lat,lon}) => {
+    const choice = await dialog.showMessageBox(win, {
+      type:'question', title:'Local weather', message:'Use live weather for ' + lat + '°, ' + lon + '°?',
+      detail:'Save this rounded location on this device for all worlds. While the app is open, Open-Meteo will receive it every 15 minutes and on retries, along with your IP address. Non-commercial use only. Disconnect in Comfort and display to forget it.',
+      buttons:['Enable weather','Cancel'], defaultId:1, cancelId:1, noLink:true,
+    });
+    return choice.response === 0;
+  },
+});
 let shown = display.load(PROFILE);
+let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
 const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
@@ -450,7 +470,7 @@ const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
 const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
 if (gpuOff) app.disableHardwareAcceleration();
 const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
-const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
+const displayView = () => ({ prefs: display.forSession(shown, lowPower), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   worlds = new Multiverse(PROFILE);
@@ -469,7 +489,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
@@ -497,7 +517,7 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

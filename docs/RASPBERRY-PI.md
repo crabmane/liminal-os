@@ -1,6 +1,6 @@
 # LIMINAL OS on a Raspberry Pi 5
 
-LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in the app is Windows-only except the Windows launch scripts and the Windows packager. The app has no native npm modules (its database is Node's built-in SQLite), so the same source runs on arm64.
+The 2D Electron workspace targets 64-bit Raspberry Pi OS. It uses the same maps, local storage and agent tools as the Linux desktop edition.
 
 **Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
 
@@ -23,6 +23,78 @@ LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in 
 
 3. To check the copy is whole: `node scripts/package-linux.js --verify <folder>` from a source checkout, or compare files with `SHA256SUMS.json` in the folder.
 
+### Low-power 2D launcher
+
+Quit any running LIMINAL OS window first. In the unpacked ARM64 folder, use your normal desktop account and Python 3. No extra Python packages are needed.
+
+```sh
+python3 liminal_pi.py --check
+python3 liminal_pi.py
+```
+
+The first command checks the system architecture, desktop environment variables, user, executable permissions, Electron header and app entry point. It does not open a window or verify the graphics driver. The second starts the app. The normal `./liminal-os` launcher works without Python.
+
+**Comfort and display** shows a low-power notice and holds three settings for this run. Less motion and Low effects keep Palm Court still. Night lighting avoids the daylight filter. The maps skip building hidden clouds, stars, glints, light pools and dust. You can still use the districts, local floor, transit and station tools. Size, sound, idle delay and pins still save as usual.
+
+While the window is hidden or Palm Court is showing, low power skips clock updates and periodic colony refreshes. On return the clock catches up and the map requests one fresh reading if needed. Agent work continues and approval requests can still wake Palm Court. With less motion, the train updates at stops.
+
+- To restore your usual settings, quit and run `./liminal-os` or `python3 liminal_pi.py --standard`.
+- If the driver has trouble, try `python3 liminal_pi.py --software`. Software drawing may increase CPU use.
+- For a device trial, use `python3 liminal_pi.py --report`. Try the same route with `python3 liminal_pi.py --standard --report` after quitting. Each run writes a private `liminal-pi-*.jsonl` file in your home folder. The terminal prints its path.
+- Reports record page size, requested options, elapsed time, system memory and thermal zone 0 when readable, and the launcher exit code on normal completion. Up to 60 samples are taken five seconds apart. The app stays open after sampling. Nothing is uploaded. The report also samples the launched process tree when Linux exposes it. No process names, IDs, command lines or environment variables are logged.
+
+| Measurement | How to read it |
+| --- | --- |
+| `tree_processes` | Count of visible processes under the launcher, including Electron and any child tools running as your user. |
+| `tree_rss_MiB` | Sum of their resident memory. Shared pages can count more than once. This is not unique RAM usage. |
+| `tree_cpu_pct` | CPU time used since the previous sample by processes present in both readings. One fully occupied core is 100%. The first sample has no CPU reading. |
+
+Short-lived or inaccessible processes can be missed. Missing values are unknown. The first sample can catch the shell before Electron has started. These figures do not measure frames per second or watts.
+
+For a first device check, visit the Archive, switch to Local view with C, open the Passage Gate, then preview Palm Court and wake it. Reopen with the standard launcher and confirm that your original lighting and motion choices return.
+
+### Compare two runs offline
+
+After quitting the app, pass one or two report paths to the launcher. Substitute the actual paths it printed. This also works over SSH on Linux without a running desktop.
+
+```sh
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl
+python3 liminal_pi.py --summarize ~/liminal-pi-FIRST.jsonl ~/liminal-pi-SECOND.jsonl
+```
+
+For a useful comparison, run the same route on the same Pi and build, with the same background apps and rendering choice. Try low power first and standard second. Keep both runs open for five minutes to collect 60 samples each. The summary lists peak resident memory, mean sampled CPU, lowest available system RAM and peak thermal zone 0 temperature. Counts in parentheses show how many readings went into each figure. Older reports will have gaps. `n/a` means there is no usable value.
+
+**B − A** subtracts the first report from the second. A positive CPU difference means the second run used more CPU, in percentage points. Differences require two successful exits, equal page sizes and software rendering requests, and at least two samples with equal counts and timestamps within one second of each other. Each metric needs readings at matching positions. The tool cannot check whether the device, saved settings or route were the same.
+
+### Choose a display profile at launch
+
+Run `python3 liminal_pi.py --check --auto` to preview the choice without opening the app. Use `python3 liminal_pi.py --auto` to make the choice at launch. Each launch takes a fresh reading and keeps its choice for the whole session.
+
+The automatic option uses your saved display settings when **at least 2,048 MiB of system memory is available** and thermal zone 0 reports a recognized processor temperature **above 0°C and below 65°C**. Otherwise it selects low power, including when a reading is missing. These are provisional startup targets pending Pi measurements. The launcher does no thermal control. Without either `--auto` or `--standard`, you always start in low power.
+
+### App menu and desktop sign-in
+
+Both shortcuts start off. Keep the extracted folder somewhere permanent under your control. From a terminal there, as your usual desktop user, run either or both setup commands. The shortcuts use `/usr/bin/python3`.
+
+```sh
+python3 liminal_pi.py --menu on
+python3 liminal_pi.py --autostart on --auto
+python3 liminal_pi.py --status
+```
+
+The first adds **LIMINAL OS** to your app menu in low power. The second asks a desktop that supports [XDG autostart](https://specifications.freedesktop.org/autostart/latest/) to open the app at sign-in with automatic display selection. It leaves system login, boot services and the headless worker alone. You can use `--auto` or `--standard` with either shortcut and optionally add `--software`. Reports require a manual launch.
+
+`--status` shows the two files and their launch options. It cannot verify whether the desktop honors them. The default folders are `~/.local/share/applications` and `~/.config/autostart`. Absolute `XDG_DATA_HOME` and `XDG_CONFIG_HOME` override those base directories.
+
+To change a shortcut's options, turn it off first, then enable it again. Remove both before moving or deleting this build. You can remove them over SSH with the same account and XDG paths.
+
+```sh
+python3 liminal_pi.py --autostart off
+python3 liminal_pi.py --menu off
+```
+
+The launcher leaves edited entries, links and entries for a different copy in place. Inspect the reported path if it refuses a change.
+
 ## Way 2: from source
 
 Needs Node.js 24 and git. Raspberry Pi OS ships an older Node, so install Node 24 first: the **Linux ARM64** build from [nodejs.org](https://nodejs.org/en/download), or NodeSource's `setup_24.x` package.
@@ -33,6 +105,8 @@ cd liminal-os
 ./setup-linux.sh      # npm ci, fetches Electron for this machine, runs the tests
 ./start-liminal.sh
 ```
+
+For the same temporary display settings from a Linux checkout, run `LIMINAL_LOW_POWER=1 ./start-liminal.sh`.
 
 ## Way 3: build the portable folder yourself
 
@@ -78,6 +152,7 @@ Do not turn the sandbox off with `--no-sandbox`.
 ## Still needs a real Pi
 
 - A first launch on Raspberry Pi OS (Wayland desktop), with and without `kernel=kernel8.img`.
+- Launch from the app menu, sign out and back in with autostart enabled, then disable it and confirm it stays closed at the next sign-in. Compare `--check --auto` with the readings in a manual `--auto --report` run.
 - Whether the GPU path works or `LIMINAL_GPU=off` is needed.
 - Frame feel while walking, memory use, and an Ollama reply time with a small model.
 - A worker run: `./liminal-worker join` and `run` on the Pi against a colony on another computer (proven only between processes on one Linux x64 machine so far).

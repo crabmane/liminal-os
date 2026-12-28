@@ -2,6 +2,7 @@
 // around the Nexus, joined by skybridges. It is a way in and a status board, not a second source of
 // truth: every district opens a tool or a room that already exists, and every number on it is
 // handed in from recorded state by the caller. All art here is original pixel-style SVG.
+import { currentDisplay } from './comfort.mjs';
 import { mix } from './map.mjs';
 
 const freeze=Object.freeze;
@@ -36,7 +37,7 @@ export const DISTRICTS=freeze([
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
-    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Research Lab','research'])])}),
+    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Research Lab','research']),freeze(['Scout tools','scout'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
   D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
@@ -747,7 +748,9 @@ function build(root){
   for(const gate of GATES){const label=gateChip(gate);labels.append(label);scene.gates.set(gate.side,label);}
   const secret=hidden();
   for(const door of secret.querySelectorAll('[data-hidden-door]'))door.addEventListener('click',()=>scene.onDistrict?.(door.getAttribute('data-in')));
-  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),story,isles,train,pawns,labels);
+  // Unlike the adjustable Low effects setting, this mode lasts until exit.
+  if(!currentDisplay().lowPower)stage.append(heavens(),sea());
+  stage.append(plots(),secret,rocks,service(),concourse(),transit(),story,isles,train,pawns,labels);
   layer.append(defs,sky(defs),stage);
   root.append(layer);
   return scene;

@@ -15,13 +15,18 @@ import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
+import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
+import { retroWorkspace } from './retro-workspace.mjs';
+import { weatherDesk } from './weather.mjs';
 import { settingsPanel } from './settings-panel.mjs';
-import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
+import { idleCourt } from './idle-court.mjs';
+import { createArrival } from './cinematic.mjs';
+import { applyDisplay, currentDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -32,6 +37,7 @@ import { layoutPanel } from './layout-panel.mjs';
 import { ecosystemPanel } from './ecosystem-panel.mjs';
 import { mountWorlds } from './worlds-panel.mjs';
 import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
+import { scoutPanel } from './scout-panel.mjs';
 
 const $ = (id) => document.getElementById(id);
 const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
@@ -39,8 +45,13 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
 const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
-let live=0;
+let live=0, desktopPins=[];
 async function call(name,...args){
+  if(name==='displayGet'||name==='displaySet'){
+    const view=await rawCall(name,...args);
+    desktopPins=Array.isArray(view?.prefs?.desktopPins)?view.prefs.desktopPins:[];
+    return view;
+  }
   if(!RUN_CALLS.has(name))return rawCall(name,...args);
   live++;renderRunState();
   try{return await rawCall(name,...args);}finally{live--;renderRunState();}
@@ -56,6 +67,8 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let screensaver, retro;
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
@@ -133,6 +146,7 @@ function renderShell(){
   const drawn=JSON.stringify([picked,selected,crew]);
   if(roster&&drawn!==rosterDrawn){
     rosterDrawn=drawn;
+    finder.refresh();
     // Rebuilt rows are new elements. The row, or its button, that held the keyboard holds it again.
     const on=document.activeElement, was=on&&roster.contains(on)?on.closest?.('li[data-member]'):null;
     const held=was?{id:was.dataset.member,button:on!==was}:null;
@@ -181,10 +195,17 @@ function renderShell(){
   set('colony-stats',c?'Tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:selected?'No colony yet.':'Claim a storefront to found a colony.');
 }
 const clockDocument=document;
+const court=$('idle-court');
+const covered=()=>currentDisplay().lowPower && (clockDocument.hidden || court?.open);
+const weather = weatherDesk(clockDocument, call);
+$('sky-badge')?.addEventListener('click',()=>openPanel('settings'));
 let ticker;
 function tick(){
   // A renderer that has been replaced must not leave a clock callback behind.
   if(globalThis.document!==clockDocument){clearInterval(ticker);return;}
+  weather.tick(Date.now());
+  // Keep the saver responsive to approvals even while the clock is covered.
+  if(covered()){screensaver?.tick();return;}
   // Read the wall clock every time, rather than counting seconds, so resume and clock changes
   // cannot leave the display running on an old time. Use the same sample for light and the clock.
   const now=new Date(), el=$('station-clock-value');
@@ -193,15 +214,18 @@ function tick(){
     if(el.textContent!==local)el.textContent=local;
   }
   updateLighting(now);
+  screensaver?.tick();
 }
 tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
-clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)tick();});
+clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)resumeDesk();});
+court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
   if(prior && prior!==data.worldId){
+    finder.forget();
     expansion=null; if(overlay==='expansion')overlay=null;
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
@@ -255,11 +279,25 @@ async function crewFor(project){
   }catch{return agents;}
 }
 // Colony ticks are owed by elapsed time; refresh the dock and floor (never an open panel) twice a tick.
-const colonyTimer=setInterval(()=>{
+let refreshOwed=false;
+function resumeDesk(){
+  tick();
+  if(refreshOwed&&!covered())pollColony();
+}
+function pollColony(){
+  if(globalThis.document!==clockDocument){clearInterval(colonyTimer);return;}
   if(!selected||busy||overlay)return;
+  // Only the periodic view refresh can wait. Leave harness events and jobs alone.
+  refreshOwed=!!covered();
+  if(refreshOwed)return;
   const d=data, project=selected;
-  crewFor(project).then((crew)=>{if(data!==d||selected!==project||busy||overlay)return;data.crew=crew;renderShell();renderMap();}).catch(()=>{});
-},15000);colonyTimer?.unref?.();
+  crewFor(project).then((crew)=>{
+    if(globalThis.document!==clockDocument||data!==d||selected!==project||busy||overlay)return;
+    if(covered()){refreshOwed=true;return;}
+    data.crew=crew;renderShell();renderMap();
+  }).catch(()=>{});
+}
+const colonyTimer=setInterval(pollColony,15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
 async function act(fn){
   if(busy) return;
@@ -487,8 +525,18 @@ function drawTrain(){
   moveTrain(picture,{service:hop.service,from:hop.from,to:hop.to,p:p*p*(3-2*p),ahead:hop.to});
 }
 function endRide(){
-  if(rideTimer)clearInterval(rideTimer);
+  if(rideTimer){
+    if(ride?.calm)clearTimeout(rideTimer);
+    else clearInterval(rideTimer);
+  }
   rideTimer=null;ride=null;rideNote=null;moveTrain(picture,null);
+}
+// A stationary car only changes at a stop. Schedule against the original
+// departure so a delayed callback never extends the following leg.
+function nextStop(){
+  const remaining=ride.t0+(ride.i+1)*ride.span-rideClock();
+  rideTimer=setTimeout(tickRide,Math.max(1,Math.ceil(remaining)));
+  rideTimer?.unref?.();
 }
 function tickRide(){
   if(!ride)return;
@@ -502,6 +550,7 @@ function tickRide(){
     if(changed)say('Changed to the '+ride.hops[i].service.name+' at '+stopName(ride.hops[i].from)+'.');
   }
   drawTrain();
+  if(ride.calm)nextStop();
 }
 function boardRide(){
   const plan=planRide(chosen,rideTo);
@@ -511,7 +560,8 @@ function boardRide(){
   const calm=still();
   ride={plan,hops,i:0,t0:rideClock(),calm,span:calm?CALM_HOP_MS:HOP_MS+DWELL_MS};
   if(!layers.has('transit'))setLayer('transit',true);
-  rideTimer=setInterval(tickRide,40);rideTimer?.unref?.(); // never hold a test process open
+  if(calm)nextStop();
+  else {rideTimer=setInterval(tickRide,40);rideTimer?.unref?.();}
   render();
   say('Boarded the '+hops[0].service.name+' at '+stopName(plan.from)+' for '+stopName(plan.to)+'. No task waits for this ride.');
   $('ride-arrive')?.focus?.();
@@ -521,6 +571,7 @@ function arriveRide(){
   const {plan}=ride, active=document.activeElement, inCard=!!active&&!!$('ride-card')?.contains?.(active);
   endRide();
   chooseDistrict(plan.to);
+  finder.refresh();
   say('Arrived at '+stopName(plan.to)+' after '+plan.stops+(plan.stops===1?' stop.':' stops.'));
   if(inCard&&!overlay)focusTitle();
 }
@@ -792,8 +843,8 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel};
+  const ctx={call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -879,7 +930,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
@@ -911,7 +962,7 @@ function render(live=false){
     }
     content.push(node('h3','Station tools'),row(button('Station desktop',()=>openPanel('desktop'),true)),row(button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
-      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
+      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance')),button('Scout tools',()=>openPanel('scout'))));
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
       row(button('Claim sample',()=>act(async()=>{selected=(await call('claim','single')).id; say('Storefront claimed.');}),true),
@@ -987,6 +1038,28 @@ function render(live=false){
 $('colony-open')?.addEventListener('click',()=>openPanel('colony'));
 $('map-toggle')?.addEventListener('click',()=>setMode(mode==='colony'?'local':'colony'));
 $('command-open')?.addEventListener('click',()=>openPanel('command'));
+const finder=stationFinder({
+  node,
+  snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
+    from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
+  navigate(item,trip){
+    if(!trip&&item.kind==='App'){openPanel(item.id);return;}
+    picked=null;
+    showDesk();
+    if(trip){
+      rideTo=item.stop.id;
+      goDistrict(item.plan.from);
+      $('ride-board')?.focus();
+      return;
+    }
+    goDistrict(item.stop.id);
+    if(item.kind==='Crew'){
+      pickCrew(item.id,true);
+      $('inspect')?.querySelector('button')?.focus();
+    }
+  },
+});
+$('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open();});
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
@@ -1061,7 +1134,11 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
-  if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
+  if(message&&message.worldId===data.worldId){
+    const cue=cueFor(message.event);
+    if(cue)playCue(cue);
+    if(cue==='approval')screensaver?.wake();
+  }
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
@@ -1100,6 +1177,10 @@ function cycleRegion(dir){
 }
 const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])');
 window.addEventListener('keydown',(e)=>{
+  if(arrival.active()||finder.active()) return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
+    e.preventDefault();finder.open();return;
+  }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   if(k==='F6'){e.preventDefault();cycleRegion(e.shiftKey?-1:1);return;}
@@ -1181,5 +1262,14 @@ if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
-try { await refresh(); render(); fit(); }
+try {
+  await refresh(); render(); fit();
+  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+  retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
+    snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
+      receipts:data.receipts.length, paused:data.paused}) });
+  screensaver = idleCourt(window, () => retro?.active() || blocked());
+  await arrival.start();
+}
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }
