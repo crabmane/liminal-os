@@ -44,7 +44,7 @@
     { "id": "explore_departments_with_real_state", "state": "planned" },
     { "id": "restart_without_loss", "state": "partial", "evidence": "Organization, plan, documents, token counts and tasks are the same after the world is closed and opened again (test/enterprise-launch.test.js). Not yet checked by quitting and reopening the real window." },
     { "id": "export_and_restore", "state": "partial", "evidence": "A world backup carries the organization, plans, documents, memory, tasks and token counts; what could act by itself (instructions, running plans, retention rules) comes back switched off; rows this build would not have written are dropped. Workspace files are not in a backup, by design of main." },
-    { "id": "cross_platform_tests", "state": "planned", "evidence": "New code runs in the existing Linux source suite only so far." },
+    { "id": "cross_platform_tests", "state": "partial", "evidence": "The source suite and the real-window acceptance run on hosted Linux x64, Linux arm64 and Windows x64 for every head: all three passed for main 7a5da79 (phases 0 to 2) and for pull request 264 at 20429ab (phases 3 to 6a). The two macOS acceptance jobs were queued without a runner at those heads, so macOS is not shown. No run on a real Windows PC or a Raspberry Pi with this work." },
     { "id": "product_launch_end_to_end", "state": "partial", "evidence": "Rehearsed end to end through the real harness, runner, tools, approvals and files with a stand-in model function (test/enterprise-launch.test.js): found, staff, knowledge, plan, breakdown by an agent, ordered tasks, approval, real file, token counts, correction, restart, restore. Not yet run with a real model, and not driven through the window end to end." }
   ],
   "summary": {
