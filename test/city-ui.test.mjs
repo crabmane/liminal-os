@@ -2,6 +2,7 @@
 // builder, streaming, the directory panel and the 2D fallback are checked here; the real window
 // with WebGL is rehearsed by scripts/accept-city.js.
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import * as city from '../src/core/city/index.mjs';
@@ -212,4 +213,22 @@ test('without WebGL2 the city opens as a 2D map, walks the same way and opens th
   view.close();
   assert.equal(view.active(), false);
   assert.equal(layer.hidden, true);
+});
+
+test('city buttons keep their own colours under a plugin theme', () => {
+  // A plugin theme recolours every button's background with html.plugin-theme button (one class,
+  // two elements). A city rule that sets a button's colours has to outrank that, or its text is
+  // left on the theme's background: the Enter prompt was unreadable that way.
+  const css = fs.readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/(^|\})\s*([^{}@]+)\{([^}]*)\}/g)].map((m) => [m[2].trim(), m[3]]);
+  let seen = 0;
+  for (const [selector, body] of rules) {
+    if (!/background:/.test(body)) continue;
+    for (const one of selector.split(',').map((x) => x.trim())) {
+      if (!/\.city-/.test(one) || !/(button|\.city-use)(?![\w-])/.test(one)) continue;
+      seen++;
+      assert.ok(one.startsWith('.city-layer '), one + ' has to start with .city-layer');
+    }
+  }
+  assert.ok(seen >= 5, 'the city colours its buttons in ' + seen + ' rules');
 });

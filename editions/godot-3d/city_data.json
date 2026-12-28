@@ -673,6 +673,7 @@
   "case": "the Casebook (fiction)",
   "worlds": "the World Directory",
   "expansion": "an expansion wing",
+  "station": "the Station Board",
   "hq": "the Executive Headquarters",
   "treasury": "the Treasury",
   "marketing": "Marketing",
@@ -4649,9 +4650,9 @@
    "style": "brutalist",
    "floors": 4,
    "opens": {
-    "panel": "command"
+    "panel": "station"
    },
-   "about": "Approvals that are waiting for you.",
+   "about": "Quests, focus, commands, recorded activity, opening hours and notices: the Station Board.",
    "binds": null,
    "fiction": false,
    "scenery": false,

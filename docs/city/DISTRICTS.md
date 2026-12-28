@@ -20,7 +20,7 @@ The city hub: administration, the dashboard, city hall, notifications, search, s
 
 | Building | Id | Opens |
 | --- | --- | --- |
-| Notification Center | `central.notification-center` | Command Mode (`command`) |
+| Notification Center | `central.notification-center` | the Station Board (`station`) |
 | Central Administration Tower | `central.admin-tower` | Command Mode (`command`) |
 | User Settings | `central.user-settings` | Comfort and display (`settings`) |
 | City Hall | `central.city-hall` | City Hall (`city`) |

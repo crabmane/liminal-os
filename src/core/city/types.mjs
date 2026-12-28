@@ -14,7 +14,7 @@ export const TYPES = Object.freeze({
   admin_tower: T('Central Administration Tower', 'tower', 24, panel('command'), 'Your AI agents, projects, tasks and approvals (Command Mode).', { live: 'tasks' }),
   system_dashboard: T('System Dashboard', 'glass', 8, panel('desktop'), 'The station desktop: every app in one launcher.'),
   city_hall: T('City Hall', 'hall', 5, panel('city'), 'The city directory, layout tools and saved layouts.'),
-  notification_center: T('Notification Center', 'brutalist', 4, panel('command'), 'Approvals that are waiting for you.', { live: 'approvals' }),
+  notification_center: T('Notification Center', 'brutalist', 4, panel('station'), 'Quests, focus, commands, recorded activity, opening hours and notices: the Station Board.', { live: 'approvals' }),
   user_settings: T('User Settings', 'brutalist', 4, panel('settings'), 'Comfort, display, keys and sound.'),
   search_terminal: T('Global Search Terminal', 'kiosk', 1, action('finder'), 'Find an app, district, building or crew member.'),
   city_map: T('City Map', 'kiosk', 1, action('map'), 'The whole city from above.'),

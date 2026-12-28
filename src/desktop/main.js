@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Notification } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -33,6 +33,9 @@ const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {scoutApi}=require('./scout-api');
+const {localModels}=require('./local-models');
+const {stationApi}=require('./station-api');
+const {sealApi}=require('./seal-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -46,6 +49,8 @@ let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
 const scout=scoutApi();
+const localAi=localModels({os,fs,execFile:require('node:child_process').execFile,env:process.env,gpuInfo:()=>app.getGPUInfo('basic'),
+  ollama:()=>mall().ollama,folder:()=>PROFILE,isPaused:()=>mall().isPaused(),isBusy:()=>!!chatAbort});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -88,12 +93,37 @@ async function pickStaffTranscript(provider){
 }
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
-  send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
+  send:(worldId,event)=>{
+    if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
+    const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
+  },
   claudeExecutable:()=>tools().staff.find('claude',true),
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
     return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+});
+const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
+// The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
+const seal=sealApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  alarm:(worldId)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,seal:'broken'});},
+});
+// A notice is kept here until it is gone, or the system may drop its events with it.
+const notices=new Set();
+const station=stationApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  away:()=>!(win&&!win.isDestroyed()&&win.isFocused()),
+  notify:({title,body},done)=>{
+    if(!Notification.isSupported())return done(false,'This computer does not offer desktop notices.');
+    const notice=new Notification({title,body});
+    notices.add(notice);if(notices.size>20)notices.delete(notices.values().next().value);
+    notice.once('show',()=>done(true));
+    notice.once('failed',(_event,why)=>{notices.delete(notice);done(false,String(why).slice(0,200));});
+    notice.once('close',()=>notices.delete(notice));
+    notice.once('click',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus();}});
+    notice.show();
   },
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
@@ -102,6 +132,9 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   ...scout.actions,
+  ...station.actions,
+  ...seal.actions,
+  ...localAi.actions,
   weatherGet: () => weather.view(),
   weatherEnable: (lat, lon) => weather.enable(lat, lon),
   weatherDisable: () => weather.disable(),
@@ -123,16 +156,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();scout.clear();hub.close(id);
+    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -224,6 +257,7 @@ const api = {
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{
     if(chatAbort)throw Error('A crew reply is already on its way.');
+    if(localAi.running)throw Error('A local model speed check is running. Wait for it to finish.');
     const scoped=mall(), t=tools(), epoch=dispatchEpoch, controller=new AbortController();
     chatAbort=controller;
     try{
@@ -553,7 +587,9 @@ app.on('will-quit', (event) => {
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
+  for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
+  hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

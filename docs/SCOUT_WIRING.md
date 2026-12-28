@@ -59,5 +59,7 @@ Six deferred candidates built as core modules with tests, chosen for
 no-credentials/no-hardware verifiability: Focus Cave, Verified Quest
 Board, The Black Box, Post Office, Activity Heatmap, Mall Hours
 (`src/core/{focus-cave,quest-board,black-box,post-office,activity-heatmap,mall-hours}.js`,
-`test/scout-batch.test.js`). UI/world surfaces for these are follow-ups,
-not claimed here.
+`test/scout-batch.test.js`). They are now shown in the
+Electron window by the Station Board (`src/core/station-board.js`,
+`src/desktop/station-api.js`, `src/ui/station-panel.mjs`). No Godot
+surface exists for them.

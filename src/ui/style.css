@@ -272,7 +272,9 @@ main.station>.collapsed{display:none}
 .relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
-html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button,html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button:where(:not(.primary,.stop)),html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
+/* A theme is only checked for text on its own backgrounds, so the main button takes that pair: any theme keeps it readable. */
+html.plugin-theme button.primary,html.plugin-theme button.primary:hover:not(:disabled){background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--edge)}html.plugin-theme button:where(:not(.primary,.stop)):hover:not(:disabled){background:var(--panel)}
 html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}
 /* Comfort and display (src/ui/settings-panel.mjs). Motion: "reduce" stops it all whatever the system says,
    "full" keeps it even when the system asks for less. Effects: "balanced" holds the ambient scenery still,
@@ -524,6 +526,8 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   .retro-bar time{display:none}
 }
 /* The Infinite City: a 3D view laid over the map area. */
+/* The city's controls sit on the 3D view, not on a panel, so they keep their own colours under a
+   plugin theme: every rule that colours a city button starts with .city-layer to outrank the theme's. */
 .city-layer{position:absolute;inset:0;z-index:3;background:#0b0d14;overflow:hidden}
 .city-layer[hidden]{display:none}
 .city-canvas,.city-flat{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:none}
@@ -536,11 +540,11 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-hud{position:absolute;inset:0;pointer-events:none}
 .city-hud>*{pointer-events:auto}
 .city-place{position:absolute;left:12px;top:10px;margin:0;padding:3px 8px;font:700 11px var(--pixel);letter-spacing:.08em;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.2)}
-.city-use{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 62px);max-width:min(560px,calc(100% - min(370px,42vw) - 40px));padding:6px 12px;font:700 12px var(--pixel);color:#10131c;background:#ffe7a8;border:2px solid #10131c;cursor:pointer}
-.city-use[disabled]{color:#d8dbe6;background:rgba(10,12,18,.82);border-color:rgba(255,255,255,.3);cursor:default}
+.city-layer .city-use{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 62px);max-width:min(560px,calc(100% - min(370px,42vw) - 40px));padding:6px 12px;font:700 12px var(--pixel);color:#10131c;background:#ffe7a8;border:2px solid #10131c;cursor:pointer}
+.city-layer .city-use[disabled]{color:#d8dbe6;background:rgba(10,12,18,.82);border-color:rgba(255,255,255,.3);cursor:default}
 .city-minimap{position:absolute;left:12px;top:40px;width:168px;height:168px;border:1px solid rgba(255,255,255,.3);image-rendering:pixelated;pointer-events:none}
 .city-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 8px);display:flex;flex-wrap:wrap;gap:6px}
-.city-bar button,.city-bar select{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(10,12,18,.82);border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.city-layer .city-bar button,.city-layer .city-bar select{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(10,12,18,.82);border:1px solid rgba(255,255,255,.3);cursor:pointer}
 .city-bar button:focus-visible,.city-bar select:focus-visible,.city-use:focus-visible{outline:2px solid #ffe7a8;outline-offset:1px}
 .city-stats{position:absolute;left:12px;top:214px;margin:0;font:10px var(--pixel);color:#9fb3e8;text-shadow:0 1px 0 #000;pointer-events:none}
 .city-help{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 40px);margin:0;font:10px var(--pixel);color:#9fb3e8;letter-spacing:.04em;text-shadow:0 1px 0 #000;pointer-events:none;max-width:calc(100% - min(370px,42vw) - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -556,13 +560,13 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-travel input{width:100%;box-sizing:border-box;margin-bottom:6px}
 .city-travel ul{list-style:none;margin:0 0 8px;padding:0}
 .city-travel li[hidden]{display:none}
-.city-travel li button{display:block;width:100%;text-align:left;margin:1px 0;padding:4px 6px;font:12px/1.3 system-ui,sans-serif;color:#f4f1e6;background:rgba(255,255,255,.06);border:1px solid transparent;cursor:pointer}
+.city-layer .city-travel li button{display:block;width:100%;text-align:left;margin:1px 0;padding:4px 6px;font:12px/1.3 system-ui,sans-serif;color:#f4f1e6;background:rgba(255,255,255,.06);border:1px solid transparent;cursor:pointer}
 .city-travel li button:focus-visible,.city-card button:focus-visible{outline:2px solid #ffe7a8;outline-offset:0}
 .city-travel-count{margin:0 0 4px;font:11px system-ui,sans-serif;color:#aeb4c4;min-height:1em}
 .city-card p{margin:4px 0;font:12px/1.4 system-ui,sans-serif}
 .city-card-where{color:#aeb4c4}
 .city-card-row{display:flex;gap:6px;margin-top:10px}
-.city-card button,.city-travel>button{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.city-layer .city-card button,.city-layer .city-travel>button{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);cursor:pointer}
 .city-card button[disabled]{opacity:.45;cursor:default}
 .city-minimap{pointer-events:auto;cursor:pointer}
 .city-minimap:focus-visible{outline:2px solid #ffe7a8}
@@ -570,3 +574,7 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-keys li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
 .city-keys li>span:first-child{flex:1}
 .city-keys kbd{font:700 11px var(--pixel);padding:1px 6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
+/* Station Board: a recorded command can be one long word. */
+.station-board{min-width:0;overflow-wrap:anywhere}
+.station-board button{white-space:normal;text-align:left}
+.station-board input,.station-board select{max-width:100%}

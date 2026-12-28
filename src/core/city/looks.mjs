@@ -36,7 +36,7 @@ export const PANELS = Object.freeze({
   office: 'the Employee Office', crew: 'Crew Quarters', research: 'the Research Lab', scout: 'Scout tools', memory: 'the Memory Archive',
   lab: 'the Engineering Lab', maintenance: 'Maintenance', chat: 'Crew chat', server: 'the Server Room', relay: 'the Relay Tower',
   layout: 'the Layout Studio', ecosystem: 'the Ecosystem Wing', market: 'the Plugin Store', colony: 'the colony simulation',
-  case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing',
+  case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing', station: 'the Station Board',
   hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'Customer records', approvals: 'the Approval Office',
   academy: 'the Training Academy', library: 'the Knowledge Library', studio: 'the Media Studio',
 });
