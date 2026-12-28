@@ -121,6 +121,39 @@ func _test() -> void:
 	_need(scene.freight == null and root.get_camera_3d() == camera,"Camera or flight cleanup failed.")
 	_need(scene.directory_button.has_focus() and scene.walker.position == start,"Walker or focus lost on landing.")
 	_need(scene.note.text.ends_with("Unsaved draft.") and FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Flight changed the notebook.")
+	_key(KEY_ENTER)
+	for i in 6: _key(KEY_TAB)
+	_key(KEY_ENTER)
+	await process_frame
+	var walk = scene.street
+	if walk == null:
+		_need(false,"Weather walk inaccessible.")
+		_finish()
+		return
+	_need(walk.weather.endpoint.is_empty() and walk.weather.active == null,"Weather requested without consent.")
+	var pose := walk.camera.transform as Transform3D
+	walk._quality(0)
+	_need(not walk.sun.shadow_enabled,"Eco retained expensive shadows.")
+	walk._tour()
+	walk._process(0.5)
+	_need(walk.camera.transform != pose and not walk.dashboard.visible,"Tour did not move.")
+	_key(KEY_ESCAPE)
+	_need(walk.camera.transform == pose and walk.dashboard.visible,"Tour lost its position.")
+	walk.weather.start("91","10")
+	_need(walk.weather.endpoint.is_empty(),"Invalid location accepted.")
+	var now := int(Time.get_unix_time_from_system())
+	var sample := {"time": now, "temperature_2m": -2.0, "weather_code": 71.0, "is_day": 1.0, "precipitation": 0.1, "cloud_cover": 87, "wind_speed_10m": 15, "wind_direction_10m": 20}
+	_need(walk.Weather.valid(sample,now) and not walk.Weather.valid(sample,now+1801),"Bad observation lifetime.")
+	walk._apply(sample,"Snow fixture")
+	_need(walk.drops.emitting and walk.pavement.get_shader_parameter("snow") > 0.9,"Snow missing.")
+	sample.weather_code = 0
+	sample.precipitation = 0
+	walk._apply(sample,"Dry fixture")
+	_need(not walk.drops.emitting and walk.pavement.get_shader_parameter("wet") == 0.0,"Rain did not clear.")
+	_key(KEY_ESCAPE)
+	await process_frame
+	_need(scene.street == null and root.get_camera_3d() == camera and scene.directory_button.has_focus(),"Camera or focus lost.")
+	_need(scene.walker.position == start and scene.note.text.ends_with("Unsaved draft."),"Street changed the visitor or draft.")
 	_finish()
 
 func _finish() -> void:
