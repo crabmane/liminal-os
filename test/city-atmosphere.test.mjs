@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import * as city from '../src/core/city/index.mjs';
-import { cityView } from '../src/ui/city/view.mjs';
+import { cityView, labelClear } from '../src/ui/city/view.mjs';
 import { buildBlock, envAt, PRESETS } from '../src/ui/city/scene.mjs';
 import { MESH, STRIDE } from '../src/ui/city/gl.mjs';
 import { createAmbience, levels, LAYERS } from '../src/ui/city/ambience.mjs';
@@ -238,3 +238,34 @@ test('the window plays ambient sound only with sound on in Comfort and display a
   heard.view.close();
   assert.equal(heard.data().ambience, 'off'); assert.equal(loud.made[0].state, 'suspended');
 });
+
+test('a device that stays slow is told once about the lighter presets, and nothing is switched for the owner', async () => {
+  // Frames 100 ms apart are 10 a second: under the mark for five seconds in a row.
+  const slow = open3d();
+  await slow.view.open(); slow.tick(45);
+  assert.equal(slow.said.filter((m) => /frames a second/.test(m)).length, 0, 'not before five slow seconds have passed');
+  slow.tick(30);
+  const told = slow.said.filter((m) => /frames a second/.test(m));
+  assert.equal(told.length, 1);
+  assert.match(told[0], /10 frames a second.*Ultra-lightweight.*2D map/);
+  slow.tick(100);
+  assert.equal(slow.said.filter((m) => /frames a second/.test(m)).length, 1, 'told once, not every second');
+  assert.equal(slow.data().preset, 'ps2', 'the preset is still the owner\'s choice');
+  assert.equal(slow.calls.filter(([name]) => name === 'cityPrefsSet').length, 0, 'and nothing was saved');
+  // The lightest 3D preset has nothing lighter to offer but the map, and is left alone.
+  const lite = open3d({ prefs: { preset: 'lite' } });
+  await lite.view.open(); lite.tick(120);
+  assert.equal(lite.said.filter((m) => /frames a second/.test(m)).length, 0);
+});
+
+test('a name label keeps out of the minimap corner and the button row', () => {
+  const w = 1180, h = 700;
+  assert.equal(labelClear(600, 300, w, h), true, 'the middle of the picture is free');
+  assert.equal(labelClear(150, 270, w, h), false, 'over the minimap and the figures under it');
+  assert.equal(labelClear(280, 100, w, h), false, 'a label centred just right of the corner would still reach into it');
+  assert.equal(labelClear(150, 270, w, h, false), true, 'with the minimap switched off only the place name is kept clear');
+  assert.equal(labelClear(150, 40, w, h, false), false);
+  assert.equal(labelClear(600, h - 30, w, h), false, 'the buttons along the bottom');
+  assert.equal(labelClear(600, 10, w, h), false, 'a label is written above its anchor, so the top edge would cut it');
+});
+

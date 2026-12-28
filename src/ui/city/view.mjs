@@ -22,6 +22,11 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
+// Whether a building's name label anchored at (x, y) in a picture w by h stays clear of the corner that holds
+// the place name, the minimap and the figures, and of the row of buttons along the bottom. A label
+// is centred on its anchor and may be 200 px wide, so the corner counts 100 px wider than it is.
+export const labelClear = (x, y, w, h, minimap = true) => !(x < 290 && y < (minimap ? 312 : 72)) && y < h - 64 && y > 20;
+export const SLOW_FPS = 20, SLOW_SECONDS = 5; // below this for this long, the owner is told about the lighter presets
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
 const MAP_ZOOM = 260;
 // What a character's status light says. Only recorded states have one; idle and off duty have none.
@@ -72,6 +77,7 @@ export function cityView(ctx) {
   let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
+  let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
   const isFlat = () => prefs.preset === FLAT || !renderer;
   const preset = () => PRESETS[prefs.preset] ?? PRESETS[DEFAULT_PRESET];
@@ -459,14 +465,14 @@ export function cityView(ctx) {
     let used = 0;
     for (const s of shown.slice(0, 12)) {
       const p = project(cam.viewProj, s.x, s.y, s.z);
-      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue; // a person's label is never dropped: it is the only place their state is written
       const n = label(used++);
       n.textContent = s.text; n.hidden = false; n.dataset.state = 'agent'; n.dataset.opens = 'no';
       n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
     }
     for (const s of signs) {
       const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
-      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1 || !labelClear((p[0] * 0.5 + 0.5) * w, (1 - (p[1] * 0.5 + 0.5)) * h, w, h, prefs.minimap)) continue;
       const n = label(used++);
       const now = liveOf(b, live.pulse);
       n.textContent = now?.state === 'attention' ? b.name + ' · needs you' : b.name; n.hidden = false; n.dataset.state = now?.state ?? 'scenery';
@@ -631,6 +637,11 @@ export function cityView(ctx) {
       const s = renderer?.stats;
       stats.textContent = isFlat() ? fps + ' fps · 2D map' : `${fps} fps · ${s.instances} solids · ${s.width}×${s.height} · ${world.loaded} blocks`;
       layer.dataset.fps = String(fps);
+      // A machine that stays slow is told once where the lighter choices are. Nothing is switched
+      // for the owner. A hidden window draws slowly on purpose, so it does not count.
+      if (!isFlat() && prefs.preset !== 'lite' && !doc.hidden && fps > 0 && fps < SLOW_FPS) {
+        if (++slowFor >= SLOW_SECONDS && !slowTold) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS.lite.label}" and "2D map (lightest)" in its graphics list are lighter.`); }
+      } else slowFor = 0;
     }
   }
   const api = {

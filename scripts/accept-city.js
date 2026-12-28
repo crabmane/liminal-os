@@ -105,6 +105,9 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     await p.waitForFunction(() => /×240/.test(document.querySelector('#city-layer .city-stats')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     s = await city(p);
     check('The graphics preset changes the picture size', s.preset === 'ps1' && /×240/.test(s.stats), { stats: s.stats });
+    // The picture is drawn at that size and the page scales it up: no second pass at the window's size.
+    const drawn = await p.evaluate(() => { const c = document.querySelector('#city-layer .city-canvas'); return { height: c.height, shown: Math.round(c.getBoundingClientRect().height) }; });
+    check('The 3D picture is drawn small and scaled up by the page', drawn.height === 240 && drawn.shown > 240, drawn);
     await shot(p, 'city-03-ps1');
     await p.locator('.city-bar select').selectOption('flat');
     await p.waitForTimeout(600);
