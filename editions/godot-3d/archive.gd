@@ -12,6 +12,9 @@ const MotorCourt = preload("res://motor_court.gd")
 const InfiniteCity = preload("res://city.gd")
 var street: MotorCourt
 var city_place: Node3D
+## The last task counts the owner read or imported in the report panel, for the city to show. Never saved.
+var observed_core := {}
+var observed_core_at := ""
 var mall_hud: CanvasLayer
 var walker_camera: Camera3D
 var walker: CharacterBody3D
@@ -608,6 +611,9 @@ func _read_snapshot(path: String) -> void:
 	if not snapshot_panel.visible: return
 	var report := Snapshot.read_file(path)
 	snapshot_status.text = report.error if report.has("error") else Snapshot.describe(report)
+	if not report.has("error") and report.edition == "electron" and report.operation == "core_summary" and report.available:
+		observed_core = report
+		observed_core_at = ""
 	snapshot_choose.grab_focus()
 
 
@@ -642,6 +648,9 @@ func _read_observer() -> void:
 		if report.has("error") or report.edition != "electron" or report.operation != "core_summary":
 			snapshot_status.text = "Local observer returned an unsupported report. No counts inferred."
 			return
+		if report.available:
+			observed_core = report
+			observed_core_at = Time.get_datetime_string_from_system(false,true)
 		snapshot_status.text = Snapshot.describe(report,Time.get_datetime_string_from_system(false,true)))
 	var err := pending.request("http://127.0.0.1:%d/v1/core-summary" % port, PackedStringArray(["Authorization: Bearer " + token,"Accept: application/json"]),HTTPClient.METHOD_GET)
 	if err != OK:
@@ -698,6 +707,8 @@ func _launch_city() -> void:
 	_close_directory()
 	mall_hud.hide()
 	city_place = InfiniteCity.new()
+	city_place.observed = observed_core
+	city_place.observed_at = observed_core_at
 	city_place.position = Vector3(0,-400,0)
 	city_place.leave.connect(_return_from_city)
 	add_child(city_place)

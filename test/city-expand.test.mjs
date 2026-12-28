@@ -66,6 +66,9 @@ test('zoning an outer district grows other buildings there and keeps everything 
     for (const b of block.buildings) if (b !== kept) assert.ok(!overlap(b, kept), `${zone} ${seed}: ${b.id} stands in the owner's building`);
     for (let i = 0; i < block.buildings.length; i++) for (let j = i + 1; j < block.buildings.length; j++) assert.ok(!overlap(block.buildings[i], block.buildings[j]));
   }
+  // A building given other floors is as tall as its floors (it used to keep its old height and only say the new number).
+  const taller = city.buildingById(SEED, edits({ overrides: { 'central.city-hall': { floors: 9 } } }), 'central.city-hall');
+  assert.deepEqual([taller.floors, taller.h, city.roofOf(taller)?.y ?? null], [9, 36, city.hasRoof(taller) ? 36.7 : null]);
   // A change to a generated building follows its lot: it is still there after the zone changes, as long as the lot is.
   const lot = before.buildings[0], renamed = edits({ overrides: { [lot.id]: { name: 'Kept name' } } });
   assert.equal(city.blockOf(SEED, OUTER.cx, OUTER.cz, renamed).buildings.find((b) => b.id === lot.id).name, 'Kept name');

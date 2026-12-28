@@ -4,6 +4,7 @@
 // allowlist, relaunches the app and finds the change still there. It also shows that the allowlist
 // refuses a change the city contract does not know.
 // Linux: xvfb-run -a npm run accept:city     Windows, macOS: npm run accept:city
+// A packaged build: npm run accept:city -- --package <folder>
 // The 3D view needs WebGL2. A machine without a graphics card gets it from Chromium's software
 // renderer, which this script asks for; where even that is missing the app shows the 2D city, and
 // the run says which of the two it rehearsed. Linux must rehearse the 3D view.
@@ -16,7 +17,24 @@ const { once } = require('node:events');
 
 const APP = path.resolve(__dirname, '..');
 const MAC = process.platform === 'darwin';
-const EXE = MAC ? require('electron') : path.join(APP, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+// With --package <folder> the run starts a packaged build's own Electron from that folder, which
+// loads the app inside it, the way scripts/accept-ui.js does.
+const given = process.argv.slice(2);
+if (given.length && !(given.length === 2 && given[0] === '--package' && given[1])) {
+  console.error('Usage: node scripts/accept-city.js [--package <folder of a packaged build>]');
+  process.exit(1);
+}
+const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : MAC ? 'Contents/MacOS/Electron' : 'electron';
+const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
+const TARGET = PACKAGE
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: MAC ? path.join(PACKAGE, 'Contents', 'Resources', 'app') : path.join(PACKAGE, 'resources', 'app') }
+  : { exe: MAC ? require('electron') : path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
+  console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources.`);
+  process.exit(1);
+}
+const real = (f) => { try { return fs.realpathSync(f); } catch { return path.resolve(f); } };
+const samePath = (x, y) => (process.platform === 'win32' ? real(x).toLowerCase() === real(y).toLowerCase() : real(x) === real(y));
 const SHOTS = process.env.ACCEPT_SHOTS || '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-'));
 const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-chromium-'));
@@ -26,9 +44,9 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name);
 };
 const launch = () => _electron.launch({
-  executablePath: EXE,
-  args: ['--user-data-dir=' + chromium, '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), APP],
-  cwd: APP,
+  executablePath: TARGET.exe,
+  args: ['--user-data-dir=' + chromium, '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
+  cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof },
 });
 async function closeApp(app) {
@@ -50,7 +68,14 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
 }, [name, args]);
 
 (async () => {
-  let app = await launch(), p = await app.firstWindow();
+  let app = await launch();
+  // Which app started. A packaged build is not told, so a run that ended up on other sources than
+  // the package's own copy must not count as a run of it.
+  if (PACKAGE) {
+    const startedAt = await app.evaluate(({ app: a }) => a.getAppPath());
+    check('The app under test is the copy inside the packaged build', samePath(startedAt, TARGET.app), { app: startedAt });
+  }
+  let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await completeFirstArrival(p, () => {});

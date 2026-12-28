@@ -1,5 +1,17 @@
 # Build status
 
+## v0.49.9 · The Infinite City: both editions, one city (M10)
+
+Eleventh milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **The Godot city loads your layout.** Save the layout in City Hall, then choose "Load a city layout…" in the Godot 3D city. Placed, changed and removed buildings, parks, plazas, pedestrian streets, outer district names and zoning, street parts and the theme's tint appear as they do in the window. Imported models and agents' workplaces are named as not shown there. A file that fails a check is refused with the reason and changes nothing.
+- **One file proves it.** The shared fixture now holds a sample layout, the twelve blocks it must produce and fifteen files that must be refused. `npm test` checks the Electron side against it and `smoke_city.gd` the Godot side; the hosted Godot job fails without its `CITY LAYOUT OK` line.
+- **Task counts in the Godot city, only if you read them.** The 3D Archive's report panel already could read the Electron edition's task counts by hand. When it holds a report, the city's task buildings are lit by how much of the open work is running, and the card says when the counts were read and that they are not live. With no report it says so. The city asks nothing itself.
+- **A height that followed nothing.** Changing a building's floors kept its old height. It follows the floors now, in both editions, with a test.
+- **The packaged build walks the city.** `npm run accept:city -- --package <folder>` drives a packaged build's own window, and the hosted Linux job runs it after making the portable folder.
+- **Honest limits.** Nothing travels from Godot to Electron: the Godot city saves nothing and has no building tools. It has no rooms, service level, roofs, subway, people, weather or sound. The window run of the city has not been made on macOS or against the packaged Windows build yet; that is the next change.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL, Godot 4.8 headless): `npm test` 818 tests, 817 pass, 1 skipped by design; `xvfb-run -a npm run accept:city` 43 of 43 from source and 44 of 44 with `--package` against the portable folder made here by `npm run package:linux`; `xvfb-run -a npm run accept:ui` 83 of 83; Godot `smoke_city.gd` prints `CITY CONTRACT OK blocks=26`, `CITY LAYOUT OK blocks=12 refused=15`, `CITY WALK OK solids=1045` and `CITY FROM MALL OK`, and the 3D Archive's own `smoke.gd` still passes with the changed `archive.gd`; `node scripts/city-contract.js --check`, `node scripts/city-assets.js --check` and `node scripts/release-check.js versions` report nothing. Not run: macOS, Windows, a Raspberry Pi, a real graphics card. The observer was not run between two live editions for this: the Godot check hands the city a report of the observer's shape.
+
 ## v0.49.8 · The Infinite City: the air (M9)
 
 Tenth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

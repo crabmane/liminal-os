@@ -15,6 +15,7 @@ XDG_DATA_HOME="$tmp/atrium" timeout 30 "$godot" --headless --path "$project" --s
 # The Infinite City: the same blocks as the Electron edition (shared fixture), a walk, a door, and the way back to the mall.
 XDG_DATA_HOME="$tmp/city" timeout 60 "$godot" --headless --path "$project" --script res://smoke_city.gd -- "$project/../../test/fixtures/city/contract.json" | tee "$tmp/city.log"
 grep -q "CITY FROM MALL OK" "$tmp/city.log"
+grep -q "CITY LAYOUT OK" "$tmp/city.log"
 timeout 60 "$godot" --headless --path "$project" --export-release "Linux x64 Preview" "$tmp/out/Archive01.x86_64"
 test -x "$tmp/out/Archive01.x86_64"
 for run in 1 2; do

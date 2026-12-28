@@ -119,7 +119,8 @@ export function applyEdits(block, edits) {
     // another zone): a generated building that would stand in the same place gives way.
     if (b.origin === 'generated' && mine.some((m) => b.x < m.x + m.w && m.x < b.x + b.w && b.z < m.z + m.d && m.z < b.z + b.d)) continue;
     const o = edits.overrides[b.id];
-    out.push(o ? { ...b, ...o, id: b.id, edited: true } : b);
+    // A building given other floors is as tall as its floors: its height follows the change.
+    out.push(o ? { ...b, ...o, id: b.id, edited: true, h: (o.floors ?? b.floors) * FLOOR } : b);
   }
   for (const b of mine) out.push({ ...b, districtId: block.districtId, origin: 'user', h: b.floors * FLOOR, door: doorOf(b.x, b.z, b.w, b.d, b.rot) });
   // A building the owner placed clears the generated trees and furniture under it and a metre around.

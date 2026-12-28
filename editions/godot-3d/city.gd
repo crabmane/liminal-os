@@ -28,6 +28,17 @@ var card := PanelContainer.new()
 var card_text := Label.new()
 var close_button := Button.new()
 var leave_button := Button.new()
+var layout_label := Label.new()
+var load_button := Button.new()
+var clear_button := Button.new()
+var file_dialog := FileDialog.new()
+## The changes of a layout the Electron edition exported, or empty for the city as generated.
+var edits := {}
+var layout_name := ""
+## Task counts the owner read through the optional observer or imported as a report in the Archive
+## (core_snapshot.gd checked them). Empty when there are none. A reading at one moment, never live.
+var observed := {}
+var observed_at := ""
 var loaded_key := ""
 var solid_count := 0
 var night := 0.0
@@ -80,6 +91,23 @@ func _build_hud() -> void:
 	leave_button.text = "Leave the city"
 	leave_button.pressed.connect(leave_city)
 	column.add_child(leave_button)
+	# A layout saved by the Electron edition's City Hall can be looked at here. It is a file the owner
+	# picks; this edition opens no profile and no database, and changes nothing in the file.
+	layout_label.text = "The city as generated. A layout saved in City Hall (Electron edition) can be loaded."
+	column.add_child(layout_label)
+	load_button.text = "Load a city layout…"
+	load_button.pressed.connect(func() -> void: file_dialog.popup_centered_ratio(0.6))
+	column.add_child(load_button)
+	clear_button.text = "Back to the generated city"
+	clear_button.pressed.connect(clear_layout)
+	clear_button.hide()
+	column.add_child(clear_button)
+	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	file_dialog.filters = PackedStringArray(["*.json ; City layout"])
+	file_dialog.title = "Load a city layout"
+	file_dialog.file_selected.connect(load_layout_file)
+	hud.add_child(file_dialog)
 	card.position = Vector2(12, 150)
 	card.custom_minimum_size = Vector2(440, 0)
 	hud.add_child(card)
@@ -114,8 +142,52 @@ func _light() -> void:
 
 func block_at(cx: int, cz: int) -> Dictionary:
 	var key := "%d,%d" % [cx, cz]
-	if not _blocks.has(key): _blocks[key] = gen.chunk(seed_text, cx, cz)
+	if not _blocks.has(key): _blocks[key] = gen.block_of(seed_text, cx, cz, edits)
 	return _blocks[key]
+
+## Reads a layout file the owner picked. The file is checked whole before anything is shown.
+func load_layout_file(path: String) -> void:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		layout_label.text = "That file could not be opened. The city is unchanged."
+		return
+	if file.get_length() > Gen.LAYOUT_BYTES:
+		layout_label.text = "A city layout file is at most 512 KB. The city is unchanged."
+		return
+	load_layout_text(file.get_as_text())
+
+## Shows a layout given as text. Returns "" or the reason it was refused; a refused layout changes nothing.
+func load_layout_text(text: String) -> String:
+	var read := gen.read_layout(text)
+	if read.has("error"):
+		layout_label.text = "Layout not loaded: %s The city is unchanged." % read.error
+		return String(read.error)
+	seed_text = String(read.seed)
+	edits = read.edits
+	layout_name = String(read.name)
+	var skipped := []
+	if int(read.skipped.models) > 0: skipped.append("%d imported models" % int(read.skipped.models))
+	if int(read.skipped.posts) > 0: skipped.append("%d agent workplaces" % int(read.skipped.posts))
+	layout_label.text = "Layout: %s · %d placed, %d changed, %d removed · theme %s%s" % [layout_name, edits.buildings.size(), edits.overrides.size(), edits.removed.size(),
+		String(gen.data.themes[edits.theme].name), "" if skipped.is_empty() else " · not shown in this edition: " + ", ".join(skipped)]
+	clear_button.show()
+	_reload()
+	return ""
+
+func clear_layout() -> void:
+	seed_text = str(gen.data.defaultSeed)
+	edits = {}
+	layout_name = ""
+	layout_label.text = "The city as generated. A layout saved in City Hall (Electron edition) can be loaded."
+	clear_button.hide()
+	_reload()
+
+func _reload() -> void:
+	_blocks.clear()
+	loaded_key = ""
+	_light()
+	refresh_world()
+	refresh_hud()
 
 func _chunk_of(v: float) -> int:
 	return int(floor(v / float(gen.chunk_size)))
@@ -162,7 +234,8 @@ func nearest_door() -> Dictionary:
 
 func refresh_hud() -> void:
 	var where := gen.district_at(_chunk_of(walker.x), _chunk_of(walker.z))
-	district_label.text = "%s %s" % [where.core.n, where.core.name] if where.core != null else "Outer city"
+	var named: Variant = edits.districts.get(where.id) if not edits.is_empty() else null
+	district_label.text = "%s %s" % [where.core.n, where.core.name] if where.core != null else String(named.name) if named != null else "Outer city"
 	_near = nearest_door()
 	if _near.is_empty():
 		prompt_label.text = ""
@@ -188,9 +261,27 @@ func use_door() -> void:
 		lines.append("In the Electron edition this door opens %s." % _opens_label(opens))
 		lines.append("The 3D preview renders and observes. It runs no agent and opens no app here.")
 	if t.get("fiction", false): lines.append("Fiction: it changes no real record.")
+	if t.get("live") == "tasks": lines.append(observed_line())
 	card_text.text = "\n".join(lines)
 	card.show()
 	close_button.grab_focus()
+
+## What is known about tasks in the Electron edition, in words. Never a guess: with no reading it says so.
+func observed_line() -> String:
+	if observed.is_empty(): return "No task counts were read. The Archive's report panel can read them from the Electron edition (optional, read-only)."
+	var tasks: Dictionary = observed.tasks
+	var when := "an imported report (not live)" if observed_at.is_empty() else "read at %s (not live)" % observed_at
+	return "Tasks in the Electron edition, %s: %d running, %d waiting, %d queued." % [when, int(tasks.running), int(tasks.waiting), int(tasks.queued)]
+
+## The share of a building's windows that are lit. A building that shows tasks is lit by the observed
+## counts when there are any: dark with nothing running, brighter the more of the open work is running.
+func lit_share(b: Dictionary, look: Dictionary) -> float:
+	var t: Dictionary = gen.data.types.get(b.type, {})
+	if observed.is_empty() or t.get("live") != "tasks": return float(look.lit)
+	var tasks: Dictionary = observed.tasks
+	var running := float(tasks.running)
+	var open_work := running + float(tasks.waiting) + float(tasks.queued)
+	return 0.02 if running <= 0.0 else clampf(0.15 + 0.7 * running / maxf(1.0, open_work), 0.0, 0.9)
 
 func close_card() -> void:
 	card.hide()
@@ -328,12 +419,16 @@ func _draw_block(block: Dictionary, palette: Dictionary, walls: Array, plain: Ar
 	plain.append([_at(x0 + bm, 0.18, z0 + bm, bs - 4.0, 0.04, bs - 4.0), inner])
 	for b: Dictionary in block.buildings:
 		var look: Dictionary = gen.data.looks.get(b.style, gen.data.looks.brutalist)
-		var wall := _rgb(look.wall[int(b.tint) % 4])
+		var wall := _rgb(look.wall[int(b.get("tint", 0)) % 4])
+		if not edits.is_empty():
+			# A layout's theme tints the walls, as it does in the Electron edition.
+			var tw: Array = gen.data.themes[edits.theme].wall
+			wall = Color(minf(1.0, wall.r * float(tw[0])), minf(1.0, wall.g * float(tw[1])), minf(1.0, wall.b * float(tw[2])))
 		var cx := float(b.x) + float(b.w) / 2.0
 		var cz := float(b.z) + float(b.d) / 2.0
 		var n := _id_number(b.id)
 		var top := 0.2 + float(b.h)
-		walls.append([_at(cx, 0.2, cz, b.w, b.h, b.d), wall, Color(float(look.lit), n, 1.0 if look.windows else 0.0, 0.0)])
+		walls.append([_at(cx, 0.2, cz, b.w, b.h, b.d), wall, Color(lit_share(b, look), n, 1.0 if look.windows else 0.0, 0.0)])
 		if look.roof == "gable":
 			var along: bool = b.w >= b.d
 			prisms.append([_at(cx, top, cz, b.w if along else b.d, minf(4.0, minf(b.w, b.d) / 3.0), b.d if along else b.w, 0.0 if along else PI / 2.0), _rgb(look.wall[int(b.tint) % 4], 0.62)])

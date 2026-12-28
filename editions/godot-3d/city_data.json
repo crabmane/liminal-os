@@ -646,6 +646,88 @@
   "wall": "#8f8d86",
   "ceiling": "#c9c7c0"
  },
+ "themes": {
+  "standard": {
+   "name": "Standard",
+   "about": "Overcast concrete, as generated.",
+   "wall": [
+    1,
+    1,
+    1
+   ],
+   "air": [
+    1,
+    1,
+    1
+   ],
+   "glow": 1,
+   "lamp": "#ffdb99"
+  },
+  "noir": {
+   "name": "Corporate noir",
+   "about": "Cold stone, blue shadows, white lamps.",
+   "wall": [
+    0.8,
+    0.84,
+    0.92
+   ],
+   "air": [
+    0.82,
+    0.9,
+    1.06
+   ],
+   "glow": 0.86,
+   "lamp": "#cfe0ff"
+  },
+  "aero": {
+   "name": "Frutiger Aero",
+   "about": "Clean glass and a bright, cool sky.",
+   "wall": [
+    1.04,
+    1.1,
+    1.14
+   ],
+   "air": [
+    0.94,
+    1.08,
+    1.14
+   ],
+   "glow": 1.12,
+   "lamp": "#dff6ff"
+  },
+  "mall": {
+   "name": "Empty mall",
+   "about": "Warm tile and cream light, after closing.",
+   "wall": [
+    1.1,
+    1.03,
+    0.92
+   ],
+   "air": [
+    1.08,
+    1,
+    0.9
+   ],
+   "glow": 1,
+   "lamp": "#ffe9c4"
+  },
+  "dusk": {
+   "name": "Long dusk",
+   "about": "Brick warmed by a low sun that never sets.",
+   "wall": [
+    1.04,
+    0.92,
+    0.86
+   ],
+   "air": [
+    1.16,
+    0.92,
+    0.84
+   ],
+   "glow": 0.92,
+   "lamp": "#ffc890"
+  }
+ },
  "panels": {
   "command": "Command Mode",
   "desktop": "the Station desktop",
@@ -4615,6 +4697,7 @@
    },
    "about": "Your AI agents, projects, tasks and approvals (Command Mode).",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4628,6 +4711,7 @@
    },
    "about": "The station desktop: every app in one launcher.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4641,6 +4725,7 @@
    },
    "about": "The city directory, layout tools and saved layouts.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4654,6 +4739,7 @@
    },
    "about": "Quests, focus, commands, recorded activity, opening hours and notices: the Station Board.",
    "binds": null,
+   "live": "approvals",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4667,6 +4753,7 @@
    },
    "about": "Comfort, display, keys and sound.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4681,6 +4768,7 @@
    },
    "about": "Find an app, district, building or crew member.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4695,6 +4783,7 @@
    },
    "about": "The whole city from above.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4708,6 +4797,7 @@
    },
    "about": "The headquarters of one organization (one world).",
    "binds": "org",
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4721,6 +4811,7 @@
    },
    "about": "One department and its agents.",
    "binds": "department",
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4734,6 +4825,7 @@
    },
    "about": "Hire sub-agents, review assignments or bring a former hire back.",
    "binds": null,
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4747,6 +4839,7 @@
    },
    "about": "Agent workflows the harness runs: schedules, retries and approvals.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4760,6 +4853,7 @@
    },
    "about": "Your saved workflows.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4773,6 +4867,7 @@
    },
    "about": "Workflow graphs: plan, preview and replay.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4786,6 +4881,7 @@
    },
    "about": "Budgets, usage and costs.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4799,6 +4895,7 @@
    },
    "about": "Campaigns and content.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4812,6 +4909,7 @@
    },
    "about": "Customer records and follow-ups.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4825,6 +4923,7 @@
    },
    "about": "Approval queue and autonomy levels.",
    "binds": null,
+   "live": "approvals",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4838,6 +4937,7 @@
    },
    "about": "Instructions, corrections and evaluations.",
    "binds": null,
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4851,6 +4951,7 @@
    },
    "about": "Crew profiles and local tools.",
    "binds": null,
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4864,6 +4965,7 @@
    },
    "about": "Hire a new sub-agent.",
    "binds": null,
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4877,6 +4979,7 @@
    },
    "about": "One agent's office terminal.",
    "binds": "agent",
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4890,6 +4993,7 @@
    },
    "about": "Where an agent is drawn when it has nothing open. Off-duty life is a simulation.",
    "binds": "agent",
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4903,6 +5007,7 @@
    },
    "about": "Change an agent's name, avatar and profession.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4916,6 +5021,7 @@
    },
    "about": "Review pairings from real completed reviews.",
    "binds": null,
+   "live": "agents",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4929,6 +5035,7 @@
    },
    "about": "What every agent is doing now, from recorded events.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4942,6 +5049,7 @@
    },
    "about": "Research programs and their evidence.",
    "binds": null,
+   "live": "projects",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4955,6 +5063,7 @@
    },
    "about": "Scout tools.",
    "binds": null,
+   "live": "projects",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4968,6 +5077,7 @@
    },
    "about": "Ingest and search documents with their sources.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4981,6 +5091,7 @@
    },
    "about": "Repositories, diffs and the checks agents may run.",
    "binds": null,
+   "live": "lab",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -4994,6 +5105,7 @@
    },
    "about": "One project and its tasks.",
    "binds": "project",
+   "live": "projects",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5007,6 +5119,7 @@
    },
    "about": "Colony memory: search, edit and export, with sources.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5020,6 +5133,7 @@
    },
    "about": "Stored memories by layer.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5033,6 +5147,7 @@
    },
    "about": "Verified backups of this world.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5046,6 +5161,7 @@
    },
    "about": "Crew conversations kept on this device.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5059,6 +5175,7 @@
    },
    "about": "Knowledge laid out as a graph.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5072,6 +5189,7 @@
    },
    "about": "Documents kept with their versions.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5085,6 +5203,7 @@
    },
    "about": "Measured memory, load and app processes on this device.",
    "binds": null,
+   "live": "machine",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5098,6 +5217,7 @@
    },
    "about": "Worker machines linked to this colony.",
    "binds": null,
+   "live": "relay",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5111,6 +5231,7 @@
    },
    "about": "Tokens and model time recorded for this world.",
    "binds": null,
+   "live": "machine",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5124,6 +5245,7 @@
    },
    "about": "Graphics hardware readings. Unknown where the device reports none.",
    "binds": null,
+   "live": "machine",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5137,6 +5259,7 @@
    },
    "about": "Permissions, approvals and the audit trail.",
    "binds": null,
+   "live": "approvals",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5150,6 +5273,7 @@
    },
    "about": "Each project's repository and checks.",
    "binds": null,
+   "live": "lab",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5163,6 +5287,7 @@
    },
    "about": "Tool discovery and transcript diagnosis.",
    "binds": null,
+   "live": "lab",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5176,6 +5301,7 @@
    },
    "about": "Furnish and theme rooms in the Layout Studio.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5189,6 +5315,7 @@
    },
    "about": "The Ecosystem Wing.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5202,6 +5329,7 @@
    },
    "about": "Image, video and audio production.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5215,6 +5343,7 @@
    },
    "about": "Release drafts and exports.",
    "binds": null,
+   "live": "tasks",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5228,6 +5357,7 @@
    },
    "about": "Plugins: sandboxed tools, professions, templates and themes.",
    "binds": null,
+   "live": "plugins",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5241,6 +5371,7 @@
    },
    "about": "One installed plugin.",
    "binds": "plugin",
+   "live": "plugins",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5254,6 +5385,7 @@
    },
    "about": "Community manifests and rooms.",
    "binds": null,
+   "live": "plugins",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5267,6 +5399,7 @@
    },
    "about": "Themes, comfort and display.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5280,6 +5413,7 @@
    },
    "about": "Your own desk: the station desktop.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5293,6 +5427,7 @@
    },
    "about": "Your memories and documents.",
    "binds": null,
+   "live": "memory",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5307,6 +5442,7 @@
    },
    "about": "The Arcade QA floor in the local view.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5320,6 +5456,7 @@
    },
    "about": "The colony simulation, labelled as a game.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5333,6 +5470,7 @@
    },
    "about": "Replays the optional case scene. Fiction.",
    "binds": null,
+   "live": null,
    "fiction": true,
    "scenery": false,
    "vacant": false
@@ -5347,6 +5485,7 @@
    },
    "about": "Fast travel to any district.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5360,6 +5499,7 @@
    },
    "about": "The world directory: every world on this device.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5373,6 +5513,7 @@
    },
    "about": "Links to worker machines.",
    "binds": null,
+   "live": "relay",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5387,6 +5528,7 @@
    },
    "about": "Fast travel to any district.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5400,6 +5542,7 @@
    },
    "about": "The optional casebook. Fiction: it changes no real record.",
    "binds": null,
+   "live": null,
    "fiction": true,
    "scenery": false,
    "vacant": false
@@ -5413,6 +5556,7 @@
    },
    "about": "A generated expansion wing of the colony, past one of the four gates. Colony simulation.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5427,6 +5571,7 @@
    },
    "about": "Generated wings past the gate, in the local view.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5438,6 +5583,7 @@
    "opens": null,
    "about": "Scenery. Nothing runs here.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": true,
    "vacant": false
@@ -5449,6 +5595,7 @@
    "opens": null,
    "about": "No app is assigned to this building.",
    "binds": null,
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": true

@@ -70,12 +70,42 @@ func _test() -> void:
 			return
 		checked += 1
 	print("CITY CONTRACT OK blocks=", checked)
+	# A layout the Electron edition exported: read the same text, and make the same blocks from it.
+	var layouts: Dictionary = contract.layouts
+	var read := gen.read_layout(String(layouts.text))
+	if read.has("error"):
+		_fail(10, "The contract's layout was refused: " + String(read.error))
+		return
+	if not _same(read.edits, layouts.layout.edits) or String(read.seed) != String(layouts.layout.seed) or String(read.name) != String(layouts.layout.name):
+		_fail(10, "The layout was read differently than it was written.")
+		return
+	var laid := 0
+	for entry: Dictionary in layouts.blocks:
+		var made := gen.block_of(String(read.seed), int(entry.cx), int(entry.cz), read.edits)
+		if not _same(made, entry.block):
+			_fail(11, "block %d,%d under the layout differs\n%s\n%s" % [int(entry.cx), int(entry.cz), JSON.stringify(_norm(made), "", true).left(900), JSON.stringify(_norm(entry.block), "", true).left(900)])
+			return
+		laid += 1
+	# With no layout a block is the generated one, plus the station stairs where they stand.
+	if not _same(gen.block_of("liminal-city", 5, 1), gen.chunk("liminal-city", 5, 1)):
+		_fail(11, "A block with no layout must be the generated block.")
+		return
+	var refused := 0
+	for bad: Dictionary in layouts.refused:
+		if not gen.read_layout(String(bad.text)).has("error"):
+			_fail(12, "A layout with %s was accepted." % String(bad.why))
+			return
+		refused += 1
+	if not gen.read_layout("x".repeat(600 * 1024)).has("error"):
+		_fail(12, "An oversized layout was accepted.")
+		return
+	print("CITY LAYOUT OK blocks=", laid, " refused=", refused)
 	if args.has("contract-only"):
 		quit(0)
 		return
-	await _walk()
+	await _walk(layouts)
 
-func _walk() -> void:
+func _walk(layouts: Dictionary) -> void:
 	var City = load("res://city.gd")
 	var city: Node3D = City.new()
 	var left := [false]
@@ -118,6 +148,25 @@ func _walk() -> void:
 		_fail(26, "The card must say where the app runs.")
 		return
 	city.close_card()
+	# Task counts: none read, the card says so and the tower keeps its scenery windows; with a reading
+	# the card gives the counts as a reading and the windows follow them.
+	var tower_look: Dictionary = city.gen.data.looks[tower.style]
+	if not city.card_text.text.contains("No task counts were read") or city.lit_share(tower, tower_look) != float(tower_look.lit):
+		_fail(35, "With nothing observed the tower must say so: " + city.card_text.text)
+		return
+	city.observed = {"version": 1, "operation": "core_summary", "edition": "electron", "available": true, "dispatch_paused": false,
+		"tasks": {"queued": 1, "running": 3, "waiting": 2, "done": 9, "failed": 0, "cancelled": 0, "other": 0}}
+	city.observed_at = "2026-12-28 12:00:00"
+	city.use_door()
+	if not city.card_text.text.contains("read at 2026-12-28 12:00:00 (not live): 3 running, 2 waiting, 1 queued") or city.lit_share(tower, tower_look) <= float(tower_look.lit):
+		_fail(36, "The observed counts are not shown: " + city.card_text.text)
+		return
+	city.observed["tasks"]["running"] = 0
+	if city.lit_share(tower, tower_look) > 0.05 or city.lit_share(city.find_building("central.city-hall"), city.gen.data.looks.hall) != float(city.gen.data.looks.hall.lit):
+		_fail(37, "Nothing running must be dark, and a building that shows no tasks must not change.")
+		return
+	city.observed = {}
+	city.close_card()
 	# Crossing into the next district streams new blocks in and names it.
 	var before: int = city.loaded_key.hash()
 	city.walker = Vector3(36 + 64 * 3, 0, 52)
@@ -128,6 +177,25 @@ func _walk() -> void:
 		return
 	if city.solid_count <= 0:
 		_fail(28, "Nothing was built.")
+		return
+	# The same layout in the city itself: what was placed stands, what was removed is gone, the name is shown,
+	# a refused file changes nothing, and the generated city comes back when asked.
+	if city.load_layout_text(String(layouts.text)) != "":
+		_fail(30, "The city refused the contract's layout: " + city.layout_label.text)
+		return
+	var hall: Dictionary = city.find_building("central.city-hall")
+	if city.find_building("u_00000000-0000-4000-8000-0000000000a1").is_empty() or not city.find_building("central.notification-center").is_empty() or hall.get("name") != "Town Hall" or int(hall.get("h", 0)) != 28:
+		_fail(31, "The layout's buildings are not the city's: " + city.layout_label.text)
+		return
+	if not city.layout_label.text.contains("Contract layout") or not city.layout_label.text.contains("1 imported models") or not city.layout_label.text.contains("theme Long dusk") or city.solid_count <= 0:
+		_fail(32, "The layout is not named on screen: " + city.layout_label.text)
+		return
+	if city.load_layout_text(String(layouts.refused[1].text)) == "" or city.find_building("u_00000000-0000-4000-8000-0000000000a1").is_empty():
+		_fail(33, "A refused layout must leave the loaded one in place.")
+		return
+	city.clear_layout()
+	if city.find_building("central.notification-center").is_empty() or not city.find_building("u_00000000-0000-4000-8000-0000000000a1").is_empty():
+		_fail(34, "The generated city did not come back.")
 		return
 	city.leave_city()
 	if not left[0]:

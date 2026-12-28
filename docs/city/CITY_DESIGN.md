@@ -113,7 +113,8 @@ the checked file's own bytes.
 Not built: roads stay on the grid (a street can be closed to traffic, not moved or added); the
 first twelve districts cannot be redrawn; a building's room is chosen from the generated kinds,
 not furnished by hand; a single building cannot be exported as a template of its own (a layout
-file is the unit that is shared); the Godot edition does not read any of these yet (M10).
+file is the unit that is shared). The Godot edition reads a layout file but changes nothing
+(see Editions).
 
 ## Past the first plan
 
@@ -150,8 +151,8 @@ The one thing any of this saves is which unmarked doors the owner has walked thr
 edit: Undo and "Clear every change" leave it. A passage is scenery; it runs and opens nothing.
 
 Not built: a second storey inside a building (a room is one floor, the roof is the other place you
-can stand); stairs and lifts are doors, not rides; trains on the service level come with M8; the
-Godot edition has none of these yet (M10).
+can stand); stairs and lifts are doors, not rides. The Godot edition has streets only: no rooms,
+service level, roofs or passages (see Editions).
 
 ## Getting around
 
@@ -214,6 +215,40 @@ Not built: thunder and lightning; snow that settles; puddles; wind that moves tr
 sounds of traffic or footsteps; a story for the strange hours beyond the two kinds of scenery (the
 casebook remains the app's fiction).
 
+## Editions
+
+Two programs draw this city: the Electron window and the Godot 3D edition. They share files that
+are checked in or that the owner hands over, and nothing else.
+
+- **The same tables and the same generator.** `scripts/city-contract.js` writes
+  `editions/godot-3d/city_data.json` (districts, types, looks, kit, themes) and
+  `test/fixtures/city/contract.json` (sample blocks). `npm test` and `smoke_city.gd` each build
+  those blocks and compare them with the file, so a difference between the editions fails a test
+  on one side or the other. The packaged Godot build carries `city_data.json`.
+- **A layout travels one way.** City Hall's "Save the layout as a file" writes the owner's edits.
+  The Godot city loads that file from "Load a city layout…" (512 KB at most, checked field by
+  field with the same limits as `schema.mjs`; a refused file changes nothing and the reason is
+  shown). It then applies placed, changed and removed buildings, parks, plazas and pedestrian
+  streets, outer district names and zoning, street parts and the theme's wall tint, through
+  `block_of`, the GDScript twin of `blockOf`. The fixture holds one sample layout, the twelve
+  blocks it must produce and fifteen files that must be refused; both editions are tested against
+  it. Imported models and agents' workplaces are counted and named as "not shown in this edition".
+  "Back to the generated city" drops the layout. Nothing is saved: the Godot edition keeps no city
+  state, so there is nothing to carry back, and it has no building tools.
+- **Task counts, if the owner reads them.** The 3D Archive already has an optional report panel:
+  one read-only request to the Electron edition's local observer, started by hand with a token
+  that is never stored, or a report file chosen by hand. When that panel holds a valid task
+  report, the city launched from the Archive lights the buildings that show tasks by the share of
+  open work that is running, and a building's card says "Tasks in the Electron edition, read at
+  14:05 (not live): 3 running, 2 waiting, 1 queued". With no report the card says no counts were
+  read and the windows stay scenery. The city makes no request of its own and keeps nothing.
+- **What the Godot city does not have.** Rooms, the service level, roofs, passages, the subway and
+  buses, people, weather and seasons, sound, imported models, City Hall's tools. It is the streets,
+  the buildings and their doors, the districts, the kit, a loaded layout and the counts above. A
+  door shows what the building opens in the Electron edition and runs nothing.
+- **Where each has run.** See the ledger in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
+  `scripts/accept-city.js` takes `--package <folder>` and drives a packaged build's own window.
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
@@ -234,9 +269,10 @@ shell or network access. It reaches saved state through the one existing IPC ent
 them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
 the main process; the window never sees a path.
 
-**Editions exchange files, never profiles.** The Godot edition reads the shared tables and, from
-M10, a layout file the owner exported. It opens no Electron database and no listener, as the
-existing threat model requires. In the 3D edition a door shows what the building opens in the
+**Editions exchange files, never profiles.** The Godot edition reads the shared tables and a
+layout file the owner exported. It opens no Electron database and no listener, as the existing
+threat model requires; the one request it can make is the Archive's existing read-only observer
+request, by hand. In the 3D edition a door shows what the building opens in the
 Electron edition and runs nothing.
 
 **Fiction is fenced.** The Forgotten District, the cinema and the Midnight Bureau are marked
