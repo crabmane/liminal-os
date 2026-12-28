@@ -526,6 +526,7 @@ class Events:
         self.process = self.home = None
         self.quits = {"deaf to one quit": 1, "deaf to every quit": 99, "asks at the quit": 1, "keeps the keyboard": 1}.get(fault, 0)  # How many times Command+Q is lost.
         self.stays = {"asks at the quit": 3, "keeps the keyboard": 10 ** 9}.get(fault, 0)  # How often the app does not come to the front once a quit was lost.
+        self.asks = self.asks_of = 0
         self.waited = []  # How long each question for the app's windows was given.
 
     def launch(self, _command, env, stdout, **_):
@@ -553,7 +554,7 @@ class Events:
             if 'process "Finder"' in text:
                 self.waited.pop()
                 return 0, "", ""
-            if self.fault == "barred" or self.fault == "shy" and self.starts == 2:
+            if self.fault == "barred" or self.starts == {"shy": 2, "shy at first": 1}.get(self.fault) or self.fault == "shy in passing" and self.starts == 2 and self.asked(3):
                 return 1, "", "execution error: osascript is not allowed assistive access. (-1728)"
             return 0, "LIMINAL OS Godot", ""
         if "set frontProcess" in text:
@@ -567,6 +568,12 @@ class Events:
                     return 1, "", "osascript is not allowed to send keystrokes."
                 self.key(line)
         return 0, str(self.front), ""
+
+    def asked(self, times):
+        """Whether the app now running has been asked for its windows no more than so many times."""
+        self.asks = self.asks + 1 if self.asks_of == self.starts else 1
+        self.asks_of = self.starts
+        return self.asks <= times
 
     def key(self, line):
         self.pressed.append(line)
@@ -590,7 +597,7 @@ class Events:
             self.front, self.fault = 1, ""
         elif place == 36:
             profile = self.home / WHERE / work.PROFILE
-            if self.starts == 1:
+            if not profile.exists():
                 value = {"name": self.typed, "count": 0}
             else:
                 value = json.loads(profile.read_bytes())
@@ -601,10 +608,15 @@ class Events:
                 (self.home / "Documents" / work.PROFILE).write_bytes(b"{}")
 
 
-def carried(fault="", drawn=((None, 1100, 740),), said=None):
+class Naming(mac.Desk):
+    """A desk some step of which would ask for the app's windows by name."""
+    named = True
+
+
+def carried(fault="", drawn=((None, 1100, 740),), said=None, kind=mac.Desk):
     events, said = Events(fault), said or io.StringIO()
     mac.Mac.agreed = False
-    table = {"tiny": (made_up.RULE, 2, lambda _desk, end: {"count": end["count"]}, mac.Desk, ("first", "restart", ""))}
+    table = {"tiny": (made_up.RULE, 2, lambda _desk, end: {"count": end["count"]}, kind, ("first", "restart", ""))}
     with contextlib.redirect_stdout(said), mock.patch.object(keys, "osascript", events), mock.patch.object(keys, "held_now", lambda: []), \
             mock.patch.object(keys, "screen", lambda _path: False), mock.patch.object(keys, "drawn", lambda _pid: list(drawn)), mock.patch.object(mac.subprocess, "Popen", events.launch):
         line = journeys.carry("LiminalOS", "tiny", mac.Mac(), table)
@@ -749,9 +761,9 @@ class Patience(unittest.TestCase):
 
 class Carried(unittest.TestCase):
     def setUp(self):
-        quick = {"gap": 0, "quiet": 0, "patience": 0.3, "settle": 0, "opening": 0.5, "closing": 0.1, "turn": 0, "absent": 0.3}
+        quick = {"gap": 0, "quiet": 0, "patience": 0.3, "settle": 0, "opening": 0.5, "closing": 0.1, "refusing": 0.1, "turn": 0, "absent": 0.3}
         for name, value in quick.items():
-            for kind in (journeys.Desk, mac.Desk) if name in vars(mac.Desk) else (journeys.Desk,):
+            for kind in [desk for desk in (journeys.Desk, mac.Desk) if name in vars(desk)]:
                 patch = mock.patch.object(kind, name, value)
                 patch.start()
                 self.addCleanup(patch.stop)
@@ -797,6 +809,50 @@ class Carried(unittest.TestCase):
         dead.code=0
         with mock.patch.object(keys,"windows_of",return_value=(None,"is not allowed assistive access")),mock.patch.object(keys,"drawn",return_value=[("LIMINAL OS Godot",1060,708)]),mock.patch.object(keys,"front",return_value=(Process.pid,"app")):
             self.assertIsNone(mac.Mac().window(dead))
+
+    def test_an_app_macos_will_not_name_a_window_of_is_started_once_more_where_a_name_is_needed(self):
+        clean = carried()
+        for fault, kind, run in (("shy at first", mac.Desk, 1), ("shy at first", Naming, 1), ("shy", Naming, 2)):
+            with self.subTest(fault, kind=kind.__name__):
+                line, events, said = carried(fault, kind=kind)
+                self.assertEqual((line["starts"], line["keys"], line["saves"], line["count"]), (3, clean[0]["keys"], 2, 1))
+                self.assertEqual((events.starts, events.pressed.count(keys.QUIT)), (4, 4))  # Each of the four was quit.
+                self.assertEqual([press for press in events.pressed if press != keys.QUIT], [press for press in clean[1].pressed if press != keys.QUIT])
+                self.assertEqual([line.split(": ")[0] for line in said.splitlines() if "STARTED_AGAIN" in line], [f"PACKAGED_JOURNEY_STARTED_AGAIN tiny, run {run}, starting"])
+
+    def test_an_app_is_not_started_again_for_less(self):
+        # Refused in passing; refused where no step needs a name and one was named before; not refused at all.
+        for fault, kind in (("shy in passing", Naming), ("shy", mac.Desk), ("", Naming)):
+            with self.subTest(fault, kind=kind.__name__):
+                _line, events, said = carried(fault, kind=kind)
+                self.assertEqual((events.starts, said.count("STARTED_AGAIN")), (3, 0))
+
+    def test_an_app_refused_twice_or_not_on_the_screen_stops_the_run(self):
+        for fault, drawn, launches in (("barred", ((None, 1100, 740),), 2), ("barred", (), 1), ("barred", (("Problem Reporter", 1100, 740),), 1), ("mute", ((None, 1100, 740),), 1)):
+            events, said = [], io.StringIO()
+            launch = Events.launch
+            with self.subTest((fault, drawn)), mock.patch.object(Events, "launch", lambda self, *a, **k: (events.append(1), launch(self, *a, **k))[1]), \
+                    contextlib.redirect_stdout(said), self.assertRaisesRegex(AssertionError, "tiny, run 1, starting: The packaged app showed no window"):
+                carried(fault, drawn, said=said)
+            self.assertEqual((len(events), said.getvalue().count("STARTED_AGAIN")), (launches, launches - 1), (fault, drawn))
+
+    def test_an_app_without_its_lease_or_already_over_is_not_started_again(self):
+        for leased, code in ((False, None), (True, 0), (True, -11)):
+            desk = object.__new__(mac.Desk)
+            desk.desktop, desk.leased = types.SimpleNamespace(why="osascript is not allowed assistive access"), lambda leased=leased: leased
+            launches = []
+
+            def launched(desk):
+                launches.append(1)
+                desk.window, desk.process = None, types.SimpleNamespace(poll=lambda: code, pid=7)
+            with self.subTest((leased, code)), mock.patch.object(journeys.Desk, "launched", launched), mock.patch.object(keys, "drawn", return_value=[("LIMINAL OS Godot", 1100, 740)]):
+                desk.launched()
+            self.assertEqual(launches, [1])
+
+    def test_only_the_journeys_with_a_chooser_need_the_windows_named(self):
+        self.assertEqual({word for word, row in mac.JOURNEYS.items() if row[3].named},
+                         {word for word, row in mac.JOURNEYS.items() if issubclass(row[3], mac.Chooser)})
+        self.assertIn("chosen", [word for word, row in mac.JOURNEYS.items() if row[3].named])
 
     def test_what_draws_the_windows_is_not_believed_for_less(self):
         # Refused from the first start; no window drawn; only a small one; a large one under another title.
