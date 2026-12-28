@@ -158,18 +158,35 @@ test('classic desktop opens real apps, suspends camera on minimize and yields to
   desk.showModal=()=>{desk.open=true;};
   desk.close=()=>{desk.open=false;};
   let called,scheduled,refresh,blocked=false;
+  const frames=[];
   const surface={document:doc,addEventListener:()=>{},requestAnimationFrame:fn=>{scheduled=fn;return 1;},
     cancelAnimationFrame:()=>{scheduled=null;},setInterval:fn=>{refresh=fn;return 1;},clearInterval:()=>{refresh=null;},
     ResizeObserver:class {observe(){} disconnect(){}}};
   applyDisplay({lighting:'local',effects:'full',motion:'full'});
   const retro=retroWorkspace({...ctx,win:surface,open:id=>{called=id;},blocked:()=>blocked,
-    makeCourt:()=>({resize(){},frame(){}}),weather:{summary:()=>'Weather off'},
+    makeCourt:()=>({resize(){},frame(time){frames.push(time);}}),weather:{summary:()=>'Weather off'},
     snapshot:()=>({world:'Test Mall',jobs:0,projects:3,receipts:2})});
   assert.equal(retro.show(['office']),true);
   assert.match(desk.querySelector('pre').textContent,/Projects   3/);
   assert.ok(scheduled);
+  scheduled(1000);
+  const pause = [...desk.querySelectorAll('button')].find(el=>el.textContent==='Pause');
+  pause.click();
+  const count = frames.length;
+  assert.equal(scheduled,null);
+  doc.documentElement.dataset.lighting = doc.documentElement.dataset.lighting==='night' ? 'day' : 'night';
+  refresh();
+  refresh();
+  assert.equal(frames.length,count+1);
+  assert.equal(frames.at(-1),frames.at(-2));
+  assert.equal(scheduled,null);
+  pause.click();
+  assert.ok(scheduled);
   desk.querySelector('[aria-label="Minimize Palm Court"]').click();
   assert.equal(scheduled,null);
+  doc.documentElement.dataset.lighting = 'dusk';
+  refresh();
+  assert.equal(frames.length,count+1);
   desk.querySelector('.retro-icons button').click();
   assert.equal(called,'office');
   assert.equal(retro.active(),false);
