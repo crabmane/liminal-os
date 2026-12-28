@@ -137,6 +137,16 @@ First two milestones of the Infinite City ([plan and ledger](city/IMPLEMENTATION
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
 
+### Departure
+
+**End shift and quit**, in Settings under Arrival, orientation and departure, plays an optional four-second closing scene and then closes the app.
+
+- The main process holds the time: the app is gone when the scene ends, when **Quit now** or Escape is pressed, or after five seconds even if the window has stopped answering.
+- Closing the window, the system's quit shortcut and a shutdown never play it and never wait for it. With the scene turned off the button quits at once.
+- It shows how many tasks are running, approvals waiting and night shifts queued, read at that moment, and says that running tasks stop and unsaved text is not kept. **Replay departure** never quits.
+- With reduced motion or low effects it is one still picture.
+- Not verified: a person watching it on a real Windows or macOS desktop. The Godot editions have no departure. More in [Arrival and departure](ARRIVAL_ORIENTATION.md#departure).
+
 ### Station Board
 
 Six tools that had tests and no screen now read what the open world has recorded. Open **Station Board** from the Atrium's station tools or the Observatory.

@@ -857,7 +857,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');

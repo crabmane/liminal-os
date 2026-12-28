@@ -1,5 +1,9 @@
 // Arrival / Orientation presentation for the Electron edition. Visual fiction is explicitly labelled;
-// operational lines are read from the live summary and never inferred from the scene.
+// operational lines are read from the live summary and never inferred from the scene. The departure is
+// drawn here too, but leaving the app is decided in src/desktop/departure.js.
+import { departureStage } from './departure-scene.mjs';
+import { still } from './map.mjs';
+
 const CHAPTERS = [
   ['Welcome to Headquarters', 'Activate the central administration terminal.', ({ summary }) => !!summary?.worldId],
   ['Human Resources', 'Inspect your real roster or configure your first employee.', ({ summary }) => Array.isArray(summary?.crew) && summary.crew.length > 0],
@@ -13,12 +17,16 @@ const CHAPTERS = [
 
 export function createArrival({ call, summary, openPanel, render, say }) {
   const overlay = document.getElementById('cinematic-overlay');
-  if (!overlay) return { start: () => {}, tutorial: () => {}, active: () => false };
+  if (!overlay) return {
+    start: () => {}, tutorial: () => {}, replayDeparture: () => {}, active: () => false,
+    endShift: async () => { if ((await call('departureStart')).playing) await call('departureQuit'); },
+  };
   const title = overlay.querySelector('[data-cinematic-title]');
   const copy = overlay.querySelector('[data-cinematic-copy]');
   const status = overlay.querySelector('[data-cinematic-status]');
   const actions = overlay.querySelector('[data-cinematic-actions]');
   let prefs = null, timer = null, wake = null, running = false, current = 0, opened = null, previousFocus = null, inertBefore = [], leaving = false, validating = false;
+  let parting = null; // the departure on screen: { replay, stage }
   const sleep = (ms) => new Promise((resolve) => { wake = resolve; timer = setTimeout(() => { timer = null; wake = null; resolve(); }, ms); });
   const clear = () => { if (timer !== null) clearTimeout(timer); timer = null; const pending = wake; wake = null; pending?.(); };
   const show = (mode) => {
@@ -30,7 +38,7 @@ export function createArrival({ call, summary, openPanel, render, say }) {
     overlay.hidden = false; overlay.dataset.mode = mode;
   };
   const close = () => {
-    running = false; clear(); overlay.hidden = true; overlay.dataset.mode = ''; actions.replaceChildren();
+    running = false; clear(); parting?.stage?.remove(); parting = null; overlay.hidden = true; overlay.dataset.mode = ''; actions.replaceChildren();
     for (const [el, wasInert] of inertBefore) if (!wasInert) el.removeAttribute('inert');
     inertBefore = [];
     const focus = previousFocus?.isConnected && previousFocus !== document.body ? previousFocus : document.getElementById('mall-map');
@@ -116,11 +124,49 @@ export function createArrival({ call, summary, openPanel, render, say }) {
     actions.replaceChildren(...(prefs.tutorial ? [button('Begin employee orientation', () => tutorial(), true)] : []), button('Enter workspace', close));
     focusAction();
   }
+  // Asks the main process to quit. It accepts only while a departure that it started is pending, and its
+  // own deadline still ends the app if this request, or this whole page, never gets through.
+  const quitNow = async () => {
+    try { await call('departureQuit'); }
+    catch { say('The app did not accept the quit request. Close the window to leave now.'); }
+  };
+  async function depart(replay) {
+    if (parting) return;
+    const mine = parting = { replay, stage: null };
+    let plan;
+    try { plan = await call(replay ? 'departureSummary' : 'departureStart'); }
+    catch {
+      parting = null;
+      say(replay ? 'The departure could not be replayed.' : 'The departure could not start. Close the window to leave now.');
+      return;
+    }
+    if (!replay && !plan.playing) return;
+    try {
+      try { prefs = await call('cinematicGet'); } catch { /* the last known choices still apply */ }
+      const calm = prefs?.shortened || prefs?.reducedMotion || still();
+      show('departure');
+      const stage = mine.stage = departureStage(inertBefore.map(([el]) => el), { width: globalThis.innerWidth, height: globalThis.innerHeight });
+      overlay.prepend(stage.el);
+      title.textContent = replay ? 'END OF SHIFT · REPLAY' : 'END OF SHIFT';
+      copy.textContent = 'The lobby lights go out in order. The directory stays lit. Fictional atmosphere.';
+      status.textContent = ['REAL STATUS ·', ...plan.lines, 'Text you typed but did not save is not kept.', ...(replay ? ['This is a replay. Nothing will close.'] : [])].join(' ');
+      actions.replaceChildren(replay ? button('Close replay', close, true) : button('Quit now', quitNow, true));
+      focusAction();
+      if (calm) { stage.still(); await sleep(3000); }
+      else {
+        stage.begin(); stage.back(); await sleep(2000);
+        if (parting === mine) { stage.dark(); await sleep(2000); }
+      }
+    } catch { /* a scene that cannot be drawn never holds the app open */ }
+    if (parting !== mine) return;
+    if (replay) { close(); say('Departure replay finished. Nothing was closed.'); } else await quitNow();
+  }
   overlay.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (event.key === 'Escape') {
       event.preventDefault();
       if (overlay.dataset.mode === 'arrival') skipArrival(false);
+      else if (parting && !parting.replay) quitNow();
       else close();
     } else if (event.key === 'Tab') {
       const buttons = [...actions.querySelectorAll('button:not([disabled])')];
@@ -130,5 +176,5 @@ export function createArrival({ call, summary, openPanel, render, say }) {
       event.preventDefault(); buttons[next].focus();
     }
   });
-  return { start, tutorial, close, active: () => !overlay.hidden };
+  return { start, tutorial, close, endShift: () => depart(false), replayDeparture: () => depart(true), active: () => !overlay.hidden };
 }

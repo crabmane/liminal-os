@@ -30,7 +30,7 @@ that own a row now: the Infinite City and the Enterprise District. Rows they own
 | 16 | Remote access | partial | Token-guarded local API and enrolled workers (`src/harness/server.js`, `worker-cli.js`) | Pairing over the internet, sync, phone companions |
 | 17 | Graphics | partial | Two Godot editions with weather and lighting (`editions/godot-3d`) | See `PHOTOREALITY.md`, remaining work |
 | 18 | Themes | partial | Plugin themes with a readability check (`src/harness/plugins.js`, `scripts/accept-ui.js`) | The full set of named themes |
-| 19 | Cinematics | partial | Arrival, orientation, idle atrium (`src/ui/cinematic.mjs`, `idle-court.mjs`) | Departure, photo mode, camera director |
+| 19 | Cinematics | partial | Arrival, orientation, departure, idle atrium (`src/ui/cinematic.mjs`, `departure-scene.mjs`, `idle-court.mjs`) | Departure in the Godot editions, photo mode, camera director |
 | 20 | Dream Radio | partial | Ten genres played from files you pick each session (`src/ui/dream-radio.mjs`) | Remembered folders, internet radio, streaming services, sleep timer |
 | 21 | Social and recreation | partial | Crew quarters, casebook, worlds (`src/core/layout.js`, `case-panel.mjs`) | Multiplayer, stream chat |
 | 22 | Architecture | partial | One harness store with a window, a CLI and an API (`src/harness/index.js`) | The Godot editions keep their own store; carrying is by file |
@@ -107,7 +107,7 @@ no screen until the Station Board.
 1. **Local model fit** (categories 1 and 15; features 52, 54, 60 and part of 24): the first priority in `ROADMAP.md`. Built; not yet tried on a real graphics card.
 2. **Station tools fed by real events** (features 86 and 89, and the modules without a screen). Built as the Station Board; desktop notices not yet seen on a real desktop.
 3. **Sealed activity record** (feature 45; category 23). Built; its limits are in [Build status](../BUILD_STATUS.md#record-seal).
-4. **Departure** (category 19; the open items in `docs/ARRIVAL_ORIENTATION.md`).
+4. **Departure** (category 19). Built in the Electron edition; the Godot editions have none. See [Departure](../ARRIVAL_ORIENTATION.md#departure).
 
 Everything else stays open here with its state. The roadmap itself says not to ship every experimental feature in one
 release, so the next stable release names these gaps instead of waiting for them.

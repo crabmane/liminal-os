@@ -353,6 +353,7 @@ class Carried(unittest.TestCase):
     def test_a_window_in_front_for_a_moment_costs_no_key_and_sends_none_twice(self):
         clean, moved = carried(), carried("moves")
         self.assertEqual((moved[0]["keys"], moved[1].pressed), (clean[0]["keys"], clean[1].pressed))
+        self.assertEqual((clean[2].count("PACKAGED_JOURNEY_RESUMED"), moved[2].count("PACKAGED_JOURNEY_RESUMED tiny, ")), (0, 1))
 
     def test_a_question_of_the_systems_own_is_told_and_the_app_brought_back(self):
         clean, asked = carried(), carried("asks")
@@ -548,6 +549,43 @@ class Choosing(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as said:
             self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"})
         self.assertEqual((desk.chosen, said.getvalue().count("INTERRUPTED chosen, in the chooser")), (1, 1))
+
+    def test_a_chooser_whose_keys_were_cut_short_gets_the_rest_and_none_twice(self):
+        whole = ["key code 36", mac.GO_TO, 'keystroke "/tmp/files/harbor.py"', "key code 36", "key code 36"]
+        steps = {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}
+        # The app loses the front after so many of the chooser's three first keys, so many times over.
+        for after, times, passes in ((0, 1, True), (1, 1, True), (2, 1, True), (0, 2, True), (0, 3, False)):
+            with self.subTest(after=after, times=times):
+                desk, away, left = self.desk("chosen"), [], [times]
+                press = desk.desktop.press
+
+                def cut(window, commands, gap):
+                    self.assertFalse(away, "a key was offered while another process was in front")
+                    if desk.chooser is None or not left[0]:
+                        return press(window, commands, gap)
+                    left[0] -= 1
+                    away.append(1)
+                    if after:
+                        desk.pressed += commands[:after]
+                    return None, after, "execution error: LIMINAL_NOT_FRONT"
+                desk.desktop.press, desk.desktop.with_app, desk.desktop.bring = cut, lambda _process: not away, lambda *_: away.clear()
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said), contextlib.nullcontext() if passes else self.assertRaisesRegex(AssertionError, "did not stay in front"):
+                    self.send(desk, *steps)
+                self.assertEqual(said.getvalue().count("PACKAGED_JOURNEY_RESUMED chosen, in the chooser"), min(times, 2))
+                self.assertEqual((desk.pressed, desk.keys, desk.chosen), (whole, len(whole), 1) if passes else (whole[:1], 1, 0))
+
+    def test_a_chooser_whose_key_was_refused_or_whose_app_ended_stops_the_run(self):
+        steps = {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}
+        for refused, code, words in ((True, None, "System Events did not press the key: not allowed"), (False, 1, "The app ended by itself")):
+            desk = self.desk("chosen")
+            self.send(desk, steps[0])
+            if refused:
+                desk.desktop.press = lambda *_: (None, None, "not allowed")
+            desk.process = types.SimpleNamespace(poll=lambda: code)
+            with self.subTest(words), self.assertRaisesRegex(AssertionError, words):
+                self.send(desk, steps[1])
+            self.assertEqual(desk.pressed, ["key code 36"])
 
     def test_a_path_that_would_end_the_script_is_refused(self):
         desk = self.desk("chosen")

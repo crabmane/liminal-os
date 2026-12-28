@@ -37,6 +37,7 @@ const {scoutApi}=require('./scout-api');
 const {localModels}=require('./local-models');
 const {stationApi}=require('./station-api');
 const {sealApi}=require('./seal-api');
+const {Departure}=require('./departure');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -147,6 +148,9 @@ const api = {
   displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change, lowPower)); applyScale(); return displayView(); },
   cinematicGet: () => cinematicPrefs,
   cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
+  departureStart: () => departure.start(),
+  departureQuit: () => departure.now(),
+  departureSummary: () => departure.summary(),
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -562,6 +566,17 @@ const weather = require('../core/weather').weatherStation(PROFILE, {
 let shown = display.load(PROFILE);
 let cityView = cityPrefs.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
+// "End shift and quit" only. Every other way of closing the app goes straight to 'will-quit' below.
+const departure = new Departure({
+  enabled: () => cinematicPrefs.closing === true,
+  read: {
+    running: () => [...hub.worlds.values()].reduce((n, w) => n + w.runner.status().running.length, 0),
+    approvals: () => hub.worlds.get(worlds.activeId)?.harness.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n,
+    night: () => worlds.list().worlds.filter((w) => !w.archived).reduce((n, w) => n + worlds.get(w.id).jobs().filter((j) => j.status === 'queued').length, 0),
+  },
+  quit: () => app.quit(),
+  force: () => { if (win && !win.isDestroyed()) win.destroy(); app.quit(); },
+});
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
 const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
@@ -589,7 +604,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
@@ -614,6 +629,7 @@ else app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', (event) => {
+  departure.leaving();
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
