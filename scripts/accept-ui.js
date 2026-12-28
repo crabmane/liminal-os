@@ -1951,6 +1951,52 @@ let app;
     check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Sales Floor, opened from the Infinite Mall menu. A contact is added,
+  // its consent recorded and the contact deleted through the real window; the page shows what the
+  // record holds, no event names the person, and nothing is sent anywhere.
+  try {
+    const floor = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const book = await window.mall.scopedCall(w, 'harnessCrm', {});
+      const events = (await window.mall.scopedCall(w, 'harnessEvents', { latest: 300 })).filter(e => e.type.startsWith('crm.')).sort((a, b) => a.id - b.id); // oldest first
+      return { book, one: book.contacts[0] ? await window.mall.scopedCall(w, 'harnessCrmContact', book.contacts[0].id) : null, events: events.map(e => e.type + ':' + (e.data.state ?? '')), named: /Acceptance|Quay|quay\.example/.test(JSON.stringify(events)) }; });
+    const tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#district-strip [data-district="mall"]').click({ timeout: 10000 });
+    await click(p, 'Sales Floor');
+    await p.locator('#panel section.crm').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await floor();
+    if (!(await p.locator('#panel details.crm-add').evaluate(d => d.open))) await p.locator('#panel details.crm-add summary').click({ timeout: 10000 });
+    await p.fill('[aria-label="New contact name"]', 'Acceptance Contact', { timeout: 10000 });
+    await p.fill('[aria-label="New contact company"]', 'Quay Lanterns');
+    await p.fill('[aria-label="New contact e-mail address"]', 'hello@quay.example');
+    await p.fill('[aria-label="New contact value"]', '2500');
+    await p.fill('[aria-label="New contact currency"]', 'EUR');
+    await click(p, 'Save new contact');
+    await p.getByRole('button', { name: 'Close Acceptance Contact', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const added = await floor(), shownAdded = (await p.locator('#panel section.crm').innerText()).toLowerCase();
+    await p.selectOption('[aria-label="Consent for Acceptance Contact"]', 'granted', { timeout: 10000 });
+    await p.fill('[aria-label="Consent note for Acceptance Contact"]', 'said so in the acceptance run');
+    await click(p, 'Record consent for Acceptance Contact');
+    await p.waitForFunction(() => /granted: said so in the acceptance run/.test(document.querySelector('#panel .crm-history')?.innerText ?? ''), null, { timeout: 10000 });
+    const consented = await floor();
+    await shot(p, 'sales-floor');
+    await click(p, 'Delete Acceptance Contact');
+    const kept = (await floor()).book.contacts.length;
+    await click(p, 'Delete Acceptance Contact and its history for good');
+    await p.getByRole('button', { name: 'Close Acceptance Contact', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+    const end = await floor();
+    const parts = {
+      emptyAtStart: start.book.contacts.length === 0,
+      saved: added.one?.name === 'Acceptance Contact' && added.one.company === 'Quay Lanterns' && added.one.email === 'hello@quay.example' && added.one.value === 2500 && added.one.currency === 'EUR' && added.one.stage === 'lead' && added.one.consent === 'unknown',
+      shown: /1 contact · 1 open · 0 to follow up now · 0 put away/.test(shownAdded) && /value in eur: open 2,500, won 0/.test(shownAdded) && shownAdded.includes('hello@quay.example') && /nothing here sends anything to a contact/.test(shownAdded),
+      consent: consented.one?.consent === 'granted' && consented.one.entries.some(e => e.kind === 'consent' && e.body === 'granted: said so in the acceptance run'),
+      twoPresses: kept === 1 && end.book.contacts.length === 0,
+      events: end.events.join() === 'crm.contact:added,crm.consent:granted,crm.contact:removed' && !end.named,
+      noTask: (await hrState()).tasks.length === tasksBefore,
+    };
+    check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', Object.values(parts).every(Boolean), { ...parts, events: end.events });
+  } catch (e) {
+    check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
   // agent's own model on the page is the one the record holds, and opening the screen records no
   // health check, because no provider is asked anything until the owner presses Check.

@@ -16,6 +16,7 @@ const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
+const { LIMITS: CRM_LIMITS } = require('./crm');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -75,6 +76,17 @@ Commands
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
+  crm [list] [--stage S] [--search words] [--due] [--none]   contacts; --due: to follow up now; --none: put away
+  crm show <id> | crm summary     one contact with its history | counts by stage and consent
+  crm add --name N [--company C] [--email E] [--phone P] [--stage S] [--consent C] [--note N]
+          [--value N --currency EUR] [--tags a;b] [--follow-up YYYY-MM-DD] [--owner AGENT] [--body NOTES]
+  crm edit <id> [the same fields] | crm move <id> --stage S | crm consent <id> --consent C [--note N]
+                                  S: lead, contacted, qualified, proposal, won, lost; C: unknown, granted, refused
+  crm log <id> --kind K --body B  K: note, call, meeting, message (a record; nothing is sent)
+  crm draft <id> --agent N --project N --body REQUEST [--allow-off-device]
+                                  ask an agent for a draft (a real task); it is filed on the contact, never sent
+  crm archive <id> | crm restore <id> | crm remove <id>   put away | bring back | delete for good
+  crm export --out F | crm import --file F   contacts as CSV; an import adds all rows or none
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
   models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
                                   add a model to fall back to (at most 3); off this computer only if you say so
@@ -146,6 +158,8 @@ const OPTIONS = {
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
   cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
+  company: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, stage: { type: 'string' }, consent: { type: 'string' }, note: { type: 'string' },
+  value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -320,6 +334,82 @@ function academyCommand(h, sub = 'list', rest, o, out) {
 }
 
 // The Model Lab: an agent's own model, the fallbacks the owner chose, and whether they can be reached.
+function crmCommand(h, sub = 'list', rest, o, out) {
+  const c = h.crm;
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM crm_contacts WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one contact; give more of its id.` : `No contact with id ${prefix || '(none)'}.`);
+    return c.get(ids[0].id);
+  };
+  const day = (at) => (at == null ? '' : new Date(at).toISOString().slice(0, 10));
+  const date = (raw) => { const at = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? Date.parse(raw + 'T00:00:00Z') : NaN; if (!Number.isFinite(at)) throw Error('--follow-up is a date like 2027-03-31, or "none".'); return at; };
+  const fields = () => ({
+    ...(o.name === undefined ? {} : { name: o.name }), ...(o.company === undefined ? {} : { company: o.company }), ...(o.email === undefined ? {} : { email: o.email }),
+    ...(o.phone === undefined ? {} : { phone: o.phone }), ...(o.value === undefined ? {} : { value: o.value === 'none' ? null : whole(o.value, 'value') }),
+    ...(o.currency === undefined ? {} : { currency: o.currency }), ...(o.tags === undefined ? {} : { tags: o.tags.split(/[,;]/).map((x) => x.trim()).filter(Boolean) }),
+    ...(o['follow-up'] === undefined ? {} : { followUpAt: o['follow-up'] === 'none' ? null : date(o['follow-up']) }),
+    ...(o.owner === undefined ? {} : { ownerAgentId: o.owner === 'none' ? null : byName(h.agents(), o.owner, 'agent').id }), ...(o.body === undefined ? {} : { notes: o.body }),
+  });
+  const row = (x) => `${short(x.id)}  ${x.stage.padEnd(9)} ${x.name}${x.company ? ' · ' + x.company : ''}${x.value != null ? ` · ${x.value} ${x.currency}` : ''}${x.followUpAt ? ` · follow up ${day(x.followUpAt)}${x.due ? ' (due)' : ''}` : ''} · consent ${x.consent}${x.archivedAt ? ' · put away' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = c.list({ ...(o.stage === undefined ? {} : { stage: o.stage }), ...(o.search === undefined ? {} : { q: o.search }), ...(o.due ? { due: true } : {}), ...(o.none ? { archived: true } : {}) });
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      if (!r.contacts.length) out('No contacts.');
+      for (const x of r.contacts) out(row(x));
+      if (r.total > r.contacts.length) out(`${r.total - r.contacts.length} more not shown.`);
+      return 0;
+    }
+    case 'summary': {
+      const s = c.summary();
+      if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+      out(`${s.total} contact(s), ${s.open} open, ${s.due} to follow up now, ${s.archived} put away.`);
+      out('By stage: ' + Object.entries(s.byStage).map(([k, n]) => `${k} ${n}`).join(', '));
+      out('Consent: ' + Object.entries(s.byConsent).map(([k, n]) => `${k} ${n}`).join(', '));
+      for (const v of s.value) out(`Value in ${v.currency || '(no currency)'}: open ${v.open}, won ${v.won} (your own figures)`);
+      return 0;
+    }
+    case 'show': {
+      const x = pick(rest[0]);
+      if (o.json) { out(JSON.stringify(x, null, 2)); return 0; }
+      out(row(x));
+      if (x.email || x.phone) out(`  ${[x.email, x.phone].filter(Boolean).join(' · ')}`);
+      if (x.tags.length) out('  tags: ' + x.tags.join(', '));
+      if (x.ownerName) out('  looked after by ' + x.ownerName);
+      if (x.consentNote) out('  consent note: ' + x.consentNote);
+      if (x.notes) out('  notes: ' + x.notes.replace(/\n/g, '\n         '));
+      for (const e of x.entries) out(`  ${day(e.at)} ${e.kind.padEnd(8)} ${e.kind === 'draft' ? `[${e.agentName ?? 'agent'}, task ${short(e.taskId)} ${e.taskStatus ?? 'gone'}] ` : ''}${e.body.replace(/\n/g, '\n                      ')}`);
+      return 0;
+    }
+    case 'add': { const x = c.add({ ...fields(), ...(o.stage === undefined ? {} : { stage: o.stage }), ...(o.consent === undefined ? {} : { consent: o.consent }), ...(o.note === undefined ? {} : { consentNote: o.note }) }); out(`Added contact ${short(x.id)} (${x.name}), stage ${x.stage}.`); return 0; }
+    case 'edit': { const x = pick(rest[0]); const y = c.update(x.id, fields(), x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved ${y.name}.`); return 0; }
+    case 'move': { const x = pick(rest[0]); const y = c.move(x.id, o.stage, x.revision); out(`${y.name} is now ${y.stage}.`); return 0; }
+    case 'consent': { const x = pick(rest[0]); const y = c.setConsent(x.id, { state: o.consent, ...(o.note === undefined ? {} : { note: o.note }) }, x.revision); out(`Consent for ${y.name} is recorded as ${y.consent}. Nothing was sent.`); return 0; }
+    case 'log': { const x = pick(rest[0]); c.log(x.id, { kind: o.kind, body: o.body }); out(`Entry added to ${x.name}'s history.`); return 0; }
+    case 'draft': {
+      const x = pick(rest[0]);
+      if (!o.agent || !o.project) throw Error('Use: crm draft <id> --agent N --project N --body REQUEST [--allow-off-device]');
+      const r = c.draft(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, projectId: byName(h.projects(), o.project, 'project').id, ask: o.body, ...(o['allow-off-device'] ? { allowOffDevice: true } : {}) });
+      out(`Asked for a draft: task ${short(r.taskId)}. It is filed on the contact when the task ends. Nothing is sent to the contact.`); return 0;
+    }
+    case 'archive': { const x = pick(rest[0]); c.archive(x.id, x.revision); out(`${x.name} is put away.`); return 0; }
+    case 'restore': { const x = pick(rest[0]); c.restore(x.id, x.revision); out(`${x.name} is back.`); return 0; }
+    case 'remove': { const x = pick(rest[0]); const r = c.remove(x.id, x.revision); out(`Deleted ${x.name} and its history.${r.tasks.length ? ` ${r.tasks.length} task(s) an agent ran for it keep their own record: ${r.tasks.map(short).join(', ')}.` : ''}`); return 0; }
+    case 'export': {
+      if (!o.out) throw Error('Use: crm export --out F');
+      const r = c.exportCsv({ archived: !!o.none });
+      try { fs.writeFileSync(o.out, r.csv, { encoding: 'utf8', flag: 'wx', mode: 0o600 }); } catch (e) { throw Error(e.code === 'EEXIST' ? 'Choose a new file name; nothing was overwritten.' : 'Could not write that file.'); }
+      out(`${r.count} contact(s) written.`); return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: crm import --file F');
+      if (fs.statSync(o.file).size > CRM_LIMITS.importBytes) throw Error(`Choose a CSV file of at most ${CRM_LIMITS.importBytes / 1024} KB.`);
+      const r = c.importCsv(fs.readFileSync(o.file, 'utf8'));
+      out(`${r.added} contact(s) added, ${r.skipped} left out (e-mail address already on file).${r.ignored.length ? ` Columns not read: ${r.ignored.join(', ')}.` : ''}`); return 0;
+    }
+    default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');
+  }
+}
 async function modelsCommand(h, sub = 'show', rest, o, out) {
   const m = h.models;
   const who = () => byName(h.agents(), rest[0], 'agent').id;
@@ -707,6 +797,12 @@ function line(h, e) {
     'route.saved': () => `route saved with ${d.fallbacks} fallback(s)${d.offDevice ? ', one off this computer' : ''}`,
     'route.fallback': () => `moved from ${d.from} to ${d.to}: ${d.reason}`,
     'provider.health': () => `${d.provider} ${d.model} ${d.ok === 'yes' ? 'reachable' : d.ok === 'no' ? 'NOT reachable' : 'not asked'} (${d.ms} ms): ${d.message}`,
+    'crm.contact': () => `contact ${short(d.contactId)} ${d.state}`,
+    'crm.stage': () => `contact ${short(d.contactId)} moved from ${d.from} to ${d.to}`,
+    'crm.consent': () => `consent for contact ${short(d.contactId)} recorded as ${d.state}`,
+    'crm.entry': () => `${d.kind} added to contact ${short(d.contactId)}`,
+    'crm.draft': () => (d.state === 'asked' ? `asked for a draft about contact ${short(d.contactId)}${d.offDevice ? ' (allowed off this computer)' : ''}` : d.state === 'filed' ? `draft filed on contact ${short(d.contactId)}` : `draft for contact ${short(d.contactId)} ended without a report`),
+    'crm.imported': () => `${d.added} contact(s) imported, ${d.skipped} left out`,
     'plan.saved': () => `plan "${d.title}" saved with ${d.steps} step(s)`,
     'plan.state': () => `plan ${short(d.planId)} is ${d.status}`,
     'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}`,
@@ -1045,6 +1141,7 @@ async function main(argv, out = console.log) {
       case 'library': return libraryCommand(h, sub, rest, o, out);
       case 'plan': return planCommand(h, sub, rest, o, out);
       case 'models': return modelsCommand(h, sub, rest, o, out);
+      case 'crm': return crmCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');

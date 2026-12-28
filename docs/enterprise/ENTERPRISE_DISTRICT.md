@@ -487,7 +487,7 @@ the one it depends on is verified.
 | 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
-| 6 | Campaigns, media queue, CRM, treasury ledger with limits that pause | A limit pauses real work; nothing is sent or published without approval |
+| 6 | CRM (6a, done); campaigns, media queue, treasury ledger with limits that pause (open) | A limit pauses real work; nothing is sent or published without approval |
 | 7 | Engineering and web production flows | A site preview is built locally and checked |
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
@@ -531,6 +531,60 @@ health check. Picture: [evidence/model-lab.png](evidence/model-lab.png).
 Not built yet in phase 5: choosing a model by task (capability, cost, latency, privacy), context
 compression, an MCP server over the harness with scoped and revocable grants, and integration
 adapters. No real provider was called: no Ollama runs in this container and no key was used.
+
+## Phase 6 — marketing, media, CRM, treasury
+
+### 6a · Sales Floor: the organization's own contacts (done at source and window level, 2026-12-28)
+
+The people and companies the organization deals with, kept in this world's `harness.db`
+(schema 20: `crm_contacts`, `crm_entries`, `crm_draft_tasks`). Nothing in
+`src/harness/crm.js` reaches a network, and nothing is ever sent to a contact.
+
+- **A contact** has a name, company, e-mail address, phone number, a stage (lead, contacted,
+  qualified, proposal, won, lost), a value in whole units of a currency (the owner's own
+  figure), tags, a follow-up date, an agent who looks after it, and notes. Changes need the
+  revision last read.
+- **History.** A stage change and a consent change each leave an entry. The owner adds notes,
+  calls, meetings and messages; a "message" entry records something said outside the app.
+- **Consent is the owner's record** of what the person agreed to: not recorded, granted or
+  refused, with a note. It sends nothing and asks no one. A contact who refused gets no draft.
+- **A draft is a real task.** The owner asks one agent for a draft in one project. The agent is
+  handed the name, company, stage, consent, notes and the five newest entries as quoted data, and
+  never the e-mail address or the phone number. The task is named by the contact's id, not by the
+  person. Its report is filed in the contact's history for the owner to read.
+- **A contact's record stays out of shared memory.** A draft task's report is not filed in
+  project memory and does not start a workflow that runs on finished tasks, and the same holds
+  for a sub-task of it. This is kept by task id in `crm_draft_tasks`, which holds no personal
+  data and outlives a deleted contact.
+- **Off this computer only with a yes for that request.** If any model the agent may use runs
+  off this computer, the request is refused unless the owner allows it for that one draft; a
+  sub-task of a draft that was not allowed may not go to such an agent either.
+- **Events carry ids and states only**: no name, company or address is in the event log.
+- **Deleting** removes the contact and its history for good, on a second press. A task an agent
+  already ran for it keeps its own record, with what it was handed; the tasks are named.
+- **Files.** Contacts leave and come back as CSV through native dialogs (nothing is overwritten,
+  256 KB at most). A cell a spreadsheet would run as a formula is written as text. An import
+  adds every row or none, names the row it refuses, and leaves out a row whose e-mail address
+  is already on file.
+- **Backup.** A world backup carries the three tables as they are. Nothing in them acts by
+  itself, so no rule changes them on restore; a draft whose task was still running then ends
+  with the task, as any restored task does.
+
+Screen: **Sales Floor**, on the Infinite Mall menu (panel id `crm`). Command line: `crm list|show|
+summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import`.
+
+Checked: `test/harness-crm.test.js` (6: the record and its refusals; a draft through the real
+runner with a stand-in model function, with the address withheld, the report on the contact and
+out of memory, no workflow started, sub-tasks held on this computer; a contact deleted before
+its draft ends; CSV out and back; restart; the command line), `test/crm-ui.test.mjs` (the page's
+own controls over a real harness, with a scripted (not AI) agent writing the draft), the schema
+20 fixture. Picture: [evidence/sales-floor.png](evidence/sales-floor.png).
+
+Limits, said plainly: nothing is sent, so there is no sending policy to check yet; one fixed
+pipeline, no custom stages; no proposals, segments or charts; a draft task's own record still
+holds what it was handed after the contact is deleted; an agent can still ask to save a note
+with the `remember` tool, which the owner approves or denies one call at a time; no live model
+has written a draft here.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

@@ -28,6 +28,7 @@ const { Library } = require('./library');
 const { Planning } = require('./planning');
 const { ApprovalOffice } = require('./approval-office');
 const { Models } = require('./models');
+const { Crm } = require('./crm');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -163,6 +164,7 @@ class Harness {
     this.planning = new Planning(this);
     this.office = new ApprovalOffice(this);
     this.models = new Models(this);
+    this.crm = new Crm(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     this.memory.expire();
@@ -344,6 +346,9 @@ class Harness {
       const agent = this.activeAgent(input.agentId);
       const held = this.autonomy.taskRefusal(agent.id);
       if (held) throw Error(held);
+      // A sub-task of a draft about a contact stays with models on this computer unless the owner allowed otherwise.
+      const kept = input.parentId != null ? this.crm.handOffRefusal(input.parentId, agent) : null;
+      if (kept) throw Error(kept);
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
@@ -404,12 +409,16 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      if (status === 'done') this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      // A task that was handed a contact's record files its report on the contact: not in project
+      // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
+      const sales = this.crm.holds(id);
+      if (status === 'done' && !sales) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      this.automation.taskFinished({ ...t, status, result, error });
+      if (!sales) this.automation.taskFinished({ ...t, status, result, error });
       this.planning.taskFinished({ ...t, status, result, error });
+      this.crm.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;

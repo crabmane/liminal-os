@@ -74,6 +74,12 @@ function eventText(e,names,titles){
     case 'route.saved':return who+'’s route was saved with '+d.fallbacks+' fallback'+(d.fallbacks===1?'':'s');
     case 'route.fallback':return who+' moved from '+d.from+' to '+d.to+' · '+task;
     case 'provider.health':return d.provider+' '+d.model+' · '+(d.ok==='yes'?'reachable':d.ok==='no'?'not reachable':'not asked');
+    case 'crm.contact':return 'Sales Floor: a contact was '+d.state;
+    case 'crm.stage':return 'Sales Floor: a contact moved from '+d.from+' to '+d.to;
+    case 'crm.consent':return 'Sales Floor: consent recorded as '+d.state;
+    case 'crm.entry':return 'Sales Floor: a '+d.kind+' was added to a contact’s history';
+    case 'crm.draft':return d.state==='asked'?who+' was asked for a draft about a contact'+(d.offDevice?' (allowed off this computer)':'')+' · '+task:d.state==='filed'?who+'’s draft was filed on the contact · '+task:'A draft for a contact ended without a report · '+task;
+    case 'crm.imported':return 'Sales Floor: '+d.added+' contact'+(d.added===1?'':'s')+' imported, '+d.skipped+' left out';
     case 'plan.saved':return 'Plan “'+d.title+'” saved with '+d.steps+' step'+(d.steps===1?'':'s');
     case 'plan.state':return 'A plan is '+({active:'running',stopped:'stopped',done:'done'}[d.status]??d.status);
     case 'plan.step':return 'Plan step '+d.seq+' '+d.state+(d.state==='dispatched'?' to '+who:'')+' · '+task;

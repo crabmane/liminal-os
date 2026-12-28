@@ -38,7 +38,8 @@ const NOTE = 'Low tide at six.';
 const HOLDS = [[1, 'projects'], [1, 'events'], [2, 'agents'], [2, 'tasks'], [2, 'approvals'], [3, 'departments'],
   [4, 'memories'], [5, 'workflows'], [6, 'checks'], [7, 'plugins'], [8, 'settings'],
   [11, 'org_profile'], [11, 'org_records'], [12, 'agent_reviews'], [14, 'instructions'], [14, 'instruction_uses'], [15, 'spend_limits'],
-  [16, 'library_documents'], [16, 'library_revisions'], [16, 'memory_uses'], [17, 'memory_retention'], [17, 'memory_summaries'], [18, 'plans'], [18, 'plan_steps']];
+  [16, 'library_documents'], [16, 'library_revisions'], [16, 'memory_uses'], [17, 'memory_retention'], [17, 'memory_summaries'], [18, 'plans'], [18, 'plan_steps'],
+  [20, 'crm_contacts'], [20, 'crm_entries'], [20, 'crm_draft_tasks']];
 
 // The schema as capture.js records it: every object but SQLite's own tables and the inner tables
 // the full-text engine writes for itself, each with a hash of its SQL.

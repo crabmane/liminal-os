@@ -93,6 +93,13 @@ const TYPES = Object.freeze({
   'route.saved': { fallbacks: 'i', offDevice: 'b' },
   'route.fallback': { from: 's', to: 's', reason: 's' },
   'provider.health': { provider: 's', model: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
+  // The Sales Floor: ids and states only. A contact's name or address is never part of an event.
+  'crm.contact': { contactId: 's', state: ['added', 'changed', 'archived', 'restored', 'removed'] },
+  'crm.stage': { contactId: 's', from: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'], to: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'] },
+  'crm.consent': { contactId: 's', state: ['unknown', 'granted', 'refused'] },
+  'crm.entry': { contactId: 's', kind: ['note', 'call', 'meeting', 'message'] },
+  'crm.draft': { contactId: 's', state: ['asked', 'filed', 'ended'], offDevice: 'b' },
+  'crm.imported': { added: 'i', skipped: 'i' },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },

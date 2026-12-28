@@ -18,6 +18,7 @@ const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
 const ACADEMY = require('./academy');
 const TREASURY = require('./treasury');
+const CRM = require('./crm');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -306,6 +307,20 @@ class HarnessHub {
       harnessLibraryRemove: (id) => use().harness.library.remove(id),
       harnessLibraryAdopt: () => use().harness.library.adopt(),
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Sales Floor: the organization's contacts. Nothing here sends anything to a contact.
+      harnessCrm: (filter) => { const c = use().harness.crm; return { ...c.list(filter ?? {}), summary: c.summary(), stages: CRM.STAGES, open: CRM.OPEN, consents: CRM.CONSENTS, logs: CRM.LOGS, limits: CRM.LIMITS }; },
+      harnessCrmContact: (id) => { const c = use().harness.crm, x = c.get(id); return { ...x, drafts: x.entries.filter((e) => e.kind === 'draft').length }; },
+      harnessCrmAdd: (input) => use().harness.crm.add(input),
+      harnessCrmUpdate: (id, patch, revision) => use().harness.crm.update(id, patch, revision),
+      harnessCrmMove: (id, stage, revision) => use().harness.crm.move(id, stage, revision),
+      harnessCrmConsent: (id, input, revision) => use().harness.crm.setConsent(id, input, revision),
+      harnessCrmLog: (id, input) => use().harness.crm.log(id, input),
+      harnessCrmArchive: (id, revision) => use().harness.crm.archive(id, revision),
+      harnessCrmRestore: (id, revision) => use().harness.crm.restore(id, revision),
+      harnessCrmRemove: (id, revision) => use().harness.crm.remove(id, revision),
+      harnessCrmDraft: (id, input) => use().harness.crm.draft(id, input),
+      harnessCrmExportData: () => use().harness.crm.exportCsv(),
+      harnessCrmImportData: (text) => use().harness.crm.importCsv(text),
       // Model Lab: an agent's own model and the fallbacks the owner chose. A check sends no prompt.
       harnessModels: () => { const m = use().harness.models; return { routes: m.routes(), moved: m.moved(20) }; },
       // At most three arguments cross from the window, so the list and the owner's allowance travel together.

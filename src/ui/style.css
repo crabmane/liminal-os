@@ -569,6 +569,16 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
 .library p,.library strong{overflow-wrap:anywhere}
 
+/* Sales Floor (Enterprise District) */
+.crm details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.crm label{display:grid;gap:.2rem;margin:.35rem 0}
+.crm textarea,.crm input[type=text],.crm select{max-width:100%}
+.crm input[type=checkbox]{justify-self:start}
+.crm pre.crm-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.crm ol.crm-history{padding-left:1.2rem}
+.crm ol.crm-history li{overflow-wrap:anywhere;margin:.35rem 0}
+.crm p,.crm strong,.crm span{overflow-wrap:anywhere}
+
 /* Model Lab (Enterprise District) */
 .models details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .models label{display:grid;gap:.2rem;margin:.35rem 0}

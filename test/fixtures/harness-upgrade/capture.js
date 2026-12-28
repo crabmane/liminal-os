@@ -96,6 +96,17 @@ try {
     // An agent with a local model it is never asked to use here, and one model to fall back to.
     cli('agentCy', 'agent', 'add', '--name', 'Cy', '--profession', 'Analyst', '--provider', 'ollama', '--model', 'qwen3:8b');
     cli('modelsFallback', 'models', 'fallback', 'cy', '--provider', 'ollama', '--model', 'llama3.2:3b');
+    // Sales Floor: a contact moved along with consent, an entry and a scripted (not AI) draft; and one put away.
+    const contact = /Added contact ([0-9a-f]{8})/.exec(cli('crmAdd', 'crm', 'add', '--name', 'Mara Voss', '--company', 'Harbour Charts', '--email', 'mara@example.com', '--value', '1200', '--currency', 'EUR', '--tags', 'charts;north', '--follow-up', '2027-03-31', '--body', 'Met at the fair.').out)?.[1];
+    if (contact) {
+      cli('crmMove', 'crm', 'move', contact, '--stage', 'qualified');
+      cli('crmConsent', 'crm', 'consent', contact, '--consent', 'granted', '--note', 'by phone');
+      cli('crmLog', 'crm', 'log', contact, '--kind', 'call', '--body', 'Asked for a quote.');
+      cli('crmDraft', 'crm', 'draft', contact, '--agent', 'bo', '--project', 'atlas', '--body', 'A short hello.');
+      cli('crmRun', 'run');
+      const away = /Added contact ([0-9a-f]{8})/.exec(cli('crmAdd2', 'crm', 'add', '--name', 'Ilse Brandt', '--stage', 'lost').out)?.[1];
+      if (away) cli('crmArchive', 'crm', 'archive', away);
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end
