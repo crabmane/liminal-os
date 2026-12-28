@@ -223,6 +223,36 @@ Not built yet from the brief's academy list: evaluation sets, benchmarks, model 
 regression runs. They need real model runs to mean anything and are planned with the model
 router in phase 5. Skill libraries stay with the existing skill registry until then.
 
+### 2d · Treasury and spending limits (done, 2026-12-28)
+
+Harness schema 15 adds `spend_limits`. `src/harness/treasury.js` is the only writer.
+
+- **Recorded use**: tokens from `step.model` events, for the organization, each department (as
+  it was when each call was sent) and each agent, for today, this month and in total. Estimated
+  counts are marked. **No amount of money is shown**: nothing in the app knows a price yet, and
+  the screen and command line say so. Days and months are counted in UTC.
+- **Limits that pause**: the owner sets a limit in tokens for an agent, a department or the
+  organization, per day, per month or in total. The runner asks before it starts a task and
+  before every model call. At a limit the task goes back to the queue as it stands and is picked
+  up again when the period turns over or the limit is raised; nothing is cancelled and no step
+  is repeated. The agent is shown blocked. The pause and the release are each recorded once
+  (`treasury.paused`, `treasury.resumed`).
+- **Honest about what it is**: one call can pass a limit by the size of its own reply, so this is
+  a pause at a threshold and not a guarantee about a bill. Scripted (not AI) work uses no tokens
+  and is never paused. Budget records written at headquarters stay plans; only a limit holds work.
+- Only the owner sets or removes a limit; no tool an agent can call touches one.
+- Events: `treasury.limit`, `treasury.paused`, `treasury.resumed`. Command line:
+  `treasury report|limits|limit|unlimit`. Window: panel `treasury`, from the Observatory's menu
+  and the Executive Headquarters.
+
+Evidence (Linux): `test/harness-treasury.test.js` (6 tests with the harness's own clock set by
+the test; three fail when the runner's gate is set aside) and `test/treasury-ui.test.mjs`.
+`xvfb-run -a npm run accept:ui` passed 83 of 83, with a step that checks the shown total against
+the record and sets and removes a limit. Picture: [evidence/treasury.png](evidence/treasury.png).
+
+Not built yet: prices and money, revenue and expense entries, alerts, hardware use by agent.
+Those are phase 6.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when

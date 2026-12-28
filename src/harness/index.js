@@ -23,6 +23,7 @@ const { Organization } = require('./org');
 const { Personnel } = require('./personnel');
 const { Autonomy } = require('./autonomy');
 const { Academy } = require('./academy');
+const { Treasury } = require('./treasury');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -153,6 +154,7 @@ class Harness {
     this.personnel = new Personnel(this);
     this.autonomy = new Autonomy(this);
     this.academy = new Academy(this);
+    this.treasury = new Treasury(this);
     this.recover();
     this.dev.recover();
     this.workers.recover();

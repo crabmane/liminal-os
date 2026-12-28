@@ -17,6 +17,7 @@ const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
 const ACADEMY = require('./academy');
+const TREASURY = require('./treasury');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -190,6 +191,10 @@ class HarnessHub {
       harnessAcademyUpdate: (id, patch, version) => use().harness.academy.update(id, patch, version),
       harnessAcademyRetire: (id, version, retired) => use().harness.academy.retire(id, version, retired),
       harnessAcademyFromReview: (reviewId) => use().harness.academy.fromReview(reviewId),
+      // Treasury: recorded token use and the owner's limits that pause work. No amount of money is known or shown.
+      harnessTreasury: () => { const t = use().harness.treasury; return { report: t.report(), limits: t.limits(), scopes: TREASURY.SCOPES, periods: TREASURY.PERIODS }; },
+      harnessTreasuryLimit: (input, revision) => use().harness.treasury.setLimit(input, revision),
+      harnessTreasuryUnlimit: (id, revision) => use().harness.treasury.removeLimit(id, revision),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
       harnessRehire: (id, version) => use().harness.hr.rehire(id, version),

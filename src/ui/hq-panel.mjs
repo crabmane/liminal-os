@@ -60,7 +60,7 @@ export async function hqPanel(ctx){
   out.append(plaque);
   if(org.mission)out.append(text(org.mission));
   out.append(text(org.counts.agents+' agent(s) · '+org.counts.departments+' department(s) · '+org.counts.projects+' project(s)',true),
-    row(button('HR Department',()=>open('hr')),button('Command Mode',()=>open('command')),button('Worlds',()=>open('worlds'))));
+    row(button('HR Department',()=>open('hr')),button('Command Mode',()=>open('command')),button('Treasury',()=>open('treasury')),button('Worlds',()=>open('worlds'))));
 
   const name=line('Organization name',org.limits.name,org.name), mission=area('Mission',org.limits.mission,org.mission);
   const tagline=line('Tagline',org.limits.tagline,org.identity.tagline), emblem=select('Emblem',[['','No emblem'],...org.emblems.map(e=>[e,e])],org.identity.emblem??'');

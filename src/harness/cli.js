@@ -51,6 +51,9 @@ Commands
                                   L is colony, department, project or agent; later tasks are given it to read
   academy edit <id> [--title T] [--body B] | academy retire <id> | academy restore <id> | academy from-review <review id>
                                   reading only: no model is trained or tuned, and no permission changes
+  treasury report | treasury limits
+  treasury limit --layer agent|department|organization [--owner N] --every day|month|total --max-tokens N
+  treasury unlimit <limit id>     limits are in tokens and pause work before the next model call; no price is known
   org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
   org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
   org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
@@ -219,6 +222,32 @@ function memoryCommand(h, sub, rest, o, out) {
 }
 
 // repo status|init|import|diff|log|commit|patch <project>
+// The Treasury: recorded token use, and the owner's limits that pause work.
+function treasuryCommand(h, sub = 'report', rest, o, out) {
+  const t = h.treasury;
+  const row = (l) => `${short(l.id)}  ${(l.scope === 'organization' ? 'organization' : `${l.scope} ${l.ownerName ?? '(removed)'}`).padEnd(24)} ${l.period.padEnd(6)} ${l.used} of ${l.tokens} tokens${l.estimated ? ' (partly estimated)' : ''}${l.reached ? '  PAUSING WORK' : ''}`;
+  switch (sub) {
+    case 'report': {
+      const r = t.report();
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      const line = (name, x) => out(`  ${name.padEnd(22)} today ${String(x.day.tokens).padStart(9)}   this month ${String(x.month.tokens).padStart(10)}   in total ${String(x.total.tokens).padStart(11)}`);
+      out('Recorded tokens'); line('Organization', r.organization);
+      for (const d of r.departments) line('Dept ' + d.name, d);
+      for (const a of r.agents) line(a.name + (a.onStaff ? '' : ' (former)'), a);
+      out('Cost: unknown. ' + r.note); return 0;
+    }
+    case 'limits': { const list = t.limits(); if (!list.length) out('No limits.'); for (const l of list) out(row(l)); return 0; }
+    case 'limit': {
+      const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments() }[o.layer];
+      const input = { scope: o.layer, ownerId: owners ? byName(owners, o.owner, o.layer).id : null, period: o.every, tokens: whole(o['max-tokens'], 'max-tokens') };
+      const cur = t.limits().find(l => l.scope === input.scope && l.ownerId === input.ownerId && l.period === input.period);
+      out(row(t.setLimit(input, cur?.revision))); return 0;
+    }
+    case 'unlimit': { const hits = t.limits().filter(l => rest[0] && l.id.startsWith(rest[0])); if (hits.length !== 1) throw Error(`No single limit "${rest[0] || ''}".`); t.removeLimit(hits[0].id, hits[0].revision); out('Removed.'); return 0; }
+    default: throw Error('Use: treasury report|limits|limit|unlimit (see help)');
+  }
+}
+
 // The Training Academy: standing instructions that later tasks are given to read.
 function academyCommand(h, sub = 'list', rest, o, out) {
   const a = h.academy;
@@ -484,6 +513,9 @@ function line(h, e) {
     'academy.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}" (v${d.version})`,
     'academy.retired': () => `${d.retired ? 'retired' : 'restored'} instruction "${d.title}"`,
     'academy.applied': () => `given ${d.count} standing instruction(s) to read`,
+    'treasury.limit': () => d.removed ? `spending limit removed (${d.scope}, ${d.period})` : `spending limit set: ${d.tokens} tokens per ${d.period} (${d.scope})`,
+    'treasury.paused': () => `work paused at a spending limit: ${d.used} of ${d.tokens} tokens (${d.scope}, ${d.period})`,
+    'treasury.resumed': () => `spending limit no longer holds work (${d.scope}, ${d.period})`,
     'org.created': () => `organization ${d.name} founded`,
     'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,
     'org.record.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}"`,
@@ -834,6 +866,7 @@ async function main(argv, out = console.log) {
       }
       case 'org': return orgCommand(h, sub, rest, o, out);
       case 'hr': return hrCommand(h, sub, rest, o, out);
+      case 'treasury': return treasuryCommand(h, sub, rest, o, out);
       case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');

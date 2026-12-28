@@ -98,11 +98,14 @@ class Runner {
     if (this.active && !this.paused) {
       this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
       this.h.automation.startChecks(); // workflow check steps run only in the process that executes
-      const busy = new Set([...this.running.values()].map(r => r.agentId));
+      const busy = new Set([...this.running.values()].map(r => r.agentId)), held = new Map();
       // A suspended agent's queued tasks wait where they are until the owner reinstates the agent.
       for (const t of this.h.all("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid")) {
         if (this.running.size >= this.concurrency) break;
         if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
+        // A spending limit the owner set holds a model's task in the queue; a script uses no tokens.
+        if (!held.has(t.agent_id)) held.set(t.agent_id, !this.h.agent(t.agent_id).scripted && !!this.h.treasury.gate(t.agent_id));
+        if (held.get(t.agent_id)) continue;
         busy.add(t.agent_id);
         const ctl = new AbortController();
         this.running.set(t.id, { agentId: t.agent_id, ctl });
@@ -134,6 +137,13 @@ class Runner {
           continue;
         }
         last = null;
+        // The owner's spending limits, checked before every model call. At one, the task goes back to
+        // the queue as it stands and is picked up again when the limit lets go.
+        const paused = h.agent(t.agentId).scripted ? null : h.treasury.gate(t.agentId);
+        if (paused) {
+          h.events.transaction(() => { h.setStatus(id, 'queued', paused.reason); h.agentState(t.agentId, 'blocked', id, paused.reason); });
+          return;
+        }
         const over = this.overBudget(t);
         if (over) {
           h.events.append('task.budget', over.event, { agentId: t.agentId, taskId: id });

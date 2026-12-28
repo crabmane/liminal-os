@@ -63,6 +63,7 @@ try {
     cli('hrTitle', 'hr', 'title', 'ada', '--title', 'Chart Engineer');
     cli('hrReview', 'hr', 'review', 'ada', 'commended', '--message', 'Clear notes.');
     cli('hrLevel', 'hr', 'level', 'bo', '3');
+    cli('treasuryLimit', 'treasury', 'limit', '--layer', 'organization', '--every', 'month', '--max-tokens', '5000000');
     cli('orgFound', 'org', 'found', '--name', 'Tidewater Works', '--body', 'Make tide tables people can trust.');
     cli('orgRecord', 'org', 'add', 'procedure', '--title', 'Checking a table', '--body', 'Compare with the gauge.', '--department', 'workshop');
     cli('orgBudget', 'org', 'add', 'budget', '--title', 'Workshop, monthly', '--input', '{"period":"month","tokens":200000}');

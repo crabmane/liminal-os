@@ -207,6 +207,15 @@ const MIGRATIONS = Object.freeze([
     CREATE TABLE instruction_uses(
       task_id TEXT NOT NULL REFERENCES tasks(id), instruction_id TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(task_id, instruction_id));
   `),
+  // 15: the Treasury's spending limits (Enterprise District), in tokens, for an agent, a department
+  // or the organization, over a day, a month or in total. The index serves the count of recorded use.
+  (db) => db.exec(`
+    CREATE TABLE spend_limits(
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN ('agent','department','organization')), owner_id TEXT,
+      period TEXT NOT NULL CHECK(period IN ('day','month','total')), tokens INTEGER NOT NULL CHECK(tokens>=0),
+      revision INTEGER NOT NULL DEFAULT 1, paused_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX events_type ON events(type, at);
+  `),
 ]);
 
 function refuseNewer(db, known) {

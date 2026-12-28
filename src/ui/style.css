@@ -536,3 +536,11 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .academy details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .academy label{display:grid;gap:.2rem;margin:.35rem 0}
 .academy textarea,.academy input,.academy select{max-width:100%}
+
+/* Treasury (Enterprise District) */
+.treasury table{border-collapse:collapse;width:100%;font-family:monospace}
+.treasury th,.treasury td{text-align:right;padding:.25rem .5rem;border-bottom:1px solid #475b80}
+.treasury th:first-child,.treasury td:first-child{text-align:left}
+.treasury details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.treasury label{display:grid;gap:.2rem;margin:.35rem 0}
+.treasury input,.treasury select{max-width:100%}

@@ -1689,6 +1689,33 @@ let app;
     check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', false, String(e));
   }
 
+  // Enterprise District: the Treasury, from the Observatory's menu. A limit far above anything this
+  // run records is set and removed again, so no check after this one is held back by it.
+  try {
+    const treasury = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessTreasury'));
+    const usageSeen = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessUsage'));
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Treasury');
+    const before = await treasury(), shownTreasury = await p.locator('#panel').innerText();
+    if (!(await p.locator('[aria-label="New limit in tokens"]').isVisible())) await p.locator('#panel summary', { hasText: 'Set a limit' }).click({ timeout: 10000 });
+    await p.fill('[aria-label="New limit in tokens"]', '900000000', { timeout: 10000 });
+    await click(p, 'Save new limit');
+    const set = (await treasury()).limits.find(l => l.scope === 'organization' && l.period === 'month');
+    await shot(p, 'treasury');
+    await click(p, 'Remove limit for The organization, each month');
+    const after = await treasury(), recorded = await usageSeen();
+    const total = Object.values(recorded.agents).reduce((n, a) => n + (a.tokensIn ?? 0) + (a.tokensOut ?? 0), 0);
+    const parts = {
+      shown: /cost: unknown/i.test(shownTreasury) && /no amount of money is shown/i.test(shownTreasury),
+      matchesTheRecord: before.report.organization.total.tokens === total,
+      set: !!set && set.tokens === 900000000 && set.reached === false && set.used === before.report.organization.month.tokens,
+      removed: after.limits.length === before.limits.length,
+    };
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', Object.values(parts).every(Boolean), { ...parts, total, shownTotal: before.report.organization.total.tokens });
+  } catch (e) {
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {
