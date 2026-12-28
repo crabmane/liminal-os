@@ -3165,6 +3165,19 @@ Eight unit tests are new and two are changed; they run in the `export` job. The 
 
 Limits. Written without a Mac: only the hosted packaged jobs show whether the app takes the library and which of the two ways it uses. A picture handed over is not known to have been shown. The app carries two short extra calls a picture while it is measured, so its processor time there is not to the last tenth the shipped app's. No graphics card of its own, no Raspberry Pi and no person are in this.
 
+### Finding a page, a district or a crew member
+
+Electron got its Station Finder on 26 December 2026. This edition had thirty-odd pages behind twelve districts and the World Directory, and no way to ask for one by name. Ctrl+K, or Command+K on a Mac, now opens one box from anywhere; so do the button beside the district list and the last button of the World Directory.
+
+- It lists the pages, the twelve districts and the crew on staff. Typed words are looked for in the name, a district's number, and the other words said about a row. Enter opens the first match; Down goes to the list.
+- `src/station_finder.gd` opens a page through the same function its own button calls. It runs nothing that is typed, saves nothing and sends nothing.
+- Capitals and accents do not count: "jose" finds José.
+- Both editions are held to one file, `tests/fixtures/station-finder.json`: eight rows and twenty-three questions, with what each must find, in order. `test/station-finder-shared.test.mjs` reads it for Electron, `tests/station_finder_smoke.gd` for Godot.
+- The Godot check also types with keys, opens every row, and reads the saved profile before and after typing. A unit test holds the list to the captions of the district pages and the World Directory, so a page added there without a row in the finder stops it.
+- Tab passes the button beside the district list by, and the World Directory's button stands last. The key lists of the packaged journeys count Tabs and are unchanged.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this are its first. Electron's pinned apps, recent choices and route preview are not brought over. The rooms of the mall floor are not listed; the pages they open are. A page inside another, such as the Research Lab, is found under the page it opens from. No journey presses these keys in a packaged app yet, and no person has tried it.
+
 ## Magnitude local inference adapter (preview)
 
 Electron Command Mode has a named Magnitude provider with a fixed local-only OpenAI-compatible endpoint; agent budgets and tool approvals are unchanged. Godot 2D built-in Crew Chat has a separately disabled-by-default permission, exact preview, direct local request and metered receipt. No install, model download, network exposure, remote worker access, Godot 3D inference UI or live model/hardware verification. See [setup and limitations](../MAGNITUDE.md). Synthetic protocol tests cover request path, credentials, local-only scope, usage and permission rejection.

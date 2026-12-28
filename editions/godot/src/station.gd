@@ -41,6 +41,7 @@ const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
 const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
+const StationFinder = preload("res://src/station_finder.gd")
 
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
@@ -60,6 +61,7 @@ var colony_panel: RefCounted
 var capture_panel := CapturePanel.new()
 var guide_check_panel: RefCounted
 var wings_panel: RefCounted
+var station_finder := StationFinder.new()
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -271,7 +273,24 @@ func _layout() -> void:
 	directory = OptionButton.new()
 	directory.accessibility_name = "District"
 	directory.get_popup().accessibility_name = "Districts"
-	side.add_child(directory)
+	directory.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var places := HBoxContainer.new()
+	side.add_child(places)
+	places.add_child(directory)
+	# The key works everywhere, and the World Directory ends with the same page. Tab passes this one by,
+	# so the keys that already led from the top of the window into a page still do.
+	var find := Button.new()
+	find.text = "Find"
+	find.accessibility_name = StationFinder.ENTRY
+	find.tooltip_text = StationFinder.ENTRY
+	find.focus_mode = Control.FOCUS_NONE
+	var find_key := InputEventKey.new()
+	find_key.keycode = KEY_K
+	find_key.command_or_control_autoremap = true
+	find.shortcut = Shortcut.new()
+	find.shortcut.events = [find_key]
+	find.pressed.connect(station_finder.open.bind(self))
+	places.add_child(find)
 	for d: Dictionary in atlas.data.districts:
 		directory.add_item(d.n + "  " + d.name)
 	directory.item_selected.connect(func(i: int) -> void: _select(atlas.data.districts[i].id))
@@ -414,6 +433,7 @@ func _world_panel() -> void:
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+	_btn(StationFinder.ENTRY, station_finder.open.bind(self))
 	names.grab_focus()
 
 func _open_shared_tool(open_panel: Callable) -> void:

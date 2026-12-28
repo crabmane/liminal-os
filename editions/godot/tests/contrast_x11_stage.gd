@@ -221,6 +221,7 @@ func _visit_saved() -> void:
 		["World Directory", directory],
 		["World Directory > Journey log", directory + ["Journey log"]],
 		["World Directory > Plan a destination", directory + ["Plan a destination"]],
+		["World Directory > the finder", directory + ["Find a page, district or crew member"]],
 		["World Directory > June chosen", directory + [[0, "June"]]],
 		["carriage desk", directory + [[0, "You"], "Open ETERNAL TRANSIT carriage desk"]],
 		["SOMNIA > East Gardens", somnia + ["East Gardens"]],
