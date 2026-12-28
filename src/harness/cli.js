@@ -95,15 +95,15 @@ Commands
   campaign submit|approve|unpiece <piece id> | campaign back <piece id> [--note WHY]   your approval is for the exact wording
   campaign published <piece id> [--url https://...]   your record that you put it out; the app publishes nothing
   campaign draft <piece id> --agent N [--body REQUEST] | campaign use|drop <piece id>   an agent's draft is a proposal until you use it
-  ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month, UTC)
+  ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
   ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
-             [--project N] [--department N] [--agent N]      your own record; nothing is paid or charged
+             [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
   ledger edit <id> [--amount A] [--currency C] [--category C] [--note M] [--day D] | ledger remove <id>
   ledger summary [--from D --to D]   sums per currency, by category, project, department and agent
   ledger recurring                   what comes round; ledger repeat --kind K --amount A --currency C --every week|month|year [--day D] ...
   ledger post <id> | ledger end <id> record the occurrence that is due (never by itself) | end a recurring item
   ledger price --provider P --model M --in-price A --out-price A --currency C   your price per million tokens
-  ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate)
+  ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate; calls are counted by UTC day)
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
   models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
                                   add a model to fall back to (at most 3); off this computer only if you say so
@@ -504,7 +504,7 @@ function ledgerCommand(h, sub = 'list', rest, o, out) {
     case 'list': {
       const r = l.list({ ...range(), ...(o.kind === undefined ? {} : { kind: o.kind }) });
       if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
-      out(`Entries from ${day(r.from)} to ${day(r.to)} (UTC days)`);
+      out(`Entries from ${day(r.from)} to ${day(r.to)}`);
       if (!r.entries.length) out('None.');
       for (const e of r.entries) out(row(e));
       if (r.total > r.entries.length) out(`${r.total - r.entries.length} more not shown.`);
@@ -516,7 +516,7 @@ function ledgerCommand(h, sub = 'list', rest, o, out) {
     case 'summary': {
       const s = l.summary(range());
       if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
-      out(`From ${day(s.from)} to ${day(s.to)} (UTC days). Currencies are never added together.`);
+      out(`From ${day(s.from)} to ${day(s.to)}. Currencies are never added together.`);
       if (!s.totals.length) out('No entries.');
       for (const t of s.totals) out(`${t.currency}: revenue ${money(t.revenue)}, expenses ${money(t.expense)}, net ${money(t.net)} (${t.entries} entr${t.entries === 1 ? 'y' : 'ies'})`);
       for (const [title, list] of [['By category', s.byCategory], ['By project', s.byProject], ['By department', s.byDepartment], ['By agent', s.byAgent]]) {
@@ -545,7 +545,7 @@ function ledgerCommand(h, sub = 'list', rest, o, out) {
     case 'costs': {
       const c = l.modelCosts(range());
       if (o.json) { out(JSON.stringify(c, null, 2)); return 0; }
-      out(`Model calls recorded from ${day(c.from)} to ${day(c.to)} (UTC days)`);
+      out(`Model calls recorded from ${day(c.from)} to ${day(c.to)}, counted by UTC day`);
       if (!c.models.length) out('None.');
       for (const m of c.models) out(`  ${(m.provider + ' ' + m.model).padEnd(34)} ${String(m.calls).padStart(5)} call(s)  ${m.tokensIn} in / ${m.tokensOut} out${m.tokensEstimated ? ' (partly estimated)' : ''}  ${m.priced ? '~' + money(m.cost, m.currency) : 'no price written'}`);
       for (const t of c.totals) out(`Estimated: ~${money(t.cost, t.currency)}`);

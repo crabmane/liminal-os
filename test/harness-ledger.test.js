@@ -14,7 +14,10 @@ const { removeLater } = require('./tempdir');
 
 const D = (y, m, d) => Date.UTC(y, m - 1, d);
 
-function world(t, at = Date.UTC(2027, 0, 31, 12)) {
+// The clock starts at ten in the morning of 31 January 2027 on this computer's calendar, so "today"
+// is the 31st in every time zone. That moment is also in January by UTC anywhere from UTC-12 to
+// UTC+14, which the model-cost estimate needs: it counts recorded calls by UTC day.
+function world(t, at = new Date(2027, 0, 31, 10).getTime()) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-ledger-'));
   removeLater(dir);
   const clock = { at };

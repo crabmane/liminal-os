@@ -11,8 +11,17 @@ export async function ledgerPanel(ctx){
   const {call,act,say,open,node,button,row,text,box}=ctx;
   // A day the calendar does not have (2027-02-31) is not a date: it is never moved to another day.
   const date=v=>{const s=v.trim(),at=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===s?at:NaN;};
-  const q={...(ui.from?{from:date(ui.from)}:{}),...(ui.to?{to:date(ui.to)}:{})};
-  const book=await call('harnessLedger',q), state=await call('harnessState');
+  const load=()=>call('harnessLedger',{...(ui.from?{from:date(ui.from)}:{}),...(ui.to?{to:date(ui.to)}:{})});
+  // If the harness will not show the range that is kept, the range is forgotten and this month is
+  // drawn, with the reason said: the page is never left with an error and none of its controls.
+  let book;
+  try{book=await load();}
+  catch(err){
+    if(!ui.from&&!ui.to)throw err;
+    ui.from='';ui.to='';book=await load();
+    say('Those days cannot be shown: '+err.message+' This month is shown instead.');
+  }
+  const state=await call('harnessState');
   const out=node('section',null,{class:'ledger'});
   const field=(name,el)=>{const label=node('label');label.append(node('span',name),el);return label;};
   const select=(caption,items,value)=>{
@@ -26,16 +35,23 @@ export async function ledgerPanel(ctx){
   // Hundredths in, a figure with two decimals out; and the other way for what is typed.
   const money=(n,cur)=>(n<0?'-':'')+Math.floor(Math.abs(n)/100).toLocaleString('en-US')+'.'+String(Math.abs(n)%100).padStart(2,'0')+(cur?' '+cur:'');
   const cents=v=>{const m=/^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(v.trim());return m?Number(m[1])*100+Number((m[2]??'').padEnd(2,'0')):NaN;};
+  // What is typed is checked here and answered in the form it is typed in. The harness speaks of
+  // whole hundredths, which is how a caller sends a figure, not how the owner types one.
+  const amount=v=>{const n=cents(v);if(!(n>0))throw Error('Give the amount like 12.50: above 0, digits only, with a point before the decimals and at most two of them.');return n;};
+  const price=v=>{const n=cents(v);if(!(n<=book.limits.price))throw Error('Give each price like 0.50: digits only, with a point before the decimals and at most two of them, from 0 to '+money(book.limits.price).replaceAll(',','')+'.');return n;};
   const whose=e=>[e.projectName,e.departmentName,e.agentName].filter(Boolean).join(', ');
   const some=(list)=>[['','None'],...list.map(x=>[x.id,x.name])];
   const s=book.summary, unique=namer(['new entry','new recurring item','new price']);
 
   out.append(text('Your own record of money in and out. Nothing here pays, charges or asks a provider for a bill: an entry is something you wrote down.'),
-    text('Amounts are kept to two decimals. Currencies are never added together or converted. Days are counted in UTC.',true));
+    text('Amounts are kept to two decimals. Currencies are never added together or converted. Today and this month follow this computer\'s calendar.',true));
 
   const from=line('Ledger from',ui.from||day(book.from),10,{placeholder:'YYYY-MM-DD'}), to=line('Ledger to',ui.to||day(book.to),10,{placeholder:'YYYY-MM-DD'});
   out.append(row(field('From',from),field('To',to),button('Show these days',()=>act(async()=>{
-    if(!Number.isFinite(date(from.value))||!Number.isFinite(date(to.value)))throw Error('Give both days as dates like 2027-03-31.');
+    const first=date(from.value), last=date(to.value);
+    if(!Number.isFinite(first)||!Number.isFinite(last))throw Error('Give both days as dates like 2027-03-31.');
+    // Refused before it is kept: a range the harness refuses would be asked for on every draw.
+    if(last<first)throw Error('The last day is before the first. Put the earlier day in From and the later in To.');
     ui.from=from.value.trim();ui.to=to.value.trim();ui.edit=null;ui.confirm=null;
   })),button('This month',()=>act(async()=>{ui.from='';ui.to='';ui.edit=null;ui.confirm=null;}))));
 
@@ -51,7 +67,8 @@ export async function ledgerPanel(ctx){
     out.append(table);
   }
 
-  out.append(node('h3','Model calls in these days, at your prices'),text(book.costs.note,true));
+  out.append(node('h3','Model calls in these days, at your prices'),text(book.costs.note,true),
+    text('Calls are counted by the day in UTC, which near midnight is not always the day here.',true));
   if(!book.costs.models.length)out.append(text('No model call is recorded in these days.',true));
   else{
     const table=node('table',null,{class:'ledger-sums'}), head=node('tr');
@@ -75,7 +92,7 @@ export async function ledgerPanel(ctx){
   prices.append(box(field('Provider, as the table shows it',pp),field('Model',pm),field('Per million tokens in',pi),field('Per million tokens out',po),field('Currency',pc),
     row(button('Save new price',()=>act(async()=>{
       const have=book.prices.find(p=>p.provider===pp.value.trim()&&p.model===pm.value.trim());
-      const p=await call('harnessLedgerPrice',{provider:pp.value,model:pm.value,inputPerMillion:cents(pi.value),outputPerMillion:cents(po.value),currency:pc.value.trim().toUpperCase()},have?have.revision:null);
+      const p=await call('harnessLedgerPrice',{provider:pp.value,model:pm.value,inputPerMillion:price(pi.value),outputPerMillion:price(po.value),currency:pc.value.trim().toUpperCase()},have?have.revision:null);
       say('Your price for '+p.provider+' '+p.model+' is saved.');
     }),true))));
   out.append(prices);
@@ -91,9 +108,9 @@ export async function ledgerPanel(ctx){
 
   const form=(prefix,v={})=>({kind:select(prefix+' kind',book.kinds.map(k=>[k,KIND[k]]),v.kind??'expense'),amount:line(prefix+' amount',v.amount!=null?money(v.amount).replaceAll(',',''):'',14,{inputmode:'decimal',placeholder:'12.50'}),
     currency:line(prefix+' currency',v.currency??'',3,{placeholder:'EUR'}),category:line(prefix+' category',v.category??'',book.limits.category),memo:line(prefix+' memo',v.memo??'',book.limits.memo),
-    day:line(prefix+' day',v.day!=null?day(v.day):'',10,{placeholder:'YYYY-MM-DD, empty for today'}),project:select(prefix+' project',some(state.projects),v.projectId??''),
+    day:line(prefix+' day',v.day!=null?day(v.day):'',10,{placeholder:'YYYY-MM-DD, empty '+(v.day!=null?'keeps the day':'for today')}),project:select(prefix+' project',some(state.projects),v.projectId??''),
     department:select(prefix+' department',some(state.departments??[]),v.departmentId??''),agent:select(prefix+' agent',some(state.agents),v.agentId??'')});
-  const read=f=>({amount:cents(f.amount.value),currency:f.currency.value.trim().toUpperCase(),category:f.category.value,memo:f.memo.value,projectId:chosen(f.project)||null,departmentId:chosen(f.department)||null,agentId:chosen(f.agent)||null});
+  const read=f=>({amount:amount(f.amount.value),currency:f.currency.value.trim().toUpperCase(),category:f.category.value,memo:f.memo.value,projectId:chosen(f.project)||null,departmentId:chosen(f.department)||null,agentId:chosen(f.agent)||null});
   const when=f=>f.day.value.trim()===''?{}:{day:date(f.day.value)};
 
   out.append(node('h3','Entries ('+book.entries.length+(book.total>book.entries.length?' of '+book.total:'')+')'));

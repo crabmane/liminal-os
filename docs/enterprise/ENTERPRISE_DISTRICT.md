@@ -727,7 +727,18 @@ bank or a provider's billing, or starts a task.
   calendar, in any time zone: an entry made in the evening is dated that day, and what comes
   round falls due from the start of its day here. A day the calendar does not have
   (31 February) is refused on the page and the command line, never moved to another day. The
-  model-cost estimate counts recorded calls by days in UTC, as the Treasury does.
+  model-cost estimate counts recorded calls by days in UTC, as the Treasury does. Near midnight
+  that is not always the day here, so the page and the command line say it where they show the
+  estimate, and say of everything else that it follows this computer's calendar.
+- **What is typed on the page is answered in the form it is typed.** An amount is typed like
+  12.50 and a price like 0.50. A mistyped one is refused on the page in those words; the
+  harness's own wording about whole hundredths is for a caller that sends a figure, and on the
+  page it would lead the owner to type 1250 for 12.50. A range of days typed backwards is refused
+  before the page keeps it. If the harness will not show a range the page has kept, the page
+  forgets it and shows this month with the reason, so it is never left without its controls.
+  When an entry is changed, an empty day keeps its day; on a new entry an empty day is today.
+  Pinned in `test/ledger-ui.test.mjs` and `test/ledger-days.test.js`, which do not depend on the
+  time zone or the hour they run in; `test/harness-ledger.test.js` now holds in any time zone.
 - **What comes round** (rent, a subscription, a retainer) is the owner's statement of it. It is
   never recorded by itself: the owner records each occurrence with one press, on the day it was
   due, and one that is not due yet is refused. An item set for the 31st uses a short month's last
