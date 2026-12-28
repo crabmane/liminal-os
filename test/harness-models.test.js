@@ -1,0 +1,187 @@
+'use strict';
+// Enterprise District, phase 5a: the Model Lab. An agent's fallbacks are the owner's choice, the
+// runner moves to the next model only when the one before cannot be reached, and the record says
+// which model answered. The model here is a stand-in function handed to the real runner (a test
+// fixture, not inference); the health checks talk to a real HTTP server on this computer.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const providers = require('../src/harness/providers');
+const { Multiverse } = require('../src/core/multiverse');
+const { exportBackup, restoreBackup } = require('../src/core/backup');
+const { Harness } = require('../src/harness');
+const { Runner } = require('../src/harness/runner');
+const { health, MAX_FALLBACKS } = require('../src/harness/models');
+const { main } = require('../src/harness/cli');
+const { removeLater } = require('./tempdir');
+
+const reply = (model, text = 'ok') => ({ text, toolCalls: [], model, usage: { input: 10, output: 5, estimated: false } });
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) throw Error('timed out'); await new Promise((r) => setTimeout(r, 10)); } };
+const ollama = (model) => ({ kind: 'ollama', model });
+
+function world(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-'));
+  removeLater(dir);
+  const down = new Set(), asked = [];
+  const h = new Harness(dir);
+  // The stand-in: a model named in `down` cannot be reached; any other answers with its own name.
+  const r = new Runner(h, { chat: async (config, request) => {
+    if (config.kind === 'scripted') return providers.chat(config, request);
+    asked.push(config.model);
+    if (down.has(config.model)) throw Error(`Could not reach Ollama at http://127.0.0.1:11434. Is it running?`);
+    return reply(config.model, 'Answered by ' + config.model);
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Garden' });
+  const ada = h.createAgent({ name: 'Ada', provider: providers.validate(ollama('qwen3:8b')) });
+  const events = (type) => h.events.list({ limit: 1000 }).filter((e) => e.type === type);
+  return { dir, h, r, down, asked, project, ada, events };
+}
+
+test('fallbacks are the owner\'s list: at most three models, no script, none twice, and off this computer only when the owner says so', (t) => {
+  const { h, ada, events } = world(t);
+  const m = h.models;
+  let route = m.route(ada.id);
+  assert.deepEqual([route.primary.label, route.primary.where, route.primary.place, route.fallbacks, route.max], [h.agent(ada.id).providerLabel, 'here', 'on this computer', [], MAX_FALLBACKS]);
+  const set = (list, opts) => m.setFallbacks(ada.id, list, m.route(ada.id).revision, opts);
+  assert.throws(() => m.setFallbacks(ada.id, [ollama('llama3.2:3b')], route.revision + 5), /changed since you opened it/);
+  assert.throws(() => set([{ kind: 'scripted', script: [{ say: 'hi' }] }]), /A script is not a model/);
+  assert.throws(() => set([ollama('qwen3:8b')]), /same model as one before it/);
+  assert.throws(() => set([ollama('llama3.2:3b'), ollama('llama3.2:3b')]), /Fallback 2 is the same model/);
+  assert.throws(() => set([1, 2, 3, 4].map((n) => ollama('m' + n + ':latest'))), /at most 3 fallbacks/);
+  assert.throws(() => set([{ kind: 'ollama', model: 'gemma3:4b', endpoint: 'https://example.com:11434' }]), /This endpoint is on another machine|only used on this computer/);
+  assert.throws(() => set([{ kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true }]), /would send the task's text off it\. Say that you allow this/);
+  assert.throws(() => set([{ kind: 'claude-code', model: 'sonnet' }]), /would send the task's text off it/);
+  assert.throws(() => set([{ kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true, key: 'sk-not-allowed' }], { allowOffDevice: true }), /takes no "key" setting/);
+  assert.equal(events('route.saved').length, 0);
+
+  route = set([ollama('llama3.2:3b')]);
+  assert.deepEqual(route.fallbacks.map((p) => [p.model, p.where]), [['llama3.2:3b', 'here']]);
+  route = set([ollama('llama3.2:3b'), { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true }], { allowOffDevice: true });
+  assert.deepEqual(route.fallbacks.map((p) => [p.model, p.where, p.place]), [['llama3.2:3b', 'here', 'on this computer'], ['big-model', 'cloud', 'at a service on the internet']]);
+  assert.deepEqual(events('route.saved').map((e) => [e.data, e.agentId]), [[{ fallbacks: 1, offDevice: false }, ada.id], [{ fallbacks: 2, offDevice: true }, ada.id]]);
+  assert.ok(!JSON.stringify(route).includes('sk-'), 'a route holds the name of a key variable, never a key');
+  // A scripted agent has nothing to fall back from.
+  const bot = h.createAgent({ name: 'Bot', provider: { kind: 'scripted', script: [{ say: 'hi' }] } });
+  assert.throws(() => m.setFallbacks(bot.id, [ollama('llama3.2:3b')], m.route(bot.id).revision), /runs a script, not a model/);
+  assert.equal(m.route(bot.id).primary.scripted, true);
+});
+
+test('the runner moves to the next model only when one cannot be reached, and the record says which model answered', async (t) => {
+  const { h, down, asked, project, ada, events } = world(t);
+  const run = async (title) => { const task = h.createTask({ projectId: project.id, agentId: ada.id, title, goal: title }); await until(() => ['done', 'failed'].includes(h.task(task.id).status)); return h.task(task.id); };
+
+  // With no fallback, a model that cannot be reached fails the task, as before.
+  down.add('qwen3:8b');
+  let task = await run('Alone');
+  assert.equal(task.status, 'failed');
+  assert.match(task.error, /Could not reach Ollama/);
+  assert.equal(events('route.fallback').length, 0);
+
+  // With fallbacks: the first that can be reached answers, and nothing after it is asked.
+  h.models.setFallbacks(ada.id, [ollama('llama3.2:3b'), ollama('gemma3:4b')], h.models.route(ada.id).revision);
+  asked.length = 0;
+  task = await run('With a fallback');
+  assert.deepEqual([task.status, task.result], ['done', 'Answered by llama3.2:3b']);
+  assert.deepEqual(asked, ['qwen3:8b', 'llama3.2:3b'], 'the third model was never asked');
+  const moved = events('route.fallback').filter((e) => e.taskId === task.id);
+  assert.equal(moved.length, 1);
+  assert.match(moved[0].data.from, /qwen3:8b/);
+  assert.match(moved[0].data.to, /llama3\.2:3b/);
+  assert.match(moved[0].data.reason, /Could not reach Ollama/);
+  const step = events('step.model').filter((e) => e.taskId === task.id);
+  assert.deepEqual(step.map((e) => [e.data.provider, e.data.model]), [['ollama', 'llama3.2:3b']], 'the step is recorded under the model that really answered');
+  assert.deepEqual(h.models.moved(5).map((x) => [x.agentName, x.taskTitle]), [['Ada', 'With a fallback']]);
+
+  // When its own model is back, it is used again and nothing moves.
+  down.clear(); asked.length = 0;
+  task = await run('Back to normal');
+  assert.deepEqual([task.result, asked], ['Answered by qwen3:8b', ['qwen3:8b']]);
+  assert.equal(events('route.fallback').filter((e) => e.taskId === task.id).length, 0);
+
+  // When every model on the route is down, the task fails with the last error, each one recorded.
+  down.add('qwen3:8b').add('llama3.2:3b').add('gemma3:4b');
+  task = await run('All down');
+  assert.equal(task.status, 'failed');
+  assert.equal(events('provider.error').filter((e) => e.taskId === task.id).length, 3);
+  assert.equal(events('route.fallback').filter((e) => e.taskId === task.id).length, 2);
+});
+
+test('a health check asks a provider which models it has, sends no prompt, and keeps the key out of everything', async (t) => {
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    seen.push({ method: req.method, url: req.url, auth: req.headers.authorization ?? null });
+    const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.url === '/api/tags') return json(200, { models: [{ name: 'qwen3:8b', model: 'qwen3:8b' }] });
+    if (req.url === '/v1/models') return req.headers.authorization === 'Bearer the-real-key' ? json(200, { object: 'list', data: [{ id: 'big-model', object: 'model' }] }) : json(401, { error: 'bad key' });
+    json(404, {});
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+
+  assert.deepEqual(await health({ kind: 'ollama', model: 'qwen3:8b', endpoint: base }).then((x) => [x.ok, x.message]), [true, 'Ollama is running and has qwen3:8b.']);
+  assert.deepEqual(await health({ kind: 'ollama', model: 'llama3.2:3b', endpoint: base }).then((x) => [x.ok, x.message]), [false, 'Ollama is running, but llama3.2:3b is not pulled.']);
+  const open = { kind: 'openai-compatible', model: 'big-model', endpoint: base + '/v1', keyEnv: 'TEST_MODEL_KEY' };
+  const before = seen.length;
+  assert.deepEqual(await health(open, { env: {} }).then((x) => [x.ok, x.message]), [false, 'The environment variable TEST_MODEL_KEY is not set, so nothing was sent.']);
+  assert.equal(seen.length, before, 'with no key, no request was made');
+  const good = await health(open, { env: { TEST_MODEL_KEY: 'the-real-key' } });
+  assert.deepEqual([good.ok, /answered and lists big-model/.test(good.message)], [true, true]);
+  const bad = await health(open, { env: { TEST_MODEL_KEY: 'a-wrong-key' } });
+  assert.deepEqual([bad.ok, /refused the key \(HTTP 401\)/.test(bad.message)], [false, true]);
+  const other = await health({ ...open, model: 'unlisted-model' }, { env: { TEST_MODEL_KEY: 'the-real-key' } });
+  assert.deepEqual([other.ok, /does not list unlisted-model/.test(other.message)], [null, true]);
+  assert.equal((await health({ kind: 'scripted', script: [{ say: 'hi' }] })).ok, null);
+  assert.equal((await health({ kind: 'claude-code', model: 'sonnet' })).ok, null, 'what cannot be asked without running it is not asked');
+  assert.ok(seen.every((r) => r.method === 'GET'), 'only lists were asked for: no prompt was posted');
+  for (const result of [good, bad, other]) assert.ok(!JSON.stringify(result).includes('real-key') && !JSON.stringify(result).includes('wrong-key'));
+  await new Promise((r) => server.close(r));
+  const gone = await health({ kind: 'ollama', model: 'qwen3:8b', endpoint: base });
+  assert.deepEqual([gone.ok, /Could not reach Ollama at http:\/\/127\.0\.0\.1:\d+\. Is it running\?/.test(gone.message)], [false, true]);
+
+  // check() records one result for each provider on the route, and the route shows the latest.
+  const { h, ada, events } = world(t);
+  h.models.setFallbacks(ada.id, [{ kind: 'openai-compatible', model: 'big-model', endpoint: base + '/v1', keyEnv: 'TEST_MODEL_KEY' }], h.models.route(ada.id).revision);
+  const route = await h.models.check(ada.id, { env: { TEST_MODEL_KEY: 'the-real-key' }, timeoutMs: 1500 });
+  assert.deepEqual(events('provider.health').map((e) => [e.data.provider, e.data.model, e.data.ok, e.agentId]), [['ollama', 'qwen3:8b', 'no', ada.id], ['openai-compatible', 'big-model', 'no', ada.id]]);
+  assert.deepEqual([route.primary.health.ok, route.fallbacks[0].health.ok], [false, false]);
+  assert.ok(!JSON.stringify(h.events.list({ limit: 1000 })).includes('the-real-key'), 'no event holds the key');
+});
+
+test('a restored backup brings no fallback back', (t) => {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'models-backup-')));
+  const worlds = new Multiverse(path.join(parent, 'source'));
+  const open = [];
+  t.after(() => { try { for (const x of open) { try { x.close(); } catch {} } worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
+  const mall = worlds.active, h = new Harness(path.join(mall.root, 'harness'));
+  open.push(h);
+  const ada = h.createAgent({ name: 'Ada', provider: providers.validate(ollama('qwen3:8b')) });
+  h.models.setFallbacks(ada.id, [{ kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true }], h.models.route(ada.id).revision, { allowOffDevice: true });
+  h.close();
+  const archive = exportBackup(mall, parent), out = path.join(parent, 'restored');
+  restoreBackup(archive.folder, out);
+  const r = new Harness(path.join(out, 'harness'));
+  open.push(r);
+  assert.deepEqual(r.models.route(ada.id).fallbacks, [], 'the owner sets routes again after a restore');
+  assert.match(r.models.route(ada.id).primary.label, /qwen3:8b/);
+});
+
+test('the command line shows a route, adds and removes a fallback, and checks it', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-cli-'));
+  removeLater(dir);
+  const cli = async (...args) => { const lines = []; const code = await main([...args, '--dir', dir], (line) => lines.push(String(line))); return { code, text: lines.join('\n') }; };
+  assert.equal((await cli('agent', 'add', '--name', 'Ada', '--profession', 'Engineer', '--provider', 'ollama', '--model', 'qwen3:8b')).code, 0);
+  assert.match((await cli('models')).text, /Ada\n {2}uses\s+.*qwen3:8b.* on this computer/);
+  await assert.rejects(cli('models', 'fallback', 'ada', '--provider', 'claude-code', '--model', 'sonnet'), /would send the task's text off it/);
+  assert.match((await cli('models', 'fallback', 'ada', '--provider', 'ollama', '--model', 'llama3.2:3b')).text, /Ada now falls back to 1 model\(s\)\./);
+  assert.match((await cli('models', 'fallback', 'ada', '--provider', 'claude-code', '--model', 'sonnet', '--allow-off-device')).text, /Ada now falls back to 2 model\(s\)\./);
+  const shown = (await cli('models', 'show', 'ada')).text;
+  assert.match(shown, /then 1\s+.*llama3\.2:3b.* on this computer\n {2}then 2\s+.*sonnet.* at a service on the internet/);
+  assert.match((await cli('models', 'unfallback', 'ada')).text, /Ada now falls back to 1 model\(s\)\./);
+  await assert.rejects(cli('models', 'nonsense'), /Use: models/);
+});

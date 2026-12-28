@@ -71,6 +71,9 @@ function eventText(e,names,titles){
     case 'memory.ingested':return 'Document “'+d.document+'” filed as '+d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies');
     case 'memory.consolidated':return d.removed+' duplicate memor'+(d.removed===1?'y':'ies')+' merged';
     case 'memory.imported':return d.added+' memories imported, '+d.skipped+' skipped';
+    case 'route.saved':return who+'’s route was saved with '+d.fallbacks+' fallback'+(d.fallbacks===1?'':'s');
+    case 'route.fallback':return who+' moved from '+d.from+' to '+d.to+' · '+task;
+    case 'provider.health':return d.provider+' '+d.model+' · '+(d.ok==='yes'?'reachable':d.ok==='no'?'not reachable':'not asked');
     case 'plan.saved':return 'Plan “'+d.title+'” saved with '+d.steps+' step'+(d.steps===1?'':'s');
     case 'plan.state':return 'A plan is '+({active:'running',stopped:'stopped',done:'done'}[d.status]??d.status);
     case 'plan.step':return 'Plan step '+d.seq+' '+d.state+(d.state==='dispatched'?' to '+who:'')+' · '+task;

@@ -69,7 +69,7 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning` and `approvals` have landed; then `crm`, `marketing`, `studio`,
+- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals` and `models` have landed; then `crm`, `marketing`, `studio`,
   `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
@@ -465,6 +465,45 @@ the one it depends on is verified.
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
 | 10 | Documents, migration tests, packaging, release candidate | Owner authorizes; publishing is the release thread's |
+
+## Phase 5 — model routing, MCP, integrations
+
+### 5a · Model Lab: fallbacks, which model answered, reachability (done, 2026-12-28)
+
+Main already let each agent have its own provider: Ollama on this computer, an OpenAI-compatible
+endpoint, Claude Code, a worker machine, or a labelled script. If that one model could not be
+reached, the task failed. Harness schema 19 adds `agents.fallbacks`.
+
+- **Fallbacks are the owner's list.** Up to three more models for one agent, in order. Nothing is
+  routed to a model that is not on that agent's list, and only the providers this app can already
+  call can be on it. A subscription to a chat app is not assumed to give access to its models.
+- **Off this computer only when the owner says so.** A fallback that would send a task's text to
+  another machine, for an agent whose own model runs here, is refused unless the owner allows it
+  in the same step. The route shows where each model runs.
+- **A script is not a model.** It cannot be a fallback, and a scripted agent has none.
+- **The runner moves on only when a model cannot be reached.** Each failure is a `provider.error`,
+  each move a `route.fallback` with both models and the reason, and the step is recorded under
+  the model that really answered, so token counts and the Treasury stay true.
+- **A health check sends no prompt.** It asks Ollama (`GET /api/tags`) or an OpenAI-compatible
+  endpoint (`GET /models`) which models it has, and records the answer as `provider.health`. A
+  provider that cannot be asked without running it is shown as not asked. Keys are read only from
+  environment variables; with a key variable unset nothing is sent; no key appears in a result,
+  an event or an error. Opening the screen asks nothing: only the owner's press does.
+- **Restore.** A restored backup brings no fallback back: the owner sets routes again. The test
+  fails without it.
+
+Screen: **Model Lab**, on the Observatory menu. Command line: `models [show]`, `models fallback`,
+`models unfallback`, `models check`.
+
+Checked: `test/harness-models.test.js` (5; the health checks talk to a real HTTP server on this
+computer), `test/models-ui.test.mjs`, the schema 19 upgrade fixture. `npm run check`: 788 tests,
+787 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 92 of 92, with a step that
+compares every route on the page with the record and checks that opening the screen records no
+health check. Picture: [evidence/model-lab.png](evidence/model-lab.png).
+
+Not built yet in phase 5: choosing a model by task (capability, cost, latency, privacy), context
+compression, an MCP server over the harness with scoped and revocable grants, and integration
+adapters. No real provider was called: no Ollama runs in this container and no key was used.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

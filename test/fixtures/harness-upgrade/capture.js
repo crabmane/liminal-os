@@ -93,6 +93,9 @@ try {
       cli('planRun', 'run');
       cli('planDraft', 'plan', 'new', '--project', 'atlas', '--title', 'Next season', '--body', 'To be decided.');
     }
+    // An agent with a local model it is never asked to use here, and one model to fall back to.
+    cli('agentCy', 'agent', 'add', '--name', 'Cy', '--profession', 'Analyst', '--provider', 'ollama', '--model', 'qwen3:8b');
+    cli('modelsFallback', 'models', 'fallback', 'cy', '--provider', 'ollama', '--model', 'llama3.2:3b');
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

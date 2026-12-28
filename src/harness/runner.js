@@ -171,24 +171,34 @@ class Runner {
           // Sent only near the end of the budget: some endpoints refuse a cap above their model's own.
           if (room <= REPLY_CAP_FROM) request.maxOutputTokens = room;
         }
-        let reply;
-        try {
-          // A worker provider is answered by another machine through the Relay Tower.
-          // Checked again on every turn, not only when the agent was saved: a stored setting
-          // (say, from a restored backup) never reaches a model this app would refuse to set up.
-          const provider = providers.validate(agent.provider);
-          reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id })
-            : await this.chat(provider, { ...request, ...this.callOptions });
-        } catch (e) {
-          if (signal.aborted || e.aborted) throw e;
-          h.events.append('provider.error', { provider: agent.providerLabel, message: String(e.message || e).slice(0, 500) }, { agentId: agent.id, taskId: id });
-          throw e;
+        // The agent's own model first, then the fallbacks the owner put on its route, in order.
+        // A script has none. Which one answered is what the step records.
+        const route = providers.isScripted(agent.provider) ? [agent.provider] : [agent.provider, ...h.models.fallbacks(agent.id)];
+        const named = (c, i) => { if (i === 0) return agent.providerLabel; try { return providers.label(providers.validate(c)); } catch { return 'a setting this build refuses'; } };
+        let reply, answered = agent.provider;
+        for (let i = 0; ; i++) {
+          try {
+            // A worker provider is answered by another machine through the Relay Tower.
+            // Checked again on every turn, not only when the agent was saved: a stored setting
+            // (say, from a restored backup) never reaches a model this app would refuse to set up.
+            const provider = providers.validate(route[i]);
+            reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id })
+              : await this.chat(provider, { ...request, ...this.callOptions });
+            answered = route[i];
+            break;
+          } catch (e) {
+            if (signal.aborted || e.aborted) throw e;
+            const message = String(e.message || e).slice(0, 500);
+            h.events.append('provider.error', { provider: named(route[i], i), message }, { agentId: agent.id, taskId: id });
+            if (i + 1 >= route.length) throw e;
+            h.events.append('route.fallback', { from: named(route[i], i), to: named(route[i + 1], i + 1), reason: message.slice(0, 300) }, { agentId: agent.id, taskId: id });
+          }
         }
         if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true }); // a late reply is not kept
         if (TERMINAL.includes(h.task(id).status)) return; // cancelled by another process meanwhile
         // A reply cut off by our cap is incomplete: count it, but act on none of it.
         const cut = reply.truncated && reply.usage?.output >= request.maxOutputTokens;
-        h.recordStep(id, agent, cut ? { ...reply, toolCalls: [], protocolError: undefined } : reply, Date.now() - started, department);
+        h.recordStep(id, answered === agent.provider ? agent : { ...agent, provider: answered }, cut ? { ...reply, toolCalls: [], protocolError: undefined } : reply, Date.now() - started, department);
         if (cut) {
           const { used, max } = h.tokenBudget(id);
           h.events.append('task.budget', { limit: 'tokens', used, max }, { agentId: t.agentId, taskId: id });

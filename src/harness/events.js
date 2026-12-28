@@ -88,6 +88,11 @@ const TYPES = Object.freeze({
   'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
   'provider.error': { provider: 's', message: 's' },
+  // The Model Lab: the owner's fallbacks for an agent, a call that moved to the next model, and a
+  // provider asked whether it can be reached (no prompt is sent for that).
+  'route.saved': { fallbacks: 'i', offDevice: 'b' },
+  'route.fallback': { from: 's', to: 's', reason: 's' },
+  'provider.health': { provider: 's', model: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },

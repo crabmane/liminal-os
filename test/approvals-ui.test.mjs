@@ -20,7 +20,8 @@ test('the Approval Office shows what waits, and approving or denying there decid
   const { harness } = hub.open('w', root, { paused: false });
   t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
   const summary = { worldId: 'w', worldLabel: 'Mall', projects: [], receipts: [], jobs: [], events: [], paused: false };
-  window.mall = { call: async (key, ...args) => key === 'summary' ? { ...summary } : api[key](...args), onUpdate() {}, onHarness() {} };
+  // As the real window does (src/desktop/main.js): an action takes at most three arguments.
+  window.mall = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return key === 'summary' ? { ...summary } : api[key](...args); }, onUpdate() {}, onHarness() {} };
   const writer = (name, file) => harness.createAgent({ name, profession: 'Engineer', provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: file, content: 'Low tide at six.' } } }, { say: 'Wrote ' + file + '.' }] } });
   const ada = writer('Ada', 'notes.md'), bo = writer('Bo', 'table.md');
   const project = api.harnessProjectCreate({ name: 'Garden' });

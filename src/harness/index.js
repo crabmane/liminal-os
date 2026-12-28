@@ -27,6 +27,7 @@ const { Treasury } = require('./treasury');
 const { Library } = require('./library');
 const { Planning } = require('./planning');
 const { ApprovalOffice } = require('./approval-office');
+const { Models } = require('./models');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -161,6 +162,7 @@ class Harness {
     this.library = new Library(this);
     this.planning = new Planning(this);
     this.office = new ApprovalOffice(this);
+    this.models = new Models(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     this.memory.expire();

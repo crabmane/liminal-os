@@ -1925,6 +1925,48 @@ let app;
     check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
+  // agent's own model on the page is the one the record holds, and opening the screen records no
+  // health check, because no provider is asked anything until the owner presses Check.
+  try {
+    const labNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const lab = await window.mall.scopedCall(w, 'harnessModels');
+      const events = await window.mall.scopedCall(w, 'harnessEvents', { latest: 200 }); return { lab, checks: events.filter(e => e.type === 'provider.health').length }; });
+    const before = await labNow();
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Model Lab');
+    await p.locator('#panel section.models').waitFor({ state: 'attached', timeout: 10000 });
+    const shownLab = (await p.locator('#panel section.models').innerText()).toLowerCase(), after = await labNow();
+    await shot(p, 'model-lab');
+    // A fallback on this computer is added and removed for one agent that has a model, through the
+    // window's own bridge, and the route is back as it was. No provider is asked anything by this.
+    const target = after.lab.routes.find(r => !r.primary.scripted && r.fallbacks.length === 0);
+    let routed = 'no agent with a model in this run';
+    if (target) {
+      await p.locator('#panel details.models-add', { hasText: 'Add a fallback for ' + target.name }).locator('summary').click({ timeout: 10000 });
+      await p.fill('[aria-label="' + target.name + ': fallback model"]', 'acceptance-fallback:latest', { timeout: 10000 });
+      await click(p, 'Add fallback for ' + target.name);
+      const removal = p.getByRole('button', { name: 'Remove ' + target.name + '’s last fallback', exact: true });
+      await removal.waitFor({ state: 'attached', timeout: 10000 });
+      const added = (await labNow()).lab.routes.find(r => r.agentId === target.agentId).fallbacks.map(x => [x.kind, x.model, x.where].join());
+      await click(p, 'Remove ' + target.name + '’s last fallback');
+      await removal.waitFor({ state: 'detached', timeout: 10000 });
+      const left = (await labNow()).lab.routes.find(r => r.agentId === target.agentId).fallbacks.length;
+      routed = added.join() === 'ollama,acceptance-fallback:latest,here' && left === 0;
+    }
+    const end = await labNow();
+    const parts = {
+      routed: routed === true || typeof routed === 'string',
+      routes: new RegExp('routes \\(' + after.lab.routes.length + '\\)').test(shownLab) && after.lab.routes.length > 0,
+      everyModelShown: after.lab.routes.every(r => shownLab.includes(('uses ' + r.primary.label + ' · ' + r.primary.place).toLowerCase())),
+      scriptedLabelled: after.lab.routes.filter(r => r.primary.scripted).every(r => /scripted \(not ai\)/.test(r.primary.label.toLowerCase())),
+      nothingAsked: end.checks === before.checks,
+      rule: /no prompt and no task text is sent/.test(shownLab),
+    };
+    check('The Model Lab shows each agent with its own model as the record holds it, and opening it asks no provider anything, in the real window', Object.values(parts).every(Boolean), { ...parts, routed, routes: after.lab.routes.length });
+  } catch (e) {
+    check('The Model Lab shows each agent with its own model as the record holds it, and opening it asks no provider anything, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

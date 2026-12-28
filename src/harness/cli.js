@@ -75,6 +75,10 @@ Commands
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
+  models [show <agent>]           each agent's own model and its fallbacks, with the last health check
+  models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
+                                  add a model to fall back to (at most 3); off this computer only if you say so
+  models unfallback <agent> | models check <agent>   remove the last fallback | ask each provider if it can be reached
   plan list | plan show <id> | plan new --project N --title T --body OBJECTIVE [--max-tokens N]
   plan step <id> --title T --goal G --agent N [--after 1,2] [--max-tokens ESTIMATE] | plan unstep <id>
   plan propose <id> --agent N | plan accept <id>   ask an agent for a breakdown (a real task); use it
@@ -141,7 +145,7 @@ const OPTIONS = {
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
-  kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' },
+  kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -312,6 +316,21 @@ function academyCommand(h, sub = 'list', rest, o, out) {
     case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
     case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
     default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
+// The Model Lab: an agent's own model, the fallbacks the owner chose, and whether they can be reached.
+async function modelsCommand(h, sub = 'show', rest, o, out) {
+  const m = h.models;
+  const who = () => byName(h.agents(), rest[0], 'agent').id;
+  const line = (p, i) => `  ${i === 0 ? 'uses    ' : `then ${i}  `} ${p.label} ${p.place}${p.scripted ? ' (scripted, not AI)' : ''}${p.problem ? `  REFUSED: ${p.problem}` : ''}${p.health ? `  · ${p.health.ok === true ? 'reachable' : p.health.ok === false ? 'NOT reachable' : 'not asked'}: ${p.health.message}` : ''}`;
+  const show = (r) => { out(`${r.name}`); [r.primary, ...r.fallbacks].forEach((p, i) => out(line(p, i))); };
+  switch (sub) {
+    case 'show': { const list = rest[0] ? [m.route(who())] : m.routes(); if (!list.length) out('No agents.'); for (const r of list) show(r); out('A fallback is used only when the model before it cannot be reached. The record says which model answered.'); return 0; }
+    case 'fallback': { const id = who(), r = m.route(id); const next = m.setFallbacks(id, [...m.fallbacks(id), providerFrom(o, h)], r.revision, { allowOffDevice: !!o['allow-off-device'] }); out(`${next.name} now falls back to ${next.fallbacks.length} model(s).`); return 0; }
+    case 'unfallback': { const id = who(), r = m.route(id), cur = m.fallbacks(id); if (!cur.length) throw Error(`${r.name} has no fallback to remove.`); const next = m.setFallbacks(id, cur.slice(0, -1), r.revision, { allowOffDevice: true }); out(`${next.name} now falls back to ${next.fallbacks.length} model(s).`); return 0; }
+    case 'check': { const r = await m.check(who(), { env: process.env }); show(r); out('A check asks a provider which models it has. No prompt and no task text is sent.'); return 0; }
+    default: throw Error('Use: models [show <agent>] | models fallback|unfallback|check <agent> (see help)');
   }
 }
 
@@ -685,6 +704,9 @@ function line(h, e) {
     'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : d.via === 'summary' ? 'to summarize' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
     'memory.retention': () => d.removed ? `retention rule removed (${d.source} in ${d.scope ?? 'every layer'})` : `retention rule: ${d.source} in ${d.scope ?? 'every layer'} kept ${d.days} day(s)`,
     'memory.expired': () => `${d.count} ${d.source} ${d.count === 1 ? 'memory' : 'memories'} in ${d.scope ?? 'every layer'} removed after ${d.days} day(s)`,
+    'route.saved': () => `route saved with ${d.fallbacks} fallback(s)${d.offDevice ? ', one off this computer' : ''}`,
+    'route.fallback': () => `moved from ${d.from} to ${d.to}: ${d.reason}`,
+    'provider.health': () => `${d.provider} ${d.model} ${d.ok === 'yes' ? 'reachable' : d.ok === 'no' ? 'NOT reachable' : 'not asked'} (${d.ms} ms): ${d.message}`,
     'plan.saved': () => `plan "${d.title}" saved with ${d.steps} step(s)`,
     'plan.state': () => `plan ${short(d.planId)} is ${d.status}`,
     'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}`,
@@ -1022,6 +1044,7 @@ async function main(argv, out = console.log) {
       case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'library': return libraryCommand(h, sub, rest, o, out);
       case 'plan': return planCommand(h, sub, rest, o, out);
+      case 'models': return modelsCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');

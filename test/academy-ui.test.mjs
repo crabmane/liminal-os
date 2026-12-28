@@ -18,7 +18,8 @@ test('the Training Academy writes, rewords, retires and switches on instructions
   t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
   const api = hub.actions(() => ({ id: 'w', root, paused: true }));
   const summary = { worldId: 'w', worldLabel: 'Mall', projects: [], receipts: [], jobs: [], events: [], paused: true };
-  window.mall = { call: async (key, ...args) => key === 'summary' ? { ...summary } : api[key](...args), onUpdate() {}, onHarness() {} };
+  // As the real window does (src/desktop/main.js): an action takes at most three arguments.
+  window.mall = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return key === 'summary' ? { ...summary } : api[key](...args); }, onUpdate() {}, onHarness() {} };
   const lead = api.harnessAgentCreate({ name: 'Atlas', profession: 'Architect', provider: { kind: 'scripted' } });
   const project = api.harnessProjectCreate({ name: 'Archive Wing' });
   api.harnessPersonnelReview(lead.id, { rating: 'corrected', note: 'Dates go first.' });

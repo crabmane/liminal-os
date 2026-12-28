@@ -569,6 +569,15 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
 .library p,.library strong{overflow-wrap:anywhere}
 
+/* Model Lab (Enterprise District) */
+.models details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.models label{display:grid;gap:.2rem;margin:.35rem 0}
+.models input[type=text],.models select{max-width:100%}
+.models input[type=checkbox]{justify-self:start}
+.models p,.models strong,.models li,.models span{overflow-wrap:anywhere}
+.models ol{padding-left:1.4rem}
+.models li[data-where=cloud]>span,.models li[data-where=worker]>span{color:#ffd28a}
+
 /* Approval Office (Enterprise District) */
 .approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
 .approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}

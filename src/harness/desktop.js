@@ -306,6 +306,14 @@ class HarnessHub {
       harnessLibraryRemove: (id) => use().harness.library.remove(id),
       harnessLibraryAdopt: () => use().harness.library.adopt(),
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Model Lab: an agent's own model and the fallbacks the owner chose. A check sends no prompt.
+      harnessModels: () => { const m = use().harness.models; return { routes: m.routes(), moved: m.moved(20) }; },
+      // At most three arguments cross from the window, so the list and the owner's allowance travel together.
+      harnessModelsFallbacks: (agentId, input, revision) => {
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['list', 'allowOffDevice'].includes(k))) throw Error('A route change holds the list of fallbacks and whether one may leave this computer.');
+        return use().harness.models.setFallbacks(agentId, input.list, revision, { allowOffDevice: input.allowOffDevice === true });
+      },
+      harnessModelsCheck: (agentId) => use().harness.models.check(agentId, { env: this.options.env ?? process.env }),
       // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.
       harnessApprovalOffice: () => use().harness.office.view(),
       // Planning Room: the owner's objectives broken into steps that become real tasks in order.
