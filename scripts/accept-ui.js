@@ -1004,6 +1004,32 @@ let app;
     ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
 
+  // Enterprise District 4c: a cron schedule is saved as written and shown in words; a bad one is
+  // refused. The workflow stays off, so nothing starts, and the schedule is taken off again.
+  const cronRecord = () => p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    const flow = (await window.mall.scopedCall(w, 'harnessWorkflows')).find((x) => x.name === 'Morning digest');
+    return { schedule: flow?.schedule ?? null, enabled: !!flow?.enabled, nextRunAt: flow?.nextRunAt ?? null, shown: document.getElementById('panel').innerText };
+  });
+  await p.selectOption('[aria-label="Schedule"]', 'cron', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Cron expression"]', '0 7 * * 1-5', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForFunction(() => /on the cron schedule/i.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
+  const cronSaved = await cronRecord();
+  await p.selectOption('[aria-label="Schedule"]', 'cron', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Cron expression"]', '0 25 * * *', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForTimeout(600);
+  const cronRefused = await cronRecord();
+  await p.selectOption('[aria-label="Schedule"]', 'none', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForFunction(() => !/on the cron schedule/i.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
+  const cronOff = await cronRecord();
+  check('The Automation Plant saves a cron schedule as written, refuses a bad one, and starts nothing while the workflow is off',
+    cronSaved.schedule?.cron === '0 7 * * 1-5' && /on the cron schedule “0 7 \* \* 1-5” \(this computer’s local time\)/i.test(cronSaved.shown) &&
+    cronSaved.enabled === false && cronSaved.nextRunAt === null && cronRefused.schedule?.cron === '0 7 * * 1-5' && cronOff.schedule === null,
+    { saved: cronSaved.schedule, enabled: cronSaved.enabled, nextRunAt: cronSaved.nextRunAt, afterBad: cronRefused.schedule, after: cronOff.schedule });
+
   // Recover through the UI. The original selection and its finished run must survive.
   await p.click('.blueprint-review summary', { timeout: 10000 });
   await p.fill('[aria-label="Recovered workflow name"]', 'Spare digest', { timeout: 5000 });

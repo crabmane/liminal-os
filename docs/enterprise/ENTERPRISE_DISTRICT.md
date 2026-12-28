@@ -444,8 +444,35 @@ agent's write is approved on the screen and the file is written; another's is de
 of 91, with a step that compares the page's counts and newest line with the record. Picture:
 [evidence/approval-office.png](evidence/approval-office.png).
 
-Not built yet in phase 4: cron expressions and the further triggers of the Automation Control
-Room, milestones, a visual workflow builder, and standing authorizations (a narrow, revocable
+### 4c · Workflow schedules by cron expression (done, 2026-12-28)
+
+A workflow could start every few minutes or once a day. It can now also follow a cron expression,
+for "weekdays at seven" or "the first of the month".
+
+- **Five fields, numbers only.** Minute, hour, day of month, month, day of week, with `*`, lists,
+  ranges and steps; Sunday is 0 or 7. Names (`MON`), `@daily` and a seconds field are refused with
+  the reason, so nothing is guessed. When both day fields are limited, either one makes a day
+  count, as cron does. `parseCron` and `cronNext` are in `src/harness/automation.js`; no new
+  dependency and no schema step (a schedule is already saved as written).
+- **This computer's local time**, like the daily schedule, and the screen says so. A time that a
+  clock change removes is skipped; one that a clock change repeats starts once.
+- **A schedule that never comes is refused** (`0 0 31 2 *`), instead of being saved and never
+  running.
+- **Nothing else changed.** A missed time still starts once, a run still in progress is still
+  skipped and recorded, and nothing starts while dispatch is stopped or the workflow is off.
+
+Screen: **Automation Plant**, schedule picker "Cron expression". Command line:
+`workflow schedule <name> --cron "M H DOM MON DOW"`.
+
+Checked: `test/harness-cron.test.js` (3: the times, built from local parts so they hold in any
+time zone; a workflow that starts once at its minute and next on Monday; the command line),
+`test/automation-ui.test.mjs` (saved as written, shown in words, a bad one refused with the saved
+one kept). `npm run check`: 791 tests, 790 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 93 of 93, with a step that saves a cron schedule in the real window, is refused a bad
+one, and finds nothing started while the workflow is off.
+
+Not built yet in phase 4: the further triggers of the Automation Control
+Room (file change, repository, webhook, email, calendar), milestones, a visual workflow builder, and standing authorizations (a narrow, revocable
 rule that approves a class of calls), which belong with the security work of phase 9. No live model has run a plan; the tests use a stand-in function handed
 to the real runner, and scripted (not AI) agents.
 

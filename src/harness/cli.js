@@ -97,7 +97,7 @@ Commands
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
   workflow on|off <name> | workflow delete <name>
-  workflow schedule <name> --every MIN | --daily HH:MM | --none
+  workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none
                                   schedules and the task.done trigger fire while
                                   'run --watch' or 'serve' keeps the world running
   repo status|init|log|diff <project> [--file F]   the project's own Git repository
@@ -145,7 +145,7 @@ const OPTIONS = {
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
-  kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
+  cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -588,7 +588,7 @@ function workflowCommand(h, sub, rest, o, out) {
     return ids[0].id;
   };
   const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
-  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
   switch (sub) {
     case 'list': {
       const list = a.list();
@@ -648,8 +648,8 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
-      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
-      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --none');
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : o.cron !== undefined ? { cron: o.cron } : undefined;
+      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none');
       const w = a.update(named(rest[0]).id, { schedule });
       out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
       return 0;

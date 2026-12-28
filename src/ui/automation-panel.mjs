@@ -18,7 +18,7 @@ export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.ste
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 export function howItStarts(w){
-  const s=w.schedule?(w.schedule.every?'every '+plural(w.schedule.every,'minute','minutes'):'daily at '+w.schedule.daily):null;
+  const s=w.schedule?(w.schedule.every?'every '+plural(w.schedule.every,'minute','minutes'):w.schedule.cron?'on the cron schedule “'+w.schedule.cron+'” (this computer’s local time)':'daily at '+w.schedule.daily):null;
   return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
 }
 
@@ -146,17 +146,18 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     return line;
   }
   function startControls(w){
-    const sched=w.schedule?(w.schedule.every?'every':'daily'):'none';
-    const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00'};
+    const sched=w.schedule?(w.schedule.every?'every':w.schedule.cron?'cron':'daily'):'none';
+    const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00',cron:w.schedule?.cron??'0 7 * * 1-5'};
     const save=()=>act(async()=>{
-      const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:null;
+      const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:draft.how==='cron'?{cron:draft.cron}:null;
       await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.');
     });
     const wrap=node('div');
     wrap.append(text('Runs '+howItStarts(w)+'. It is '+(w.enabled?'on':'off')+(w.enabled&&w.nextRunAt?'; next scheduled run '+new Date(w.nextRunAt).toLocaleString()+'.':'.'),true),
-      row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily']],sched,(v)=>{draft.how=v;}),
+      row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily'],['cron','Cron expression']],sched,(v)=>{draft.how=v;}),
         input('Minutes between runs',draft.every,(v)=>{draft.every=v;},{inputmode:'numeric',maxlength:'5'}),
         input('Daily time',draft.daily,(v)=>{draft.daily=v;},{maxlength:'5',placeholder:'HH:MM'}),
+        input('Cron expression',draft.cron,(v)=>{draft.cron=v;},{maxlength:'100',placeholder:'minute hour day-of-month month day-of-week'}),
         button('Save schedule',save)),
       row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.');})),
         button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));

@@ -53,16 +53,65 @@ function whole(x, lo, hi, message) {
   return x;
 }
 
+// A cron expression: five fields, minute hour day-of-month month day-of-week, in this computer's
+// local time. Numbers only: * , - and / are understood; names (MON, JAN) and @daily are not.
+// Sunday is 0 or 7. As in cron itself, when both the day of the month and the day of the week
+// are limited, a day that matches either one counts.
+const CRON_FIELDS = Object.freeze([['minute', 0, 59], ['hour', 0, 23], ['day of the month', 1, 31], ['month', 1, 12], ['day of the week', 0, 7]]);
+const CRON_YEARS = 8; // Far enough for 29 February to come round.
+function parseCron(text) {
+  if (typeof text !== 'string' || text.length > 100) throw Error('A cron schedule is five fields: minute hour day-of-month month day-of-week.');
+  const parts = text.trim().split(/\s+/);
+  if (parts.length !== 5) throw Error('A cron schedule is five fields: minute hour day-of-month month day-of-week.');
+  const sets = parts.map((part, i) => {
+    const [name, min, max] = CRON_FIELDS[i], out = new Set();
+    for (const piece of part.split(',')) {
+      const m = /^(\*|\d{1,2})(?:-(\d{1,2}))?(?:\/(\d{1,2}))?$/.exec(piece);
+      if (!m || (m[1] === '*' && m[2] !== undefined)) throw Error(`The ${name} field of a cron schedule is numbers with * , - and / only.`);
+      const from = m[1] === '*' ? min : Number(m[1]), to = m[1] === '*' ? max : m[2] !== undefined ? Number(m[2]) : m[3] !== undefined ? max : from, by = m[3] === undefined ? 1 : Number(m[3]);
+      if (from < min || to > max || from > to || by < 1) throw Error(`The ${name} field of a cron schedule goes from ${min} to ${max}.`);
+      for (let n = from; n <= to; n += by) out.add(i === 4 && n === 7 ? 0 : n);
+    }
+    return out;
+  });
+  return { text: parts.join(' '), minute: sets[0], hour: sets[1], dom: sets[2], month: sets[3], dow: sets[4], anyDom: parts[2] === '*', anyDow: parts[4] === '*' };
+}
+// The first minute after `now` that a cron expression names, or null if none comes within years.
+function cronNext(text, now) {
+  const c = typeof text === 'string' ? parseCron(text) : text;
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  start.setMinutes(start.getMinutes() + 1);
+  const day = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  for (let i = 0; i < 366 * CRON_YEARS; i++, day.setDate(day.getDate() + 1)) {
+    if (!c.month.has(day.getMonth() + 1)) continue;
+    const dom = c.dom.has(day.getDate()), dow = c.dow.has(day.getDay());
+    if (!(c.anyDom && c.anyDow ? true : c.anyDom ? dow : c.anyDow ? dom : dom || dow)) continue;
+    for (const hh of [...c.hour].sort((a, b) => a - b)) for (const mm of [...c.minute].sort((a, b) => a - b)) {
+      const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm, 0, 0);
+      // A time the clock skips (a spring change) lands on another hour: it is not that time.
+      if (t.getHours() !== hh || t.getMinutes() !== mm) continue;
+      if (t.getTime() >= start.getTime()) return t.getTime();
+    }
+  }
+  return null;
+}
 function schedule(x) {
   if (x == null) return null;
   plain(x, 'schedule');
+  if ('cron' in x) {
+    only(x, ['cron'], 'A schedule');
+    const c = parseCron(x.cron);
+    if (cronNext(c, Date.now()) === null) throw Error('That cron schedule names a day that never comes.');
+    return { cron: c.text };
+  }
   if ('every' in x) { only(x, ['every'], 'A schedule'); return { every: whole(x.every, EVERY[0], EVERY[1], `A schedule repeats every ${EVERY[0]} to ${EVERY[1]} minutes.`) }; }
   if ('daily' in x) {
     only(x, ['daily'], 'A schedule');
     if (typeof x.daily !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.daily)) throw Error('A daily time is HH:MM on the 24-hour clock.');
     return { daily: x.daily };
   }
-  throw Error('A schedule is { "every": minutes } or { "daily": "HH:MM" }.');
+  throw Error('A schedule is { "every": minutes }, { "daily": "HH:MM" } or { "cron": "minute hour day-of-month month day-of-week" }.');
 }
 function trigger(x) {
   if (x == null) return null;
@@ -75,6 +124,7 @@ function trigger(x) {
 function nextRun(s, now) {
   if (!s) return null;
   if (s.every) return now + s.every * 60000;
+  if (s.cron) return cronNext(s.cron, now);
   const [hh, mm] = s.daily.split(':').map(Number);
   const d = new Date(now);
   d.setHours(hh, mm, 0, 0);
@@ -747,4 +797,4 @@ class Automation {
   }
 }
 
-module.exports = { Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };
+module.exports = { Automation, TEMPLATES, KINDS, nextRun, parseCron, cronNext, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };

@@ -109,6 +109,17 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   field('Minutes between runs', '30');
   await acted(() => btn('Save schedule').click(), 'schedule saved');
   assert.deepEqual(flow().schedule, { every: 30 });
+  // A cron expression is saved as written; a bad one is refused with the reason shown, and the saved one stays.
+  choose('Schedule', 'cron');
+  field('Cron expression', '0 7 * * 1-5');
+  await acted(() => btn('Save schedule').click(), 'cron schedule saved');
+  assert.deepEqual(flow().schedule, { cron: '0 7 * * 1-5' });
+  assert.match(panel.textContent, /on the cron schedule “0 7 \* \* 1-5” \(this computer’s local time\)/);
+  choose('Schedule', 'cron');
+  field('Cron expression', '61 * * * *');
+  btn('Save schedule').click();
+  await until(() => /minute field of a cron schedule goes from 0 to 59/.test(notice.textContent), 'the bad cron expression is refused');
+  assert.deepEqual(flow().schedule, { cron: '0 7 * * 1-5' });
   await acted(() => btn('Turn off').click(), 'turned off');
   assert.equal(flow().enabled, false);
   assert.ok(btn('Turn on'));
