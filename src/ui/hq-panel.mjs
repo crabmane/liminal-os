@@ -35,7 +35,7 @@ export async function hqPanel(ctx){
     for(const [v,label] of items)s.append(node('option',label,{value:v,...(v===(value??items[0][0])?{selected:''}:{})}));
     return s;
   };
-  const chosen=s=>s.value||s.querySelector('option[selected]')?.getAttribute('value')||'';
+  const chosen=s=>[...s.querySelectorAll('option')].find(o=>o.selected)?.getAttribute('value')??s.value??'';
   const names=list=>Object.fromEntries((list??[]).map(x=>[x.id,x.name]));
   const departments=names(state.departments), projects=names(state.projects);
 

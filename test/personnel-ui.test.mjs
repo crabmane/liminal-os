@@ -61,8 +61,23 @@ test('the HR Department shows a personnel file: title, reviews, counted experien
 
   field('Review note for Atlas', 'Dates go first.');
   btn('Correct Atlas').click();
-  await until(() => file().reviews.length === 5);
+  await until(() => file().reviews.length === 5 && /corrected · Dates go first\./.test(box().textContent));
   assert.equal(file().xp.total, 60, 'a correction adds no experience');
+
+  // How far the agent may go: the owner's own controls, each naming what it sets.
+  assert.match(box().textContent, /Autonomy level 5: Delegation\./);
+  const level = panel.querySelector('[aria-label="Autonomy level for Atlas"]');
+  level.querySelector('option[selected]')?.removeAttribute('selected');
+  level.querySelector('option[value="1"]').setAttribute('selected', '');
+  btn('Set level for Atlas').click();
+  await until(() => file().autonomy.level === 1 && /Autonomy level 1: Research and recommendations\./.test(box().textContent));
+  assert.equal(file().rank.index, 1, 'changing the level leaves the rank alone');
+  btn('Suspend Atlas').click();
+  await until(() => file().autonomy.suspended && btn('Reinstate Atlas'));
+  assert.match(box().textContent, /Suspended: no new task is given and none queued is started\./);
+  assert.throws(() => api.harnessProjectCreate({ name: 'P' }) && api.harnessTaskCreate({ agentId: lead.id, projectId: api.harnessState().projects[0].id, title: 'T', goal: 'G' }), /Atlas is suspended/);
+  btn('Reinstate Atlas').click();
+  await until(() => !file().autonomy.suspended && btn('Suspend Atlas'));
 
   assert.equal(JSON.stringify(api.harnessState().agents.find(a => a.id === lead.id)), before, 'the agent the rest of the app sees is unchanged');
   const s = api.harnessState();

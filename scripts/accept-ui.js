@@ -1651,6 +1651,13 @@ let app;
       counted: file.xp.total === 60 && file.xp.count.commendations === 4 && file.reviews.length === 4,
       promoted: file.rank.index === 1 && file.rank.name === 'Junior Associate',
       shown: /junior associate/i.test(shownFile) && /change no tool, approval, budget or permission/i.test(shownFile),
+      // The owner lowers how far Ren may go from the same file; the harness holds the new level.
+      levelSet: await (async () => {
+        await p.selectOption('[aria-label="Autonomy level for Ren"]', '2');
+        await click(p, 'Set level for Ren');
+        const set = (await book()).files[chosenHire].autonomy;
+        return set.level === 2 && set.name === 'Drafting and local preparation' && !set.suspended;
+      })(),
       grantedNothing: JSON.stringify([renAfter.provider, renAfter.departmentId, renAfter.leadId, renAfter.profession]) === JSON.stringify([renBefore.provider, renBefore.departmentId, renBefore.leadId, renBefore.profession]) &&
         (await hrState()).tasks.length === tasksBefore,
     };

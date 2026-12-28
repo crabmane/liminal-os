@@ -44,6 +44,8 @@ Commands
   hr file <agent> | hr ranks | hr title <agent> [--title T]
   hr review <agent> commended|noted|corrected [--message NOTE] [--task ID]
   hr rank <agent> <0-9>             the owner names a rank, up to what verified work supports; it grants nothing
+  hr levels | hr level <agent> <0-5>   autonomy: how far an agent may go; only you change it
+  hr suspend <agent> | hr reinstate <agent>   a suspended agent takes no new task and starts none it has queued
   org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
   org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
   org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
@@ -222,6 +224,7 @@ function hrCommand(h, sub = 'ranks', rest, o, out) {
     if (f.xp.scriptedTasks) out(`${f.xp.scriptedTasks} scripted (not AI) task(s) earn no experience.`);
     out(f.next ? `Supports ${f.eligible.name}; ${f.next.name} needs ${f.next.short} more.` : `Supports ${f.eligible.name}, the top of the ladder.`);
     for (const r of f.reviews.slice(0, 10)) out(`  ${new Date(r.at).toISOString().slice(0, 10)} ${r.rating}${r.note ? ': ' + r.note : ''}`);
+    out(`Autonomy level ${f.autonomy.level}: ${f.autonomy.name}. ${f.autonomy.allows}${f.autonomy.suspended ? ' SUSPENDED.' : ''}`);
     out('A title and a rank are names on this file. They change no tool, approval, budget or permission.');
   };
   switch (sub) {
@@ -230,7 +233,10 @@ function hrCommand(h, sub = 'ranks', rest, o, out) {
     case 'title': { const id = who(); show(p.setTitle(id, o.title ?? '', p.file(id).revision)); return 0; }
     case 'review': { const id = who(); show(p.review(id, { rating: rest[1], note: o.message, ...(o.task ? { taskId: o.task } : {}) })); return 0; }
     case 'rank': { const id = who(); show(p.setRank(id, /^\d$/.test(rest[1] ?? '') ? Number(rest[1]) : -1, p.file(id).revision)); return 0; }
-    default: throw Error('Use: hr file|ranks|title|review|rank (see help)');
+    case 'levels': { for (const l of h.autonomy.ladder()) out(`${l.level}  ${l.name}. ${l.allows}`); return 0; }
+    case 'level': { const id = who(); h.autonomy.set(id, /^\d$/.test(rest[1] ?? '') ? Number(rest[1]) : -1, p.file(id).revision); show(p.file(id)); return 0; }
+    case 'suspend': case 'reinstate': { const id = who(); h.autonomy.suspend(id, p.file(id).revision, sub === 'suspend'); show(p.file(id)); return 0; }
+    default: throw Error('Use: hr file|ranks|title|review|rank|levels|level|suspend|reinstate (see help)');
   }
 }
 
@@ -442,6 +448,8 @@ function line(h, e) {
     'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
     'hr.title': () => d.title ? `title set to "${d.title}"` : 'title cleared',
     'hr.reviewed': () => `reviewed by the owner: ${d.rating}`,
+    'hr.autonomy': () => `autonomy level ${d.from} to ${d.to}, set by the owner`,
+    'hr.suspended': () => d.suspended ? 'suspended by the owner' : 'reinstated by the owner',
     'hr.rank': () => `rank ${d.from} to ${d.to} at ${d.xp} experience`,
     'org.created': () => `organization ${d.name} founded`,
     'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,

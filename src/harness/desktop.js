@@ -176,7 +176,10 @@ class HarnessHub {
       harnessOrgRecordUpdate: (id, patch, revision) => use().harness.org.updateRecord(id, patch, revision),
       harnessOrgRecordArchive: (id, revision, archived) => use().harness.org.archiveRecord(id, revision, archived),
       // Personnel files: a title, the owner's reviews, experience counted from the record, and a rank. None grants anything.
-      harnessPersonnel: () => { const p = use().harness.personnel; return { files: p.files(), ...p.ladder() }; },
+      harnessPersonnel: () => { const { personnel: p, autonomy } = use().harness; return { files: p.files(), ...p.ladder(), levels: autonomy.ladder() }; },
+      // Only these two change how far an agent may go, and only the window's owner can call them.
+      harnessAutonomySet: (id, level, revision) => use().harness.autonomy.set(id, level, revision),
+      harnessAutonomySuspend: (id, revision, suspended) => use().harness.autonomy.suspend(id, revision, suspended),
       harnessPersonnelTitle: (id, title, revision) => use().harness.personnel.setTitle(id, title, revision),
       harnessPersonnelReview: (id, input) => use().harness.personnel.review(id, input),
       harnessPersonnelRank: (id, to, revision) => use().harness.personnel.setRank(id, to, revision),

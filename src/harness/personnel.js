@@ -77,7 +77,8 @@ class Personnel {
     const xp = this.experience(id), eligible = eligibleFor(xp.total), next = RANKS[eligible + 1] ?? null;
     return { agentId: a.id, name: a.name, profession: a.profession, onStaff: a.firedAt == null, scripted: a.scripted, title: r.title ?? '',
       rank: { index: r.rank, name: RANKS[r.rank].name }, eligible: { index: eligible, name: RANKS[eligible].name },
-      next: next ? { name: next.name, needs: next.needs, short: next.needs - xp.total } : null, xp, reviews: this.reviews(id), revision: r.file_revision };
+      next: next ? { name: next.name, needs: next.needs, short: next.needs - xp.total } : null, xp, reviews: this.reviews(id),
+      autonomy: (({ level, name, allows, suspended }) => ({ level, name, allows, suspended }))(h.autonomy.of(id)), revision: r.file_revision };
   }
   files() { return Object.fromEntries(this.h.all('SELECT id FROM agents ORDER BY created_at').map(({ id }) => [id, this.file(id)])); }
 

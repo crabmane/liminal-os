@@ -21,6 +21,8 @@ const TYPES = Object.freeze({
   'hr.hired': { name: 's', leadId: 's', rehire: 'b' },
   'hr.title': { name: 's', title: 's?' },
   'hr.reviewed': { name: 's', reviewId: 's', rating: ['commended', 'noted', 'corrected'] },
+  'hr.autonomy': { name: 's', from: 'i', to: 'i' },
+  'hr.suspended': { name: 's', suspended: 'b' },
   'hr.rank': { name: 's', from: 'i', to: 'i', xp: 'i' },
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },

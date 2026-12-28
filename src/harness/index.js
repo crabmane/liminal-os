@@ -21,6 +21,7 @@ const { HumanResources } = require('./hr');
 const { historicalLedger } = require('./economy');
 const { Organization } = require('./org');
 const { Personnel } = require('./personnel');
+const { Autonomy } = require('./autonomy');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -149,6 +150,7 @@ class Harness {
     this.hr = new HumanResources(this);
     this.org = new Organization(this);
     this.personnel = new Personnel(this);
+    this.autonomy = new Autonomy(this);
     this.recover();
     this.dev.recover();
     this.workers.recover();
@@ -324,6 +326,8 @@ class Harness {
     this.events.transaction(() => {
       // Recheck availability under the same write lock as the new task.
       const agent = this.activeAgent(input.agentId);
+      const held = this.autonomy.taskRefusal(agent.id);
+      if (held) throw Error(held);
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });

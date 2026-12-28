@@ -12,7 +12,8 @@ export function personnelFile(ctx,book,a,active){
   out.open=OPEN.has(a.id);
   out.addEventListener('toggle',()=>{if(out.open)OPEN.add(a.id);else OPEN.delete(a.id);});
   const c=f.xp.count;
-  out.append(node('summary','Personnel file · '+f.rank.name+' · '+f.xp.total+' experience'),
+  out.append(node('summary','Personnel file · '+f.rank.name+' · '+f.xp.total+' experience · level '+f.autonomy.level+(f.autonomy.suspended?' · suspended':'')),
+    text('Autonomy level '+f.autonomy.level+': '+f.autonomy.name+'. '+f.autonomy.allows+(f.autonomy.suspended?' Suspended: no new task is given and none queued is started.':'')),
     text((f.title||'No job title')+' · '+f.rank.name),
     text('Experience '+f.xp.total+' from verified work: '+c.tasks+' task(s), '+c.subtasks+' delegated task(s), '+c.approvedWrites+' approved write(s), '+c.passedChecks+' passed check(s), '+c.commendations+' commendation(s).',true));
   if(f.xp.scriptedTasks)out.append(text(f.xp.scriptedTasks+' scripted (not AI) task(s) earn no experience.',true));
@@ -31,6 +32,15 @@ export function personnelFile(ctx,book,a,active){
     await call('harnessPersonnelRank',a.id,down.index,f.revision);say(a.name+' is now '+down.name+'. Nothing else changed.');
   })));
   if(moves.length)out.append(row(...moves));
+  // How far this agent may go. Only these controls change it, and each names the level it sets.
+  const level=node('select',null,{'aria-label':'Autonomy level for '+a.name});
+  for(const l of book.levels)level.append(node('option',l.level+' · '+l.name,{value:String(l.level),...(l.level===f.autonomy.level?{selected:''}:{})}));
+  const picked=()=>Number([...level.querySelectorAll('option')].find(o=>o.selected)?.getAttribute('value')??level.value);
+  out.append(row(level,button('Set level for '+a.name,()=>act(async()=>{
+    const set=await call('harnessAutonomySet',a.id,picked(),f.revision);say(a.name+' is at autonomy level '+set.level+': '+set.name+'.');
+  })),button((f.autonomy.suspended?'Reinstate ':'Suspend ')+a.name,()=>act(async()=>{
+    const set=await call('harnessAutonomySuspend',a.id,f.revision,!f.autonomy.suspended);say(a.name+(set.suspended?' is suspended. Finished work stays on file.':' is reinstated.'));
+  }))));
   const note=node('input',null,{type:'text',maxlength:book.limits.note,'aria-label':'Review note for '+a.name,placeholder:'What you saw in their work'});
   out.append(row(note,...book.ratings.map(rating=>button(WORDS[rating]+' '+a.name,()=>act(async()=>{
     await call('harnessPersonnelReview',a.id,{rating,note:note.value});say('Review saved on '+a.name+"'s file.");

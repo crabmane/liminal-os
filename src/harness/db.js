@@ -186,6 +186,12 @@ const MIGRATIONS = Object.freeze([
     CREATE INDEX agent_reviews_by ON agent_reviews(agent_id, created_at);
     CREATE INDEX events_agent ON events(agent_id, type, id);
   `),
+  // 13: autonomy levels and suspension (Enterprise District). Level 5 is what every agent could
+  // already do, so a world saved earlier behaves as it did; only the owner changes a level.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN autonomy INTEGER NOT NULL DEFAULT 5 CHECK(autonomy BETWEEN 0 AND 5);
+    ALTER TABLE agents ADD COLUMN suspended_at INTEGER;
+  `),
 ]);
 
 function refuseNewer(db, known) {

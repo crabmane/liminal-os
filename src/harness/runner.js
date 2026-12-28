@@ -99,7 +99,8 @@ class Runner {
       this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
       this.h.automation.startChecks(); // workflow check steps run only in the process that executes
       const busy = new Set([...this.running.values()].map(r => r.agentId));
-      for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
+      // A suspended agent's queued tasks wait where they are until the owner reinstates the agent.
+      for (const t of this.h.all("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid")) {
         if (this.running.size >= this.concurrency) break;
         if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
         busy.add(t.agent_id);
@@ -143,7 +144,7 @@ class Runner {
         h.agentState(agent.id, 'working', id);
         const department = departmentSnapshot(h, agent.id);
         const started = Date.now();
-        const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
+        const request = { messages: h.messages(id), tools: h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin'), signal, timeoutMs: t.budget.callTimeoutMs };
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
@@ -210,6 +211,16 @@ class Runner {
     if (call.state === 'denied') { h.completeCall(call, 'rejected', 'The user did not approve this action. Do not try it again unless the user asks.', 'denied'); return false; }
     if (call.state === 'pending') { h.requestApproval(call); return true; }
     if (call.state === 'waiting') return this.collect(t, call);
+    // The owner's autonomy level for this agent decides first. A call above it is refused before any
+    // approval is asked, and one approved earlier is refused too if the level was lowered since.
+    if (call.state === 'planned' || call.state === 'approved') {
+      const refusal = h.autonomy.refusal(t.agentId, call);
+      if (refusal) {
+        h.run("UPDATE approvals SET status='void', decided_at=COALESCE(decided_at,?) WHERE call_id=? AND status='approved'", Date.now(), call.id);
+        h.completeCall(call, 'error', refusal, 'refused');
+        return false;
+      }
+    }
     if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
     if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);
     // A check waits for the user unless the user turned asking off for that check.

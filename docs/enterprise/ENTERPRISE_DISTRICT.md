@@ -154,12 +154,44 @@ Evidence (Linux): `test/harness-personnel.test.js` (6 tests; the model is a stan
 handed to the real runner, a fixture and not inference) and `test/personnel-ui.test.mjs`.
 Checks before schema 12 carry no task link, so they are not counted; nothing is back-filled.
 
-### 2b · Autonomy levels and suspension (next)
+### 2b · Autonomy levels and suspension (done at source level, 2026-12-28)
 
-Levels 0 to 5 as the brief names them, set only by the owner, enforced where a tool call is
-planned and where a workflow picks its agent. Existing agents keep exactly what they can do today.
+Harness schema 13 adds `agents.autonomy` (0 to 5, default 5) and `agents.suspended_at`.
+`src/harness/autonomy.js` holds the ladder and is the only writer.
 
-### 2c · Academy (after 2b)
+| Level | Name | Adds |
+| --- | --- | --- |
+| 0 | Read-only | Reads the workspace, repository and the memory it may see |
+| 1 | Research and recommendations | Saves notes to memory, each with approval |
+| 2 | Drafting and local preparation | Writes workspace files, each with approval |
+| 3 | Approved, bounded execution | Commits, runs the owner's checks, uses plugin tools, each under its own rule |
+| 4 | Scheduled execution | Takes steps in runs a schedule or a trigger started |
+| 5 | Delegation | Hands work to other agents, within the existing limits |
+
+- **Levels only take away.** Level 5 is exactly what every agent could do before levels existed,
+  so a world saved earlier behaves as it did, and every existing rule still applies at every
+  level: a write still needs an approval bound to that exact call.
+- **Only the owner changes a level**, through two named actions. No tool an agent can call
+  touches it, and reviews, rank, experience and any text in a task, a memory or a policy leave it
+  alone. A tool kind added later is closed below level 3 until it is placed on the ladder.
+- **Enforced where the work happens** (`src/harness/runner.js`): a planned call above the level
+  is refused before any approval is asked and the agent is told why; a call approved earlier is
+  refused too if the level was lowered since, and its approval is made void. The model is not
+  offered tools above its level. A run started by a schedule or a trigger fails its step for an
+  agent below level 4 (`src/harness/automation.js`); the same run started by hand goes on.
+- **Suspension**: a suspended agent is given no new task, none of its queued tasks is started,
+  and delegating to it fails plainly. Finished work stays on file.
+- Events: `hr.autonomy` {name, from, to}, `hr.suspended` {name, suspended}.
+- Command line: `hr levels|level|suspend|reinstate`. Window: level and suspension controls in
+  the personnel file.
+
+Evidence (Linux): `test/harness-autonomy.test.js`, 7 tests: every tool placed; all six levels
+against six kinds of call; a level lowered under a pending approval; only the owner changes a
+level; scheduled against hand-started runs; suspension and reinstatement; restart and command
+line. Three of them fail when the runner's check is set aside. `test/personnel-ui.test.mjs`
+drives the controls in the page.
+
+### 2c · Academy (next)
 
 Standing instructions and corrections as scoped, versioned, reviewable records that later tasks
 retrieve; shown apart from any claim of model fine-tuning.
