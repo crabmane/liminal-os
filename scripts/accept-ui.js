@@ -1904,6 +1904,27 @@ let app;
     check('The Planning Room writes a plan with two ordered steps and keeps it a draft: no task is made until it is started, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Approval Office, opened from the Nexus menu. Read only here: the
+  // counts and the newest decided line on the page are compared with the harness's own record.
+  try {
+    const officeNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessApprovalOffice'));
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Approval Office');
+    await p.locator('#panel section.approvals').waitFor({ state: 'attached', timeout: 10000 });
+    const office = await officeNow(), shownOffice = await p.locator('#panel section.approvals').innerText();
+    await shot(p, 'approval-office');
+    const newest = office.history[0];
+    const parts = {
+      waiting: new RegExp('waiting for you \\(' + office.items.length + '\\)', 'i').test(shownOffice),
+      decided: new RegExp('decided \\(' + office.history.length + '\\)', 'i').test(shownOffice),
+      newestShown: !newest || shownOffice.toLowerCase().includes((newest.agentName + ' · ' + newest.tool.replaceAll('_', ' ') + ' · task “' + newest.taskTitle + '”').toLowerCase()),
+      rule: /it cannot be reused, and it grants nothing beyond it/i.test(shownOffice),
+    };
+    check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', Object.values(parts).every(Boolean), { ...parts, waitingCount: office.items.length, decidedCount: office.history.length });
+  } catch (e) {
+    check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

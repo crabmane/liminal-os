@@ -118,6 +118,7 @@ Commands
   workers revoke <name> | workers remove <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
+  approvals [history]             everything that waits for you, longest wait first; or what was decided
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
@@ -1021,6 +1022,15 @@ async function main(argv, out = console.log) {
       case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'library': return libraryCommand(h, sub, rest, o, out);
       case 'plan': return planCommand(h, sub, rest, o, out);
+      case 'approvals': {
+        if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
+        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');
+        const q = h.office.queue();
+        if (!q.items.length) out('Nothing is waiting for you.');
+        for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
+          : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
+        return 0;
+      }
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

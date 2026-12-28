@@ -69,7 +69,7 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq`, `academy`, `treasury`, `library` and `planning` have landed; then `crm`, `marketing`, `studio`,
+- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning` and `approvals` have landed; then `crm`, `marketing`, `studio`,
   `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
@@ -420,9 +420,33 @@ accept:ui`: 90 of 90, with a step that writes a plan with two ordered steps in t
 and checks that no task exists before it is started. Picture:
 [evidence/planning-room.png](evidence/planning-room.png).
 
+### 4b · Approval Office (done, 2026-12-28)
+
+Approvals already existed in two places: an agent's tool call that needs one (shown in Command
+Mode) and a workflow step that waits for a go-ahead (shown in the Automation Plant). The Approval
+Office is one queue of both, longest wait first, and a list of what was decided.
+
+- **It only reads.** `src/harness/approval-office.js` has no way to decide and holds no rule of
+  its own; a test holds that. A press on the screen is the same `harness.decide` or
+  `automation.decide` as before, bound to that one call or step. No schema step was needed.
+- **Each request says who asks and under what.** The agent, its autonomy level, the tool and its
+  risk, the task and project, the plan and step when the task is a step of a plan, how long it
+  has waited, and the exact call as the harness recorded it.
+- **Decided.** Approved, denied, approved and carried out, or ended before a decision (the task
+  ended, or the agent's level changed).
+
+Screen: **Approval Office**, on the Nexus menu. Command line: `approvals [history]`; `approve`
+and `deny` are unchanged.
+
+Checked: `test/harness-approval-office.test.js` (2), `test/approvals-ui.test.mjs` (a scripted
+agent's write is approved on the screen and the file is written; another's is denied and is not).
+`npm run check`: 780 tests, 779 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 91
+of 91, with a step that compares the page's counts and newest line with the record. Picture:
+[evidence/approval-office.png](evidence/approval-office.png).
+
 Not built yet in phase 4: cron expressions and the further triggers of the Automation Control
-Room, an approval office that gathers every waiting approval in one queue, milestones, and a
-visual workflow builder. No live model has run a plan; the tests use a stand-in function handed
+Room, milestones, a visual workflow builder, and standing authorizations (a narrow, revocable
+rule that approves a class of calls), which belong with the security work of phase 9. No live model has run a plan; the tests use a stand-in function handed
 to the real runner, and scripted (not AI) agents.
 
 ## Later phases

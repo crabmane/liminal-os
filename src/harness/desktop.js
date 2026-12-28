@@ -306,6 +306,8 @@ class HarnessHub {
       harnessLibraryRemove: (id) => use().harness.library.remove(id),
       harnessLibraryAdopt: () => use().harness.library.adopt(),
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.
+      harnessApprovalOffice: () => use().harness.office.view(),
       // Planning Room: the owner's objectives broken into steps that become real tasks in order.
       harnessPlans: () => use().harness.planning.list(),
       harnessPlan: (id) => use().harness.planning.get(id),

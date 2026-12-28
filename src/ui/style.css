@@ -569,6 +569,11 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
 .library p,.library strong{overflow-wrap:anywhere}
 
+/* Approval Office (Enterprise District) */
+.approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}
+.approvals ol{padding-left:1.4rem}
+
 /* Planning Room (Enterprise District) */
 .planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .planning label{display:grid;gap:.2rem;margin:.35rem 0}
