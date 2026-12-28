@@ -1,0 +1,151 @@
+# The Infinite City: how to use it
+
+The city is the same app laid out as streets. Each building is a door to a screen you already
+have, lit by what the app has recorded. Nothing in it is a second copy of your work, and nothing
+needs walking: City Hall lists everything as an ordinary screen.
+
+![The Central plaza in first person](pictures/01-plaza-first-person.png)
+
+## Open it
+
+Press **City** in the dock. You stand on the Central plaza. Press **Close city** (or City again)
+to get the map back. The city needs nothing from the internet.
+
+If your computer has no WebGL2 the city opens as a 2D map with the same streets and doors. You
+can also choose the 2D map yourself in the graphics list.
+
+## Move
+
+| Key | What it does |
+|---|---|
+| W A S D | walk (arrow up and down also walk) |
+| Arrow left, arrow right | turn |
+| Shift | sprint |
+| E or Enter | use what is in reach: open a door's app, take stairs or a lift, board at a platform |
+| R | walk into the building at whose door you stand |
+| V | next camera: first person, third person, isometric, top-down, free |
+| M | the map from above |
+| T | fast travel: a search box over every building, app, agent, project, department and document |
+| + and - | zoom the overhead cameras |
+| Home | back to the plaza |
+| Space, X | rise and sink with the free camera |
+
+Every key can be changed in City Hall under **City controls**. The line of help under the picture
+and the prompt at a door always name the keys as you have set them. A game controller works too:
+left stick walks, right stick looks, A uses a door, B sprints, X map, Y camera, Start fast travel
+(not tried with a real controller).
+
+The mouse works on the map from above: drag to pan, click a building for its card.
+
+![The map from above with a building's card](pictures/08-map-and-building-card.png)
+
+## Buildings
+
+At a door the prompt says what the building opens. **E** opens that screen at once. **R** walks
+inside: every building has a generated room with a terminal that opens the same screen, a lift to
+the roof where there is one, and stairs to the service level under the block.
+
+A building's card (click it on the map, or pick it in fast travel) says what it is, what it opens,
+what is recorded about it right now, and how to get there. A door that opens nothing says why:
+"Not built yet", "Scenery", or "No app is assigned".
+
+Windows are lit by recorded state: agents working, open tasks, approvals waiting, memories kept,
+this computer's load. A building with nothing to show says its windows are scenery.
+
+![Inside a building](pictures/05-inside-a-building.png)
+
+## People
+
+Your agents are the city's people. Each has a workplace; one that is working sits at its seat,
+an idle one stands by the door, a suspended one is off duty. The name label says the state in
+words. Grey, unnamed passers-by are scenery and can be switched off. City Hall's **People** list
+has every agent with what is recorded and a way there.
+
+## Getting around
+
+- **Fast travel (T)** puts you at any door. It is a cut, never a ride.
+- **The subway.** A station lies under the middle of every district. Stairs stand on plazas and
+  parks; elsewhere every building over a station has stairs down. On the platform, **E** lists the
+  other stations with their lines and stops.
+- **Buses** run along north-south streets; **E** at a stop lists the other stops.
+- **The card's route line** says how to get to a building from where you stand, on foot or by
+  subway where that is quicker.
+- Rides are cuts. No time passes and nothing is written.
+
+![A subway platform](pictures/07-subway-platform.png)
+
+## City Hall
+
+**Directory** in the city's bar (or City Hall in the Nexus menu) opens it. From top to bottom:
+
+- **Enter the city**, undo, and a line saying how much you have changed.
+- **People**: every agent, its recorded state, its workplace.
+- **The directory**: every named building by district, with **Open** and **Go there**, and a filter.
+- **Building tools** (closed until you open them):
+  - *Theme*: Standard, Corporate noir, Frutiger Aero, Empty mall or Dusk for the whole city.
+  - *This block*: make it a park or a plaza, close its streets to traffic, or give it back.
+  - *This district* (past the first twelve): a name, a colour and what kind of buildings it grows.
+  - *Place a building* from nine templates where you stand; *Change a building*: name, look,
+    floors, the app it opens; move it, turn its door, remove it.
+  - *Street furniture, trees and vehicles* from the kit, three metres in front of you.
+  - *Your own 3D models*: import a `.glb` file (2 MB, 20,000 triangles and 60 m at most; checked
+    before anything is kept) and stand it in the street.
+  - *Where the agents work*: seat an agent in a building of your choice.
+  - *Layouts*: save your changes as a file, load one, load an example, grow a new city from
+    another seed, or clear every change.
+- **City controls**: graphics, camera, field of view, look speed, switches for the minimap, names,
+  passers-by, traffic, controller; time of day, weather, season, ambient sound, strange hours; and
+  the keys.
+
+Every change is saved at once in this world, can be undone (40 steps), and is written in the
+city's log. Nothing costs anything.
+
+![City Hall's directory](pictures/09-city-hall-directory.png)
+
+## How it looks
+
+| Preset | For |
+|---|---|
+| Retro PS1 | 240 lines, snapped vertices, dithered colour |
+| Enhanced PS2 | 448 lines; the default |
+| Modern atmospheric | the window's own size; wants a graphics card |
+| Ultra-lightweight | 180 lines, no windows or street furniture, one block of view |
+| 2D map (lightest) | no 3D at all |
+
+If the city stays under 20 frames a second it tells you once where the lighter presets are. What
+was measured, and on what, is in [PERFORMANCE.md](PERFORMANCE.md).
+
+![The Retro PS1 preset](pictures/03-retro-ps1-preset.png)
+![The 2D map](pictures/04-2d-map.png)
+
+The hour follows your computer's clock or stays where you put it. Weather is made up from the
+city's seed and the calendar and says so ("generated weather, not a forecast"), or you pick it;
+if you already switched live weather on in Comfort and display, that reading is used and named.
+Strange hours in the Forgotten District are off until you switch them on, are marked as fiction
+where you stand, and change nothing real.
+
+![Corporate noir in the rain](pictures/10-noir-theme-in-rain.png)
+
+## The Godot 3D edition
+
+**Infinite City · walk the districts** in the Godot edition's Mall directory walks the same
+streets from the same seed. A door there shows what the building opens in the Electron edition
+and runs nothing. **Load a city layout…** takes a layout file you saved in City Hall. If you read
+task counts in the Archive's report panel first, the city's task buildings are lit by them and
+say when they were read. It has no rooms, subway, people, weather or building tools.
+
+## If something is wrong
+
+- **"This world's saved city could not be read"**: open City Hall and press **Start the city again
+  from its seed**. The unreadable copy is kept in this world's file, and a backup of this world
+  from before still holds the city as it was.
+- **The city is slow**: choose Ultra-lightweight or the 2D map in the graphics list.
+- **A model will not import**: the message says why. It must be a single `.glb` with everything
+  inside the file.
+- **A layout will not load**: the message says which field was refused. Nothing was changed.
+
+## More
+
+[Design](CITY_DESIGN.md) · [districts](DISTRICTS.md) · [building registration](BUILDING_API.md) ·
+[the kit](KIT.md) and [asset pipeline](ASSET_PIPELINE.md) · [performance](PERFORMANCE.md) ·
+[security](SECURITY.md) · [plan, status and what is not built](IMPLEMENTATION_ROADMAP.md)

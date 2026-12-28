@@ -22,4 +22,6 @@ Read docs/city/IMPLEMENTATION_ROADMAP.md and docs/city/CITY_DESIGN.md before cit
 - A building opens a real panel, or says why it does not ("Not built yet", "Scenery", "No app is assigned"). Never draw activity that no recorded event caused; label scenery as scenery.
 - Only the owner's edits are saved (tables `city_*` in the world's housing.db). The city adds no harness.db migration and no runtime. Fiction never writes to real records.
 - The window stays unprivileged: city operations go through the allowlist with validated arguments. No third-party runtime package; the renderer is src/ui/city/gl.mjs.
+- A file from outside (a layout, a `.glb`) is hostile until checked: read it through `src/core/chosen-file.js`, keep every refusal a plain sentence, and extend `test/city-security.test.mjs` when a reader changes. docs/city/SECURITY.md lists what was reviewed.
+- No performance number without a run of `npm run bench:city` and the machine named beside it (docs/city/PERFORMANCE.md). After a change to the saved city or its recovery, run `test/city-recovery.test.mjs` and `xvfb-run -a npm run accept:city`.
 - A milestone is verified only with its acceptance commands recorded in the roadmap's status table. Measure performance; never report a target as a result.

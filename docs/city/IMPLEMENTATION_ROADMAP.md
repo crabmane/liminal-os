@@ -67,7 +67,58 @@ Each line under "Accept when" is a check with a command. "Here" means this cloud
 | M9 | Verified here (Linux x64, software WebGL; sound against a stand-in, not heard) | v0.49.8. `src/core/city/atmosphere.mjs`: the hour (clock or fixed), the season, weather generated from seed and calendar or taken from the app's own optional live reading, its effect on light, fog and wet streets, drops around the camera, and the two strange-hours sceneries of the Forgotten District. `src/ui/city/ambience.mjs`: synthesized ambient sound. Five new view choices, a fourth renderer layer, a sky line in the HUD. `test/city-atmosphere.test.mjs` (10 tests), including that weather needs no call, that sound makes no audio context while off, and that strange hours are fiction that saves nothing. `accept:city`: 43 of 43, with the hour, season and weather chosen in City controls and rain counted in the 3D view. Open: no thunder, settling snow, music or traffic sound; not in the Godot edition (M10). |
 | M10 | Verified here (Linux x64: Godot 4.8 headless, software WebGL, the packaged Linux folder). Not yet run on macOS or against a packaged Windows build | v0.49.9. The shared fixture carries a sample layout, the twelve blocks it must produce and fifteen files that must be refused (`scripts/city-contract.js`); `city_gen.gd` gained `read_layout`, `zoning_of`, `apply_edits` and `block_of`, and `city.gd` a file dialog, so the Godot city loads a layout saved in City Hall. `smoke_city.gd` compares both and prints `CITY LAYOUT OK blocks=12 refused=15`; the hosted Godot job now requires that line. Task counts read by hand in the Archive's report panel light the Godot city's task buildings and are told on the card as a reading, never as live. A floors change now changes a building's height in both editions (it kept the old height before; `test/city-expand.test.mjs`). `scripts/accept-city.js --package <folder>` drives a packaged build: 44 of 44 against the Linux x64 portable folder made here, and the hosted Linux job runs it on x64 and arm64. Open, as a follow-up change: the same window run on macOS and against the packaged Windows build. Nothing goes from Godot to Electron, because the Godot city saves nothing. |
 | M11 | Verified here (Linux x64, software WebGL). No machine with a graphics card, no Windows, macOS or Raspberry Pi measurement; the security review is the author's own | v0.49.10. `scripts/bench-city.js` (`npm run bench:city`) measures every preset in the real window and names the machine and the renderer; [PERFORMANCE.md](PERFORMANCE.md) has the tables. Its first finding is fixed: the picture is drawn straight into a small canvas, which took the two lightest presets from about 50 to 60 frames a second on software rendering. [SECURITY.md](SECURITY.md): more than 12,000 damaged and hostile layout and model files, every store operation with hostile values, the window's confinement and world scoping as tests; six faults found and fixed (a model file that could keep the main process busy for minutes among them). Accessibility: hints follow remapped keys, a screen reader hears what is in reach, text over the picture has a measured contrast. Recovery: a saved city damaged in eight ways is named, kept and recovered from City Hall, in tests and in the real window (`accept:city`, 48 of 48); a world backup is shown to hold the city. |
-| M12 | Not started | |
+| M12 | The city's part is written; the release itself is the owner's step and another thread's work | [GUIDE.md](GUIDE.md) (how to use it, with ten pictures taken from the real window at a fixed clear noon), the count of the brief's criteria below, the multiplayer design in [SECURITY.md](SECURITY.md). The shared release files (`docs/releases/`, `docs/INSTALL.md`, `docs/RELEASE_CHECKLIST.md`, the README's release text, the release version) are written by the release work from these. Open: the city's window run on macOS and against the packaged Windows build. |
+
+## Where the brief stands
+
+The owner's brief ends with a definition of completion and asks that completion be counted from
+verified criteria, never claimed at 100% while something is unfinished or unchecked. This is that
+count, as of M11 (v0.49.10). "Checked here" means the Linux x64 cloud container this was built
+in; "hosted" means this repository's GitHub Actions runners.
+
+| The brief's criterion | Where it stands | Evidence |
+|---|---|---|
+| Users can explore a persistent 3D city | Met | `accept:city`: walk, five cameras, rooms, roof, service level, subway, in the real window. |
+| Existing applications are accessible through physical buildings | Met | `test/city-core.test.mjs`: every panel the app has is opened by a named building. `accept:city` opens Command Mode and the Executive Headquarters from their buildings. |
+| Real AI employees are represented by persistent characters | Met in part | Each agent has a workplace, a seat and a state label from recorded state (`test/city-people.test.mjs`). They are placed by state and do not walk between places; clothing, schedules and a residence are not in the city. |
+| Users can customize and expand the city | Met in part | Buildings, parks, plazas, pedestrian streets, outer districts, themes, kit parts, imported models, layouts (`test/city-build.test.mjs`, `test/city-expand.test.mjs`). Roads cannot be drawn, rooms cannot be furnished, the first twelve districts cannot be redrawn. |
+| City modifications survive application restarts | Met | `accept:city` relaunches the app and finds the rename, the settings and the remapped key. |
+| Actual operational events update the environment | Met in part | Windows, labels and seats follow recorded state, read when the city opens and every 15 seconds. There are no per-event scenes (a conference room filling for a meeting, a board updating as a task ends). |
+| Both conventional and spatial interfaces remain functional | Met | `accept:ui` 91 of 91; City Hall lists every building and tool. |
+| Existing functionality passes regression testing | Met here and on hosted Linux and Windows | `npm test` 902 tests; hosted macOS runs of this work had not finished when this was written. |
+| Security and permission boundaries are enforced | Met, by the author's own review | [SECURITY.md](SECURITY.md) and its tests. No independent review. |
+| Supported platforms have documented validation evidence | Met in part | Linux x64 and arm64: the city's window run from source and on the packaged folder (hosted). Windows x64: from source (hosted). macOS: the app's own window run only; the city's has not run there. Raspberry Pi: never run. |
+| No critical feature depends on fabricated data or simulated execution | Met | Buildings and people show recorded state or say they are scenery; tests assert the view reads nothing else and that fiction saves nothing. |
+
+**Asked for in the brief and not built.** By its section:
+
+- *Districts (4).* Entertainment minigames; a monorail; buildings are generated looks, not rooms
+  you own and furnish; the Forgotten District has the casebook, the passages and the strange
+  hours, not non-Euclidean halls or hidden mall levels. Travel between LIMINAL OS worlds goes
+  through the World Directory's building, not by train.
+- *Population (5).* Customizable clothing, schedules, residences. Skills, permissions, memory,
+  task history, tokens and limits live in the HR and Enterprise screens the buildings open, not on
+  the character.
+- *Activity (6).* Per-event animation (see the table).
+- *Building (7).* Drawing roads and sidewalks, furnishing interiors and offices, exporting one
+  building as a template of its own.
+- *Exploration (8).* Lifts, stairs, trains and buses are cuts, not rides.
+- *Performance (13).* Frustum and occlusion culling, baked lighting and texture atlases (the
+  renderer has no textures and one flat light; the measurements in [PERFORMANCE.md](PERFORMANCE.md)
+  are why culling was left out), a density setting (passers-by and traffic are on or off).
+- *Technology (12).* Three.js and React were preferred; this repository ships no runtime package,
+  so the city has its own small renderer and plain modules (see Decisions in the design).
+- *Assets (14).* Buildings are made from four solids and a look table, not modelled one by one.
+  The kit's 50 parts are original; Blender builds and checks them, it did not author them by hand.
+- *Interface (15).* Project, infrastructure and financial overlays on the map; interior
+  customization.
+- *Multiplayer (16).* Not built. The design it would have to follow is in [SECURITY.md](SECURITY.md).
+- *Godot edition.* Streets, buildings, doors, a loaded layout and task counts read by hand. No
+  rooms, subway, people, weather or tools.
+- *Deliverables (20).* Pictures are in `docs/city/pictures/`. A 31-second recording of a walk (the plaza, the cameras, fast travel, inside a building) was made from the real window and given to the owner with the project's files; it is not in the repository.
+
+**Never checked:** macOS, a Raspberry Pi, a machine with a graphics card, a real controller, a
+real screen reader, ambient sound by ear, the observer between two running editions.
 
 ## Rules this work keeps
 

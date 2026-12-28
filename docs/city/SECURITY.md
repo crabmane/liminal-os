@@ -92,13 +92,33 @@ share the file as it is; the Godot edition already ignores them.
 ## Not built, on purpose
 
 - **Multiplayer.** There is none: no listener, no peer protocol, no account, no shared session.
-  If it is ever built, it starts switched off, runs in its own process with its own small
-  presence record (a position and a look, never the city document or anything of the harness),
-  and gets its own threat model before a line of it is merged.
+  The design it would have to follow is below.
 - **Network use by the city.** None. Live weather is the app's existing opt-in reading; the city
   only reads what the app already holds.
 - **Roles.** The app has one owner per profile. The city adds no roles, and agents have no way
   to change it.
+
+## If multiplayer is ever built
+
+The brief asks for a design that could carry it later, switched off by default. Nothing below
+exists in code. It is the shape a change would have to take to be accepted.
+
+- **Off unless the owner turns it on,** per world, with a visible indicator while it is on and
+  one press to end it. A fresh profile, an upgrade and a restored backup all start with it off.
+- **A separate process and a separate record.** A visitor's session never talks to the main
+  process's IPC entry or to a store. It gets a read-only *presence view*: a seed, a layout the
+  owner chose to publish (the same file City Hall exports, with the agents' workplaces left
+  out), and other visitors' positions and looks. The city document, the harness, memory, files,
+  keys and logs are not reachable from it by construction, not by a permission check.
+- **Doors do nothing for a visitor.** A building shows its name and look. What it opens, what is
+  recorded about it and who works there are the owner's, and are not sent.
+- **Invitations, not discovery.** The owner gives a one-time invitation to a named person. No
+  directory, no public server list, no account system of the app's own.
+- **Everything received is hostile.** A visitor's name, position and look are checked like a
+  layout file: bounded, plain text, no markup. A visitor cannot place, move or change anything
+  unless a later design adds a separate, reviewed "shared office" with its own limits.
+- **A written threat model first,** in `docs/multiverse/` beside the existing one, and tests
+  that a visitor's session cannot name a store, an agent, a task or a file.
 
 ## Not reviewed
 

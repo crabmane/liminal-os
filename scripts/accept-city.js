@@ -79,6 +79,9 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await completeFirstArrival(p, () => {});
+  // Pictures are for showing the city, so a run that takes them fixes a clear summer noon first;
+  // otherwise they would show the hour and the weather of the run (often night).
+  if (SHOTS) await p.evaluate(async () => { await window.mall.call('cityPrefsSet', { ...(await window.mall.call('cityPrefsGet')), clock: 'noon', season: 'summer', weather: 'clear' }); });
 
   // ---- open, walk, cameras ---------------------------------------------------------------------
   await p.locator('#city-open').click();
