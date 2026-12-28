@@ -8473,3 +8473,52 @@ original scope. Frontier explicit narrow 81/400 (20.25%), broad 0/100,
 Master gate exits 0/8 unchanged. No added acceptance criterion or claim
 that the project or any release is finished. This is a source integration
 checkpoint only.
+
+### Security Bureau — exact public lock audit and failure diagnostics
+
+Integrated the independently reviewed public-lock audit source and offline
+sanitized failure-report classification. The actual approved single live
+audit was run at 33673068277c9128a2e10e3b14ed5347d2c2e96d with
+Node 24.24.0 and bundled npm 11.21.3. It exited 1 with the generic
+"npm audit did not complete successfully (including registry errors and
+timeouts)." No validated registry result, severity count, or success
+receipt was established; the gate remains closed and the cause remains
+unknown. No repeat or dependency update was made.
+
+The exact offline diagnostic source (local 3ac8262a7cf00943b0bc551017acb3677482d654,
+tree 87a93fc1ad209b03ec57785026109d3b51f59f5d; detached e6708e5)
+retains the zero-vulnerability requirement. It classifies only recognized
+bounded canonical npm reports whose severity and exact committed lock
+coverage reconcile with completed process status, then requires unchanged
+original revision and physical snapshots, temporary copies and empty
+configuration. A recognized finding report emits aggregate counts and
+revision/hashes as a failed-gate receipt on stderr and exits 1, including
+info-only findings. No raw report, names, URLs or credentials are emitted.
+Unrecognized, malformed, incomplete, interrupted and registry failures
+remain generic failures. Independent source review approved this scope;
+the genuine bundled npm JSON reporter and severity exit-code logic were
+exercised only on synthetic input.
+
+True local merge ba1dd0c2ad3882f330cdbe6351d4f2ae5539f49d, same
+tree 59730307538ead0de8c96ec3f21c0dc40d59e37b as detached
+c946275cabaf7bd9cedca5d63e27a0dabfc10eba, ordered parents
+001ca0627e9854a0a72adfa0d4495413cbd578d4 and
+e6708e5985e52940ca369e0a3b9272976165e4ca, common ancestor 1b2d0f0.
+Only four audit source/test/checklist/documentation leaves changed relative
+to staging; no dependency, workflow, manifest, or native-check change.
+Independent recursive source-union review approved the exact tree.
+
+After a cloud transport disconnect interrupted the first expanded run,
+the exact detached merge was recovered with its tree and parents verified.
+Existing local locked dependencies were copied from a checkout with
+byte-identical package and lock; neither install nor audit was run.
+Actual fresh focused 18/18 (15 audit and 3 manifest checks), CORE
+rehearsal exit 0 (scripted-offline, cloudUsd 0). Expanded source suite
+Node 24.24.0 and Godot 4.8, existing six local fixture flags, concurrency
+2: 1817 total, 1795 passed, 3 skipped, 19 failed, zero cancelled,
+exit 1. All 19 failures were the existing restricted-host Discord
+AF_UNIX listen EPERM (19 matching errors and 19 matching error codes).
+All new audit synthetic cases passed in the full run. No native or
+fresh live registry proof. NF-046-1 remains uncredited. Frontier narrow
+81/400 (20.25%), broad 0/100, Master exits 0/8 unchanged; no release or
+completion claim.
