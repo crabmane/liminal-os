@@ -1,6 +1,7 @@
 // Treasury: what the recorded work used, and the owner's limits that pause it. Every number is the
 // harness's own count of tokens from recorded model calls. No price is known to the app, so no
 // amount of money is shown anywhere on this screen.
+import { namer } from './names.mjs';
 const WHO={agent:'One agent',department:'A department',organization:'The organization'};
 const WHEN={day:'each day',month:'each month',total:'in total'};
 
@@ -16,8 +17,9 @@ export async function treasuryPanel(ctx){
   };
   const chosen=s=>[...s.querySelectorAll('option')].find(o=>o.selected)?.getAttribute('value')??s.value??'';
   const count=n=>Number(n).toLocaleString('en-US');
-  // Two things on one screen may share a title or a name. Each still gets a control name of its own.
-  const taken=new Set(), unique=n=>{let x=n;for(let i=2;taken.has(x);i++)x=n+' ('+i+')';taken.add(x);return x;};
+  // A limit is named by its owner and its period, which the harness keeps one of a kind. The
+  // number is only a guard for two owners that have lost their names.
+  const unique=namer();
   const r=book.report;
 
   out.append(text('Tokens recorded from model calls: what a provider reported, or what the harness estimated and marked.'),
@@ -39,15 +41,16 @@ export async function treasuryPanel(ctx){
   out.append(node('h3','Spending limits ('+book.limits.length+')'),
     text('Checked before every model call. At a limit the task goes back to the queue and waits; nothing is cancelled. One call can pass a limit by the size of its own reply. Scripted (not AI) work uses no tokens and is never paused.',true));
   for(const l of book.limits){
-    const who=unique(l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed'));
-    const amount=node('input',null,{type:'number',min:'0',step:'1','aria-label':'Tokens for '+who+', '+WHEN[l.period]});
+    const who=l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed');
+    const name=unique(who+', '+WHEN[l.period]), mark=name.slice((who+', '+WHEN[l.period]).length);
+    const amount=node('input',null,{type:'number',min:'0',step:'1','aria-label':'Tokens for '+name});
     amount.value=String(l.tokens);
-    out.append(box(node('strong',who+' · '+WHEN[l.period]),
+    out.append(box(node('strong',who+' · '+WHEN[l.period]+mark),
       text(count(l.used)+' of '+count(l.tokens)+' tokens recorded'+(l.estimated?' (partly estimated)':'')+' · '+count(l.left)+' left',true),
       ...(l.reached?[text('Holding work now. It goes on when the period turns over or you raise the limit.')]:[]),
-      row(amount,button('Save limit for '+who+', '+WHEN[l.period],()=>act(async()=>{
+      row(amount,button('Save limit for '+name,()=>act(async()=>{
         const set=await call('harnessTreasuryLimit',{scope:l.scope,ownerId:l.ownerId,period:l.period,tokens:amount.value.trim()===''?NaN:Number(amount.value)},l.revision);say('Limit is now '+count(set.tokens)+' tokens '+WHEN[set.period]+'.');
-      })),button('Remove limit for '+who+', '+WHEN[l.period],()=>act(async()=>{await call('harnessTreasuryUnlimit',l.id,l.revision);say('Limit removed.');})))));
+      })),button('Remove limit for '+name,()=>act(async()=>{await call('harnessTreasuryUnlimit',l.id,l.revision);say('Limit removed.');})))));
   }
 
   const owners={agent:r.agents.filter(a=>a.onStaff).map(a=>[a.id,a.name]),department:r.departments.map(d=>[d.id,d.name])};

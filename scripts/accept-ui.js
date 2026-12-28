@@ -1777,8 +1777,9 @@ let app;
     await click(p, 'Treasury');
     await p.locator('#panel table.treasury-use').waitFor({ state: 'attached', timeout: 10000 });
     const before = await treasury(), shownTreasury = await p.locator('#panel').innerText();
-    // The organization's row as the page draws it: today, this month, in total, each from the record.
-    const shownRow = new RegExp('the organization\\s+' + ['day', 'month', 'total'].map(k => Number(before.report.organization[k].tokens).toLocaleString('en-US') + (before.report.organization[k].estimated ? ' \\(est\\.\\)' : '')).join('\\s+'), 'i');
+    // The organization's row as the page draws it: today, this month, in total, each from the record,
+    // and nothing after the last figure on that row.
+    const shownRow = new RegExp('the organization\\s+' + ['day', 'month', 'total'].map(k => Number(before.report.organization[k].tokens).toLocaleString('en-US') + (before.report.organization[k].estimated ? ' \\(est\\.\\)' : '')).join('[ \\t]+') + '[ \\t]*(\\n|$)', 'i');
     await openForm('treasury-add');
     await p.fill('[aria-label="New limit in tokens"]', '900000000', { timeout: 10000 });
     await click(p, 'Save new limit');

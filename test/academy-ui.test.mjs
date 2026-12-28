@@ -103,5 +103,6 @@ test('the Training Academy writes, rewords, retires and switches on instructions
   await until(() => btn('Switch on Shelf marks') && btn('Retire Dates first (2)'));
   const all = [...[...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')), ...[...panel.querySelectorAll('button, summary')].map(el => el.textContent)];
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two controls share a name');
-  assert.ok(btn('Make this a standing instruction for Atlas') && btn('Make this a standing instruction for Atlas (2)'));
+  // The correction already made into an instruction keeps the plain name, so the two open ones are numbered after it.
+  assert.ok(!btn('Make this a standing instruction for Atlas') && btn('Make this a standing instruction for Atlas (2)') && btn('Make this a standing instruction for Atlas (3)'));
 });

@@ -1,6 +1,7 @@
 // Executive Headquarters: the organization this world runs as. Everything shown is what the
 // harness holds for the active world. Every figure is the owner's own entry: a KPI is not a
 // measurement and a budget is a plan. Nothing on this screen starts work or grants anything.
+import { nameAll } from './names.mjs';
 const SECTIONS=[
   ['objective','Objectives','What the organization is trying to reach.'],
   ['product','Products and services','What it offers.'],
@@ -73,9 +74,9 @@ export async function hqPanel(ctx){
     }),true))));
   out.append(profile);
 
-  // Two things on one screen may share a title or a name. Each still gets a control name of its own.
-  const taken=new Set(), unique=n=>{let x=n;for(let i=2;taken.has(x);i++)x=n+' ('+i+')';taken.add(x);return x;};
-  const named=new Map([...org.records,...org.archived].map(r=>[r.id,unique(r.title)]));
+  // Two records may share a title. Each keeps a control name of its own for as long as it exists,
+  // archived or not, and none takes a name this page uses itself ("Edit profile", "Save new kpi").
+  const named=nameAll([...org.records,...org.archived],{reserved:['profile',...SECTIONS.map(([kind])=>'new '+kind)]});
   // One small form per kind. read() returns what the harness will check again.
   const form=(kind,record)=>{
     // Every control on the page gets its own name: "New kpi Target", "On time: Target".
