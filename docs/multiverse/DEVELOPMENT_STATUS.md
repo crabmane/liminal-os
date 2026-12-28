@@ -8583,3 +8583,76 @@ This diagnostic does not authenticate packs or replace a native gate.
 No native artifact, cross-machine/device benchmark, release, or new
 feature-criterion credit. Frontier narrow 81/400 (20.25%), broad 0/100,
 Master exits 0/8 remain unchanged.
+
+### UID-cache follow-up — control the existing staging procedure
+
+The preceding fresh pack was exported from the **full Git archive** of
+the Godot 3D source, including development-only smoke scripts. The retained
+author packs were generated through the existing production source-staging
+function, which omits those scripts and the machine imports before the
+editor scans. Therefore the earlier exit-3 result compared different source
+staging procedures; it was not evidence that identical build procedures
+generated unequal UID mappings. The whole-file release gate remains unmet.
+
+Controlled local resource-only repeats used the same source subtree
+649e8fb46ad6787e866b2d8e34255f74d702b874, official editor
+4.8.stable.official.6b1d9928d, the unmodified Linux x64 Preview preset,
+and empty isolated editor configuration/data/cache directories for each
+fresh run. Two full-Git-archive imports/exports, plus the earlier fresh
+full archive and a warm repeat export at the same path, all actually
+produced 2,663,120 bytes with whole SHA-256
+7164e522eef447cfac72d221d0e30e1d25e13755d818002a126be789cbe7c2e9.
+All tested same-method cross-directory and warm pairs returned strict
+comparator exit 0, 157 common, 0 changed/moved/missing/extra.
+
+Two separate new projects instead used the actual existing
+editions/godot-3d/package_distribution.py copy_project(destination)
+with its fixed asset and cross-edition parity checks, fresh isolated
+HOME and XDG directories, followed by the original editor commands
+`--headless --editor --path PROJECT --import` and
+`--headless --path PROJECT --export-pack "Linux x64 Preview" PACK.pck`.
+Both fresh import/export processes exited 0. Both packs, and an actual
+warm repeat export of the first project, were 2,663,120 bytes with
+whole SHA-256
+cfa0318af2e42f544a74e118746efa1e2e6644e4525933dfc226deb91a685fc9.
+Fresh/fresh and fresh/warm strict comparisons returned exit 0, 157
+common, zero changed/moved/missing/extra. This is same-machine evidence
+for the tested procedure, not a universal determinism guarantee.
+
+Comparison of the new production-staged pack with the retained
+production-staged author pack 319138ef... now returned exit 2:
+157 common, zero changed/missing/extra, **89 moved**. Every member
+payload matched, including the generated UID cache, member-set SHA-256
+f6f383b448985a218189539e13f65defe6c0227a487e5b703287fd9b0a96cc57.
+Full-archive versus new production-staged comparison still returned
+exit 3, one changed member and 96 moved, no missing/extra, full-archive
+member-set SHA-256
+541a3b50d7309b21c4ede4cd46fa9e2296c267f7396a0a70f8e954108a880cda.
+
+A bounded local inspection of the actual 2,351-byte exported UID-cache
+payloads found 64 unique UID/path records per pack, exact same mapping
+sets in all eight inspected packs, zero changed mappings. All tested
+production-staged packs were byte-identical in this member, with sorted
+path records and payload SHA-256
+ea7bebb3be6a13f3ea935473f93191cc89a717287688fb16e98657b8a16e21be.
+All full-archive packs had the same final seven record positions
+reordered, payload SHA-256
+799ccf032d37226dfd9d18f2220b2c9053cd947133d1430897029de94ff0ca50.
+This narrows the difference to UID cache serialization order associated
+with the staging procedure; no claim about the precise upstream cause.
+Fresh path and warm-cache variation did not change the result in these
+limited local trials. A separate single-CPU-affinity trial was interrupted
+before completion and contributes no result.
+
+The installed editor's locally generated `--doctool` XML confirmed
+`editor/import/use_multiple_threads` is a ProjectSettings property
+(default true), not an editor-only preference, and the public ResourceUID
+API exposes add/set/remove/id/path operations but no public cache sort or
+save operation. No project/thread setting was changed; no UID-cache byte
+was rewritten, removed, suppressed, or preseeded. No new production change
+is justified by this evidence; use the existing production staging process
+for future like-for-like tests. Whole PCK placement still differs from
+the retained earlier production-staged export. No native archive, device,
+cross-machine, installer, signing, release or new acceptance criterion
+is claimed. This is research documentation only; source suite evidence
+and the 81/400 narrow, 0/100 broad, 0/8 Master counts above are unchanged.
