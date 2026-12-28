@@ -14,7 +14,7 @@ import { hexRgb } from './math.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
-import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
+import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries,
@@ -27,7 +27,15 @@ export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by ch
 // is centred on its anchor and may be 200 px wide, so the corner counts 100 px wider than it is.
 export const labelClear = (x, y, w, h, minimap = true) => !(x < 290 && y < (minimap ? 312 : 72)) && y < h - 64 && y > 20;
 export const SLOW_FPS = 20, SLOW_SECONDS = 5; // below this for this long, the owner is told about the lighter presets
-const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
+// The first key set for an action, as it is written on screen.
+const keyFor = (keys, action) => keyLabel((keys?.[action]?.length ? keys[action] : DEFAULT_KEYS[action])[0]);
+// The line of help under the picture, written from the keys as they are set now, so a changed key is
+// never taught wrongly.
+export function helpLine(keys = DEFAULT_KEYS) {
+  const k = (a) => keyFor(keys, a), arrows = k('turnLeft') === 'Arrow Left' && k('turnRight') === 'Arrow Right';
+  return `${k('forward')} ${k('left')} ${k('back')} ${k('right')} walk · ${arrows ? 'arrow keys turn' : k('turnLeft') + ' and ' + k('turnRight') + ' turn'} · ${k('sprint')} sprints · ${k('use')} opens the nearest door · ${k('enter')} goes inside · ${k('camera')} camera · ${k('map')} map · ${k('travel')} fast travel`;
+}
+const HELP = helpLine();
 const MAP_ZOOM = 260;
 // What a character's status light says. Only recorded states have one; idle and off duty have none.
 const BADGE = Object.freeze({ working: [0.45, 0.95, 0.6], waiting: [1, 0.82, 0.35], held: [1, 0.35, 0.3] });
@@ -47,9 +55,14 @@ export function cityView(ctx) {
   const bar = el('div', 'city-bar'), stats = el('p', 'city-stats'), trouble = el('p', 'city-trouble'), help = el('p', 'city-help', HELP);
   for (const c of [canvas, flatCanvas]) { c.tabIndex = 0; c.setAttribute('aria-label', 'The Infinite City. ' + HELP + '.'); }
   flatCanvas.hidden = true; prompt.hidden = true; prompt.type = 'button'; trouble.hidden = true;
+  trouble.setAttribute('role', 'alert'); // what went wrong is read out at once, not found by looking
   for (const n of [labels, stats, help]) n.setAttribute('aria-hidden', 'true');
   minimap.width = 168; minimap.height = 168; minimap.setAttribute('role', 'button'); minimap.setAttribute('aria-label', 'Minimap. Opens the map from above.'); minimap.tabIndex = 0;
   place.setAttribute('role', 'status'); place.setAttribute('aria-live', 'polite');
+  // What is within reach, for a screen reader: the prompt's own words, said when they change. The
+  // prompt is a button that comes and goes, which a screen reader would not announce by itself.
+  const spoken = el('p', 'sr-only city-near'); spoken.setAttribute('role', 'status'); spoken.setAttribute('aria-live', 'polite');
+  const speak = () => { const t = prompt.hidden ? '' : prompt.textContent; if (spoken.textContent !== t) spoken.textContent = t; };
   bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'City view');
   const camButton = el('button', null, ''), mapButton = el('button', null, 'Map'), travelButton = el('button', null, 'Travel'), dirButton = el('button', null, 'Directory'), closeButton = el('button', null, 'Close city');
   const graphics = el('select'); graphics.setAttribute('aria-label', 'City graphics');
@@ -125,11 +138,13 @@ export function cityView(ctx) {
   const standing = () => { const off = inside ? inside.back : above ? doorBack(above.building) : null; return off ?? { x: player.x, z: player.z }; };
   const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id),
     route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
-  hud.append(place, skyLine, prompt, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
+  hud.append(place, skyLine, prompt, spoken, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
   function apply() {
     canvas.hidden = isFlat(); flatCanvas.hidden = !isFlat();
+    const line = helpLine(prefs.keys);
+    if (help.textContent !== line) { help.textContent = line; for (const c of [canvas, flatCanvas]) c.setAttribute('aria-label', 'The Infinite City. ' + line + '.'); }
     labels.hidden = isFlat() || !prefs.labels;
     minimap.hidden = !prefs.minimap || !!inside;
     camButton.textContent = 'Camera: ' + MODES.find((m) => m[0] === mode())[1];
@@ -503,10 +518,11 @@ export function cityView(ctx) {
       if (place.textContent !== where) place.textContent = where;
       near = null; spot = null;
       if (p) {
-        const why = p.kind === 'app' ? closedReason(inside.building, ctx.hasPanel) : null, text = why ?? 'E · ' + p.label;
+        const why = p.kind === 'app' ? closedReason(inside.building, ctx.hasPanel) : null, text = why ?? keyFor(prefs.keys, 'use') + ' · ' + p.label;
         if (prompt.textContent !== text) prompt.textContent = text;
         prompt.disabled = !!why; prompt.hidden = false; layer.dataset.near = p.id;
       } else if (!prompt.hidden) { prompt.hidden = true; delete layer.dataset.near; }
+      speak();
       return;
     }
     const d = district(world.block(chunkOf(player.x), chunkOf(player.z)).districtId);
@@ -519,14 +535,15 @@ export function cityView(ctx) {
     near = world.door(player.x, player.z);
     spot = spotNear();
     if (spot && (!near || spot.distance < near.distance)) {
-      const text = 'E · ' + spot.label;
+      const text = keyFor(prefs.keys, 'use') + ' · ' + spot.label;
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.disabled = false; prompt.hidden = false; layer.dataset.near = spot.id;
     } else if (near) {
-      const why = closedReason(near.building, ctx.hasPanel), text = why ? near.building.name + ' · ' + why : 'E · Enter ' + near.building.name;
+      const why = closedReason(near.building, ctx.hasPanel), text = why ? near.building.name + ' · ' + why : keyFor(prefs.keys, 'use') + ' · Enter ' + near.building.name;
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.disabled = !!why; prompt.hidden = false; layer.dataset.near = near.building.id;
     } else if (!prompt.hidden) { prompt.hidden = true; delete layer.dataset.near; }
+    speak();
     if (prefs.minimap && now >= mapDue) {
       mapDue = now + 250;
       const g = minimap.getContext?.('2d');

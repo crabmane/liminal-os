@@ -32,12 +32,18 @@ class CityStore {
     try { const out = action(); this.db.exec('COMMIT'); return out; }
     catch (e) { try { this.db.exec('ROLLBACK'); } catch {} throw e; }
   }
+  // The one saved row, checked. Whatever is wrong with it (cut short, not JSON, a field or a value
+  // this version does not know, a bad seed, the row itself gone) is answered the same way: the
+  // damage is named, nothing is changed, and City Hall's reset is the way back.
   read() {
     const r = this.db.prepare('SELECT seed,edits,revision FROM city_state WHERE singleton=1').get();
-    let edits;
-    try { edits = city.validEdits(JSON.parse(r.edits)); }
-    catch (e) { throw Object.assign(Error('This world\'s saved city could not be read (' + String(e.message).slice(0, 120) + '). It was left unchanged. Reset the city in City Hall to start again from the seed; the unreadable copy is kept.'), { code: 'CITY_DAMAGED' }); }
-    return { seed: city.validSeed(r.seed), edits, revision: r.revision };
+    try {
+      if (!r) throw Error('its record is missing');
+      return { seed: city.validSeed(r.seed), edits: city.validEdits(JSON.parse(r.edits)), revision: r.revision };
+    } catch (e) {
+      const why = String(e.message).slice(0, 120).replace(/[^\x20-\x7e]/g, '?');
+      throw Object.assign(Error('This world\'s saved city could not be read (' + why + '). It was left unchanged. Reset the city in City Hall to start again from the seed; the unreadable copy is kept.'), { code: 'CITY_DAMAGED' });
+    }
   }
   state() {
     const s = this.read();
@@ -318,10 +324,12 @@ class CityStore {
       const r = this.db.prepare('SELECT seed,edits FROM city_state WHERE singleton=1').get();
       let readable = true;
       try { city.validSeed(r.seed); city.validEdits(JSON.parse(r.edits)); } catch { readable = false; }
-      this.db.prepare('INSERT INTO city_history(seed,edits,damaged) VALUES (?,?,?)').run(String(r.seed), String(r.edits), readable ? 0 : 1);
+      // A row that is gone leaves nothing to keep; anything else is kept as it was found.
+      if (r) this.db.prepare('INSERT INTO city_history(seed,edits,damaged) VALUES (?,?,?)').run(String(r.seed), String(r.edits), readable ? 0 : 1);
       let seed = city.DEFAULT_SEED;
       try { seed = city.validSeed(r.seed); } catch {}
-      this.db.prepare('UPDATE city_state SET seed=?, edits=?, revision=revision+1 WHERE singleton=1').run(seed, JSON.stringify(city.emptyEdits()));
+      if (r) this.db.prepare('UPDATE city_state SET seed=?, edits=?, revision=revision+1 WHERE singleton=1').run(seed, JSON.stringify(city.emptyEdits()));
+      else this.db.prepare('INSERT INTO city_state(singleton,seed,edits,revision) VALUES (1,?,?,1)').run(seed, JSON.stringify(city.emptyEdits()));
       this.note('reset', null, { readable });
       return this.state();
     });

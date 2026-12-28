@@ -394,9 +394,47 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   await shot(p, 'city-08-themed-street');
   const viewChoices = await call(p, 'cityPrefsGet');
   check('The choices are kept with the other view settings on this computer', viewChoices.value?.weather === 'rain' && viewChoices.value?.season === 'autumn' && viewChoices.value?.clock === 'noon' && viewChoices.value?.strange === false, { weather: viewChoices.value?.weather, season: viewChoices.value?.season, clock: viewChoices.value?.clock });
+  // ---- a door to one of the Enterprise District's screens ------------------------------------------
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  await p.locator('#panel li[data-building="enterprise.headquarters"] button[aria-label^="Open "]').click();
+  const hq = await p.locator('#panel h2', { hasText: 'Executive Headquarters' }).waitFor({ timeout: 10000 }).then(() => true, () => false);
+  check('Company Headquarters opens the real Executive Headquarters panel', hq, { heading: await p.locator('#panel h2').first().textContent().catch(() => '') });
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();
   check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
   check('No page error after the relaunch', errors.length === 0, errors);
+  await closeApp(app);
+
+  // ---- the recovery drill: the saved city is damaged while the app is closed --------------------------
+  const { DatabaseSync } = require('node:sqlite');
+  const stores = [];
+  (function find(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) find(f); else if (e.name === 'housing.db') stores.push(f); } })(prof);
+  let harmed = 0;
+  for (const file of stores) {
+    const db = new DatabaseSync(file);
+    try { harmed += db.prepare("UPDATE city_state SET edits='{\"buildings\":[],\"overr'").run().changes; } catch { /* a world that never opened its city has no such table */ } finally { db.close(); }
+  }
+  app = await launch(); p = await app.firstWindow();
+  const late = [];
+  p.on('pageerror', (e) => late.push(e.message));
+  await p.locator('#city-open').waitFor({ timeout: 30000 });
+  await p.locator('#city-open').click();
+  const alert = p.locator('#city-layer .city-trouble[role="alert"]');
+  await alert.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  const told = await alert.textContent().catch(() => '');
+  check('A damaged saved city is said in the city view, in words', harmed === 1 && /saved city could not be read/.test(told) && /City Hall/.test(told), { harmed, told: told.slice(0, 160) });
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  const again = p.locator('#panel button', { hasText: 'Start the city again from its seed' });
+  check('City Hall still opens and offers the city from its seed', await again.count() === 1 && /unreadable copy is kept/.test(await p.locator('#panel .city-panel').textContent()));
+  await again.click();
+  await p.locator('#panel #city-enter').waitFor({ timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelector('#city-layer .city-trouble')?.hidden === true, null, { timeout: 15000 }).catch(() => {});
+  const healed = await call(p, 'cityState');
+  let keptCopy = 0;
+  for (const file of stores) { const db = new DatabaseSync(file); try { keptCopy += db.prepare('SELECT COUNT(*) n FROM city_history WHERE damaged=1').get().n; } catch {} finally { db.close(); } }
+  check('After one press the city is back from its seed, the view draws it, and the unreadable copy is kept in the world\'s file',
+    healed.value?.counts?.placed === 0 && !healed.error && await p.evaluate(() => document.querySelector('#city-layer .city-trouble').hidden) && keptCopy === 1 && late.length === 0, { state: healed.value?.counts ?? healed.error, keptCopy, late });
   await closeApp(app);
 })().catch((e) => { console.error(e); failures.push('the run itself'); }).finally(() => {
   for (const dir of [prof, chromium]) { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} }

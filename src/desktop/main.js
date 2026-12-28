@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
@@ -332,9 +333,9 @@ const api = {
     const worldId=worlds.activeId;
     const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
     if(selected.canceled||!selected.filePaths?.[0])return null;
-    const file=selected.filePaths[0], st=fs.lstatSync(file);
-    if(!st.isFile()||st.size>cityContract.LIMITS.assetBytes)throw Error('Choose a .glb file of at most 2 MB.');
-    const bytes=new Uint8Array(fs.readFileSync(file));
+    // One opened handle answers for the file's kind, size and bytes (src/core/chosen-file.js).
+    const file=selected.filePaths[0], bytes=readChosen(file,cityContract.LIMITS.assetBytes);
+    if(!bytes)throw Error('Choose a .glb file of at most 2 MB.');
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
   },
@@ -363,9 +364,10 @@ const api = {
     const worldId=worlds.activeId;
     const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
     if(selected.canceled||!selected.filePaths?.[0])return null;
-    const file=selected.filePaths[0], st=fs.statSync(file);
-    if(!st.isFile()||st.size>512*1024)throw Error('Choose a city layout file under 512 KB.');
-    const text=fs.readFileSync(file,'utf8');
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.importBytes);
+    if(!bytes)throw Error('Choose a city layout file under 512 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.import(text);
   },
@@ -609,7 +611,10 @@ else app.whenReady().then(() => {
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    catch (err) { return { error: err.code ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    // An error with a code is usually the system's (a file, the database) and may name a path, so only
+    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
+    // path and says how to recover, so its words are passed on as they are.
+    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
   });
   nightTimer = setInterval(() => {
     try {

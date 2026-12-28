@@ -23,9 +23,13 @@ const UNSAFE = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/;
 
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const int = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+// A field name from outside, as it may be quoted back in a refusal: short, and with anything that is
+// not plain printable text replaced, so a file cannot write control or direction-changing characters
+// into a message the owner reads.
+const quoted = (k) => String(k).slice(0, 30).replace(/[^\x20-\x7e]/g, '?');
 function only(v, keys, what) {
   if (!plain(v)) throw Error(what + ' must be an object.');
-  for (const k of Object.keys(v)) if (!keys.includes(k)) throw Error(`${what} has an unknown field "${String(k).slice(0, 40)}".`);
+  for (const k of Object.keys(v)) if (!keys.includes(k)) throw Error(`${what} has an unknown field "${quoted(k)}".`);
   return v;
 }
 export function validSeed(v) {
@@ -183,7 +187,7 @@ const TYPE_KEYS = Object.freeze(['id', 'name', 'style', 'floors', 'about', 'open
 export function validPluginType(pluginId, def) {
   if (typeof pluginId !== 'string' || !PART.test(pluginId)) throw Error('A plugin id is 1 to 30 lowercase letters, digits and hyphens.');
   if (!plain(def)) throw Error('A city building is an object.');
-  for (const k of Object.keys(def)) if (!TYPE_KEYS.includes(k)) throw Error(`A city building has no "${String(k).slice(0, 30)}".`);
+  for (const k of Object.keys(def)) if (!TYPE_KEYS.includes(k)) throw Error(`A city building has no "${quoted(k)}".`);
   if (typeof def.id !== 'string' || !PART.test(def.id)) throw Error('A city building id is 1 to 30 lowercase letters, digits and hyphens.');
   const label = validName(def.name);
   if (!STYLES.includes(def.style)) throw Error(`The city building ${def.id} needs a style: ${STYLES.join(', ')}.`);

@@ -9,8 +9,20 @@ import { normalizePrefs } from '../../core/city/index.mjs';
 let toolsOpen = false;
 
 export async function cityPanel({ call, act, say, node, button, row, text, box, openApp, city, hasPanel, finder, goRoom }) {
-  const s = await call('cityState'), all = directory(s.seed, validEdits(s.edits));
   const out = node('div', null, { class: 'city-panel' });
+  let s;
+  try { s = await call('cityState'); }
+  catch (e) {
+    // The saved city cannot be read. City Hall still opens, says so in the store's own words, and
+    // offers the one way back that cannot fail: the city from its seed. The unreadable copy is kept.
+    const again = button('Start the city again from its seed', () => act(async () => {
+      await call('cityReset'); await city.refresh?.();
+      say('The city starts again from its seed. The unreadable copy is kept in this world\'s file.');
+    }), true);
+    out.append(text(e.message, true), row(again), text('Starting again keeps the unreadable copy in this world\'s file and changes nothing else in this world. A backup of this world made before the damage still holds the city as it was.', true));
+    return out;
+  }
+  const all = directory(s.seed, validEdits(s.edits));
   out.append(text('The Infinite City is the same app laid out as streets. Every building that opens something is listed here, so you never have to walk to reach a tool.', true));
   const enter = button(city.active() ? 'Return to the city view' : 'Enter the city', () => { void city.open(); }, true);
   enter.id = 'city-enter';
