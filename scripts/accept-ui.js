@@ -1426,7 +1426,20 @@ let app;
   // again at the keyboard list (checked again after the relaunch).
   await click(p, 'Back to Atrium').catch(() => {});
   const dprBefore = await p.evaluate(() => window.devicePixelRatio);
-  await click(p, 'Comfort and display').catch(() => {});
+  await p.locator('#desktop-open').press('Enter', {timeout:10000});
+  await p.getByRole('button', {name:'Open classic desktop',exact:true}).press('Enter', {timeout:10000});
+  const retro = p.locator('#retro-workspace[open]');
+  await retro.waitFor({timeout:10000});
+  await p.waitForFunction(() => {
+    const c = document.querySelector('#retro-workspace canvas');
+    return c && c.width > 1 && new Set(c.getContext('2d').getImageData(0,Math.floor(c.height/3),c.width,1).data).size > 10;
+  }, null, {timeout:10000});
+  await shot(p, 'classic-desktop');
+  await retro.locator('[aria-label="Minimize Palm Court"]').press('Enter');
+  check('Classic desktop renders Palm Court and real counts with weather off by default',
+    await retro.locator('.court').isHidden() && /Receipts/.test(await retro.locator('pre').innerText()) &&
+    /Weather off/.test(await retro.locator('.forecast').innerText()));
+  await retro.locator('.forecast').getByText('Comfort and display',{exact:true}).press('Enter',{timeout:10000});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
   // Exercise the same modal and camera used by the idle timer. Enter opens
   // the preview and the first Escape must leave the settings panel intact.
