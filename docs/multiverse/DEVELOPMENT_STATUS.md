@@ -8421,3 +8421,55 @@ scripted, cloudUsd 0. Frontier structural 3/3, explicit narrow 81/400
 No new acceptance criterion, native platform, shipping, graphics-
 performance or stable release claim. No reference change, CI dispatch
 or publication by this checkpoint.
+
+### Latest main integration — local weather, classic desktop, Photoreality
+
+Aligned the independent future roadmap staging branch (6e0cd50) with
+observed main ea19562: PR 252's Electron live-weather and classic-desktop
+changes and PR 253's Photoreality documentation and in-engine image.
+The in-flight Motor Court PR 251 is not integrated by this checkpoint.
+The true local merge is 0b3ed497bd9c6284c17d97d0d04dac1aac10c815
+(tree bf7df785d0e7f2b8533ac12ccacc22ce20e71d10; ordered parents
+6e0cd50 and ea19562, common ancestor b5da545). Eighteen changed leaves
+relative to staging; the three conflicts keep the scoped Scout bridge,
+mounted world/operation guards, display sequencing, speech/OCR, and
+modal-cover cleanup while adding the weather service and desktop launcher.
+No Godot scene, production packaging, native check threshold, workflow,
+permission policy or acceptance manifest was changed here. Independent
+source review approved the exact merge.
+
+Initial full run found one additional failure beyond the established
+19 restricted-host Discord failures: the YouTube Station end-to-end
+fixture's exhaustive bridge trace lacked the new passive weatherGet
+startup read. It failed with an extra weatherGet, not a provider action.
+The sole test-fixture correction (local 5d48642399e839c45344e285e345d9a8cee20e9a,
+tree f420d64bfc067f7df394e87c2a0d4fdadd4a32ef) adds the explicit
+disabled point/sample-null response for weatherGet, asserts zero
+arguments and the entire weather-prefixed trace is exactly that single
+read, and retains the existing exact all-operation allowlist and provider
+assertions. No weather enable/disable call is permitted by the test.
+Independent correction review approved the exact source. Author focused
+weather, classic desktop, frontier manifest and YouTube tests: 9/9.
+
+Actual initial full source run: 1805 total, 1782 passed, 3 skipped,
+20 failed, zero cancelled, exit 1. Actual corrected full run using
+Node 24.24.0, Godot 4.8, the existing six local fixture flags and
+concurrency 2: 1805 total, 1783 passed, 3 skipped, 19 failed, zero
+cancelled, exit 1. The 19 failures are exclusively the same restricted
+host AF_UNIX Discord presence listen EPERM (19 matching errors and
+19 matching error codes). The corrected YouTube end-to-end test passes
+in the full run. Existing locked 30 dependencies were installed without
+scripts, audit or lockfile change. CORE offline rehearsal exit 0,
+scripted cloudUsd 0. Not a fully green suite.
+
+Weather stays off by default; its opt-in location preference remains
+within the process's active organization profile across that profile's
+worlds and is rounded to 0.1 degrees. No actual weather-provider
+connection, user location, native approval dialog, native Electron
+window, GPU benchmark, cross-platform native package, or signed release
+was tested in this integration. The historical Motor Court software
+render and source evidence in the main documentation retain their
+original scope. Frontier explicit narrow 81/400 (20.25%), broad 0/100,
+Master gate exits 0/8 unchanged. No added acceptance criterion or claim
+that the project or any release is finished. This is a source integration
+checkpoint only.
