@@ -94,7 +94,7 @@ const layers=new Set(['concourse','transit','hidden']);
 const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
 const HOOD_DOOR=[8,13];
 // The Infinite City: a 3D view over the map area. It opens the same panels as everything else.
-const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
+const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
   room:(id)=>{cityDesk.close();enterPlace(id);},closed:()=>{$('city-open')?.setAttribute('aria-pressed','false');}}):null;
 // A city building opens a panel the same way a district does; an expansion gate also says which side.
 function openCityApp(id,arg=null){

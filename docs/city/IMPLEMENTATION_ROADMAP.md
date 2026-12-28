@@ -69,6 +69,30 @@ Each line under "Accept when" is a check with a command. "Here" means this cloud
 | M11 | Verified here (Linux x64, software WebGL). No machine with a graphics card, no Windows, macOS or Raspberry Pi measurement; the security review is the author's own | v0.49.10. `scripts/bench-city.js` (`npm run bench:city`) measures every preset in the real window and names the machine and the renderer; [PERFORMANCE.md](PERFORMANCE.md) has the tables. Its first finding is fixed: the picture is drawn straight into a small canvas, which took the two lightest presets from about 50 to 60 frames a second on software rendering. [SECURITY.md](SECURITY.md): more than 12,000 damaged and hostile layout and model files, every store operation with hostile values, the window's confinement and world scoping as tests; eight faults found and fixed (a model file that could keep the main process busy for minutes and a named pipe that could hold it for good among them). Accessibility: hints follow remapped keys, a screen reader hears what is in reach, text over the picture has a measured contrast. Recovery: a saved city damaged in eight ways is named, kept and recovered from City Hall, in tests and in the real window (`accept:city`, 49 of 49); a world backup is shown to hold the city. |
 | M12 | The city's part is written; the release itself is the owner's step and another thread's work | [GUIDE.md](GUIDE.md) (how to use it, with ten pictures taken from the real window at a fixed clear noon), the count of the brief's criteria below, the multiplayer design in [SECURITY.md](SECURITY.md). The shared release files (`docs/releases/`, `docs/INSTALL.md`, `docs/RELEASE_CHECKLIST.md`, the README's release text, the release version) are written by the release work from these. The hosted macOS job and the packaged Windows job run the city's window check from v0.49.10 on, and the hosted Linux jobs also rehearse the 2D city of a device without WebGL2 (`ACCEPT_CITY_2D=1`, 33 of 33 here); what they reported is in the pull request's checks, not on this page. |
 
+## After M12: the gaps
+
+The count below lists what the brief asked for and M0 to M12 did not build. They are remaining
+work, taken in this order. Each row is done only when its acceptance line is shown by a test or
+a run in the real window, and its status is written here as it is verified.
+
+| # | Name | Acceptance | Status |
+|---|---|---|---|
+| M13 | Living streets | An agent whose recorded state changes walks from where it was to where it belongs (door to seat, seat to door) instead of jumping; a subway or bus ride and a lift are short rides you can watch, and cuts under reduced motion; passers-by and traffic have a density choice, not only on and off. | Not started |
+| M14 | Rooms you furnish | Furniture from the kit can be placed, moved and removed inside any building's room and is saved with the city; one building with its room can be saved as a template file and placed from it. | Not started |
+| M15 | The city at work | Recorded events show as scenes, each from real state only: a meeting room lit when two or more agents work on the same project, a project office open while its project has open tasks, an alert at the operations centre for a failed task, a counter at the archive for memories kept, each agent's recorded usage on its workplace's board. The map from above has overlays for projects, infrastructure and usage. | Not started |
+| M16 | More of the places | A monorail line with stations; the Forgotten District's depths (a corridor that goes on, a hidden mall level), marked fiction; one optional game in the Entertainment District that touches nothing else; road and sidewalk pieces to lay inside a block. | Not started |
+| M17 | Agents as individuals | Each agent's clothing can be chosen and is saved; an agent can be given a home and stands there when off duty; the character's card shows its department, supervisor, skills, permissions, tasks and usage from the records the HR and Enterprise screens keep. | Not started |
+| M18 | The Godot city catches up | The Godot city shows the hour, the season and the generated weather from the same tables, lists stations and travels between them, and walks into a generated room. | Not started |
+| M19 | Speed, again | Blocks outside the camera's view are not drawn; a new benchmark run says what that bought. | Not started |
+
+**Cannot be built here, and why.** Three.js and React (this repository ships no runtime package;
+`scripts/release-check.js` fails a build that would). Assets modelled by hand in Blender (there is
+no Blender window here; the scripts build and check the kit). Baked lighting and texture atlases
+(the renderer has one flat light and no textures, by design). Multiplayer itself (the brief asks
+for a design, which is in [SECURITY.md](SECURITY.md), and for it to stay off). **Needs the owner
+or a machine:** a Raspberry Pi, a machine with a graphics card, a real controller, a real screen
+reader, sound by ear, and a full independent security review.
+
 ## Where the brief stands
 
 The owner's brief ends with a definition of completion and asks that completion be counted from

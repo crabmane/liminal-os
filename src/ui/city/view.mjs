@@ -90,9 +90,14 @@ export function cityView(ctx) {
   let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
+  let loadedFor = null; // the world whose city is loaded
+  let padSprint = false; // a controller's sprint button, held this frame
   let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
-  const isFlat = () => prefs.preset === FLAT || !renderer;
+  // Whether this device was tried and gave no WebGL2. Before the city is first opened nothing has been
+  // tried, so the owner's choices are kept as they are and not taken for a device that cannot draw.
+  const unsupported = () => tried && !renderer;
+  const isFlat = () => prefs.preset === FLAT || unsupported();
   const preset = () => PRESETS[prefs.preset] ?? PRESETS[DEFAULT_PRESET];
   const mode = () => (isFlat() ? 'top' : inside ? 'first' : prefs.mode);
   // What stops the walker: the room's walls and furniture inside, the city's buildings and props outside.
@@ -149,8 +154,8 @@ export function cityView(ctx) {
     minimap.hidden = !prefs.minimap || !!inside;
     camButton.textContent = 'Camera: ' + MODES.find((m) => m[0] === mode())[1];
     camButton.disabled = isFlat() || !!inside;
-    const chosen = renderer ? prefs.preset : FLAT;
-    for (const o of graphics.querySelectorAll('option')) { o.disabled = !renderer && o.value !== FLAT; o.toggleAttribute('selected', o.value === chosen); }
+    const chosen = unsupported() ? FLAT : prefs.preset;
+    for (const o of graphics.querySelectorAll('option')) { o.disabled = unsupported() && o.value !== FLAT; o.toggleAttribute('selected', o.value === chosen); }
     try { graphics.value = chosen; } catch { /* a document without live form controls keeps the attribute */ }
     layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : prefs.preset;
     if (shownPreset !== preset()) { shownPreset = preset(); world.set({ preset: shownPreset }); if (inside) inside.shown = false; }
@@ -177,7 +182,7 @@ export function cityView(ctx) {
   }
   function setPreset(id) {
     if (id !== FLAT && !Object.hasOwn(PRESETS, id)) return;
-    if (id !== FLAT && !renderer) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
+    if (id !== FLAT && unsupported()) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
     if (id === FLAT) leave(true);
     void setPrefs({ preset: id });
     ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + PRESETS[id].label + '.');
@@ -185,8 +190,10 @@ export function cityView(ctx) {
   async function load() {
     try {
       const s = await ctx.call('cityState');
-      if (s.revision === revision && world.ready) return;
-      revision = s.revision;
+      // Two worlds can both be at revision 1 with different cities, so the world is part of what was loaded.
+      const of = ctx.world?.() ?? null;
+      if (s.revision === revision && of === loadedFor && world.ready) return;
+      revision = s.revision; loadedFor = of;
       setPluginTypes(s.pluginTypes ?? []);
       saved = { seed: s.seed, edits: validEdits(s.edits), found: Array.isArray(s.found) ? s.found : [] };
       leave(true);
@@ -552,14 +559,16 @@ export function cityView(ctx) {
   }
   // A connected controller adds to what the keyboard holds, for this frame only.
   function withPad(dt) {
+    padSprint = false;
     if (!prefs.gamepad) return input;
     let pads = [];
-    try { pads = win.navigator?.getGamepads?.() ?? []; } catch { return input; }
+    try { pads = (ctx.gamepads ? ctx.gamepads() : win.navigator?.getGamepads?.()) ?? []; } catch { return input; } // ctx.gamepads: a stand-in for tests
     const pad = [...pads].find((p) => p && p.connected !== false);
     if (!pad) return input;
     const read = readPad(pad, padMemory), who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
     if (!mapMode()) { who.yaw += read.look[0] * 2.4 * dt * k; who.pitch = clamp((who.pitch ?? 0) - read.look[1] * 1.6 * dt * k * (prefs.invertY ? -1 : 1), -1.2, 1.2); }
     for (const action of read.pressed) trigger(action);
+    padSprint = !!read.held.sprint;
     return { ...input, ...read.held };
   }
   function frame(now) {
@@ -585,7 +594,8 @@ export function cityView(ctx) {
       if (skyLine.textContent !== sky.words) skyLine.textContent = sky.words;
     }
     const m = mode(), held = withPad(dt);
-    const moving = { ...held, sprint: prefs.toggleSprint ? sprinting : held.sprint };
+    // "Sprint is a switch" is about the keyboard's key. A controller's button is held to sprint either way.
+    const moving = { ...held, sprint: prefs.toggleSprint ? sprinting || padSprint : held.sprint };
     if (m === 'free') stepFree(free, moving, dt);
     else if (!travel.open && !rides.open) {
       let moved = 0;
