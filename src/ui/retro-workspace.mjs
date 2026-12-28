@@ -1,4 +1,4 @@
-import { createCourt } from './palm-court.mjs';
+import { createCourt, courtLightKey } from './palm-court.mjs';
 import { still } from './map.mjs';
 import { currentDisplay } from './comfort.mjs';
 import { DESKTOP_GROUPS } from './desktop-panel.mjs';
@@ -11,6 +11,7 @@ export function retroWorkspace({ win, node, button, open, weather, snapshot, blo
   if (!desk?.showModal || !win.requestAnimationFrame) return;
   const catalog = DESKTOP_GROUPS.flatMap(g => g.entries);
   let raf, timer, observer, z = 2, camera, monitor, display, clock, canvas, scene;
+  let lighting;
   let last = 0, elapsed = 0, paused = false, redraw = true, alive = false;
 
   function dispose() {
@@ -71,7 +72,12 @@ export function retroWorkspace({ win, node, button, open, weather, snapshot, blo
       'Receipts   ' + receipts,
     ].join('\n');
     if (monitor.textContent !== report) monitor.textContent = report;
-    if (display.textContent !== weather.summary()) { display.textContent = weather.summary(); wake(); }
+    if (display.textContent !== weather.summary()) display.textContent = weather.summary();
+    const next = courtLightKey(doc);
+    if (next !== lighting) {
+      lighting = next;
+      if (scene && (paused || still()) && !camera.hidden && !doc.hidden) scene.frame(elapsed);
+    }
     clock.textContent = new Date().toLocaleTimeString();
   }
 
@@ -119,6 +125,7 @@ export function retroWorkspace({ win, node, button, open, weather, snapshot, blo
 
   function show(pins = []) {
     if (desk.open || blocked()) return false;
+    lighting = courtLightKey(doc);
     elapsed = 0;
     paused = false;
     alive = true;
