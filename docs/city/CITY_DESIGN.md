@@ -71,9 +71,20 @@ an Open button, so no tool needs walking to reach.
   HR has it off duty. No model is called and nothing is random.
 - **Idle looks idle.** Only a recorded working state sits at a desk and gets a green light. An
   idle agent stands outside with no light. A scripted agent is always named as scripted, not AI.
+- **A change of state is walked.** When the city reads a new recorded state and an agent's place
+  has changed, `walkBetween` (`walks.mjs`) finds a way from the old place to the new one: along
+  the street to the door (a grid search round the buildings), then through the room to the seat,
+  or the other way. The view moves the character along it at walking pace. The walk is scenery
+  between two recorded states: the label says the recorded state from the first step, nothing is
+  written, and an agent seen for the first time, one more than 140 metres away, or any agent when
+  motion is reduced, is simply where it belongs.
 - **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two grey, unnamed walkers per
   block from the seed. They carry no state, are never listed with the people, can be switched off,
   and stand still under reduced motion.
+- **Street life is a choice of three.** Quiet, usual or busy (City controls) is one factor on the
+  passers-by and on the gaps between vehicles. At the usual setting a block has exactly the
+  walkers and a street exactly the stream the seed always gave; quiet keeps the first of them and
+  busy adds more after them, so nobody changes place when the choice changes.
 
 ## Inside a building
 
@@ -162,7 +173,7 @@ recorded state like the rest of the view and writes nothing (a test checks the c
 
 | Way | What it is | How you use it |
 | --- | --- | --- |
-| On foot | Walking and sprinting; a lift to the roof and stairs to the service level are doors | The keys and the controller |
+| On foot | Walking and sprinting; stairs to the service level are doors, and the lift to a roof is a ride on the face of the building | The keys and the controller |
 | Fast travel | A cut to any building, app, agent, project, document, named outer district, found passage or subway station | T, or the Travel button |
 | Subway | One station under the middle block of every district, without end. A station is on two lines: its column (Line A, B, C, D inside the first plan) and its row (Line 1, 2, 3) | Down the stairs that stand on a plaza or a park, or through any building over the station (stairs down, then the platform door on the service level). On the platform, "Board a train" lists the other stations nearest first, each with its lines and stops; picking one puts you on that platform |
 | Bus | The stops the generator put on a block's west walk, read as one line per north-south street (Bus 1, Bus 2 and so on) | At a stop, the use key lists the other stops of that street within twelve blocks |
@@ -179,12 +190,23 @@ nobody, stops for nothing and does not touch the walker. Streets an owner closed
 none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
 preset, stands still under reduced motion, and has a switch in City controls.
 
+**A ride is watched.** `rides.mjs` gives each ride as pure geometry: where the rider's eye is at
+each moment. A bus keeps to the middle of its roadway from stop to stop (3 to 9 seconds by
+distance). A lift rises or sinks in front of the door, a step out from the wall, looking out over
+the city (2 to 6 seconds by height). A train is the carriage that stands on the platform's west
+track: the rider sees that platform without it, pulls out into a tunnel of ribs, rails and lamps
+that are fixed to the tunnel and pass by, and pulls in at the next platform, where the carriage
+stands again (4 to 9 seconds by stops). The rider may look about; walking keys do nothing; the
+use key skips to the end. A skipped ride and a watched one end in the same place with the same
+words (a test compares them). With motion reduced, and on the 2D map, there is no ride: only
+the cut that was there before. Fast travel stays a cut and gives up a ride in progress.
+
 **On the 2D map** there are no platforms: a station's stairs list the stations at once, and a ride
 ends on the street by the other station's stairs or at a building over it.
 
-Not built: the monorail (its car is in the kit and can be stood in a street as scenery); rides you
-sit through (every ride is a cut); buses on west-east streets; traffic that stops, turns, parks or
-queues; timetables. Trains at a platform are parts of the room and do not move.
+Not built: the monorail (its car is in the kit and can be stood in a street as scenery); buses on
+west-east streets; traffic that stops, turns, parks or queues; timetables; other riders. A bus
+ride shows the street, not the inside of a bus, and stairs are still doors.
 
 ## The air
 

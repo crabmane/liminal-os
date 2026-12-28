@@ -65,6 +65,9 @@ const city = (p) => p.evaluate(() => {
     stats: layer.querySelector('.city-stats')?.textContent ?? '', place: layer.querySelector('.city-place')?.textContent ?? '', trouble: layer.querySelector('.city-trouble')?.hidden === false ? layer.querySelector('.city-trouble').textContent : '' };
 });
 const surface = (p) => p.locator('#city-layer canvas:not([hidden])').first();
+// A lift, a bus and a train are rides that are watched for a few seconds (M13).
+const rideIs = (p, kind) => p.waitForFunction((k) => document.getElementById('city-layer').dataset.ride === k, kind, { timeout: 5000 });
+const rideOver = (p) => p.waitForFunction(() => document.getElementById('city-layer').dataset.ride === undefined, null, { timeout: 20000 });
 const hold = async (p, key, ms) => { await p.keyboard.down(key); await p.waitForTimeout(ms); await p.keyboard.up(key); await p.waitForTimeout(150); };
 const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const w = (await window.mall.call('summary')).worldId;
@@ -177,11 +180,22 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const walkTo = async (key, id) => { await p.keyboard.down(key); await nearIs(id); await p.keyboard.up(key); await p.waitForTimeout(200); };
     await p.keyboard.press('r'); await spaceIs('room');
     await walkTo('d', 'lift');
-    await p.keyboard.press('e'); await spaceIs('roof'); await p.waitForTimeout(900);
+    await p.keyboard.press('e'); await rideIs(p, 'lift');
+    const low = await city(p);
+    await p.waitForTimeout(900);
+    const high = await city(p);
+    await shot(p, 'city-05c-lift-ride');
+    await rideOver(p); await spaceIs('roof'); await p.waitForTimeout(900);
     s = await city(p);
+    check('The lift is a ride that is watched: the eye rises along the face of the tower, and the use key is offered to skip it',
+      low.place === 'The lift up the face of Central Administration Tower' && /Skip the ride/.test(low.prompt) && Number(high.y) > Number(low.y) + 3 && high.ride === 'lift', { place: low.place, prompt: low.prompt, from: low.y, to: high.y });
     check('The lift goes to the roof: the walker stands on top of the tower, out in the city', s.place === 'Roof of Central Administration Tower' && /Lift down into Central Administration Tower/.test(s.prompt) && !s.inside && /blocks/.test(s.stats), { place: s.place, prompt: s.prompt, stats: s.stats });
     await shot(p, 'city-05d-roof');
+    // Down again, and this ride is skipped with the use key: it ends at once, in the room.
+    await p.keyboard.press('e'); await rideIs(p, 'lift');
+    const began = Date.now();
     await p.keyboard.press('e'); await spaceIs('room');
+    check('The use key skips a ride: the lift down ends at once, in the room', Date.now() - began < 1500 && (await city(p)).ride === undefined, { ms: Date.now() - began });
     await walkTo('a', 'down');
     await p.keyboard.press('e'); await spaceIs('under'); await p.waitForTimeout(500);
     s = await city(p);
@@ -218,8 +232,16 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const stops = await p.locator('#city-layer .city-rides li button').allTextContents();
     await p.locator('#city-layer .city-rides input').fill('Technology');
     await p.keyboard.press('Enter');
+    await rideIs(p, 'train');
+    const leaving = await city(p);
+    await p.waitForTimeout(1600);
+    const tunnel = await city(p);
+    await shot(p, 'city-05h-train-ride');
+    await rideOver(p);
     await p.waitForFunction(() => /Technology station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
     const rode = await city(p), told = await p.locator('#notice').textContent();
+    check('A train ride is watched: the carriage pulls out of the platform into the tunnel, and the next platform is around the rider at the end',
+      leaving.place === 'Train to Technology' && tunnel.ride === 'train' && Number(tunnel.z) > Number(leaving.z) + 10 && rode.ride === undefined, { place: leaving.place, from: leaving.z, to: tunnel.z });
     check('On the platform the board lists the other stations with their lines; a ride is told as lines and stops and changes only the place',
       /^Central station · Line B and Line 2$/.test(s.place) && stops.length >= 11 && stops.includes('Technology · Line 2 east, 2 stops, then Line D north, 1 stop') && rode.place === 'Technology station · Line D and Line 1' && /Line 2 east, 2 stops, then Line D north, 1 stop/.test(told),
       { from: s.place, stops: stops.length, to: rode.place, told });
@@ -229,6 +251,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
     await p.locator('#city-layer .city-rides input').fill('Central');
     await p.keyboard.press('Enter');
+    await rideIs(p, 'train'); await rideOver(p);
     await p.waitForFunction(() => /^Central station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
     await surface(p).focus();
     // A rider steps off facing the south end of the island, where the stairs to the street are.

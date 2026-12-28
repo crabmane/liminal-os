@@ -105,10 +105,11 @@ export const busLineName = (cx) => 'Bus ' + (cx >= 0 ? cx + 1 : 'W' + -cx);
 // people only. Nothing here stops, turns, parks or carries anyone: a vehicle is a moving picture.
 const KINDS = Object.freeze(['car', 'car', 'car', 'van', 'car', 'car', 'van', 'car']);
 export const PAINT = Object.freeze(['#7b7873', '#8a3b35', '#3d5a80', '#c9c4b5', '#2f3a34', '#b08a4a']);
-export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false) {
+export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false, density = 1) {
   const out = [], base = hashText(seed + ':traffic');
   const lane = (kind, index, dir) => {
-    const h = mix(base, kind, index, dir), spacing = 150 + h % 120, speed = 7 + (h >>> 8) % 5, phase = (h >>> 16) % spacing;
+    // density (the owner's choice of street life) closes or opens the gaps of a stream; at 1 nothing changes.
+    const h = mix(base, kind, index, dir), usual = 150 + h % 120, spacing = usual / density, speed = 7 + (h >>> 8) % 5, phase = ((h >>> 16) % usual) / density;
     const centre = kind === 0 ? z : x, offset = phase + (dir ? -1 : 1) * t * speed;
     for (let k = Math.ceil((centre - reach - offset) / spacing); k <= Math.floor((centre + reach - offset) / spacing); k++) {
       const s = k * spacing + offset, pick = mix(h, k);

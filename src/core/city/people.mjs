@@ -91,9 +91,12 @@ export const employeesOf = (people, buildingId) => people.filter((p) => p.workId
 // there and back, so the same seed shows the same street life everywhere. They carry no name, no
 // state and no link to anything real.
 export const PASSERBY_LABEL = 'A passer-by. Scenery: nobody real.';
-export function passersBy(seed, cx, cz) {
+export function passersBy(seed, cx, cz, density = 1) {
   // They keep to the far walk of the block (its south and east edge), which holds no street furniture.
-  const r = rng(mix(hashText(seed + ':people'), cx, cz)), count = r() % 3, out = [], lo = ROAD + 3, hi = CHUNK - 3;
+  // density is the owner's choice of street life: under 1 thins the usual walkers out, over 1 adds
+  // more after them, so the walkers a block has at its usual density stay who and where they are.
+  const r = rng(mix(hashText(seed + ':people'), cx, cz)), usual = r() % 3, out = [], lo = ROAD + 3, hi = CHUNK - 3;
+  const count = density < 1 ? Math.floor(usual * density) : density > 1 ? Math.round(usual * density) + 1 : usual;
   for (let i = 0; i < count; i++) {
     const north = r() % 2 === 0, from = lo + r() % 20, to = hi - r() % 20, speed = 10 + r() % 6, phase = r() % 1000, tone = r() % 4;
     out.push({ id: `p_${cx}_${cz}_${i}`, scenery: true, along: north ? 'x' : 'z', fixed: (north ? cz : cx) * CHUNK + CHUNK - 1, from: (north ? cx : cz) * CHUNK + from, to: (north ? cx : cz) * CHUNK + to, speed: speed / 10, phase, tone });

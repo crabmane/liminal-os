@@ -77,7 +77,7 @@ a run in the real window, and its status is written here as it is verified.
 
 | # | Name | Acceptance | Status |
 |---|---|---|---|
-| M13 | Living streets | An agent whose recorded state changes walks from where it was to where it belongs (door to seat, seat to door) instead of jumping; a subway or bus ride and a lift are short rides you can watch, and cuts under reduced motion; passers-by and traffic have a density choice, not only on and off. | Not started |
+| M13 | Living streets | An agent whose recorded state changes walks from where it was to where it belongs (door to seat, seat to door) instead of jumping; a subway or bus ride and a lift are short rides you can watch, and cuts under reduced motion; passers-by and traffic have a density choice, not only on and off. | Verified here (Linux x64, software WebGL), no version change. `walks.mjs` (a way round the buildings and through the room; `test/city-walks.test.mjs`, 5 tests), `rides.mjs` (bus, lift, train, the tunnel; `test/city-rides.test.mjs`, 9 tests: a watched ride and a skipped one end in the same place with the same words, reduced motion and the 2D map are cuts, a ride writes nothing), street life of three settings in City controls (the usual setting is unchanged, so the contract files did not change). `accept:city` watches the lift rise, skips the lift down with the use key and rides a train through the tunnel. Found on the way and fixed with a test: the frame-rate hint counted its first second from the process clock, so it came sooner or later with how long the app had been running. Not done: walks between buildings further than 140 metres apart (a cut), other riders, the inside of a bus. |
 | M14 | Rooms you furnish | Furniture from the kit can be placed, moved and removed inside any building's room and is saved with the city; one building with its room can be saved as a template file and placed from it. | Not started |
 | M15 | The city at work | Recorded events show as scenes, each from real state only: a meeting room lit when two or more agents work on the same project, a project office open while its project has open tasks, an alert at the operations centre for a failed task, a counter at the archive for memories kept, each agent's recorded usage on its workplace's board. The map from above has overlays for projects, infrastructure and usage. | Not started |
 | M16 | More of the places | A monorail line with stations; the Forgotten District's depths (a corridor that goes on, a hidden mall level), marked fiction; one optional game in the Entertainment District that touches nothing else; road and sidewalk pieces to lay inside a block. | Not started |
@@ -104,7 +104,7 @@ in; "hosted" means this repository's GitHub Actions runners.
 |---|---|---|
 | Users can explore a persistent 3D city | Met | `accept:city`: walk, five cameras, rooms, roof, service level, subway, in the real window. |
 | Existing applications are accessible through physical buildings | Met | `test/city-core.test.mjs`: every panel the app has is opened by a named building. `accept:city` opens Command Mode and the Executive Headquarters from their buildings. |
-| Real AI employees are represented by persistent characters | Met in part | Each agent has a workplace, a seat and a state label from recorded state (`test/city-people.test.mjs`). They are placed by state and do not walk between places; clothing, schedules and a residence are not in the city. |
+| Real AI employees are represented by persistent characters | Met in part | Each agent has a workplace, a seat and a state label from recorded state (`test/city-people.test.mjs`), and walks between the door and the seat when that state changes (`test/city-walks.test.mjs`, M13). Clothing, schedules and a residence are not in the city. |
 | Users can customize and expand the city | Met in part | Buildings, parks, plazas, pedestrian streets, outer districts, themes, kit parts, imported models, layouts (`test/city-build.test.mjs`, `test/city-expand.test.mjs`). Roads cannot be drawn, rooms cannot be furnished, the first twelve districts cannot be redrawn. |
 | City modifications survive application restarts | Met | `accept:city` relaunches the app and finds the rename, the settings and the remapped key. |
 | Actual operational events update the environment | Met in part | Windows, labels and seats follow recorded state, read when the city opens, every 15 seconds, and at once when the app announces an event of this world (`accept:city`: a hired agent is in the city within five seconds; 182 ms here). There are no per-event scenes (a conference room filling for a meeting, a board updating as a task ends). |
@@ -126,10 +126,10 @@ in; "hosted" means this repository's GitHub Actions runners.
 - *Activity (6).* Per-event animation (see the table).
 - *Building (7).* Drawing roads and sidewalks, furnishing interiors and offices, exporting one
   building as a template of its own.
-- *Exploration (8).* Lifts, stairs, trains and buses are cuts, not rides.
+- *Exploration (8).* Stairs are cuts. (The lift, the bus and the train are rides since M13.)
 - *Performance (13).* Frustum and occlusion culling, baked lighting and texture atlases (the
   renderer has no textures and one flat light; the measurements in [PERFORMANCE.md](PERFORMANCE.md)
-  are why culling was left out), a density setting (passers-by and traffic are on or off).
+  are why culling was left out). (Street life has three settings since M13.)
 - *Technology (12).* Three.js and React were preferred; this repository ships no runtime package,
   so the city has its own small renderer and plain modules (see Decisions in the design).
 - *Assets (14).* Buildings are made from four solids and a look table, not modelled one by one.

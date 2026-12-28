@@ -1,5 +1,16 @@
 # Build status
 
+## Unreleased · The Infinite City: living streets (M13)
+
+First of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). No version change: no saved table changed, and one new choice in the city's settings file has a default.
+
+- **Agents walk.** When the city reads a new recorded state and an agent's place has changed, it walks there: along the street to the door and through the room to its seat, or back out. The walk is scenery between two recorded states. The label says the recorded state from the first step and nothing is written. With motion reduced, nobody walks.
+- **Rides are watched.** A bus keeps to its roadway from stop to stop, the lift to a roof rises on the face of the building, and a train pulls out of its platform, runs a tunnel of ribs, rails and passing lamps, and stands at the next platform. Each takes a few seconds and the use key skips it. A skipped ride ends in the same place, with the same words, as a watched one. With motion reduced and on the 2D map a ride is the cut it was before.
+- **Street life is a choice.** Quiet, usual or busy, in City controls, thins out or fills up the passers-by and the traffic. The usual setting shows exactly what it showed before.
+- **A hint on the wrong clock, fixed.** The note a slow device gets after five slow seconds counted its first second from the process clock, so it came sooner or later with how long the app had been running. Frames are timed against each other now, and a test holds it.
+
+Checked here (Linux x64 container, software WebGL): `npm test` 920 tests, 919 pass, 1 skipped; the city's window run 52 of 52, its 2D run 33 of 33, and the app's window run 91 of 91. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
+
 ## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
 
 Twelfth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [performance](city/PERFORMANCE.md), [security](city/SECURITY.md)). Not a published release.

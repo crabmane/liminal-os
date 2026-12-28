@@ -150,10 +150,12 @@ function open3d(prefs = {}) {
   const key = (k, type = 'keydown') => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); e.key = k; layer.querySelector('.city-canvas').dispatchEvent(e); };
   let clock = 0;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };
-  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to ?? {})).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); };
+  // A lift, a bus and a train are rides that take a few seconds (M13); these tests are about where they lead.
+  const rideOut = () => { for (let i = 0; layer.dataset.ride && i < 150; i++) tick(1); assert.equal(layer.dataset.ride, undefined, 'the ride never ended'); };
+  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to ?? {})).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); rideOut(); };
   const prompt = () => layer.querySelector('.city-use').textContent, place = () => layer.querySelector('.city-place').textContent;
   const menu = () => layer.querySelector('.city-rides'), stops = () => [...menu().querySelectorAll('li button')].map((b) => b.textContent);
-  const pick = (text) => { const b = [...menu().querySelectorAll('li button')].find((x) => x.textContent.startsWith(text)); assert.ok(b, 'no stop “' + text + '” among ' + stops().join(' | ')); b.click(); tick(2); };
+  const pick = (text) => { const b = [...menu().querySelectorAll('li button')].find((x) => x.textContent.startsWith(text)); assert.ok(b, 'no stop “' + text + '” among ' + stops().join(' | ')); b.click(); tick(2); rideOut(); };
   return { layer, view, said, calls, fleet, key, tick, use, prompt, place, menu, stops, pick };
 }
 

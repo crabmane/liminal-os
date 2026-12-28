@@ -19,7 +19,8 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries,
   stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
-  hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt } from '../../core/city/index.mjs';
+  hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
+  walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 // Whether a building's name label anchored at (x, y) in a picture w by h stays clear of the corner that holds
@@ -91,7 +92,16 @@ export function cityView(ctx) {
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
   let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
   let loadedFor = null; // the world whose city is loaded
+  // Characters on their way from their last recorded place to the present one (src/core/city/walks.mjs).
+  // A walk is scenery between two recorded states; the label keeps saying the recorded state.
+  const walks = new Map();
+  let lastPlace = new Map();
   let padSprint = false; // a controller's sprint button, held this frame
+  // A ride being watched: { plan, t, y, leg, words, finish, onLeg }. The rider's eye follows the plan
+  // (src/core/city/rides.mjs) until it ends or the use key skips it; finish puts the walker where
+  // the ride leads. With motion reduced, and on the 2D map, there is no ride to watch: only finish.
+  let ride = null;
+  const TUNNEL_RGB = [[0.13, 0.13, 0.15], [0.3, 0.31, 0.34], [0.52, 0.52, 0.55], [0.22, 0.18, 0.15]]; // shell, rib, rail, sleeper
   let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
   // Whether this device was tried and gave no WebGL2. Before the city is first opened nothing has been
@@ -214,6 +224,20 @@ export function cityView(ctx) {
     const changed = key !== live.key;
     live = { state: pulse ? state : null, pulse, key };
     people = pulse ? peopleOf(state, named(), saved.edits?.posts ?? {}).map((p) => ({ ...p, rgb: { skin: hexRgb(p.look.skin), top: hexRgb(p.look.top), bottom: hexRgb(p.look.top).map((v) => v * 0.45), hair: hexRgb(p.look.hair) } })) : [];
+    // Whoever's recorded place changed since the last look walks there, if the way is short enough
+    // to watch. Seen for the first time, too far, or with motion reduced, a character is simply there.
+    const places = new Map(), all = named();
+    for (const p of people) {
+      const was = lastPlace.get(p.id);
+      if (was && !samePlace(was, p.place)) {
+        const legs = active && world.ready && !reduced() ? walkBetween(was, p.place, { building: (id) => all.find((b) => b.id === id) ?? null, streetSolid: (x, z) => !!world.solid(x, z, 0.3) }) : null;
+        if (legs) walks.set(p.id, { legs, metres: walkLength(legs), gone: 0 }); else walks.delete(p.id);
+      }
+      places.set(p.id, p.place);
+    }
+    lastPlace = places;
+    for (const id of walks.keys()) if (!places.has(id)) walks.delete(id);
+    layer.dataset.walking = String(walks.size);
     layer.dataset.people = String(people.length);
     if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
     return pulse;
@@ -241,6 +265,25 @@ export function cityView(ctx) {
     ctx.say('Inside ' + b.name + ': ' + room.name + '.');
     return true;
   }
+  function startRide(plan, words, finish, { before = null, onLeg = null } = {}) {
+    rides.close(); travel.close(); card.close(); view.pan = [0, 0];
+    before?.();
+    if (reduced() || isFlat()) { finish(); return false; }
+    const at = plan.at(0);
+    ride = { plan, t: 0, y: at.y, leg: at.leg ?? null, words, finish, onLeg };
+    Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw, pitch: at.pitch });
+    layer.dataset.ride = plan.kind; hudDue = 0; focusView();
+    ctx.say(words + '. ' + keyFor(prefs.keys, 'use') + ' skips the ride.');
+    return true;
+  }
+  // The ride is over (or skipped): the walker is where it leads.
+  function endRide() {
+    if (!ride) return;
+    const r = ride; ride = null; delete layer.dataset.ride; delete layer.dataset.y;
+    r.finish(); hudDue = 0;
+  }
+  // A ride given up for a cut to somewhere else (fast travel).
+  function dropRide() { ride = null; delete layer.dataset.ride; delete layer.dataset.y; }
   // Where the walker stands after leaving a building: on the street by its door, facing away from it.
   function doorBack(b) {
     const [bx, bz] = settle(world, b.door[0], b.door[1]);
@@ -287,19 +330,24 @@ export function cityView(ctx) {
       const here = spot.stop, line = busLine(saved.seed, saved.edits, here.block[0], here.block[1]).filter((s) => s.id !== here.id);
       if (!line.length) { ctx.say(busLineName(here.line) + ' has no other stop near here.'); return; }
       rideList = line.map((s) => { const n = s.block[1] - here.block[1], words = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'block' : 'blocks'} ${n < 0 ? 'north' : 'south'}`;
-        return { kind: 'bus', label: `${s.name} · ${words}`, hay: s.name + ' bus stop', go: () => { [player.x, player.z] = settle(ground, s.x, s.z + 3); player.yaw = 0; view.pan = [0, 0]; hudDue = 0; ctx.say(`You rode ${busLineName(here.line)} ${words}. This is a ride as scenery: a change of place.`); } }; });
+        return { kind: 'bus', label: `${s.name} · ${words}`, hay: s.name + ' bus stop', go: () => startRide(busRide([here.x, here.z], [s.x, s.z]), `${busLineName(here.line)} to ${s.name}`, () => { [player.x, player.z] = settle(ground, s.x, s.z + 3); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudDue = 0; ctx.say(`You rode ${busLineName(here.line)} ${words}. This is a ride as scenery: a change of place.`); }) }; });
       rides.show();
     }
   }
   // Boarding: choose a station; the ride is a change of place, told in lines and stops.
   function board(from) {
     rideList = stationsFor(saved.seed, saved.edits, from.grid).filter((st) => st.id !== from.id).map((st) => ({ st, ride: trip(from.grid, st.grid) })).sort((a, b) => a.ride.stops - b.ride.stops || (a.st.name < b.st.name ? -1 : 1))
-      .map(({ st, ride }) => ({ kind: 'station', label: `${st.name} · ${tripWords(ride)}`, hay: st.name + ' station ' + st.lines.join(' '), go: () => {
-        const platform = spaceAt(saved.seed, saved.edits, { platform: st.grid }), b = stationDoor(st);
-        inside = { building: null, room: platform.space, kind: 'platform', shown: false, back: b };
-        Object.assign(player, { x: platform.space.spawn.x, z: platform.space.spawn.z, yaw: platform.space.spawn.yaw, pitch: 0 });
-        apply(); hudDue = 0;
-        ctx.say(`${tripWords(ride)}: ${st.name} station, about ${Math.max(1, Math.round(ride.minutes))} min. A ride is a change of place; no time passed.`);
+      .map(({ st, ride: way }) => ({ kind: 'station', label: `${st.name} · ${tripWords(way)}`, hay: st.name + ' station ' + st.lines.join(' '), go: () => {
+        const platform = spaceAt(saved.seed, saved.edits, { platform: st.grid }), b = stationDoor(st), here = inside.room, back = inside.back;
+        const stand = (room) => { inside = { building: null, room, kind: 'platform', shown: false, back: b }; };
+        // The carriage on the west track is the train: it leaves this platform with the rider and stands at the next.
+        startRide(trainRide(platform.space, way.stops), `Train to ${st.name}`, () => {
+          stand(platform.space);
+          Object.assign(player, { x: platform.space.spawn.x, z: platform.space.spawn.z, yaw: platform.space.spawn.yaw, pitch: 0 });
+          apply(); hudDue = 0;
+          ctx.say(`${tripWords(way)}: ${st.name} station, about ${Math.max(1, Math.round(way.minutes))} min. A ride is a change of place; no time passed.`);
+        }, { before: () => { if (!reduced() && !isFlat()) inside = { building: null, room: ridersPlatform(here), kind: 'platform', shown: false, back }; },
+          onLeg: (leg) => { if (leg === 'arrive') stand(ridersPlatform(platform.space)); } });
       } }));
     rides.show();
   }
@@ -319,16 +367,25 @@ export function cityView(ctx) {
       void Promise.resolve(ctx.call('cityFound', id)).then((s) => { if (Array.isArray(s?.found)) saved = { ...saved, found: s.found }; ctx.say('You found an unmarked passage. Fast travel lists it from now on.'); }).catch(() => {});
     }
     const at = arrival(place.space, from), keep = inside ?? above;
-    if (place.kind === 'roof') { inside = null; above = { building: place.building, roof: place.space }; world.touch(); void standModels(); }
-    else { inside = { building: place.building ?? keep.building, room: place.space, kind: place.kind, shown: false, back: place.building ? doorBack(place.building) : place.kind === 'platform' ? stationDoor(place.space.station) : keep.back ?? doorBack(keep.building) }; above = null; }
-    Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw ?? 0, pitch: 0 });
-    view.pan = [0, 0]; apply(); hudDue = 0; focusView();
-    ctx.say(WORDS_OF_ARRIVAL[place.kind](place));
+    const onRoof = () => { inside = null; above = { building: place.building, roof: place.space }; world.touch(); void standModels(); };
+    const arrive = () => {
+      if (place.kind === 'roof') onRoof();
+      else { inside = { building: place.building ?? keep.building, room: place.space, kind: place.kind, shown: false, back: place.building ? doorBack(place.building) : place.kind === 'platform' ? stationDoor(place.space.station) : keep.back ?? doorBack(keep.building) }; above = null; }
+      Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw ?? 0, pitch: 0 });
+      view.pan = [0, 0]; apply(); hudDue = 0; focusView();
+      ctx.say(WORDS_OF_ARRIVAL[place.kind](place));
+    };
+    // The lift runs on the face of the building, out in the city: up to the roof, or down from it.
+    const lifted = place.kind === 'roof' ? place.building : above && place.kind === 'room' ? above.building : null;
+    if (lifted) {
+      const door = doorBack(lifted), up = place.kind === 'roof', height = up ? place.space.y : above.roof.y;
+      startRide(liftRide([door.x, door.z], [Math.sin(door.yaw), -Math.cos(door.yaw)], height, up), up ? 'The lift up the face of ' + lifted.name : 'The lift down the face of ' + lifted.name, arrive, { before: up ? () => { onRoof(); apply(); } : null });
+    } else arrive();
     return true;
   }
   // Fast travel: put the walker at a building's door, facing the building. A cut, never a glide.
   function goTo(b) {
-    leave(true);
+    dropRide(); leave(true);
     [player.x, player.z] = settle(world, b.door[0], b.door[1]);
     player.yaw = Math.atan2(b.x + b.w / 2 - player.x, -(b.z + b.d / 2 - player.z)); player.pitch = 0;
     view.pan = [0, 0];
@@ -344,7 +401,7 @@ export function cityView(ctx) {
       if (!over) { ctx.say(st.name + ' station has no way down from the street here. Take a train to it.'); return false; }
       goTo(over); ctx.say(`${st.name} station is under ${over.name}. Go inside and take the stairs down.`); return true;
     }
-    leave(true);
+    dropRide(); leave(true);
     [player.x, player.z] = settle(world, st.entrance.x, st.entrance.z + 5.4);
     player.yaw = 0; player.pitch = 0; view.pan = [0, 0];
     if (mode() === 'free') setMode('first');
@@ -363,6 +420,8 @@ export function cityView(ctx) {
   }
   // The actions that happen once per press, from the keyboard, a controller or a button.
   function trigger(action) {
+    // A ride takes one action: the use key (or the way out) skips to where it leads.
+    if (ride) { if (action === 'use' || action === 'enter') endRide(); return; }
     if (action === 'use') { if (inside || above) usePoint(); else if (spot && (!near || spot.distance < near.distance)) useSpot(); else if (near) openBuilding(near.building); }
     else if (action === 'enter') {
       if (inside && inside.kind !== 'room') ctx.say('There is no street door here. Use a door of this place.');
@@ -457,27 +516,31 @@ export function cityView(ctx) {
   // The characters in view. Agents stand or sit where their recorded state puts them; passers-by
   // are scenery from the seed, grey and unnamed. shown is kept for the labels.
   let shown = [];
+  // Where a character is drawn now: on its way if it is walking, else at its recorded place.
+  const whereIs = (p) => { const w = walks.get(p.id), at = w ? walkAt(w.legs, w.gone) : null; return at ? { ...at, seated: false, stride: w.gone * 2.4 } : p.place; };
   function drawPeople(cam, now) {
     shown = [];
     if (inside) {
       for (const p of people) {
-        if (inside.kind !== 'room' || p.place.space !== 'room' || p.place.buildingId !== inside.building?.id) continue;
-        (p.place.seated ? seated : figure)(dynamic, p.place.x, 0, p.place.z, p.place.yaw, p.rgb, 0);
-        if (BADGE[p.pose]) badge(dynamic, p.place.x, p.place.seated ? 1.72 : 2.02, p.place.z, BADGE[p.pose]);
-        shown.push({ x: p.place.x, y: p.place.seated ? 1.9 : 2.2, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+        const at = whereIs(p);
+        if (inside.kind !== 'room' || at.space !== 'room' || at.buildingId !== inside.building?.id) continue;
+        (at.seated ? seated : figure)(dynamic, at.x, 0, at.z, at.yaw, p.rgb, at.stride ?? 0);
+        if (BADGE[p.pose]) badge(dynamic, at.x, at.seated ? 1.72 : 2.02, at.z, BADGE[p.pose]);
+        shown.push({ x: at.x, y: at.seated ? 1.9 : 2.2, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
       }
       return;
     }
     const fx = cam.focus[0], fz = cam.focus[1];
     for (const p of people) {
-      if (p.place.space !== 'street' || Math.abs(p.place.x - fx) > SEE_PEOPLE || Math.abs(p.place.z - fz) > SEE_PEOPLE) continue;
-      figure(dynamic, p.place.x, 0.2, p.place.z, p.place.yaw, p.rgb, 0);
-      if (BADGE[p.pose]) badge(dynamic, p.place.x, 2.22, p.place.z, BADGE[p.pose]);
-      shown.push({ x: p.place.x, y: 2.4, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+      const at = whereIs(p);
+      if (at.space !== 'street' || Math.abs(at.x - fx) > SEE_PEOPLE || Math.abs(at.z - fz) > SEE_PEOPLE) continue;
+      figure(dynamic, at.x, 0.2, at.z, at.yaw, p.rgb, at.stride ?? 0);
+      if (BADGE[p.pose]) badge(dynamic, at.x, 2.22, at.z, BADGE[p.pose]);
+      shown.push({ x: at.x, y: 2.4, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
     }
     if (!prefs.passersBy || preset().props === false || !saved.seed) return;
     const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
-    for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j)) {
+    for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j, STREET_LIFE[prefs.streetLife])) {
       const at = passerAt(walker, seconds);
       figure(dynamic, at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
     }
@@ -519,6 +582,15 @@ export function cityView(ctx) {
     const sound = ctx.display?.()?.sound ?? null;
     layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? inside.kind : above ? 'roof' : 'street', sky, night: env.night });
     layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
+    if (ride) {
+      const text = keyFor(prefs.keys, 'use') + ' · Skip the ride';
+      if (place.textContent !== ride.words) place.textContent = ride.words;
+      if (prompt.textContent !== text) prompt.textContent = text;
+      prompt.disabled = false; prompt.hidden = false; layer.dataset.near = 'ride'; layer.dataset.y = ride.y.toFixed(1);
+      near = null; spot = null;
+      speak();
+      return;
+    }
     if (inside || above) {
       const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
       const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
@@ -576,8 +648,19 @@ export function cityView(ctx) {
     raf = win.requestAnimationFrame?.(frame) ?? 0;
     // A slow frame still covers its real time (up to a quarter second), so a weak device walks
     // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
+    if (last < 0) { last = now; fpsAt = now; }
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
+    if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!world.ready) return;
+    if (ride) {
+      ride.t += dt;
+      if (ride.t >= ride.plan.seconds) endRide();
+      else {
+        const at = ride.plan.at(ride.t);
+        if (at.leg && at.leg !== ride.leg) { ride.leg = at.leg; ride.onLeg?.(at.leg); }
+        player.x = at.x; player.z = at.z; ride.y = at.y; // the rider may look about; the ride only carries
+      }
+    }
     if (now >= liveDue) { liveDue = now + 15000; void readLive(); }
     if (now >= envDue) {
       // The hour, the season and the sky, read again every twenty seconds and after a change in City controls.
@@ -593,11 +676,11 @@ export function cityView(ctx) {
       Object.assign(layer.dataset, { night: env.night.toFixed(2), weather: sky.kind, season, sky: sky.source, strange: String(strange.length) });
       if (skyLine.textContent !== sky.words) skyLine.textContent = sky.words;
     }
-    const m = mode(), held = withPad(dt);
+    const m = ride ? 'first' : mode(), held = withPad(dt);
     // "Sprint is a switch" is about the keyboard's key. A controller's button is held to sprint either way.
     const moving = { ...held, sprint: prefs.toggleSprint ? sprinting || padSprint : held.sprint };
     if (m === 'free') stepFree(free, moving, dt);
-    else if (!travel.open && !rides.open) {
+    else if (!travel.open && !rides.open && !ride) {
       let moved = 0;
       for (let left = dt; left > 1e-6; left -= MAX_STEP) moved += stepWalker(player, moving, Math.min(MAX_STEP, left), ground, m);
       stride = moved ? stride + moved * 2.4 : 0;
@@ -611,7 +694,7 @@ export function cityView(ctx) {
       if (flatCanvas.width !== w || flatCanvas.height !== h) { flatCanvas.width = w; flatCanvas.height = h; }
       if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id });
     } else {
-      const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
+      const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: ride ? ride.y : above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
       if (inside) {
         if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
@@ -622,6 +705,11 @@ export function cityView(ctx) {
       dynamic.length = 0;
       if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
       drawPeople(cam, now);
+      // A train's tunnel: its lamps, fixed to the walls, pass the rider by.
+      if (ride?.plan.kind === 'train' && inside) {
+        for (const [bx, by, bz, sx, sy, sz, tone] of tunnelParts(inside.room, player.z)) { const c = TUNNEL_RGB[tone]; dynamic.push(bx, by, bz, sx, sy, sz, c[0], c[1], c[2], 0, 0, 0, 0, 0); }
+        for (const [lx, ly, lz] of tunnelLamps(inside.room, player.z)) dynamic.push(lx, ly, lz, 0.25, 0.25, 0.7, 0.98, 0.9, 0.66, 0, 3, 0, 0, 0);
+      }
       // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
       if (!inside) for (const e of strange) {
         if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
@@ -635,7 +723,7 @@ export function cityView(ctx) {
       if (!inside && prefs.traffic && preset().props !== false && saved.seed) {
         const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
         const busOn = (cx) => { const cz = chunkOf(cam.focus[1]); for (let j = cz - 4; j <= cz + 4; j++) if (world.block(cx, j).props.some((p) => p.part === 'bus_stop' && !p.owner)) return true; return false; };
-        for (const v of traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn)) {
+        for (const v of traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife])) {
           putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
           shownTraffic++;
         }
@@ -686,14 +774,14 @@ export function cityView(ctx) {
       }
       active = true; layer.hidden = false; apply();
       await load();
-      last = win.performance?.now?.() ?? 0; fpsAt = last; frames = 0;
+      last = -1; frames = 0; // the first frame sets the clock: frames are timed against each other, never against another clock
       raf = win.requestAnimationFrame?.(frame) ?? 0;
       focusView();
       ctx.say(renderer ? 'City view open.' : 'City view open as a 2D map: this device has no WebGL2.');
     },
     close() {
       if (!active) return;
-      leave(true);
+      endRide(); leave(true);
       active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;

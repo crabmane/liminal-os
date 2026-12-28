@@ -258,6 +258,22 @@ test('a device that stays slow is told once about the lighter presets, and nothi
   assert.equal(lite.said.filter((m) => /frames a second/.test(m)).length, 0);
 });
 
+test('frames are timed against each other, whatever the process clock reads when the city opens', async () => {
+  // The hint above once came sooner or later with how long the process had been running, because the
+  // first second was counted from another clock. A process that has been up for hours must count the same.
+  const real = globalThis.performance.now;
+  for (const up of [0, 437, 9e6]) {
+    globalThis.performance.now = () => up;
+    try {
+      const ui = open3d();
+      await ui.view.open(); ui.tick(50);
+      assert.equal(ui.said.filter((m) => /frames a second/.test(m)).length, 0, `process clock ${up}: not before five seconds of frames`);
+      ui.tick(2);
+      assert.equal(ui.said.filter((m) => /frames a second/.test(m)).length, 1, `process clock ${up}: told after five seconds of frames`);
+    } finally { globalThis.performance.now = real; }
+  }
+});
+
 test('a name label keeps out of the minimap corner and the button row', () => {
   const w = 1180, h = 700;
   assert.equal(labelClear(600, 300, w, h), true, 'the middle of the picture is free');

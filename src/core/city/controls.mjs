@@ -51,13 +51,15 @@ export function validKeys(map) {
 }
 export const VIEW_DEFAULTS = Object.freeze({
   preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
-  clock: 'local', weather: 'auto', season: 'auto', ambience: true, strange: false,
+  clock: 'local', weather: 'auto', season: 'auto', ambience: true, strange: false, streetLife: 'usual',
   keys: DEFAULT_KEYS,
 });
 const RANGE = Object.freeze({ fov: [50, 100], sensitivity: [1, 10] });
 const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'traffic', 'ambience', 'strange']);
 // Choices with a fixed list: the hour the city is lit for, its weather and its season (atmosphere.mjs).
-const CHOICES = Object.freeze({ clock: CLOCKS, weather: WEATHERS, season: SEASON_CHOICES });
+// How much scenery is on the streets: a factor on the passers-by and the traffic the seed gives.
+export const STREET_LIFE = Object.freeze({ quiet: 0.5, usual: 1, busy: 2 });
+const CHOICES = Object.freeze({ clock: CLOCKS, weather: WEATHERS, season: SEASON_CHOICES, streetLife: Object.keys(STREET_LIFE) });
 const copyKeys = (keys) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, [...v]]));
 
 // Actions that came after the first saved key maps (0.49.1). A key map saved before an action

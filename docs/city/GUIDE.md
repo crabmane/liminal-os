@@ -58,8 +58,11 @@ this computer's load. A building with nothing to show says its windows are scene
 
 Your agents are the city's people. Each has a workplace; one that is working sits at its seat,
 an idle one stands by the door, a suspended one is off duty. The name label says the state in
-words. Grey, unnamed passers-by are scenery and can be switched off. City Hall's **People** list
-has every agent with what is recorded and a way there.
+words. When an agent's recorded state changes while the city is open, it walks: from the door to
+its seat when it starts work, back to the door when it stops. The walk is scenery between two
+recorded states, and the label says the recorded one all the way. Grey, unnamed passers-by are
+scenery and can be switched off. City Hall's **People** list has every agent with what is
+recorded and a way there.
 
 ## Getting around
 
@@ -70,9 +73,16 @@ has every agent with what is recorded and a way there.
 - **Buses** run along north-south streets; **E** at a stop lists the other stops.
 - **The card's route line** says how to get to a building from where you stand, on foot or by
   subway where that is quicker.
-- Rides are cuts. No time passes and nothing is written.
+- **A bus, a train and the lift to a roof are rides you watch** for a few seconds: the street
+  from the bus, the tunnel from the front of the train, the city from the face of the building.
+  **E** skips a ride. With motion reduced, and on the 2D map, a ride is a cut. No time of the
+  city's passes and nothing is written.
 
 ![A subway platform](pictures/07-subway-platform.png)
+
+![A train ride, from the front of the train](pictures/11-train-ride.png)
+
+![The lift, on the face of the tower](pictures/12-lift-ride.png)
 
 ## City Hall
 
@@ -94,7 +104,7 @@ has every agent with what is recorded and a way there.
   - *Layouts*: save your changes as a file, load one, load an example, grow a new city from
     another seed, or clear every change.
 - **City controls**: graphics, camera, field of view, look speed, switches for the minimap, names,
-  passers-by, traffic, controller; time of day, weather, season, ambient sound, strange hours; and
+  passers-by, traffic, street life (quiet, usual or busy), controller; time of day, weather, season, ambient sound, strange hours; and
   the keys.
 
 Every change is saved at once in this world, can be undone (40 steps), and is written in the
