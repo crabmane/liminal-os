@@ -9,7 +9,9 @@ const ARCHIVE_START := Vector3(0,0.9,3.2)
 const Freight = preload("res://freight.gd")
 var freight: Freight
 const MotorCourt = preload("res://motor_court.gd")
+const InfiniteCity = preload("res://city.gd")
 var street: MotorCourt
+var city_place: Node3D
 var mall_hud: CanvasLayer
 var walker_camera: Camera3D
 var walker: CharacterBody3D
@@ -406,7 +408,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if freight != null or street != null: return
+	if freight != null or street != null or city_place != null: return
 	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
@@ -419,7 +421,7 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
-	if freight != null or street != null: return
+	if freight != null or street != null or city_place != null: return
 	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_snapshot()
@@ -444,7 +446,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if freight != null or street != null: return
+	if freight != null or street != null or city_place != null: return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
@@ -484,6 +486,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Inspect CORE report", _open_snapshot],
 		["Roofline Express · flight simulation", _launch_freight],
 		["Motor Court · weather walk", _launch_street],
+		["Infinite City · walk the districts", _launch_city],
 		["Close directory", _close_directory],
 	]:
 		var action := Button.new()
@@ -684,6 +687,26 @@ func _return_from_street() -> void:
 	street.set_process_input(false)
 	street.queue_free()
 	street = null
+	walker_camera.make_current()
+	mall_hud.show()
+	directory_button.grab_focus()
+
+## The Infinite City is a place of its own, like the Motor Court: the visitor, the notebook draft
+## and the traveler card stay where they are until Escape or "Leave the city" brings the camera back.
+func _launch_city() -> void:
+	if city_place != null or not directory_panel.visible: return
+	_close_directory()
+	mall_hud.hide()
+	city_place = InfiniteCity.new()
+	city_place.position = Vector3(0,-400,0)
+	city_place.leave.connect(_return_from_city)
+	add_child(city_place)
+
+func _return_from_city() -> void:
+	city_place.set_process(false)
+	city_place.set_process_unhandled_key_input(false)
+	city_place.queue_free()
+	city_place = null
 	walker_camera.make_current()
 	mall_hud.show()
 	directory_button.grab_focus()

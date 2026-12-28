@@ -1,0 +1,9 @@
+// The Infinite City's shared core: pure data and functions, no Electron, no file access.
+// Node (the store, the tests), the window (the renderer) and the fixture the Godot edition reads
+// all come from here.
+export * from './rng.mjs';
+export * from './types.mjs';
+export * from './looks.mjs';
+export * from './districts.mjs';
+export * from './generate.mjs';
+export * from './schema.mjs';

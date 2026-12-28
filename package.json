@@ -1,6 +1,6 @@
 {
   "name": "liminal-os-closing-shift-2d",
-  "version": "0.48.1",
+  "version": "0.49.0",
   "private": true,
   "license": "MIT",
   "description": "LIMINAL OS: an offline, isometric 2D mall for local agent work",
@@ -21,6 +21,8 @@
     "mcp:receipts": "node scripts/mcp-receipts.js",
     "accept:ui": "node scripts/accept-ui.js",
     "accept:native": "node scripts/accept-native.js",
+    "accept:city": "node scripts/accept-city.js",
+    "city:contract": "node scripts/city-contract.js",
     "drill": "node scripts/recovery-drill.js",
     "bench": "node scripts/bench.js",
     "release:check": "node scripts/release-check.js"

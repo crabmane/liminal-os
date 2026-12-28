@@ -14,6 +14,7 @@ const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
+const { CityStore } = require('../core/city-store');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -69,7 +70,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -266,6 +267,36 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
+  // before anything is saved; files are chosen in the system's own dialogs and never by path.
+  cityState:()=>tools().city.state(),
+  cityAlter:(id,change)=>tools().city.alter(id,change),
+  cityPlace:(building)=>tools().city.place(building),
+  cityRemove:(id)=>tools().city.remove(id),
+  cityRestore:(id)=>tools().city.restore(id),
+  citySeed:(seed)=>tools().city.setSeed(seed),
+  cityUndo:()=>tools().city.undo(),
+  cityReset:()=>tools().city.reset(),
+  cityLog:()=>tools().city.log(50),
+  cityExport:async()=>{
+    const store=tools().city, text=store.export();
+    const selected=await dialog.showSaveDialog(win,{title:'Export this city layout',defaultPath:`liminal-city-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the city layout.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  cityImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>512*1024)throw Error('Choose a city layout file under 512 KB.');
+    const text=fs.readFileSync(file,'utf8');
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.import(text);
+  },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a
     // previously unopened runner as a side effect of labeling a fictional building.

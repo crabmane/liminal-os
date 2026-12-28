@@ -73,7 +73,7 @@ function drive(source, profile) {
     const { LayoutStore } = core('layout'), { StaffDesk } = core('staff'), { Ecosystem } = core('ecosystem');
     const { ConstructionStore } = core('construction'), { Colony } = core('colony'), { CrewLife } = core('crew-life');
     const { Casebook } = core('casebook'), { ColonyExpansion } = core('colony-expansion'), { ColonyResearch } = core('colony-research');
-    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph');
+    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph'), { CityStore } = core('city-store');
     if (!LayoutStore) return {};
     const layout = new LayoutStore(world.root);
     const staff = new StaffDesk(world.root, {
@@ -85,6 +85,7 @@ function drive(source, profile) {
     const colony = Colony ? new Colony(world.root) : null;
     const set = { layout, staff, eco, colony,
       build: ConstructionStore ? new ConstructionStore(layout) : null,
+      city: CityStore ? new CityStore(layout) : null,
       life: CrewLife ? new CrewLife(colony.db) : null,
       casebook: Casebook ? new Casebook(colony.db) : null,
       expansion: ColonyExpansion ? new ColonyExpansion(colony.db) : null,
@@ -113,6 +114,7 @@ function drive(source, profile) {
   step('wing', can(m.layout, 'wingSet'), () => { m.layout.wingSet(SEED, [3, -2], 'sofa'); m.layout.wingSet(SEED, [4, -2], 'lamp'); });
   step('wing-many', can(m.layout, 'wingSetMany'), () => m.layout.wingSetMany(SEED, [[5, -2], [6, -2], [3, -2]], 'plant'));
   step('building', !!m.build, () => { m.build.build(SEED, [7, 3], { kind: 'server_room' }); m.build.build(SEED, [8, 3], { kind: 'commons' }); });
+  step('city', !!m.city, () => { m.city.alter('central.city-hall', { name: 'Town Hall' }); m.city.place({ name: 'Annex', type: 'vacant', style: 'house', floors: 2, x: 212, z: -236, w: 8, d: 8 }); });
 
   step('pack', can(m.eco, 'install'), () => {
     for (const version of ['1.0.0', '1.1.0']) {

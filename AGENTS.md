@@ -14,3 +14,11 @@ The Dream Colony spec is in docs/dream-colony/ (MASTER_PROMPT.md, ROADMAP.md, an
 
 ## Living Hypernet (2026-12-24 onward)
 Read docs/multiverse/LIVING_HYPERNET.md and its completion manifest before adding civilization features. Reuse the existing authoritative Harness, stable IDs, real persisted events and scopes. Fictional relationships, morale, economy and narrative cannot dispatch tasks or grant permissions. Keep separate edition profiles; use reviewed versioned contracts. Do not duplicate concurrent PRs. Require exact-head checks and owner authorization before merge; record verified source/native/device results separately.
+
+## The Infinite City (2026-12-28 onward)
+Read docs/city/IMPLEMENTATION_ROADMAP.md and docs/city/CITY_DESIGN.md before city work. The city is a view of the existing app, not a second one.
+- One contract (`liminal-city/1`, src/core/city, integers only) is read by Node, the window and the Godot 3D edition. After changing it run `node scripts/city-contract.js`; tests in both editions compare the same sample blocks.
+- A building opens a real panel, or says why it does not ("Not built yet", "Scenery", "No app is assigned"). Never draw activity that no recorded event caused; label scenery as scenery.
+- Only the owner's edits are saved (tables `city_*` in the world's housing.db). The city adds no harness.db migration and no runtime. Fiction never writes to real records.
+- The window stays unprivileged: city operations go through the allowlist with validated arguments. No third-party runtime package; the renderer is src/ui/city/gl.mjs.
+- A milestone is verified only with its acceptance commands recorded in the roadmap's status table. Measure performance; never report a target as a result.

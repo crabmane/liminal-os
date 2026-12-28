@@ -1,0 +1,2846 @@
+{
+ "format": "liminal-city/1",
+ "defaultSeed": "liminal-city",
+ "chunk": 64,
+ "road": 8,
+ "walk": 2,
+ "floor": 4,
+ "districtChunks": 3,
+ "grid": [
+  4,
+  3
+ ],
+ "origin": [
+  -4,
+  -4
+ ],
+ "spawn": {
+  "x": 36,
+  "z": 52,
+  "yaw": 0
+ },
+ "patterns": {
+  "single": [
+   [
+    10,
+    10,
+    52,
+    52
+   ]
+  ],
+  "quad": [
+   [
+    10,
+    10,
+    24,
+    24
+   ],
+   [
+    38,
+    10,
+    24,
+    24
+   ],
+   [
+    10,
+    38,
+    24,
+    24
+   ],
+   [
+    38,
+    38,
+    24,
+    24
+   ]
+  ],
+  "rows": [
+   [
+    10,
+    10,
+    16,
+    16
+   ],
+   [
+    28,
+    10,
+    16,
+    16
+   ],
+   [
+    46,
+    10,
+    16,
+    16
+   ],
+   [
+    10,
+    28,
+    16,
+    16
+   ],
+   [
+    28,
+    28,
+    16,
+    16
+   ],
+   [
+    46,
+    28,
+    16,
+    16
+   ],
+   [
+    10,
+    46,
+    16,
+    16
+   ],
+   [
+    28,
+    46,
+    16,
+    16
+   ],
+   [
+    46,
+    46,
+    16,
+    16
+   ]
+  ],
+  "plaza": [
+   [
+    12,
+    12,
+    8,
+    8
+   ],
+   [
+    44,
+    12,
+    8,
+    8
+   ],
+   [
+    12,
+    44,
+    8,
+    8
+   ],
+   [
+    44,
+    44,
+    8,
+    8
+   ]
+  ],
+  "park": []
+ },
+ "zones": {
+  "civic": {
+   "floors": [
+    3,
+    9
+   ],
+   "styles": [
+    "brutalist",
+    "glass",
+    "hall"
+   ],
+   "patterns": [
+    "quad",
+    "single",
+    "quad"
+   ]
+  },
+  "office": {
+   "floors": [
+    5,
+    16
+   ],
+   "styles": [
+    "brutalist",
+    "tower",
+    "glass"
+   ],
+   "patterns": [
+    "quad",
+    "single",
+    "quad"
+   ]
+  },
+  "housing": {
+   "floors": [
+    2,
+    5
+   ],
+   "styles": [
+    "apartment",
+    "apartment",
+    "house"
+   ],
+   "patterns": [
+    "rows",
+    "quad",
+    "rows"
+   ]
+  },
+  "campus": {
+   "floors": [
+    2,
+    6
+   ],
+   "styles": [
+    "lab",
+    "glass"
+   ],
+   "patterns": [
+    "quad",
+    "quad",
+    "park"
+   ]
+  },
+  "stacks": {
+   "floors": [
+    3,
+    8
+   ],
+   "styles": [
+    "archive",
+    "brutalist"
+   ],
+   "patterns": [
+    "single",
+    "quad",
+    "quad"
+   ]
+  },
+  "industry": {
+   "floors": [
+    1,
+    4
+   ],
+   "styles": [
+    "datacenter",
+    "warehouse"
+   ],
+   "patterns": [
+    "single",
+    "quad",
+    "quad"
+   ]
+  },
+  "studio": {
+   "floors": [
+    2,
+    5
+   ],
+   "styles": [
+    "studio",
+    "brutalist"
+   ],
+   "patterns": [
+    "quad",
+    "rows",
+    "quad"
+   ]
+  },
+  "retail": {
+   "floors": [
+    1,
+    3
+   ],
+   "styles": [
+    "mall",
+    "shop"
+   ],
+   "patterns": [
+    "single",
+    "quad",
+    "rows"
+   ]
+  },
+  "suburb": {
+   "floors": [
+    1,
+    2
+   ],
+   "styles": [
+    "house"
+   ],
+   "patterns": [
+    "rows",
+    "rows",
+    "park"
+   ]
+  },
+  "leisure": {
+   "floors": [
+    1,
+    3
+   ],
+   "styles": [
+    "venue",
+    "shop"
+   ],
+   "patterns": [
+    "quad",
+    "park",
+    "single"
+   ]
+  },
+  "transit": {
+   "floors": [
+    1,
+    3
+   ],
+   "styles": [
+    "station",
+    "garage"
+   ],
+   "patterns": [
+    "single",
+    "quad",
+    "plaza"
+   ]
+  },
+  "forgotten": {
+   "floors": [
+    4,
+    14
+   ],
+   "styles": [
+    "abandoned",
+    "hotel"
+   ],
+   "patterns": [
+    "single",
+    "quad",
+    "quad"
+   ]
+  }
+ },
+ "zoneIds": [
+  "civic",
+  "office",
+  "housing",
+  "campus",
+  "stacks",
+  "industry",
+  "studio",
+  "retail",
+  "suburb",
+  "leisure",
+  "transit",
+  "forgotten"
+ ],
+ "looks": {
+  "tower": {
+   "wall": [
+    "#6b7486",
+    "#5d6677",
+    "#77808f",
+    "#565e70"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": true,
+   "canopy": false,
+   "vents": false
+  },
+  "brutalist": {
+   "wall": [
+    "#8a8782",
+    "#7b7873",
+    "#96928b",
+    "#6f6c68"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "glass": {
+   "wall": [
+    "#5f8ea0",
+    "#55808f",
+    "#6c9aab",
+    "#4d7483"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "hall": {
+   "wall": [
+    "#b3a58a",
+    "#a4977e",
+    "#c0b297",
+    "#958a73"
+   ],
+   "roof": "gable",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "archive": {
+   "wall": [
+    "#7a6a8c",
+    "#6d5e7d",
+    "#877799",
+    "#61546f"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "datacenter": {
+   "wall": [
+    "#4f5a66",
+    "#46505b",
+    "#586472",
+    "#3e4852"
+   ],
+   "roof": "flat",
+   "windows": false,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": true
+  },
+  "lab": {
+   "wall": [
+    "#9fb3b8",
+    "#90a3a8",
+    "#adc0c5",
+    "#84969b"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "studio": {
+   "wall": [
+    "#b08a9a",
+    "#a07c8c",
+    "#bd97a7",
+    "#92707f"
+   ],
+   "roof": "saw",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "mall": {
+   "wall": [
+    "#c9b28f",
+    "#b9a383",
+    "#d5be9b",
+    "#a99577"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": true,
+   "vents": false
+  },
+  "shop": {
+   "wall": [
+    "#b59a7a",
+    "#a68c6e",
+    "#c2a786",
+    "#987f63"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": true,
+   "vents": false
+  },
+  "apartment": {
+   "wall": [
+    "#a89a86",
+    "#9a8d7a",
+    "#b5a792",
+    "#8d8170"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "house": {
+   "wall": [
+    "#c4b59c",
+    "#b5a68e",
+    "#d0c1a8",
+    "#a69882"
+   ],
+   "roof": "gable",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "station": {
+   "wall": [
+    "#6d7f9a",
+    "#62738c",
+    "#7a8ca8",
+    "#58687f"
+   ],
+   "roof": "gable",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": true,
+   "vents": false
+  },
+  "garage": {
+   "wall": [
+    "#77777a",
+    "#6c6c6f",
+    "#838386",
+    "#626264"
+   ],
+   "roof": "flat",
+   "windows": false,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "venue": {
+   "wall": [
+    "#8c5f8a",
+    "#7e557c",
+    "#996a97",
+    "#714c6f"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": true,
+   "vents": false
+  },
+  "hotel": {
+   "wall": [
+    "#a3886f",
+    "#947b64",
+    "#b0957b",
+    "#866f5a"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.12,
+   "crown": true,
+   "canopy": false,
+   "vents": false
+  },
+  "abandoned": {
+   "wall": [
+    "#55524f",
+    "#4b4846",
+    "#5f5c59",
+    "#434140"
+   ],
+   "roof": "flat",
+   "windows": true,
+   "lit": 0.015,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "warehouse": {
+   "wall": [
+    "#7d7468",
+    "#70685d",
+    "#8a8073",
+    "#655d53"
+   ],
+   "roof": "gable",
+   "windows": false,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  },
+  "kiosk": {
+   "wall": [
+    "#3f6f7a",
+    "#3f6f7a",
+    "#3f6f7a",
+    "#3f6f7a"
+   ],
+   "roof": "flat",
+   "windows": false,
+   "lit": 0.12,
+   "crown": false,
+   "canopy": false,
+   "vents": false
+  }
+ },
+ "palette": {
+  "asphalt": "#292b30",
+  "concrete": "#6b6b70",
+  "paving": "#807d78",
+  "grass": "#335438",
+  "trunk": "#4d3829",
+  "leaf": "#2b5c3d",
+  "pole": "#33363d",
+  "lamp": "#ffdb99",
+  "water": "#336b80",
+  "door": "#17171c",
+  "outerGround": "#3d4045",
+  "outerAccent": "#999ea8",
+  "fiction": "#d966bf"
+ },
+ "panels": {
+  "command": "Command Mode",
+  "desktop": "the Station desktop",
+  "city": "City Hall",
+  "settings": "Comfort and display",
+  "hr": "the HR Department",
+  "automation": "the Automation Plant",
+  "workflows": "the Workflow Stockroom",
+  "graphs": "the Workflow Graph",
+  "staff": "the Staff Tower",
+  "office": "the Employee Office",
+  "crew": "Crew Quarters",
+  "research": "the Research Lab",
+  "scout": "Scout tools",
+  "memory": "the Memory Archive",
+  "lab": "the Engineering Lab",
+  "maintenance": "Maintenance",
+  "chat": "Crew chat",
+  "server": "the Server Room",
+  "relay": "the Relay Tower",
+  "layout": "the Layout Studio",
+  "ecosystem": "the Ecosystem Wing",
+  "market": "the Plugin Store",
+  "colony": "the colony simulation",
+  "case": "the Casebook (fiction)",
+  "worlds": "the World Directory",
+  "expansion": "an expansion wing",
+  "hq": "the Executive Headquarters",
+  "treasury": "the Treasury",
+  "marketing": "Marketing",
+  "crm": "Customer records",
+  "approvals": "the Approval Office",
+  "academy": "the Training Academy",
+  "library": "the Knowledge Library",
+  "studio": "the Media Studio"
+ },
+ "actions": {
+  "finder": "the Station Finder",
+  "map": "the city map",
+  "travel": "fast travel",
+  "room": "a room of the local view"
+ },
+ "types": {
+  "admin_tower": {
+   "label": "Central Administration Tower",
+   "style": "tower",
+   "floors": 24,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "Your AI agents, projects, tasks and approvals (Command Mode).",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "system_dashboard": {
+   "label": "System Dashboard",
+   "style": "glass",
+   "floors": 8,
+   "opens": {
+    "panel": "desktop"
+   },
+   "about": "The station desktop: every app in one launcher.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "city_hall": {
+   "label": "City Hall",
+   "style": "hall",
+   "floors": 5,
+   "opens": {
+    "panel": "city"
+   },
+   "about": "The city directory, layout tools and saved layouts.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "notification_center": {
+   "label": "Notification Center",
+   "style": "brutalist",
+   "floors": 4,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "Approvals that are waiting for you.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "user_settings": {
+   "label": "User Settings",
+   "style": "brutalist",
+   "floors": 4,
+   "opens": {
+    "panel": "settings"
+   },
+   "about": "Comfort, display, keys and sound.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "search_terminal": {
+   "label": "Global Search Terminal",
+   "style": "kiosk",
+   "floors": 1,
+   "opens": {
+    "action": "finder",
+    "arg": null
+   },
+   "about": "Find an app, district, building or crew member.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "city_map": {
+   "label": "City Map",
+   "style": "kiosk",
+   "floors": 1,
+   "opens": {
+    "action": "map",
+    "arg": null
+   },
+   "about": "The whole city from above.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "org_hq": {
+   "label": "Company Headquarters",
+   "style": "tower",
+   "floors": 18,
+   "opens": {
+    "panel": "hq"
+   },
+   "about": "The headquarters of one organization (one world).",
+   "binds": "org",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "department_office": {
+   "label": "Department Office",
+   "style": "brutalist",
+   "floors": 6,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "One department and its agents.",
+   "binds": "department",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "hr_department": {
+   "label": "HR Department",
+   "style": "brutalist",
+   "floors": 6,
+   "opens": {
+    "panel": "hr"
+   },
+   "about": "Hire sub-agents, review assignments or bring a former hire back.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "operations_center": {
+   "label": "Operations Center",
+   "style": "glass",
+   "floors": 9,
+   "opens": {
+    "panel": "automation"
+   },
+   "about": "Agent workflows the harness runs: schedules, retries and approvals.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "workflow_hall": {
+   "label": "Workflow Hall",
+   "style": "hall",
+   "floors": 4,
+   "opens": {
+    "panel": "workflows"
+   },
+   "about": "Your saved workflows.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "planning_rooms": {
+   "label": "Planning Rooms",
+   "style": "glass",
+   "floors": 5,
+   "opens": {
+    "panel": "graphs"
+   },
+   "about": "Workflow graphs: plan, preview and replay.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "treasury": {
+   "label": "Treasury",
+   "style": "brutalist",
+   "floors": 7,
+   "opens": {
+    "panel": "treasury"
+   },
+   "about": "Budgets, usage and costs.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "marketing_agency": {
+   "label": "Marketing Agency",
+   "style": "studio",
+   "floors": 5,
+   "opens": {
+    "panel": "marketing"
+   },
+   "about": "Campaigns and content.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "customer_service": {
+   "label": "Customer Service Center",
+   "style": "glass",
+   "floors": 4,
+   "opens": {
+    "panel": "crm"
+   },
+   "about": "Customer records and follow-ups.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "executive_suite": {
+   "label": "Executive Approval Office",
+   "style": "tower",
+   "floors": 12,
+   "opens": {
+    "panel": "approvals"
+   },
+   "about": "Approval queue and autonomy levels.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "training_academy": {
+   "label": "AI Training Academy",
+   "style": "lab",
+   "floors": 4,
+   "opens": {
+    "panel": "academy"
+   },
+   "about": "Instructions, corrections and evaluations.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "staff_tower": {
+   "label": "Staff Tower",
+   "style": "tower",
+   "floors": 14,
+   "opens": {
+    "panel": "staff"
+   },
+   "about": "Crew profiles and local tools.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "recruitment_center": {
+   "label": "Recruitment Center",
+   "style": "glass",
+   "floors": 3,
+   "opens": {
+    "panel": "hr"
+   },
+   "about": "Hire a new sub-agent.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "agent_office": {
+   "label": "Agent Office",
+   "style": "brutalist",
+   "floors": 3,
+   "opens": {
+    "panel": "office"
+   },
+   "about": "One agent's office terminal.",
+   "binds": "agent",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "agent_apartment": {
+   "label": "Agent Apartment",
+   "style": "apartment",
+   "floors": 4,
+   "opens": {
+    "panel": "crew"
+   },
+   "about": "Where an agent is drawn when it has nothing open. Off-duty life is a simulation.",
+   "binds": "agent",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "customization_shop": {
+   "label": "Customization Shop",
+   "style": "shop",
+   "floors": 2,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "Change an agent's name, avatar and profession.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "team_hq": {
+   "label": "Team Headquarters",
+   "style": "brutalist",
+   "floors": 5,
+   "opens": {
+    "panel": "crew"
+   },
+   "about": "Review pairings from real completed reviews.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "activity_board": {
+   "label": "Agent Activity Board",
+   "style": "kiosk",
+   "floors": 1,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "What every agent is doing now, from recorded events.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "research_lab": {
+   "label": "AI Research Laboratory",
+   "style": "lab",
+   "floors": 6,
+   "opens": {
+    "panel": "research"
+   },
+   "about": "Research programs and their evidence.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "research_terminals": {
+   "label": "Research Terminals",
+   "style": "lab",
+   "floors": 3,
+   "opens": {
+    "panel": "scout"
+   },
+   "about": "Scout tools.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "document_analysis": {
+   "label": "Document Analysis Facility",
+   "style": "archive",
+   "floors": 4,
+   "opens": {
+    "panel": "memory"
+   },
+   "about": "Ingest and search documents with their sources.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "model_testing": {
+   "label": "Model Testing Rooms",
+   "style": "lab",
+   "floors": 3,
+   "opens": {
+    "panel": "lab"
+   },
+   "about": "Repositories, diffs and the checks agents may run.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "project_office": {
+   "label": "Project Office",
+   "style": "brutalist",
+   "floors": 4,
+   "opens": {
+    "panel": "command"
+   },
+   "about": "One project and its tasks.",
+   "binds": "project",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "infinite_library": {
+   "label": "Infinite Library",
+   "style": "archive",
+   "floors": 9,
+   "opens": {
+    "panel": "memory"
+   },
+   "about": "Colony memory: search, edit and export, with sources.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "memory_bank": {
+   "label": "Memory Storage Bank",
+   "style": "archive",
+   "floors": 6,
+   "opens": {
+    "panel": "memory"
+   },
+   "about": "Stored memories by layer.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "archive_warehouse": {
+   "label": "Archive Warehouse",
+   "style": "warehouse",
+   "floors": 3,
+   "opens": {
+    "panel": "maintenance"
+   },
+   "about": "Verified backups of this world.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "conversation_archive": {
+   "label": "Conversation Archive",
+   "style": "archive",
+   "floors": 4,
+   "opens": {
+    "panel": "chat"
+   },
+   "about": "Crew conversations kept on this device.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "knowledge_graph_room": {
+   "label": "Knowledge Graph Room",
+   "style": "glass",
+   "floors": 3,
+   "opens": {
+    "panel": "library"
+   },
+   "about": "Knowledge laid out as a graph.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "document_vault": {
+   "label": "Document Vault",
+   "style": "brutalist",
+   "floors": 2,
+   "opens": {
+    "panel": "memory"
+   },
+   "about": "Documents kept with their versions.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "data_center": {
+   "label": "Data Center",
+   "style": "datacenter",
+   "floors": 3,
+   "opens": {
+    "panel": "server"
+   },
+   "about": "Measured memory, load and app processes on this device.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "network_operations": {
+   "label": "Network Operations Center",
+   "style": "glass",
+   "floors": 5,
+   "opens": {
+    "panel": "relay"
+   },
+   "about": "Worker machines linked to this colony.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "inference_facility": {
+   "label": "Local Inference Facility",
+   "style": "datacenter",
+   "floors": 4,
+   "opens": {
+    "panel": "server"
+   },
+   "about": "Tokens and model time recorded for this world.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "gpu_room": {
+   "label": "GPU Monitoring Room",
+   "style": "datacenter",
+   "floors": 2,
+   "opens": {
+    "panel": "server"
+   },
+   "about": "Graphics hardware readings. Unknown where the device reports none.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "cybersecurity_hq": {
+   "label": "Cybersecurity Headquarters",
+   "style": "brutalist",
+   "floors": 8,
+   "opens": {
+    "panel": "approvals"
+   },
+   "about": "Permissions, approvals and the audit trail.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "dev_studio": {
+   "label": "Software Development Studio",
+   "style": "studio",
+   "floors": 5,
+   "opens": {
+    "panel": "lab"
+   },
+   "about": "Each project's repository and checks.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "diagnostics_lab": {
+   "label": "System Diagnostics Laboratory",
+   "style": "lab",
+   "floors": 3,
+   "opens": {
+    "panel": "staff"
+   },
+   "about": "Tool discovery and transcript diagnosis.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "design_studio": {
+   "label": "Design Studio",
+   "style": "studio",
+   "floors": 5,
+   "opens": {
+    "panel": "layout"
+   },
+   "about": "Furnish and theme rooms in the Layout Studio.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "asset_library": {
+   "label": "Asset Library",
+   "style": "archive",
+   "floors": 3,
+   "opens": {
+    "panel": "ecosystem"
+   },
+   "about": "The Ecosystem Wing.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "media_studio": {
+   "label": "Media Production Studio",
+   "style": "studio",
+   "floors": 6,
+   "opens": {
+    "panel": "studio"
+   },
+   "about": "Image, video and audio production.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "publishing_office": {
+   "label": "Publishing Office",
+   "style": "brutalist",
+   "floors": 4,
+   "opens": {
+    "panel": "workflows"
+   },
+   "about": "Release drafts and exports.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "plugin_marketplace": {
+   "label": "Plugin Marketplace",
+   "style": "mall",
+   "floors": 3,
+   "opens": {
+    "panel": "market"
+   },
+   "about": "Plugins: sandboxed tools, professions, templates and themes.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "app_storefront": {
+   "label": "Application Storefront",
+   "style": "shop",
+   "floors": 2,
+   "opens": {
+    "panel": "market"
+   },
+   "about": "One installed plugin.",
+   "binds": "plugin",
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "ecosystem_wing": {
+   "label": "Ecosystem Wing",
+   "style": "mall",
+   "floors": 2,
+   "opens": {
+    "panel": "ecosystem"
+   },
+   "about": "Community manifests and rooms.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "customization_store": {
+   "label": "Customization Store",
+   "style": "shop",
+   "floors": 2,
+   "opens": {
+    "panel": "settings"
+   },
+   "about": "Themes, comfort and display.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "user_home": {
+   "label": "Your Home Office",
+   "style": "house",
+   "floors": 2,
+   "opens": {
+    "panel": "desktop"
+   },
+   "about": "Your own desk: the station desktop.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "private_library": {
+   "label": "Private Library",
+   "style": "house",
+   "floors": 2,
+   "opens": {
+    "panel": "memory"
+   },
+   "about": "Your memories and documents.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "arcade": {
+   "label": "Arcade",
+   "style": "venue",
+   "floors": 2,
+   "opens": {
+    "action": "room",
+    "arg": "arcade"
+   },
+   "about": "The Arcade QA floor in the local view.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "colony_commons": {
+   "label": "Colony Commons",
+   "style": "venue",
+   "floors": 3,
+   "opens": {
+    "panel": "colony"
+   },
+   "about": "The colony simulation, labelled as a game.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "cinema": {
+   "label": "Cinema",
+   "style": "venue",
+   "floors": 3,
+   "opens": {
+    "panel": "case"
+   },
+   "about": "Replays the optional case scene. Fiction.",
+   "binds": null,
+   "fiction": true,
+   "scenery": false,
+   "vacant": false
+  },
+  "central_station": {
+   "label": "Central Station",
+   "style": "station",
+   "floors": 3,
+   "opens": {
+    "action": "travel",
+    "arg": null
+   },
+   "about": "Fast travel to any district.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "world_terminal": {
+   "label": "World Terminal",
+   "style": "station",
+   "floors": 2,
+   "opens": {
+    "panel": "worlds"
+   },
+   "about": "The world directory: every world on this device.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "relay_tower": {
+   "label": "Relay Tower",
+   "style": "tower",
+   "floors": 10,
+   "opens": {
+    "panel": "relay"
+   },
+   "about": "Links to worker machines.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "travel_terminal": {
+   "label": "Fast-Travel Terminal",
+   "style": "kiosk",
+   "floors": 1,
+   "opens": {
+    "action": "travel",
+    "arg": null
+   },
+   "about": "Fast travel to any district.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "midnight_bureau": {
+   "label": "Midnight Bureau",
+   "style": "abandoned",
+   "floors": 6,
+   "opens": {
+    "panel": "case"
+   },
+   "about": "The optional casebook. Fiction: it changes no real record.",
+   "binds": null,
+   "fiction": true,
+   "scenery": false,
+   "vacant": false
+  },
+  "expansion_gate": {
+   "label": "Expansion Gate",
+   "style": "station",
+   "floors": 2,
+   "opens": {
+    "panel": "expansion"
+   },
+   "about": "A generated expansion wing of the colony, past one of the four gates. Colony simulation.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "passage_gate": {
+   "label": "Passage Gate",
+   "style": "abandoned",
+   "floors": 2,
+   "opens": {
+    "action": "room",
+    "arg": "passage"
+   },
+   "about": "Generated wings past the gate, in the local view.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "scenery": {
+   "label": "Scenery",
+   "style": "abandoned",
+   "floors": 4,
+   "opens": null,
+   "about": "Scenery. Nothing runs here.",
+   "binds": null,
+   "fiction": false,
+   "scenery": true,
+   "vacant": false
+  },
+  "vacant": {
+   "label": "Vacant building",
+   "style": "brutalist",
+   "floors": 4,
+   "opens": null,
+   "about": "No app is assigned to this building.",
+   "binds": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": true
+  }
+ },
+ "districts": [
+  {
+   "id": "central",
+   "n": "01",
+   "name": "Central District",
+   "grid": [
+    1,
+    1
+   ],
+   "colony": "nexus",
+   "zone": "civic",
+   "color": "#7fe9ff",
+   "ground": "#3a3f55",
+   "blurb": "The city hub: administration, the dashboard, city hall, notifications, search, settings and the map.",
+   "plan": [
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "single",
+     "plaza",
+     "single"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "admin-tower",
+     "type": "admin_tower",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "city-hall",
+     "type": "city_hall",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "system-dashboard",
+     "type": "system_dashboard",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "notification-center",
+     "type": "notification_center",
+     "at": [
+      0,
+      0,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "user-settings",
+     "type": "user_settings",
+     "at": [
+      2,
+      0,
+      2
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "search-terminal",
+     "type": "search_terminal",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "city-map",
+     "type": "city_map",
+     "at": [
+      1,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "enterprise",
+   "n": "02",
+   "name": "Enterprise District",
+   "grid": [
+    2,
+    1
+   ],
+   "colony": "industrial",
+   "zone": "office",
+   "color": "#ff9c5a",
+   "ground": "#44403f",
+   "blurb": "Headquarters, departments, HR, operations, planning rooms and the offices the business runs from.",
+   "plan": [
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "headquarters",
+     "type": "org_hq",
+     "at": [
+      1,
+      2,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "operations-center",
+     "type": "operations_center",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "hr-department",
+     "type": "hr_department",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "workflow-hall",
+     "type": "workflow_hall",
+     "at": [
+      0,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "planning-rooms",
+     "type": "planning_rooms",
+     "at": [
+      0,
+      1,
+      2
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "treasury",
+     "type": "treasury",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "marketing-agency",
+     "type": "marketing_agency",
+     "at": [
+      1,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "customer-service",
+     "type": "customer_service",
+     "at": [
+      1,
+      1,
+      2
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "executive-suite",
+     "type": "executive_suite",
+     "at": [
+      1,
+      1,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "n": "03",
+   "name": "Agent District",
+   "grid": [
+    0,
+    1
+   ],
+   "colony": "residential",
+   "zone": "housing",
+   "color": "#ffd27a",
+   "ground": "#46524c",
+   "blurb": "Where AI agents live and work: apartments, offices, recruitment, training and team rooms.",
+   "plan": [
+    [
+     "rows",
+     "quad",
+     "rows"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "rows",
+     "quad",
+     "rows"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "staff-tower",
+     "type": "staff_tower",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "recruitment-center",
+     "type": "recruitment_center",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "training-academy",
+     "type": "training_academy",
+     "at": [
+      1,
+      0,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "customization-shop",
+     "type": "customization_shop",
+     "at": [
+      1,
+      2,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "team-hq",
+     "type": "team_hq",
+     "at": [
+      1,
+      2,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "activity-board",
+     "type": "activity_board",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": "brutalist",
+     "floors": 2,
+     "opens": null
+    },
+    {
+     "slug": "employee-offices",
+     "type": "agent_office",
+     "at": [
+      2,
+      1,
+      1
+     ],
+     "name": "Employee Offices",
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "after-hours-gate",
+     "type": "expansion_gate",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "name": "After Hours Gate",
+     "style": null,
+     "floors": null,
+     "opens": {
+      "panel": "expansion",
+      "arg": "W"
+     }
+    }
+   ]
+  },
+  {
+   "id": "research",
+   "n": "04",
+   "name": "Research District",
+   "grid": [
+    2,
+    0
+   ],
+   "colony": "observatory",
+   "zone": "campus",
+   "color": "#bcd0ff",
+   "ground": "#3b4458",
+   "blurb": "Laboratories, research terminals, document analysis and project offices.",
+   "plan": [
+    [
+     "quad",
+     "park",
+     "quad"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "quad",
+     "quad",
+     "park"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "research-lab",
+     "type": "research_lab",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "research-terminals",
+     "type": "research_terminals",
+     "at": [
+      0,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "document-analysis",
+     "type": "document_analysis",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "model-testing",
+     "type": "model_testing",
+     "at": [
+      0,
+      1,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "memory",
+   "n": "05",
+   "name": "Memory District",
+   "grid": [
+    1,
+    0
+   ],
+   "colony": "archive",
+   "zone": "stacks",
+   "color": "#c7a6ff",
+   "ground": "#443f5c",
+   "blurb": "Persistent memory made physical: the library, storage banks, vaults and archives.",
+   "plan": [
+    [
+     "single",
+     "quad",
+     "single"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "infinite-library",
+     "type": "infinite_library",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "memory-bank",
+     "type": "memory_bank",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "archive-warehouse",
+     "type": "archive_warehouse",
+     "at": [
+      2,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "conversation-archive",
+     "type": "conversation_archive",
+     "at": [
+      0,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "knowledge-graph-room",
+     "type": "knowledge_graph_room",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "document-vault",
+     "type": "document_vault",
+     "at": [
+      1,
+      0,
+      2
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "skylight-gate",
+     "type": "expansion_gate",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": "Skylight Galleries Gate",
+     "style": null,
+     "floors": null,
+     "opens": {
+      "panel": "expansion",
+      "arg": "N"
+     }
+    }
+   ]
+  },
+  {
+   "id": "technology",
+   "n": "06",
+   "name": "Technology District",
+   "grid": [
+    3,
+    0
+   ],
+   "colony": "engineering",
+   "zone": "industry",
+   "color": "#6fb0ff",
+   "ground": "#363c4c",
+   "blurb": "Data centers, the network operations center, inference, security and development studios.",
+   "plan": [
+    [
+     "single",
+     "quad",
+     "single"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "data-center",
+     "type": "data_center",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "inference-facility",
+     "type": "inference_facility",
+     "at": [
+      2,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "network-operations",
+     "type": "network_operations",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "gpu-room",
+     "type": "gpu_room",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "diagnostics-lab",
+     "type": "diagnostics_lab",
+     "at": [
+      1,
+      0,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "cybersecurity-hq",
+     "type": "cybersecurity_hq",
+     "at": [
+      0,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "dev-studio",
+     "type": "dev_studio",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "creative",
+   "n": "07",
+   "name": "Creative District",
+   "grid": [
+    3,
+    1
+   ],
+   "colony": "dreamscape",
+   "zone": "studio",
+   "color": "#ffa6e8",
+   "ground": "#4a3f52",
+   "blurb": "Studios, workshops, the asset library and publishing.",
+   "plan": [
+    [
+     "quad",
+     "rows",
+     "quad"
+    ],
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "rows",
+     "quad",
+     "park"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "design-studio",
+     "type": "design_studio",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "asset-library",
+     "type": "asset_library",
+     "at": [
+      0,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "media-studio",
+     "type": "media_studio",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "publishing-office",
+     "type": "publishing_office",
+     "at": [
+      0,
+      0,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "freight-gate",
+     "type": "expansion_gate",
+     "at": [
+      2,
+      1,
+      1
+     ],
+     "name": "Freight Annex Gate",
+     "style": null,
+     "floors": null,
+     "opens": {
+      "panel": "expansion",
+      "arg": "E"
+     }
+    }
+   ]
+  },
+  {
+   "id": "commercial",
+   "n": "08",
+   "name": "Commercial District",
+   "grid": [
+    2,
+    2
+   ],
+   "colony": "mall",
+   "zone": "retail",
+   "color": "#ffb86b",
+   "ground": "#4c463e",
+   "blurb": "The mall, plugin marketplace and storefronts. Installing a plugin opens a storefront here.",
+   "plan": [
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "single",
+     "quad",
+     "rows"
+    ],
+    [
+     "rows",
+     "quad",
+     "rows"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "plugin-marketplace",
+     "type": "plugin_marketplace",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "ecosystem-wing",
+     "type": "ecosystem_wing",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "customization-store",
+     "type": "customization_store",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "residential",
+   "n": "09",
+   "name": "Residential District",
+   "grid": [
+    0,
+    2
+   ],
+   "colony": "residential",
+   "zone": "suburb",
+   "color": "#8ff0b0",
+   "ground": "#3e5346",
+   "blurb": "Your own spaces: a home office, a private library, a garage and a garden.",
+   "plan": [
+    [
+     "rows",
+     "rows",
+     "park"
+    ],
+    [
+     "rows",
+     "quad",
+     "rows"
+    ],
+    [
+     "rows",
+     "rows",
+     "rows"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "home-office",
+     "type": "user_home",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "private-library",
+     "type": "private_library",
+     "at": [
+      1,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "garage",
+     "type": "scenery",
+     "at": [
+      1,
+      1,
+      2
+     ],
+     "name": "Garage",
+     "style": "garage",
+     "floors": 1,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "entertainment",
+   "n": "10",
+   "name": "Entertainment District",
+   "grid": [
+    3,
+    2
+   ],
+   "colony": "midnight",
+   "zone": "leisure",
+   "color": "#ff6fd8",
+   "ground": "#3a3046",
+   "blurb": "Optional and apart from work: the arcade, the colony commons, a cinema and venues.",
+   "plan": [
+    [
+     "quad",
+     "single",
+     "park"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ],
+    [
+     "park",
+     "quad",
+     "quad"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "arcade",
+     "type": "arcade",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "cinema",
+     "type": "cinema",
+     "at": [
+      0,
+      0,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "colony-commons",
+     "type": "colony_commons",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "bowling-alley",
+     "type": "scenery",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "name": "Bowling Alley",
+     "style": "venue",
+     "floors": 1,
+     "opens": null
+    },
+    {
+     "slug": "music-venue",
+     "type": "scenery",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": "Music Venue",
+     "style": "venue",
+     "floors": 2,
+     "opens": null
+    },
+    {
+     "slug": "rooftop-lounge",
+     "type": "scenery",
+     "at": [
+      1,
+      1,
+      1
+     ],
+     "name": "Rooftop Lounge",
+     "style": "hotel",
+     "floors": 6,
+     "opens": null
+    }
+   ]
+  },
+  {
+   "id": "transit",
+   "n": "11",
+   "name": "Transit District",
+   "grid": [
+    1,
+    2
+   ],
+   "colony": "hypernet",
+   "zone": "transit",
+   "color": "#8fb8ff",
+   "ground": "#353d52",
+   "blurb": "Stations, terminals, garages and the links to every district and world.",
+   "plan": [
+    [
+     "quad",
+     "single",
+     "quad"
+    ],
+    [
+     "quad",
+     "plaza",
+     "quad"
+    ],
+    [
+     "single",
+     "quad",
+     "single"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "central-station",
+     "type": "central_station",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "world-terminal",
+     "type": "world_terminal",
+     "at": [
+      0,
+      0,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "relay-tower",
+     "type": "relay_tower",
+     "at": [
+      2,
+      0,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "travel-terminal",
+     "type": "travel_terminal",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "parking-garage",
+     "type": "scenery",
+     "at": [
+      0,
+      2,
+      0
+     ],
+     "name": "Parking Garage",
+     "style": "garage",
+     "floors": 4,
+     "opens": null
+    },
+    {
+     "slug": "bus-depot",
+     "type": "scenery",
+     "at": [
+      2,
+      2,
+      0
+     ],
+     "name": "Bus Depot",
+     "style": "garage",
+     "floors": 1,
+     "opens": null
+    },
+    {
+     "slug": "concourse-gate",
+     "type": "expansion_gate",
+     "at": [
+      1,
+      2,
+      0
+     ],
+     "name": "Lower Concourse Gate",
+     "style": null,
+     "floors": null,
+     "opens": {
+      "panel": "expansion",
+      "arg": "S"
+     }
+    }
+   ]
+  },
+  {
+   "id": "forgotten",
+   "n": "12",
+   "name": "The Forgotten District",
+   "grid": [
+    0,
+    0
+   ],
+   "colony": "backrooms",
+   "zone": "forgotten",
+   "color": "#f2d36b",
+   "ground": "#2b2a33",
+   "blurb": "Optional and fictional: abandoned towers, an empty ballroom and a platform that is not on the map.",
+   "plan": [
+    [
+     "single",
+     "quad",
+     "single"
+    ],
+    [
+     "quad",
+     "quad",
+     "quad"
+    ],
+    [
+     "single",
+     "quad",
+     "park"
+    ]
+   ],
+   "landmarks": [
+    {
+     "slug": "midnight-bureau",
+     "type": "midnight_bureau",
+     "at": [
+      1,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "passage-gate",
+     "type": "passage_gate",
+     "at": [
+      1,
+      1,
+      1
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "abandoned-tower",
+     "type": "scenery",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "name": "Abandoned Corporate Tower",
+     "style": "abandoned",
+     "floors": 20,
+     "opens": null
+    },
+    {
+     "slug": "empty-ballroom",
+     "type": "scenery",
+     "at": [
+      2,
+      0,
+      0
+     ],
+     "name": "Hotel Ballroom",
+     "style": "hotel",
+     "floors": 7,
+     "opens": null
+    },
+    {
+     "slug": "forgotten-platform",
+     "type": "scenery",
+     "at": [
+      0,
+      2,
+      0
+     ],
+     "name": "Forgotten Platform",
+     "style": "station",
+     "floors": 1,
+     "opens": null
+    }
+   ]
+  }
+ ]
+}

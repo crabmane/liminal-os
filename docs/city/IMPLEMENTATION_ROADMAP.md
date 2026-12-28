@@ -1,0 +1,68 @@
+# The Infinite City: implementation roadmap
+
+The owner's brief (2026-12-25) asks for a persistent, explorable 3D city that works as a spatial
+operating environment for LIMINAL OS. This file is the plan and the ledger for that work. It adds to
+the binding documents and replaces none of them: [AGENTS.md](../../AGENTS.md),
+[Living Hypernet](../multiverse/LIVING_HYPERNET.md) (the city is its Phase 6 and part of Phase 7),
+[Godot 3D gates](../multiverse/GODOT_3D_ROADMAP.md) and both threat models.
+
+A milestone is **verified** only when its acceptance checks ran green and the result is recorded here
+with the command that produced it. Nothing here is a release. Publishing is the owner's step.
+
+## M0. Repository audit (2026-12-28, main `a246389`, v0.48.1)
+
+Baseline on Linux x64: `npm test` ran 664 tests, 663 passed, 1 skipped by design.
+
+| What exists | Where | How the city uses it |
+| --- | --- | --- |
+| Authoritative agent runtime: agents, departments, projects, tasks, approvals, memory, workflows, plugins, workers, typed persisted events | `src/harness/` (`harness.db`, 10 migrations) | Read only. Every character, light and board in the city is drawn from `harnessState` and the live event stream. The city adds no migration and no second runtime. |
+| Twelve-district colony map, transit planner, layers | `src/ui/colony-map.mjs` | Stays as it is. Each city building opens the same panels (`openPanel`). The map and the city are two views of one app. |
+| Generated wings, nooks, furnishings | `src/core/layout.js` (`housing.db`) | The city's saved edits live in the same file, in tables named `city_*`. One spatial store per world, covered by the existing world backup. |
+| Eleven building kinds that each open a real panel | `src/core/construction.js` | Same rule for the city: a building is a way in, never a fake capability. Kinds are carried over into the city's type registry. |
+| Measured device telemetry, token usage | `src/core/telemetry.js`, `Harness.usage()` | Technology district readouts. A value the platform does not report shows as unknown. |
+| Opt-in weather with rounded coordinates | `src/core/weather.js` | City weather reuses it. Offline it is a labelled simulation on the device clock. |
+| Plugin SDK 1.0.0 (data-only contributions, sandboxed tools) | `src/harness/plugins.js`, `docs/PLUGIN_SDK.md` | Plugins may contribute building types as data. No plugin code runs in the window. |
+| Unprivileged window, one allowlisted IPC entry, strict CSP | `src/desktop/main.js`, `preload.js`, `src/ui/index.html` | City operations are added to that allowlist with validated arguments. The renderer gets no file, shell or network access. |
+| Godot 3D preview: Archive, Atrium, Motor Court, Roofline Express, strict snapshot import, opt-in observer | `editions/godot-3d/` | The city is one more place reached from the Mall directory. It reads the same contract and never shares a profile. |
+| Zero runtime npm packages; reproducible archives; licence audit | `scripts/release-check.js` | The city ships no third-party runtime code. See the renderer decision in [CITY_DESIGN.md](CITY_DESIGN.md). |
+| Hosted CI on Windows, Linux x64/arm64, macOS, Godot | `.github/workflows/` | City tests run inside the existing jobs. |
+
+Work in flight by other sessions when this was written: PR 254 (Palm Court lighting), draft PR 227
+(System Update Center), and the Enterprise District thread (organizations, HR, treasury and their
+services). The city shows that thread's real state and never copies it.
+
+## Milestones and acceptance
+
+Each line under "Accept when" is a check with a command. "Here" means this cloud container
+(Linux x64, software OpenGL). Native Windows, macOS and Raspberry Pi results are recorded separately.
+
+| # | Milestone | Accept when |
+| --- | --- | --- |
+| M1 | City foundation | Versioned contract `liminal-city/1`; twelve districts registered with stable IDs; saved edits survive closing and reopening the world; the window shows a walkable 3D city and the same places as a plain list; Godot builds the same blocks from the same seed (shared fixture). |
+| M2 | Navigation | Walk, sprint, collide with buildings; first-person, third-person, isometric, top-down and free cameras; world map; minimap; fast travel; field of view, reduced motion, remappable keys; gamepad where the platform reports one. |
+| M3 | Modular architecture | One kit of original low-poly parts with fixed dimensions and names; roads, buildings and interiors assembled from it; GLB export; Blender scripts that build and validate the kit. |
+| M4 | Functional buildings | Building registration API with the brief's thirteen fields; existing apps reachable by walking in or from the directory; telemetry on Technology buildings from measured values; plugins can register types as data; search finds an agent, app, project or document and leads to its place. |
+| M5 | Living AI employees | Every active agent is a persistent character with a workplace; its pose and board come from recorded events; idle agents look idle; scenery pedestrians are labelled scenery; no model call is made for behaviour. |
+| M6 | City management | Build, move, remove and rename buildings; roads; custom districts; assign apps; relocate employees; interiors; save, load, export and import layouts and templates; themes; undo. No currency gates any tool. |
+| M7 | Procedural expansion | Deterministic chunks past the first twelve districts; streaming in and out around the camera; edits kept when the city grows; underground, rooftops and hidden passages; stable IDs proven by test. |
+| M8 | Transportation | Subway, monorail, bus, roads, elevators and fast-travel terminals joined into one route planner; rides are scenery plus a change of place; links to the colony map and the other worlds. |
+| M9 | Atmosphere | Day and night on the device clock; rain, fog and seasons; lit windows from real occupancy; original ambient audio that can be switched off; the Forgotten District and optional events, with tests that fiction changes no real record. |
+| M10 | Cross-platform | The Godot city reads layouts the Electron city exported and the reverse; opt-in live counts through the existing observer; packaged builds start on every hosted platform. |
+| M11 | Optimization and security | Measured frame times per preset in a benchmark report; security review against the threat models; accessibility pass; recovery drill for a damaged city store; full regression. |
+| M12 | Release | Documents, install notes, screenshots and release notes ready for the owner. Publishing is the owner's step. |
+
+## Status
+
+| # | State | Evidence |
+| --- | --- | --- |
+| M0 | Verified here | This audit; baseline test run above. |
+| M1 | Verified here (Linux x64, software WebGL) | v0.49.0. `npm test`: `test/city-core.test.mjs` (contract, districts, every app has a building), `test/city-store.test.js` (saving, undo, import, damaged store), `test/city-ui.test.mjs` (walking, cameras, block builder, panel, 2D fallback). `xvfb-run -a npm run accept:city`: 18 of 18 in the real window, including a full relaunch. Godot 4.8 headless: `smoke_city.gd` (same 26 sample blocks as Electron, walk, wall, door card, Mall directory round trip). Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card. |
+| M2 to M12 | Not started | |
+
+## Rules this work keeps
+
+- A building or character shows real state or says it is scenery. A scripted run is labelled "scripted (not AI)".
+- Fiction (the Forgotten District, events, moods) lives in its own records and cannot start a task, grant a permission or change a real file.
+- Every city tool is also reachable from an ordinary menu without walking.
+- Performance numbers are measured and dated, with the machine named. No target is reported as a result.
+- No merge, release or spend without the owner.

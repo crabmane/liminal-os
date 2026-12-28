@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.0 · The Infinite City: foundation (M0, M1)
+
+First two milestones of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md), [districts](city/DISTRICTS.md)). Not a published release.
+
+- **The app has a third view: a walkable 3D city.** The **City** button in the dock lays it over the map area. Twelve districts on a street grid, each block 64 m, with 71 named buildings. W A S D walk, the arrow keys or a mouse drag turn, Shift sprints, V steps through five cameras (first person, third person, isometric, top-down, free), M shows the map from above.
+- **A building is a way into the app, never a mock-up.** A door shows “E · Enter …” and opens the same panel the colony map opens, with “Back to the city”. Every panel the app has is reached from a named building (tested against the app's own panel list). A building whose screen is not in this build says “Not built yet”; scenery says it is scenery; a vacant building says no app is assigned.
+- **Nothing needs walking.** City Hall (also in the Nexus district's menu) lists every named building by district with Open and Go there, and a filter box.
+- **The city is generated from a seed and only your changes are saved.** Renames, assigned apps, placed and removed buildings are one validated document in the world's `housing.db`, with undo and an audit log, covered by the existing world backup. The window reaches it through eleven allowlisted operations; a change the contract does not know is refused and saves nothing. A damaged saved city is refused and left as it is.
+- **Four graphics presets and a 2D city.** Retro PS1, Enhanced PS2, Modern atmospheric and Ultra-lightweight are drawn by the app's own small WebGL2 renderer (no third-party 3D library: the app still ships no runtime npm package). Without WebGL2 the same city is drawn from above on a plain canvas, with the same keys and doors; it can also be chosen by hand.
+- **The Godot 3D edition walks the same city.** Mall directory, **Infinite City · walk the districts**. Its generator is a line-for-line mirror and is checked against the same 26 sample blocks. There a door shows what the building opens in the Electron edition and runs nothing.
+- **Light follows the device clock.** Windows lit at night are scenery for now; real occupancy comes with M5.
+- **Not built yet** (M2 to M12): the minimap as a control, fast-travel menu, remappable keys and gamepad; the modular asset kit, Blender scripts and interiors; live status and telemetry on buildings; agents as characters; building, zoning and layout files from the window; streaming past the twelve districts as play; transport; weather, seasons and audio; layout exchange with the Godot edition; measured performance.
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 689 tests, 688 pass, 1 skipped by design; `xvfb-run -a npm run accept:city` 18 of 18; the Godot rehearsal `smoke_city.gd` (contract, walk, door, mall round trip) on Godot 4.8 headless. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card, and the packaged app was not rebuilt.
+
 ## v0.48.1 · Living Hypernet source candidate
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.

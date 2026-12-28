@@ -1,0 +1,97 @@
+# The Infinite City: design
+
+The city is a second way to look at the same app. It adds no agent runtime, no database and no
+service. The plan and the status ledger are in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md);
+the districts are in [DISTRICTS.md](DISTRICTS.md).
+
+## One contract, three readers
+
+```
+src/core/city/            the contract "liminal-city/1": pure data and functions, integers only
+  rng.mjs  districts.mjs  types.mjs  looks.mjs  generate.mjs  schema.mjs
+        |                         |                               |
+  Node (main process)       the window (renderer)          the Godot 3D edition
+  src/core/city-store.js    src/ui/city/                   editions/godot-3d/city_gen.gd, city.gd
+  saves the owner's edits   draws and walks the city       draws and walks the same city
+        |                         |                               |
+        +---- scripts/city-contract.js writes the tables and sample blocks both sides are tested against
+              editions/godot-3d/city_data.json     test/fixtures/city/contract.json
+```
+
+- **The city is generated, never stored.** `chunk(seed, cx, cz)` returns one 64 m block: its roads,
+  lots, buildings, doors and props. The same seed gives the same block on every machine and in both
+  editions, because every step is 32-bit integer arithmetic. `npm test` and `smoke_city.gd` compare
+  both generators with the same sample blocks.
+- **Only the owner's edits are saved.** Renames, assigned apps, placed and removed buildings live as
+  one validated document in the world's `housing.db` (tables `city_state`, `city_history`,
+  `city_log`), beside the layout and construction stores. The existing world backup covers it.
+  Every change is one transaction with undo (40 steps) and an audit line.
+- **Stable identifiers.** A named building is `<district>.<slug>` (`central.admin-tower`) and stands
+  in the same place for every seed. A generated building is `g_<cx>_<cz>_<lot>`. A building the
+  owner placed is `u_<uuid>`. A district past the first twelve is `outer_<dx>_<dz>`. Operational
+  records (agents, departments, projects, tasks, organizations) keep the IDs the harness gave them;
+  the city never mints its own.
+- **Unknown input is refused.** `schema.mjs` checks every value that crosses a boundary: an IPC
+  argument from the window, a layout file the owner picks, a saved document read back. Unknown
+  fields, unknown versions, control characters in names and oversized files are errors, and a
+  refused change saves nothing.
+
+## A building is a way in
+
+Each building type names the real panel or action it opens (`types.mjs`). Entering a building calls
+the same `openPanel` the colony map and the Station desktop call. Three honest cases:
+
+| Case | What the door says |
+| --- | --- |
+| The panel exists in this build | "E · Enter …" and the panel opens, with "Back to the city". |
+| The panel belongs to work that has not landed (for example the Enterprise District's Treasury) | "Not built yet: this version has no “treasury” screen." Nothing opens. |
+| Scenery, or a vacant generated building | "Scenery. Nothing runs here." or "No app is assigned to this building." |
+
+A test reads the app's own panel list and fails if any panel has no building, so no existing tool
+is left out of the city. The reverse holds too: City Hall's panel lists every named building with
+an Open button, so no tool needs walking to reach.
+
+## Decisions
+
+**No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
+ships zero runtime npm packages: `scripts/release-check.js` fails the build if a package would be
+copied into a release, the licence audit assumes it, and the archives are reproducible because of
+it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, about 230 lines):
+four unit meshes drawn with instancing, flat shading from screen-space derivatives, fog, procedural
+windows, and a small off-screen target scaled up to the window. That is also what gives the PS1 and
+PS2 presets their look, and it keeps the lightest preset light. Godot 4 remains the native 3D city.
+
+**A 2D city is always available.** Without WebGL2 (a Raspberry Pi with the graphics card off, a
+remote desktop) the same city is drawn from above on an ordinary canvas, walked with the same keys,
+with the same doors. It can also be chosen by hand. It is the "simplified 2D city" of the brief.
+
+**The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
+shell or network access. It reaches saved state through the one existing IPC entry
+(`liminal2d:call`), where eleven `city*` operations are allowlisted and world-scoped. Layout files
+are chosen in the system's own dialogs by the main process; the window never sees a path.
+
+**Editions exchange files, never profiles.** The Godot edition reads the shared tables and, from
+M10, a layout file the owner exported. It opens no Electron database and no listener, as the
+existing threat model requires. In the 3D edition a door shows what the building opens in the
+Electron edition and runs nothing.
+
+**Fiction is fenced.** The Forgotten District, the cinema and the Midnight Bureau are marked
+`fiction` in the type table, drawn with their own sign colour, and open only the existing optional
+casebook. City edits live in `housing.db`; nothing in the city writes to `harness.db`.
+
+## The window's city view (`src/ui/city/`)
+
+| File | Role |
+| --- | --- |
+| `gl.mjs` | WebGL2 renderer. Two instance layers: the loaded city, and what moves each frame. |
+| `scene.mjs` | One block to instances; the four presets; light for an hour of the day. |
+| `world.mjs` | Blocks loaded around the camera and dropped behind it; collision, doors, signs. |
+| `walk.mjs`, `camera.mjs` | Walking rules and the five cameras, with no window, so they are unit-tested. |
+| `map2d.mjs` | The flat city: minimap, world map and the fallback view. |
+| `view.mjs` | The layer over the map area: input, loop, HUD. |
+| `panel.mjs` | City Hall's conventional screen: the whole city as a list. |
+
+Presets: Retro PS1 (240 lines, vertex snapping, 15-bit colour with ordered dither), Enhanced PS2
+(448 lines), Modern atmospheric (native resolution), Ultra-lightweight (180 lines, no windows or
+props, one block of view distance), and the 2D map. Measured frame times will be recorded in
+`docs/city/PERFORMANCE.md` at M11; none are claimed here.

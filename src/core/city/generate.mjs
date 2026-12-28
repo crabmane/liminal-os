@@ -1,0 +1,100 @@
+// Deterministic city blocks. chunk(seed, cx, cz) always returns the same block for the same seed,
+// so nothing generated is ever stored: only the owner's edits are (see city-store.js).
+// Integer arithmetic only. editions/godot-3d/city_gen.gd mirrors this file line for line and both
+// are checked against test/fixtures/city/contract.json.
+import { hashText, mix, rng } from './rng.mjs';
+import { typeOf } from './types.mjs';
+import { CHUNK, ROAD, FLOOR, PATTERNS, ZONES, ZONE_IDS, DISTRICTS, districtAt, districtChunks, landmarkId } from './districts.mjs';
+
+export const SPAWN = Object.freeze({ x: 36, z: 52, yaw: 0 }); // on the Central plaza, facing north
+const BLOCK0 = ROAD + 2, BLOCK1 = CHUNK - 2;                  // where lots may stand inside a block
+const LAMPS = Object.freeze([16, 32, 48]);
+
+// The side of a lot nearest the street: 0 south, 1 west, 2 north, 3 east. Ties go to the first.
+function facing(lx, lz, lw, ld) {
+  const gaps = [BLOCK1 - (lz + ld), lx - BLOCK0, lz - BLOCK0, BLOCK1 - (lx + lw)];
+  let best = 0;
+  for (let i = 1; i < 4; i++) if (gaps[i] < gaps[best]) best = i;
+  return best;
+}
+function doorOf(x, z, w, d, rot) {
+  if (rot === 0) return [x + (w >> 1), z + d + 1];
+  if (rot === 1) return [x - 1, z + (d >> 1)];
+  if (rot === 2) return [x + (w >> 1), z - 1];
+  return [x + w + 1, z + (d >> 1)];
+}
+function building(id, type, districtId, name, style, floors, tint, lot, margin, origin, ox, oz) {
+  const [lx, lz, lw, ld] = lot, x = ox + lx + margin, z = oz + lz + margin, w = lw - 2 * margin, d = ld - 2 * margin;
+  const rot = facing(lx, lz, lw, ld);
+  return { id, type, districtId, name, style, floors, tint, x, z, w, d, h: floors * FLOOR, rot, door: doorOf(x, z, w, d, rot), origin };
+}
+
+export function zoneOf(seed, cx, cz) {
+  const where = districtAt(cx, cz);
+  return where.core ? where.core.zone : ZONE_IDS[mix(hashText(seed), where.grid[0], where.grid[1], 77) % ZONE_IDS.length];
+}
+
+export function chunk(seed, cx, cz) {
+  const where = districtAt(cx, cz), core = where.core, ox = cx * CHUNK, oz = cz * CHUNK;
+  const r = rng(mix(hashText(seed), cx, cz));
+  const zoneId = zoneOf(seed, cx, cz), zone = ZONES[zoneId];
+  const pick = r();
+  const pattern = core ? core.plan[where.j][where.i] : zone.patterns[pick % zone.patterns.length];
+  const lots = PATTERNS[pattern], buildings = [], props = [];
+  for (let k = 0; k < lots.length; k++) {
+    // Five draws for every lot, used or not, so one lot's building never shifts another's.
+    const roll = r(), a = r(), b = r(), c = r(), e = r();
+    const mark = core ? core.landmarks.find((m) => m.at[0] === where.i && m.at[1] === where.j && m.at[2] === k) : null;
+    if (mark) {
+      const t = typeOf(mark.type);
+      const made = building(landmarkId(core.id, mark.slug), mark.type, where.id, mark.name ?? t.label, mark.style ?? t.style,
+        mark.floors ?? t.floors, 0, lots[k], 2, 'landmark', ox, oz);
+      if (mark.opens) made.app = mark.opens;
+      buildings.push(made);
+      continue;
+    }
+    if (pattern === 'plaza') continue;
+    if (roll % 8 === 0) { props.push({ kind: 'tree', x: ox + lots[k][0] + (lots[k][2] >> 1), z: oz + lots[k][1] + (lots[k][3] >> 1), s: 2 }); continue; }
+    const floors = zone.floors[0] + a % (zone.floors[1] - zone.floors[0] + 1);
+    buildings.push(building(`g_${cx}_${cz}_${k}`, 'vacant', where.id, `Block ${cx},${cz} · ${k + 1}`, zone.styles[b % zone.styles.length],
+      floors, c % 4, lots[k], 1 + e % 3, 'generated', ox, oz));
+  }
+  for (const p of LAMPS) { props.push({ kind: 'lamp', x: ox + ROAD + 1, z: oz + p, s: 1 }); props.push({ kind: 'lamp', x: ox + p, z: oz + ROAD + 1, s: 1 }); }
+  if (pattern === 'park' || pattern === 'plaza') {
+    const count = pattern === 'park' ? 8 + r() % 5 : 4;
+    for (let n = 0; n < count; n++) {
+      const tx = r() % 44, tz = r() % 44, ts = r() % 3;
+      props.push({ kind: 'tree', x: ox + 14 + tx, z: oz + 14 + tz, s: 1 + ts });
+    }
+    props.push({ kind: pattern === 'plaza' ? 'fountain' : 'bench', x: ox + 36, z: oz + 36, s: 1 });
+  }
+  return { cx, cz, districtId: where.id, core: !!core, zone: zoneId, pattern, buildings, props };
+}
+
+// The owner's edits laid over a generated block. edits is the validated document from schema.mjs.
+export function applyEdits(block, edits) {
+  if (!edits) return block;
+  const removed = new Set(edits.removed), out = [];
+  for (const b of block.buildings) {
+    if (removed.has(b.id)) continue;
+    const o = edits.overrides[b.id];
+    out.push(o ? { ...b, ...o, id: b.id, edited: true } : b);
+  }
+  const x0 = block.cx * CHUNK, z0 = block.cz * CHUNK;
+  for (const b of edits.buildings) {
+    if (b.x >= x0 && b.x < x0 + CHUNK && b.z >= z0 && b.z < z0 + CHUNK) out.push({ ...b, districtId: block.districtId, origin: 'user', h: b.floors * FLOOR, door: doorOf(b.x, b.z, b.w, b.d, b.rot) });
+  }
+  return { ...block, buildings: out };
+}
+
+// Every named building of the twelve districts, with any edits applied: the city's directory.
+export function directory(seed, edits = null) {
+  const out = [];
+  for (const d of DISTRICTS) {
+    const c = districtChunks(d.grid);
+    for (let cz = c.cz0; cz <= c.cz1; cz++) for (let cx = c.cx0; cx <= c.cx1; cx++) {
+      for (const b of applyEdits(chunk(seed, cx, cz), edits).buildings) if (b.origin !== 'generated' || b.edited) out.push(b);
+    }
+  }
+  return out;
+}
