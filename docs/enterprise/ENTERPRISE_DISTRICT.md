@@ -69,7 +69,7 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq` (phase 1), then `treasury`, `academy`, `library`, `crm`, `marketing`, `studio`,
+- Panel ids: `hq`, `academy`, `treasury` and `library` have landed; then `crm`, `marketing`, `studio`,
   `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
@@ -293,6 +293,60 @@ After both rounds and a merge of main (`48ba120`, which added the Station Board 
 button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
 `xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
 
+## Phase 3 — knowledge, memory, retrieval
+
+### 3a · Knowledge Library (done, 2026-12-28)
+
+Main already had layered memory: an agent's own notes, its department's, a project's and the
+organization's, with search, versions, sources and an "ingest" that split a text file into
+memories. What was missing was the document itself as a record. Harness schema 16 adds it:
+`library_documents` (shelf, name, type, text, hash, size, part count, revision),
+`library_revisions` (the last 5 earlier wordings), a `document_id` on each memory that is a
+part of a document, and `memory_uses`: which memories each task was really given.
+
+- **A shelf is a memory layer.** The organization's, a department's, a project's or one
+  employee's. Nothing here widens what an agent may read; the recall rule in `memory.js` still
+  decides, and a test runs two agents of two departments through the real runner to show the
+  other department's document never reaches the model, at the start or by the recall tool.
+- **Types.** reference, policy, procedure, report, research, contract, brand, note. A part says
+  where it is from: `from policy “Harbour rules”, revision 2`.
+- **Earlier wordings.** A new text or name is a new revision; the one before is kept with its hash.
+  A new type alone is not a new revision. Removal is real: the document, its wordings and its
+  parts are gone.
+- **One record, not two.** The old `memory ingest` now files a document, and taking the same
+  name in again is that document's next wording instead of a second copy. A part edited or
+  deleted in the Memory Archive makes the document follow as a new wording; the document goes
+  when its last part goes; clearing a layer or merging duplicates is followed the same way.
+- **What a task was given is recorded.** At a task's start and on each use of the recall tool,
+  every memory handed over is written to `memory_uses` with its version, and its document and
+  revision when it is a part of one. The event `library.retrieved` carries the count, the agent
+  and the task. A search that finds nothing records nothing. Later the record says what became
+  of each source: still as given, reworded since, or deleted since. The task view in Command Mode
+  lists them under "Given from memory".
+- **An upgrade rewrites no saved row.** Parts taken in before schema 16 stay plain memories until
+  the owner presses "File the documents taken in earlier" (`library adopt`), which makes one
+  record per shelf and name and leaves a clash alone.
+- **A document grants nothing.** It is quoted data, never an instruction, and it adds no tool,
+  approval or permission. Text is masked for known secret shapes before it is stored.
+- **Restore.** A restored backup keeps a document only if this build could have written it (a
+  known shelf whose owner exists, a known type, text within the limits); hash, size and part
+  count are taken again from what is there; a record of use must name a task and agent of that
+  file. Anything else is unfiled and its parts stay plain memories. The test fails without it.
+
+Screen: **Knowledge Library**, on the Archive district's menu beside the Memory Archive. File,
+read, reword, read an earlier wording, remove (asked twice), and the list "Given to tasks, newest
+first". Command line: `library list|show|add|revise|remove|adopt|cited|recent`. Limits: 500
+documents, 1,024 KB each, 400 parts each, 64 MB of text with earlier wordings.
+
+Checked: `test/harness-library.test.js` (7), `test/library-ui.test.mjs`, the schema 16 upgrade
+fixture. `npm run check`: 761 tests, 760 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 88 of 88, with a step that files, reads and removes a document in the real window.
+Picture: [evidence/knowledge-library.png](evidence/knowledge-library.png).
+
+Not built yet (3b): retention rules, summaries (these need a real model run and will be labelled
+as such), a preferences layer, and optional local semantic search. Search is keyword search
+(SQLite FTS5), as before.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when
@@ -301,7 +355,7 @@ the one it depends on is verified.
 | Phase | Scope | Gate |
 | --- | --- | --- |
 | 2 | Positions, schedules, spending limits, autonomy levels 0 to 5 set only by the owner, reviews, ranks and XP from verified work, academy instructions and corrections retrieved in later tasks | A promoted agent has no new permission; a correction is found again by a later task |
-| 3 | Library document types and access scopes, retention, summaries, retrieval events | A task cites what it retrieved; a department cannot read another's private shelf |
+| 3 | Library document types and access scopes (3a, done), retention, summaries, preferences layer (3b) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
 | 6 | Campaigns, media queue, CRM, treasury ledger with limits that pause | A limit pauses real work; nothing is sent or published without approval |

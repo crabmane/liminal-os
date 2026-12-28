@@ -71,6 +71,10 @@ function eventText(e,names,titles){
     case 'memory.ingested':return 'Document “'+d.document+'” filed as '+d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies');
     case 'memory.consolidated':return d.removed+' duplicate memor'+(d.removed===1?'y':'ies')+' merged';
     case 'memory.imported':return d.added+' memories imported, '+d.skipped+' skipped';
+    case 'library.filed':return 'Document “'+d.document+'” filed in the library ('+d.count+' part'+(d.count===1?'':'s')+' taken in earlier)';
+    case 'library.revised':return 'Document “'+d.document+'” is at revision '+d.revision+' ('+d.count+' part'+(d.count===1?'':'s')+')';
+    case 'library.removed':return 'Document “'+d.document+'” removed from the library';
+    case 'library.retrieved':return who+' was given '+d.count+' memor'+(d.count===1?'y':'ies')+(d.via==='context'?' at the start of ':' by recall in ')+task+(d.documents?', from '+d.documents+' document'+(d.documents===1?'':'s'):'');
     case 'workflow.saved':return 'Workflow “'+d.workflow+'” '+(d.created?'created':'saved as version '+d.version);
     case 'workflow.deleted':return 'Workflow “'+d.workflow+'” deleted';
     case 'workflow.run':return 'Workflow “'+d.workflow+'” run '+d.status+' ('+d.trigger+')'+(d.reason?' · '+d.reason:'');
@@ -345,9 +349,13 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       log.append(li);
     }
     const calls=v.calls.map((c)=>c.seq+'. '+c.tool+' ('+c.risk+') · '+c.state).join('\n');
+    // What this task was really given from memory, at its start and by its own recall.
+    const given=(v.sources??[]).map((s)=>(s.via==='context'?'At its start: ':'By recall: ')+(s.state==='gone'?'a memory deleted since':'“'+s.title+'”, version '+s.version)
+      +(s.documentId?' of '+(s.document?s.kind+' “'+s.document+'”':'a document removed since')+', revision '+s.revision:'')+(s.state==='changed'?' (reworded since)':''));
     out.append(box(node('strong',t.title+' · '+t.status),
       t.result?text('Report: '+t.result):t.error?text('Stopped: '+t.error):text('Budget: '+t.budget.maxSteps+' steps, '+t.budget.maxTokens+' tokens.',true),
-      log,calls?node('pre',calls):text('No tool calls yet.',true)));
+      log,calls?node('pre',calls):text('No tool calls yet.',true),
+      given.length?node('pre','Given from memory ('+given.length+')\n'+given.join('\n')):text('Given nothing from memory.',true)));
   }
 
   const events=await call('harnessEvents',{latest:12});

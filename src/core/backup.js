@@ -10,6 +10,7 @@ const {restorePersonnel}=require('../harness/personnel');
 const {restoreAutonomy}=require('../harness/autonomy');
 const {restoreAcademy}=require('../harness/academy');
 const {restoreTreasury}=require('../harness/treasury');
+const {restoreLibrary}=require('../harness/library');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -143,6 +144,7 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=14)restoreAcademy(db);
     // A spending limit only holds work back, so valid ones are kept.
     if(schema>=15)restoreTreasury(db);
+    if(schema>=16)restoreLibrary(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

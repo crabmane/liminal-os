@@ -35,7 +35,7 @@ export const DISTRICTS=freeze([
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
     {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
-    {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
+    {tool:freeze(['Memory Archive','memory']),more:freeze([freeze(['Knowledge Library','library'])]),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
     {tool:freeze(['Server Room','server']),more:freeze([freeze(['Treasury','treasury']),freeze(['Research Lab','research']),freeze(['Scout tools','scout']),freeze(['Station Board','station'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',

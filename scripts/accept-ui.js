@@ -1801,6 +1801,39 @@ let app;
     check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', false, String(e));
   }
 
+  // Enterprise District: the Knowledge Library, opened from the Archive menu. A document is filed,
+  // read back and removed for good through the real window, bridge and harness. It is removed
+  // again here, so no later check is given a part of it.
+  try {
+    const library = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessLibrary'));
+    await p.locator('#district-strip [data-district="archive"]').click({ timeout: 10000 });
+    await click(p, 'Knowledge Library');
+    await p.locator('#panel section.library').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await library();
+    await openForm('library-add');
+    await p.selectOption('[aria-label="New document type"]', 'policy', { timeout: 10000 });
+    await p.fill('[aria-label="New document name"]', 'Acceptance harbour rules', { timeout: 10000 });
+    await p.fill('[aria-label="New document text"]', 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning.', { timeout: 10000 });
+    await click(p, 'Save new document');
+    await click(p, 'Read Acceptance harbour rules');
+    await p.locator('#panel pre.library-text').waitFor({ state: 'attached', timeout: 10000 });
+    const filed = (await library()).documents.find(d => d.name === 'Acceptance harbour rules');
+    const shownLibrary = await p.locator('#panel').innerText();
+    await shot(p, 'library');
+    await click(p, 'Remove Acceptance harbour rules');
+    await click(p, 'Remove Acceptance harbour rules and its 1 part for good');
+    await p.locator('#panel pre.library-text').waitFor({ state: 'detached', timeout: 10000 });
+    const after = await library();
+    const parts = {
+      filed: !!filed && filed.kind === 'policy' && filed.scope === 'colony' && filed.revision === 1 && filed.parts === 1,
+      shown: /a document grants nothing/i.test(shownLibrary) && /policy · the organization · revision 1 · 1 part/i.test(shownLibrary) && /no boat leaves the harbour during a storm warning\./i.test(shownLibrary),
+      removed: after.documents.length === before.documents.length && !after.documents.some(d => d.name === 'Acceptance harbour rules'),
+    };
+    check('The Knowledge Library files a document, shows it from the record and removes it for good in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Knowledge Library files a document, shows it from the record and removes it for good in the real window', false, String(e));
+  }
+
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
   // Founding the organization and writing a record go through the real window, bridge and harness.
   try {

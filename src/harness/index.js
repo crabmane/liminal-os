@@ -24,6 +24,7 @@ const { Personnel } = require('./personnel');
 const { Autonomy } = require('./autonomy');
 const { Academy } = require('./academy');
 const { Treasury } = require('./treasury');
+const { Library } = require('./library');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -155,6 +156,7 @@ class Harness {
     this.autonomy = new Autonomy(this);
     this.academy = new Academy(this);
     this.treasury = new Treasury(this);
+    this.library = new Library(this);
     this.recover();
     this.dev.recover();
     this.workers.recover();
@@ -338,8 +340,11 @@ class Harness {
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
-      const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
-      if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      const recalled = this.memory.brief(agent.id, project.id, title + '\n' + goal);
+      if (recalled) {
+        this.addMessage(id, { role: 'user', content: recalled.text });
+        this.library.record(id, agent.id, recalled.hits, 'context');
+      }
       // The owner's standing instructions for this agent, its department, this project and everyone.
       this.academy.apply(id, agent, project);
       this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });

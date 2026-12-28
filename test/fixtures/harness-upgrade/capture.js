@@ -70,6 +70,16 @@ try {
     cli('memoryColony', 'memory', 'add', '--layer', 'colony', '--title', 'Tide table', '--body', 'High water follows the moon by fifty minutes.');
     const memory = found(/Saved ([0-9a-f]{8})/, cli('memoryAgent', 'memory', 'add', '--layer', 'agent', '--owner', 'ada', '--title', 'Ada prefers', '--body', 'Short notes, dated.').out);
     if (memory) cli('memoryEdit', 'memory', 'edit', memory, '--body', 'Short notes, dated, in plain words.');
+    // A filed document with an earlier wording, and a task that was given it at its start.
+    const rules = path.join(scratch, 'harbour.md');
+    fs.writeFileSync(rules, 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning.');
+    const doc = found(/Filed ([0-9a-f]{8})/, cli('libraryAdd', 'library', 'add', '--file', rules, '--layer', 'colony', '--kind', 'policy', '--title', 'Harbour rules').out);
+    if (doc) {
+      fs.writeFileSync(rules, 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning or after dusk.');
+      cli('libraryRevise', 'library', 'revise', doc, '--file', rules);
+      cli('taskHarbour', 'task', 'add', '--project', 'atlas', '--agent', 'bo', '--title', 'Harbour rules', '--goal', 'Say what the harbour rules ask of a boat in a storm.');
+      cli('runHarbour', 'run');
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

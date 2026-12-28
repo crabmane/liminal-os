@@ -226,7 +226,8 @@ class HarnessHub {
         const { harness } = use();
         const task = harness.task(id);
         const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
-        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+        // sources: the memories this task was really given, at its start and by its own recall.
+        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls, sources: harness.library.cited(id) };
       },
       // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
       harnessEvents: (query = {}) => {
@@ -278,6 +279,33 @@ class HarnessHub {
         if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
         return harness.memory.ingest({ scope: input.scope ?? 'project', ownerId: input.ownerId ?? project.id, name: rel, text: fs.readFileSync(abs, 'utf8') });
       },
+      // Knowledge Library: documents on shelves (memory layers), their earlier wordings, and the
+      // record of what each task was given. A file is read only from inside a project's workspace.
+      harnessLibrary: (query) => {
+        if (query != null && typeof query !== 'object') throw Error('Invalid library query.');
+        const l = use().harness.library;
+        return { ...l.list({ scope: query?.scope ?? null, ownerId: query?.ownerId ?? null, kind: query?.kind ?? null }), recent: l.recent(20) };
+      },
+      harnessLibraryDocument: (id, revision) => { const l = use().harness.library; return revision == null ? l.get(id) : l.wording(id, revision); },
+      harnessLibraryAdd: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document.');
+        const { harness } = use();
+        if (input.file == null) return harness.library.add({ scope: input.scope, ownerId: input.ownerId ?? null, name: input.name, kind: input.kind, text: input.text });
+        const project = harness.project(input.projectId);
+        const { abs, rel } = tools.inside(project.workspace, input.file);
+        const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+        if (!st || !st.isFile()) throw Error('Choose a file in the project workspace.');
+        if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
+        return harness.library.add({ scope: input.scope ?? 'project', ownerId: input.scope && input.scope !== 'project' ? input.ownerId ?? null : input.ownerId ?? project.id,
+          name: input.name || rel, kind: input.kind, text: fs.readFileSync(abs, 'utf8') });
+      },
+      harnessLibraryRevise: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document change.');
+        return use().harness.library.revise(id, { ...(input.name === undefined ? {} : { name: input.name }), ...(input.kind === undefined ? {} : { kind: input.kind }), ...(input.text === undefined ? {} : { text: input.text }) });
+      },
+      harnessLibraryRemove: (id) => use().harness.library.remove(id),
+      harnessLibraryAdopt: () => use().harness.library.adopt(),
+      harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
       harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
       harnessMemoryExportData: () => use().harness.memory.export(),
       harnessMemoryImportData: (data) => use().harness.memory.import(data),

@@ -49,6 +49,11 @@ const TYPES = Object.freeze({
   'memory.ingested': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i', redacted: 'b' },
   'memory.consolidated': { removed: 'i' },
   'memory.imported': { added: 'i', skipped: 'i' },
+  // The Knowledge Library (Enterprise District). A new document still reports as memory.ingested.
+  'library.filed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.revised': { scope: ['agent', 'department', 'project', 'colony'], document: 's', kind: 's', revision: 'i', count: 'i', redacted: 'b' },
+  'library.removed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.retrieved': { via: ['context', 'recall', 'summary'], count: 'i', documents: 'i' },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },

@@ -70,6 +70,12 @@ Commands
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
+  library list [--layer L] [--owner N] [--kind K] | library show <id> [--revision N]
+  library add --file F --layer L [--owner N] [--kind K] [--title T]   file a text document on a shelf
+                                  K: reference, policy, procedure, report, research, contract, brand, note
+  library revise <id> [--file F] [--title T] [--kind K]   a new wording; the last 5 are kept
+  library remove <id> | library adopt (file documents taken in before the library)
+  library cited <task id> | library recent   which memories a task was really given
   memory export --out F | memory import --file F
   workflow list | templates | show <name> | runs [<name>] | status <run id>
   workflow new --template T --project N --agent N [--name N]   from a template
@@ -124,6 +130,7 @@ const OPTIONS = {
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
+  kind: { type: 'string' }, revision: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -272,6 +279,67 @@ function academyCommand(h, sub = 'list', rest, o, out) {
     case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
     case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
     default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
+// The Knowledge Library: documents on shelves (memory layers) and what each task was given.
+function libraryCommand(h, sub = 'list', rest, o, out) {
+  const l = h.library;
+  const owner = (layer) => {
+    if (layer === 'colony' || layer === undefined) return null;
+    const list = { agent: h.agents(), department: h.departments(), project: h.projects() }[layer];
+    if (!list) throw Error('--layer is agent, department, project or colony.');
+    return byName(list, o.owner, layer).id;
+  };
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM library_documents WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one document; give more of its id.` : `No document with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const text = () => {
+    if (fs.statSync(o.file).size > INGEST_MAX) throw Error(`A document may be at most ${INGEST_MAX / 1024} KB.`);
+    return fs.readFileSync(o.file, 'utf8');
+  };
+  const row = (d) => `${short(d.id)}  ${d.kind.padEnd(10)} ${(d.scope === 'colony' ? 'organization' : `${d.scope} ${d.ownerName ?? '(removed)'}`).padEnd(22)} r${d.revision}  ${d.parts} part(s)  given ${d.retrievals} time(s)  ${d.name}`;
+  const use = (u) => `${new Date(u.at).toISOString().slice(0, 16).replace('T', ' ')}  ${u.via === 'context' ? 'at the start' : 'by recall  '}  ${u.agent ?? '(agent)'} · ${u.task ?? '(task)'}  ←  ${u.state === 'gone' ? 'a memory deleted since' : `“${u.title}” v${u.version}`}${u.documentId ? ` of ${u.document ? `${u.kind} “${u.document}”` : 'a document removed since'} r${u.revision}` : ''}${u.state === 'changed' ? ' (reworded since)' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = l.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, kind: o.kind ?? null });
+      if (!r.documents.length) out('No documents.');
+      for (const d of r.documents) out(row(d));
+      if (r.loose) out(`${r.loose} part(s) taken in before the library have no document record: library adopt`);
+      out('A document is quoted data for the agents who may read its shelf. It grants nothing.');
+      return 0;
+    }
+    case 'show': {
+      const d = l.get(pick(rest[0]));
+      if (o.revision !== undefined) { const w = l.wording(d.id, whole(o.revision, 'revision')); out(`${w.name} · revision ${w.revision}\n\n${w.body}`); return 0; }
+      out(row(d)); out(`sha256 ${d.sha256} · ${d.bytes} bytes`);
+      for (const v of d.revisions) out(`  earlier r${v.revision}: ${v.name} · ${v.bytes} bytes · ${new Date(v.at).toISOString().slice(0, 10)}`);
+      out('\n' + d.body);
+      return 0;
+    }
+    case 'add': {
+      if (!o.file) throw Error('Use: library add --file F --layer L [--owner N] [--kind K] [--title T]');
+      const d = l.add({ scope: o.layer, ownerId: owner(o.layer), name: o.title ?? path.basename(o.file), kind: o.kind ?? 'reference', text: text() });
+      out(`Filed ${short(d.id)}  "${d.name}" as ${d.parts} part(s)${d.redacted ? ', secrets masked' : ''}.`); return 0;
+    }
+    case 'revise': {
+      const d = l.revise(pick(rest[0]), { ...(o.file === undefined ? {} : { text: text() }), ...(o.title === undefined ? {} : { name: o.title }), ...(o.kind === undefined ? {} : { kind: o.kind }) });
+      out(`${short(d.id)}  "${d.name}" is at revision ${d.revision}, ${d.parts} part(s).`); return 0;
+    }
+    case 'remove': { const r = l.remove(pick(rest[0])); out(`Removed, with ${r.parts} part(s).`); return 0; }
+    case 'adopt': { const r = l.adopt(); out(`Filed ${r.filed} document(s)${r.left ? `, left ${r.left} as they are` : ''}.`); return 0; }
+    case 'cited': {
+      const task = h.get('SELECT id FROM tasks WHERE id LIKE ?', String(rest[0] ?? '') + '%');
+      if (!task || !rest[0]) throw Error('Use: library cited <task id>');
+      const list = l.cited(task.id);
+      if (!list.length) out('This task was given no memory.');
+      for (const u of list) out(use(u));
+      return 0;
+    }
+    case 'recent': { const list = l.recent(20); if (!list.length) out('No memory was given to a task yet.'); for (const u of list) out(use(u)); return 0; }
+    default: throw Error('Use: library list|show|add|revise|remove|adopt|cited|recent (see help)');
   }
 }
 
@@ -540,6 +608,10 @@ function line(h, e) {
     'memory.ingested': () => `ingested "${d.document}" as ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}${d.redacted ? ', secrets masked' : ''}`,
     'memory.consolidated': () => `consolidated memory: ${d.removed} duplicate(s) removed`,
     'memory.imported': () => `imported ${d.added} memories, skipped ${d.skipped}`,
+    'library.filed': () => `filed "${d.document}" in the library (${d.count} part(s) taken in earlier)`,
+    'library.revised': () => `"${d.document}" is at revision ${d.revision} (${d.kind}, ${d.count} part(s))${d.redacted ? ', secrets masked' : ''}`,
+    'library.removed': () => `removed "${d.document}" from the library with ${d.count} part(s)`,
+    'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
     'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
     'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
@@ -870,6 +942,7 @@ async function main(argv, out = console.log) {
       case 'hr': return hrCommand(h, sub, rest, o, out);
       case 'treasury': return treasuryCommand(h, sub, rest, o, out);
       case 'academy': return academyCommand(h, sub, rest, o, out);
+      case 'library': return libraryCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');
