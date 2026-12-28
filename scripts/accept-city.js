@@ -159,6 +159,50 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('The way out returns to the tower\'s street door', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
   }
 
+  // ---- M8: fast travel to a subway station, down its stairs, and a train to another district ---------
+  if (webgl) {
+    const nearIs = (id) => p.waitForFunction((want) => document.getElementById('city-layer').dataset.near === want, id, { timeout: 20000 });
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    await p.keyboard.press('t');
+    await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+    await p.locator('#city-layer .city-travel input').fill('central station subway'); // the Transit District also has a building called Central Station
+    await p.keyboard.press('Enter');
+    await nearIs('st_1_1');
+    await p.waitForTimeout(1200);
+    s = await city(p);
+    const vehicles = Number(await p.evaluate(() => document.getElementById('city-layer').dataset.traffic));
+    check('Fast travel finds a subway station and stops at its stairs on the plaza; traffic moves on the streets as scenery', /Stairs down to Central station/.test(s.prompt) && vehicles > 0, { prompt: s.prompt, vehicles });
+    await shot(p, 'city-05f-station-stairs');
+    await p.keyboard.press('e'); await spaceIs('platform'); await p.waitForTimeout(600);
+    s = await city(p);
+    await shot(p, 'city-05g-platform');
+    await p.keyboard.down('w'); await nearIs('board'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e');
+    await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
+    const stops = await p.locator('#city-layer .city-rides li button').allTextContents();
+    await p.locator('#city-layer .city-rides input').fill('Technology');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => /Technology station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
+    const rode = await city(p), told = await p.locator('#notice').textContent();
+    check('On the platform the board lists the other stations with their lines; a ride is told as lines and stops and changes only the place',
+      /^Central station · Line B and Line 2$/.test(s.place) && stops.length >= 11 && stops.includes('Technology · Line 2 east, 2 stops, then Line D north, 1 stop') && rode.place === 'Technology station · Line D and Line 1' && /Line 2 east, 2 stops, then Line D north, 1 stop/.test(told),
+      { from: s.place, stops: stops.length, to: rode.place, told });
+    // Back the same way, and up the stairs onto the plaza.
+    await p.keyboard.down('w'); await nearIs('board'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e');
+    await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
+    await p.locator('#city-layer .city-rides input').fill('Central');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => /^Central station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
+    await surface(p).focus();
+    // A rider steps off facing the south end of the island, where the stairs to the street are.
+    await p.keyboard.down('w'); await nearIs('street'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e'); await spaceIs('');
+    await nearIs('st_1_1');
+    s = await city(p);
+    check('The stairs lead back up to the plaza, in front of the station', s.district === 'central' && /Stairs down to Central station/.test(s.prompt), { prompt: s.prompt, district: s.district });
+  }
+
   // ---- M5: a hired agent is a character in the city, idle because nothing is recorded for it --------
   // Hired through the same call Command Mode makes. The scripted demo provider is not AI and says so.
   const hired = await p.evaluate(async () => {

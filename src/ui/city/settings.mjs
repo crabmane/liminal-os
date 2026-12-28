@@ -44,6 +44,7 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
     flag('Show building names', 'city-set-labels', 'labels'),
     flag('Use a game controller when one is connected', 'city-set-gamepad', 'gamepad'),
     flag('Show passers-by (scenery, nobody real)', 'city-set-passers', 'passersBy'),
+    flag('Show traffic (scenery: moving cars and buses that carry nobody)', 'city-set-traffic', 'traffic'),
     text(PAD_HELP, true),
     text('Reduced motion and low effects follow Comfort and display: the walker never glides between places, and water and lights hold still.', true)));
 

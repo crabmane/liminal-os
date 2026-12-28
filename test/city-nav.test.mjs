@@ -172,7 +172,8 @@ test('the fast-travel menu lists districts and buildings, filters, and puts the 
   assert.equal(menu.hidden, false);
   const items = () => [...menu.querySelectorAll('li')].filter((li) => !li.hidden).map((li) => li.textContent);
   // Districts, named buildings and the apps behind them; agents and projects join from recorded state (test/city-live.test.mjs).
-  assert.equal(items().length, city.cityIndex(city.directory(SEED)).length);
+  // …and the twelve subway stations (test/city-transit.test.mjs).
+  assert.equal(items().length, city.cityIndex(city.directory(SEED)).length + city.stationEntries(SEED, null).length);
   assert.ok(items().length > 12 + city.directory(SEED).length);
   assert.equal(items()[0], '01 Central District');
   const filter = menu.querySelector('input');

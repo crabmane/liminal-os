@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.7 · The Infinite City: getting around (M8)
+
+Ninth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **A subway station under every district.** At the middle block of each district, without end, on two lines: its column and its row. Where that block is a plaza or a park, stairs stand on the street (the Central plaza and the Transit District's have them); elsewhere every building over the station has stairs down, and the service level has a door to the platforms.
+- **A platform you walk on.** Two trains stand at an island platform with benches and a board. "Board a train" lists the other stations nearest first with their lines and stops ("Line 2 east, 2 stops, then Line D north, 1 stop"). Picking one puts you on that platform and says what the ride was. No time passes and nothing is written.
+- **Bus lines.** The bus stops the city already had are read as one line per north-south street. At a stop, the use key lists the other stops of that street.
+- **A planner on every building's card.** How to get there from where you stand: on foot along the street grid, or by subway where that is quicker, with the walk at both ends.
+- **Stations in fast travel.** The twelve stations and those of districts you named are listed; picking one stops at its stairs or at a building over it.
+- **Traffic, as scenery.** Cars, vans and, on streets with stops, buses move along the streets each way at a steady speed, from the seed and the clock. They carry nobody, stop for nothing and never touch the walker. None on a street you closed to traffic, none indoors, none in the lightest preset; they stand still under reduced motion; "Show traffic" in City controls switches them off.
+- **On the 2D map** the stairs list the stations at once and a ride ends on the street by the other station.
+- **Honest limits.** No monorail. Every ride is a cut, not a journey you sit through. Buses run on north-south streets only. Traffic does not stop, turn, park or queue, and vehicles can pass through each other at a crossing. The Godot 3D edition has none of this yet (M10).
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 808 tests, 807 pass, 1 skipped by design (`test/city-transit.test.mjs` is new, 8 tests); `xvfb-run -a npm run accept:city` 41 of 41 in the real window, where fast travel finds Central station, the stairs on the plaza lead down to its platform, a train is taken to Technology station and back with real key presses and the stairs lead back up to the plaza, with moving traffic counted on the street; `xvfb-run -a npm run accept:ui` 83 of 83; the Godot 3D city's headless smoke test still passes on the unchanged contract. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.6 · The Infinite City: past its first plan (M7)
 
 Eighth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

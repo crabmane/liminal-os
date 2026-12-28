@@ -6,12 +6,12 @@ import { DISTRICTS, district, typeOf, opensOf, opensLabel, roomKind } from '../.
 // recorded state, agents, projects and departments, with a filter. entries() returns the list
 // (cityIndex); find(text) may add documents once three letters are typed. pick(building) is called
 // with the building the chosen entry leads to; the menu closes itself.
-export function travelMenu(doc, { entries, find, pick, closed }) {
+export function travelMenu(doc, { entries, find, pick, closed, heading = 'Fast travel', hint = 'Place, app, agent, project or document…', what = 'place', name = 'city-travel' }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const box = el('div', 'city-travel');
-  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Fast travel'); box.hidden = true;
-  const title = el('h3', null, 'Fast travel'), filter = el('input'), count = el('p', 'city-travel-count'), list = el('ul'), close = el('button', null, 'Close');
-  filter.type = 'search'; filter.setAttribute('aria-label', 'Filter places'); filter.placeholder = 'Place, app, agent, project or document…'; filter.maxLength = 60; filter.autocomplete = 'off'; filter.spellcheck = false;
+  const box = el('div', name);
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', heading); box.hidden = true;
+  const title = el('h3', null, heading), filter = el('input'), count = el('p', 'city-travel-count'), list = el('ul'), close = el('button', null, 'Close');
+  filter.type = 'search'; filter.setAttribute('aria-label', 'Filter ' + what + 's'); filter.placeholder = hint; filter.maxLength = 60; filter.autocomplete = 'off'; filter.spellcheck = false;
   count.setAttribute('role', 'status'); count.setAttribute('aria-live', 'polite');
   close.type = 'button';
   box.append(title, filter, count, list, close);
@@ -36,7 +36,7 @@ export function travelMenu(doc, { entries, find, pick, closed }) {
     items = items.filter((x) => !x.found);
     let n = 0;
     for (const it of items) { it.li.hidden = !!q && !it.hay.includes(q); if (!it.li.hidden) n++; }
-    const say = (extra = 0) => { count.textContent = q ? (n + extra) + (n + extra === 1 ? ' place' : ' places') : ''; };
+    const say = (extra = 0) => { count.textContent = q ? (n + extra) + ' ' + what + (n + extra === 1 ? '' : 's') : ''; };
     say();
     if (!find || q.length < 3) return;
     const mine = ++asked;
@@ -69,15 +69,15 @@ export function travelMenu(doc, { entries, find, pick, closed }) {
 }
 
 // The building card: what a selected building is, what it opens, and the two things to do with it.
-export function buildingCard(doc, { enter, inside, go, live, staff, closedReason, closed }) {
+export function buildingCard(doc, { enter, inside, go, live, staff, route, closedReason, closed }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-card');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Building'); box.hidden = true;
-  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), who = el('p', 'city-card-staff'), row = el('div', 'city-card-row');
+  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), who = el('p', 'city-card-staff'), way = el('p', 'city-card-route'), row = el('div', 'city-card-row');
   const enterButton = el('button', null, 'Enter'), insideButton = el('button', null, 'Go inside'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
   for (const b of [enterButton, insideButton, goButton, close]) b.type = 'button';
   row.append(enterButton, insideButton, goButton, close);
-  box.append(name, where, about, opens, now, who, row);
+  box.append(name, where, about, opens, now, who, way, row);
   let shown = null;
   enterButton.addEventListener('click', () => { const b = shown; api.close(); if (b) enter(b); });
   insideButton.addEventListener('click', () => { const b = shown; api.close(); if (b) inside?.(b); });
@@ -103,6 +103,9 @@ export function buildingCard(doc, { enter, inside, go, live, staff, closedReason
       const here = staff?.(b) ?? [];
       who.hidden = !here.length;
       who.textContent = here.length ? 'Works here: ' + here.slice(0, 8).map((p) => `${p.name} (${p.pose === 'off_duty' ? 'off duty' : p.pose === 'waiting' ? 'waiting for you' : p.pose}${p.scripted ? ', scripted' : ''})`).join(', ') + (here.length > 8 ? ` and ${here.length - 8} more` : '') + '.' : '';
+      // How to get there from where the walker stands: on foot, or by subway where that is quicker.
+      const how = route?.(b) ?? '';
+      way.hidden = !how; way.textContent = how;
       enterButton.disabled = !!why;
       insideButton.hidden = !inside || !roomKind(b);
       box.dataset.building = b.id; box.hidden = false;

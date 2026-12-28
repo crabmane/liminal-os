@@ -110,14 +110,15 @@ export function createRenderer(canvas) {
   const U = (p, names) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));
   const u = U(main, ['uViewProj', 'uSnap', 'uCam', 'uSun', 'uSunColor', 'uAmbient', 'uFog', 'uFogDensity', 'uNight', 'uTime', 'uDither', 'uWindows', 'uWet']);
   const us = U(sky, ['uHorizon', 'uZenith', 'uPitch']);
-  // Two layers of instances per mesh: 0 is the loaded city (replaced when the camera crosses into
-  // another block), 1 is what moves every frame (people, vehicles, weather).
+  // Three layers of instances per mesh: 0 is the loaded city (replaced when the camera crosses into
+  // another block), 1 is the people (the walker, the agents, passers-by), 2 is traffic. The last two
+  // are rebuilt every frame.
   const shapes = Object.keys(MESH).map((name) => new Float32Array(UNIT_MESHES[name])).map((data) => {
     const vbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return { vbo, verts: data.length / 3 };
   });
-  const layers = [0, 1].map(() => shapes.map((shape) => {
+  const layers = [0, 1, 2].map(() => shapes.map((shape) => {
     const vao = gl.createVertexArray(), ibo = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, shape.vbo);

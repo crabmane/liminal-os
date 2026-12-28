@@ -15,7 +15,7 @@ export const DEFAULT_PRESET = 'ps2';
 // The shared look table (src/core/city/looks.mjs) as renderer colours.
 export const LOOK = Object.freeze(Object.fromEntries(Object.entries(LOOKS).map(([id, l]) => [id, Object.freeze({ ...l, wall: l.wall.map(hexRgb) })])));
 const P = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hexRgb(v)]));
-const SLOT_RGB = Object.freeze(Object.fromEntries(Object.entries(SLOT_DEFAULTS).map(([k, v]) => [k, hexRgb(v)])));
+export const SLOT_RGB = Object.freeze(Object.fromEntries(Object.entries(SLOT_DEFAULTS).map(([k, v]) => [k, hexRgb(v)])));
 const cache = new Map();
 const rgb = (hex) => { let c = cache.get(hex); if (!c) { c = hexRgb(hex); cache.set(hex, c); } return c; };
 const ASPHALT = P.asphalt, CONCRETE = P.concrete, PAVING = P.paving, GRASS = P.grass, LAMP = P.lamp, DOOR = P.door;

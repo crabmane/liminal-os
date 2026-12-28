@@ -7,14 +7,16 @@
 //                                levels of the four blocks next to it
 //   roofOf(building)             the flat roof of a building, in world coordinates: a place to stand
 //   passageOf(seed, edits, b)    an unmarked passage behind a room, in a few generated buildings
-//   roomOf(seed, edits, b)       a building's room with the doors that lead to the three above
+//   platformOf(seed, edits, dx, dz)  the subway platform under a district's middle block
+//   roomOf(seed, edits, b)       a building's room with the doors that lead to the places above
 //
 // A space holds interaction points like a room does. A point of kind 'link' names where it leads
-// as { room: id } | { under: [cx, cz] } | { roof: id } | { passage: id }; spaceAt() turns that into
-// the place. A link runs nothing and opens nothing: it only moves the walker.
+// as { room: id } | { under: [cx, cz] } | { roof: id } | { passage: id } | { platform: [dx, dz] };
+// spaceAt() turns that into the place. { street: [x, z] } leads back out onto the street. A link runs nothing and opens nothing: it only moves the walker.
 import { hashText, mix, rng } from './rng.mjs';
 import { CHUNK, district, districtAt, districtChunks } from './districts.mjs';
-import { chunk, blockOf, buildingById, zoneOf, zoningOf } from './generate.mjs';
+import { chunk, blockOf, buildingById, zoneOf, zoningOf, stationGridOf } from './generate.mjs';
+import { station, stationName } from './transit.mjs';
 import { interior, roomKind, REACH } from './interior.mjs';
 import { LOOKS } from './looks.mjs';
 import { hits } from './kit.mjs';
@@ -30,7 +32,8 @@ export function idNumber(id) { let h = 0; for (let i = 0; i < id.length; i++) h 
 
 // ---- which buildings reach down, and which have a roof to stand on -------------------------------
 const INFRASTRUCTURE = Object.freeze(['station', 'garage', 'datacenter', 'warehouse']);
-export const goesDown = (b) => !!roomKind(b) && (b.floors >= 3 || INFRASTRUCTURE.includes(b.style));
+// Over a subway station every building with an inside has stairs down, whatever its height.
+export const goesDown = (b) => !!roomKind(b) && (b.floors >= 3 || INFRASTRUCTURE.includes(b.style) || !!stationGridOf(chunkOf(b.x), chunkOf(b.z)));
 const crowned = (b, look) => look.crown && b.floors >= 6;
 export function hasRoof(b) {
   const look = LOOKS[b.style] ?? LOOKS.brutalist;
@@ -81,14 +84,14 @@ export function spacePoint(space, x, z, reach = REACH) {
 // ---- the service level under a block --------------------------------------------------------------
 const UNDER = Object.freeze({ w: 6, floor: '#2f3034', wall: '#55565a', ceiling: '#3a3b3f' });
 const downs = (block) => block.buildings.filter(goesDown).sort((a, b) => (a.id < b.id ? -1 : 1));
-export const hasUnder = (seed, edits, cx, cz) => blockOf(seed, cx, cz, edits).buildings.some(goesDown);
+export const hasUnder = (seed, edits, cx, cz) => !!stationGridOf(cx, cz) || blockOf(seed, cx, cz, edits).buildings.some(goesDown);
 const SIDES = Object.freeze([['n', 0, -1, 'north'], ['s', 0, 1, 'south'], ['w', -1, 0, 'west'], ['e', 1, 0, 'east']]);
 // The corridor under block (cx, cz), or null where no building of the block reaches down. Room
 // space, like interior(): x from 0 to w, z from 0 to d. Stairs to the buildings are doors along the
 // east wall; a tunnel leads on wherever the next block has a service level too.
 export function under(seed, edits, cx, cz) {
-  const block = blockOf(seed, cx, cz, edits), list = downs(block);
-  if (!list.length) return null;
+  const block = blockOf(seed, cx, cz, edits), list = downs(block), stop = stationGridOf(cx, cz);
+  if (!list.length && !stop) return null;
   const w = UNDER.w, mid = w / 2, d = Math.max(16, 10 + 4 * list.length), parts = [], points = [];
   const add = (part, x, z, rot = 0) => parts.push({ part, x, z, rot, y: 0 });
   list.forEach((b, i) => {
@@ -103,6 +106,8 @@ export function under(seed, edits, cx, cz) {
     add('door_frame', fx, fz, rot);
     points.push({ id, kind: 'link', to: { under: [cx + dx, cz + dz] }, x: px, z: pz, label: `Tunnel ${word} to block ${cx + dx}, ${cz + dz}` });
   }
+  // Under a district's middle block, a door on the west wall leads to the subway platform.
+  if (stop) { add('door_frame', 0.2, q(d - 3.4), 1); points.push({ id: 'platform', kind: 'link', to: { platform: stop }, x: 1, z: q(d - 3.4), label: `Platforms of ${stationName(seed, edits, stop[0], stop[1])} station` }); }
   add('trash_bin', 0.6, q(d - 0.8)); add('floor_lamp', q(w - 0.6), q(d - 2.6));
   return { id: `under:${cx},${cz}`, kind: 'under', name: `Service level · block ${cx}, ${cz}`, block: [cx, cz], w, d, h: 3, floor: UNDER.floor, wall: UNDER.wall, ceiling: UNDER.ceiling,
     slots: { $accent: accentOf(block.districtId), $wall: UNDER.wall }, parts, points, seats: [], spawn: { x: mid, z: q(d / 2), yaw: 0 } };
@@ -140,6 +145,27 @@ export function passageOf(seed, edits, b) {
   if (far) { parts.push({ part: 'door_frame', x: mid, z: 0.2, rot: 0, y: 0 }); points.push({ id: 'on', kind: 'link', to: far, x: mid, z: 1, label: 'The door at the far end' }); }
   return { id: 'passage:' + b.id, kind: 'passage', name: 'Unmarked passage', building: b.id, partner, oneWay: !!far && !partner, w, d, h: 3, floor: PASSAGE.floor, wall: PASSAGE.wall, ceiling: PASSAGE.ceiling,
     slots: { $accent: accentOf(b.districtId), $wall: PASSAGE.wall }, parts, points, seats: [], spawn: { x: mid, z: d - 2.2, yaw: 0 } };
+}
+
+// ---- the subway platform ----------------------------------------------------------------------------
+const PLATFORM = Object.freeze({ w: 14, d: 30, floor: '#3d4048', wall: '#6d7480', ceiling: '#4a4d55' });
+// The platform of a district's station: an island between two trains that stand there as scenery.
+// Its doors lead up to the service level and, where the block above is a plaza or a park, up the
+// stairs to the street. The board in the middle is where a rider chooses a station (kind 'board');
+// what happens then is a change of place.
+export function platformOf(seed, edits, dx, dz) {
+  const st = station(seed, edits, dx, dz), { w, d } = PLATFORM, mid = w / 2, parts = [];
+  const add = (part, x, z, rot = 0, y = 0) => parts.push({ part, x, z, rot, y });
+  add('train_carriage', 2, d / 2); add('train_carriage', w - 2, d / 2, 2);
+  // The middle of the island is kept clear from end to end; benches and machines stand along the two trains.
+  add('door_frame', mid, 0.2); add('sign_post', q(mid + 1.5), 12); add('wall_monitor', mid, 0.1, 0, 2.9);
+  for (const z of [7, 23]) { add('bench', q(mid - 2.5), z, 1); add('bench', q(mid + 2.5), z, 3); }
+  add('vending_machine', q(mid + 2.5), 15, 3); add('trash_bin', q(mid - 2.5), 15); add('trash_bin', q(mid + 2.5), 18);
+  const points = [{ id: 'up', kind: 'link', to: { under: st.block }, x: mid, z: 1, label: 'Stairs up to the service level' },
+    { id: 'board', kind: 'board', x: mid, z: 12, label: `Board a train · ${st.lines.join(' and ')}` }];
+  if (st.entrance) { add('door_frame', mid, q(d - 0.2)); points.push({ id: 'street', kind: 'link', to: { street: [st.entrance.x, st.entrance.z + 5.4] }, x: mid, z: d - 1, label: 'Stairs up to the street' }); }
+  return { id: 'platform:' + st.id, kind: 'platform', name: `${st.name} station · ${st.lines.join(' and ')}`, station: st, w, d, h: 4.4, floor: PLATFORM.floor, wall: PLATFORM.wall, ceiling: PLATFORM.ceiling,
+    slots: { $accent: accentOf(st.districtId), $wall: '#8f97a3' }, parts, points, seats: [], spawn: { x: mid, z: 10.5, yaw: Math.PI } };
 }
 
 // ---- a room with its ways on ------------------------------------------------------------------------
@@ -182,6 +208,7 @@ export function roomOf(seed, edits, b) {
 export function spaceAt(seed, edits, to) {
   if (!to || typeof to !== 'object') return null;
   if (to.under) { const space = under(seed, edits, to.under[0], to.under[1]); return space ? { kind: 'under', space, building: null } : null; }
+  if (to.platform) return { kind: 'platform', space: platformOf(seed, edits, to.platform[0], to.platform[1]), building: null };
   const id = to.room ?? to.passage ?? to.roof, b = id ? buildingById(seed, edits, id) : null;
   if (!b) return null;
   const space = to.room ? roomOf(seed, edits, b) : to.passage ? passageOf(seed, edits, b) : roofOf(b);
@@ -196,7 +223,7 @@ export function arrival(space, from) {
   return { x: q(door.x + (mx - door.x) / len * 0.3), z: q(door.z + (mz - door.z) / len * 0.3), yaw: Math.atan2(mx - door.x, -(mz - door.z)) };
 }
 // What a link is called from the other side, for the saved list of passages the owner has found.
-export const linkOf = (place) => (place.kind === 'under' ? { under: place.space.block } : { [place.kind]: place.building.id });
+export const linkOf = (place) => (place.kind === 'under' ? { under: place.space.block } : place.kind === 'platform' ? { platform: place.space.station.grid } : { [place.kind]: place.building.id });
 
 // ---- for fast travel ------------------------------------------------------------------------------------
 // The passages the owner has found, as fast-travel entries. Each leads to the street door of the

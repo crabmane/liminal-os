@@ -153,6 +153,38 @@ Not built: a second storey inside a building (a room is one floor, the roof is t
 can stand); stairs and lifts are doors, not rides; trains on the service level come with M8; the
 Godot edition has none of these yet (M10).
 
+## Getting around
+
+`src/core/city/transit.mjs` works everything out from the seed and the edits. Nothing is stored, no
+model is asked, and a ride is a change of place and nothing more: it reads the saved city and
+recorded state like the rest of the view and writes nothing (a test checks the calls).
+
+| Way | What it is | How you use it |
+| --- | --- | --- |
+| On foot | Walking and sprinting; a lift to the roof and stairs to the service level are doors | The keys and the controller |
+| Fast travel | A cut to any building, app, agent, project, document, named outer district, found passage or subway station | T, or the Travel button |
+| Subway | One station under the middle block of every district, without end. A station is on two lines: its column (Line A, B, C, D inside the first plan) and its row (Line 1, 2, 3) | Down the stairs that stand on a plaza or a park, or through any building over the station (stairs down, then the platform door on the service level). On the platform, "Board a train" lists the other stations nearest first, each with its lines and stops; picking one puts you on that platform |
+| Bus | The stops the generator put on a block's west walk, read as one line per north-south street (Bus 1, Bus 2 and so on) | At a stop, the use key lists the other stops of that street within twelve blocks |
+| Other worlds and the colony | Buildings that were there before: the World Terminal opens the world directory, the four gates open the colony's expansion wings, the City Map opens the map | Their doors |
+
+**The planner.** A building's card says how to get there from where you stand: on foot, counted
+along the street grid at walking pace, or by subway where that is quicker, with the stations, lines,
+stops and the walk at both ends. It never offers the train inside one district.
+
+**Traffic is scenery.** Each street carries two endless streams of cars and vans, one each way, at
+a steady speed; a street with bus stops also carries buses. Where a vehicle is at a moment follows
+from the seed and the clock, so the same street looks the same in two windows. A vehicle carries
+nobody, stops for nothing and does not touch the walker. Streets an owner closed to traffic have
+none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
+preset, stands still under reduced motion, and has a switch in City controls.
+
+**On the 2D map** there are no platforms: a station's stairs list the stations at once, and a ride
+ends on the street by the other station's stairs or at a building over it.
+
+Not built: the monorail (its car is in the kit and can be stood in a street as scenery); rides you
+sit through (every ride is a cut); buses on west-east streets; traffic that stops, turns, parks or
+queues; timetables. Trains at a platform are parts of the room and do not move.
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository

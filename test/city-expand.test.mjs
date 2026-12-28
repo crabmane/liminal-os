@@ -91,7 +91,7 @@ test('every door of every room, service level, roof and passage can be walked to
   const count = { rooms: 0, lifts: 0, stairs: 0, hidden: 0, under: 0, tunnels: 0, roofs: 0 };
   each((cx, cz) => {
     const block = city.blockOf(SEED, cx, cz, null), level = city.under(SEED, null, cx, cz);
-    assert.equal(!!level, block.buildings.some(city.goesDown), `block ${cx}, ${cz}`);
+    assert.equal(!!level, block.buildings.some(city.goesDown) || !!city.stationGridOf(cx, cz), `block ${cx}, ${cz}`);
     for (const b of block.buildings) {
       const room = city.roomOf(SEED, null, b);
       if (!room) { assert.equal(city.interior(b), null); continue; }
@@ -124,6 +124,7 @@ test('every door of every room, service level, roof and passage can be walked to
         const there = city.spaceAt(SEED, null, p.to);
         assert.ok(there, `${level.id}: “${p.label}” leads nowhere`);
         if (p.to.under) { count.tunnels++; assert.ok(there.space.points.some((back) => back.to.under && back.to.under[0] === cx && back.to.under[1] === cz), `${level.id}: no tunnel back from ${there.space.id}`); }
+        else if (p.to.platform) assert.deepEqual(there.space.points.find((back) => back.id === 'up').to, { under: [cx, cz] });
         else assert.ok(there.space.points.some((back) => back.id === 'down'), `${p.to.room} has no stairs down`);
         // Coming through a door, the walker stands by the door that leads back, clear of everything.
         const at = city.arrival(there.space, { under: [cx, cz] });
@@ -262,7 +263,7 @@ test('a lift, stairs and a tunnel carry the walker from a room to its roof, unde
   ui.use(room, 'down');
   const level = city.under(SEED, null, 1, -1);
   assert.equal(ui.view.where().space, 'under'); assert.equal(ui.place(), 'Service level · block 1, -1');
-  assert.match(ui.said.at(-1), /Down on the service level · block 1, -1/);
+  assert.match(ui.said.at(-1), /On the service level · block 1, -1/);
   ui.key('r'); assert.match(ui.said.at(-1), /no street door here/); assert.equal(ui.view.where().space, 'under');
   ui.key('m'); assert.match(ui.said.at(-1), /map is outside/);
   // A tunnel to the next block, and the stairs up into a building there.

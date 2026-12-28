@@ -554,19 +554,19 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-directory li[hidden]{display:none}
 #city-filter{width:100%;box-sizing:border-box;margin:8px 0 2px}
 #city-open[aria-pressed="true"]{outline:1px solid #ffe7a8}
-.city-travel,.city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - min(370px,42vw) - 60px));max-height:70%;overflow:auto;padding:12px 14px;color:#f4f1e6;background:rgba(12,14,22,.95);border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5)}
-.city-travel[hidden],.city-card[hidden]{display:none}
-.city-travel h3,.city-card h3{margin:0 0 8px;font:700 13px var(--pixel);letter-spacing:.06em;color:#ffe7a8}
-.city-travel input{width:100%;box-sizing:border-box;margin-bottom:6px}
-.city-travel ul{list-style:none;margin:0 0 8px;padding:0}
-.city-travel li[hidden]{display:none}
-.city-layer .city-travel li button{display:block;width:100%;text-align:left;margin:1px 0;padding:4px 6px;font:12px/1.3 system-ui,sans-serif;color:#f4f1e6;background:rgba(255,255,255,.06);border:1px solid transparent;cursor:pointer}
-.city-travel li button:focus-visible,.city-card button:focus-visible{outline:2px solid #ffe7a8;outline-offset:0}
+.city-travel,.city-rides,.city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - min(370px,42vw) - 60px));max-height:70%;overflow:auto;padding:12px 14px;color:#f4f1e6;background:rgba(12,14,22,.95);border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.city-travel[hidden],.city-rides[hidden],.city-card[hidden]{display:none}
+.city-travel h3,.city-rides h3,.city-card h3{margin:0 0 8px;font:700 13px var(--pixel);letter-spacing:.06em;color:#ffe7a8}
+.city-travel input,.city-rides input{width:100%;box-sizing:border-box;margin-bottom:6px}
+.city-travel ul,.city-rides ul{list-style:none;margin:0 0 8px;padding:0}
+.city-travel li[hidden],.city-rides li[hidden]{display:none}
+.city-layer .city-travel li button,.city-layer .city-rides li button{display:block;width:100%;text-align:left;margin:1px 0;padding:4px 6px;font:12px/1.3 system-ui,sans-serif;color:#f4f1e6;background:rgba(255,255,255,.06);border:1px solid transparent;cursor:pointer}
+.city-travel li button:focus-visible,.city-rides li button:focus-visible,.city-card button:focus-visible{outline:2px solid #ffe7a8;outline-offset:0}
 .city-travel-count{margin:0 0 4px;font:11px system-ui,sans-serif;color:#aeb4c4;min-height:1em}
 .city-card p{margin:4px 0;font:12px/1.4 system-ui,sans-serif}
 .city-card-where{color:#aeb4c4}
 .city-card-row{display:flex;gap:6px;margin-top:10px}
-.city-layer .city-card button,.city-layer .city-travel>button{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.city-layer .city-card button,.city-layer .city-travel>button,.city-layer .city-rides>button{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);cursor:pointer}
 .city-card button[disabled]{opacity:.45;cursor:default}
 .city-minimap{pointer-events:auto;cursor:pointer}
 .city-minimap:focus-visible{outline:2px solid #ffe7a8}

@@ -48,11 +48,11 @@ export function validKeys(map) {
   return out;
 }
 export const VIEW_DEFAULTS = Object.freeze({
-  preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true,
+  preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
   keys: DEFAULT_KEYS,
 });
 const RANGE = Object.freeze({ fov: [50, 100], sensitivity: [1, 10] });
-const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy']);
+const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'traffic']);
 const copyKeys = (keys) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, [...v]]));
 
 // Actions that came after the first saved key maps (0.49.1). A key map saved before an action

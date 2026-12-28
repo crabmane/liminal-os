@@ -134,8 +134,22 @@ export function zoningOf(edits, cx, cz) {
   const where = districtAt(cx, cz);
   return where.core ? null : edits?.districts?.[where.id]?.zone ?? null;
 }
+// The middle block of every district is where its subway station is: its district's grid position,
+// or null for any other block.
+export const stationGridOf = (cx, cz) => { const at = districtAt(cx, cz); return at.i === 1 && at.j === 1 ? at.grid : null; };
+// Where that block is a plaza or a park, the stairs down stand on the street, at the north end of
+// the middle walk: one kit part, in the block's `entrance`. Trees give way to it; a building the
+// owner put there keeps its place, and the station is then reached from below only.
+const ENTRANCE = Object.freeze([36, 17]);
+function withStation(block) {
+  if (!stationGridOf(block.cx, block.cz) || (block.pattern !== 'plaza' && block.pattern !== 'park')) return block;
+  const x = block.cx * CHUNK + ENTRANCE[0], z = block.cz * CHUNK + ENTRANCE[1];
+  if (block.buildings.some((b) => x + 3.5 > b.x && x - 3.5 < b.x + b.w && z + 5 > b.z && z - 5 < b.z + b.d)) return block;
+  const props = block.props.filter((p) => p.owner || Math.abs(p.x - x) >= 4.5 || Math.abs(p.z - z) >= 6);
+  return { ...block, props: [...props, { part: 'subway_entrance', x, z, rot: 0, transit: true }], entrance: { x, z } };
+}
 export function blockOf(seed, cx, cz, edits = null) {
-  return applyEdits(chunk(seed, cx, cz, zoningOf(edits, cx, cz)), edits);
+  return withStation(applyEdits(chunk(seed, cx, cz, zoningOf(edits, cx, cz)), edits));
 }
 // A building by its stable id, wherever it stands, or null. A generated id names its block; a named
 // building is looked up in its district; one the owner placed is found by where it stands.
