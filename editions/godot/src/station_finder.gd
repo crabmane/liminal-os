@@ -18,9 +18,22 @@ var count: Label
 var rows: Array = []
 var shown: Array = []
 
+## The marked letters of the Latin alphabets, by the letter under the mark. The engine can strip marks as
+## well, but it then logs an error for every text it is given.
+const MARKED := {"a":"àáâãäåāăą", "c":"çćĉċč", "d":"ď", "e":"èéêëēĕėęě", "g":"ĝğġģ", "h":"ĥ", "i":"ìíîïĩīĭį", "j":"ĵ", "k":"ķ", "l":"ĺļľ", "n":"ñńņň", "o":"òóôõöōŏő", "r":"ŕŗř", "s":"śŝşšſ", "t":"ţť", "u":"ùúûüũūŭůűų", "w":"ŵ", "y":"ýÿŷ", "z":"źżž"}
+
 ## Small letters, without accents.
 static func fold(words: String) -> String:
-	return TextServerManager.get_primary_interface().strip_diacritics(words).to_lower()
+	var plain := ""
+	for letter: String in words.to_lower():
+		var code := letter.unicode_at(0)
+		# A mark written as a character of its own, as macOS names files.
+		if code >= 0x300 and code <= 0x36f: continue
+		if code > 127:
+			for under: String in MARKED:
+				if MARKED[under].contains(letter): letter = under
+		plain += letter
+	return plain
 
 static func entry(kind: String, key: String, label: String, code: String, words: String, open := Callable()) -> Dictionary:
 	return {"kind":kind, "key":key, "label":label, "open":open, "search":{"label":fold(label), "code":fold(code), "terms":fold(words)}}

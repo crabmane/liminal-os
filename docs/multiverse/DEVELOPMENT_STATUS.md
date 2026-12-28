@@ -3171,12 +3171,14 @@ Electron got its Station Finder on 26 December 2026. This edition had thirty-odd
 
 - It lists the pages, the twelve districts and the crew on staff. Typed words are looked for in the name, a district's number, and the other words said about a row. Enter opens the first match; Down goes to the list.
 - `src/station_finder.gd` opens a page through the same function its own button calls. It runs nothing that is typed, saves nothing and sends nothing.
-- Capitals and accents do not count: "jose" finds José.
+- Capitals and accents do not count: "jose" finds José. The marked letters of the Latin alphabets are folded from a table a unit test holds to Unicode's own; Electron folds every script.
 - Both editions are held to one file, `tests/fixtures/station-finder.json`: eight rows and twenty-three questions, with what each must find, in order. `test/station-finder-shared.test.mjs` reads it for Electron, `tests/station_finder_smoke.gd` for Godot.
 - The Godot check also types with keys, opens every row, and reads the saved profile before and after typing. A unit test holds the list to the captions of the district pages and the World Directory, so a page added there without a row in the finder stops it.
 - Tab passes the button beside the district list by, and the World Directory's button stands last. The key lists of the packaged journeys count Tabs and are unchanged.
 
-Limits. Written without Godot: the hosted runs of the pull request that adds this are its first. Electron's pinned apps, recent choices and route preview are not brought over. The rooms of the mall floor are not listed; the pages they open are. A page inside another, such as the Research Lab, is found under the page it opens from. No journey presses these keys in a packaged app yet, and no person has tried it.
+The first hosted run, on `0a61e77`, passed the finder's own check and showed two things to correct: the engine's way of stripping accents logs an error for every text, so the table took its place, and the contrast run did not yet expect the new page.
+
+Limits. Electron's pinned apps, recent choices and route preview are not brought over. The rooms of the mall floor are not listed; the pages they open are. A page inside another, such as the Research Lab, is found under the page it opens from. No journey presses these keys in a packaged app yet, and no person has tried it.
 
 ## Magnitude local inference adapter (preview)
 

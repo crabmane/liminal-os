@@ -122,6 +122,7 @@ SAVED = [
     ("World Directory", ["June · At ETERNAL TRANSIT", "Planned route: LIMINAL OS → ETERNAL TRANSIT → SOMNIA"]),
     ("World Directory > Journey log", ["June departed · LIMINAL OS", "June arrived · ETERNAL TRANSIT"]),
     ("World Directory > Plan a destination", ["Save an itinerary for You."]),
+    ("World Directory > the finder", ["Page · POOLNET focus sanctuary", "Crew · June"]),
     ("World Directory > June chosen", ["At ETERNAL TRANSIT"]),
     ("carriage desk", ["Platform 4, window seat.", "#1 · Check the sample strings · done"]),
     ("SOMNIA > East Gardens", ["Moss bloom along the east wall, about two metres."]),

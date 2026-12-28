@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import re
+import unicodedata
 import unittest
 
 GODOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,24 @@ class StationFinder(unittest.TestCase):
         for *_, opens in rows():
             for function in re.findall(r"^station\.(_\w+)", opens):
                 self.assertIn(f"\nfunc {function}(", STATION)
+
+    def test_accents_are_folded_as_unicode_folds_them(self):
+        """Every small letter from À to ſ that is one letter and its marks."""
+        table = json.loads(re.search(r"^const MARKED := (\{.*\})$", FINDER, re.M)[1])
+        made = {}
+        for letter in map(chr, range(0xC0, 0x180)):
+            under = "".join(part for part in unicodedata.normalize("NFKD", letter) if not unicodedata.category(part).startswith("M"))
+            if letter == letter.lower() and len(under) == 1 and under != letter:
+                made[under] = made.get(under, "") + letter
+        self.assertEqual({under: "".join(sorted(letters)) for under, letters in table.items()}, made)
+
+    def test_the_contrast_run_expects_the_page(self):
+        stage = (GODOT / "tests/contrast_x11_stage.gd").read_text(encoding="utf-8")
+        plan = re.findall(r'^\t\t\["([^"]+)", ', stage[stage.index("var plan: Array = ["):], re.M)
+        smoke = (GODOT / "tests/contrast_x11_smoke.py").read_text(encoding="utf-8")
+        self.assertGreater(len(plan), 90)
+        # The run ends with a few profiles of its own, after the plan.
+        self.assertEqual(plan, re.findall(r'^    \("([^"]+)", \[', smoke[smoke.index("\nSAVED = ["):smoke.index("\nSAVED_OUTPOST")], re.M)[:len(plan)])
 
     def test_what_is_typed_is_only_compared(self):
         self.assertNotRegex(FINDER, r"profile|FileAccess|OS\.|Expression|callv?\(typed|HTTP|status\.text")
