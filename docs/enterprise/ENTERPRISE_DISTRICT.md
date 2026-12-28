@@ -466,6 +466,28 @@ the one it depends on is verified.
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
 | 10 | Documents, migration tests, packaging, release candidate | Owner authorizes; publishing is the release thread's |
 
+## The product-launch run, rehearsed end to end (2026-12-28)
+
+`test/enterprise-launch.test.js` runs the owner's whole scenario through the real harness, runner,
+tools, approvals and files, in one world: an organization is founded with an objective and a
+product; three employees get a model, a title, a department and an autonomy level; a brand
+document, a standing instruction and a spending limit are set; an objective is planned, broken
+down by an agent as a real task and accepted by the owner; the plan runs as real tasks in order;
+the writer's file write waits in the Approval Office and is approved; the file is really written;
+every step's report is traceable to its task; tokens are counted per step, per agent and for the
+organization; experience comes from the verified work and moves no level; a correction becomes
+a standing instruction and reaches the writer's next task; outcomes are in memory; a recurring
+workflow is ready with its schedule; the world is closed and opened again with nothing lost; and
+a backup is restored with what could act by itself switched off.
+
+What it is not: the model in it is a stand-in function handed to the runner (a test fixture, not
+inference). It proves the parts work together through one record. It does not prove what a real
+model writes, and it does not drive the window. Both are still owed before this check is complete.
+
+It also showed one limit of what is in main: a world backup does not carry workspace files (by
+design of `src/core/backup.js`), so after a restore the record says what was written but the
+file itself is not there. That is written under Known limits, not changed here.
+
 ## Acceptance (owner's list)
 
 Seventeen checks, tracked one by one in the status file: create an organization; hire specialized
@@ -486,4 +508,7 @@ it before this work and it has not yet been checked against the brief. Nothing i
 - External services (GitHub, Drive, Gmail, Calendar, Discord, Notion, media generation) each need
   the owner's own account and an explicit grant. Until then their adapters are built against
   documented APIs and tested only up to the boundary, and are reported as not connected.
+- A world backup does not carry the files in a project's workspace, so a restored world has the
+  record of every artifact (task, tool call, report) but not the files themselves. This is how
+  `src/core/backup.js` in main works; changing it is the owner's call.
 - Nothing is signed. Publishing a release needs the owner.
