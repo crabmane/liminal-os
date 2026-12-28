@@ -98,10 +98,16 @@ class Runner {
     if (this.active && !this.paused) {
       this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
       this.h.automation.startChecks(); // workflow check steps run only in the process that executes
-      const busy = new Set([...this.running.values()].map(r => r.agentId));
-      for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
+      const busy = new Set([...this.running.values()].map(r => r.agentId)), held = new Map();
+      // A suspended agent's queued tasks wait where they are until the owner reinstates the agent.
+      for (const t of this.h.all("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid")) {
         if (this.running.size >= this.concurrency) break;
         if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
+        // A spending limit the owner set holds a model's task in the queue; a script uses no tokens.
+        if (!held.has(t.agent_id)) held.set(t.agent_id, this.h.agent(t.agent_id).scripted ? null : this.h.treasury.gate(t.agent_id));
+        const stop = held.get(t.agent_id);
+        // Shown blocked, with the reason, and recorded once: the state does not change again while it holds.
+        if (stop) { this.h.agentState(t.agent_id, 'blocked', t.id, stop.reason); continue; }
         busy.add(t.agent_id);
         const ctl = new AbortController();
         this.running.set(t.id, { agentId: t.agent_id, ctl });
@@ -133,6 +139,13 @@ class Runner {
           continue;
         }
         last = null;
+        // The owner's spending limits, checked before every model call. At one, the task goes back to
+        // the queue as it stands and is picked up again when the limit lets go.
+        const paused = h.agent(t.agentId).scripted ? null : h.treasury.gate(t.agentId);
+        if (paused) {
+          h.events.transaction(() => { h.setStatus(id, 'queued', paused.reason); h.agentState(t.agentId, 'blocked', id, paused.reason); });
+          return;
+        }
         const over = this.overBudget(t);
         if (over) {
           h.events.append('task.budget', over.event, { agentId: t.agentId, taskId: id });
@@ -143,7 +156,7 @@ class Runner {
         h.agentState(agent.id, 'working', id);
         const department = departmentSnapshot(h, agent.id);
         const started = Date.now();
-        const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
+        const request = { messages: h.messages(id), tools: h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin'), signal, timeoutMs: t.budget.callTimeoutMs };
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
@@ -210,6 +223,21 @@ class Runner {
     if (call.state === 'denied') { h.completeCall(call, 'rejected', 'The user did not approve this action. Do not try it again unless the user asks.', 'denied'); return false; }
     if (call.state === 'pending') { h.requestApproval(call); return true; }
     if (call.state === 'waiting') return this.collect(t, call);
+    // The owner's autonomy level for this agent decides first. A call above it is refused before any
+    // approval is asked, and one approved earlier is refused too if the level was lowered since.
+    if (call.state === 'planned' || call.state === 'approved') {
+      const refusal = h.autonomy.refusal(t.agentId, call);
+      if (refusal) {
+        h.events.transaction(() => {
+          for (const a of h.all("SELECT id FROM approvals WHERE call_id=? AND status='approved'", call.id)) {
+            h.run("UPDATE approvals SET status='void', decided_at=COALESCE(decided_at,?) WHERE id=?", h.now(), a.id);
+            h.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: t.id });
+          }
+        });
+        h.completeCall(call, 'error', refusal, 'refused');
+        return false;
+      }
+    }
     if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
     if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);
     // A check waits for the user unless the user turned asking off for that check.
@@ -302,6 +330,9 @@ class Runner {
     try {
       if (!target) throw Error(`There is no agent named "${call.args.agent.slice(0, 40)}".`);
       if (target.id === t.agentId) throw Error('Do this part yourself instead of delegating it to yourself.');
+      // Work a schedule or a trigger started may only reach agents cleared for it, however it gets to them.
+      const held = this.unattended(t) ? h.autonomy.scheduledRefusal(target.id) : null;
+      if (held) throw Error(held);
       h.events.transaction(() => {
         h.agentState(t.agentId, 'collaborating', t.id);
         child = h.createTask({ projectId: t.projectId, agentId: target.id, parentId: t.id, title: call.args.title, goal: call.args.goal, budget: t.budget });
@@ -314,6 +345,18 @@ class Runner {
       return false;
     }
     return true;
+  }
+
+  // True when this task, or a task it was delegated from, belongs to a workflow run that a schedule
+  // or a trigger started rather than the owner by hand.
+  unattended(t) {
+    const h = this.h;
+    for (let cur = t, hops = 0; cur && hops < 8; hops++) {
+      const run = h.get('SELECT r.trigger FROM workflow_tasks w JOIN workflow_runs r ON r.id=w.run_id WHERE w.task_id=?', cur.id);
+      if (run) return run.trigger !== 'manual';
+      cur = cur.parentId ? h.task(cur.parentId) : null;
+    }
+    return false;
   }
 
   // A delegated sub-task's result becomes the delegate call's output once the sub-task ends.

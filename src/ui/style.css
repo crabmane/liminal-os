@@ -546,3 +546,24 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .station-board{min-width:0;overflow-wrap:anywhere}
 .station-board button{white-space:normal;text-align:left}
 .station-board input,.station-board select{max-width:100%}
+
+/* Executive Headquarters (Enterprise District) */
+.hq .hq-plaque{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;color:#ffe0a6;border:1px solid #b7925d;border-left-width:6px;padding:.7rem .8rem;font-family:monospace;background:#1a2944}
+.hq .hq-plaque strong{letter-spacing:.12em}
+.hq .hq-plaque span{color:#e0f2e8}
+.hq details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.hq label{display:grid;gap:.2rem;margin:.35rem 0}
+.hq textarea,.hq input,.hq select{max-width:100%}
+
+/* Training Academy (Enterprise District) */
+.academy details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.academy label{display:grid;gap:.2rem;margin:.35rem 0}
+.academy textarea,.academy input,.academy select{max-width:100%}
+
+/* Treasury (Enterprise District) */
+.treasury table{border-collapse:collapse;width:100%;font-family:monospace}
+.treasury th,.treasury td{text-align:right;padding:.25rem .5rem;border-bottom:1px solid #475b80}
+.treasury th:first-child,.treasury td:first-child{text-align:left}
+.treasury details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.treasury label{display:grid;gap:.2rem;margin:.35rem 0}
+.treasury input,.treasury select{max-width:100%}
