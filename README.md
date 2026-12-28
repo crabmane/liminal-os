@@ -20,7 +20,7 @@ Try the [Brief foundry](docs/INDUSTRIAL_DISTRICT.md) in Electron under **Command
 
 Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
 
-The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
+The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. An optional four-second **departure** plays only for **End shift and quit** in Settings; every other way of closing the app is immediate. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
 
 ## What you can explore
 
