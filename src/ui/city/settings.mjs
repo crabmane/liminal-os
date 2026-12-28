@@ -45,6 +45,12 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
     flag('Use a game controller when one is connected', 'city-set-gamepad', 'gamepad'),
     flag('Show passers-by (scenery, nobody real)', 'city-set-passers', 'passersBy'),
     flag('Show traffic (scenery: moving cars and buses that carry nobody)', 'city-set-traffic', 'traffic'),
+    pick('Time of day', 'city-set-clock', [['local', 'Follow this computer\'s clock'], ['dawn', 'Always dawn'], ['noon', 'Always noon'], ['dusk', 'Always dusk'], ['night', 'Always night']], prefs.clock, (v) => set({ clock: v })),
+    pick('Weather', 'city-set-weather', [['auto', 'Automatic'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['rain', 'Rain'], ['fog', 'Fog'], ['snow', 'Snow']], prefs.weather, (v) => set({ weather: v })),
+    text('Automatic weather is made up from the city\'s seed and the calendar on this computer, and is not a forecast. It uses live weather only if you switched that on yourself in Comfort and display, and then only the reading the app already holds. The city asks nobody for the weather or for where you are.', true),
+    pick('Season', 'city-set-season', [['auto', 'By the calendar (northern)'], ['auto-south', 'By the calendar (southern)'], ['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Autumn'], ['winter', 'Winter']], prefs.season, (v) => set({ season: v })),
+    flag('Ambient city sound, when sound is on in Comfort and display (made on this computer, no sound files)', 'city-set-ambience', 'ambience'),
+    flag('Strange hours in the Forgotten District at night (fiction: scenery that changes nothing real)', 'city-set-strange', 'strange'),
     text(PAD_HELP, true),
     text('Reduced motion and low effects follow Comfort and display: the walker never glides between places, and water and lights hold still.', true)));
 

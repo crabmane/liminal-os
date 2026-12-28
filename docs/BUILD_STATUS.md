@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.8 · The Infinite City: the air (M9)
+
+Tenth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.
+
+- **The hour is a choice.** The city follows this computer's clock as before, or stays at dawn, noon, dusk or night.
+- **Seasons.** By the calendar, northern or southern, or one you pick. Leaves turn in autumn and lawns change with them.
+- **Weather that asks nobody.** "Automatic" weather is made up from the city's seed and the calendar, one result for each three-hour slot, and says so: "generated weather, not a forecast". Clear, overcast, rain, fog and, in winter, snow. Or pick one. If you already switched live weather on in Comfort and display, the reading the app holds is used and named as live; the city itself makes no request and learns no place.
+- **You see it.** Clouds dim the sun, fog closes in, rain wets the streets and falls around you, snow drifts. None indoors or in the lightest preset; under reduced motion the drops hang still.
+- **Ambient sound, made here.** Air, wind, rain and the hum of a room, from noise and two tones. No sound files. It plays only while the city is open with sound on in Comfort and display and its own switch on; otherwise no audio is set up at all.
+- **Strange hours, if you want them.** Off by default. Switched on, the Forgotten District at night may show a far figure that is gone when you come near, or a light that flickers on a tower. They are fiction, are marked so where you stand, and change nothing real: a test checks that the view saved nothing but its own view choices.
+- **A test that was looking at half the rules.** The check that city buttons keep their colours under a plugin theme read only every second style rule. It reads them all now; all pass.
+- **Honest limits.** No thunder, no settling snow, no puddles, no music, no traffic or footstep sounds. The strange hours are two kinds of scenery, not a story. The Godot 3D edition has none of this yet (M10).
+- Verified on Linux x64 here (cloud container, Chromium's software WebGL): `npm test` 818 tests, 817 pass, 1 skipped by design (`test/city-atmosphere.test.mjs` is new, 10 tests); `xvfb-run -a npm run accept:city` 43 of 43 in the real window, where noon, autumn and rain are chosen in City controls, rain is counted falling in the 3D view, and the choices are read back from the saved view settings; `xvfb-run -a npm run accept:ui` 83 of 83; the Godot 3D city's headless smoke test still passes on the unchanged contract. Sound was checked against a stand-in for the browser's audio, not heard. Not yet run on Windows, macOS, a Raspberry Pi or a real graphics card.
+
 ## v0.49.7 · The Infinite City: getting around (M8)
 
 Ninth milestone of the Infinite City ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md), [design](city/CITY_DESIGN.md)). Not a published release.

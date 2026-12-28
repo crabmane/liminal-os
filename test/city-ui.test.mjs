@@ -220,7 +220,8 @@ test('city buttons keep their own colours under a plugin theme', () => {
   // two elements). A city rule that sets a button's colours has to outrank that, or its text is
   // left on the theme's background: the Enter prompt was unreadable that way.
   const css = fs.readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/(^|\})\s*([^{}@]+)\{([^}]*)\}/g)].map((m) => [m[2].trim(), m[3]]);
+  // Every rule, one after the other. (An earlier pattern here also swallowed the brace before a rule and so read only every second one.)
+  const rules = [...css.matchAll(/([^{}@]+)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
   let seen = 0;
   for (const [selector, body] of rules) {
     if (!/background:/.test(body)) continue;
@@ -230,5 +231,5 @@ test('city buttons keep their own colours under a plugin theme', () => {
       assert.ok(one.startsWith('.city-layer '), one + ' has to start with .city-layer');
     }
   }
-  assert.ok(seen >= 5, 'the city colours its buttons in ' + seen + ' rules');
+  assert.ok(seen >= 8, 'the city colours its buttons in ' + seen + ' rules');
 });

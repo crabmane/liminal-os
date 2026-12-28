@@ -7,6 +7,7 @@ export * from './looks.mjs';
 export * from './districts.mjs';
 export * from './generate.mjs';
 export * from './schema.mjs';
+export * from './atmosphere.mjs';
 export * from './controls.mjs';
 export * from './meshes.mjs';
 export * from './kit.mjs';

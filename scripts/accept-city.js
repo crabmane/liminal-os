@@ -352,9 +352,20 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const escape = await call(p, 'cityModelMesh', '../../etc/passwd');
   check('The allowlist refuses a model id that is not one', !!escape.error, escape.error);
   await shot(p, 'city-07-build-tools');
+  // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
+  await p.locator('#city-set-clock').selectOption('noon');
+  await p.locator('#city-set-season').selectOption('autumn');
+  await p.locator('#city-set-weather').selectOption('rain');
+  await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return d.weather === 'rain' && d.season === 'autumn' && d.night === '0.00'; }, null, { timeout: 15000 });
   await p.locator('#panel button', { hasText: 'Back to the city' }).click();
-  await p.waitForTimeout(800);
+  await p.waitForTimeout(1200);
+  const air = await p.evaluate(() => ({ ...document.getElementById('city-layer').dataset, words: document.querySelector('#city-layer .city-sky')?.textContent ?? '' }));
+  check('Noon, autumn and rain chosen in City controls are what the city shows' + (webgl ? ', with rain falling in the 3D view' : '') + '; ambient sound stays off while sound is off in Comfort and display',
+    air.words === 'Rain · autumn · chosen in City controls' && air.sky === 'chosen' && (!webgl || Number(air.drops) > 50) && air.ambience === 'off' && air.strange === '0',
+    { words: air.words, drops: air.drops, ambience: air.ambience, strange: air.strange });
   await shot(p, 'city-08-themed-street');
+  const viewChoices = await call(p, 'cityPrefsGet');
+  check('The choices are kept with the other view settings on this computer', viewChoices.value?.weather === 'rain' && viewChoices.value?.season === 'autumn' && viewChoices.value?.clock === 'noon' && viewChoices.value?.strange === false, { weather: viewChoices.value?.weather, season: viewChoices.value?.season, clock: viewChoices.value?.clock });
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();
   check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
   check('No page error after the relaunch', errors.length === 0, errors);

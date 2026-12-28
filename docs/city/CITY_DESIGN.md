@@ -185,6 +185,35 @@ Not built: the monorail (its car is in the kit and can be stood in a street as s
 sit through (every ride is a cut); buses on west-east streets; traffic that stops, turns, parks or
 queues; timetables. Trains at a platform are parts of the room and do not move.
 
+## The air
+
+`src/core/city/atmosphere.mjs` works out the hour, the season and the sky on this computer. The
+city view never fetches anything for them.
+
+| Thing | Where it comes from | The owner's choice (City controls) |
+| --- | --- | --- |
+| The hour | The device clock, read every twenty seconds | Follow the clock, or always dawn, noon, dusk or night |
+| The season | The month on the device clock | By the calendar (northern or southern), or one season. It colours leaves and lawns |
+| The weather | "Automatic": made up from the seed and the calendar, one result per three-hour slot, the same on every computer with that seed, and not a forecast. If the owner already enabled live weather in Comfort and display, the reading the app holds is used instead and named as live | Automatic, or clear, overcast, rain, fog, snow |
+| What the sky does | Clouds dim the sun, mist thickens the fog, rain wets the streets (`weathered`); rain and snow fall around the camera on a renderer layer of their own (`precipitation`) | None indoors or in the lightest preset; under reduced motion drops hang still |
+| Lit windows | Recorded occupancy where a building has a live source, else scenery (M4); brighter at night | |
+| Ambient sound | `src/ui/city/ambience.mjs`: air, wind, rain and a room's hum made from noise and two tones with Web Audio. No sound file, nothing fetched | Plays only while the city is open, sound is on in Comfort and display and "Ambient city sound" is on. With either off, no audio context is created |
+
+The line under the minimap says what the sky is and where it comes from ("Rain · autumn · generated
+weather, not a forecast"). Live weather stays the app's own optional feature with its own consent
+prompt and its rounded location; the city adds no request and learns no place.
+
+**Strange hours** are off until the owner switches them on. Then, in the Forgotten District at
+night only, a block may have one of two things: a dark figure far down the street that is not there
+when you come near, or a light that flickers on a tower. Both are scenery made from the seed and
+the date, both are marked `fiction`, and the place line says "strange hours (fiction)" while one is
+near. They are not agents, records or events of the app. A test walks the district with them on and
+checks that the view called nothing but its usual reads and the saving of its own view choices.
+
+Not built: thunder and lightning; snow that settles; puddles; wind that moves trees; music;
+sounds of traffic or footsteps; a story for the strange hours beyond the two kinds of scenery (the
+casebook remains the app's fiction).
+
 ## Decisions
 
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository

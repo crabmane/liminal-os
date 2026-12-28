@@ -5,7 +5,8 @@
 import { createRenderer, MESH, STRIDE } from './gl.mjs';
 import { project, clamp } from './math.mjs';
 import { createWorld, chunkOf } from './world.mjs';
-import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR, themedEnv, putPart, SLOT_RGB } from './scene.mjs';
+import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR, themedEnv, putPart, putDrops, SLOT_RGB } from './scene.mjs';
+import { createAmbience } from './ambience.mjs';
 import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
 import { figure, seated, badge, WALKER } from './figure.mjs';
@@ -17,7 +18,8 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries,
-  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic } from '../../core/city/index.mjs';
+  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
+  hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
 const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
@@ -36,7 +38,7 @@ export function cityView(ctx) {
   const layer = ctx.layer, doc = layer.ownerDocument, win = doc.defaultView ?? globalThis;
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const canvas = el('canvas', 'city-canvas'), flatCanvas = el('canvas', 'city-flat'), labels = el('div', 'city-labels');
-  const hud = el('div', 'city-hud'), place = el('p', 'city-place'), prompt = el('button', 'city-use'), minimap = el('canvas', 'city-minimap');
+  const hud = el('div', 'city-hud'), place = el('p', 'city-place'), skyLine = el('p', 'city-sky'), prompt = el('button', 'city-use'), minimap = el('canvas', 'city-minimap');
   const bar = el('div', 'city-bar'), stats = el('p', 'city-stats'), trouble = el('p', 'city-trouble'), help = el('p', 'city-help', HELP);
   for (const c of [canvas, flatCanvas]) { c.tabIndex = 0; c.setAttribute('aria-label', 'The Infinite City. ' + HELP + '.'); }
   flatCanvas.hidden = true; prompt.hidden = true; prompt.type = 'button'; trouble.hidden = true;
@@ -59,6 +61,10 @@ export function cityView(ctx) {
   const fleet = [[], [], [], []], TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for the four meshes, rebuilt every frame
   const paintRgb = (hex) => { if (!paints.has(hex)) paints.set(hex, hexRgb(hex)); return paints.get(hex); };
   let shownTraffic = 0, hadTraffic = false;
+  // The air: the sky over the city now, its season, what falls from it, and the ambient sound.
+  let sky = null, season = 'summer', shownSeason = null, hours = 12, shownDrops = 0, hadDrops = false, strange = [];
+  const drops = [[], [], [], []], ambience = createAmbience(win);
+  const SHADE = { skin: [0.05, 0.05, 0.06], top: [0.04, 0.04, 0.05], bottom: [0.03, 0.03, 0.04], hair: [0.03, 0.03, 0.03] };
   let spot = null;   // the stairs of a subway station or a bus stop within reach on the street: { kind, id, label, distance, ... }
   let inside = null; // { building, room, kind, back, shown } while the walker is in a room, on a service level or in a passage
   let above = null;  // { building, roof } while the walker stands on a building's roof, out in the city
@@ -113,7 +119,7 @@ export function cityView(ctx) {
   const standing = () => { const off = inside ? inside.back : above ? doorBack(above.building) : null; return off ?? { x: player.x, z: player.z }; };
   const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id),
     route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
-  hud.append(place, prompt, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
+  hud.append(place, skyLine, prompt, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
   function apply() {
@@ -134,7 +140,7 @@ export function cityView(ctx) {
   // Change one or more choices, show them at once and save them in the profile.
   async function setPrefs(change, { save = true } = {}) {
     prefs = normalizePrefs({ ...prefs, ...change }, prefs);
-    apply();
+    apply(); envDue = 0;
     if (!save) return prefs;
     try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); apply(); }
     catch (e) { ctx.say(e.message); }
@@ -481,6 +487,9 @@ export function cityView(ctx) {
     return null;
   }
   function refreshHud(now) {
+    // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
+    const sound = ctx.display?.()?.sound ?? null;
+    layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? inside.kind : above ? 'roof' : 'street', sky, night: env.night });
     layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
     if (inside || above) {
       const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
@@ -498,7 +507,8 @@ export function cityView(ctx) {
     const outer = d ? null : world.block(chunkOf(player.x), chunkOf(player.z)).districtId;
     const grid = d ? null : districtAt(chunkOf(player.x), chunkOf(player.z)).grid;
     const where = d ? d.n + ' ' + d.name : saved.edits?.districts?.[outer]?.name ?? outerName(saved.seed, grid[0], grid[1]);
-    if (place.textContent !== where) place.textContent = where;
+    const shownWhere = strange.length ? where + ' · strange hours (fiction)' : where;
+    if (place.textContent !== shownWhere) place.textContent = shownWhere;
     layer.dataset.district = d ? d.id : 'outer';
     near = world.door(player.x, player.z);
     spot = spotNear();
@@ -537,7 +547,20 @@ export function cityView(ctx) {
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
     if (!world.ready) return;
     if (now >= liveDue) { liveDue = now + 15000; void readLive(); }
-    if (now >= envDue) { envDue = now + 20000; const t = new Date(); env = envAt(t.getHours() + t.getMinutes() / 60); layer.dataset.night = env.night.toFixed(2); }
+    if (now >= envDue) {
+      // The hour, the season and the sky, read again every twenty seconds and after a change in City controls.
+      envDue = now + 20000;
+      const date = new Date();
+      hours = hoursOf(prefs.clock, date); season = seasonOf(prefs.season, date);
+      sky = skyOf({ seed: saved.seed, date, choice: prefs.weather, season, live: ctx.sky?.() ?? null });
+      env = weathered(envAt(hours), sky);
+      if (season !== shownSeason) { shownSeason = season; world.set({ season }); if (inside) inside.shown = false; }
+      // Strange hours: at most one thing per block near the walker, only where the owner switched them on.
+      strange = [];
+      if (prefs.strange && !inside) { const cx = chunkOf(player.x), cz = chunkOf(player.z), day = date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate(); for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const e = strangeAt(saved.seed, world.block(i, j), hours, day); if (e) strange.push(e); } }
+      Object.assign(layer.dataset, { night: env.night.toFixed(2), weather: sky.kind, season, sky: sky.source, strange: String(strange.length) });
+      if (skyLine.textContent !== sky.words) skyLine.textContent = sky.words;
+    }
     const m = mode(), held = withPad(dt);
     const moving = { ...held, sprint: prefs.toggleSprint ? sprinting : held.sprint };
     if (m === 'free') stepFree(free, moving, dt);
@@ -566,6 +589,11 @@ export function cityView(ctx) {
       dynamic.length = 0;
       if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
       drawPeople(cam, now);
+      // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
+      if (!inside) for (const e of strange) {
+        if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
+        else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (reduced() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
+      }
       // Traffic: vehicles on the streets around the camera, from the seed and the clock. Scenery:
       // they carry nobody and stop for nothing. Left out indoors, in the lightest preset and when
       // switched off; under reduced motion they stand where they were when the city opened.
@@ -583,6 +611,14 @@ export function cityView(ctx) {
       renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
       if (shownTraffic || hadTraffic) for (let mesh = 0; mesh < fleet.length; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
       hadTraffic = shownTraffic > 0;
+      // Rain and snow fall around the camera out of doors. None in the lightest preset; under reduced motion they hang still.
+      for (const list of drops) list.length = 0;
+      const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], reduced() ? 0 : now / 1000, preset().drops ?? 260);
+      if (falling.length) putDrops(drops[MESH.box], falling, sky.fall === 'snow');
+      shownDrops = falling.length;
+      if (shownDrops || hadDrops) renderer.upload(MESH.box, new Float32Array(drops[MESH.box]), drops[MESH.box].length / STRIDE, 3);
+      hadDrops = shownDrops > 0;
+      layer.dataset.drops = String(shownDrops);
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
       const air = themedEnv(env, THEMES[saved.edits?.theme]);
       const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
@@ -620,7 +656,7 @@ export function cityView(ctx) {
     close() {
       if (!active) return;
       leave(true);
-      active = false; layer.hidden = true; travel.close(); card.close();
+      active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;
       ctx.closed?.();

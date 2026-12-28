@@ -542,6 +542,7 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-place{position:absolute;left:12px;top:10px;margin:0;padding:3px 8px;font:700 11px var(--pixel);letter-spacing:.08em;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.2)}
 .city-layer .city-use{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 62px);max-width:min(560px,calc(100% - min(370px,42vw) - 40px));padding:6px 12px;font:700 12px var(--pixel);color:#10131c;background:#ffe7a8;border:2px solid #10131c;cursor:pointer}
 .city-layer .city-use[disabled]{color:#d8dbe6;background:rgba(10,12,18,.82);border-color:rgba(255,255,255,.3);cursor:default}
+.city-sky{position:absolute;left:12px;top:226px;margin:0;font:10px var(--pixel);color:#c9d3ee;text-shadow:0 1px 0 #000;pointer-events:none}
 .city-minimap{position:absolute;left:12px;top:40px;width:168px;height:168px;border:1px solid rgba(255,255,255,.3);image-rendering:pixelated;pointer-events:none}
 .city-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 8px);display:flex;flex-wrap:wrap;gap:6px}
 .city-layer .city-bar button,.city-layer .city-bar select{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(10,12,18,.82);border:1px solid rgba(255,255,255,.3);cursor:pointer}

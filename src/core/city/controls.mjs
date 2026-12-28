@@ -1,6 +1,8 @@
 // The city view's choices for this computer: graphics, camera, comfort and the key for every action.
 // Pure data and checks, shared by the window (which applies them) and the main process (which
 // saves them in the profile). A saved file never breaks the view: a bad value falls back.
+import { CLOCKS, WEATHERS, SEASON_CHOICES } from './atmosphere.mjs';
+
 export const PRESET_IDS = Object.freeze(['ps1', 'ps2', 'modern', 'lite', 'flat']);
 export const MODE_IDS = Object.freeze(['first', 'third', 'iso', 'top', 'free']);
 export const ACTIONS_LIST = Object.freeze([
@@ -49,10 +51,13 @@ export function validKeys(map) {
 }
 export const VIEW_DEFAULTS = Object.freeze({
   preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
+  clock: 'local', weather: 'auto', season: 'auto', ambience: true, strange: false,
   keys: DEFAULT_KEYS,
 });
 const RANGE = Object.freeze({ fov: [50, 100], sensitivity: [1, 10] });
-const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'traffic']);
+const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'traffic', 'ambience', 'strange']);
+// Choices with a fixed list: the hour the city is lit for, its weather and its season (atmosphere.mjs).
+const CHOICES = Object.freeze({ clock: CLOCKS, weather: WEATHERS, season: SEASON_CHOICES });
 const copyKeys = (keys) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, [...v]]));
 
 // Actions that came after the first saved key maps (0.49.1). A key map saved before an action
@@ -78,6 +83,7 @@ export function normalizePrefs(input = {}, base = VIEW_DEFAULTS) {
   };
   for (const [field, [lo, hi]] of Object.entries(RANGE)) out[field] = Number.isInteger(src[field]) && src[field] >= lo && src[field] <= hi ? src[field] : base[field];
   for (const flag of FLAGS) out[flag] = typeof src[flag] === 'boolean' ? src[flag] : base[flag];
+  for (const [field, list] of Object.entries(CHOICES)) out[field] = list.includes(src[field]) ? src[field] : base[field];
   let keys = base.keys;
   if (src.keys !== undefined) { try { keys = validKeys(withNewActions(src.keys)); } catch { keys = base.keys; } }
   out.keys = copyKeys(keys);

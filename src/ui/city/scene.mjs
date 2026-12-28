@@ -2,7 +2,7 @@
 // Every solid is one of four unit meshes, so a whole district is a handful of draw calls.
 import { MESH, KIND, STRIDE } from './gl.mjs';
 import { hexRgb } from './math.mjs';
-import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS, idNumber, roofOf } from '../../core/city/index.mjs';
+import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS, idNumber, roofOf, SEASON_LOOK } from '../../core/city/index.mjs';
 
 export const PRESETS = Object.freeze({
   ps1: Object.freeze({ id: 'ps1', label: 'Retro PS1', height: 240, snap: true, dither: true, smooth: false, radius: 2, fog: 1.7, labels: 6 }),
@@ -38,21 +38,23 @@ export function putPart(out, id, x, y, z, quarter = 0, slots = SLOT_RGB, palette
 // signs and streetlights, without street furniture, door frames or roof clutter.
 // theme is one of THEMES: it tints the walls and colours the lamps, nothing else.
 const themed = new Map();
-function paletteOf(theme) {
-  if (!themed.has(theme)) themed.set(theme, { ...P, lamp: hexRgb(theme.lamp) });
-  return themed.get(theme);
+// The palette under a theme and in a season: the theme colours the lamps, the season the leaves and the lawns.
+function paletteOf(theme, season = 'summer') {
+  const key = theme.name + '|' + season;
+  if (!themed.has(key)) { const look = SEASON_LOOK[season] ?? SEASON_LOOK.summer, mul = (c, m) => c.map((v, i) => Math.min(1, v * m[i])); themed.set(key, { ...P, lamp: hexRgb(theme.lamp), leaf: mul(P.leaf, look.leaf), grass: mul(P.grass, look.grass) }); }
+  return themed.get(key);
 }
-export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () => null, lod = 0, theme = THEMES.standard } = {}) {
+export function buildBlock(block, { preset = PRESETS[DEFAULT_PRESET], lit = () => null, lod = 0, theme = THEMES.standard, season = 'summer' } = {}) {
   const out = [[], [], [], []], box = out[MESH.box], wedge = out[MESH.wedge];
   const d = district(block.districtId), ground = d ? hexRgb(d.ground) : OUTER_GROUND, accent = d ? hexRgb(d.color) : OUTER_ACCENT;
   const x0 = block.cx * CHUNK, z0 = block.cz * CHUNK, mid = CHUNK / 2, bm = ROAD + (CHUNK - ROAD) / 2, bs = CHUNK - ROAD;
   put(box, x0 + mid, -0.3, z0 + mid, CHUNK, 0.3, CHUNK, ASPHALT);
   // A block's two streets: asphalt with a centre line, or paving when the owner closed them to traffic.
-  const walk = block.street === 'walk', palette = paletteOf(theme), tw = theme.wall;
+  const walk = block.street === 'walk', palette = paletteOf(theme, season), tw = theme.wall;
   put(box, x0 + ROAD / 2, 0, z0 + mid, ROAD, 0.05, CHUNK, walk ? PAVING : ASPHALT, 0, walk ? KIND.plain : KIND.road);
   put(box, x0 + mid, 0, z0 + ROAD / 2, CHUNK, 0.05, ROAD, walk ? PAVING : ASPHALT, 0, walk ? KIND.plain : KIND.road);
   put(box, x0 + bm, 0, z0 + bm, bs, 0.18, bs, CONCRETE);
-  const inner = block.pattern === 'park' ? GRASS : block.pattern === 'plaza' ? PAVING : shade(ground, 1.15);
+  const inner = block.pattern === 'park' ? palette.grass : block.pattern === 'plaza' ? PAVING : shade(ground, 1.15);
   put(box, x0 + bm, 0.18, z0 + bm, bs - 4, 0.04, bs - 4, inner);
 
   const full = lod === 0 && preset.props !== false, street = { ...SLOT_RGB, $accent: accent };
@@ -119,6 +121,11 @@ export function buildRoom(room) {
   const slots = { ...SLOT_RGB, $accent: rgb(room.slots.$accent), $wall: rgb(room.slots.$wall) };
   for (const p of room.parts) putPart(out, p.part, p.x, p.y, p.z, p.rot, slots);
   return out.map((list) => new Float32Array(list));
+}
+// Rain or snow as instances: thin streaks or small flakes, one box each. drops is precipitation()'s list.
+const RAIN = [0.62, 0.68, 0.78], SNOW = [0.93, 0.95, 0.98];
+export function putDrops(list, drops, snow) {
+  for (const [x, y, z, len] of drops) put(list, x, y, z, snow ? 0.07 : 0.025, len, snow ? 0.07 : 0.025, snow ? SNOW : RAIN);
 }
 export function join(parts) {
   let total = 0;
