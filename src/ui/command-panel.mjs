@@ -74,6 +74,9 @@ function eventText(e,names,titles){
     case 'route.saved':return who+'’s route was saved with '+d.fallbacks+' fallback'+(d.fallbacks===1?'':'s');
     case 'route.fallback':return who+' moved from '+d.from+' to '+d.to+' · '+task;
     case 'provider.health':return d.provider+' '+d.model+' · '+(d.ok==='yes'?'reachable':d.ok==='no'?'not reachable':'not asked');
+    case 'campaign.saved':return 'Campaign Desk: a campaign was '+(['planned','running','finished'].includes(d.state)?'marked '+d.state:d.state);
+    case 'campaign.piece':return 'Campaign Desk: a piece was '+d.state.replace('_',' ');
+    case 'campaign.proposal':return d.state==='asked'?who+' was asked for a draft of a campaign piece · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:'Campaign Desk: a draft proposal was '+d.state;
     case 'ledger.entry':return 'Ledger: '+(d.kind==='revenue'?'a revenue':'an expense')+' entry was '+d.state;
     case 'ledger.recurring':return 'Ledger: a recurring item was '+d.state;
     case 'ledger.price':return 'Ledger: your price for '+d.provider+' '+d.model+' was '+(d.removed?'removed':'saved');

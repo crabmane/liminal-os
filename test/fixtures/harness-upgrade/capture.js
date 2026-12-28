@@ -112,6 +112,17 @@ try {
     const item = /Recurring item ([0-9a-f]{8})/.exec(cli('ledgerRepeat', 'ledger', 'repeat', '--kind', 'expense', '--amount', '1200', '--currency', 'EUR', '--category', 'rent', '--every', 'month', '--day', '2026-01-31').out)?.[1];
     if (item) cli('ledgerPost', 'ledger', 'post', item);
     cli('ledgerPrice', 'ledger', 'price', '--provider', 'ollama', '--model', 'qwen3:8b', '--in-price', '0.50', '--out-price', '1.50', '--currency', 'EUR');
+    // Campaign Desk: one piece approved and recorded as published, one left in review, one with a scripted (not AI) proposal waiting.
+    const camp = /Campaign ([0-9a-f]{8})/.exec(cli('campaignNew', 'campaign', 'new', '--project', 'atlas', '--name', 'Spring charts', '--goal', 'Sell the new charts.', '--from', '2027-03-01', '--to', '2027-03-31').out)?.[1];
+    if (camp) {
+      const piece = (label, title, body) => /Added piece ([0-9a-f]{8})/.exec(cli(label, 'campaign', 'piece', camp, '--kind', 'post', '--title', title, ...(body ? ['--body', body] : []), '--day', '2027-03-05').out)?.[1];
+      const out = piece('pieceOut', 'Charts are here', 'The new charts are in.');
+      if (out) { cli('pieceSubmit', 'campaign', 'submit', out); cli('pieceApprove', 'campaign', 'approve', out); cli('piecePublished', 'campaign', 'published', out, '--url', 'https://example.com/news/1'); }
+      const waits = piece('pieceWaits', 'Second note', 'More charts soon.');
+      if (waits) cli('pieceSubmit2', 'campaign', 'submit', waits);
+      const drafted = piece('pieceDrafted', 'Third note');
+      if (drafted) { cli('pieceDraft', 'campaign', 'draft', drafted, '--agent', 'bo', '--body', 'Short.'); cli('pieceRun', 'run'); }
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

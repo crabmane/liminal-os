@@ -1998,6 +1998,56 @@ let app;
     check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Campaign Desk, opened from the Infinite Mall menu. A campaign and a
+  // piece are written through the real window; the piece is approved as worded, reworded (which
+  // takes the approval away), and removed with its campaign. Nothing is published and no task is made.
+  try {
+    const deskNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const d = await window.mall.scopedCall(w, 'harnessCampaigns');
+      return { desk: d, one: d.campaigns[0] ? await window.mall.scopedCall(w, 'harnessCampaign', d.campaigns[0].id) : null }; });
+    const before = await hrState();
+    await p.locator('#district-strip [data-district="mall"]').click({ timeout: 10000 });
+    await click(p, 'Campaign Desk');
+    await p.locator('#panel section.campaigns').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await deskNow();
+    if (!(await p.locator('#panel details.campaigns-add').last().evaluate(d => d.open))) await p.locator('#panel details.campaigns-add summary').last().click({ timeout: 10000 });
+    await p.fill('[aria-label="New campaign name"]', 'Acceptance campaign', { timeout: 10000 });
+    await p.fill('[aria-label="New campaign goal"]', 'Checked in a real window.');
+    await click(p, 'Save new campaign');
+    await p.getByRole('button', { name: 'Close Acceptance campaign', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    await p.fill('[aria-label="New piece title"]', 'Acceptance piece', { timeout: 10000 });
+    await p.fill('[aria-label="New piece text"]', 'Said once.');
+    await click(p, 'Save new piece');
+    await click(p, 'Send Acceptance piece for review');
+    const inReview = await deskNow();
+    const noShortcut = await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).count();
+    await click(p, 'Approve Acceptance piece as worded');
+    await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const approved = await deskNow(), shownDesk = (await p.locator('#panel section.campaigns').innerText()).toLowerCase();
+    await shot(p, 'campaign-desk');
+    await click(p, 'Reword Acceptance piece');
+    await p.fill('[aria-label="Text of Acceptance piece"]', 'Said twice.', { timeout: 10000 });
+    await click(p, 'Save Acceptance piece');
+    await p.getByRole('button', { name: 'Send Acceptance piece for review', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const reworded = await deskNow();
+    const gone = await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).count();
+    await click(p, 'Remove Acceptance campaign');
+    await click(p, 'Remove Acceptance campaign and its 1 piece for good');
+    await p.getByRole('button', { name: 'Close Acceptance campaign', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+    const end = await deskNow(), after = await hrState();
+    const parts = {
+      emptyAtStart: start.desk.campaigns.length === 0,
+      review: inReview.one?.list[0]?.state === 'review' && noShortcut === 0,
+      approved: approved.one?.list[0]?.state === 'approved' && approved.one.list[0].approvalHolds === true && /approved · approved as worded/.test(shownDesk),
+      rule: /nothing here publishes, mails or buys an advertisement/.test(shownDesk),
+      rewordedIsADraft: reworded.one?.list[0]?.state === 'draft' && reworded.one.list[0].body === 'Said twice.' && reworded.one.list[0].approvalHolds === false && gone === 0,
+      removed: end.desk.campaigns.length === 0,
+      nothingRan: after.tasks.length === before.tasks.length && after.approvals.length === before.approvals.length,
+    };
+    check('The Campaign Desk approves a piece as worded and takes the approval away when it is reworded, with nothing published, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Campaign Desk approves a piece as worded and takes the approval away when it is reworded, with nothing published, in the real window', false, String(e));
+  }
+
   // Enterprise District: the Ledger, opened from the Observatory menu. An entry is recorded and
   // removed through the real window; the sums on the page are the record's; model calls with no
   // price written show no cost; nothing is paid, and no task is made.

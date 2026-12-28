@@ -14,6 +14,7 @@ const {restoreLibrary}=require('../harness/library');
 const {restoreMemoryBank}=require('../harness/memory');
 const {restorePlanning}=require('../harness/planning');
 const {restoreModels}=require('../harness/models');
+const {restoreCampaigns}=require('../harness/campaigns');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -151,6 +152,8 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=17)restoreMemoryBank(db);
     if(schema>=18)restorePlanning(db);
     if(schema>=19)restoreModels(db);
+    // An approval of a campaign piece is the owner's decision in this app: it is asked again.
+    if(schema>=22)restoreCampaigns(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

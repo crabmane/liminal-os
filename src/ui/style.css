@@ -579,6 +579,14 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .crm ol.crm-history li{overflow-wrap:anywhere;margin:.35rem 0}
 .crm p,.crm strong,.crm span{overflow-wrap:anywhere}
 
+/* Campaign Desk (Enterprise District) */
+.campaigns details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.campaigns label{display:grid;gap:.2rem;margin:.35rem 0}
+.campaigns textarea,.campaigns input[type=text],.campaigns select{max-width:100%}
+.campaigns pre.campaigns-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.campaigns pre.campaigns-proposal{border-style:dashed}
+.campaigns p,.campaigns strong,.campaigns span{overflow-wrap:anywhere}
+
 /* Ledger (Enterprise District) */
 .ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .ledger label{display:grid;gap:.2rem;margin:.35rem 0}

@@ -498,7 +498,7 @@ the one it depends on is verified.
 | 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
-| 6 | CRM (6a, done); ledger (6b, done); campaigns, media queue (open) | A limit pauses real work; nothing is sent or published without approval |
+| 6 | CRM (6a, done); ledger (6b, done); campaigns (6c, done); media queue (open) | A limit pauses real work; nothing is sent or published without approval |
 | 7 | Engineering and web production flows | A site preview is built locally and checked |
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
@@ -740,6 +740,43 @@ and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 s
 Limits, said plainly: no exchange rates; no taxes or invoices; a budget written at headquarters is
 still a plan and is not compared here yet; a cost alert in money is not built (limits that pause
 work are in tokens, in the Treasury); no bill has been matched against an estimate.
+
+### 6c · Campaign Desk: approval before anything goes out (done at source and window level, 2026-12-28)
+
+Marketing campaigns as the organization's own plan of what to say, where and when (schema 22:
+`campaigns`, `campaign_pieces`). Nothing is published from here: the app has no way to post,
+mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
+
+- **A campaign** belongs to a project and has a name, a goal, an audience, first and last days,
+  and is planned, running or finished.
+- **A piece** (post, e-mail, article, advertisement, page, other) has a channel, a title, a text
+  and a day. It goes draft, review, approved, published. The calendar lists pieces by day.
+- **Approval is the owner's, for the exact wording.** Approving keeps a hash of the title and
+  text. A new title or text after it sends the piece back to draft; a new day or channel does
+  not. A piece is recorded as published only if it is approved as it stands, and "published" is
+  the owner's record that they put it out themselves, with an https address if they give one.
+  A published piece is kept as it went out.
+- **An agent's draft is a proposal.** The owner asks one agent for a draft as a real task in the
+  campaign's project. The agent is handed the campaign, the piece and the organization's brand
+  notes from headquarters as quoted data. Its report is kept beside the piece; the owner uses it
+  or drops it. It never becomes the piece by itself, and it approves nothing.
+- **Restore.** A restored backup brings no approval back: an approved piece is in review again.
+  A piece recorded as published stays a record only if its words are the ones that were
+  approved. The restore test fails with the rule set aside.
+
+Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). Command line:
+`campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|
+draft|use|drop`.
+
+Checked: `test/harness-campaigns.test.js` (5), `test/campaigns-ui.test.mjs` (a scripted (not AI)
+agent writes the proposal), the schema 22 fixture, and a real-window step in accept:ui. `npm run
+check`: 833 tests, 832 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 100 of 100.
+Picture: [evidence/campaign-desk.png](evidence/campaign-desk.png).
+
+Limits, said plainly: nothing is published, so there is no sending or posting to gate yet; when
+an integration can publish, it must take only a piece whose approval holds, and that is not
+built. No analytics, SEO checks, advertisement spend or competitor notes. No live model has
+written a draft here.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

@@ -30,6 +30,7 @@ const { ApprovalOffice } = require('./approval-office');
 const { Models } = require('./models');
 const { Crm } = require('./crm');
 const { Ledger } = require('./ledger');
+const { Campaigns } = require('./campaigns');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -169,6 +170,7 @@ class Harness {
     this.models = new Models(this);
     this.crm = new Crm(this);
     this.ledger = new Ledger(this);
+    this.campaigns = new Campaigns(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     if (expire) this.memory.expire();
@@ -433,6 +435,7 @@ class Harness {
       if (!sales) this.automation.taskFinished({ ...t, status, result, error });
       this.planning.taskFinished({ ...t, status, result, error });
       this.crm.taskFinished({ ...t, status, result, error });
+      this.campaigns.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;

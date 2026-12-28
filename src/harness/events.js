@@ -101,6 +101,10 @@ const TYPES = Object.freeze({
   'crm.entry': { contactId: 's', kind: ['note', 'call', 'meeting', 'message'] },
   'crm.draft': { contactId: 's', state: ['asked', 'filed', 'ended'], offDevice: 'b' },
   'crm.imported': { added: 'i', skipped: 'i' },
+  // The Campaign Desk: a campaign, a piece and an agent's proposal, by id and state.
+  'campaign.saved': { campaignId: 's', state: ['created', 'changed', 'removed', 'planned', 'running', 'finished'] },
+  'campaign.piece': { campaignId: 's', pieceId: 's', state: ['added', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'published', 'removed'] },
+  'campaign.proposal': { pieceId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
   // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
   'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
   'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
