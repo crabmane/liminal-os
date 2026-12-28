@@ -8522,3 +8522,64 @@ All new audit synthetic cases passed in the full run. No native or
 fresh live registry proof. NF-046-1 remains uncredited. Frontier narrow
 81/400 (20.25%), broad 0/100, Master exits 0/8 unchanged; no release or
 completion claim.
+
+### Nonshipping PCK comparison integration — fresh UID-cache divergence
+
+Integrated the independently reviewed read-only diagnostic candidate
+6f7580ae390fab900d49587cd59da4379107deb3 (tree
+d4f688ef6f05eace736747668a81e71fbc09eec8) into staging 6ec088b2.
+A cloud transport disconnect interrupted the first full run and erased
+its temporary checkout; the true clean merge was reconstructed in the
+persistent workspace at a9c0a36d8620512fbd22167056b568e66fc82b3a,
+tree 55b3db6077431f990ce400130d2cbf511a24ced4, with the same ordered
+parents 6ec088b2a3ec1e647402444b2ac9fedd887b3133 and
+6f7580ae390fab900d49587cd59da4379107deb3, common ancestor 5ae67144.
+The recovered tree exactly matches the first local merge tree. Independent
+review approved the exact four experiment-only leaves (325 additions,
+4 deletions). The legacy 109-member API and known manifest stay pinned;
+no sidecar, executable, official export template, shipping preset, CI,
+release verifier, or acceptance threshold was modified.
+
+Six actual comparator synthetic test methods passed again. Two retained
+clean-author standalone resource packs (2,663,120 bytes each, whole
+SHA-256 319138ef417a389e1d5915585ffb2dc953aa6795aea3bf396aea05d172078f07)
+passed strict validation, exit 0 identical: 157 common, 0 changed,
+missing, extra or moved; common member-set SHA-256
+f6f383b448985a218189539e13f65defe6c0227a487e5b703287fd9b0a96cc57.
+A relative input containing ".." correctly returned refused, exit 1;
+the actual canonical absolute-path pair returned exit 0. The earlier
+separately recorded integrated 8e3e4f33... pair was not retained here.
+
+A fresh standalone resource pack was exported from an isolated Git
+archive of the current Godot 3D subtree
+649e8fb46ad6787e866b2d8e34255f74d702b874 (identical to f2a2d8f5;
+only README differs from the clean-author a77b8b08 subtree), using the
+actual Godot 4.8.0 editor 6b1d9928d. Import and Linux x64 Preview
+resource-only export exited 0. Fresh 2,663,120 bytes, whole SHA-256
+7164e522eef447cfac72d221d0e30e1d25e13755d818002a126be789cbe7c2e9.
+The strict diagnostic against the retained author pack returned exit 3,
+member-different: 157 common, 1 changed, 0 missing/extra, 96 moved;
+fresh member-set SHA-256
+541a3b50d7309b21c4ede4cd46fa9e2296c267f7396a0a70f8e954108a880cda.
+A separate local bounded-parser inspection of these actual public-source
+packs isolated the sole changed payload to generated .godot/uid_cache.bin:
+2,351 bytes on each side, 231 bytes differ, respective payload SHA-256
+ea7bebb3be6a13f3ea935473f93191cc89a717287688fb16e98657b8a16e21be and
+799ccf032d37226dfd9d18f2220b2c9053cd947133d1430897029de94ff0ca50.
+This fresh result is not placement-only; it blocks a whole-file
+reproducibility claim. It does not prove why the generated UID cache
+differs. No normalization, rewriting, executable launch or gate change
+was attempted. Actual fresh pack and logs remain local research evidence.
+
+Exact same lockfile dependency files copied from the prior audited
+checkout; npm ls --all exit 0, no network install or audit. Actual full
+expanded source regression after recovery, Node 24.24.0, Godot 4.8,
+six existing local fixture flags at concurrency 2: 1817 total,
+1795 passed, 3 skipped, 19 failed, zero cancelled, exit 1.
+All 19 failing cases remain the established Discord AF_UNIX listen
+EPERM on the restricted host, with 19 matching errors and codes.
+Actual CORE scripted-offline rehearsal exit 0 and cloudUsd 0.
+This diagnostic does not authenticate packs or replace a native gate.
+No native artifact, cross-machine/device benchmark, release, or new
+feature-criterion credit. Frontier narrow 81/400 (20.25%), broad 0/100,
+Master exits 0/8 remain unchanged.
