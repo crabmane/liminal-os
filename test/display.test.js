@@ -13,12 +13,13 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(display.normalize(), { ...display.DEFAULTS, sound: { ...display.DEFAULTS.sound } });
   assert.deepEqual(display.normalize(null), display.normalize());
   assert.equal(display.normalize().lighting, 'local');
-  const odd = display.normalize({ motion: 'spin', effects: 'ultra', lighting: 'noon', scale: 175, gpu: true, theme: 'x',
+  assert.equal(display.normalize().map, 'flat', 'the 3D colony map is a choice, never the start');
+  const odd = display.normalize({ motion: 'spin', effects: 'ultra', lighting: 'noon', scale: 175, gpu: true, theme: 'x', map: '4d',
     sound: { on: 'yes', volume: 101, approval: 0, extra: 1 } });
   assert.deepEqual(odd, display.normalize());
-  const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  assert.deepEqual(good, { idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);

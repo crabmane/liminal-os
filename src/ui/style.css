@@ -722,3 +722,28 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .treasury details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .treasury label{display:grid;gap:.2rem;margin:.35rem 0}
 .treasury input,.treasury select{max-width:100%}
+/* The colony map in 3D (src/ui/map3d): the picture lies over the flat map, which stays drawn under it. */
+body[data-map3d="on"] #mall-map{visibility:hidden}
+.map3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.map3d-canvas:focus-visible{outline:2px solid #ffe7a8;outline-offset:-2px}
+.map3d-labels{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;pointer-events:none}
+.map3d-labels:not(.near) .map3d-gate span,.map3d-labels:not(.near) .map3d-door{display:none}
+body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:rgba(13,10,34,.74)}
+.map3d-label{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;padding:3px 8px 3px 4px;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;color:#f3eeff;background:rgba(18,13,44,.9);border:1px solid var(--district);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:auto;touch-action:none;cursor:pointer;user-select:none}
+.map3d-label[hidden]{display:none}
+.map3d-label strong{font-size:10px}
+.map3d-more{margin-left:6px;font-size:8.5px;opacity:.85}.map3d-more:empty{display:none}
+.map3d-num{grid-row:span 2;padding:4px 5px;border-radius:2px;font-weight:700;color:#0d0a22}
+.map3d-status{font-size:8.5px;color:var(--district);min-height:1em}
+.map3d-label.behind:not(.current){opacity:.32}
+.map3d-label:hover{border-color:#fff0c2;opacity:1}
+.map3d-label.current{border-color:#ffe7a8;box-shadow:0 0 0 1px #ffe7a8,0 0 14px rgba(255,231,168,.35)}
+.map3d-label.alert::after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;border:1px solid #0d0a22}
+.map3d-gate{position:absolute;left:0;top:0;padding:1px 6px;font:700 8.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:#cdbcff;background:rgba(18,13,44,.72);border:1px dashed #8f7bd6;pointer-events:none}
+.map3d-gate[hidden]{display:none}
+.map3d-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 26px);z-index:2;display:flex;gap:6px}
+.map3d-bar[hidden]{display:none}
+.map3d-bar button{min-height:30px;padding:4px 10px;font:700 12px var(--pixel)}
+.map3d-bar button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
+/* The card of a picked crew member stands on the switch, not over it. */
+body[data-map="colony"] .inspect{bottom:calc(var(--bar-h,54px) + 62px)}

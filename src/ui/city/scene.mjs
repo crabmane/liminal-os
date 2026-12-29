@@ -5,11 +5,15 @@ import { hexRgb } from './math.mjs';
 import { CHUNK, ROAD, district, typeOf, opensOf, LOOKS, PALETTE, THEMES, part, place, SLOT_DEFAULTS, idNumber, roofOf, SEASON_LOOK } from '../../core/city/index.mjs';
 
 export const PRESETS = Object.freeze({
+  // fine: drawn by the renderer's second pipeline (cine/pipeline.mjs). lines is the most rows of pixels it draws.
+  cine: Object.freeze({ id: 'cine', label: 'Cinematic', fine: true, height: 0, lines: 1440, dpr: 2, snap: false, dither: false, smooth: true, radius: 5, fog: 0.5, labels: 14, drops: 900 }),
   ps1: Object.freeze({ id: 'ps1', label: 'Retro PS1', height: 240, snap: true, dither: true, smooth: false, radius: 2, fog: 1.7, labels: 6 }),
   ps2: Object.freeze({ id: 'ps2', label: 'Enhanced PS2', height: 448, snap: false, dither: false, smooth: false, radius: 3, fog: 1.0, labels: 10 }),
   modern: Object.freeze({ id: 'modern', label: 'Modern atmospheric', height: 0, dpr: 1.5, snap: false, dither: false, smooth: true, radius: 4, fog: 0.8, labels: 14 }),
   lite: Object.freeze({ id: 'lite', label: 'Ultra-lightweight', height: 180, snap: false, dither: false, smooth: false, windows: false, props: false, radius: 1, fog: 2.4, labels: 4 }),
 });
+// Left to choose for itself, the city is Cinematic where a graphics card draws it and Enhanced PS2 elsewhere.
+export const AUTO = 'auto', AUTO_LABEL = 'Automatic'; // short: the list in the city's bar is as wide as its longest entry
 export const DEFAULT_PRESET = 'ps2';
 
 // The shared look table (src/core/city/looks.mjs) as renderer colours.
@@ -126,8 +130,8 @@ export function buildRoom(room) {
 }
 // Rain or snow as instances: thin streaks or small flakes, one box each. drops is precipitation()'s list.
 const RAIN = [0.62, 0.68, 0.78], SNOW = [0.93, 0.95, 0.98];
-export function putDrops(list, drops, snow) {
-  for (const [x, y, z, len] of drops) put(list, x, y, z, snow ? 0.07 : 0.025, len, snow ? 0.07 : 0.025, snow ? SNOW : RAIN);
+export function putDrops(list, drops, snow, thin = 1) {
+  for (const [x, y, z, len] of drops) put(list, x, y, z, (snow ? 0.07 : 0.025) * thin, snow ? len * thin : len, (snow ? 0.07 : 0.025) * thin, snow ? SNOW : RAIN);
 }
 export function join(parts) {
   let total = 0;
