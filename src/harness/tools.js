@@ -76,6 +76,14 @@ const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\
 const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
 const clip = (s, max = OUT_MAX) => (s.length > max ? s.slice(0, max) + `\n[cut at ${max} characters]` : s);
 
+// A repository's own folder holds settings that can name a program for Git to run (a filter or a
+// text conversion, switched on by a .gitattributes line). A file tool that could write there would
+// turn one approved write into a program run, so no file tool reaches it, to read or to write.
+// The test is the one Git itself makes for a tree entry: any letter case, the short name Windows
+// gives the folder, and the characters macOS leaves out when it compares names.
+const HFS_IGNORED = /[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g;
+const repoFolder = (name) => { const n = name.replace(HFS_IGNORED, '').toLowerCase(); return n === '.git' || /^git~\d+$/.test(n); };
+
 function inside(root, rel = '.') {
   if (typeof rel !== 'string' || rel.length > 400 || /[\x00-\x1f]/.test(rel)) throw Error('Give a short relative path.');
   const norm = rel.replace(/\\/g, '/');
@@ -83,6 +91,7 @@ function inside(root, rel = '.') {
   const parts = norm.split('/').filter(p => p && p !== '.');
   if (parts.includes('..')) throw Error('Paths must stay inside the project workspace.');
   if (parts.some(p => RESERVED.test(p) || /[<>"|?*]/.test(p) || /[ .]$/.test(p))) throw Error('That file name is not allowed.');
+  if (parts.some(repoFolder)) throw Error('The repository folder (.git) is not reached through file tools. Use the repository tools.');
   let cur = root;
   for (const p of parts) {
     cur = path.join(cur, p);
@@ -110,7 +119,7 @@ function readText(abs, max) {
 function* walk(root, dir = root, count = { n: 0 }) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (count.n >= WALK_MAX) return;
-    if (e.isSymbolicLink()) continue;
+    if (e.isSymbolicLink() || repoFolder(e.name)) continue;
     const abs = path.join(dir, e.name);
     if (e.isDirectory()) yield* walk(root, abs, count);
     else if (e.isFile()) { count.n++; yield abs; }
