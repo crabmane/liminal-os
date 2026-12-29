@@ -93,10 +93,19 @@ const city = (p) => p.evaluate(() => {
     await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 20000 });
     report.openMs = Date.now() - pressed; // from the press on "City" to the first district being shown
     report.window = await p.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
-    const presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'flat'] : ['flat'];
+    const presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'cine', 'flat'] : ['flat'];
     for (const preset of presets) {
+      const chosen = Date.now();
       await p.locator('.city-bar select[aria-label="City graphics"]').selectOption(preset);
-      await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: 10000 }).catch(() => {});
+      await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: preset === 'cine' ? 240000 : 10000 }).catch(() => {});
+      // Cinematic is made first (its programs and surfaces), and finds the detail this machine can carry.
+      let madeMs = null;
+      if (preset === 'cine') {
+        madeMs = Date.now() - chosen;
+        const { look } = await city(p);
+        if (look !== 'fine') { report.cases.push({ preset, skipped: look === 'making' ? 'not ready after 240 seconds' : 'this device cannot draw it' }); continue; }
+        await p.waitForTimeout(12000);
+      }
       await p.waitForTimeout(1500);
       await p.locator('#city-layer canvas:not([hidden])').first().focus();
       const flat = preset === 'flat';
@@ -124,7 +133,7 @@ const city = (p) => p.evaluate(() => {
       const m = /(\d+)×(\d+) · (\d+) blocks/.exec(seen.stats);
       const heapMb = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null));
       report.cases.push({
-        preset, picture: m && !flat ? `${m[1]}×${m[2]}` : null, solids: flat ? null : seen.solids, solidsLoaded: all?.solids ?? null,
+        preset, ...(preset === 'cine' ? { madeMs, detail: (await city(p)).detail } : {}), picture: m && !flat ? `${m[1]}×${m[2]}` : null, solids: flat ? null : seen.solids, solidsLoaded: all?.solids ?? null,
         blocksInView: flat ? null : seen.blocksInView, blocksDrawnFrom: flat ? null : seen.blocks, blocks: m ? Number(m[3]) : null, pageHeapMb: heapMb,
         standing: still, walking, everyBlockDrawn: flat ? null : { standing: stillWhole, walking: walkingWhole },
       });
@@ -144,9 +153,12 @@ const city = (p) => p.evaluate(() => {
   const f = (v, n) => String(v ?? '-').padStart(n);
   console.log('preset   picture     solids  blocks | standing fps  median  p95   | walking fps  median  p95   worst');
   for (const c of report.cases) {
+    if (c.skipped) { console.log(`${c.preset.padEnd(8)} ${c.skipped}`); continue; }
     const a = c.standing, b = c.walking;
     console.log(`${c.preset.padEnd(8)} ${String(c.picture ?? '2D map').padEnd(11)} ${f(c.solids, 6)}  ${f(c.blocks, 6)} | ${f(a.fps, 12)}  ${f(a.medianMs, 6)}  ${f(a.p95Ms, 5)} | ${f(b.fps, 11)}  ${f(b.medianMs, 6)}  ${f(b.p95Ms, 5)}  ${f(b.worstMs, 5)}`);
   }
+  const cine = report.cases.find((c) => c.preset === 'cine' && !c.skipped);
+  if (cine) console.log(`Cinematic was made in ${cine.madeMs} ms and settled at "${cine.detail}" detail on this machine.`);
   console.log('Blocks out of view are not drawn. The same ground with every loaded block drawn:');
   console.log('preset   blocks in view   solids drawn of loaded | standing fps  p95   | walking fps  p95   worst');
   for (const c of report.cases.filter((x) => x.everyBlockDrawn)) {

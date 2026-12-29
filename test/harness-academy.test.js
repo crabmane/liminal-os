@@ -243,3 +243,19 @@ test('the command line writes, lists, rewords, retires and turns a correction in
   await assert.rejects(run('academy', 'add', 'instruction', '--layer', 'colony', '--owner', 'ada', '--title', 'x', '--body', 'y'), /--owner does not go with --layer colony/);
   await assert.rejects(run('academy', 'nonsense'), /Use: academy list/);
 });
+
+test('records written in the same millisecond keep the order they were written in', (t) => {
+  // A fixed clock puts every record below in one millisecond. Their ids are random, so an order
+  // that fell back on the id came out differently from run to run.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-academy-order-'));
+  removeLater(dir);
+  const h = new Harness(dir, { now: () => 1800000000000 });
+  t.after(() => { try { h.close(); } catch {} });
+  const ada = h.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
+  const notes = Array.from({ length: 12 }, (_, i) => `Correction ${i + 1}.`);
+  for (const note of notes) h.personnel.review(ada.id, { rating: 'corrected', note });
+  assert.deepEqual(h.academy.corrections().map((c) => c.note), [...notes].reverse(), 'the newest first, also within one millisecond');
+  const titles = Array.from({ length: 12 }, (_, i) => `Rule ${i + 1}`);
+  for (const title of titles) h.academy.add({ scope: 'colony', title, body: 'Plain words.' });
+  assert.deepEqual(h.academy.list().map((i) => i.title), titles, 'instructions in the order they were written');
+});

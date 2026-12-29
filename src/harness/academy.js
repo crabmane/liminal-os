@@ -53,7 +53,7 @@ class Academy {
     return r;
   }
   list({ retired = false } = {}) {
-    return this.h.all('SELECT * FROM instructions WHERE status=? ORDER BY scope, owner_id, created_at, id', retired ? 'retired' : 'active').map((r) => this.shape(r));
+    return this.h.all('SELECT * FROM instructions WHERE status=? ORDER BY scope, owner_id, created_at, rowid', retired ? 'retired' : 'active').map((r) => this.shape(r));
   }
   get(id) {
     return { ...this.shape(this.row(id)), versions: this.h.all('SELECT version,title,body,changed_at FROM instruction_versions WHERE instruction_id=? ORDER BY version', id)
@@ -119,7 +119,7 @@ class Academy {
 
   // The owner's corrections from personnel reviews, and which of them already became an instruction.
   corrections() {
-    return this.h.all("SELECT r.id, r.agent_id, r.note, r.created_at, a.name FROM agent_reviews r JOIN agents a ON a.id=r.agent_id WHERE r.rating=-1 AND r.note<>'' ORDER BY r.created_at DESC, r.id")
+    return this.h.all("SELECT r.id, r.agent_id, r.note, r.created_at, a.name FROM agent_reviews r JOIN agents a ON a.id=r.agent_id WHERE r.rating=-1 AND r.note<>'' ORDER BY r.created_at DESC, r.rowid DESC")
       .map((r) => ({ reviewId: r.id, agentId: r.agent_id, agentName: r.name, note: r.note, at: r.created_at,
         instructionId: this.h.get('SELECT id FROM instructions WHERE review_id=?', r.id)?.id ?? null }));
   }
@@ -142,7 +142,7 @@ class Academy {
   briefing(agent, project) {
     const rows = this.h.all(`SELECT id, scope, title, body, version FROM instructions WHERE status='active' AND (
         (scope='agent' AND owner_id=?) OR (scope='department' AND owner_id=?) OR (scope='project' AND owner_id=?) OR scope='colony')
-      ORDER BY CASE scope WHEN 'agent' THEN 0 WHEN 'department' THEN 1 WHEN 'project' THEN 2 ELSE 3 END, updated_at DESC, id`,
+      ORDER BY CASE scope WHEN 'agent' THEN 0 WHEN 'department' THEN 1 WHEN 'project' THEN 2 ELSE 3 END, updated_at DESC, rowid DESC`,
     agent.id, agent.departmentId ?? '', project.id);
     const items = [], lines = [];
     let chars = HEAD.length;
@@ -167,7 +167,7 @@ class Academy {
   }
   // Which instructions, at which wording, one task was given.
   applied(taskId) {
-    return this.h.all('SELECT u.instruction_id, u.version, i.title, i.version AS current FROM instruction_uses u JOIN instructions i ON i.id=u.instruction_id WHERE u.task_id=? ORDER BY i.created_at, i.id', taskId)
+    return this.h.all('SELECT u.instruction_id, u.version, i.title, i.version AS current FROM instruction_uses u JOIN instructions i ON i.id=u.instruction_id WHERE u.task_id=? ORDER BY i.created_at, i.rowid', taskId)
       .map((r) => ({ instructionId: r.instruction_id, version: r.version, title: r.title, current: r.current }));
   }
 }
