@@ -188,7 +188,7 @@ export function createPc(host) {
       const k = Math.max(1, Math.floor(Math.min(w, h) * 0.75 / pic.side));
       ui.hung.firstChild.style.width = ui.hung.firstChild.style.height = pic.side * k + 'px';
     }
-    const moves = !pic && MOVES.has(d.paper) && !host.still();
+    const moves = !pic && MOVES.has(d.paper) && !host.still() && doc.documentElement?.dataset?.effects !== 'balanced'; // "Balanced" holds the scenery still
     if (moves && !anim) anim = every(170, () => { if (!doc.hidden) { tick++; paint(); } });
     else if (!moves && anim) { stop(anim); anim = null; }
   }

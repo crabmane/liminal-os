@@ -142,3 +142,43 @@ test('what was asked for in one world is never done in the next, and its room op
   v.world.id = 'w2'; v.point('pointermove', ...at2d(v, 3, 0, 3)); v.point('pointerdown', ...at2d(v, 3, 0, 3)); v.point('pointerup', ...at2d(v, 3, 0, 3)); await v.view.refresh(); await v.run(2);
   assert.equal(v.things().length, 0); assert.equal(v.log.filter((c) => c[0] === 'homeChange').length, 0); const { hand, decorating, chosen } = v.view.look(); assert.deepEqual([hand, decorating, chosen], [null, false, null]); v.view.close();
 });
+
+test('after a press on a button the room still hears its keys, and a key from outside is the room\'s too', async () => {
+  const v = setup({ look: '2d' }); await v.view.show(); await v.run(1); const on = [...v.layer.querySelectorAll('.home-bar button')].find((b) => b.textContent === 'Decorate'); on.focus();
+  const from = v.view.look().me.z; v.key('w', { on }); await v.run(20); v.up('w'); assert.ok(v.view.look().me.z < from); v.key('b', { on }); assert.equal(v.view.look().decorating, true); v.key('Enter', { on }); assert.equal(v.view.look().decorating, true, 'Enter is the button\'s own'); v.key('b', { on });
+  const e = { key: 'b', target: v.document.body, preventDefault() {}, stopPropagation() {} }; v.view.key(e); assert.equal(v.view.look().decorating, true); assert.equal(v.document.activeElement, v.layer.querySelector('.home-stage')); v.view.close();
+});
+test('a thing in the hand is never moved on beyond the wall unseen', async () => {
+  const v = setup({ look: '2d' }); await v.view.show(); await v.run(1); v.press('Decorate'); v.press('Lights'); v.layer.querySelector('[data-part="lamp_floor"]').dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(1);
+  for (let i = 0; i < 90; i++) v.key('ArrowRight'); v.key('ArrowLeft'); v.key('ArrowLeft'); v.key('Enter'); await v.run(2); const [t] = v.things(), w = v.store.state().room.size.w; assert.ok(t.x < w - part('lamp_floor').size[0] / 2 - 0.05, JSON.stringify(t)); v.view.close();
+});
+
+// A page that can hold the mouse, as a browser does it: asked for from a press, told by an event, let go by Escape.
+function mouse(v) {
+  const stage = v.layer.querySelector('.home-stage'); let held = null; Object.defineProperty(v.document, 'pointerLockElement', { configurable: true, get: () => held });
+  const say = () => v.document.dispatchEvent(new v.window.Event('pointerlockchange')); stage.requestPointerLock = async () => { held = stage; say(); }; v.document.exitPointerLock = () => { held = null; say(); };
+  return { held: () => held === stage, turn: (movementX, movementY = 0) => v.point('pointermove', 0, 0, { movementX, movementY }), letGo: () => v.document.exitPointerLock() };
+}
+test('first person: the mouse turns the head, the dot says what is used, and Escape lets the mouse go before it leaves', async () => {
+  const v = setup({ still: true }), chair = CATALOG.find((p) => p.use === 'sit' && p.id.includes('desk')).id;
+  v.store.change([{ do: 'add', part: 'lamp_floor', x: 3.5, z: 2.6 }, { do: 'add', part: chair, x: 6, z: 5 }]); await v.view.show(); await v.run(2); const m = mouse(v);
+  v.press('First person'); await v.run(2); assert.equal(v.view.look().inside, true); assert.equal(v.layer.dataset.inside, 'yes'); assert.equal(m.held(), true, 'a press on the button holds the mouse'); assert.equal(v.store.state().desk.look, 'first'); assert.match(v.layer.querySelector('.home-help').textContent, /lets the mouse go/);
+  // It stands before the lamp and looks north at it; turned away there is nothing to use, turned back there is.
+  const use = () => v.layer.querySelector('.home-use').textContent; assert.match(use(), /Floor lamp/, JSON.stringify(v.view.look().me)); assert.equal(v.layer.dataset.aim, 'yes'); const yaw = v.view.look().me.yaw;
+  m.turn(200); m.turn(200); m.turn(200); await v.run(1); assert.ok(v.view.look().me.yaw > yaw + 1, 'to the right'); assert.equal(use(), ''); m.turn(-200); m.turn(-200); m.turn(-200); await v.run(1); assert.ok(Math.abs(v.view.look().me.yaw - yaw) < 1e-9); assert.match(use(), /Switch off: Floor lamp/);
+  m.turn(0, -100); await v.run(1); assert.ok(v.view.look().me.pitch > 0, 'mouse up looks up'); m.turn(0, 9000); assert.ok(v.view.look().me.pitch >= -1.2); m.turn(0, -9000); m.turn(0, 100); m.turn(0, 60); await v.run(1);
+  v.view.look(); v.point('pointerdown', 0, 0); await v.run(1); assert.equal(v.things()[0].on, false, 'a press uses what the dot is on');
+  const z = v.view.look().me.z; v.key('w'); await v.run(6); v.up('w'); assert.ok(v.view.look().me.z < z, 'W walks where one looks');
+  v.key('Escape'); assert.equal(m.held(), false); assert.equal(v.view.active(), true); v.key('Escape'); assert.equal(v.view.active(), true, 'the same press does not leave too'); await wait(320); v.key('Escape'); assert.equal(v.view.active(), false);
+  // The next time the room opens as it was left.
+  await v.view.show(); await v.run(2); assert.equal(v.view.look().inside, true); v.key('f'); await v.run(1); assert.equal(v.view.look().inside, false); assert.equal(v.store.state().desk.look, '3d'); v.view.close();
+});
+test('first person: one decorates from inside, the PC and the 2D view give the mouse back, and without WebGL it says why not', async () => {
+  const v = setup({ still: true }); v.store.change([{ do: 'add', part: 'desk_night', x: 3.5, z: 0.4 }, { do: 'add', part: 'pc_tower', x: 3.5, z: 0.4 }]); await v.view.show(); await v.run(2); const m = mouse(v); v.key('f'); await v.run(2); assert.equal(m.held(), true);
+  v.key('b'); await v.run(1); assert.deepEqual([m.held(), v.view.look().inside, v.view.look().decorating], [false, true, true]); v.press('Rugs'); const rug = v.layer.querySelector('[data-part]').getAttribute('data-part'); v.layer.querySelector(`[data-part="${rug}"]`).dispatchEvent(new v.window.Event('click', { bubbles: true }));
+  v.point('pointermove', 500, 560); await v.run(1); v.point('pointerdown', 500, 560); v.point('pointerup', 500, 560); await v.run(2); const laid = v.things().at(-1), me = v.view.look().me; assert.equal(laid.part, rug); assert.ok(laid.z < me.z, 'it lies before the owner');
+  const yaw = me.yaw; v.point('pointerdown', 900, 60); v.point('pointermove', 700, 60); v.point('pointerup', 700, 60); assert.notEqual(v.view.look().me.yaw, yaw, 'a drag beside the things looks round'); v.key('b'); await v.run(1);
+  v.point('pointerdown', 500, 300); v.point('pointerup', 500, 300); await v.run(1); assert.equal(m.held(), true, 'a press on the picture holds the mouse again'); v.press('Use the PC'); await v.run(2); assert.equal(m.held(), false); assert.equal(v.pc.on, true); v.host().closed(); await v.run(1);
+  v.point('pointerdown', 500, 300); v.point('pointerup', 500, 300); assert.equal(m.held(), true); v.press('2D'); await v.run(1); assert.equal(m.held(), false); assert.deepEqual([v.view.look().look, v.view.look().inside], ['2d', false]); v.view.close();
+  const w = setup({ gl: false }); await w.view.show(); await w.run(1); w.key('f'); await w.run(1); assert.deepEqual([w.view.look().look, w.view.look().inside], ['2d', false]); assert.equal([...w.layer.querySelectorAll('.home-bar button')].find((b) => b.textContent === 'First person').disabled, true); w.view.close();
+});

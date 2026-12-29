@@ -19,7 +19,8 @@ let live = null; // the window that is open now, if any
 
 // Where a message to this agent goes, in one or two honest lines.
 const PROGRAMS = { ollama: 'Ollama', magnitude: 'Magnitude' };
-export function honesty(agent) {
+// route: the agent's entry in Model Lab, which may name others that answer when the first cannot be reached.
+export function honesty(agent, route = { fallbacks: [] }) {
   if (agent.scripted) return 'Scripted (not AI): it plays a fixed demo and does not read your words.';
   const far = agent.provider?.kind === 'worker', p = far ? agent.provider.provider : agent.provider, said = ['Answered by ' + agent.providerLabel + '.'];
   let at = ''; try { at = new URL(p.endpoint).host; } catch { /* this kind has no address */ }
@@ -27,6 +28,9 @@ export function honesty(agent) {
   if (p?.kind === 'claude-code') said.push('Your message and what the agent reads go to Anthropic under your sign-in.');
   else if (p?.remote) said.push('Your message and what the agent reads go to ' + at + ', which is not this computer.');
   else if (p) said.push('Your message goes to ' + (PROGRAMS[p.kind] ?? 'the program at ' + at) + ' on ' + (far ? 'that machine.' : 'this computer.'));
+  const off = (route?.fallbacks ?? []).filter((f) => f.where !== 'here');
+  if (!route) said.push('Model Lab lists who else may answer when it cannot be reached.');
+  else if (off.length) said.push('If it cannot be reached, your message goes to ' + off.map((f) => f.label + ' ' + f.place).join(', or to ') + ' instead, as you set in Model Lab.');
   return said.join(' ');
 }
 // What an agent asks leave for: the words for the question, the button and the answer.
@@ -35,6 +39,7 @@ const leave = (tool) => (!tool || tool === 'write_file' ? { asks: 'write a file'
 function start(win, arg) {
   const { doc, el, button, host } = win;
   let state = { agents: [], projects: [], approvals: [] }, closed = false, ready = false, armed = null, later = null, asked = 0, updating = null, again = false;
+  let routes = null; // Model Lab's list, once it is read
   let turns = [], turnsOf = null, lines = [], linesOf = null; // the open conversation
   const sent = new Map(); // task id -> { agent, told }, for answers still on the way and what was last said of them
   const bubbles = new Map();
@@ -127,8 +132,8 @@ function start(win, arg) {
     name.textContent = w ? w.label : 'Nobody to talk to yet';
     const route = memo.route === 'ollama'
       ? 'A real model answers, and you approve each message. Local Ollama stays on this PC. The crew member can only talk: no tools or files, and nothing is replied for them if the model fails.'
-      : 'Claude Code sends this conversation and their name, role, faction and simulated mood to Anthropic under your sign-in. They can only talk: no tools or files.';
-    where.textContent = !w ? '' : w.kind === 'agent' ? honesty(w) : route;
+      : 'Claude Code sends this conversation and their name, role, faction, simulated mood and the title and state of their current work session to Anthropic under your sign-in. They can only talk: no tools or files.';
+    where.textContent = !w ? '' : w.kind === 'agent' ? honesty(w, routes && (routes.find((r) => r.agentId === w.id) ?? { fallbacks: [] })) : route;
     face.replaceChildren();
     if (w?.kind === 'agent') face.append(avatar(doc, null, avatarSprite(w.avatar)));
     clear.hidden = w?.kind !== 'agent' || !turns.length;
@@ -195,7 +200,8 @@ function start(win, arg) {
     const words = task.status === 'approval' ? w.label + ' asks to ' + leave(approval?.tool).asks
       : task.status === 'running' ? w.label + ' is thinking'
         : task.status === 'waiting' ? w.label + ' is waiting for help from another agent. Command Mode shows anything that needs you.'
-          : data().paused ? 'Queued. Dispatch is stopped, so it waits.' : 'Queued. ' + w.label + ' will start soon.';
+          : data().paused ? 'Queued. Dispatch is stopped, so it waits.'
+            : w.state === 'blocked' ? 'Queued, and held: a spending limit is reached, or the recorded use could not be read. Treasury shows which.' : 'Queued. ' + w.label + ' will start soon.';
     const b = bubble(false, w.label, null, words, ' pc-state pc-' + task.status);
     const row = el('div', null, { class: 'pc-row' });
     if (task.status === 'approval' && approval) {
@@ -212,7 +218,7 @@ function start(win, arg) {
     if (w?.kind === 'agent' && turnsOf === w.id) {
       items = turns.flatMap((t) => [
         ['m' + t.taskId, t.message, () => bubble(true, 'You', t.sentAt, t.message)],
-        ['a' + t.taskId, JSON.stringify([t.task?.status, t.task?.result, t.task?.error, data().paused, (state.approvals ?? []).find((a) => a.taskId === t.taskId)?.id]), () => answer(t, w)],
+        ['a' + t.taskId, JSON.stringify([t.task?.status, t.task?.result, t.task?.error, data().paused, t.task?.status === 'queued' && w.state, (state.approvals ?? []).find((a) => a.taskId === t.taskId)?.id]), () => answer(t, w)],
       ]);
       if (!items.length) items = [['empty', w.id, () => el('p', 'No messages yet. Say hello to ' + w.label + '.', { class: 'pc-muted' })]];
     } else if (w?.kind === 'crew' && linesOf === w.id) {
@@ -250,6 +256,7 @@ function start(win, arg) {
   async function readOpen() {
     const w = who(), n = ++asked;
     if (w?.kind === 'agent') {
+      host.call('harnessModels').then((m) => { routes = m.routes ?? []; if (!closed) drawHead(); }, () => { routes = null; });
       const read = await readTurns(w.id);
       if (n === asked) { turns = read; turnsOf = w.id; }
     } else if (w?.kind === 'crew' && data().projectId) {
@@ -264,6 +271,8 @@ function start(win, arg) {
       if (!who()) memo.who = state.agents[0]?.id ?? crew()[0]?.id ?? null;
       box.value = memo.drafts.get(key(memo.who)) ?? '';
       draw();
+      // The box was not there yet when the window opened and was given the keyboard.
+      if (!closed && win.front() && !compose.hidden && !win.body.contains(doc.activeElement)) box.focus?.();
       await readOpen();
     } catch (e) { fail(e); }
     draw();
@@ -339,7 +348,7 @@ function start(win, arg) {
       await host.call('homeTalkForget', w.id);
       if (memo.who === w.id) turns = [];
       for (const [t, on] of sent) if (on.agent === w.id) sent.delete(t);
-      win.say('Cleared here. Command Mode still keeps the tasks.');
+      win.say('Cleared here. Command Mode still keeps the tasks, and the Memory Archive the answers.');
     });
   }
   // What was typed leaves the box only once it has been taken, also from a window opened since.
@@ -353,7 +362,7 @@ function start(win, arg) {
     memo.going.set(key(w.id), text); able(); win.say('');
     try {
       if (w.kind === 'agent') await toAgent(w, text); else await toCrew(w, text);
-    } catch (e) { fail(e); }
+    } catch (e) { if (closed) host.say(w.label + ': ' + String(e?.message ?? e)); else fail(e); }
     memo.going.delete(key(w.id)); draw();
     if (closed) live?.arrived(key(w.id));
     if (!closed && memo.who === w.id) log.scrollTop = log.scrollHeight;

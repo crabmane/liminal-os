@@ -154,16 +154,20 @@ export const CHANGES = Object.freeze({
     if (room.things.length >= LIMITS.things) throw Error(`Your room holds ${LIMITS.things} things. Put something away first.`);
     return { ...room, things: [...room.things, validThing({ ...pick(op, ['part', 'x', 'z', 'y', 'rot', 'on', 'c', 'text', 'pic']), id: nextId(room) })] };
   },
-  // A thing that is moved comes to the front of the list, so what stood on it before still does.
   move(room, op) {
-    const at = of(room, op.id), t = room.things[at], next = validThing({ ...t, ...pick(op, ['x', 'z', 'y', 'rot']) }), things = [...room.things];
+    const at = of(room, op.id), t = room.things[at], next = validThing({ ...t, ...pick(op, ['x', 'z', 'y', 'rot']) }), things = [...room.things], carried = new Set();
     things[at] = next;
     // What rests on it goes along, turned with it.
     if (part(t.part).tops.length) {
-      const lv = levels(room), riders = new Set(), grow = (id) => { for (const [k, l] of lv) if (l.under === id && !riders.has(k)) { riders.add(k); grow(k); } };
+      const lv = levels(room), riders = carried, grow = (id) => { for (const [k, l] of lv) if (l.under === id && !riders.has(k)) { riders.add(k); grow(k); } };
       grow(t.id);
       const settled = settle(room.size, next), dr = (next.rot - t.rot + 4) % 4;
       things.forEach((o, i) => { if (!riders.has(o.id)) return; const [dx, dz] = turned(o.x - t.x, o.z - t.z, dr); things[i] = { ...o, x: settled.x + dx, z: settled.z + dz, rot: (o.rot + dr) % 4 }; });
+    }
+    // A small thing that is moved, and what it carries, comes last: it rests on what was there before it.
+    if (part(t.part).sits === 'top' && (next.x !== t.x || next.z !== t.z || next.rot !== t.rot)) {
+      const goes = new Set([t.id, ...carried]);
+      return { ...room, things: [...things.filter((o) => !goes.has(o.id)), ...things.filter((o) => goes.has(o.id))] };
     }
     return { ...room, things };
   },
@@ -213,14 +217,14 @@ export function validPicture(v) {
 // ---- the PC's own look ----------------------------------------------------------------------------
 export const PAPERS = Object.freeze([['skyline', 'Night skyline'], ['dunes', 'Ember dunes'], ['grid', 'Horizon grid'], ['rain', 'Window rain'], ['static', 'Soft static'], ['plain', 'Plain']].map(([id, name]) => Object.freeze({ id, name })));
 export const ACCENTS = Object.freeze([['amber', 'Amber', '#f2c14e'], ['mint', 'Mint', '#7fe0b0'], ['orchid', 'Orchid', '#e08ae6'], ['ice', 'Ice', '#8fc7f7'], ['ember', 'Ember', '#f4805a'], ['bone', 'Bone', '#e8dcc6']].map(([id, name, hex]) => Object.freeze({ id, name, hex })));
-// look and light are the room's own: seen in 3D or 2D, and how richly the 3D view is lit.
-export const LOOKS = Object.freeze(['3d', '2d']), LIGHTS = Object.freeze(['auto', 'fine', 'simple']);
+// look and light are the room's own: seen in 3D from outside, in 2D or in first person, and how richly the 3D views are lit.
+export const LOOKS = Object.freeze(['3d', '2d', 'first']), LIGHTS = Object.freeze(['auto', 'fine', 'simple']);
 export const DEFAULT_DESK = Object.freeze({ name: 'NIGHTDESK', paper: 'skyline', accent: 'amber', scan: true, picture: null, icons: Object.freeze({}), look: '3d', light: 'auto' });
 export function validDesk(v) {
   keysOf(v, Object.keys(DEFAULT_DESK), 'the PC\'s settings');
   one(PAPERS, v.paper, 'wallpaper'); one(ACCENTS, v.accent, 'colour');
   if (typeof v.scan !== 'boolean') throw Error('The screen lines are on or off.');
-  if (!LOOKS.includes(v.look)) throw Error('The room is seen in 3D or in 2D.');
+  if (!LOOKS.includes(v.look)) throw Error('The room is seen in 3D, in 2D or in first person.');
   if (!LIGHTS.includes(v.light)) throw Error('Choose a listed kind of light.');
   if (v.picture !== null && (typeof v.picture !== 'string' || !PIC_ID.test(v.picture))) throw Error('Choose one of your pictures.');
   keysOf(v.icons, Object.keys(v.icons ?? {}), 'the icon places');
