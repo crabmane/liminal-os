@@ -10,11 +10,12 @@ LIMINAL OS is a free, open-source, local-first AI operating environment that tur
 
 [Get started](#choose-an-edition) · [Installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
 
-**Status:** Electron source candidate **v0.49.12** · MIT license · Windows, macOS and Linux targets · Godot 4.8 previews. There is **no published GitHub release yet** and the app is not production-ready 1.0. See [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
+**Status:** Electron source candidate **v0.50.0** · MIT license · Windows, macOS and Linux targets · Godot 4.8 previews. There is **no published GitHub release yet** and the app is not production-ready 1.0. See [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
 
 ### Current highlights
 
 - **AI workforce and Enterprise District:** local organization profiles, HR, employee autonomy and budgets, Training Academy, Knowledge Library, Memory Bank, Planning Room, Approval Office, Model Lab, cron schedules, CRM, Ledger and Campaign Desk. Each is connected to actual stored records and scoped workflows; no automatic external publishing.
+- **Your room:** a private room you furnish in 2D or 3D, with a PC whose desktop chats with your AI agents.
 - **Infinite City:** persistent, seeded districts, editable buildings and furnished rooms, transit rides, employee cards, operational overlays, original modular assets and a Cinematic graphics option with lighter presets and a 2D fallback.
 - **Productivity and offline tools:** Station Finder, Command Mode, workflow graphs, receipts, local memory, recovery, classic desktop, local-file Dream Radio and Palm Court screensaver.
 - **Three editions:** Electron has the broadest feature set; the separate Godot 2D and 3D previews share selected versioned contracts and explicit file handoffs, not a live database.
@@ -118,6 +119,10 @@ The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency 
 
 The station is an open world: walk out through the **Passage Gate**, or any doorway on the east and south sides, and keep going. The generated wings are part of the same floor, they stream in as you walk, and each one has a nook you can furnish, one at a time or a whole block of wings at once ([guide](docs/M4-passage.md)). Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
 
+## Your room
+
+Press **My room** in the dock for a private room of your own, in 2D or in 3D. **Decorate** gives you 100 pieces of furniture, walls, floors, light and furnished rooms to start from; everything can be recoloured, moved and undone. Sit down at the **PC** in it for a simulated desktop: chat with your AI agents (each message is an ordinary recorded task of that agent, or an approved crew chat), keep notes, draw pictures and hang them on your wall. The room belongs to its world and is in that world's backup. See [Your Room](docs/home/YOUR_ROOM.md).
+
 ## The Infinite City
 
 Click **City** in the dock to explore a persistent 3D view of the same Electron application. A building opens a real tool where one exists; unimplemented locations say so.
@@ -152,7 +157,7 @@ These are development features, not a hosted business service. No contact outrea
 
 The project is **not yet a production-ready 1.0 release**. Use the [live GitHub Actions results](https://github.com/crabmane/liminal-os/actions), [Multiverse roadmap](docs/multiverse/ROADMAP.md), [development status](docs/multiverse/DEVELOPMENT_STATUS.md), and [release checklist](docs/RELEASE_CHECKLIST.md) to distinguish implementation from verified packaging and remaining work.
 
-As of 29 December 2026, the Electron source candidate is **0.49.12**. Recent work merged to `main` includes the Infinite City foundation and later city features ([#260](https://github.com/crabmane/liminal-os/pull/260), [#266](https://github.com/crabmane/liminal-os/pull/266), [#269](https://github.com/crabmane/liminal-os/pull/269)), Enterprise District organization and workforce ([#259](https://github.com/crabmane/liminal-os/pull/259)) and knowledge, planning, scheduling and business desks ([#264](https://github.com/crabmane/liminal-os/pull/264)), and additional Cinematic rendering work ([#270](https://github.com/crabmane/liminal-os/pull/270)). The latest merged code is not a verified stable release; review the [exact-commit CI results](https://github.com/crabmane/liminal-os/actions).
+As of 29 December 2026, the Electron source candidate is **0.50.0**. Recent work merged to `main` includes the Infinite City foundation and later city features ([#260](https://github.com/crabmane/liminal-os/pull/260), [#266](https://github.com/crabmane/liminal-os/pull/266), [#269](https://github.com/crabmane/liminal-os/pull/269)), Enterprise District organization and workforce ([#259](https://github.com/crabmane/liminal-os/pull/259)) and knowledge, planning, scheduling and business desks ([#264](https://github.com/crabmane/liminal-os/pull/264)), and additional Cinematic rendering work ([#270](https://github.com/crabmane/liminal-os/pull/270)). The latest merged code is not a verified stable release; review the [exact-commit CI results](https://github.com/crabmane/liminal-os/actions).
 
 Open work is **not shipped**: OLED burn-in mitigation ([#261](https://github.com/crabmane/liminal-os/pull/261)), Godot Station Finder ([#258](https://github.com/crabmane/liminal-os/pull/258)), contrast evidence ([#255](https://github.com/crabmane/liminal-os/pull/255)) and the secure System Update Center ([#227](https://github.com/crabmane/liminal-os/pull/227)). These links report their actual review and merge status. Discord Rich Presence ([#32](https://github.com/crabmane/liminal-os/issues/32)) is opt-in and real client verification remains open.
 

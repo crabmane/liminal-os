@@ -127,7 +127,7 @@ Your own spaces: a home office, a private library, a garage and a garden. Stable
 
 | Building | Id | Opens |
 | --- | --- | --- |
-| Your Home Office | `residential.home-office` | the Station desktop (`desktop`) |
+| Your Home | `residential.home-office` | your own room (`home`) |
 | Private Library | `residential.private-library` | the Memory Archive (`memory`) |
 | Garage | `residential.garage` | Scenery |
 

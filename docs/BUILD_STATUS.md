@@ -1,5 +1,19 @@
 # Build status
 
+## v0.50.0 · Your Room: a private room in 2D and 3D, with a PC to chat with your agents
+
+Asked for by the owner on 2026-12-29 ("a 2d/3d personal customisable room that the user can do whatever in like decorate and have a pc with the built in desktop like hypernet explorer that the user can chat with their ai agents"). Design and contract: [docs/home/YOUR_ROOM.md](home/YOUR_ROOM.md). Not a published release. The saved world gained five tables (`home_*` in `housing.db`), so the upgrade rehearsal has a profile saved by this version.
+
+- **The room.** "My room" beside "City", the Residential District, or the door of Your Home in the city. One room for each world, in that world's backup. 100 pieces of furniture, 12 walls, 12 floors, 7 views out of the windows, 7 kinds of light and 8 furnished rooms to start from, all of this project's own. Things are placed, dragged, turned, recoloured, copied and put away with the pointer or with keys alone; signs take the owner's words and frames the owner's pictures; the room's size, walls, floor and light change with it. Things may overlap: they only stay inside the walls. Every change can be undone and redone (80 steps).
+- **Two views of one room.** The 2D view is a drawing program of its own (`src/ui/home/plan.mjs`): one coloured dot at a time, lit by the lamps that stand there, turned by quarters so every wall can be faced. It needs no graphics card. The 3D view uses the city's renderer, simple or with the Cinematic look's real lamps where a graphics card is there; the owner can look in from outside or step inside. Without WebGL the room opens in 2D and says so.
+- **Living in it.** The owner walks by keys or by pressing the floor, sits, lies down, switches lamps and looks out of the window. A walk is stopped by big things and never trapped by them.
+- **The PC: NIGHTDESK.** A simulated desktop with icons, windows, a start menu and seven programs. It has no shell, no files of the computer and no network, and says so.
+  - **Switchboard** is the chat. A message to a Command Mode agent becomes an ordinary task of that agent ("Room chat: ..."), and the answer is the task's recorded report; a write waits for approval in the chat itself. A message to a crew member goes through crew chat, approved one message at a time. There is no second way to a model, and a scripted agent says "Scripted (not AI)" by its name.
+  - **Notes** and **Pixel Pad** keep the owner's own notes and pictures; a picture can hang on the wall or be the wallpaper. **Hypernet** is a browser that only knows pages made here from the app's own records. **Night Floor** is a small puzzle. **Your station** opens the app's own panels. **Control panel** sets the desktop's look.
+- **What it does not do.** It starts no work by itself, grants nothing and stands for no real record. One room a world; no sharing of rooms; pieces turn by quarter turns; an agent's chat shows its last 30 messages; the tasks behind a cleared chat stay in Command Mode.
+
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,235 tests, 1,234 passed, none failed, one skipped; the window run passed all 103, the city's window run all 77 and its 2D run all 43. The window run found one fault, fixed: leaving the room gave the focus to a button that could not take it yet. Two independent reviews of the code found seventeen things, all fixed. Not checked: a real graphics card, a real Raspberry Pi, a screen reader, and a chat with a real model (only the scripted demo agent answered here).
+
 ## The colony map in 3D
 
 An optional second way to look at the colony map. Not a published release.
