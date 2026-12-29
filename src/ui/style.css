@@ -276,9 +276,9 @@ main.station>.collapsed{display:none}
 .relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
-html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button:where(:not(.primary,.stop)),html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button:where(:not(.primary,.stop,.home-layer *)),html.plugin-theme select:where(:not(.home-layer *)){background:var(--panel2);border-color:var(--edge)}
 /* A theme is only checked for text on its own backgrounds, so the main button takes that pair: any theme keeps it readable. */
-html.plugin-theme button.primary,html.plugin-theme button.primary:hover:not(:disabled){background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--edge)}html.plugin-theme button:where(:not(.primary,.stop)):hover:not(:disabled){background:var(--panel)}
+html.plugin-theme button.primary:where(:not(.home-layer *)),html.plugin-theme button.primary:where(:not(.home-layer *)):hover:not(:disabled){background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--edge)}html.plugin-theme button:where(:not(.primary,.stop,.home-layer *)):hover:not(:disabled){background:var(--panel)}
 html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}
 /* Comfort and display (src/ui/settings-panel.mjs). Motion: "reduce" stops it all whatever the system says,
    "full" keeps it even when the system asks for less. Effects: "balanced" holds the ambient scenery still,

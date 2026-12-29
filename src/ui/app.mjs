@@ -1163,6 +1163,7 @@ const finder=stationFinder({
   snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
     from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
   navigate(item,trip){
+    if(homeDesk?.active())homeDesk.close(); // where the Finder leads lies under the room
     if(!trip&&item.kind==='App'){openPanel(item.id);return;}
     picked=null;
     showDesk();
@@ -1306,6 +1307,8 @@ window.addEventListener('keydown',(e)=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
     e.preventDefault();finder.open();return;
   }
+  // The owner's room lies over all of this: a key is the room's, also when nothing in it has the focus.
+  if(homeDesk?.active()&&e.key!=='F6'){if(!isControl(e.target))homeDesk.key(e);return;}
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   // Inside the city view its own keys apply; only the app-wide ones pass.

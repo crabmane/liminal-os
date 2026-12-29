@@ -17,6 +17,8 @@ Nothing of it is copied: every piece, picture, name and word here is this projec
 - The chat is real. A message to a Command Mode agent becomes an ordinary task of that agent (`harnessTaskCreate`), and
   the answer is the task's recorded report. A message to a crew member goes through crew chat, approved one message at a
   time. There is no second way to a model. A scripted agent is labelled "scripted (not AI)" beside its name.
+  Like any task's report, an answer is also filed in the Memory Archive, where the agents of that project can be given it
+  and the owner can delete it. Clearing a chat clears it on the PC only.
 - Nothing in the room starts work, grants anything or stands for a real record.
 
 ## Files
@@ -41,14 +43,15 @@ Nothing of it is copied: every piece, picture, name and word here is this projec
 `housing.db` of the world: `home_steps` (the room as JSON, one row a step, 80 at most), `home_state` (which step is now,
 the PC's settings, a revision), `home_pictures`, `home_notes`, and `home_talks` (the owner's words and the id of the task
 each became: never an answer). A row that cannot be read is refused and left alone; "Start over" makes a new room beside
-it. The window reaches all of it through the allowlisted actions `homeState`, `homeChange`, `homeIdea`, `homeUndo`,
+it. A picture
+that is removed is taken out of its frames in every step. The window reaches all of it through the allowlisted actions `homeState`, `homeChange`, `homeIdea`, `homeUndo`,
 `homeRedo`, `homeStartOver`, `homeDesk`, `homePictureSave`, `homePictureRemove`, `homeNoteSave`, `homeNoteRemove`,
 `homeTalks`, `homeTalkKeep` and `homeTalkForget`.
 
 A change is `{ do, ... }`: `add`, `move`, `change`, `remove`, `copy`, `finish`, `setting` or `clear` (CHANGES in room.mjs).
 A list of changes is kept and undone as one. Switching a lamp is kept but is no step to undo.
 
-## The two views
+## The views
 
 - **2D.** Each dot remembers its colour, its height, which thing it belongs to and which way it faces. Of two dots in one
   place the higher one wins, which is right for a view from above and in front. Light is worked out for each dot from its
@@ -58,6 +61,14 @@ A list of changes is kept and undone as one. Switching a lamp is kept but is no 
   what hangs on it. In the simple light the lamps are mixed into the colours of the solids; in the rich light
   (the Cinematic look) they are lamps. "Automatic" takes the rich light only on a graphics card, and gives it up when it
   is too slow. In the simple light nothing is drawn while nothing changes.
+- **First person.** The 3D view through the owner's own eyes (`F`, or the button beside 2D and 3D; the PC keeps
+  `look: 'first'`, so the room opens that way the next time). The mouse is held and turns the head, WASD walks, Shift
+  hurries. A dot in the middle says what is looked at: `aimed()` takes the thing the dot is on, or else what is closest
+  to it, up to 2.6 metres away, and E or a press uses it from where one stands. Escape lets the mouse go, and only a
+  second one goes on. Without a mouse: the arrow keys and Page Up and Page Down look round, or a drag does. Decorating
+  works from inside. Look speed, field of view and which way is up are the owner's choices for the city
+  (`cityPrefsGet`, `cityPrefsSet`), shown under "Room and light". Holding the mouse is the one permission the main
+  process gives the page (`pointerLock`, for the app's own window); everything else is still refused.
 
 ## The PC: the contract between the room and NIGHTDESK
 
@@ -84,7 +95,7 @@ short start screen unless `still()`), or brings a program to the front; `refresh
 
 Actions it uses: `homeDesk(change)`, `homePictureSave({ id?, name, side, dots })`, `homePictureRemove(id)`,
 `homeNoteSave({ id?, title, text })`, `homeNoteRemove(id)`, `homeTalks(agentId)`, `homeTalkKeep(taskId, agentId, message)`,
-`homeTalkForget(agentId)`, `harnessState()`, `harnessTaskCreate({ projectId, agentId, title, goal })`, `harnessTask(id)`,
+`homeTalkForget(agentId)`, `harnessState()`, `harnessModels()` (who else may answer for an agent), `harnessTaskCreate({ projectId, agentId, title, goal })`, `harnessTask(id)`,
 `harnessDecide(approvalId, 'approved' | 'denied')`, `harnessCancel(taskId)`, `harnessProjectCreate({ name })`,
 `crewChatLog(projectId, staffId)`, `crewChat(projectId, staffId, { text, route, model, approved: true })`, `models(true)`.
 

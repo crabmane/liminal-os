@@ -119,6 +119,8 @@ const PAINT = {
 };
 const MOVES = new Set(['skyline', 'grid', 'rain', 'static']);
 
+// Keys that are the whole app's wherever one is: the Finder, and F6 for the next part of the window.
+export const appWide = (e) => e.key === 'F6' || ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k');
 export function createPc(host) {
   const { doc, root } = host;
   const view = doc.defaultView ?? globalThis.window;
@@ -188,7 +190,7 @@ export function createPc(host) {
       const k = Math.max(1, Math.floor(Math.min(w, h) * 0.75 / pic.side));
       ui.hung.firstChild.style.width = ui.hung.firstChild.style.height = pic.side * k + 'px';
     }
-    const moves = !pic && MOVES.has(d.paper) && !host.still();
+    const moves = !pic && MOVES.has(d.paper) && !host.still() && doc.documentElement?.dataset?.effects !== 'balanced'; // "Balanced" holds the scenery still
     if (moves && !anim) anim = every(170, () => { if (!doc.hidden) { tick++; paint(); } });
     else if (!moves && anim) { stop(anim); anim = null; }
   }
@@ -501,7 +503,7 @@ export function createPc(host) {
   }
   // Keys pressed at the PC never walk the owner about the room behind it.
   root.addEventListener('keydown', (e) => {
-    if (!on) return;
+    if (!on || appWide(e)) return;
     e.stopPropagation();
     if (handle(e)) e.preventDefault();
   });

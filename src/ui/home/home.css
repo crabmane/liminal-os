@@ -1,8 +1,8 @@
 /* The owner's room. It covers the station below the mast. Its own controls live in .home-ui, so that what
-   is said here about buttons and fields outranks the app's rules (style.css) and a plugin theme and never
-   reaches the PC (.home-pc, pc.css), which stands beside it. */
+   is said here about buttons and fields outranks the app's rules (style.css) and never reaches the PC
+   (.home-pc, pc.css), which stands beside it. A plugin theme leaves the whole layer alone (style.css). */
 main.station{position:relative}
-.home-layer{position:absolute;inset:0;z-index:20;overflow:hidden;background:radial-gradient(ellipse at 55% 42%,#241c38,#0b0914 72%);color:#f3ead6;font:13px/1.45 system-ui,sans-serif;min-height:420px}
+.home-layer{position:absolute;inset:0;z-index:20;overflow:hidden;background:radial-gradient(ellipse at 55% 42%,#241c38,#0b0914 72%);color:#f3ead6;font:13px/1.45 system-ui,sans-serif}
 .home-layer[hidden],.home-layer [hidden]{display:none!important}
 .home-layer .home-stage{position:absolute;inset:0;outline:none;touch-action:none;user-select:none}
 .home-layer .home-stage:focus-visible::after{content:"";position:absolute;inset:2px;border:2px solid #ffe7a8;pointer-events:none}
@@ -27,7 +27,7 @@ main.station{position:relative}
 .home-layer[data-mode="decorate"] .home-help{left:min(330px,42%)}
 .home-layer .home-use{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;background:#ffe7a8;color:#1a1428;border-color:#ffe7a8;font-size:12px;padding:6px 12px}
 .home-layer .home-use:hover:not(:disabled){background:#fff3cd}
-.home-layer .home-tools{position:absolute;left:0;top:52px;bottom:0;width:min(330px,42%);overflow:auto;padding:0 12px 16px;background:rgba(13,10,24,.95);border-right:1px solid rgba(255,231,168,.28);border-top:1px solid rgba(255,231,168,.28)}
+.home-layer .home-tools{position:absolute;left:0;top:var(--home-under,52px);bottom:0;width:min(330px,42%);overflow:auto;padding:0 12px 16px;background:rgba(13,10,24,.95);border-right:1px solid rgba(255,231,168,.28);border-top:1px solid rgba(255,231,168,.28)}
 .home-layer .home-tabs{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:10px 0 8px;background:#0d0a18}
 .home-ui h3{font:700 12px var(--pixel);letter-spacing:.1em;color:#ffe7a8;margin:14px 0 6px}
 .home-ui p{margin:6px 0}.home-layer .home-small{font-size:12px;color:#cfc5e0}
@@ -46,12 +46,17 @@ main.station{position:relative}
 .home-ui input[type=color]{width:46px;height:30px;padding:2px;cursor:pointer}
 .home-layer .home-idea{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-bottom:6px;padding:8px 10px}
 .home-layer .home-idea span{font:12px/1.35 system-ui,sans-serif;letter-spacing:0;color:#dfd5ee}
-.home-layer .home-card{position:absolute;right:12px;top:60px;width:min(270px,36%);max-height:calc(100% - 130px);overflow:auto;padding:4px 12px 12px;background:rgba(13,10,24,.95);border:1px solid rgba(255,231,168,.5)}
+.home-layer .home-card{position:absolute;right:12px;top:calc(var(--home-under,52px) + 8px);width:min(270px,36%);max-height:calc(100% - 130px);overflow:auto;padding:4px 12px 12px;background:rgba(13,10,24,.95);border:1px solid rgba(255,231,168,.5)}
 .home-layer .home-card h3{margin:10px 40px 6px 0}
 .home-layer .home-x{position:absolute;right:8px;top:8px}
 .home-layer .home-nudge{min-width:32px}
 .home-layer .home-pc{position:absolute;inset:0;z-index:5}
-.home-ui{position:absolute;inset:0}
+.home-ui{position:absolute;inset:0;outline:none}
+/* First person: what the dot is on is what E or a press uses. */
+.home-layer .home-dot{display:none;position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;box-shadow:0 0 0 1px #000c;pointer-events:none}
+.home-layer[data-inside="yes"][data-mode="live"]:not([data-pc]) .home-dot{display:block}
+.home-layer[data-aim="yes"] .home-dot{box-sizing:border-box;width:14px;height:14px;margin:-7px 0 0 -7px;background:none;border:2px solid #ffe7a8;box-shadow:0 0 0 1px #000c,inset 0 0 0 1px #000c}
+.home-layer[data-mouse="held"] .home-stage:focus-visible::after{display:none}
 .home-layer .home-damaged{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(520px,86%);padding:16px;background:#160f22;border:1px solid #ffb4a0}
 #home-open[aria-pressed="true"]{outline:1px solid #ffe7a8}
 @media(max-width:760px){.home-layer .home-leave{margin-left:0}.home-layer .home-card{top:auto;bottom:46px;max-height:46%}}
