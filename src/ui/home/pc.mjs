@@ -119,6 +119,8 @@ const PAINT = {
 };
 const MOVES = new Set(['skyline', 'grid', 'rain', 'static']);
 
+// Keys that are the whole app's wherever one is: the Finder, and F6 for the next part of the window.
+export const appWide = (e) => e.key === 'F6' || ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k');
 export function createPc(host) {
   const { doc, root } = host;
   const view = doc.defaultView ?? globalThis.window;
@@ -501,7 +503,7 @@ export function createPc(host) {
   }
   // Keys pressed at the PC never walk the owner about the room behind it.
   root.addEventListener('keydown', (e) => {
-    if (!on) return;
+    if (!on || appWide(e)) return;
     e.stopPropagation();
     if (handle(e)) e.preventDefault();
   });

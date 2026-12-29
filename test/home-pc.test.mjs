@@ -96,6 +96,10 @@ test('icons open with Enter, Escape closes the menu, then the window, then the P
   esc(); assert.equal(h.$('[data-app="control"]'), null);
   esc(); assert.equal(h.closedCount, 1);
 });
+test('the Finder\'s key and F6 pass through the PC, every other key stays in it', () => {
+  const h = room(), heard = []; h.root.parentNode.addEventListener('keydown', (e) => heard.push(e.key)); h.pc.show(); const at = h.$('.pc-screen');
+  h.fire(at, 'keydown', { key: 'k', ctrlKey: true }); h.fire(at, 'keydown', { key: 'F6' }); h.fire(at, 'keydown', { key: 'k' }); h.fire(at, 'keydown', { key: 'c' }); assert.deepEqual(heard, ['k', 'F6']); h.pc.hide();
+});
 
 test('a message to an agent becomes its task, and its state is followed to the answer', async () => {
   const h = room();

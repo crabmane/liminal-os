@@ -87,6 +87,14 @@ class HomeStore {
       if (body !== s.room) write.run(body, s.id);
     }
   }
+  // Steps that have become the same as the one before them are one step: an undo always shows something.
+  tidy() {
+    const { step } = this.row(), drop = this.db.prepare('DELETE FROM home_steps WHERE id=?'); let last = null;
+    for (const s of this.db.prepare('SELECT id,room FROM home_steps ORDER BY id').all()) {
+      if (last?.room !== s.room) { last = s; continue; }
+      if (s.id === step) { drop.run(last.id); last = s; } else drop.run(s.id);
+    }
+  }
   // A furnished room to start from. It replaces what is there, as one step that can be undone.
   idea(id) {
     const made = IDEAS.find((i) => i.id === id);
@@ -147,6 +155,7 @@ class HomeStore {
     this.tx(() => {
       if (!this.db.prepare('DELETE FROM home_pictures WHERE id=?').run(n).changes) throw Error('That picture is not here any more.');
       this.others(-1, (r) => ({ ...r, things: r.things.map((t) => { if (t.pic !== id) return t; const { pic, ...rest } = t; return rest; }) }));
+      this.tidy();
       const desk = this.desk();
       if (desk.picture === id) this.db.prepare('UPDATE home_state SET desk=? WHERE singleton=1').run(JSON.stringify({ ...desk, picture: null }));
     });

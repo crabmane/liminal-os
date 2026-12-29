@@ -165,7 +165,8 @@ export const CHANGES = Object.freeze({
       things.forEach((o, i) => { if (!riders.has(o.id)) return; const [dx, dz] = turned(o.x - t.x, o.z - t.z, dr); things[i] = { ...o, x: settled.x + dx, z: settled.z + dz, rot: (o.rot + dr) % 4 }; });
     }
     // A small thing that is moved, and what it carries, comes last: it rests on what was there before it.
-    if (part(t.part).sits === 'top' && (next.x !== t.x || next.z !== t.z || next.rot !== t.rot)) {
+    const there = settle(room.size, next);
+    if (part(t.part).sits === 'top' && (there.x !== t.x || there.z !== t.z || there.rot !== t.rot)) {
       const goes = new Set([t.id, ...carried]);
       return { ...room, things: [...things.filter((o) => !goes.has(o.id)), ...things.filter((o) => goes.has(o.id))] };
     }

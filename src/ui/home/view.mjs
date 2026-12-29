@@ -8,7 +8,7 @@ import { createRenderer } from '../city/gl.mjs';
 import { createDetail, worthTrying, drawsInSoftware } from '../city/cine/detail.mjs';
 import { drawPlan, drawPiece, readPlan, turnRoom, turnBack, RISE, MARK } from './plan.mjs';
 import * as S from './scene.mjs';
-import { createPc } from './pc.mjs';
+import { createPc, appWide } from './pc.mjs';
 
 const WALK = 2.6, SPIN = 2.4, STEP = 0.1, NEAR = 1.5, REACH = 2.6; // metres a second, turns, the grid of the hand, how near something is used, and how far in first person
 const el = (doc, tag, text, attrs = {}) => { const e = doc.createElement(tag); if (text != null) e.textContent = text; for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) e.setAttribute(k, v === true ? '' : String(v)); return e; };
@@ -61,7 +61,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     ui.stage.addEventListener('wheel', (e) => { e.preventDefault(); if (look === '3d' && !inside) { cam.zoom = Math.min(S.ZOOM[1], Math.max(S.ZOOM[0], cam.zoom * Math.exp(-e.deltaY * 0.0012))); dirty = true; } }, { passive: false });
     ui.stage.addEventListener('contextmenu', (e) => e.preventDefault());
     layer.addEventListener('keydown', keyDown); layer.addEventListener('keyup', (e) => { keys.delete(keyOf(e)); });
-    ui.stage.addEventListener('blur', () => keys.clear());
+    ui.stage.addEventListener('blur', () => { keys.clear(); free(); }); // the Finder, the mast: they need the pointer
     doc.addEventListener('pointerlockchange', lockChanged);
     doc.addEventListener('pointerlockerror', () => { if (everLocked || !on) return; noLock = true; tell('The mouse cannot be held on this computer. Drag to look round.'); });
     pc = makePc({ doc, root: ui.pcRoot, call, say: tell, data, still, hasPanel, state: () => state,
@@ -175,6 +175,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   let locked = false, freedAt = -Infinity, everLocked = false, noLock = false, eyes = { sensitivity: 5, invertY: false, fov: 68 };
   function grab() {
     if (locked || noLock || !inside || decorating || seat || pc?.active?.() || !ui.stage.requestPointerLock) return false;
+    ui.stage.focus?.({ preventScroll: true }); // whatever takes the keyboard from it later gets the mouse too
     try { Promise.resolve(ui.stage.requestPointerLock()).catch(() => {}); } catch { return false; }
     return true;
   }
@@ -211,7 +212,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     walk(dt);
     if (glide) { glide.at = Math.min(1, glide.at + dt * 3.4); const k = glide.at * glide.at * (3 - 2 * glide.at); cam.yaw = glide.from + (glide.to - glide.from) * k; if (glide.at >= 1) glide = null; dirty = true; }
     if (seat) { seat.at = Math.min(1, seat.at + dt * 1.9); dirty = true; if (seat.at >= 1) { const s = seat; seat = null; s.done(); return; } }
-    if (look === '3d' && renderer?.lost) { stop3d(); no3d = 'The graphics card dropped the 3D room, so it is shown in 2D.'; look = '2d'; tell(no3d); touch(); draw(); }
+    if (look === '3d' && renderer?.lost) { no3d = 'The graphics card dropped the 3D room, so it is shown in 2D.'; setLook('2d', false); tell(no3d); }
     if (look === '3d') paint3d(now, whole); else if (dirty) paint2d();
     ui.stage.dataset.drawn = String((Number(ui.stage.dataset.drawn) || 0) + 1);
   }
@@ -322,7 +323,10 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     for (const o of room.things) {
       if (!what(o) || o.id === me.on) continue;
       const v = [o.x - ray.from[0], lv.get(o.id).y + part(o.part).size[1] / 2 - ray.from[1], o.z - ray.from[2]], far = Math.hypot(...v), k = v.reduce((n, c, i) => n + c * ray.dir[i], 0) / (far || 1);
-      if (far <= REACH && k > near) { best = o; near = k; }
+      if (far > REACH || k <= near) continue;
+      // Not through a wall or a wardrobe: the first thing on the way there is it, what it stands on, or what stands on it.
+      const way = S.pickThing(room, { from: ray.from, dir: v.map((c) => c / (far || 1)) }, { hidden, lv, but: me.on });
+      if (!way || way.id === o.id || way.far >= far || lv.get(o.id).under === way.id || lv.get(way.id).under === o.id) { best = o; near = k; }
     }
     return best;
   }
@@ -484,12 +488,12 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   const keyOf = (e) => (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
   const writing = (t) => !!t?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="range"]):not([type="button"])');
   function keyDown(e) {
-    if (pc?.active?.()) { e.stopPropagation(); return; }
+    if (pc?.active?.()) { if (!appWide(e)) e.stopPropagation(); return; }
     if (e.ctrlKey || e.metaKey) { const k = keyOf(e); if ((k === 'z' || k === 'y') && !writing(e.target) && room) { e.preventDefault(); e.stopPropagation(); const redo = k === 'y' || e.shiftKey; if (redo ? state.canRedo : state.canUndo) void act(() => call(redo ? 'homeRedo' : 'homeUndo')); } return; }
     if (e.key === 'F6') return;
     e.stopPropagation();
     const k = keyOf(e);
-    if (k === 'Escape') { e.preventDefault(); if (locked) { free(); return; } if (Date.now() - freedAt < 300) return; /* the press that let the mouse go */ if (seat) { seat = null; touch(); } else if (hand) { hand = null; touch(); draw(); } else if (chosen) choose(null); else if (decorating) setDecorating(false); else if (me.on) getUp(); else close(); return; }
+    if (k === 'Escape') { e.preventDefault(); if (e.repeat) return; if (locked) { free(); return; } if (Date.now() - freedAt < 300) return; /* the press that let the mouse go */ if (seat) { seat = null; touch(); } else if (hand) { hand = null; touch(); draw(); } else if (chosen) choose(null); else if (decorating) setDecorating(false); else if (me.on) getUp(); else close(); return; }
     // A field keeps its keys, and a button its press; every other key is the room's wherever the focus is in it.
     if (!room || e.target?.closest?.('input, select, textarea') || (e.target !== ui.stage && (k === 'Enter' || k === ' ') && e.target?.closest?.('button'))) return;
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

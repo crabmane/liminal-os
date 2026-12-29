@@ -121,6 +121,7 @@ test('a small thing that is moved onto a newer one rests on it, and takes along 
   let r = make(add('desk_night', 3, 3), add(top, 2.6, 3), add(top, 3.4, 3)); const [d, a, b] = r.things.map((t) => t.id), up = (room, id) => R.levels(room).get(id);
   r = R.change(r, { do: 'move', id: a, x: 3.4, z: 3 }); assert.equal(up(r, a).under, b); assert.ok(up(r, a).y > up(r, b).y); assert.equal(up(r, b).under, d);
   const same = R.change(r, { do: 'move', id: a, x: 3.4, z: 3 }); assert.deepEqual(same.things.map((t) => t.id), r.things.map((t) => t.id), 'a move to the same place changes nothing');
+  const wall = R.change(r, { do: 'move', id: b, x: 0, z: 3 }), again = R.change(wall, { do: 'move', id: b, x: -2, z: 3 }); assert.deepEqual(again, wall, 'pushed on against the wall it is where it was');
   // What it carries goes along and stays on it.
   r = R.change(r, { do: 'move', id: b, x: 2.6, z: 3 }); assert.equal(up(r, a).under, b); assert.equal(up(r, b).under, d);
 });

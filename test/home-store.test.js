@@ -54,7 +54,10 @@ test('pictures and notes are kept, changed, limited and removed; a removed pictu
   // A frame of a picture that is gone stays empty in every step, whatever later picture gets its number.
   const frame = CATALOG.find((p) => p.picture && p.sits === 'wall').id; home.change({ do: 'add', part: frame, x: 2, z: 0, pic: id }); home.change(lamp(5));
   home.removePicture(id); const next = home.savePicture({ name: 'Another', side: 16, dots }); for (const r of [home.state().room, home.undo().room]) assert.equal(r.things.at(r === home.state().room ? -2 : -1).pic, undefined, next.id); home.removePicture(next.id);
-  assert.equal(home.state().desk.picture, null); assert.throws(() => home.removePicture(id), /not here/);
+  assert.equal(home.state().desk.picture, null);
+  // Hanging a picture that is gone since is no step any more: each undo shows something.
+  const other = home.savePicture({ name: 'Third', side: 16, dots }).id, hung = home.state().room.things.at(-1).id; home.change({ do: 'change', id: hung, pic: other }); home.change(lamp(6)); home.removePicture(other);
+  let was = JSON.stringify(home.state().room); while (home.state().canUndo) { const now = JSON.stringify(home.undo().room); assert.notEqual(now, was); was = now; } while (home.state().canRedo) home.redo(); assert.throws(() => home.removePicture(id), /not here/);
   const note = home.saveNote({ title: 'A', text: 'b' }); home.saveNote({ id: note.id, title: 'A', text: 'c' }); assert.equal(home.notes()[0].text, 'c'); home.removeNote(note.id); assert.deepEqual(home.notes(), []); assert.throws(() => home.removeNote('n1; DROP'), /not here/);
   for (let i = 0; i < 60; i++) home.saveNote({ title: 'n' + i, text: '' }); assert.throws(() => home.saveNote({ title: 'more', text: '' }), /60 notes/);
 });

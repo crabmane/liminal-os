@@ -169,7 +169,7 @@ test('first person: the mouse turns the head, the dot says what is used, and Esc
   m.turn(0, -100); await v.run(1); assert.ok(v.view.look().me.pitch > 0, 'mouse up looks up'); m.turn(0, 9000); assert.ok(v.view.look().me.pitch >= -1.2); m.turn(0, -9000); m.turn(0, 100); m.turn(0, 60); await v.run(1);
   v.view.look(); v.point('pointerdown', 0, 0); await v.run(1); assert.equal(v.things()[0].on, false, 'a press uses what the dot is on');
   const z = v.view.look().me.z; v.key('w'); await v.run(6); v.up('w'); assert.ok(v.view.look().me.z < z, 'W walks where one looks');
-  v.key('Escape'); assert.equal(m.held(), false); assert.equal(v.view.active(), true); v.key('Escape'); assert.equal(v.view.active(), true, 'the same press does not leave too'); await wait(320); v.key('Escape'); assert.equal(v.view.active(), false);
+  v.key('Escape'); assert.equal(m.held(), false); assert.equal(v.view.active(), true); v.key('Escape'); assert.equal(v.view.active(), true, 'the same press does not leave too'); await wait(320); v.key('Escape', { repeat: true }); assert.equal(v.view.active(), true, 'nor does holding it down'); v.key('Escape'); assert.equal(v.view.active(), false);
   // The next time the room opens as it was left.
   await v.view.show(); await v.run(2); assert.equal(v.view.look().inside, true); v.key('f'); await v.run(1); assert.equal(v.view.look().inside, false); assert.equal(v.store.state().desk.look, '3d'); v.view.close();
 });
@@ -180,5 +180,10 @@ test('first person: one decorates from inside, the PC and the 2D view give the m
   const yaw = me.yaw; v.point('pointerdown', 900, 60); v.point('pointermove', 700, 60); v.point('pointerup', 700, 60); assert.notEqual(v.view.look().me.yaw, yaw, 'a drag beside the things looks round'); v.key('b'); await v.run(1);
   v.point('pointerdown', 500, 300); v.point('pointerup', 500, 300); await v.run(1); assert.equal(m.held(), true, 'a press on the picture holds the mouse again'); v.press('Use the PC'); await v.run(2); assert.equal(m.held(), false); assert.equal(v.pc.on, true); v.host().closed(); await v.run(1);
   v.point('pointerdown', 500, 300); v.point('pointerup', 500, 300); assert.equal(m.held(), true); v.press('2D'); await v.run(1); assert.equal(m.held(), false); assert.deepEqual([v.view.look().look, v.view.look().inside], ['2d', false]); v.view.close();
+  // The card drops the picture, or the Finder takes the keyboard: the mouse is given back.
+  const x = setup({ still: true }); await x.view.show(); await x.run(2); const n = mouse(x); x.key('f'); await x.run(1); x.renderer.lost = true; await x.run(2); assert.deepEqual([x.view.look().look, x.view.look().inside, n.held(), x.layer.dataset.inside], ['2d', false, false, 'no']); x.view.close();
+  const y = setup({ still: true }); y.store.change([{ do: 'add', part: 'lamp_floor', x: 3.5, z: 2.4 }]); await y.view.show(); await y.run(2); const o = mouse(y); y.key('f'); await y.run(2); assert.match(y.layer.querySelector('.home-use').textContent, /Floor lamp/); y.layer.querySelector('.home-stage').dispatchEvent(new y.window.Event('blur')); assert.equal(o.held(), false);
+  // Nothing is used through a wall that stands in between.
+  y.store.change([{ do: 'add', part: 'wall_full', x: 3, z: 3.3 }, { do: 'add', part: 'wall_full', x: 4, z: 3.3 }]); y.world.id = 'again'; await y.view.refresh(); await y.run(2); assert.equal(y.view.look().inside, true); assert.equal(y.layer.querySelector('.home-use').textContent, '', JSON.stringify(y.view.look().me)); y.view.close();
   const w = setup({ gl: false }); await w.view.show(); await w.run(1); w.key('f'); await w.run(1); assert.deepEqual([w.view.look().look, w.view.look().inside], ['2d', false]); assert.equal([...w.layer.querySelectorAll('.home-bar button')].find((b) => b.textContent === 'First person').disabled, true); w.view.close();
 });
