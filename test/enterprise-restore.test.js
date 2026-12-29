@@ -1,6 +1,6 @@
 'use strict';
-// Enterprise District, phases 6b, 6c and 7c: what a restored backup may bring into the Ledger, the
-// Campaign Desk and the Web Studio. A backup is a folder of files, and anyone can edit a file. Each test makes a real
+// Enterprise District, phases 4d, 6b, 6c and 7c: what a restored backup may bring into the Ledger, the
+// Campaign Desk, the Web Studio and what starts a workflow. A backup is a folder of files, and anyone can edit a file. Each test makes a real
 // world, exports it, edits the exported harness.db by hand, puts the manifest's hash right (as the
 // other backup tests do) and restores it. The model here is a stand-in function handed to the
 // real runner (a test fixture, not inference).
@@ -18,6 +18,7 @@ const { Runner } = require('../src/harness/runner');
 const { restoreLedger, LIMITS } = require('../src/harness/ledger');
 const { restoreCampaigns, wording } = require('../src/harness/campaigns');
 const { restoreSites } = require('../src/harness/web-studio');
+const { restoreWatches, PROBLEM } = require('../src/harness/watch');
 
 const D = (y, m, d) => Date.UTC(y, m - 1, d);
 const NOON = Date.UTC(2027, 0, 20, 12);
@@ -315,4 +316,55 @@ test('a restored backup brings no approved site, no check and no picture: the fi
   again(restoreSites);
   const twice = reopen();
   assert.deepEqual(twice.all('SELECT * FROM sites ORDER BY id'), before, 'a second restore changes nothing');
+});
+
+// ---- 4d · what starts a workflow
+
+test('a restored backup starts nothing: no starting point, no waiting call and no secret comes back, not even one written into the file by hand', async (t) => {
+  const clock = { now: NOON }, known = 'f'.repeat(64), later = (h, times = 4) => { for (let i = 0; i < times; i++) { clock.now += 15000; h.automation.tick(); } };
+  const count = (h) => h.get('SELECT COUNT(*) AS n FROM workflow_watch').n;
+  const { made, reopen, again } = await roundTrip(t, { now: () => clock.now }, (h) => {
+    const p = h.createProject({ name: 'Quay' });
+    fs.writeFileSync(path.join(p.workspace, 'gauge.md'), 'Two metres.');
+    const flow = (name, trigger) => h.automation.create({ name, projectId: p.id, trigger, steps: [{ id: 'keep', kind: 'archive' }] }).id;
+    const ids = { gauge: flow('Gauge', { on: 'file.changed', path: 'gauge.md' }), outside: flow('Outside', { on: 'file.changed', path: 'notes' }), bell: flow('Bell', { on: 'webhook' }), planted: flow('Planted', { on: 'webhook' }) };
+    const { secret } = h.automation.hookSecret(ids.bell);
+    later(h, 2);
+    h.automation.hook(ids.bell, secret, 'It was waiting when the backup was made.');
+    assert.deepEqual([count(h), h.automation.hooksListening(), h.automation.runs().length, h.automation.watch(ids.bell).pending], [4, 1, 0, '1 call came in']);
+    return { ...ids, secret };
+  }, (db, m) => {
+    const watch = (id, sets, ...args) => assert.equal(Number(db.prepare(`UPDATE workflow_watch SET ${sets} WHERE workflow_id=?`).run(...args, id).changes), 1, sets);
+    // A run ready to start, a secret somebody else knows, and a folder outside the project.
+    watch(m.gauge, 'pending_at=1, pending_note=?', JSON.stringify({ count: 1, files: { 'gauge.md': '' } }));
+    watch(m.planted, 'secret_sha=?, pending_at=1, pending_note=?', createHash('sha256').update(known).digest('hex'), JSON.stringify({ calls: 1, text: 'PLANTED CALL' }));
+    change(db, 'workflows', 'trigger=?', m.outside, JSON.stringify({ on: 'file.changed', path: '../../..' }));
+  });
+  let h = reopen(), a = h.automation;
+  const refused = (id, secret) => assert.throws(() => a.hook(id, secret, 'x'), (e) => e.status === 401);
+  assert.deepEqual([count(h), a.hooksListening(), a.list().filter((w) => w.enabled).length, a.list().length], [0, 0, 0, 4], 'every workflow is kept, off, and nothing is watched');
+  later(h);
+  assert.equal(a.runs().length, 0);
+  // Switched on again by the owner: a new start for the files, and still no secret.
+  for (const w of a.list()) a.update(w.id, { enabled: true });
+  refused(made.bell, made.secret);
+  refused(made.planted, known);
+  assert.deepEqual([a.hooksListening(), a.watch(made.bell).hasSecret, a.watch(made.planted).hasSecret], [0, false, false]);
+  later(h, 8);
+  assert.equal(a.runs().length, 0, 'the files are not in a backup, and that they are gone is the new starting point');
+  assert.deepEqual([a.watch(made.gauge).problem, a.watch(made.outside).problem], [PROBLEM.missing, PROBLEM.path], 'nothing outside the project is looked at');
+  // From here on it works as in any other world: a change starts it once, and a new secret opens it.
+  fs.writeFileSync(path.join(h.projects()[0].workspace, 'gauge.md'), 'Three metres.');
+  later(h, 8);
+  assert.deepEqual(a.runs().map((r) => r.workflow), ['Gauge']);
+  const fresh = a.hookSecret(made.bell).secret;
+  assert.equal(a.hook(made.bell, fresh, 'Hello.').noted, true);
+  // A second restore, of this world, empties it again.
+  h.close();
+  again(restoreWatches);
+  h = reopen(); a = h.automation;
+  assert.deepEqual([count(h), a.hooksListening()], [0, 0]);
+  refused(made.bell, fresh);
+  later(h, 2);
+  assert.equal(a.runs().length, 1, 'the call that was waiting is gone with its secret');
 });

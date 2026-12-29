@@ -11,7 +11,8 @@
 // A command an older revision does not have is skipped; the steps and their exit
 // codes are printed. The fixture holds rows, a hash of each schema object and the
 // folders and small files a world keeps beside its database. It never holds a path of the
-// machine that made it: the script stops rather than write one.
+// machine that made it, nor the secret of a workflow that a call starts: the script stops rather
+// than write one.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -37,6 +38,7 @@ const api = (label, body) => node(label, ['-e', `const { Harness } = require(${J
 const h = new Harness(${JSON.stringify(world)});
 try { ${body} } finally { if (h.close) h.close(); else h.db.close(); }`]);
 const found = (re, text) => (re.exec(text) || [])[1];
+let secret = null; // of the workflow a call starts: shown once, and never in the fixture
 
 try {
   if (!fs.existsSync(cliFile)) {
@@ -146,6 +148,21 @@ try {
       cli('intakeStart', 'workflow', 'start', 'Intake', '--input', 'tide tables for March');
       cli('intakeRun', 'run');
     }
+    // Two workflows that wait for something from outside, switched on, in a project nothing else here
+    // or in the rehearsal writes to: one watches a file and has taken its starting point, and one is
+    // started by a call and has a secret. Neither has anything to start for.
+    if (/workflow trigger </.test(cli('help', 'help').out)) {
+      cli('gaugeProject', 'project', 'add', '--name', 'Gauge House');
+      fs.writeFileSync(path.join(world, 'workspaces', 'gauge-house', 'gauge.md'), 'The gauge reads two metres.');
+      for (const [name, ...on] of [['Gauge', 'file', '--path', 'gauge.md'], ['Doorbell', 'webhook']]) {
+        cli('new' + name, 'workflow', 'new', '--template', 'daily-digest', '--project', 'Gauge House', '--agent', 'bo', '--name', name);
+        cli('trigger' + name, 'workflow', 'trigger', name, '--on', ...on);
+        cli('on' + name, 'workflow', 'on', name);
+      }
+      secret = found(/^ {2}([0-9a-f]{64})$/m, cli('hookDoorbell', 'workflow', 'hook', 'Doorbell').out);
+      if (!secret) throw Error('No secret was shown for the call; nothing was written.');
+      cli('firstLook', 'run');
+    }
     cli('checkAdd', 'check', 'add', 'atlas', 'hello', '--program', 'node', '--arg=-e', '--arg=0', '--no-ask');
     cli('checkRun', 'check', 'run', 'atlas', 'hello');
     if (/text-tally/.test(cli('catalog', 'plugin', 'catalog').out)) {
@@ -217,6 +234,8 @@ h.hr.fire(h.hr.review(kit.id));`);
   for (const place of new Set([scratch, os.tmpdir(), os.homedir(), source])) {
     if (text.includes(place) || text.includes(JSON.stringify(place).slice(1, -1))) throw Error(`The world holds a path of this machine (${place}); nothing was written.`);
   }
+  // The files are kept as base64, so what they say is looked at apart from the rows.
+  if (secret && [text, ...names.map(f => Buffer.from(files[f], 'base64').toString('utf8'))].some(x => x.includes(secret))) throw Error('The world holds the secret of a call; nothing was written.');
   const out = path.join(__dirname, `schema-${schema}.json`);
   fs.writeFileSync(out, text);
   console.log(`${path.basename(out)}: schema ${schema}, revision ${revision}, app ${app}, ${shape.length} schema objects, ${text.length} bytes`);

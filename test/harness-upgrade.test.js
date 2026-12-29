@@ -40,7 +40,8 @@ const HOLDS = [[1, 'projects'], [1, 'events'], [2, 'agents'], [2, 'tasks'], [2, 
   [11, 'org_profile'], [11, 'org_records'], [12, 'agent_reviews'], [14, 'instructions'], [14, 'instruction_uses'], [15, 'spend_limits'],
   [16, 'library_documents'], [16, 'library_revisions'], [16, 'memory_uses'], [17, 'memory_retention'], [17, 'memory_summaries'], [18, 'plans'], [18, 'plan_steps'],
   [20, 'crm_contacts'], [20, 'crm_entries'], [20, 'crm_draft_tasks'],
-  [21, 'ledger_entries'], [21, 'ledger_recurring'], [21, 'model_prices'], [22, 'campaigns'], [22, 'campaign_pieces'], [23, 'sites'], [23, 'site_checks']];
+  [21, 'ledger_entries'], [21, 'ledger_recurring'], [21, 'model_prices'], [22, 'campaigns'], [22, 'campaign_pieces'], [23, 'sites'], [23, 'site_checks'],
+  [24, 'workflow_watch']];
 
 // The schema as capture.js records it: every object but SQLite's own tables and the inner tables
 // the full-text engine writes for itself, each with a hash of its SQL.
@@ -248,6 +249,14 @@ for (const n of numbers.filter((x) => x <= SCHEMA)) {
     let active;
     try {
       active = names(h.agents());
+      // What waits for a file or a call was looked at again from the starting point the old build
+      // took, and nothing had changed: neither workflow started.
+      if (fx.rows.workflow_watch) {
+        const waits = h.automation.list().map((w) => ({ w, x: h.automation.watch(w.id) })).filter(({ x }) => x.kind);
+        assert.deepEqual(waits.map(({ w, x }) => [x.kind, w.enabled, w.lastRun, x.hasSecret, x.words]).sort(),
+          [['file', true, null, false, 'Nothing has changed since the last starting point.'], ['webhook', true, null, true, 'Ready for a call.']]);
+        assert.ok(waits.find(({ x }) => x.kind === 'file').x.lastLook > fx.rows.workflow_watch.find((r) => r.kind === 'file').checked_at, 'this build looked');
+      }
       assert.deepEqual(names(h.tasks({ limit: 50 }).filter((task) => task.status !== 'done'), 'title'), [], 'every task finished');
       assert.deepEqual(h.approvals(), [], 'nothing is left waiting for an approval');
     } finally { h.close(); }
@@ -258,7 +267,10 @@ for (const n of numbers.filter((x) => x <= SCHEMA)) {
     const forward = path.join(parent, 'forward');
     restoreBackup(after.folder, forward);
     h = new Harness(path.join(forward, 'harness'));
-    try { assert.deepEqual(names(h.agents()), active); } finally { h.close(); }
+    try {
+      assert.deepEqual(names(h.agents()), active);
+      assert.equal(h.get('SELECT COUNT(*) AS n FROM workflow_watch').n, 0, 'and waits for nothing: no starting point and no secret is restored');
+    } finally { h.close(); }
 
     // The way back: the copy made before the upgrade restores at the schema it was saved at, so
     // the build that wrote it can open it, with the history it had then and a note of the restore.

@@ -14,7 +14,7 @@ const tools = require('./tools');
 const { createContextBom } = require('../core/context-bom');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes, observerRoutes } = require('./api');
+const { routes, observerRoutes, hookRoute } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
 const plugins = require('./plugins');
@@ -132,15 +132,24 @@ Commands
   library remove <id> | library adopt (file documents taken in before the library)
   library cited <task id> | library recent   which memories a task was really given
   memory export --out F | memory import --file F
-  workflow list | templates | show <name> | runs [<name>] | status <run id>
+  workflow list | templates | show <name> | runs [<name>] | status <run id or name>
+                                  list and status say what starts it, when it last looked and
+                                  what is in the way
   workflow new --template T --project N --agent N [--name N]   from a template
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
   workflow on|off <name> | workflow delete <name>
-  workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none
-                                  schedules and the task.done trigger fire while
-                                  'run --watch' or 'serve' keeps the world running
+  workflow schedule <name> --every MIN | --daily HH:MM | --weekly mon@09:00 | --monthly 1@09:00
+                           | --cron "M H DOM MON DOW" | --none   (times of this computer)
+  workflow trigger <name> --on task|file|commit|webhook [--path P] | --none
+                                  start it when a task finishes, when a file of the project
+                                  changes (--path: one file or folder), when its repository has a
+                                  new commit, or when a call comes in
+                                  schedules and triggers fire while 'run --watch', 'serve' or the
+                                  desktop app keeps the world running; calls only with 'serve'
+  workflow hook <name>            a new secret for those calls, shown this once; the one before
+                                  it stops working
   repo status|init|log|diff <project> [--file F]   the project's own Git repository
   repo import <project> --from FOLDER  copy a local repository into an empty project
   repo commit <project> --message M | repo patch <project> --out F
@@ -171,7 +180,8 @@ Commands
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
   serve [--port n] [--observer-port n]
-                                  runner plus the loopback API; optional separate read-only
+                                  runner plus the loopback API, which also takes the calls that
+                                  start a workflow; optional separate read-only
                                   summary listener (token in observer-token; 0 chooses a free port)
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
@@ -186,7 +196,7 @@ const OPTIONS = {
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
-  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, weekly: { type: 'string' }, monthly: { type: 'string' }, on: { type: 'string' }, path: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
   cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
@@ -954,22 +964,51 @@ async function checkCommand(h, sub, rest, o, out) {
   }
 }
 
-// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule
+const EVENTS = { task: 'task.done', file: 'file.changed', commit: 'repo.commit', webhook: 'webhook' };
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+// --weekly mon@09:00 and --monthly 1@09:00 are two short ways to write a cron schedule.
+function cronOf(o) {
+  const parts = (raw, day) => new RegExp(`^(${day})@([01]\\d|2[0-3]):([0-5]\\d)$`, 'i').exec(raw);
+  if (o.weekly !== undefined) {
+    const m = parts(o.weekly, DAYS.join('|'));
+    if (!m) throw Error(`--weekly takes a day and a time on the 24-hour clock, as in mon@09:00. The days are ${DAYS.join(', ')}.`);
+    return `${Number(m[3])} ${Number(m[2])} * * ${DAYS.indexOf(m[1].toLowerCase())}`;
+  }
+  const m = parts(o.monthly, '[1-9]|[12]\\d|3[01]');
+  if (!m) throw Error('--monthly takes a day of the month and a time on the 24-hour clock, as in 1@09:00.');
+  return `${Number(m[3])} ${Number(m[2])} ${m[1]} * *`;
+}
+
+// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule|trigger|hook
 function workflowCommand(h, sub, rest, o, out) {
   const a = h.automation;
   const named = (name) => byName(a.list(), name, 'workflow');
+  const runIds = (prefix) => (typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : []);
   const run = (prefix) => {
-    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : [];
+    const ids = runIds(prefix);
     if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one run; give more of its id.` : `No workflow run with id ${prefix || '(none)'}.`);
     return ids[0].id;
   };
   const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
-  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  // The path is the owner's own words, but an imported workflow or a plugin's template brings one too.
+  const event = (x) => (x.on === 'file.changed' ? `when a file changes ${x.path === '.' ? 'in the project folder' : `at ${visible(x.path)}`}`
+    : x.on === 'repo.commit' ? 'when the project repository has a new commit' : x.on === 'webhook' ? 'when a call comes in' : 'when a task finishes');
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? event(w.trigger) : null].filter(Boolean).join(', ') || 'by hand';
+  // For a workflow that waits for a file, a commit or a call: when it last looked, how it stands and
+  // what is in the way. A call is not looked for, so there is no last look to tell.
+  const watched = (w) => {
+    const x = a.watch(w.id);
+    if (!x.kind) return [];
+    return [[x.kind === 'webhook' ? null : `last look ${x.lastLook ? `${when(x.lastLook)} UTC` : 'never'}`, x.words === x.problem ? null : x.words, x.problem ? `problem: ${x.problem}` : null].filter(Boolean).join(' · ')];
+  };
   switch (sub) {
     case 'list': {
       const list = a.list();
       if (!list.length) out('No workflows. Start from one: workflow templates');
-      for (const w of list) out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+      for (const w of list) {
+        out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+        for (const l of watched(w)) out(`  ${l}`);
+      }
       return 0;
     }
     case 'templates': { for (const t of a.templates()) out(`${t.id.padEnd(16)} ${t.name}: ${t.description}`); return 0; }
@@ -981,8 +1020,13 @@ function workflowCommand(h, sub, rest, o, out) {
       return 0;
     }
     case 'status': {
+      const standing = (w) => { out(`  starts ${how(w)}${w.enabled ? '' : ', once you turn it on'}`); for (const l of watched(w)) out(`  ${l}`); };
+      // A workflow that never ran has no run to ask about, so its name will do.
+      const own = runIds(rest[0]).length ? null : a.list().find((w) => w.name.toLowerCase() === String(rest[0] ?? '').toLowerCase());
+      if (own) { out(`${own.name} · ${own.enabled ? 'on' : 'off'} · last run ${own.lastRun ? own.lastRun.status : 'never'}`); standing(own); return 0; }
       const x = a.run(run(rest[0]));
       out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
+      standing(a.get(x.workflowId));
       for (const s of x.steps) out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
       return 0;
     }
@@ -1024,13 +1068,36 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
-      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : o.cron !== undefined ? { cron: o.cron } : undefined;
-      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none');
+      if (['every', 'daily', 'weekly', 'monthly', 'cron', 'none'].filter((k) => o[k] !== undefined).length !== 1)
+        throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --weekly mon@09:00 | --monthly 1@09:00 | --cron "M H DOM MON DOW" | --none   (one of them)');
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : { cron: o.cron ?? cronOf(o) };
       const w = a.update(named(rest[0]).id, { schedule });
       out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
       return 0;
     }
-    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule (see help).');
+    case 'trigger': {
+      if ((o.on === undefined) === (o.none === undefined) || (o.on !== undefined && !Object.hasOwn(EVENTS, o.on)) || (o.path !== undefined && o.on !== 'file'))
+        throw Error('Use: workflow trigger <name> --on task|file|commit|webhook | --none   (--path P goes with --on file)');
+      const trigger = o.none ? null : { on: EVENTS[o.on], ...(o.path === undefined ? {} : { path: o.path }) };
+      const w = a.update(named(rest[0]).id, { trigger });
+      out(`“${w.name}” runs ${how(w)}${w.enabled ? '' : ' once you turn it on'}.`);
+      const x = a.watch(w.id);
+      if (x.kind === 'webhook' && !x.hasSecret) out(`Every call is refused until it has a secret: workflow hook "${w.name}"`);
+      if (x.kind === 'file' || x.kind === 'commit') out('The first look takes the starting point and starts nothing.');
+      for (const n of x.notes) out(`  ${n}`);
+      return 0;
+    }
+    case 'hook': {
+      const w = named(rest[0]), { secret } = a.hookSecret(w.id);
+      out(`A new secret for “${w.name}”. It is shown this once; only its fingerprint is kept, and a secret made before it no longer works.`);
+      out(`  ${secret}`);
+      out(`Send a POST with JSON to http://127.0.0.1:<port of harness serve>/v1/hooks/${w.id}`);
+      out('  with the headers "Authorization: Bearer <the secret>" and "Content-Type: application/json"');
+      if (!w.enabled) out(`The workflow is off, so every call is refused until you turn it on: workflow on "${w.name}"`);
+      for (const n of a.watch(w.id).notes) out(`  ${n}`);
+      return 0;
+    }
+    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule|trigger|hook (see help).');
   }
 }
 
@@ -1110,6 +1177,11 @@ function line(h, e) {
     'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
     'workflow.run': () => `workflow "${d.workflow}" run ${short(d.runId)} is ${d.status} (${d.trigger})${d.reason ? ': ' + d.reason : ''}`,
     'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.trigger': () => {
+      const [one, many] = { file: ['changed file', 'changed files'], commit: ['new commit', 'new commits'], webhook: ['call', 'calls'] }[d.kind] ?? ['event', 'events'];
+      const what = d.count > 1 ? `${d.count} ${many}` : `a ${one}`;
+      return `workflow "${d.workflow}" ${{ armed: `now waits for a ${one}`, noticed: `noticed ${what}`, started: `started because of ${what}`, problem: `cannot look for a ${one}: ${d.reason}` }[d.state] ?? d.state}`;
+    },
     'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,
     'git.repo': () => `${d.action === 'import' ? 'imported a repository into' : 'started a repository for'} ${d.project}`,
     'git.commit': () => `commit ${d.sha.slice(0, 7)} in ${d.project} (${d.files} file${d.files === 1 ? '' : 's'}, by ${d.by})`,
@@ -1536,7 +1608,7 @@ async function main(argv, out = console.log) {
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);
-          api = await serve({ token, routes: routes(h, runner), port });
+          api = await serve({ token, routes: routes(h, runner), hooks: hookRoute(h), port });
           if (observerPort !== undefined) {
             const scope = ensureToken(h.folder, 'observer-token');
             if (scope.token === token) throw Error('Observer and control tokens must be different.');
@@ -1545,6 +1617,8 @@ async function main(argv, out = console.log) {
           }
           linkUp(h, out, await h.workers.resume());
           out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+          const hooks = h.automation.hooksListening();
+          out(hooks ? `${hooks} ${hooks === 1 ? 'workflow listens' : 'workflows listen'} for calls on http://127.0.0.1:${api.port}/v1/hooks/<workflow id>, each with its own secret` : 'No workflow listens for calls (workflow trigger, workflow hook)');
           off = h.events.on(e => out(line(h, e)));
           await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
         } finally {
