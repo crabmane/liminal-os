@@ -483,8 +483,8 @@ in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## The Cinematic look (`src/ui/city/cine/`)
 
-It is the same city. A block still comes from `blockOf`, a room from `roomOf`, and the view hands
-the renderer the same lists of instances; the look only decides what an instance is drawn as. The
+It is the same city. A block still comes from `blockOf`, a room from `roomOf`; from that same plan
+the look builds its own, richer lists of instances. The
 buildings, doors, signs, lit windows, people and furniture stand where they stand in every other
 look (`test/city-cine.test.mjs` compares them), and collision, labels and picking know nothing of it.
 
@@ -501,8 +501,8 @@ What a frame does, in order:
    the same recorded numbers as before.
 4. **Light.** One sun or moon with soft shadows in two or three rings around the camera; a sky with
    clouds, sun, moon and stars that also lights what the sun does not reach; how much of that sky a
-   street sees; corners that darken; up to 160 street lamps, door lamps, headlights and room lamps
-   as real lights; reflections on glass, water and wet streets; haze that shows the sun's shafts.
+   street sees; corners that darken; up to 1,024 street lamps, door lamps, headlights and room lamps
+   as real lights (`lamps.mjs` tells each part of the picture which ones reach it); reflections on glass, water and wet streets; haze that shows the sun's shafts.
 5. **Picture.** Frames are settled over time to smooth edges, bright things bleed a little, the
    exposure follows how bright the scene is, and a film curve ends it.
 
@@ -514,9 +514,12 @@ Rules it keeps:
   lighter look; the city says so when Cinematic was asked for by name.
 - **It fits itself to the machine.** Four levels of detail (`LEVELS`: the size of the picture, the
   shadows, which effects). `detail.mjs` goes down a level when frames are late for about a second,
-  up again after five good seconds, and does not retry a level that was too much. Under
+  up again after five good seconds, and tries a level that was too much once more, then not
+  again until the city is next opened. A screen that shows 30 frames a second is not taken for a
+  slow card. Under
   *Automatic*, when even the lowest level stays under 22 frames a second for four seconds, the city
-  goes back to Enhanced PS2. A choice by name is never overruled.
+  goes back to Enhanced PS2 and says so. A choice by name is never overruled. While the city is
+  closed the look gives its pictures back to the card.
 - **What moves keeps still under reduced motion**, as in the other looks: no drifting clouds,
   swaying leaves or running grain.
 - **The map from above stays readable**: it is always lit as by day, under a clear sky.

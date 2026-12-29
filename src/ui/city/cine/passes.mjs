@@ -68,13 +68,16 @@ float shadowAt(vec3 w, vec3 n, float noise, int taps){
 // the roofs' heights, which says how much sky a street sees.
 export const HOLLOW_FS = `${HEAD}${SCENE}
 in vec2 vUv; out vec4 o; uniform sampler2D uHeights; uniform vec4 uHeightAt; uniform float uHeightTop; uniform float uIndoor; uniform float uScale; uniform int uSteps;
+// The middle of the depth picture's own dot: this pass is half as large, and a depth read off its
+// middle but placed elsewhere would tilt flat ground.
+vec2 mid(vec2 a){ return (floor(a/uPixel)+0.5)*uPixel; }
 float arc(float h, float g, float sg){ return 0.25*(-cos(2.0*h-g)+cos(g)+2.0*h*sg); }
 void main(){
-  float z=texture(uDepth,vUv).r; if(z>=1.0){ o=vec4(1.0); return; } vec3 p=worldAt(vUv,z), N=normalize(texture(uNormal,vUv).xyz), V=uOrtho>0.5?-uForward:normalize(uEye-p); float dist=max(0.3,dot(p-uEye,uForward)); if(uOrtho>0.5) dist=uOrtho;
+  vec2 here=mid(vUv); float z=textureLod(uDepth,here,0.0).r; if(z>=1.0){ o=vec4(1.0); return; } vec3 p=worldAt(here,z), N=normalize(textureLod(uNormal,here,0.0).xyz), V=uOrtho>0.5?-uForward:normalize(uEye-p); float dist=max(0.3,dot(p-uEye,uForward)); if(uOrtho>0.5) dist=uOrtho;
   float n1=ign(gl_FragCoord.xy,uFrame), n2=fract(n1*7.13+uFrame*0.618); float R=uIndoor>0.5?1.1:1.8; float px=clamp(R*uScale/dist,0.004,0.24); float vis=0.0;
   for(int s=0;s<2;s++){ float a=(float(s)+n1)*PI*0.5; vec2 dir=vec2(cos(a),sin(a)); vec2 st=dir*px*vec2(uPixel.x/uPixel.y,1.0);
-    vec3 q=worldAt(vUv+dir*uPixel*3.0,z)-p; vec3 D=normalize(q-V*dot(q,V)); vec3 ax=normalize(cross(D,V)); vec3 pn=N-ax*dot(N,ax); float pl=length(pn); if(pl<1e-4) continue; pn/=pl; float g=sign(dot(D,pn))*acos(clamp(dot(pn,V),-1.0,1.0)); float h1=-1.0,h2=-1.0;
-    for(int i=0;i<uSteps;i++){ float t=(float(i)+n2)/float(uSteps); t=t*t+0.012; vec2 a1=vUv+st*t, a2=vUv-st*t; float z1=textureLod(uDepth,a1,0.0).r, z2=textureLod(uDepth,a2,0.0).r; vec3 d1=worldAt(a1,z1)-p, d2=worldAt(a2,z2)-p; float l1=length(d1), l2=length(d2);
+    vec3 q=worldAt(here+dir*uPixel*3.0,z)-p; vec3 D=normalize(q-V*dot(q,V)); vec3 ax=normalize(cross(D,V)); vec3 pn=N-ax*dot(N,ax); float pl=length(pn); if(pl<1e-4) continue; pn/=pl; float g=sign(dot(D,pn))*acos(clamp(dot(pn,V),-1.0,1.0)); float h1=-1.0,h2=-1.0;
+    for(int i=0;i<uSteps;i++){ float t=(float(i)+n2)/float(uSteps); t=t*t+0.012; vec2 away=st*t; away*=max(1.0,(float(i)+1.5)/max(length(away/uPixel),1e-3)); vec2 a1=mid(here+away), a2=mid(here-away); float z1=textureLod(uDepth,a1,0.0).r, z2=textureLod(uDepth,a2,0.0).r; vec3 d1=worldAt(a1,z1)-p, d2=worldAt(a2,z2)-p; float l1=length(d1), l2=length(d2);
       h1=max(h1,mix(-1.0,dot(d1,V)/l1,sat(1.0-(l1/R)*(l1/R)))); h2=max(h2,mix(-1.0,dot(d2,V)/l2,sat(1.0-(l2/R)*(l2/R)))); }
     float a1=acos(clamp(h1,-1.0,1.0)), a2=-acos(clamp(h2,-1.0,1.0)); a1=g+min(a1-g,PI*0.5); a2=g+max(a2-g,-PI*0.5); vis+=pl*(arc(a1,g,sin(g))+arc(a2,g,sin(g)))*0.5; }
   float near=sat(vis);
@@ -162,7 +165,7 @@ vec3 past(vec2 uv){ vec2 s=1.0/uPixel, p=uv*s, c=floor(p-0.5)+0.5, f=p-c; vec2 w
 void main(){
   vec3 m1=vec3(0.0),m2=vec3(0.0), now=vec3(0.0); float goes=0.0; float zn=1.0; vec2 zo=vec2(0.0), ww=vec2(0.0);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 off=vec2(x,y); vec3 c=ycc(soft(texture(uNow,vUv+off*uPixel).rgb)); m1+=c; m2+=c*c; float k=exp(-2.3*dot(off-uJitterUv,off-uJitterUv)); now+=c*k; ww.x+=k; float z=texture(uDepth,vUv+off*uPixel).r; if(z<zn){ zn=z; zo=off; } goes=max(goes,step(7.5,texture(uGlow,vUv+off*uPixel).a)); }
-  now/=ww.x; m1/=9.0; vec3 sd=sqrt(max(m2/9.0-m1*m1,vec3(0.0))); vec4 w=uInvViewProj*vec4(vec3(vUv+zo*uPixel,zn)*2.0-1.0,1.0); vec4 l=uLastViewProj*vec4(w.xyz/w.w,1.0); vec2 uv=l.xy/l.w*0.5+0.5-zo*uPixel;
+  now/=ww.x; m1/=9.0; vec3 sd=sqrt(max(m2/9.0-m1*m1,vec3(0.0))); vec4 w=uInvViewProj*vec4(vec3(vUv+zo*uPixel,zn)*2.0-1.0,1.0); vec4 l=uLastViewProj*vec4(w.xyz/w.w,1.0); vec2 uv=l.xy/l.w*0.5+0.5-(zo-uJitterUv)*uPixel;
   if(uHasLast<0.5||any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0)))){ o=vec4(hard(rgb(now)),1.0); return; }
   vec3 old=ycc(soft(past(uv))), lo=m1-sd*1.35, hi=m1+sd*1.35, c=0.5*(lo+hi), e=0.5*(hi-lo)+1e-4, v=old-c, u=abs(v/e); float k=max(u.x,max(u.y,u.z)); if(k>1.0) old=c+v/k;
   float move=length((uv-vUv)/uPixel); float blend=mix(uBlend,max(uBlend,0.14),sat(move*0.5)); blend=max(blend,goes*0.4); o=vec4(max(hard(rgb(mix(old,now,blend))),vec3(0.0)),1.0); if(any(isnan(o))) o=vec4(hard(rgb(now)),1.0); }`;

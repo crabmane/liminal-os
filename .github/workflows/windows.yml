@@ -17,8 +17,9 @@ jobs:
   windows-x64:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     runs-on: windows-2025
-    # 22 minutes on 29 December 2026; both city runs then gained the Cinematic look, whose shaders
-    # Direct3D may take a minute or more to compile on a machine without a graphics card.
+    # The window runs took 18 of 20 minutes before the packaged city run below was added, and the
+    # Enterprise District's tests bring the test step alone to about 13 minutes on this machine:
+    # the job took 20 minutes with those tests and without the packaged city run.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

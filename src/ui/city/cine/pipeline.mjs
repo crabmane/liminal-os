@@ -9,10 +9,11 @@ import { BAKE, surfaceMaker, LAYER } from './bake.mjs';
 import { makeShapes, SHAPES, FINE, CORNER } from './meshes.mjs';
 import { MATERIAL_TABLE, FRONT_TABLE } from './materials.mjs';
 import { lightAt } from './light.mjs';
-import { runsInView, outOfView } from '../cull.mjs';
+import { lampTable, TILES, PER_TILE, MAX_LAMPS } from './lamps.mjs';
+import { runsInView } from '../cull.mjs';
 import { mat4, ortho, lookAt, multiply, hexRgb } from '../math.mjs';
 
-const STRIDE = 14, BYTES = STRIDE * 4, LAYERS = 4, DROPS = 3, TILES = [24, 14], PER_TILE = 32, MAX_LAMPS = 160;
+const STRIDE = 14, BYTES = STRIDE * 4, LAYERS = 4, DROPS = 3;
 const LEAFY = new Set([FINE.treeA, FINE.treeB, FINE.treeFar, FINE.bush, FINE.turf]);
 // How much of everything a machine is asked for. The view goes down or up a step by how long frames
 // take (createDetail in detail.mjs); every step draws the same city.
@@ -88,11 +89,11 @@ export function createCine(gl, { tile = 1024 } = {}) {
   for (const s of [compare, plainDepth]) { gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
   const air = picture(192, 96, gl.RGBA16F, gl.LINEAR, 1, gl.REPEAT), pano = picture(512, 256, gl.RGBA16F, gl.LINEAR, 9, gl.REPEAT), irr = picture(32, 16, gl.RGBA16F, gl.LINEAR, 1, gl.REPEAT), airOn = onto([air]), panoOn = onto([pano]), irrOn = onto([irr]);
   const roofs = picture(512, 512, gl.DEPTH_COMPONENT24, gl.NEAREST), roofsOn = onto([], roofs), meters = [0, 1].map(() => { const t = picture(1, 1, gl.RGBA16F, gl.NEAREST); return { ...t, f: onto([t]) }; });
-  const lampTex = picture(MAX_LAMPS * 3, 1, gl.RGBA32F, gl.NEAREST), tileTex = picture(TILES[0] * PER_TILE, TILES[1], gl.R8UI, gl.NEAREST), lampData = new Float32Array(MAX_LAMPS * 12), tileData = new Uint8Array(TILES[0] * PER_TILE * TILES[1]);
+  const lampTex = picture(MAX_LAMPS * 3, 1, gl.RGBA32F, gl.NEAREST), tileTex = picture(TILES[0] * PER_TILE, TILES[1], gl.R16UI, gl.NEAREST), table = lampTable();
   const matTable = MATERIAL_TABLE(), frontTable = FRONT_TABLE();
 
-  let level = -1, L = null, surfaces = null, shadowTex = null, shadowOn = [], targets = null, size = '', skyKey = '', cityLamps = [], cityChanged = true, spans = null, frameNo = 0, still = 0, hasLast = false, wasIndoor = null, lastNow = 0;
-  const shadow = [0, 1, 2].map(() => ({ m: mat4(), texel: 1, range: 1, stamp: '' })), roofM = mat4(), roofAt = [0, 0, 1], ROOF_TOP = 130, inv = mat4(), last = mat4(), pv = mat4(), vm = mat4(), pm = mat4();
+  let level = -1, L = null, surfaces = null, shadowTex = null, shadowOn = [], targets = null, size = '', skyKey = '', cityLamps = [], cityChanged = true, spans = null, frameNo = 0, hasLast = false, wasIndoor = null, lastNow = 0;
+  const shadow = [0, 1, 2].map(() => ({ m: mat4(), texel: 1, range: 1, stamp: '' })), roofM = mat4(), roofAt = [0, 0, 1], ROOF_TOP = 260, inv = mat4(), last = mat4(), pv = mat4(), vm = mat4(), pm = mat4();
   const stats = { instances: 0, draws: 0, triangles: 0, lamps: 0, level: 'full' };
   function setLevel(n) {
     if (n === level) return; level = n; const was = L; L = LEVELS[n]; stats.level = L.id;
@@ -131,15 +132,10 @@ export function createCine(gl, { tile = 1024 } = {}) {
     solids([0, 1, 2], spans ? runsInView(s.m, spans, SHAPES.length) : null, false, indoor ? new Set([FINE.box]) : i === 0 ? null : new Set([FINE.turf])); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
   // The lamps nearest the eye that are in view, and for each tile of the picture the ones that reach it.
-  function sortLamps(frame, night, indoor, eye) {
-    const near = [], add = (l) => { const always = l[12] === 1, gain = always ? 1 : night; if (gain < 0.02) return; const d = Math.hypot(l[0] - eye[0], l[1] - eye[1], l[2] - eye[2]); if (d > (frame.half ? 900 : 210) + l[3]) return; if (outOfView(frame.viewProj, [l[0] - l[3], l[2] - l[3], l[0] + l[3], l[2] + l[3], l[1] + l[3], l[1] - l[3]])) return; near.push([d - l[3], l, gain]); };
-    for (const l of cityLamps) add(l); for (const l of frame.lamps ?? []) add(l); near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, MAX_LAMPS); tileData.fill(0); const V = frame.viewProj;
-    near.forEach(([, l, gain], i) => {
-      lampData.set([l[0], l[1], l[2], l[3], l[4] * gain, l[5] * gain, l[6] * gain, l[7], l[8], l[9], l[10], l[11]], i * 12); let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
-      for (let k = 0; k < 8; k++) { const x = l[0] + (k & 1 ? l[3] : -l[3]), y = l[1] + (k & 2 ? l[3] : -l[3]), z = l[2] + (k & 4 ? l[3] : -l[3]), w = V[3] * x + V[7] * y + V[11] * z + V[15]; if (w < 0.05) { x0 = y0 = -1; x1 = y1 = 1; break; } const a = (V[0] * x + V[4] * y + V[8] * z + V[12]) / w, b = (V[1] * x + V[5] * y + V[9] * z + V[13]) / w; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
-      const c = (v, n) => Math.min(n - 1, Math.max(0, Math.floor((v * 0.5 + 0.5) * n))); for (let ty = c(y0, TILES[1]); ty <= c(y1, TILES[1]); ty++) for (let tx = c(x0, TILES[0]); tx <= c(x1, TILES[0]); tx++) { const o = ty * TILES[0] * PER_TILE + tx * PER_TILE, n = tileData[o]; if (n < PER_TILE - 1) { tileData[o + 1 + n] = i; tileData[o] = n + 1; } }
-    });
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T2, lampTex.t); gl.texSubImage2D(T2, 0, 0, 0, MAX_LAMPS * 3, 1, gl.RGBA, gl.FLOAT, lampData); gl.bindTexture(T2, tileTex.t); gl.texSubImage2D(T2, 0, 0, 0, TILES[0] * PER_TILE, TILES[1], gl.RED_INTEGER, gl.UNSIGNED_BYTE, tileData); stats.lamps = near.length; return near.length;
+  function sortLamps(frame, night, eye) {
+    const n = table.sort(cityLamps, frame.lamps, { viewProj: frame.viewProj, eye, focus: frame.focus, half: frame.half, night }); stats.lamps = n;
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); if (n) { gl.bindTexture(T2, lampTex.t); gl.texSubImage2D(T2, 0, 0, 0, n * 3, 1, gl.RGBA, gl.FLOAT, table.data); }
+    gl.bindTexture(T2, tileTex.t); gl.texSubImage2D(T2, 0, 0, 0, TILES[0] * PER_TILE, TILES[1], gl.RED_INTEGER, gl.UNSIGNED_SHORT, table.tiles); return n;
   }
 
   return {
@@ -178,9 +174,9 @@ export function createCine(gl, { tile = 1024 } = {}) {
       const focus = half ? frame.focus : eye, lens = half ? half * Math.max(1, frame.aspect ?? 1.6) : 0, sizes = indoor ? [Math.max(indoor.w, indoor.d) * 0.62] : half ? [lens * 0.42, lens * 1.05, lens * 1.7] : [13, 48, 190], count = indoor ? 1 : L.cascades, all = cityChanged;
       for (let i = 0; i < count; i++) { const r = sizes[i], c = indoor ? [indoor.w / 2, 1.5, indoor.d / 2] : half ? [focus[0], 0, focus[1]] : [0, 1, 2].map((k) => eye[k] + fwd[k] * r * 0.72 * (k === 1 ? 0.3 : 1)), stamp = [dir.map((v) => v.toFixed(3)), r.toFixed(1), i === 0 || indoor ? frameNo : Math.floor(frameNo / (i * L.everyShadow)), c.map((v) => Math.round(v / (r * 0.02)))].join(); if (i === 0 || all || stamp !== shadow[i].stamp) { shadow[i].stamp = stamp; castShadow(i, dir, c, r, indoor ? 12 : Math.max(160, r * 1.5), time, !!indoor); } }
       if (cityChanged && !indoor) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const s of spans ?? []) { x0 = Math.min(x0, s.box[0]); z0 = Math.min(z0, s.box[1]); x1 = Math.max(x1, s.box[2]); z1 = Math.max(z1, s.box[3]); } if (x1 < x0) { x0 = eye[0] - 200; x1 = eye[0] + 200; z0 = eye[2] - 200; z1 = eye[2] + 200; } const s = Math.max(x1 - x0, z1 - z0); roofAt[0] = x0; roofAt[1] = z0; roofAt[2] = 1 / s; roofM.fill(0); roofM[0] = 2 / s; roofM[12] = -1 - 2 * x0 / s; roofM[9] = 2 / s; roofM[13] = -1 - 2 * z0 / s; roofM[6] = -2 / ROOF_TOP; roofM[14] = 1; roofM[15] = 1; whole(roofsOn, roofs.w, roofs.h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); depthPass(roofM, 0); solids([0], null, false, LEAFY); gl.frontFace(gl.CCW); }
-      cityChanged = false; const lampCount = sortLamps(frame, light.night, indoor, eye);
+      cityChanged = false; const lampCount = sortLamps(frame, light.night, eye);
       // What every pixel is.
-      const jx = still ? 0 : (halton((frameNo % 16) + 1, 2) - 0.5), jy = still ? 0 : (halton((frameNo % 16) + 1, 3) - 0.5); whole(T.solid, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); use('solid'); m4('uViewProj', frame.viewProj); f2('uJitter', 2 * jx / w, 2 * jy / h); f3('uCam', eye); f1('uTime', time); f1('uNight', night); f1('uWet', indoor ? 0 : light.wet); f1('uSnow', indoor ? 0 : light.snow); f1('uIndoor', indoor ? 1 : 0); tex('uColorMap', surfaces.color, TA); tex('uDetailMap', surfaces.detail, TA); gl.uniform4fv(at(cur, 'uMat'), matTable); gl.uniform4fv(at(cur, 'uStyle'), frontTable);
+      const jx = halton((frameNo % 16) + 1, 2) - 0.5, jy = halton((frameNo % 16) + 1, 3) - 0.5; whole(T.solid, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); use('solid'); m4('uViewProj', frame.viewProj); f2('uJitter', 2 * jx / w, 2 * jy / h); f3('uCam', eye); f1('uTime', time); f1('uNight', night); f1('uWet', indoor ? 0 : light.wet); f1('uSnow', indoor ? 0 : light.snow); f1('uIndoor', indoor ? 1 : 0); tex('uColorMap', surfaces.color, TA); tex('uDetailMap', surfaces.detail, TA); gl.uniform4fv(at(cur, 'uMat'), matTable); gl.uniform4fv(at(cur, 'uStyle'), frontTable);
       const view = spans && frame.cull !== false ? runsInView(frame.viewProj, spans, SHAPES.length) : null; stats.blocks = spans ? spans.length : 0; stats.blocksInView = view ? view.seen : stats.blocks; solids([0, 1, 2], view, true);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); pv.set(frame.viewProj); for (let c = 0; c < 4; c++) { pv[c * 4] += 2 * jx / w * pv[c * 4 + 3]; pv[c * 4 + 1] += 2 * jy / h * pv[c * 4 + 3]; } invert(inv, pv);
       const scene = () => { tex('uDepth', T.depth.t); tex('uNormal', T.normal.t); m4('uInvViewProj', inv); m4('uViewProj', pv); f3('uEye', eye); f3('uForward', fwd); f2('uPixel', 1 / w, 1 / h); f1('uFrame', frameNo % 64); f1('uOrtho', half); }, shadows = () => { tex('uShadow', shadowTex, TA, compare); tex('uShadowRaw', shadowTex, TA, plainDepth); for (let i = 0; i < 3; i++) { const s = shadow[Math.min(i, count - 1)]; m4(`uShadowAt[${i}]`, s.m); f4(`uShadowSize[${i}]`, s.texel, s.range, 1 / L.shadow, 0); } i1('uCascades', count); f1('uSoft', indoor ? 0.55 : light.soft); };
@@ -189,7 +185,7 @@ export function createCine(gl, { tile = 1024 } = {}) {
       whole(T.hazeOn, T.hw, T.hh); use('haze'); scene(); shadows(); tex('uNoise', noise, gl.TEXTURE_3D); tex('uLamps', lampTex.t); i1('uNearLamps', Math.min(lampCount, light.night > 0.3 || indoor ? 8 : 0)); f3('uLightDir', dir); f3('uLight', sunNow.map((v) => v * (indoor ? 0.10 : 1))); f3('uSkyLight', indoor ? [0.03, 0.03, 0.028] : hazeTone.map((v) => v * 0.55)); f2('uHazeAmount', indoor ? 0.0035 : light.haze, indoor ? 0.02 : light.hazeFall); f1('uTime', time); i1('uSteps', L.haze); f1('uIndoor', indoor ? 1 : 0); cover();
       whole(T.litOn, w, h); use('light'); scene(); shadows(); skyUniforms(); tex('uColor', T.color.t); tex('uGlow', T.glow.t); tex('uHollow', T.hollow.t); tex('uHazeMap', T.haze.t); tex('uPano', pano.t); tex('uIrr', irr.t); const now = frameNo % 2, then = 1 - now; tex('uLast', T.past[then].t); tex('uLamps', lampTex.t); tex('uTiles', tileTex.t); gl.uniform2i(at(cur, 'uTileGrid'), TILES[0], TILES[1]); m4('uLastViewProj', last); f1('uHasLast', hasLast ? 1 : 0); f3('uLightDir', dir); f3('uLight', sunNow); f1('uIndoor', indoor ? 1 : 0); f3('uRoom', indoor ? [indoor.w, indoor.h, indoor.d] : [1, 1, 1]); f3('uRoomLight', roomLight); f3('uRoomWall', wall); f1('uTime', time); f1('uPanoMax', 6); i1('uTaps', L.taps); i1('uMirror', L.mirror); f1('uFogFar', light.seeFar); f3('uGroundGlow', ground); f1('uContact', half ? 0 : L.contact); cover();
       if (holds[DROPS].some((b) => b.count)) { gl.bindFramebuffer(gl.FRAMEBUFFER, T.litDepth); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use('drops'); m4('uViewProj', pv); f3('uEye', eye); const snow = light.snow > 0; f3('uTint', hazeTone.map((v, i) => v * (snow ? 1.6 : 1.5) + sunNow[i] * 0.05 + 0.02)); f1('uSolid', snow ? 1 : 0); const b = holds[DROPS][FINE.box]; gl.bindVertexArray(b.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, shapes[FINE.box].verts, b.count); stats.instances += b.count; stats.draws++; gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST); }
-      whole(T.pastOn[now], w, h); use('settle'); tex('uNow', T.lit.t); tex('uPast', T.past[then].t); tex('uDepth', T.depth.t); tex('uGlow', T.glow.t); m4('uInvViewProj', inv); m4('uLastViewProj', last); f2('uPixel', 1 / w, 1 / h); f1('uHasLast', hasLast ? 1 : 0); f2('uJitterUv', -jx, -jy); f1('uBlend', 0.07); cover();
+      whole(T.pastOn[now], w, h); use('settle'); tex('uNow', T.lit.t); tex('uPast', T.past[then].t); tex('uDepth', T.depth.t); tex('uGlow', T.glow.t); m4('uInvViewProj', inv); m4('uLastViewProj', last); f2('uPixel', 1 / w, 1 / h); f1('uHasLast', hasLast ? 1 : 0); f2('uJitterUv', jx, jy); f1('uBlend', 0.07); cover();
       let from = T.past[now]; T.down.forEach((d, i) => { whole(d.f, d.w, d.h); use('down'); tex('uFrom', from.t); f2('uPixel', 1 / from.w, 1 / from.h); f1('uFirst', i === 0 ? 1 : 0); cover(); from = d; });
       const meter = meters[now]; whole(meter.f, 1, 1); use('meter'); tex('uFrom', T.down[T.down.length - 1].t); tex('uPast', meters[then].t); f1('uRate', hasLast ? 1 - Math.exp(-dt * 1.8) : 1); f2('uRange', indoor ? 0.35 : 0.10, indoor ? 1.6 : 2.6); cover();
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = T.down.length - 1; i > 0; i--) { const d = T.down[i - 1]; whole(d.f, d.w, d.h); use('up'); tex('uFrom', T.down[i].t); f2('uPixel', 1 / T.down[i].w, 1 / T.down[i].h); f1('uGain', 0.9); cover(); } gl.disable(gl.BLEND);

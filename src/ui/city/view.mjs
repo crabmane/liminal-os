@@ -8,7 +8,7 @@ import { createWorld, chunkOf } from './world.mjs';
 import { PRESETS, DEFAULT_PRESET, AUTO, AUTO_LABEL, envAt, buildRoom, INDOOR, themedEnv, putPart, putDrops, SLOT_RGB } from './scene.mjs';
 import { fineRoom, fineFigure, fineSeated, fineBadge, finePart, dress, carLamps } from './cine/build.mjs';
 import { SHAPES } from './cine/meshes.mjs';
-import { createDetail, worthTrying } from './cine/detail.mjs';
+import { createDetail, worthTrying, beatOf } from './cine/detail.mjs';
 import { createAmbience } from './ambience.mjs';
 import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
@@ -148,20 +148,21 @@ export function cityView(ctx) {
   // The look in use. "Automatic" is Cinematic where a graphics card draws and Enhanced PS2 where the
   // processor does. The Cinematic look takes a moment to be made, and a device may not be able to draw
   // it at all: until it is ready, or for good, the city is drawn in the look that stands in for it.
-  let fineNow = false, fineNo = false, detail = null, movedLamps = [];
+  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
+  const cannot = () => { if (prefs.preset !== AUTO) ctx.say('The Cinematic look cannot be drawn on this device, so the city is drawn as ' + PRESETS[look()].label + '.'); };
   const wanted = () => (prefs.preset === AUTO ? (worthTrying(renderer?.name) && !fineNo ? 'cine' : DEFAULT_PRESET) : prefs.preset);
   const look = () => { const id = wanted(); return id === 'cine' && !fineNow ? (prefs.preset === AUTO ? DEFAULT_PRESET : 'modern') : id; };
   const preset = () => PRESETS[look()] ?? PRESETS[DEFAULT_PRESET];
   function readyLook() {
-    if (fineNow && renderer.whyNotFine) fineNo = true; // it was given up in the middle of a frame
+    const broke = fineNow && !fineNo && !!renderer.whyNotFine; if (broke) fineNo = true; // it was given up in the middle of a frame
     const want = wanted() === 'cine' && !isFlat() && !fineNo;
     if (want === fineNow) return;
-    if (!want) { renderer.fine?.(false); fineNow = false; }
+    if (!want) { renderer.fine?.(false); fineNow = false; beats = []; if (broke) cannot(); }
     else {
       const got = renderer.fine ? renderer.fine(true) : false;
       if (got === 'wait') { layer.dataset.look = 'making'; return; }
-      if (!got) { fineNo = true; delete layer.dataset.look; if (prefs.preset !== AUTO) ctx.say('The Cinematic look cannot be drawn on this device, so the city is drawn as ' + PRESETS[look()].label + '.'); apply(); return; }
-      fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0 });
+      if (!got) { fineNo = true; delete layer.dataset.look; cannot(); apply(); return; }
+      fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0, screen: beatOf(beats) ?? undefined });
     }
     layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
   }
@@ -260,10 +261,11 @@ export function cityView(ctx) {
   }
   // Change one or more choices, show them at once and save them in the profile.
   async function setPrefs(change, { save = true } = {}) {
+    if (Object.hasOwn(change, 'preset')) eased = false;
     prefs = normalizePrefs({ ...prefs, ...change }, prefs);
     apply(); envDue = 0;
     if (!save) return prefs;
-    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); apply(); }
+    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); if (eased) prefs = normalizePrefs({ ...prefs, preset: 'lite' }); apply(); }
     catch (e) { ctx.say(e.message); }
     return prefs;
   }
@@ -827,6 +829,7 @@ export function cityView(ctx) {
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
     if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!world.ready) return;
+    if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
     if (renderer) readyLook();
     if (ride) {
       ride.t += dt;
@@ -964,7 +967,7 @@ export function cityView(ctx) {
       renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off',
         ...(fineNow ? { now: now / 1000, hours: m === 'top' ? Math.min(16, Math.max(9, hours)) : hours, sky: m === 'top' ? null : sky, theme: THEMES[saved.edits?.theme], eye: cam.eye, forward: aheadOf(cam), half: cam.half, focus: cam.focus, aspect: w / h, zoomScale: 0.5 / Math.tan(prefs.fov * Math.PI / 360), indoor: inside ? { w: inside.room.w, d: inside.room.d, h: inside.room.h, wall: inside.room.wall } : null, lamps: movedLamps, level: detail.frame(dt) } : {}) });
       // Left to choose for itself, the city goes back to the lighter look on a card that cannot keep up.
-      if (fineNow && prefs.preset === AUTO && detail.tooMuch) fineNo = true;
+      if (fineNow && !fineNo && prefs.preset === AUTO && detail.tooMuch) { fineNo = true; slowFor = 0; slowTold = false; ctx.say('Cinematic was too slow on this device, so the city is drawn as ' + PRESETS[DEFAULT_PRESET].label + ' again.'); }
       if (fineNow) layer.dataset.detail = renderer.stats?.level ?? '';
       if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
@@ -980,7 +983,7 @@ export function cityView(ctx) {
       // for the owner. A hidden window draws slowly on purpose, so it does not count. The hint is
       // nobody's answer, so it waits for a quiet moment: it never replaces what an action just said.
       if (!isFlat() && look() !== 'lite' && !doc.hidden && fps > 0 && fps < SLOW_FPS) {
-        if (++slowFor >= SLOW_SECONDS && !slowTold && (ctx.saidAgo?.() ?? Infinity) >= QUIET_MS) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS[fineNow ? DEFAULT_PRESET : 'lite'].label}" and "${fineNow ? PRESETS.lite.label : '2D map (lightest)'}" in its graphics list are lighter.`); }
+        if (++slowFor >= (fineNow && prefs.preset === AUTO ? 3 * SLOW_SECONDS : SLOW_SECONDS) && !slowTold && (ctx.saidAgo?.() ?? Infinity) >= QUIET_MS) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS[fineNow ? DEFAULT_PRESET : 'lite'].label}" and "${fineNow ? PRESETS.lite.label : '2D map (lightest)'}" in its graphics list are lighter.`); }
       } else slowFor = 0;
     }
   }
@@ -995,7 +998,7 @@ export function cityView(ctx) {
         tried = true;
         try { prefs = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { /* the defaults stand */ }
         try { renderer = (ctx.renderer ?? createRenderer)(canvas); } catch (e) { renderer = null; trouble.textContent = e.message; trouble.hidden = false; }
-        if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) prefs = normalizePrefs({ ...prefs, preset: 'lite' });
+        if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) { prefs = normalizePrefs({ ...prefs, preset: 'lite' }); eased = true; }
       }
       active = true; layer.hidden = false; apply();
       await load();
@@ -1007,6 +1010,8 @@ export function cityView(ctx) {
     close() {
       if (!active) return;
       endRide(); leave(true);
+      // The look rests while the city is closed: its pictures are given back to the card, and the next opening looks afresh at how much detail this machine can carry.
+      if (fineNow) { renderer.fine?.(false); fineNow = false; detail = null; beats = []; layer.dataset.look = 'plain'; apply(); }
       active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); person.close(); game.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;

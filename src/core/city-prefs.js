@@ -9,6 +9,8 @@ const { normalizePrefs, mergePrefs, VIEW_DEFAULTS } = require('./city/index.mjs'
 const FILE = 'city-view.json';
 // A file from before the city could choose its look by the device has no "made" number. Enhanced PS2
 // was what every such file said unless its owner had picked another look, so it is read as "auto".
+// A version from before drops the number when it saves, so Enhanced PS2 chosen here and then saved
+// once by an older version is read as "auto" again.
 const MADE = 2;
 function load(dir) {
   try {

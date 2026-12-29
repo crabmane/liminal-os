@@ -38,10 +38,11 @@ this page is a promise about another machine.
   where the lighter presets are. It switches nothing you chose for you; *Automatic* is the one
   choice that may go to a lighter look by itself.
 - **Cinematic (since M20) is a different size of work, and fits itself to the machine.** It has 23
-  shapes in place of four, loads blocks five deep, and draws each frame in about fifteen passes
+  shapes in place of four, loads blocks five deep, and draws each frame in 17 to 23 passes
   (shadows, surfaces, light, reflections, haze, film). It draws at the window's own size up to
   1,440 lines and two device pixels per pixel, times 0.5, 0.7, 0.85 or 1 by its level of detail, and
-  goes down a level when frames take longer than a fortieth of a second for about a second. Its
+  goes down a level when frames take longer than a fortieth of a second for about a second (or, on
+  a screen that shows fewer frames than that, when it misses the screen's own beat). Its
   programs and surfaces are made a little each frame while the lighter look is on the screen, and
   what it draws into is given back to the graphics card when another look is chosen. *Automatic*
   does not try it on a software renderer or on the small graphics chips of boards and phones, and
@@ -77,10 +78,11 @@ because the shared machine was (nothing they do changed). The report is
 [reports/bench-2026-12-29-linux-x64-software-m20.json](reports/bench-2026-12-29-linux-x64-software-m20.json).
 
 What this says: Cinematic is not for a machine without a graphics card, which is why *Automatic*
-does not choose it there. **What it does not say is how it runs on one.** A frame at full detail
-sends about 200,000 to 230,000 triangles in some 30 to 60 draws, which is little for a card of the
-last ten years; what will decide the speed is the passes over every dot of the picture, and only
-the benchmark on such a machine can tell.
+does not choose it there. **What it does not say is how it runs on one.** Counted from the code's
+own draw calls at the Central plaza, a frame at full detail sends 0.6 to 1.15 million triangles,
+shadows included, in some 95 to 160 draws besides the passes over the whole picture (the
+`triangles` the renderer reports count the main pass alone). We expect the passes over every dot of
+the picture to decide the speed, and only the benchmark on such a machine can tell.
 
 ### Before it (M19)
 

@@ -214,7 +214,7 @@ export function createRenderer(canvas) {
         const k = Math.min(frame.dpr, preset.dpr ?? 1), most = preset.lines ?? 1440, s = Math.min(k, most / Math.max(1, frame.cssHeight)), w = Math.max(16, Math.round(frame.cssWidth * s)), h = Math.max(16, Math.round(frame.cssHeight * s));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         // A fault in the look (a driver that gives up half way) ends the look, never the city.
-        try { cine.draw(frame, w, h); } catch (e) { cine = null; noCine = e.message; fineOn = false; return false; }
+        try { cine.draw(frame, w, h); } catch (e) { try { cine.rest(); } catch { /* its pictures go with the window */ } cine = null; noCine = e.message; fineOn = false; return false; }
         Object.assign(stats, cine.stats); return true;
       }
       const scale = preset.height ? preset.height / Math.max(1, frame.cssHeight) : Math.min(frame.dpr, preset.dpr ?? 1);

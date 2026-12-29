@@ -97,12 +97,13 @@ const city = (p) => p.evaluate(() => {
     for (const preset of presets) {
       const chosen = Date.now();
       await p.locator('.city-bar select[aria-label="City graphics"]').selectOption(preset);
-      await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: preset === 'cine' ? 120000 : 10000 }).catch(() => {});
+      await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: preset === 'cine' ? 240000 : 10000 }).catch(() => {});
       // Cinematic is made first (its programs and surfaces), and finds the detail this machine can carry.
       let madeMs = null;
       if (preset === 'cine') {
         madeMs = Date.now() - chosen;
-        if ((await city(p)).look !== 'fine') { report.cases.push({ preset, skipped: 'this device cannot draw it' }); continue; }
+        const { look } = await city(p);
+        if (look !== 'fine') { report.cases.push({ preset, skipped: look === 'making' ? 'not ready after 240 seconds' : 'this device cannot draw it' }); continue; }
         await p.waitForTimeout(12000);
       }
       await p.waitForTimeout(1500);

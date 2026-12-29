@@ -189,7 +189,8 @@ city's log. Nothing costs anything.
 
 Cinematic takes a few seconds to get ready the first time after the app starts. The city stays on
 the screen in a lighter look until then. If your device cannot draw it, the city says so and keeps
-the lighter look.
+the lighter look. If your graphics card is too slow for it, *Automatic* goes back to Enhanced PS2
+after a few seconds and tells you.
 
 ![Cinematic by day](pictures/20-cinematic-day.jpg)
 ![Cinematic at night in the rain](pictures/21-cinematic-night-rain.jpg)

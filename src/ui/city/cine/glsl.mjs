@@ -104,7 +104,7 @@ vec4 thing(vec2 q, float w, float r, float top, int set){
 void facade(inout Out o, vec2 p, float width, vec3 v, vec3 T, vec3 B, vec3 N, vec3 wall, float side){
   int style=int(vParam.w+0.5); vec4 A=uStyle[style*2], C=uStyle[style*2+1]; // A: cell width, open share, sill, head (parts of a floor); C: recess, wall material, bars, shop front
   float FLOOR_M=4.0, floors=max(1.0,floor(vScale.y/FLOOR_M+0.5)), fh=vScale.y/floors; float fl=floor(p.y/fh);
-  bool shop=C.w>0.5 && fl<0.5; float cellW=shop?max(A.x,4.0):A.x; float cells=max(1.0,floor(width/cellW+0.5)), cw=width/cells, ci=floor(p.x/cw); vec2 f=vec2(p.x/cw-ci,p.y/fh-fl);
+  bool shop=C.w>0.5 && fl<0.5 && vWorld.y-p.y<1.0; float cellW=shop?max(A.x,4.0):A.x; float cells=max(1.0,floor(width/cellW+0.5)), cw=width/cells, ci=floor(p.x/cw); vec2 f=vec2(p.x/cw-ci,p.y/fh-fl);
   float open=shop?0.86:A.y, sill=shop?0.10:A.z, head=shop?0.80:A.w, recess=C.x; vec2 lo=vec2(0.5-open*0.5,sill), hi=vec2(0.5+open*0.5,head), sz=vec2(cw,fh);
   ivec2 id=ivec2(int(ci)+int(side)*137,int(fl)); float n=vParam.z*997.0; ivec2 key=id+ivec2(int(n)*31,int(n)*17);
   float px=max(fwidth(p.x)/cw,fwidth(p.y)/fh), far=smoothstep(0.16,0.55,px);
@@ -179,7 +179,7 @@ void main(){
   } else if(kind==3 || mat==19){ // lit: lamps, signs and screens
     vec3 c=o.col; float sign=min(vScale.x,vScale.z)<0.3 && max(vScale.x,vScale.z)>0.35 && vScale.y<1.8 ? 1.0:0.0; vec2 m=abs(LN.x)>abs(LN.z)?vLocal.zy:vLocal.xy;
     float day=mix(1.0,0.75,uNight); o.glow=c*(sign>0.5?2.4:3.4)*day; o.col=c*0.3; o.rough=0.25;
-    if(vTint.w>=0.0) o.glow*=mix(0.10,1.0,uNight); if(mat==27){ float row=floor(m.y*34.0), on=step(0.38,h21(ivec2(int(floor(m.x*26.0+floor(uTime*0.7)*step(0.93,h21(ivec2(int(row),3))))),int(row)))); float text=on*step(0.30,fract(m.y*34.0))*step(fract(row/9.0),0.62); vec2 e=vec2(0.5*max(vScale.x,vScale.z)-abs(m.x),min(m.y,vScale.y-m.y)); float edge=smoothstep(0.015,0.03,min(e.x,e.y)); o.glow=c*edge*(0.16+1.9*text)*day; o.col=vec3(0.01); o.rough=0.08; o.cls=5.0; }
+    if(vTint.w>=0.0 || kind!=3) o.glow*=mix(0.10,1.0,uNight); if(mat==27){ float row=floor(m.y*34.0), on=step(0.38,h21(ivec2(int(floor(m.x*26.0+floor(uTime*0.7)*step(0.93,h21(ivec2(int(row),3))))),int(row)))); float text=on*step(0.30,fract(m.y*34.0))*step(fract(row/9.0),0.62); vec2 e=vec2(0.5*max(vScale.x,vScale.z)-abs(m.x),min(m.y,vScale.y-m.y)); float edge=smoothstep(0.015,0.03,min(e.x,e.y)); o.glow=c*edge*(0.16+1.9*text)*day; o.col=vec3(0.01); o.rough=0.08; o.cls=5.0; }
     else if(sign>0.5){ vec2 e=vec2(0.5*max(vScale.x,vScale.z)-abs(m.x),min(m.y,vScale.y-m.y)); float d=min(e.x,e.y); o.glow*=mix(0.35,1.0,smoothstep(0.02,0.10,d))*(0.82+0.18*step(0.12,fract(m.x*1.0))); }
   } else if(kind==4 || mat==18){ // water
     vec2 p=vWorld.xz; float t=uTime; vec2 g=vec2(0.0); for(int i=0;i<4;i++){ float a=float(i)*2.4+0.6, k=2.2*pow(1.8,float(i)); vec2 d=vec2(cos(a),sin(a)); g+=d*cos(dot(d,p)*k+t*(1.2+0.5*float(i)))*0.035; }

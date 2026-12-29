@@ -18,7 +18,9 @@ import { SHAPES, FINE, CORNER, makeShapes } from '../src/ui/city/cine/meshes.mjs
 import { MATERIALS, MATERIAL_TABLE, FRONT_IDS, FRONT_TABLE, FRONTS, MAT, windowsOf } from '../src/ui/city/cine/materials.mjs';
 import { fineBlock, fineRoom, fineFigure, fineSeated, carLamps, dress, lists } from '../src/ui/city/cine/build.mjs';
 import { sunAt, lightAt, throughAir, MOON } from '../src/ui/city/cine/light.mjs';
-import { createDetail, drawsInSoftware, worthTrying } from '../src/ui/city/cine/detail.mjs';
+import { lampTable, TILES, PER_TILE, MAX_LAMPS } from '../src/ui/city/cine/lamps.mjs';
+import { cameraFor } from '../src/ui/city/camera.mjs';
+import { createDetail, drawsInSoftware, worthTrying, beatOf } from '../src/ui/city/cine/detail.mjs';
 import { LOOKS } from '../src/core/city/looks.mjs';
 const prefsFile = createRequire(import.meta.url)('../src/core/city-prefs.js');
 
@@ -74,13 +76,38 @@ test('a fine block holds the same buildings, doors, signs and windows alight as 
         assert.equal(one[10], other[10], b.id + ' has windows in both or in neither');
         if (one[10] === KIND.building) { assert.ok(Math.abs(one[11] - other[11]) < 1e-6, b.id + ': the same share of its windows is alight'); assert.equal(one[12], other[12], 'and the same ones'); assert.equal(FRONT_IDS[one[13]], b.style); }
       }
-      const signs = (made) => made.flatMap((list) => rows(list)).filter((r) => r[10] === KIND.glow && Math.abs(r[1] - 3.1) < 0.35).length;
-      if (lod === 1) assert.ok(signs(fine) >= block.buildings.filter((b) => city.opensOf(b)).length, 'every building that opens something carries its sign');
+      // A door stands at every building's door, and a lit sign over it where the building opens something: in both looks, near and far.
+      const near = (made, b, test) => made.some((list, k) => rows(list).some((r) => Math.hypot(r[0] - b.door[0], r[2] - b.door[1]) < 1.6 && test(r, k)));
+      for (const b of block.buildings) for (const [look, made] of [['fine', fine], ['plain', plain]]) {
+        assert.ok(near(made, b, (r) => r[1] < 0.5 && r[4] > 2 && r[4] < 3.2 && Math.max(r[3], r[5]) < 2.6), `${look} ${lod}: ${b.id} has its door`);
+        if (look === 'fine') assert.equal(near(made, b, (r) => r[10] === KIND.glow && Math.abs(r[1] - 3.15) < 0.35 && r[4] > 0.5 && r[4] < 1.2), !!city.opensOf(b), `${b.id} ${lod}: a lit sign over the door when it opens something, and only then`);
+      }
     }
   }
   // The same block twice is the same block.
   const again = city.blockOf(SEED, 0, 0, null);
   assert.deepEqual(fineBlock(again), fineBlock(again));
+});
+
+test('nothing is put where the city has nothing: no grass on a stair or a path, no machinery a walker could walk through, no lit sign on a building that opens nothing', () => {
+  let stairs = 0, hotels = 0, roofs = 0;
+  const lone = { part: 'road_piece', x: 0, z: 0, rot: 1, id: 'own.path', owner: true };
+  for (let cz = -7; cz <= 7; cz++) for (let cx = -7; cx <= 7; cx++) {
+    let block = city.blockOf(SEED, cx, cz, null);
+    if (block.pattern === 'park') { const x = cx * 64 + 30, z = cz * 64 + 44; block = { ...block, props: [...block.props, { ...lone, x, z }] }; }
+    const made = fineBlock(block), grass = rows(made[FINE.turf]);
+    for (const p of block.props) if (['subway_entrance', 'road_piece', 'walk_piece'].includes(p.part)) {
+      const [w, , d] = city.part(p.part).size, wide = p.rot % 2 ? d : w, deep = p.rot % 2 ? w : d; if (block.pattern === 'park') stairs++;
+      for (const g of grass) assert.ok(Math.abs(g[0] - p.x) >= wide / 2 || Math.abs(g[2] - p.z) >= deep / 2, 'grass on ' + p.part);
+    }
+    for (const b of block.buildings) {
+      if (b.style === 'hotel') { hotels++; if (!city.opensOf(b)) assert.ok(!made.some((list) => rows(list).some((r) => r[10] === KIND.glow && r[1] > 5 && r[4] > 3 && Math.hypot(r[0] - b.door[0], r[2] - b.door[1]) < 12)), b.id + ' is vacant and has no lit sign'); }
+      const roof = city.roofOf(b); if (!roof) continue; roofs++;
+      const plain = buildBlock(block, { preset: PRESETS.ps2 }), units = (list) => rows(list).filter((r) => r[1] > roof.y - 0.6 && r[1] < roof.y + 1 && Math.abs(r[3] - 2.2) < 0.01 && Math.abs(r[5] - 2.2) < 0.01 && Math.abs(r[0] - b.x - b.w / 2) < b.w / 2 && Math.abs(r[2] - b.z - b.d / 2) < b.d / 2).length;
+      if (roofs < 40) assert.ok(units(made[FINE.block]) <= units(plain[MESH.box]), b.id + ' has no machinery of its own on a roof one can walk on');
+    }
+  }
+  assert.ok(stairs > 3 && hotels > 3 && roofs > 40, [stairs, hotels, roofs].join());
 });
 
 test('street lamps give light where they stand; a block far off is drawn with less', () => {
@@ -89,6 +116,9 @@ test('street lamps give light where they stand; a block far off is drawn with le
   assert.ok(posts.length > 0);
   for (const p of posts) assert.ok(near.lights.some((l) => l[0] === p.x && l[2] === p.z && l[1] > 4 && l[3] > 10), 'the lamp at ' + p.x + ', ' + p.z);
   for (const l of near.lights) assert.ok(l.length === 13 && finite(l) && l[3] > 0 && l[4] >= 0 && l[11] >= 0);
+  // A theme's own lamps: the lantern takes the theme's colour, and so does its light.
+  const noir = fineBlock(block, { lod: 0, theme: city.THEMES.noir }), warmth = (l) => l[4] / l[6]; assert.ok(warmth(noir.lights.find((l) => l[3] === 17)) < warmth(near.lights.find((l) => l[3] === 17)) * 0.9); assert.notDeepEqual(rows(noir[FINE.streetlamp])[0].slice(6, 9), rows(near[FINE.streetlamp])[0].slice(6, 9));
+  const lantern = makeShapes()[FINE.streetlamp]; let takes = 0; for (let i = 0; i < lantern.length; i += CORNER) if (lantern[i + 6] === -1) takes++; assert.ok(takes > 0 && takes < lantern.length / CORNER / 2, 'the lantern is coloured by the city, the post is not');
   const solids = (made) => made.reduce((n, list) => n + list.length / STRIDE, 0);
   assert.ok(solids(far) < solids(near) * 0.6, `${solids(far)} of ${solids(near)}`);
 });
@@ -126,7 +156,11 @@ test('every room has walls, a floor, a ceiling and lamps in the fine look, and a
     const made = fineRoom(room); made.forEach((list) => assert.ok(finite(list) && list.length % STRIDE === 0, room.kind));
     const boxes = rows(made[MESH.box]); assert.ok(boxes.some((r) => Math.abs(r[1] + 0.3) < 1e-6) && boxes.some((r) => Math.abs(r[1] - room.h) < 1e-6), room.kind);
     assert.ok(made.lights.length > 0 && made.lights.every((l) => l[1] <= room.h + 0.01 && l[0] >= 0 && l[0] <= room.w && l[2] >= 0 && l[2] <= room.d), room.kind + ' is lit from inside');
-    for (const p of room.parts) assert.ok(made.some((list) => rows(list).some((r) => Math.hypot(r[0] - p.x, r[2] - p.z) < 2.5)), `${room.kind}: ${p.part}`);
+    // Each part adds solids of its own to the room, close to where it stands.
+    for (const p of room.parts) {
+      const without = fineRoom({ ...room, parts: room.parts.filter((x) => x !== p) }), count = (m) => m.reduce((n, list) => n + rows(list).filter((r) => Math.hypot(r[0] - p.x, r[2] - p.z) < 3).length, 0);
+      assert.ok(count(made) > count(without), `${room.kind}: ${p.part}`);
+    }
   }
   assert.ok(seen >= 5, [...kinds].join());
 });
@@ -169,6 +203,34 @@ test('the sun rises in the east, stands in the south at noon and sets in the wes
   assert.ok(lightAt(12, sky('fog')).seeFar < lightAt(12).seeFar / 2);
 });
 
+// The lamps a tile is told of are all that can light it: from any camera, every spot of the picture a
+// lamp reaches is in a tile that knows the lamp.
+test('every lamp is known to every part of the picture its light can fall in, close up and from far above', () => {
+  const table = lampTable(), knows = (tx, ty, i) => { const o = (ty * TILES[0] + tx) * PER_TILE; for (let k = 0; k < table.tiles[o]; k++) if (table.tiles[o + 1 + k] === i) return true; return table.tiles[o] === PER_TILE - 1; };
+  const L = (x, y, z, reach, power = 30, always = 0) => [x, y, z, reach, power, power, power, 0.2, 0, -1, 0, 1, always];
+  const player = { x: 36, z: 52, yaw: 0.7, pitch: -0.1 }, free = { x: 0, y: 40, z: 0, yaw: 0.3, pitch: -0.5 };
+  for (const mode of ['first', 'third', 'iso', 'top', 'free']) {
+    const cam = cameraFor({ mode, player, free, zoom: 90, back: 6, fov: 70, base: 0, pan: [0, 0] }, 16 / 9, 4), V = cam.viewProj, lamps = [];
+    for (let i = 0; i < 90; i++) lamps.push(L(cam.focus[0] + Math.sin(i * 2.4) * (i * 0.9), 1 + i % 6, cam.focus[1] + Math.cos(i * 2.4) * (i * 0.9), 3 + i % 15));
+    lamps.push(L(cam.eye[0], cam.eye[1], cam.eye[2], 5)); // one the camera is inside of
+    const n = table.sort(lamps, [], { viewProj: V, eye: cam.eye, focus: cam.focus, half: cam.half ?? 0, night: 1 }); assert.ok(n > 10, mode + ' ' + n);
+    for (let i = 0; i < n; i++) { const [x, y, z, reach] = table.data.slice(i * 12, i * 12 + 4);
+      for (let k = 0; k < 60; k++) { const a = k * 2.399, h = 1 - 2 * (k + 0.5) / 60, r = Math.sqrt(1 - h * h) * reach * 0.98, p = [x + Math.cos(a) * r, y + h * reach * 0.98, z + Math.sin(a) * r], w = V[3] * p[0] + V[7] * p[1] + V[11] * p[2] + V[15]; if (w <= 0) continue;
+        const sx = ((V[0] * p[0] + V[4] * p[1] + V[8] * p[2] + V[12]) / w + 1) / 2, sy = ((V[1] * p[0] + V[5] * p[1] + V[9] * p[2] + V[13]) / w + 1) / 2; if (sx < 0 || sx >= 1 || sy < 0 || sy >= 1) continue;
+        assert.ok(knows(Math.floor(sx * TILES[0]), Math.floor(sy * TILES[1]), i), `${mode}: lamp ${i} at ${sx}, ${sy}`); } }
+  }
+  // From the corner above at night the lamps that count are those around the spot looked at, not those low in the picture, and by the cut they fade.
+  const cam = cameraFor({ mode: 'iso', player, free, zoom: 420, back: 6, fov: 70, base: 0, pan: [0, 0] }, 16 / 9, 4), many = [];
+  for (let j = -60; j < 60; j++) for (let i = -60; i < 60; i++) many.push(L(cam.focus[0] + i * 12, 5, cam.focus[1] + j * 12, 17));
+  assert.equal(table.sort(many, [], { viewProj: cam.viewProj, eye: cam.eye, focus: cam.focus, half: cam.half, night: 1 }), MAX_LAMPS);
+  let x = 0, z = 0; for (let i = 0; i < MAX_LAMPS; i++) { x += table.data[i * 12] / MAX_LAMPS; z += table.data[i * 12 + 2] / MAX_LAMPS; } assert.ok(Math.hypot(x - cam.focus[0], z - cam.focus[1]) < 12, `${x}, ${z}`);
+  assert.equal(Math.round(table.data[4]), 30); assert.ok(table.data[(MAX_LAMPS - 1) * 12 + 4] < 1, 'the last one kept gives next to nothing');
+  // A ceiling's lamps have their place in a tile before the small lights of screens, whatever is nearer.
+  const first = cameraFor({ mode: 'first', player: { x: 9, z: 16, yaw: 0, pitch: 0 }, free, zoom: 70, back: 6, fov: 70, base: 0, pan: [0, 0] }, 16 / 9, 0), room = Array.from({ length: 60 }, (_, i) => L(9 + (i % 5) * 0.2, 1.4, 12, 6, 0.5, 1)); room.push(L(9, 3.8, 4, 9, 13, 1));
+  table.sort(room, [], { viewProj: first.viewProj, eye: first.eye, focus: first.focus, night: 0 }); const big = [...Array(table.count).keys()].find((i) => table.data[i * 12 + 4] === 13), mid = (7 * TILES[0] + 12) * PER_TILE; assert.ok(table.tiles[mid] === PER_TILE - 1 && table.tiles[mid + 1] === big);
+  assert.equal(table.sort([L(36, 5, 40, 17)], [], { viewProj: first.viewProj, eye: first.eye, focus: first.focus, night: 0 }), 0, 'a street lamp is off by day');
+});
+
 // ---- what a machine can carry ------------------------------------------------------------------------------
 test('detail goes down on a slow machine and up on a quick one, does not swing, and says when even the least is too much', () => {
   const run = (d, dt, seconds) => { for (let t = 0; t < seconds; t += dt) d.frame(dt); return d.level; };
@@ -180,11 +242,16 @@ test('detail goes down on a slow machine and up on a quick one, does not swing, 
   assert.equal(d.level, 2); assert.equal(d.top, 2, 'the step that was too much is not tried again');
   const slow = createDetail({ start: 1 }); run(slow, 0.2, 4); assert.equal(slow.level, 0); assert.equal(slow.tooMuch, false); run(slow, 0.2, 8); assert.equal(slow.tooMuch, true);
   const fair = createDetail({ start: 0 }); run(fair, 1 / 30, 30); assert.equal(fair.tooMuch, false, 'thirty frames a second is not too slow');
+  // A screen that shows fewer frames a second is not a slow card. Half of its frames missed is.
+  for (const hz of [24, 30, 50, 60, 144]) assert.equal(run(createDetail({ screen: 1 / hz }), 1 / hz, 40), 3, hz + ' a second on a screen of ' + hz);
+  assert.equal(run(createDetail({ screen: 1 / 30 }), 1 / 15, 40), 0); const tv = createDetail({ screen: 1 / 24, start: 0 }); run(tv, 1 / 24, 30); assert.equal(tv.tooMuch, false);
+  assert.equal(run(createDetail({ screen: 0.3 }), 0.3, 40), 0, 'a machine that was slow before is not taken for a slow screen');
+  assert.equal(beatOf([1 / 60]), null); assert.equal(beatOf([...Array(30).fill(1 / 30), 0.2, 0.25, 0.21]), 1 / 30);
   assert.equal(createDetail().frame(NaN), 2); assert.equal(createDetail().frame(0), 2);
 });
 
 test('a processor drawing in place of a graphics card is known by its name', () => {
-  for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)']) assert.equal(drawsInSoftware(name), true, name);
+  for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)', 'ANGLE (VMware, VMware SVGA 3D Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (VirtualBox Graphics Adapter (WDDM) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Parallels, Parallels Display Adapter (WDDM) Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.equal(drawsInSoftware(name), true, name);
   for (const name of ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', 'V3D 7.1.10.2', 'Mesa Intel(R) UHD Graphics 620']) assert.equal(drawsInSoftware(name), false, name);
   assert.equal(drawsInSoftware(''), null); assert.equal(drawsInSoftware(undefined), null);
   assert.equal(worthTrying('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)'), true); assert.equal(worthTrying('ANGLE (Broadcom, V3D 7.1.10.2, OpenGL ES 3.1)'), false, 'a Raspberry Pi keeps Enhanced PS2 unless asked'); assert.equal(worthTrying('SwiftShader'), false); assert.equal(worthTrying(undefined), false);
@@ -201,8 +268,8 @@ test('a file from before the choice "Automatic" is read as it was meant', () => 
 });
 
 // ---- in the window ------------------------------------------------------------------------------------------
-async function open({ name, fine, prefs = {}, step = 100 } = {}) {
-  const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>'), layer = document.getElementById('city-layer');
+async function open({ name, fine, prefs = {}, step = 100, low = false } = {}) {
+  const { document } = parseHTML('<!doctype html><html' + (low ? ' data-effects="low"' : '') + '><body><section id="city-layer" hidden></section></body></html>'), layer = document.getElementById('city-layer');
   const said = [], frames = [], up = [], asked = [], state = { format: city.FORMAT, seed: SEED, edits: city.emptyEdits(), revision: 1, found: [], canUndo: false, counts: { placed: 0, changed: 0, removed: 0 } };
   let kept = city.normalizePrefs({ clock: 'night', season: 'summer', weather: 'clear', ...prefs }), clock = 0;
   const card = { stats: { instances: 1, width: 1, height: 1, blocks: 1, blocksInView: 1, level: 'high' }, name, draw: (f) => { frames.push(f); return true; }, upload: (mesh, data, n, at = 0) => up.push([at, mesh, n]), spans() {}, lamps: (l) => { card.lit = l; } };
@@ -242,11 +309,12 @@ test('a device that cannot draw it keeps a lighter look and is told why once; so
   assert.equal(ui.data().preset, 'modern'); assert.equal(ui.asked.length, 1); assert.equal(ui.said.filter((m) => /cannot be drawn on this device/.test(m)).length, 1);
   const none = await open({ name: CARD, prefs: { preset: 'cine' } }); none.tick(2); assert.equal(none.data().preset, 'modern', 'a renderer without the look at all');
   const quiet = await open({ name: CARD, fine: () => false }); quiet.tick(3); assert.equal(quiet.data().preset, 'ps2'); assert.ok(!quiet.said.some((m) => /cannot be drawn/.test(m)), 'nobody asked for it, so nobody is told');
-  const breaks = await open({ name: CARD, fine: () => true }); breaks.tick(2); assert.equal(breaks.data().preset, 'cine'); breaks.card.whyNotFine = 'lost'; breaks.tick(2); assert.equal(breaks.data().preset, 'ps2'); assert.equal(breaks.data().look, 'plain');
+  const breaks = await open({ name: CARD, fine: () => true }); breaks.tick(2); assert.equal(breaks.data().preset, 'cine'); breaks.card.whyNotFine = 'lost'; breaks.tick(2); assert.equal(breaks.data().preset, 'ps2'); assert.equal(breaks.data().look, 'plain'); assert.ok(!breaks.said.some((m) => /cannot be drawn/.test(m)));
+  const chosen = await open({ name: CARD, fine: () => true, prefs: { preset: 'cine' } }); chosen.tick(2); chosen.card.whyNotFine = 'lost'; chosen.tick(5); assert.equal(chosen.data().preset, 'modern'); assert.equal(chosen.said.filter((m) => /cannot be drawn on this device/.test(m)).length, 1, 'whoever chose it is told, once');
 });
 
 test('a card that cannot keep up: "Automatic" goes back to the lighter look, a choice by name stays', async () => {
-  const auto = await open({ name: CARD, fine: () => true, step: 200 }); auto.tick(4); assert.equal(auto.data().preset, 'cine'); auto.tick(100); assert.equal(auto.data().preset, 'ps2'); auto.tick(30); assert.equal(auto.data().preset, 'ps2', 'and does not swing back');
+  const auto = await open({ name: CARD, fine: () => true, step: 200 }); auto.tick(4); assert.equal(auto.data().preset, 'cine'); auto.tick(100); assert.equal(auto.data().preset, 'ps2'); assert.equal(auto.said.filter((m) => /too slow on this device/.test(m)).length, 1, 'and says so'); auto.tick(30); assert.equal(auto.data().preset, 'ps2', 'and does not swing back');
   const named = await open({ name: CARD, fine: () => true, step: 200, prefs: { preset: 'cine' } }); named.tick(104); assert.equal(named.data().preset, 'cine'); assert.ok(named.said.some((m) => /Enhanced PS2/.test(m) && /lighter/.test(m)), 'it is told what is lighter');
 });
 
@@ -254,4 +322,18 @@ test('a renderer whose card keeps no light in floating-point pictures says so an
   const gl = new Proxy({ getExtension: () => null, getContextAttributes: () => ({}), getProgramParameter: () => true, getShaderParameter: () => true, getParameter: () => 'V3D 4.2', isContextLost: () => false }, { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
   const r = createRenderer({ width: 0, height: 0, getContext: () => gl, addEventListener() {} });
   assert.equal(r.name, 'V3D 4.2'); assert.equal(r.fine(true), false); assert.match(r.whyNotFine, /floating-point/); assert.equal(r.fine(true), false); assert.equal(r.fine(false), false);
+});
+
+test('closing the city lets the look rest, and opening it again looks afresh at what the machine can carry', async () => {
+  const ui = await open({ name: CARD, fine: () => true, step: 1000 / 60 }); ui.tick(30); assert.equal(ui.frames.at(-1).level, 2);
+  ui.tick(120, 1000 / 20); assert.equal(ui.frames.at(-1).level, 0, 'busy for a while');
+  ui.view.close(); assert.equal(ui.asked.at(-1), false, 'what it drew into is given back');
+  await ui.view.open(); ui.up.length = 0; ui.tick(3); assert.equal(ui.data().look, 'fine'); assert.equal(ui.data().preset, 'cine'); assert.equal(ui.frames.at(-1).level, 2);
+  assert.ok(ui.up.some(([layer, mesh, n]) => layer === 0 && mesh > 3 && n > 0), 'the city goes up again');
+});
+
+test('a session of low effects keeps the lightest look through every other choice, until a look is chosen', async () => {
+  const ui = await open({ name: CARD, fine: () => true, low: true }); ui.tick(2); assert.equal(ui.data().preset, 'lite');
+  await ui.view.setPrefs({ mode: 'third', fov: 80 }); ui.tick(3); assert.equal(ui.data().preset, 'lite'); assert.deepEqual(ui.asked, []); assert.equal(ui.view.prefs().fov, 80);
+  ui.view.setPreset('cine'); await new Promise((done) => setTimeout(done, 0)); ui.tick(3); assert.equal(ui.data().preset, 'cine');
 });
