@@ -162,8 +162,8 @@ export function cityView(ctx) {
       const got = renderer.fine ? renderer.fine(true) : false;
       if (got === 'wait') {
         layer.dataset.look = 'making'; waited += dt;
-        // Windows' own shader compiler can take minutes over it the first time. Whoever waits is told, once.
-        if (waited > 5 && !toldWait) { toldWait = true; ctx.say('Cinematic is being made ready for this device. The first time can take a few minutes; the city stays as it is until then.'); }
+        // A few seconds as a rule; a slow processor or a slow shader compiler takes longer. Whoever waits is told, once.
+        if (waited > 5 && !toldWait) { toldWait = true; ctx.say('Cinematic is being made ready for this device. This can take a minute; the city stays as it is until then.'); }
         return;
       }
       if (!got) { fineNo = true; delete layer.dataset.look; cannot(); apply(); return; }

@@ -187,10 +187,9 @@ city's log. Nothing costs anything.
 | Ultra-lightweight | 180 lines, no windows or street furniture, one block of view |
 | 2D map (lightest) | no 3D at all |
 
-Cinematic takes a while to get ready the first time: a few seconds on most systems, up to a few
-minutes on Windows, whose own shader compiler is slow with it (the city tells you when it takes
-long). The city stays on
-the screen in a lighter look until then. If your device cannot draw it, the city says so and keeps
+Cinematic takes a few seconds to get ready the first time after the app starts, longer on a slow
+machine (the city tells you when it takes long). The city stays on the screen in a lighter look
+until then. If your device cannot draw it, the city says so and keeps
 the lighter look. If your graphics card is too slow for it, *Automatic* goes back to Enhanced PS2
 after a few seconds and tells you.
 

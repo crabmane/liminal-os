@@ -17,6 +17,7 @@ import { createRenderer, STRIDE, KIND, MESH } from '../src/ui/city/gl.mjs';
 import { SHAPES, FINE, CORNER, makeShapes } from '../src/ui/city/cine/meshes.mjs';
 import { MATERIALS, MATERIAL_TABLE, FRONT_IDS, FRONT_TABLE, FRONTS, MAT, windowsOf } from '../src/ui/city/cine/materials.mjs';
 import { fineBlock, fineRoom, fineFigure, fineSeated, carLamps, dress, lists } from '../src/ui/city/cine/build.mjs';
+import { BAKE, LAYERS as SURFACES } from '../src/ui/city/cine/bake.mjs';
 import { sunAt, lightAt, throughAir, MOON } from '../src/ui/city/cine/light.mjs';
 import { lampTable, TILES, PER_TILE, MAX_LAMPS } from '../src/ui/city/cine/lamps.mjs';
 import { cameraFor } from '../src/ui/city/camera.mjs';
@@ -59,6 +60,12 @@ test('every building style has a front in the Cinematic look, in the order the s
   // glsl.mjs names four styles by number.
   assert.deepEqual([3, 10, 11, 16].map((i) => FRONT_IDS[i]), ['hall', 'apartment', 'house', 'abandoned']);
   for (const id of FRONT_IDS) { assert.ok(MAT[FRONTS[id].wall] !== undefined, id); const w = windowsOf(FRONTS[id], 17.3); assert.ok(w.n >= 1 && Math.abs(w.n * w.w - 17.3) < 1e-9); }
+});
+
+test('each surface is a small program of its own: one that held them all took Direct3D\'s compiler a minute and a half', () => {
+  assert.deepEqual(Object.keys(BAKE), [...SURFACES.map((l) => 'bake ' + l.id), 'bake relief']);
+  for (const [name, fs] of Object.entries(BAKE)) { assert.ok(fs.startsWith('#version 300 es'), name); assert.ok(!/undefined|uLayer/.test(fs), name); assert.ok(fs.length < 3600, `${name}: ${fs.length} characters`); }
+  assert.equal(new Set(Object.values(BAKE)).size, SURFACES.length + 1, 'no two are the same');
 });
 
 // ---- the same city --------------------------------------------------------------------------------------
