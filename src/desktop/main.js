@@ -205,11 +205,14 @@ const api = {
   worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
     chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
-    const root=worlds.list().worlds.some((w)=>w.id===id&&!w.archived)?worlds.get(id).root:null;
+    // Its accesses end first: a program that stops half way has then shut a world out that is still here, and
+    // not left one open that no page shows any more. What could not be ended is said once all is done.
+    let left=null;
+    if(worlds.list().worlds.some((w)=>w.id===id&&!w.archived&&!w.legacy))try{hub.shutOut(worlds.get(id).root);}catch(e){left=e;}
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
-    if(root)hub.shutOut(root);
+    if(left)throw left;
     return next;
   },
   worldsRestore:(id)=>worlds.restore(id),

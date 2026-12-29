@@ -87,14 +87,18 @@ test('a stopped world opens stopped; Stop All and Resume reach the runner; closi
 });
 
 // The action is the main process's own text, run over real worlds, with stand-ins for the rest of the window.
-test('archiving a world ends every access other programs had to it, and only then', t => {
+function archiver(worlds, hub, tellPresence = () => {}) {
   const main = fs.readFileSync(path.join(__dirname, '../src/desktop/main.js'), 'utf8'), from = main.indexOf('  worldsArchive:');
   const source = main.slice(from + '  worldsArchive:'.length, main.indexOf('\n  },\n', from) + 4);
   assert.ok(from > 0 && source.startsWith('(id)=>{'));
-  const worlds = new Multiverse(tmp(t)), hub = new HarnessHub(), quiet = { abort() {}, stop() {}, clear() {}, forget() {} };
+  const quiet = { abort() {}, stop() {}, clear() {}, forget() {} };
+  return Function('worlds', 'hub', 'modules', 'chatAbort', 'localAi', 'sealedReceipts', 'scout', 'seal', 'station', 'stationWorld', 'tellPresence', 'return (' + source + ')')(
+    worlds, hub, new Map(), quiet, quiet, quiet, quiet, quiet, quiet, (id) => id, tellPresence);
+}
+
+test('archiving a world ends every access other programs had to it, and only then', t => {
+  const worlds = new Multiverse(tmp(t)), hub = new HarnessHub(), archive = archiver(worlds, hub);
   t.after(() => { hub.closeAll(); worlds.close(); });
-  const archive = Function('worlds', 'hub', 'modules', 'chatAbort', 'localAi', 'sealedReceipts', 'scout', 'seal', 'station', 'stationWorld', 'tellPresence', 'return (' + source + ')')(
-    worlds, hub, new Map(), quiet, quiet, quiet, quiet, quiet, quiet, (id) => id, () => {});
   const open = (id) => hub.open(id, worlds.get(id).root, {}).harness, make = (h, name) => h.comms.create({ name, capabilities: ['projects.read', 'propose'], allProjects: true });
   const archived = (id) => worlds.list().worlds.find((w) => w.id === id).archived;
   const kept = make(open('default'), 'Stays'), { id } = worlds.create('East Atrium'), h = open(id);
@@ -126,6 +130,19 @@ test('archiving a world ends every access other programs had to it, and only the
   fs.mkdirSync(folder); fs.writeFileSync(path.join(folder, 'harness.db'), 'not a database, and longer than nothing');
   assert.throws(() => archive(broken), /^Error: The world is archived, but other programs may still have access to it\. Restore it and revoke them in the Communications Center\. \(/);
   assert.equal(archived(broken), true);
+});
+
+// Archiving again does nothing, so an access that outlived a stop half way would stay open for good.
+test('a stop at any moment of archiving leaves no archived world with an open access', t => {
+  const worlds = new Multiverse(tmp(t)), hub = new HarnessHub(), { id } = worlds.create('East Atrium'), root = worlds.get(id).root;
+  t.after(() => { hub.closeAll(); worlds.close(); });
+  const { harness } = hub.open(id, root, {}), { secret } = harness.comms.create({ name: 'Desk helper', capabilities: ['projects.read'], allProjects: true });
+  const server = new Harness(harness.folder, { attach: true }), seen = [];
+  t.after(() => server.close());
+  const look = (when) => seen.push([when, worlds.list().worlds.find((w) => w.id === id).archived, server.comms.authenticate(secret)]);
+  const watched = { list: () => worlds.list(), get: (x) => worlds.get(x), archive: (x) => { look('before'); const next = worlds.archive(x); look('after'); return next; } };
+  assert.throws(() => archiver(watched, hub, () => { throw Error('stopped here'); })(id), /stopped here/);
+  assert.deepEqual(seen, [['before', false, null], ['after', true, null]]);
 });
 
 test('the newest events the window lists are not pushed out by the calls of an outside client, and what follows a cursor is complete', t => {

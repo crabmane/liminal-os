@@ -675,8 +675,9 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
 
 Refused, always with the same sentences whether a thing is hidden or does not exist: a task that
 holds a contact's record, with everything above and below it; another project's records for an
-access to one project; an agent's or a department's own memory; anything not on the list. A file that
-such a task wrote starts no workflow either, because a run is told the file's name.
+access to one project; an agent's or a department's own memory; anything not on the list. The end of
+such a task starts no workflow, and neither does a file it wrote, because a run is told the report
+and the file's name.
 
 Screen: **Communications Center**, on the Hypernet menu (district 12, "Links to other machines and
 other worlds": a client is outside this world, while Engineering's repository, checks and plugins
@@ -721,6 +722,14 @@ owner, which the protocol allows. The high one and the ones that changed how it 
   the place.
 - **What a client reads says who wrote it**, a scripted agent's note included, and what it is told of
   its proposal is what was made, not that the work was done.
+
+A second look at the repair, by a fresh reader and one who tried to refute each report, found five more,
+none high, all closed: the end of a task that no client may see (a summary of an agent's own memory)
+started a workflow whose run a client could read; an app that stopped half way through archiving left the
+archived world open; a second name that a disk has for a file (LETTER~1.MD on Windows) was not
+recognised, which is shown with a stand-in and still owed on a real Windows volume; two processes that
+open a freshly restored world at once no longer fail; and one entry of the log that cannot be read is not
+brought over from a backup, and stops no call.
 
 ### Independent review of phases 3 to 5 (2026-12-28)
 

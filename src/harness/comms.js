@@ -348,7 +348,9 @@ class Comms {
       if (![...off].some((o) => o.startsWith(f + '/'))) return true;
       try { return fs.readdirSync(path.join(root, rel)).some((name) => --left.n > 0 && !tools.repoFolder(name) && shown(`${rel}/${name}`)); } catch { return false; }
     };
-    if (!shown(at.rel)) throw say(NO_FILE);
+    // Only a name that its folder lists: a disk can open a file by a second one (LETTER~1.MD on Windows), which no task's record holds.
+    const listed = at.rel === '.' || at.rel.split('/').every((name, i, all) => { try { return fs.readdirSync(path.join(root, ...all.slice(0, i))).some((x) => flat(x) === flat(name)); } catch { return false; } });
+    if (!listed || !shown(at.rel)) throw say(NO_FILE);
     return { root, ...at, shown };
   }
 
@@ -387,7 +389,7 @@ class Comms {
       else this.h.run('UPDATE mcp_calls SET outcome=?, project_id=?, bytes=? WHERE n=?', outcome, projectId, bytes, n);
       this.tried(grantId);
       const now = this.h.now(), since = "FROM events WHERE type='mcp.call' AND at>? AND at<=?";
-      if (!this.h.get(`SELECT 1 ${since} AND json_extract(data,'$.grantId')=? AND json_extract(data,'$.outcome')=?`, now - TELL_MS, now + CLOCK_SLACK, grantId, outcome)
+      if (!this.h.get(`SELECT 1 ${since} AND CASE WHEN json_valid(data) THEN json_extract(data,'$.grantId')=? AND json_extract(data,'$.outcome')=? END`, now - TELL_MS, now + CLOCK_SLACK, grantId, outcome)
         && this.h.get(`SELECT COUNT(*) AS n ${since}`, now - DAY, now + CLOCK_SLACK).n < TELL_DAY) this.h.events.append('mcp.call', { grantId, tool, outcome });
     });
   }

@@ -10,6 +10,7 @@ const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING, leftOut } = require('./devtools');
 const { inside, redact } = require('./tools');
 const { Watches } = require('./watch');
+const { hiddenTask } = require('./comms-text');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
 const TESTS = Object.freeze(['contains', 'verdict', 'succeeded', 'failed']);
@@ -765,9 +766,11 @@ class Automation {
     if (this.h.get("SELECT 1 FROM workflows WHERE enabled=1 AND json_extract(trigger,'$.on')='task.done' AND project_id=?", t.projectId)) this.watches.catchUp({ id: null, project_id: t.projectId });
   }
   // Event trigger: a top-level task that is not a workflow's own finished in a workflow's project.
-  // Workflow tasks never trigger, so one workflow cannot set off another in a loop.
+  // Workflow tasks never trigger, so one workflow cannot set off another in a loop. Nor does a task that
+  // no outside client may see: a run's own task is handed the title and the report, and that one is shown.
   taskDone(t) {
     const h = this.h;
+    if (hiddenTask(h, t.id)) return;
     for (const w of h.all("SELECT * FROM workflows WHERE enabled=1 AND trigger IS NOT NULL AND project_id=?", t.projectId)) {
       if (JSON.parse(w.trigger).on !== 'task.done') continue;
       if (this.activeRun(w.id)) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: 'A run was already in progress.' }); continue; }

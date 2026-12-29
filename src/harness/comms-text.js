@@ -22,6 +22,7 @@ const HIDDEN = `WITH RECURSIVE held(id) AS (
   below(id) AS (SELECT id FROM held UNION SELECT t.id FROM tasks t JOIN below b ON t.parent_id=b.id),
   above(id) AS (SELECT id FROM held UNION SELECT t.parent_id FROM tasks t JOIN above a ON t.id=a.id WHERE t.parent_id IS NOT NULL),
   hidden(id) AS (SELECT id FROM below UNION SELECT id FROM above)`;
+const hiddenTask = (h, id) => !!h.get(`${HIDDEN} SELECT 1 AS x FROM hidden WHERE id=?`, id);
 // One spelling for a path, however a task or a client wrote it: some disks do not tell upper from lower case.
 const flat = (p) => p.replace(/\\/g, '/').split('/').filter((x) => x && x !== '.').join('/').normalize('NFC').toLowerCase();
 // What the hidden tasks of a project wrote, as paths from its folder. A file's name can say whom a
@@ -34,6 +35,6 @@ function hiddenFiles(h, projectId) {
   return out;
 }
 // The commits that hidden tasks made. A commit's subject can say whom a task was about, like a file's name.
-const hiddenCommits = (h) => h.all(`${HIDDEN} SELECT json_extract(data,'$.sha') AS sha FROM events WHERE type='git.commit' AND task_id IN (SELECT id FROM hidden)`).map((r) => r.sha);
+const hiddenCommits = (h) => h.all(`${HIDDEN} SELECT CASE WHEN json_valid(data) THEN json_extract(data,'$.sha') END AS sha FROM events WHERE type='git.commit' AND task_id IN (SELECT id FROM hidden)`).map((r) => r.sha).filter(Boolean);
 
-module.exports = { say, clean, whole, oneLine, NO_PROJECT, HIDDEN, flat, hiddenFiles, hiddenCommits };
+module.exports = { say, clean, whole, oneLine, NO_PROJECT, HIDDEN, hiddenTask, flat, hiddenFiles, hiddenCommits };

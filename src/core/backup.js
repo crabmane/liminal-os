@@ -132,6 +132,7 @@ function disarmHarness(file,now=Date.now()){
     const has=(t)=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
     const run=(sql,...args)=>Number(db.prepare(sql).run(...args).changes);
     const why='Restored from a backup; start it again if you still want it.';
+    run('DELETE FROM events WHERE NOT json_valid(data)'); // every page reads the log, and one entry it cannot read would close them all
     counts.tasks=run("UPDATE tasks SET status='cancelled',error=?,finished_at=COALESCE(finished_at,?),updated_at=? WHERE status NOT IN ('done','failed','cancelled')",why,now,now);
     run("UPDATE tool_calls SET state='error',output=?,updated_at=? WHERE state IN ('planned','invalid','pending','approved','denied','waiting','running')",why,now);
     counts.approvals=run("UPDATE approvals SET status='void',decided_at=COALESCE(decided_at,?) WHERE status IN ('pending','approved')",now);

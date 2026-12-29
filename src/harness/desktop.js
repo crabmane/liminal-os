@@ -176,7 +176,7 @@ class HarnessHub {
     w.tail.close(); w.off(); w.runner.close(); w.harness.close();
   }
   // An archived world is served to nobody: every access other programs had to it is revoked, with what
-  // they proposed and nobody decided. Called once the world is archived and closed.
+  // they proposed and nobody decided. Called once the world is closed and before it is archived.
   shutOut(root) {
     const dir = path.join(root, 'harness');
     if (!fs.existsSync(path.join(dir, 'harness.db'))) return;

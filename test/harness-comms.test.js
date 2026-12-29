@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { Harness } = require('../src/harness');
 const { CAPABILITIES, TOOLS, RESULT_MAX, KEEP_CALLS, MAX_LIVE, CALLS_MAX, CALLS_MS, TELL_MS, TELL_DAY } = require('../src/harness/comms');
+const { hiddenCommits } = require('../src/harness/comms-text');
 const { exportBackup, restoreBackup } = require('../src/core/backup');
 const { Multiverse } = require('../src/core/multiverse');
 const { removeLater } = require('./tempdir');
@@ -284,6 +285,38 @@ test('a task that holds a contact’s record is on no road, nor what is above or
   // A file such a task only read, or asked to write and was refused, is an ordinary file.
   w.put('read.md', 'plain'); w.wrote(held, 'read.md', 'read'); w.put('asked.md', 'plain'); w.wrote(held, 'asked.md', 'write', 'denied');
   assert.match(w.ask(id, 'list_files', atlas), /asked\.md[\s\S]*read\.md/);
+});
+
+test('the end of a task that no client may see starts no workflow, which would hand its report to a task that is shown', (t) => {
+  const w = world(t), h = w.h, id = w.open(w.atlas.id, ['tasks.read', 'workflows.read']).grant.id, dep = h.createDepartment({ name: 'Harbour desk' });
+  h.assignDepartment(w.agent.id, dep.id);
+  const flow = h.automation.create({ name: 'Review', projectId: w.atlas.id, trigger: { on: 'task.done' }, steps: [{ id: 'read', kind: 'agent', title: 'Read', agentId: w.agent.id, goal: 'Read this: {{input}}' }] });
+  h.automation.update(flow.id, { enabled: true });
+  for (const [scope, ownerId] of [['agent', w.agent.id], ['department', dep.id], ['project', w.atlas.id]]) h.memory.create({ scope, ownerId, kind: 'note', title: 'Note', body: 'quay', source: 'user' });
+  for (const scope of ['agent', 'department']) {
+    const { task } = h.memory.summarize({ agentId: w.agent.id, projectId: w.atlas.id, scope });
+    h.finish(task.id, 'done', { result: 'HIDDEN words' });
+    assert.equal(h.automation.runs().length, 0, scope);
+  }
+  for (const x of h.tasks()) assert.equal(w.ask(id, 'read_task', { id: x.id }).includes('HIDDEN'), false, x.title);
+  h.finish(h.memory.summarize({ agentId: w.agent.id, projectId: w.atlas.id, scope: 'project' }).task.id, 'done', { result: 'Open words' });
+  assert.equal(h.automation.runs().length, 1, 'a summary of the project’s own memory still starts one');
+});
+
+test('a second name that the disk has for a file or a folder opens nothing', (t) => {
+  const w = world(t), id = w.open().grant.id, held = w.task('Letter');
+  w.h.run('INSERT INTO crm_draft_tasks(task_id,off_device) VALUES(?,0)', held);
+  w.put('Letter to Mira.md', 'HIDDEN'); w.wrote(held, 'Letter to Mira.md');
+  w.put('Private letters/one.md', 'HIDDEN'); w.wrote(held, 'Private letters/one.md');
+  w.put('Open notes/two.md', 'plain');
+  // As Windows does it: the short name opens the file, and no list of the folder has it.
+  const long = (p) => (typeof p === 'string' ? p.replace('LETTER~1.MD', 'Letter to Mira.md').replace('PRIVAT~1', 'Private letters').replace('OPENNO~1', 'Open notes') : p);
+  for (const name of ['lstatSync', 'openSync', 'readdirSync']) { const real = fs[name]; t.mock.method(fs, name, (p, ...rest) => real.call(fs, long(p), ...rest)); }
+  assert.equal(fs.lstatSync(path.join(w.h.project(w.atlas.id).workspace, 'LETTER~1.MD')).isFile(), true, 'the stand-in opens it');
+  for (const p of ['LETTER~1.MD', 'letter~1.md', 'PRIVAT~1/one.md']) assert.equal(w.ask(id, 'read_file', { path: p }), 'ERROR There is no such file or folder here.', p);
+  assert.equal(w.ask(id, 'list_files', { path: 'PRIVAT~1' }), 'ERROR There is no such file or folder here.');
+  assert.match(w.ask(id, 'read_file', { path: 'Open notes/two.md' }), /plain/);
+  assert.match(w.ask(id, 'read_file', { path: 'open NOTES/two.md' }), fs.existsSync(path.join(w.h.project(w.atlas.id).workspace, 'open NOTES')) ? /plain/ : /^ERROR There is no such file/, 'letter case is the disk’s to decide');
 });
 
 test('library shelves and memories of an agent or a department are never served, and a document’s parts are not memories', (t) => {
@@ -578,6 +611,31 @@ test('a restored world opens to no one: accesses are revoked without a hash, wai
     assert.ok(now[asked.pending].decided_at > 0);
     assert.equal(Object.keys(now).length, 6, 'a proposal this app would not have written is dropped');
     assert.deepEqual(r.comms.calls().filter((c) => c.outcome === 'ok').map((c) => c.grantId), [open.grant.id]);
+  } finally { r.close(); }
+});
+
+test('a damaged event in a restored backup stops no call', (t) => {
+  const root = temp(), worlds = new Multiverse(path.join(root, 'source')), h = new Harness(path.join(worlds.active.root, 'harness'));
+  t.after(() => worlds.close());
+  for (const type of ['mcp.call', 'git.commit']) h.run("INSERT INTO events(at,type,task_id,data) VALUES(?,?,NULL,'not json')", Date.now(), type);
+  const project = h.createProject({ name: 'Atlas' }), agent = h.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Letter', goal: 'x' });
+  h.run('INSERT INTO crm_draft_tasks(task_id,off_device) VALUES(?,0)', task.id);
+  h.run("INSERT INTO events(at,type,task_id,data) VALUES(?,'git.commit',?,'not json')", Date.now(), task.id);
+  h.close();
+  const to = path.join(root, 'restored');
+  restoreBackup(exportBackup(worlds.active, root).folder, to);
+  const r = new Harness(path.join(to, 'harness'));
+  try {
+    assert.equal(r.get('SELECT COUNT(*) AS n FROM events WHERE NOT json_valid(data)').n, 0, 'an entry nobody can read is not brought over');
+    assert.ok(r.events.list({ limit: 1000 }).length > 0);
+    // Should one be there all the same, it stops nothing.
+    r.run("INSERT INTO events(at,type,task_id,data) VALUES(?,'mcp.call',NULL,'not json'),(?,'git.commit',?,'not json')", Date.now(), Date.now(), task.id);
+    const { id } = r.comms.create({ name: 'New', capabilities: ['org.read'], allProjects: true }).grant;
+    assert.equal(r.comms.call(id, 'organization_overview', {}).isError, undefined);
+    assert.throws(() => r.comms.call(id, 'list_tasks', {}), { message: 'There is no tool with that name.' });
+    assert.deepEqual(r.comms.calls().map((c) => c.outcome), ['refused', 'ok']);
+    assert.deepEqual(hiddenCommits(r), []);
   } finally { r.close(); }
 });
 

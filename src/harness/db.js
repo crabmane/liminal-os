@@ -427,6 +427,15 @@ function damaged(e) {
   return Object.assign(Error(`This world's harness.db is damaged${detail}. It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
 }
 
+// The change to WAL does not wait like other writes: while another process has the file for a moment, it fails
+// at once, whatever busy_timeout says. So it is asked for again, for as long as the others would wait.
+function useWal(db) {
+  for (const until = Date.now() + 5000; ;) {
+    try { return db.exec('PRAGMA journal_mode=WAL'); } catch (e) { if ((e.errcode & 255) !== 5 || Date.now() > until) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+  }
+}
+
 function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
   let db;
   try {
@@ -437,7 +446,8 @@ function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
     const check = db.prepare('PRAGMA quick_check(1)').get()?.quick_check;
     if (check !== 'ok') throw Error(`damaged: ${check}`);
     db.exec('COMMIT');
-    db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;');
+    useWal(db);
+    db.exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;');
     migrate(db, migrations);
     return db;
   } catch (e) { try { db?.close(); } catch {} throw damaged(e); }

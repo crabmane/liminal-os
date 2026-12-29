@@ -91,6 +91,22 @@ test('a world that another process holds for a moment opens as soon as that one 
   assert.equal(await p.ended, 'opened');
 });
 
+// A copy that SQLite made, and an older world, are not in the mode the app uses: the first to open one changes it.
+test('a world whose file is still to be changed to WAL waits for another process like any other', async t => {
+  const dir = tmp(t), file = path.join(dir, 'harness.db');
+  openHarnessDb(file).close();
+  const other = new DatabaseSync(file);
+  t.after(() => { if (other.isOpen) other.close(); });
+  assert.equal(other.prepare('PRAGMA journal_mode=DELETE').get().journal_mode, 'delete');
+  other.exec('BEGIN IMMEDIATE');
+  const p = opener(t, dir);
+  await p.ready;
+  await new Promise(r => setTimeout(r, 500));
+  other.exec('COMMIT');
+  assert.equal(await p.ended, 'opened');
+  assert.equal(fs.readFileSync(file)[18], 2, 'and the file is in WAL mode');
+});
+
 for (const behind of [1, 6]) test(`two processes that open a world ${behind} schema${behind > 1 ? 's' : ''} back at once both open it, updated once`, async t => {
   const dir = tmp(t), file = path.join(dir, 'harness.db');
   openHarnessDb(file, { migrations: MIGRATIONS.slice(0, -behind) }).close();
