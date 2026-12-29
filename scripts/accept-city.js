@@ -772,6 +772,63 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('No page error while the two pictures were compared', late.length === 0, late);
   }
 
+  // ---- M21: folk who take notice -------------------------------------------------------------------------
+  // The passers-by are scenery with eyes: pigeons go up, the busker answers, a car brakes. Where the
+  // busker stands follows from the seed, so the walk there is worked out here from the app's own city code.
+  if (webgl) {
+    const core = await import(require('node:url').pathToFileURL(path.join(TARGET.app, 'src/core/city/index.mjs')).href);
+    const wait = (fn, arg, timeout) => p.waitForFunction(fn, arg, { timeout, polling: 60 }).then(() => true, () => false);
+    // Turn and walk with the keys until the walker is within `reach` metres of a place, as the view itself reports it.
+    // A key is held for a third of a second at least, so that it spans a frame on a slow machine; a try that
+    // moved nobody is followed by a step to the side; the last metres are walked, not run.
+    const walkTo = async (x, z, reach, run = false) => {
+      let was = null;
+      for (let i = 0; i < 24; i++) {
+        const at = await city(p), dx = x - Number(at.x), dz = z - Number(at.z), d = Math.hypot(dx, dz), fast = run && d > 7;
+        if (d <= reach) return true;
+        if (was && Math.hypot(Number(at.x) - was[0], Number(at.z) - was[1]) < 0.15) await hold(p, i % 2 ? 'd' : 'a', 400);
+        was = [Number(at.x), Number(at.z)];
+        const off = Math.atan2(Math.sin(Math.atan2(dx, -dz) - Number(at.yaw)), Math.cos(Math.atan2(dx, -dz) - Number(at.yaw)));
+        if (Math.abs(off) > (d > 6 ? 0.1 : 0.3)) await hold(p, off > 0 ? 'ArrowRight' : 'ArrowLeft', Math.max(60, Math.abs(off) / 2.2 * 1000));
+        if (fast) await p.keyboard.down('Shift');
+        await hold(p, 'w', Math.max(300, Math.min(1200, (d - reach * 0.6) / (fast ? 9 : 4.5) * 1000)));
+        if (fast) await p.keyboard.up('Shift');
+      }
+      return false;
+    };
+    const choose = async (id, value) => {
+      await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+      await p.locator('#' + id).waitFor({ timeout: 10000 });
+      if (typeof value === 'boolean') await p.locator('#' + id).setChecked(value); else await p.locator('#' + id).selectOption(value);
+      await p.locator('#city-layer canvas:not([hidden])').first().focus();
+    };
+    await p.keyboard.press('Home'); await p.waitForTimeout(700);
+    const calm = await city(p);
+    await p.keyboard.down('w');
+    const flew = await wait(() => /up/.test(document.getElementById('city-layer').dataset.birds ?? ''), null, 15000);
+    await p.keyboard.up('w');
+    check('The plaza has people and pigeons on it, and the pigeons go up when the walker comes near', Number(calm.folk) >= 8 && /down/.test(calm.birds) && flew, { folk: calm.folk, before: calm.birds, after: (await city(p)).birds });
+    const seed = (await call(p, 'cityState')).value.seed, busker = core.folkOf(seed, core.blockOf(seed, 0, 0, null), { hours: 12 }).people.find((x) => x.role === 'busker');
+    const there = await walkTo(busker.at[0], busker.at[1], 1.6);
+    const asked = await wait(() => /Say hello to/.test(document.querySelector('#city-layer .city-use:not([hidden])')?.textContent ?? ''), null, 8000), offer = (await city(p)).prompt;
+    await p.keyboard.press('e'); await p.waitForTimeout(500);
+    const answer = await p.locator('#notice').textContent(), line = /“([^”]+)”/.exec(answer)?.[1] ?? '';
+    const over = await p.evaluate(() => [...document.querySelectorAll('#city-layer .city-speech')].filter((n) => !n.hidden).map((n) => n.textContent)); await shot(p, 'city-24-folk');
+    check('The use key says hello to whoever stands near; a written line comes back, over their head and in the notice line, marked as scenery',
+      there && asked && / says: “.+” \(scenery\)$/.test(answer) && Object.values(core.LINES).flat().some((l) => l === line) && over.includes(line), { offer, answer, over });
+    await choose('city-set-street-life', 'busy');
+    await walkTo(38, 52.5, 1.6); // clear of the planters and the lamp post, then straight west into the road
+    const kerb = await walkTo(5.6, 52.5, 1.3, true);
+    const braked = await wait(() => Number(document.getElementById('city-layer').dataset.braking) > 0, null, 60000), road = await city(p); await shot(p, 'city-25-braking');
+    const off = await walkTo(13, Number(road.z), 1.5), freed = await wait(() => Number(document.getElementById('city-layer').dataset.braking) === 0, null, 60000);
+    check('A car brakes for the walker in the road and drives on when the road is free', kerb && braked && off && freed, { x: road.x, z: road.z, braking: road.braking, traffic: road.traffic });
+    await choose('city-set-reactions', false); await p.waitForTimeout(600);
+    const plain = await city(p), keptOff = (await call(p, 'cityPrefsGet')).value?.reactions;
+    await choose('city-set-reactions', true); await choose('city-set-street-life', 'usual'); await p.waitForTimeout(600);
+    const lively = await city(p);
+    check('City controls switch the reactions off and on again, and the choice is saved', plain.folk === '0' && keptOff === false && Number(lively.folk) > 0 && late.length === 0, { off: plain.folk, saved: keptOff, on: lively.folk, late });
+  }
+
   // ---- M20: the Cinematic look -------------------------------------------------------------------------
   // Asked for by name, because "Automatic" leaves it to graphics cards and most runs have none. A
   // device without floating-point pictures keeps the lighter look and says so: that is a pass too,

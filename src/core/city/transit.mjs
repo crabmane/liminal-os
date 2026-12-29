@@ -143,23 +143,27 @@ export function monorailCars(seed, x, reach, t) {
 // The vehicles within `reach` metres of (x, z) at time t (seconds). Each street carries two endless
 // streams, one each way, at a steady speed; where a vehicle is at a time follows from the seed, so
 // two windows show the same street the same way. closed(cx, cz) says a block's streets are for
-// people only. Nothing here stops, turns, parks or carries anyone: a vehicle is a moving picture.
+// people only. Nothing here turns, parks or carries anyone: a vehicle is a moving picture. It stops
+// for nothing either, unless it is given brakes (`held`).
 const KINDS = Object.freeze(['car', 'car', 'car', 'van', 'car', 'car', 'van', 'car']);
 export const PAINT = Object.freeze(['#7b7873', '#8a3b35', '#3d5a80', '#c9c4b5', '#2f3a34', '#b08a4a']);
-export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false, density = 1) {
+// held (brakes.mjs) is what keeps vehicles back that had to brake: how far each one is behind the clock.
+export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false, density = 1, held = null) {
   const out = [], base = hashText(seed + ':traffic');
   const lane = (kind, index, dir) => {
     // density (the owner's choice of street life) closes or opens the gaps of a stream; at 1 nothing changes.
     const h = mix(base, kind, index, dir), usual = 150 + h % 120, spacing = usual / density, speed = 7 + (h >>> 8) % 5, phase = ((h >>> 16) % usual) / density;
     const centre = kind === 0 ? z : x, offset = phase + (dir ? -1 : 1) * t * speed;
-    for (let k = Math.ceil((centre - reach - offset) / spacing); k <= Math.floor((centre + reach - offset) / spacing); k++) {
-      const s = k * spacing + offset, pick = mix(h, k);
+    const id = `${kind}_${index}_${dir}`, late = held?.lane(id) ?? 0, on = dir ? -1 : 1;
+    for (let k = Math.ceil((centre - reach - (dir ? late : 0) - offset) / spacing); k <= Math.floor((centre + reach + (dir ? 0 : late) - offset) / spacing); k++) {
+      const back = late ? held.of(id + '_' + k) : 0, s = k * spacing + offset - on * back, pick = mix(h, k);
+      if (late && Math.abs(s - centre) > reach) continue;
       // kind 0: a street running north to south at column `index`; kind 1: west to east at row `index`.
       const vx = kind === 0 ? index * CHUNK + (dir ? 5.8 : 2.2) : s, vz = kind === 0 ? s : index * CHUNK + (dir ? 2.2 : 5.8);
       const cx = kind === 0 ? index : chunkOf(vx), cz = kind === 0 ? chunkOf(vz) : index;
       if (closed(cx, cz)) continue;
       const part = kind === 0 && pick % 5 === 0 && hasBus(index) ? 'bus' : KINDS[pick % KINDS.length];
-      out.push({ part, x: vx, z: vz, rot: kind === 0 ? (dir ? 2 : 0) : (dir ? 1 : 3), paint: PAINT[(pick >>> 4) % PAINT.length] });
+      out.push({ part, x: vx, z: vz, rot: kind === 0 ? (dir ? 2 : 0) : (dir ? 1 : 3), paint: PAINT[(pick >>> 4) % PAINT.length], id: id + '_' + k, lane: id, speed });
     }
   };
   for (let c = chunkOf(x - reach); c <= chunkOf(x + reach); c++) if (Math.abs(c * CHUNK + ROAD / 2 - x) <= reach + ROAD) { lane(0, c, 0); lane(0, c, 1); }
