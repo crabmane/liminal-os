@@ -33,7 +33,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     }
     return list;
   }
-  const submit=(revision)=>act(async()=>{
+  const submit=(revision)=>()=>act(async()=>{
     const v=await call('graphSave',{definition:editor.value,previous:revision?state.version:null});
     state.version=v.id;state.editor=null;state.preview=null;say('Saved immutable workflow revision #'+v.id+'.');
   });
@@ -44,12 +44,12 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
   });
   el.append(text('Connect local checks, evidence review and draft collection. These steps cannot run arbitrary commands, use a model, publish or contact the network.',true),
     node('h3','Recipe editor'),versions,visual.host,advanced,row(button('Save new graph',submit(false)),button('Save new revision',submit(true)),
-      button('Preview scope',preview())));
+      button('Preview scope',preview)));
   if(state.preview?.project===projectId&&state.preview.version===state.version){
     const plan=state.preview;
     previewHost.append(box(node('h3','Reviewed dependency plan'),stepList(plan.steps),
       text('Scope: '+plan.capabilities.join(', ')+'. Drafts wait for owner review.',true),
-      button('Approve and run this graph',act(async()=>{
+      button('Approve and run this graph',()=>act(async()=>{
         if(state.preview!==plan||state.version!==plan.version)throw Error('Preview this exact revision first.');
         if(state.editor!==null && state.editor!==JSON.stringify(active()?.definition??data.template,null,2))throw Error('Save editor changes before running a revision.');
         state.run=await call('graphStart',projectId,{version:plan.version,sha:plan.sha,approved:true});
@@ -68,7 +68,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     el.append(node('h3','Run #'+live.id+' · '+live.status),stepList(live.definition.steps,live.steps));
     const gate=live.steps.find(x=>x.status==='waiting');
     if(live.status==='waiting'&&gate){
-      const decision=(approved)=>act(async()=>{
+      const decision=(approved)=>()=>act(async()=>{
         state.run=await call('graphDecide',projectId,{run:live.id,step:gate.step,approved});
         say(state.run.status==='complete'?'Owner approved. Draft collected locally.':'Run is '+state.run.status+'.');
       });
@@ -77,7 +77,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     }
     for(const s of live.steps){
       if(s.evidence?.markdown)el.append(box(node('h3',labels.draft),node('pre',s.evidence.markdown),
-        button('Export this draft…',act(async()=>{
+        button('Export this draft…',()=>act(async()=>{
           const done=await call('graphExport',projectId,{run:live.id,step:s.step});
           say(done?'Workflow draft exported.':'Export cancelled.');
         }))));

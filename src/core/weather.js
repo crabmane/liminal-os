@@ -3,6 +3,7 @@
 // response text or request errors cross the bridge. Persist coarse consent only.
 const fs = require('node:fs');
 const path = require('node:path');
+const netLog = require('./net-log');
 const MINUTE = 60000;
 const CODES = new Set([0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99]);
 const between = (n, a, b) => Number.isFinite(n) && n >= a && n <= b;
@@ -36,7 +37,7 @@ async function forecast(point, signal, request) {
     current:'weather_code,temperature_2m,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,is_day',
     daily:'sunrise,sunset', timeformat:'unixtime', timezone:'auto', forecast_days:'2',
   }).toString();
-  const res = await request(url,{ signal, redirect:'error', credentials:'omit', cache:'no-store' });
+  const res = await netLog.sent({ to:url, why:'weather', by:'weather' }, () => request(url,{ signal, redirect:'error', credentials:'omit', cache:'no-store' }));
   if (!res.ok) { await res.body?.cancel(); throw Error('Weather unavailable.'); }
   const chunks = [];
   let size = 0;

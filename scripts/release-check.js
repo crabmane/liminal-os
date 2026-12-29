@@ -220,8 +220,9 @@ async function cli(args) {
   if (cmd === 'versions') return versions();
   if (cmd === 'licenses') return licenses(ROOT, { write: rest.includes('--write') });
   if (cmd === 'repro') return repro();
+  if (cmd === 'sbom') return { problems: require('./sbom').problems(ROOT) };
   if (cmd === 'archive' && rest.length === 1) return { ...await archive(rest[0], sourceEpoch()), problems: lineEnds(rest[0]) };
-  if (cmd !== 'all') throw Error('Usage: node scripts/release-check.js [versions | licenses [--write] | repro | archive <folder>]');
+  if (cmd !== 'all') throw Error('Usage: node scripts/release-check.js [versions | licenses [--write] | repro | sbom | archive <folder>]');
   const v = versions(), l = licenses(), r = await repro();
   return { version: v.version, packages: l.packages, licences: l.licences, files: r.files, archiveSha256: r.archiveSha256, problems: [...v.problems, ...l.problems, ...r.problems] };
 }

@@ -1,7 +1,7 @@
 // Treasury: what the recorded work used, and the owner's limits that pause it. Every number is the
 // harness's own count of tokens from recorded model calls. No price is known to the app, so no
 // amount of money is shown anywhere on this screen.
-import { namer } from './names.mjs';
+import { nameAll } from './names.mjs';
 const WHO={agent:'One agent',department:'A department',organization:'The organization'};
 const WHEN={day:'each day',month:'each month',total:'in total'};
 
@@ -19,7 +19,6 @@ export async function treasuryPanel(ctx){
   const count=n=>Number(n).toLocaleString('en-US');
   // A limit is named by its owner and its period, which the harness keeps one of a kind. The
   // number is only a guard for two owners that have lost their names.
-  const unique=namer();
   const r=book.report;
 
   out.append(text('Tokens recorded from model calls: what a provider reported, or what the harness estimated and marked.'),
@@ -40,9 +39,10 @@ export async function treasuryPanel(ctx){
 
   out.append(node('h3','Spending limits ('+book.limits.length+')'),
     text('Checked before every model call. At a limit the task goes back to the queue and waits; nothing is cancelled. One call can pass a limit by the size of its own reply. Scripted (not AI) work uses no tokens and is never paused.',true));
+  const whose=l=>l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed');
+  const called=nameAll(book.limits,{label:l=>whose(l)+', '+WHEN[l.period]});
   for(const l of book.limits){
-    const who=l.scope==='organization'?'The organization':WHO[l.scope].replace(/^(One|A) /,'')+': '+(l.ownerName??'removed');
-    const name=unique(who+', '+WHEN[l.period]), mark=name.slice((who+', '+WHEN[l.period]).length);
+    const who=whose(l), name=called.get(l.id), mark=name.slice((who+', '+WHEN[l.period]).length);
     const amount=node('input',null,{type:'number',min:'0',step:'1','aria-label':'Tokens for '+name});
     amount.value=String(l.tokens);
     out.append(box(node('strong',who+' · '+WHEN[l.period]+mark),

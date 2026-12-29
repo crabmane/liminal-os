@@ -15,7 +15,9 @@ export function personnelFile(ctx,book,a,active){
   out.open=OPEN.has(a.id);
   out.addEventListener('toggle',()=>{if(out.open)OPEN.add(a.id);else OPEN.delete(a.id);});
   const c=f.xp.count;
-  out.append(node('summary','Personnel file · '+f.rank.name+' · '+f.xp.total+' experience · level '+f.autonomy.level+(f.autonomy.suspended?' · suspended':'')),
+  const summary=node('summary','Personnel file · '+f.rank.name+' · '+f.xp.total+' experience · level '+f.autonomy.level+(f.autonomy.suspended?' · suspended':''));
+  summary.setAttribute('aria-label',summary.textContent+' · '+a.name);
+  out.append(summary,
     text('Autonomy level '+f.autonomy.level+': '+f.autonomy.name+'. '+f.autonomy.allows+(f.autonomy.suspended?' Suspended: no new task is given and none queued is started.':'')),
     text((f.title||'No job title')+' · '+f.rank.name),
     text('Experience '+f.xp.total+' from verified work: '+c.tasks+' task(s), '+c.subtasks+' delegated task(s), '+c.approvedWrites+' approved write(s), '+c.passedChecks+' passed check(s), '+c.commendations+' commendation(s).',true));

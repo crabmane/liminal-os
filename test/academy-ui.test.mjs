@@ -101,9 +101,12 @@ test('the Training Academy writes, rewords, retires and switches on instructions
   api.harnessPersonnelReview(lead.id, { rating: 'corrected', note: 'Units go last.' });
   api.harnessPersonnelReview(lead.id, { rating: 'corrected', note: 'Sign every table.' });
   btn('Retire Shelf marks').click(); // any action draws the page again from the harness
-  await until(() => btn('Switch on Shelf marks') && btn('Retire Dates first (2)'));
+  const mark = (title, id) => title + ' (' + String(id).slice(0, 6) + ')';
+  await until(() => btn('Switch on Shelf marks') && book().instructions.filter(x => x.title === 'Dates first').every(x => btn('Retire ' + mark(x.title, x.id))));
   const all = [...[...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')), ...[...panel.querySelectorAll('button, summary')].map(el => el.textContent)];
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two controls share a name');
-  // The correction already made into an instruction keeps the plain name, so the two open ones are numbered after it.
-  assert.ok(!btn('Make this a standing instruction for Atlas') && btn('Make this a standing instruction for Atlas (2)') && btn('Make this a standing instruction for Atlas (3)'));
+  // Three corrections share the words, so each open one carries the start of its own id.
+  const open = book().corrections.filter(c => !c.instructionId);
+  assert.equal(open.length, 2);
+  assert.ok(!btn('Make this a standing instruction for Atlas') && open.every(c => btn(mark('Make this a standing instruction for Atlas', c.reviewId))));
 });

@@ -93,14 +93,18 @@ test('no two controls of the Media Studio are called the same, whatever a produc
   const p = project(); writer();
   // Named like the page's own labels, like another production's second press, and twice the same word in two Unicode forms.
   const names = ['Tide', 'new production', 'start a  production', 'Tide for good', 'the proposal for Tide', 'Tide back to draft', 'a file for Tide', 'Caf\u00e9', 'Cafe\u0301', 'TIDE'];
-  for (const [i, name] of names.entries()) { api.harnessMediaCreate({ projectId: p.id, kind: i % 2 ? 'image' : 'script', name }); await pause(); }
+  const made = [];
+  for (const [i, name] of names.entries()) { made.push(api.harnessMediaCreate({ projectId: p.id, kind: i % 2 ? 'image' : 'script', name }).id); await pause(); }
   assert.deepEqual(api.harnessMedia().productions.map(x => x.name), names, 'the names are kept as they were written');
   put(p, 'art/one.png', png('a')); put(p, 'art/two.png', png('b'));
   let page = await draw();
   const shown = page.names.filter(n => n.startsWith('Open ')).map(n => n.slice(5));
   assert.equal(shown.length, names.length);
-  assert.deepEqual(shown, ['Tide', 'new production (2)', 'start a production (2)', 'Tide for good (2)', 'the proposal for Tide', 'Tide back to draft', 'a file for Tide', 'Caf\u00e9', 'Cafe\u0301 (2)', 'TIDE (2)'],
-    'the first keeps its plain name, and one is numbered when it is a label of the page or a control written with it could be taken');
+  // One that reads like a label of the page, or like a control written with another, carries the
+  // start of its own id; one that reads like nothing else keeps its plain name.
+  const marked = i => names[i].replace(/\s+/g, ' ') + ' (' + made[i].slice(0, 6) + ')';
+  assert.deepEqual(shown, [marked(0), marked(1), marked(2), marked(3), 'the proposal for Tide', 'Tide back to draft', 'a file for Tide', marked(7), marked(8), marked(9)],
+    'a plain name is kept only where it could not be taken for a label of the page or a control written with another');
   // Every production in turn: with something in it, being changed, one press from removal, and in review. The draw itself checks the names.
   for (const [i, name] of shown.entries()) {
     await page.press('Open ' + name);

@@ -12,7 +12,8 @@ import { parseHTML } from 'linkedom';
 import * as city from '../src/core/city/index.mjs';
 import { cityView } from '../src/ui/city/view.mjs';
 import { createWorld, boundsOf } from '../src/ui/city/world.mjs';
-import { buildBlock, PRESETS, AUTO } from '../src/ui/city/scene.mjs';
+import { buildBlock, PRESETS, AUTO, envAt } from '../src/ui/city/scene.mjs';
+import { LEVELS } from '../src/ui/city/cine/pipeline.mjs';
 import { createRenderer, STRIDE, KIND, MESH } from '../src/ui/city/gl.mjs';
 import { SHAPES, FINE, CORNER, makeShapes } from '../src/ui/city/cine/meshes.mjs';
 import { MATERIALS, MATERIAL_TABLE, FRONT_IDS, FRONT_TABLE, FRONTS, MAT, windowsOf } from '../src/ui/city/cine/materials.mjs';
@@ -348,4 +349,17 @@ test('a session of low effects keeps the lightest look through every other choic
   const ui = await open({ name: CARD, fine: () => true, low: true }); ui.tick(2); assert.equal(ui.data().preset, 'lite');
   await ui.view.setPrefs({ mode: 'third', fov: 80 }); ui.tick(3); assert.equal(ui.data().preset, 'lite'); assert.deepEqual(ui.asked, []); assert.equal(ui.view.prefs().fov, 80);
   ui.view.setPreset('cine'); await new Promise((done) => setTimeout(done, 0)); ui.tick(3); assert.equal(ui.data().preset, 'cine');
+});
+
+test('a lower level of detail draws a smaller picture, and the best one draws every pixel', () => {
+  const gl = new Proxy({ getExtension: () => ({}), getContextAttributes: () => ({}), getProgramParameter: () => true, getShaderParameter: () => true, getParameter: () => 'V3D 4.2', isContextLost: () => false, checkFramebufferStatus: () => 1 }, { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
+  const r = createRenderer({ width: 1000, height: 500, getContext: () => gl, addEventListener() {} });
+  let fine = r.fine(true); for (let i = 0; i < 500 && fine === 'wait'; i++) fine = r.fine(true);
+  assert.equal(fine, true, r.whyNotFine);
+  const drawn = [0, 1, 2, 3].map((level) => {
+    r.draw({ viewProj: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), cam: [0, 0, 0], eye: [0, 2, 0], forward: [0, 0, 1], focus: [0, 0], half: 0, hours: 12, sky: null, preset: PRESETS.cine, env: envAt(12), time: 0, now: level, cssWidth: 1000, cssHeight: 500, dpr: 1, level, lamps: [], aspect: 2, fogScale: 1, pitch: 0 });
+    return [r.stats.width, r.stats.height];
+  });
+  assert.deepEqual(drawn, LEVELS.map((l) => [Math.round(drawn[3][0] * l.scale), Math.round(drawn[3][1] * l.scale)]));
+  for (let i = 1; i < 4; i++) assert.ok(drawn[i - 1][0] < drawn[i][0] && drawn[i - 1][1] < drawn[i][1], 'level ' + (i - 1) + ' is smaller than level ' + i);
 });

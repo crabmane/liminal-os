@@ -70,10 +70,107 @@ function checkArgs(name, args) {
 }
 
 // Secrets that look like keys are masked before tool output is stored or shown to a model.
+const MASK = '[redacted secret]';
 const SECRETS = [/\blmcp_[A-Za-z0-9_-]{43}/g, /\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\bgithub_pat_[A-Za-z0-9_]{40,}/g, /\bglpat-[A-Za-z0-9_-]{20,}/g,
   /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/g, /\bhf_[A-Za-z0-9]{30,}/g, /\bnpm_[A-Za-z0-9]{36}\b/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, /\bAIza[0-9A-Za-z_-]{35}\b/g];
-const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
+// NAME=value and "name": "value" lines whose name says secret. Only the value is masked. One decision,
+// from four inputs, and when both readings are possible the value is masked:
+//
+//   NAME                                  QUOTING                        VALUE shape and LENGTH     result
+//   any                                   bare env-style (NAME=value)    an expression              shown
+//   any                                   bare code (lowercase, spaced)  punctuation, dotted path   shown
+//   any                                   any                            an example, label, itself  shown
+//   secret: exact, joined or prefixed     quoted, or bare env-style      any other                  masked
+//   secret, after a colon (YAML)          bare, name not in capitals     12+ with letters, digits   masked
+//   weak: plural, max/min/num, accesskey  quoted, or bare env-style      12+ with letters, digits   masked
+//   weak                                  quoted, or bare env-style      shorter, or a plain word   shown
+//
+// An expression is a call, an index on a known object, or a dotted path that ends in a secret's name
+// (a longer name such as OPENAI_API_KEY only after a known object). Whole words of the name count, so "jsonwebtoken" and "tokenizer" are not secrets; PGPASSWORD is.
+const DESCRIBES = /^(url|uri|path|file|dir|type|name|field|label|length|expiry|expires|expiration|ttl|endpoint|header)$/;
+// Any word ending in password, secret or token, but for the tokens that are pieces of text or marks
+// in a list; a key only after what it commonly belongs to.
+const SECRET_WORD = /^(?:[a-z]*(?:password|passwd|secret|apikey)|(?!(?:jsonweb|web|sub|multi|non|pre|end|start|next|last|first|eos|bos|pad|unk|sep|mask|max|min|num|cancel|cancellation|page|nextpage|continuation|design)token)[a-z]*token|(?:db|pg|user|auth|access|refresh|client|api|secret|private)+key)s?\d*$/;
+const wordsOf = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase().split(/[_. -]+/).filter(Boolean);
+// 'full', 'weak' (plural, a count, accesskey: often ordinary) or null.
+function secretName(name) {
+  const words = wordsOf(name);
+  if (!words.length || DESCRIBES.test(words.at(-1))) return null;
+  const shouted = /^[A-Z0-9_]+$/.test(name), count = /^(max|min|num)$/.test(words[0]);
+  const hits = words.flatMap((w, i) => {
+    if (SECRET_WORD.test(w) || (shouted && /(secret|token|passwd|password|apikey)s?\d*$/.test(w))) return [w];
+    return /^(api|private)$/.test(w) && /^keys?$/.test(words[i + 1] || '') ? [words[i + 1]] : [];
+  });
+  if (!hits.length) return null;
+  return !count && hits.some((w) => !/s\d*$/.test(w) && !/^accesskey\d*$/.test(w)) ? 'full' : 'weak';
+}
+const looksLikeToken = (v) => v.length >= 12 && /\p{L}/u.test(v) && /\d/.test(v);
+// What stands where a value would be in an example or in ordinary code.
+const NOT_A_VALUE = /^(?:changeme|example.*|your[-_ ].*|placeholder.*|<.*>|\$\{.*\}|\$\(.*|`.*|\$[A-Za-z_]\w*|\{\{.*\}\}|x+|\*+|\.\.\.|\[redacted.*|redacted|\d+(?:\.\d+)?|true|false|null|undefined|none|string|number|boolean|str|int)$/i;
+// Nor these: a version range, a relative path, a label such as "Passwort?".
+const PLAIN = /^(?:(?:[\^~]|[<>]=?|=)?v?\d+(?:\.(?:\d+|x|\*)){1,3}(?:[-+][\w.-]+)?|[\^~]\d+|latest|(?:workspace|npm|file|link|git\+\w+):.*|\.\.?\/.*|\p{L}+[?:…])$/u;
+const ENV_LINE = /^((?:[^\n:=]{1,300}:\d+: )?\uFEFF?[ \t]*(?:-[ \t]+)?(?:export[ \t]+)?)([A-Za-z0-9_.-]{1,80})([ \t]*=[ \t]*|[ \t]*:[ \t]+)("[^"\n]{0,4000}"|'[^'\n]{0,4000}'|[^\s"'#][^\s"']*)(?=[ \t\r]*$|[ \t]+#|(?<=["'])(?:#|[ \t]*[,;)\]}]+[ \t\r]*(?:$|#|\/\/)))/;
+const PAIR = /(["'])([A-Za-z0-9_. -]{1,80})\1([ \t]*:[ \t]*)(["'])((?:(?!\4)[^\\\n]){1,4000})\4/g;
+const realValue = (name, v, self = v) => {
+  const kind = secretName(name);
+  return !!kind && !!v && !/\s/.test(v) && !NOT_A_VALUE.test(v) && !PLAIN.test(v) && self.toLowerCase() !== name.toLowerCase()
+    && (kind === 'full' || looksLikeToken(v));
+};
+// Code as it is written without spaces: getToken(), os.getenv(key), os.environ[name], self.password.
+// Arguments are names, calls without arguments, numbers and name=value; a number only in a call whose
+// own name holds no digit, so that Qx9(12) stays a possible password.
+const ARG = String.raw`(?:[A-Za-z_$][\w$]*=)?[A-Za-z_$][\w$.]*(?:\(\))?`, REST = String.raw`(?:\.[A-Za-z_$][\w$]*(?:\(\))?)*`;
+const CALL = new RegExp(String.raw`^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\((?:${ARG}(?:,${ARG})*,?)?\)${REST}$`);
+const COUNTED = new RegExp(String.raw`^[A-Za-z_$]+(?:\.[A-Za-z_$]+)*\((?:${ARG}|\d+)(?:,(?:${ARG}|\d+))*,?\)${REST}$`);
+const KNOWN = '(?:self|this|settings|config|options|opts|args|params|props|user|request|req|env|process\\.env|os\\.environ)';
+const INDEXED = new RegExp(String.raw`^(?:${KNOWN}(?:\.[A-Za-z_$][\w$]*)*\[(?:[A-Za-z_$][\w$]*|\d+)\]|sys\.argv\[\d+\])$`);
+const DOTTED = /^(?:[A-Za-z_$][\w$]*\.)+([A-Za-z_$][\w$]*)$/, UNDER = new RegExp(String.raw`^${KNOWN}\.`);
+// password, access_token, apiKey, API_KEY: a secret's name and nothing else, never Password1.
+const NAME_WORD = /^(password|passwd|secret|token|apikey|api|key|access|refresh|auth|client|private|db|pg|user|admin)$/;
+function expression(v) {
+  const last = DOTTED.exec(v)?.[1];
+  return CALL.test(v) || COUNTED.test(v) || INDEXED.test(v)
+    || (!!last && /^(?:[a-z][A-Za-z_]*|[A-Z_]+)$/.test(last) && !!secretName(last) && (UNDER.test(v) || wordsOf(last).every((w) => NAME_WORD.test(w))));
+}
+// Without the comma, semicolon or unopened bracket that ends the line it sits on.
+function bare(v) {
+  const unopened = (c, open) => v.endsWith(c) && v.split(c).length > v.split(open).length;
+  while (/[,;]$/.test(v) || unopened(')', '(') || unopened(']', '[') || unopened('}', '{')) v = v.slice(0, -1);
+  return v;
+}
+// Where the secret values sit in one line.
+function secretValues(line) {
+  const found = [];
+  const env = ENV_LINE.exec(line);
+  if (env && secretName(env[2])) {
+    const quoted = /^["']/.test(env[4]), shouted = /^[A-Z0-9_]+$/.test(env[2]), colon = env[3].includes(':');
+    // Written the way an environment file writes it (NAME=value), any punctuation belongs to the value.
+    const file = shouted && (colon || !/\s/.test(env[3]));
+    const v = quoted ? env[4].slice(1, -1) : file ? env[4].replace(/;$/, '') : env[4];
+    const own = quoted ? v : bare(v);
+    const code = !quoted && (expression(own) || (!file && (/[()[\]{};,]/.test(v) || /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/.test(v) || (/\s/.test(env[3]) && !shouted && !colon))));
+    const start = env[1].length + env[2].length + env[3].length + (quoted ? 1 : 0);
+    // password: string is a type; password: Xk29dLqPz81a is not.
+    const typed = colon && !quoted && !shouted && !looksLikeToken(own);
+    if (!code && !typed && realValue(env[2], v, own)) found.push({ start, end: start + v.length, value: v });
+  }
+  for (const m of line.matchAll(PAIR)) {
+    if (!realValue(m[2], m[5])) continue;
+    const end = m.index + m[0].length - 1;
+    found.push({ start: end - m[5].length, end, value: m[5] });
+  }
+  return found;
+}
+const maskLine = (line) => secretValues(line).sort((a, b) => b.start - a.start).reduce((t, f) => t.slice(0, f.start) + MASK + t.slice(f.end), line);
+const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, MASK), s).split('\n').map(maskLine).join('\n');
+// An agent that writes back what it read would save the mask over the value. True when the file holds
+// something redact hides and the new content brings a masked line that the file does not already have.
+function maskWouldReplace(current, next) {
+  if (!next.includes(MASK) || redact(current) === current) return false;
+  const had = current.split('\n').map((l) => l.trimEnd());
+  return next.split('\n').some((l) => { if (!l.includes(MASK)) return false; const i = had.indexOf(l.trimEnd()); if (i >= 0) had.splice(i, 1); return i < 0; });
+}
 // The characters that show nothing or turn the reading direction, so that one name looks like another.
 // One set for every path that is shown, the same as place() has on the page: a “?” in a sentence, and
 // a code in a terminal (cli.js), which would obey some of them.
@@ -90,7 +187,7 @@ const clip = (s, max = OUT_MAX) => (s.length > max ? s.slice(0, max) + `\n[cut a
 // The test is the one Git itself makes for a tree entry: any letter case, the short name Windows
 // gives the folder, and the characters macOS leaves out when it compares names.
 const HFS_IGNORED = /[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g;
-const repoFolder = (name) => { const n = name.replace(HFS_IGNORED, '').toLowerCase(); return n === '.git' || /^git~\d+$/.test(n); };
+const repoFolder = (name) => /^(\.git|git~\d+)[. ]*(:.*)?$/i.test(name.replace(HFS_IGNORED, '')); // also '.git.' and a stream name after a colon, as Windows reads them
 
 function inside(root, rel = '.') {
   if (typeof rel !== 'string' || rel.length > 400 || /[\x00-\x1f]/.test(rel)) throw Error('Give a short relative path.');
@@ -171,7 +268,7 @@ function run(name, args, workspace, { was } = {}) {
     const hits = [];
     for (const abs of walk(root)) {
       let r; try { r = readText(abs, WRITE_MAX); } catch { continue; }
-      r.text.split('\n').forEach((line, i) => { if (hits.length < 50 && line.toLowerCase().includes(q)) hits.push(`${path.relative(root, abs).split(path.sep).join('/')}:${i + 1}: ${line.slice(0, 200)}`); });
+      r.text.split('\n').forEach((line, i) => { if (hits.length < 50 && line.toLowerCase().includes(q)) hits.push(`${path.relative(root, abs).split(path.sep).join('/')}:${i + 1}: ${redact(line).slice(0, 200)}`); });
       if (hits.length >= 50) break;
     }
     return clip(redact(hits.join('\n') || 'No matches.'));
@@ -179,6 +276,7 @@ function run(name, args, workspace, { was } = {}) {
   if (name === 'write_file') {
     const { abs, rel } = inside(root, args.path);
     if (rel === '.') throw Error('Name a file to write.');
+    if (rel.split('/').some(repoFolder)) throw Error('Files inside .git belong to Git and cannot be written.');
     const bytes = Buffer.from(args.content, 'utf8');
     let now = null;
     try { now = fs.lstatSync(abs); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -186,6 +284,7 @@ function run(name, args, workspace, { was } = {}) {
     if (bytes.length > WRITE_MAX) throw Error(`A file may be at most ${WRITE_MAX / 1024} KB.`);
     // The approval was for the file as it was when it was asked.
     if (was && fileState(args, workspace) !== was) throw Error('That file changed after you asked. Read it again and propose the write again.');
+    if (now && args.content.includes(MASK) && maskWouldReplace(readText(abs, WRITE_MAX).text, args.content)) throw Error(`${rel} was not changed: your content has ${MASK} where the file holds a real value. Keep those lines out of your change, or ask the user to edit them.`);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     inside(root, args.path); // the folders just made are real folders, not links
     // Opened without truncating, so nothing changes until the file is known to be an ordinary
@@ -217,4 +316,4 @@ function summary(name, args) {
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, fileState, inside, repoFolder, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, fileState, inside, repoFolder, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX, SECRETS, secretValues, maskWouldReplace };

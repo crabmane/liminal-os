@@ -1,5 +1,6 @@
 // Notes: a list and a page. A note saves itself shortly after the typing stops and when the window
 // closes; what could not be saved is kept for the next time the program is opened.
+import { nameAll, heardAs } from '../../names.mjs';
 import { LIMITS } from '../../../core/home/room.mjs';
 
 const UNTITLED = 'Untitled note';
@@ -26,9 +27,11 @@ function start(win, arg) {
   win.body.append(root);
 
   function drawList() {
+    // Notes may share a title; such a row is heard with its note's own id.
+    const titles = nameAll(notes);
     const rows = notes.map((n) => {
       const b = button(n.title, () => { if (n.id !== doc.id) { flush(); openNote(n.id); } }, { class: 'pc-contact', 'data-note': n.id, 'aria-pressed': String(n.id === doc?.id) });
-      return b;
+      return titles.get(n.id) === n.title ? b : heardAs(b, titles.get(n.id));
     });
     const had = list.contains(win.doc.activeElement) ? win.doc.activeElement.getAttribute('data-note') : null;
     list.replaceChildren(...rows);

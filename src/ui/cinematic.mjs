@@ -2,7 +2,7 @@
 // operational lines are read from the live summary and never inferred from the scene. The departure is
 // drawn here too, but leaving the app is decided in src/desktop/departure.js.
 import { departureStage } from './departure-scene.mjs';
-import { still } from './map.mjs';
+import { still, lessMotion } from './map.mjs';
 
 const CHAPTERS = [
   ['Welcome to Headquarters', 'Activate the central administration terminal.', ({ summary }) => !!summary?.worldId],
@@ -112,10 +112,13 @@ export function createArrival({ call, summary, openPanel, render, say }) {
     ];
     actions.replaceChildren(button('Skip arrival', () => skipArrival()));
     focusAction();
-    for (const [heading, line] of scenes) {
+    // With motion unwanted nothing changes by itself: the welcome card is the whole arrival.
+    const calm = prefs.reducedMotion || lessMotion();
+    if (calm) { title.textContent = scenes.at(-1)[0]; copy.textContent = scenes.at(-1)[1]; status.textContent = 'FICTIONAL ATMOSPHERE · No task, model, network, or shutdown action is running.'; }
+    for (const [heading, line] of calm ? [] : scenes) {
       if (!running) return;
       title.textContent = heading; copy.textContent = line; status.textContent = heading === 'LIMINAL CITY' ? operational() : 'FICTIONAL ATMOSPHERE · No task, model, network, or shutdown action is running.';
-      await sleep(prefs.shortened || prefs.reducedMotion ? 700 : 1800);
+      await sleep(prefs.shortened ? 700 : 1800);
     }
     if (!running) return;
     try { await save({ openingSeen: true }); }

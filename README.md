@@ -113,7 +113,9 @@ How to install, verify a package, choose a model, back up and remove the app: [d
 
 From the Atrium, open **Staff Tower**, **Workflows**, **Workflow Graph**, **Layout Studio**, **Ecosystem**, **World Directory**, or **Maintenance**. Every new world starts paused and keeps its own project IDs, database, and layout. **Stop All** pauses every world. Use the World Directory’s private-worker check only if you want to send the selected disposable sample to a temporary authenticated receiver on the same computer.
 
-Outbox can independently apply a verified receipt in a temporary Git worktree with local Git installed. It never changes the original sample or another repository. Maintenance exports a new checksum-verified backup directory containing the active world’s workflow database, samples, Staff records, housing, and ecosystem data. You can restore the backup to a new paused profile using the CLI described in the [milestone evidence](docs/MILESTONES.md).
+Outbox can independently apply a verified receipt in a temporary Git worktree with local Git installed. It never changes the original sample or another repository. **Time Machine** backs the active world up into one file, project files included, by hand or on a schedule, and brings back a file, a project or a whole world ([guide](docs/infinity/BACKUPS.md)).
+
+**Maintenance** checks the databases, the runner, links, schedules, disk space and programs and offers named repairs. **Security Center** shows what each agent, plugin and part may do, every connection the app made, and secrets left in a project. If two starts in a row do not finish, the app offers **safe mode**: nothing runs by itself and nothing saved is changed. **Comfort and display → Performance profile** sets effects, map, city graphics and tasks at once in one choice, from very low power to workstation.
 
 The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency editor, versioned plans, saved review gates, and local handoff draft export.
 

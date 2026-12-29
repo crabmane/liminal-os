@@ -1,6 +1,7 @@
 // Memory Archive: the colony's long-term memory, read from the harness. Each memory says which
 // layer it belongs to, who owns it, where it came from and which version it is. State lives at
 // module scope because every action re-renders the panel.
+import { nameAll, heardAs } from './names.mjs';
 const LAYERS={colony:'Colony',agent:'Agent',department:'Department',project:'Project'};
 const PAGE=20;
 const SCRIPTED=' (scripted, not AI)';
@@ -65,11 +66,11 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     parts.push(row(...layerOwner('Filter',mem,true),...(bank?[pick('Filter kind',[['','Any kind'],...bank.kinds.map((k)=>[k,KINDS[k]??k])],mem.kind,(v)=>{mem.kind=v;mem.page=0;render().catch((e)=>say(e.message));})]:[]),search,button('Search',()=>showPage(0))));
     if(available)parts.push(button(compact?'Use standard result list':'Use research preset (3 results per page)',()=>{compact=!compact;mem.page=0;render().catch(e=>say(e.message));}));
     if(!page.memories.length)parts.push(text(mem.q?'Nothing matches that search.':'No memories here yet.',true));
-    const list=node('ul',null,{class:'memory-list'});
+    const list=node('ul',null,{class:'memory-list'}), titles=nameAll(page.memories);
     for(const m of page.memories){
       const li=node('li',null,{'data-memory':m.id,'data-layer':m.scope});
       li.append(node('strong',m.title),text(m.attribution,true),
-        row(button(mem.open===m.id?'Close':'View',()=>act(async()=>{mem.open=mem.open===m.id?null:m.id;mem.edit=null;mem.confirm=null;}))));
+        row(heardAs(button(mem.open===m.id?'Close':'View',()=>act(async()=>{mem.open=mem.open===m.id?null:m.id;mem.edit=null;mem.confirm=null;})),(mem.open===m.id?'Close ':'View ')+titles.get(m.id))));
       list.append(li);
     }
     parts.push(list);

@@ -1,4 +1,5 @@
 import { SPRITES, CREW_SPRITES } from './sprites.mjs';
+import { nameAll, heardAs } from './names.mjs';
 const roles=['Coordinator','Builder','Reviewer','Researcher'];
 const providers=[['claude','Claude Code'],['codex','Codex']];
 const stageNames={queued:'Queued',active:'Active',blocked:'Blocked',review:'Review',done:'Done',handoff:'Hand off'};
@@ -70,11 +71,14 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
     row(field('Task title',task),field('Scope',scope)),
     button('Assign session',()=>action('staffAssign',()=>({staff:who.value,title:task.value,scope:scope.value,receipt:Number(receipt.value)})),true,!profiles.length)));
   if(!sessions.length){out.append(text('No sessions assigned. Run Arcade QA to create evidence, then assign work.',true));return out;}
+  // Sessions may share a title, and each has the same controls, so they are heard with a title of its own.
+  const titles=nameAll(sessions);
   for(const s of sessions){
+    const about=titles.get(s.id), forIt=control=>heardAs(control,(control.getAttribute('aria-label')??control.textContent)+' for '+about);
     const status=text(`${stageNames[s.status]} · ${names.get(s.staff)??'Unknown profile'} · Evidence #${s.receipt}`);
     const section=box(node('h3',s.title),status,text('Scope: '+s.scope,true));
     const details=node('details');
-    details.append(node('summary','Session history ('+s.history.length+(s.history.length===60?' most recent':'')+')'));
+    details.append(forIt(node('summary','Session history ('+s.history.length+(s.history.length===60?' most recent':'')+')')));
     const history=node('ol');
     for(const h of s.history){
       const label=h.kind==='handoff'?'Handoff from '+names.get(h.prior)+' to '+names.get(h.staff):stageNames[h.status]+' · '+names.get(h.staff);
@@ -83,13 +87,13 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
     }
     details.append(history); section.append(details);
     const traces=node('details');
-    traces.append(node('summary','CLI trace summaries ('+(s.traces?.length??0)+')'),
+    traces.append(forIt(node('summary','CLI trace summaries ('+(s.traces?.length??0)+')')),
       text('These are user-selected file summaries, not verified run evidence. Attachment does not change staff status or the Outbox receipt.',true));
     for(const trace of s.traces??[])traces.append(text('Attached '+new Date(trace.at).toLocaleString()+' · Staff history entry #'+trace.revision,true),traceSummary(trace.summary));
-    traces.append(row(...providers.map(([id,label])=>button('Approve and attach '+label+' capture…',()=>act(async()=>{
+    traces.append(row(...providers.map(([id,label])=>forIt(button('Approve and attach '+label+' capture…',()=>act(async()=>{
       const r=await call('staffAttachTranscript',projectId,{session:s.id,expected:s.version},{provider:id,approved:true});
       say(r?'Local trace summary attached. Raw transcript was not saved.':'Transcript selection cancelled.');
-    })),false,(s.traces?.length??0)>=12)));
+    })),false,(s.traces?.length??0)>=12))));
     section.append(traces);
     if(s.status!=='done'){
       const note=input('What changed, or what should the next person do?',240);
@@ -99,11 +103,12 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
       handoffField.hidden=true;
       to.addEventListener('change',()=>{handoffField.hidden=to.value!=='handoff';});
       const nextReceipt=evidenceField(true);
+      for(const [control,caption] of [[to,'Next action'],[other,'New assignee (handoff only)'],[nextReceipt,'Evidence receipt'],[note,'Handoff or status note']])heardAs(control,caption+' for '+about);
       section.append(row(field('Next action',to),handoffField,field('Evidence receipt',nextReceipt)),
-        row(field('Handoff or status note',note),button('Record session update',()=>action('staffTransition',()=>({
+        row(field('Handoff or status note',note),forIt(button('Record session update',()=>action('staffTransition',()=>({
           session:s.id,expected:s.version,next:to.value,note:note.value,staff:to.value==='handoff'?other.value:null,
           receipt:nextReceipt.value?Number(nextReceipt.value):null
-        })))));
+        }))))));
     }
     out.append(section);
   }

@@ -67,7 +67,7 @@ const check = (name, ok, detail) => {
 // Node sockets (the optional local model adapter, which the core tests hold to loopback).
 const { server: sink, egress } = createEgressSink();
 // No Discord application ID unless a step gives one, whatever the shell has set.
-const launch = (env = {}) => _electron.launch({
+const startApp = (env = {}) => _electron.launch({
   executablePath: TARGET.exe,
   // A machine without a graphics card draws the 3D colony map with Chromium's software WebGL.
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port, '--enable-unsafe-swiftshader',
@@ -75,6 +75,32 @@ const launch = (env = {}) => _electron.launch({
   cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
 });
+// Chromium's proxy does not see the main process, where every window action runs. There the network
+// is taken away as soon as the app is up: a connection, datagram or name lookup that leaves this
+// computer is refused and written down. Startup before that moment is not covered.
+const mainNetwork = path.join(prof, 'main-network.log');
+async function launch(env) {
+  const opened = await startApp(env);
+  await opened.evaluate((_electron, log) => {
+    const [net, dgram, dns, fs] = ['net', 'dgram', 'dns', 'fs'].map((name) => process.getBuiltinModule(name));
+    const local = (host) => !host || host === 'localhost' || host === '::1' || host === '::' || host === '0.0.0.0' || /^127\./.test(host);
+    const refuse = (what, host) => { fs.appendFileSync(log, what + ' ' + host + '\n'); throw Error('No network in this run: ' + host); };
+    const connect = net.Socket.prototype.connect, send = dgram.Socket.prototype.send, lookup = dns.lookup;
+    net.Socket.prototype.connect = function (...args) {
+      const first = Array.isArray(args[0]) ? args[0][0] : args[0];
+      const host = first && typeof first === 'object' ? (first.path ? null : first.host) : typeof first === 'number' && typeof args[1] === 'string' ? args[1] : null;
+      if (!local(host)) refuse('tcp', host);
+      return connect.apply(this, args);
+    };
+    dgram.Socket.prototype.send = function (...args) {
+      const host = args.find((a) => typeof a === 'string' && a !== args[0]);
+      if (!local(host)) refuse('udp', host);
+      return send.apply(this, args);
+    };
+    dns.lookup = function (host, ...rest) { if (!local(host) && !net.isIP(host)) refuse('dns', host); return lookup.call(this, host, ...rest); };
+  }, mainNetwork);
+  return opened;
+}
 // The full-relaunch case starts only after the old main process has released its
 // OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
 async function closeForRelaunch(app) {
@@ -155,6 +181,7 @@ let app;
   await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
   const launchedAt = Date.now();
   app = await launch();
+  await app.evaluate(() => { try { process.getBuiltinModule('net').connect(9, '192.0.2.1').on('error', () => {}); } catch {} });
   // Which app started. A packaged build is not told, so a run that ended up on other sources than
   // the package's own copy must not count as a run of it.
   const startedAt = await app.evaluate(({ app: a }) => a.getAppPath());
@@ -524,12 +551,14 @@ let app;
   await p.keyboard.press(MAC ? 'Meta+k' : 'Control+k');
   await finderQuery.fill('>SRV');
   const preview = await p.locator('#finder-preview').innerText();
-  await p.locator('#finder-route').click();
+  for (let i = 0; i < 6 && await p.evaluate(() => document.activeElement.id) !== 'finder-route'; i++) await p.keyboard.press('Tab');
+  const onRoute = await p.evaluate(() => document.activeElement.id);
+  await p.keyboard.press('Enter');
   check('Station Finder keeps navigation keys in the dialog and prepares a route to the Server Room without boarding',
-    selection === 'finder-option-1' && returned === 'finder-open' &&
+    selection === 'finder-option-1' && returned === 'finder-open' && onRoute === 'finder-route' &&
     preview.includes('The Observatory') && await p.locator('#ride-to').inputValue() === 'observatory' &&
     (await p.locator('#panel h2').innerText()) === '12 Hypernet Transit Hub' && !await p.locator('#ride-arrive').count(),
-    { selection, returned, preview });
+    { selection, returned, onRoute, preview });
   await p.selectOption('#ride-to', 'observatory');
   await p.waitForTimeout(200);
   const carded = await rideAt();
@@ -943,7 +972,7 @@ let app;
   await p.fill('[aria-label="Task title"]', 'Start a log', { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task goal"]', 'Write the colony log.', { timeout: 5000 }).catch(() => {});
   await click(p, 'Queue task').catch(() => {});
-  const asked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  const asked = await p.getByRole('button', { name: /^Approve this write/ }).waitFor({ timeout: 15000 }).then(() => true, () => false);
   const logFile = path.join(prof, 'harness', 'workspaces', 'moon-garden', 'colony-log.md');
   const before = await p.evaluate(() => ({ agents: document.querySelectorAll('[data-crew^="h:"] [data-sprite="avatar"]').length,
     waiting: document.querySelector('[data-crew^="h:"][data-agent-state="approval"]')?.getAttribute('data-status') ?? null,
@@ -965,7 +994,7 @@ let app;
     watch.observe(panel, { childList: true, subtree: true, attributeFilter: ['inert'], attributeOldValue: true });
     seen.stop = () => watch.disconnect();
   });
-  await click(p, 'Approve this write').catch(() => {});
+  await click(p, /^Approve this write/).catch(() => {});
   // The task's line and the activity list are waited for and read in one look at the panel.
   const after = await p.waitForFunction(() => {
     const said = document.getElementById('panel').innerText;
@@ -1069,8 +1098,8 @@ let app;
   await click(p, 'Run now').catch(() => {});
   await p.waitForSelector('[data-step="digest"][data-status="running"]', { timeout: 10000 }).catch(() => {});
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
-  const gated = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
-  await click(p, 'Approve this write').catch(() => {});
+  const gated = await p.getByRole('button', { name: /^Approve this write/ }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  await click(p, /^Approve this write/).catch(() => {});
   await p.waitForFunction(() => /Morning digest · Digest · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('[data-step="archive"][data-status="done"]', { timeout: 15000 }).catch(() => {});
@@ -1218,6 +1247,28 @@ let app;
     globalThis.__boxes = [];
     dialog.showMessageBox = async (_w, o) => { globalThis.__boxes.push({ message: o.message, detail: o.detail }); return { response: 0 }; };
   });
+  // A workflow out to a file and back, through the window's own buttons.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.locator('[data-workflow]', { hasText: 'Morning digest' }).getByRole('button', { name: 'Open Morning digest', exact: true }).click({ timeout: 10000 }).catch(() => {});
+  const flowFile = path.join(out, 'digest.workflow.json');
+  await app.evaluate(({ dialog }, file) => {
+    globalThis.__dialogs = [dialog.showSaveDialog, dialog.showOpenDialog];
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: file });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+  }, flowFile);
+  await click(p, 'Export workflow…').catch(() => {});
+  await p.waitForFunction(() => /Exported “Morning digest”/.test(document.getElementById('notice').textContent), null, { timeout: 10000 }).catch(() => {});
+  let written = null;
+  try { written = JSON.parse(fs.readFileSync(flowFile, 'utf8')); fs.writeFileSync(flowFile, JSON.stringify({ ...written, name: 'Digest from file' })); } catch {}
+  await click(p, 'Import workflow…').catch(() => {});
+  await p.waitForFunction(() => /Imported “Digest from file”/.test(document.getElementById('notice').textContent), null, { timeout: 10000 }).catch(() => {});
+  const flows = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => w.name));
+  await app.evaluate(({ dialog }) => { [dialog.showSaveDialog, dialog.showOpenDialog] = globalThis.__dialogs; });
+  check('The Automation Plant exports a workflow to a file and imports it back', written?.name === 'Morning digest' && flows.includes('Digest from file'), { name: written?.name, flows });
+  // The imported copy is open now: it is deleted, so the later steps find the list as it was.
+  await click(p, 'Delete workflow').catch(() => {});
+  await click(p, 'Delete for good').catch(() => {});
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 }).catch(() => {});
   const labPanel = p.locator('.engineering-lab');
@@ -1248,9 +1299,13 @@ let app;
     await labPanel.getByLabel('Arguments, one per line', { exact: true })
       .fill('-e\nrequire("fs").writeFileSync("garden.txt","ok");console.log("garden ok")');
     await labButton('Add check…').click({ timeout: 10000 });
-    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now: test', exact: true }).click({ timeout: 15000 });
     await labPanel.locator('[data-run-status="passed"]').waitFor({ timeout: 20000 });
     await labPanel.locator('[data-change="garden.txt"]').waitFor({ timeout: 10000 });
+    await labButton('Show diff').click({ timeout: 10000 });
+    await labPanel.locator('.lab-diff').waitFor({ timeout: 10000 });
+    const diff = await labPanel.locator('.lab-diff').innerText();
+    check('The Engineering Lab shows the current diff', /garden\.txt/.test(diff) && /^\+ok$/m.test(diff), { diff: diff.slice(0, 600) });
     await labPanel.getByLabel('Commit message', { exact: true }).fill('Add the garden note');
     await labButton('Commit changes').click({ timeout: 10000 });
     // Snapshot and validate in the same animation turn, so a brief blank
@@ -1286,7 +1341,7 @@ let app;
   try {
     const go = async () => { await click(p, 'Back to Atrium'); await click(p, 'Station Board'); await noticeBoard.waitFor({ timeout: 10000 }); };
     await go();
-    const off = await noticeBoard.getByRole('button', { name: /^Turn on: / }).count();
+    const off = await noticeBoard.getByRole('button', { name: /^Turn on: / }).allInnerTexts();
     await noticeBoard.getByLabel('Quest', { exact: true }).fill('Garden stays green');
     await noticeBoard.getByLabel('Which one', { exact: true }).selectOption('test');
     await noticeBoard.getByRole('button', { name: 'Put up the quest', exact: true }).click();
@@ -1296,7 +1351,7 @@ let app;
     await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).waitFor({ timeout: 10000 });
     await p.click('#command-open');
     await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 });
-    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now: test', exact: true }).click({ timeout: 15000 });
     await p.waitForFunction(() => document.querySelectorAll('.engineering-lab [data-run-status="passed"]').length === 2, null, { timeout: 20000 });
     await go();
     await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).click();
@@ -1305,7 +1360,7 @@ let app;
     station = { off, open, done: await noticeBoard.innerText(), wide: await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; }) };
   } catch (error) { station = { failure: String(error.message).slice(0, 800), panel: (await p.locator('#panel').innerText()).slice(0, 1200) }; }
   check('A Station Board quest is finished only by the next real check run, and the Black Box shows its exit code',
-    !station.failure && station.off === 3 && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
+    !station.failure && station.off.map((b) => b.replace(/^Turn on: /i, '')).join('|').toLowerCase() === 'someone needs your answer|a task finished|something failed|security needs a look' && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
     /exit code 0/.test(station.done) && /Watch the garden check[^\n]*goal met/i.test(station.done) && /Dream Radio[^\n]*unknown/i.test(station.done) && station.wide <= 0, station);
 
   // The Record Seal on the same board: the record is whole, a code copied now still matches after more is
@@ -1342,15 +1397,15 @@ let app;
   await p.getByRole('button', { name: /^Open the Plugin Store/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('.plugin-store', { timeout: 10000 }).catch(() => {});
   const install = async (id) => {
-    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Review and install…', exact: true }).click({ timeout: 10000 }).catch(() => {});
+    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: /^Review and install… / }).click({ timeout: 10000 }).catch(() => {});
     await p.waitForTimeout(400);
     await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Install now', exact: true }).click({ timeout: 10000 }).catch(() => {});
     await p.waitForSelector(`[data-plugin="${id}"][data-enabled="yes"]`, { timeout: 10000 }).catch(() => {});
   };
   await install('text-tally');
   const reviewed = await p.evaluate(() => [...document.querySelectorAll('[data-plugin="text-tally"] [data-permission]')].map((li) => li.dataset.permission));
-  await p.fill('[aria-label="Text for tally"]', 'moon garden\nnight shift\n', { timeout: 5000 }).catch(() => {});
-  await click(p, 'Run tally').catch(() => {});
+  await p.fill('[aria-label="Text for tally of Text Tally"]', 'moon garden\nnight shift\n', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Run tally of Text Tally').catch(() => {});
   await p.waitForSelector('.plugin-result', { timeout: 15000 }).catch(() => {});
   const tally = await p.evaluate(() => { const r = document.querySelector('.plugin-result'); return { ok: r?.dataset.ok, text: r?.textContent ?? '' }; });
   await install('night-shift-pack');
@@ -1416,10 +1471,10 @@ let app;
   await p.fill('[aria-label="Task title"]', 'Relay log', { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task goal"]', 'Write the colony log from the worker.', { timeout: 5000 }).catch(() => {});
   await click(p, 'Queue task').catch(() => {});
-  const relayAsked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const relayAsked = await p.getByRole('button', { name: /^Approve this write/ }).waitFor({ timeout: 20000 }).then(() => true, () => false);
   const relayFile = path.join(prof, 'harness', 'workspaces', 'relay-yard', 'colony-log.md');
   const relayEarly = fs.existsSync(relayFile);
-  await click(p, 'Approve this write').catch(() => {});
+  await click(p, /^Approve this write/).catch(() => {});
   await p.waitForFunction(() => /Relay log · Relay · done/.test(document.getElementById('panel').innerText), null, { timeout: 20000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Relay Tower/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('.relay-jobs li[data-job="done"]', { timeout: 10000 }).catch(() => {});
@@ -1708,6 +1763,39 @@ let app;
   // again at the keyboard list (checked again after the relaunch).
   await click(p, 'Back to Atrium').catch(() => {});
   const dprBefore = await p.evaluate(() => window.devicePixelRatio);
+  await p.keyboard.press(MAC ? 'Meta+k' : 'Control+k');
+  await p.locator('#finder-query').fill('>SRV');
+  await p.keyboard.press('Enter');
+  await p.locator('#finder-dialog').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => /Server Room/.test(document.querySelector('#panel')?.innerText ?? ''), null, { timeout: 10000 }).catch(() => {});
+  const chosenByEnter = await p.evaluate(() => ({ open: document.getElementById('finder-dialog').open, heading: document.querySelector('#panel h2')?.innerText }));
+  check('Station Finder opens the chosen result with Enter', chosenByEnter.open === false && /Server Room|Observatory/.test(chosenByEnter.heading), chosenByEnter);
+  // A dialog left open by a failure would cover everything the later checks press.
+  if (chosenByEnter.open) await p.evaluate(() => document.getElementById('finder-dialog').close());
+  // Opening the Workflow Graph once saved a new copy of the recipe again and again, and its buttons did nothing.
+  const graphs = () => p.evaluate(async () => {
+    const s = await window.mall.call('summary'), project = s.projects.at(-1)?.id;
+    return project ? (await window.mall.scopedCall(s.worldId, 'graphList', project)).versions.length : null;
+  });
+  const graphsBefore = await graphs();
+  await p.keyboard.press(MAC ? 'Meta+k' : 'Control+k');
+  await p.locator('#finder-query').fill('>Workflow Graph');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => /Recipe editor/.test(document.querySelector('#panel')?.innerText ?? ''), null, { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(1000);
+  const graphsOpened = await graphs();
+  await click(p, 'Save new graph').catch(() => {});
+  for (let i = 0; i < 40 && await graphs() === graphsOpened; i++) await p.waitForTimeout(100);
+  const graphsSaved = await graphs();
+  check('Opening the Workflow Graph saves nothing, and its Save button saves one recipe', graphsBefore !== null && graphsOpened === graphsBefore && graphsSaved === graphsBefore + 1, { graphsBefore, graphsOpened, graphsSaved });
+  await click(p, 'Back to Atrium').catch(() => {});
+  await p.locator('#desktop-open').press('Enter', { timeout: 10000 });
+  await p.locator('.station-desktop .desktop-group').first().waitFor({ timeout: 10000 });
+  const groups = await p.locator('.station-desktop .desktop-group h3').allInnerTexts();
+  await p.locator('[data-launch-app="memory"]').press('Enter', { timeout: 10000 });
+  await p.locator('.memory-list').waitFor({ timeout: 10000 }).catch(() => {});
+  check('The launcher shows its groups and opens an app from the keyboard', groups.length > 1 && groups.every(Boolean) && await p.locator('.memory-list').count() === 1, { groups });
+  await click(p, 'Back to Atrium').catch(() => {});
   await p.locator('#desktop-open').press('Enter', {timeout:10000});
   await p.getByRole('button', {name:'Open classic desktop',exact:true}).press('Enter', {timeout:10000});
   const retro = p.locator('#retro-workspace[open]');
@@ -1780,6 +1868,15 @@ let app;
   await p.waitForSelector('html[data-oled]', { state: 'detached' });
   check('OLED covers the window in black, restores focus and keeps the Palm Court interval',
     blank && blackFrames === 2 && restored && await p.isChecked('#display-idleMinutes-5'), { blank, blackFrames, samples, restored });
+  const loops = () => p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length);
+  await p.check('#display-motion-full', { timeout: 5000 }).catch(() => {});
+  await p.check('#display-effects-full', { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  const loopsInFull = await loops();
+  await p.check('#display-effects-low', { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  const lowAlone = { motion: await p.evaluate(() => document.documentElement.dataset.motion), loops: await loops() };
+  check('Low effects alone removes every looping CSS animation', loopsInFull > 0 && lowAlone.motion === 'full' && lowAlone.loops === 0, { loopsInFull, lowAlone });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
@@ -1933,7 +2030,7 @@ let app;
   await p.fill('[aria-label="Sub-agent name"]', 'Ren', { timeout: 10000 });
   await p.selectOption('[aria-label="Sub-agent profession"]', 'Oracle');
   await click(p, 'Hire sub-agent');
-  await click(p, 'Assign task');
+  await click(p, 'Assign task to Ren');
   const chosenHire = await p.inputValue('[aria-label="Task agent"]');
   const hrState = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
   const hired = (await hrState()).agents.find(a => a.id === chosenHire);
@@ -2980,10 +3077,117 @@ let app;
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
 
+  // Time Machine and the Security Center in the window: a file changed on disk is seen in a sealed backup
+  // and brought back, and a planted key is found without its value reaching the page.
+  {
+  app = await launch();
+  p = await app.firstWindow();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  const keepsake = await p.evaluate(async () => {
+    const s = await window.mall.call('summary');
+    const answer = await window.mall.scopedCall(s.worldId, 'harnessProjectCreate', { name: 'Keepsake' });
+    return { worldId: s.worldId, project: answer.value ?? answer };
+  });
+  const workspace = path.join(prof, ...(keepsake.worldId === 'default' ? [] : ['.multiverse', keepsake.worldId]), 'harness', 'workspaces', keepsake.project.folder);
+  const planted = 'sk-' + 'Zx9'.repeat(16);
+  fs.writeFileSync(path.join(workspace, 'letter.txt'), 'the first words');
+  fs.writeFileSync(path.join(workspace, 'config.js'), `const apiKey = "${planted}";\n`);
+  const openApp = async (name) => {
+    await p.getByRole('button', { name: 'Find', exact: true }).click().catch(() => {});
+    await p.fill('#finder-query', '>' + name).catch(() => {});
+    await p.keyboard.press('Enter');
+  };
+  const shows = (selector, pattern) => p.waitForFunction(([sel, source]) => new RegExp(source).test(document.querySelector(sel)?.textContent || ''), [selector, pattern.source], { timeout: 60000 }).then(() => true, () => false);
+  // A page holds at 400% zoom and in the smallest window, and every control on it can be reached and
+  // pressed with the keyboard alone.
+  const comfortable = async (name, selector) => {
+    const widths = {};
+    for (const [size, zoom] of [['400% zoom', 4], ['narrow window', 1]]) {
+      await app.evaluate(({ BrowserWindow }, [z, narrow]) => { const w = BrowserWindow.getAllWindows()[0]; w.setContentSize(...(narrow ? [720, 560] : [1180, 820])); w.webContents.setZoomFactor(z); }, [zoom, zoom === 1]);
+      await p.waitForTimeout(600);
+      widths[size] = await p.evaluate((sel) => {
+        const panel = document.getElementById('panel'), page = document.querySelector(sel), edge = panel.getBoundingClientRect().right;
+        return { window: innerWidth, sideways: panel.scrollWidth - panel.clientWidth,
+          cut: [...page.querySelectorAll('button,input,select,summary')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > edge + 1).map((e) => e.getAttribute('aria-label') || e.textContent).slice(0, 5) };
+      }, selector).catch((e) => ({ error: e.message }));
+      await shot(p, `accept-${selector.slice(1)}-${zoom === 1 ? 'narrow' : 'zoomed'}`);
+    }
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setContentSize(1180, 820); w.webContents.setZoomFactor(1); });
+    await p.waitForTimeout(400);
+    await p.evaluate((sel) => { const page = document.querySelector(sel); page.tabIndex = -1; page.focus(); }, selector);
+    for (let i = 0; i < 250; i++) {
+      await p.keyboard.press('Tab');
+      if (!await p.evaluate((sel) => { const at = document.activeElement; at.dataset.reached = '1'; return !!at.closest(sel); }, selector)) break;
+    }
+    const missed = await p.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('button,input,select,summary')]
+      .filter((e) => !e.disabled && e.getClientRects().length && !e.dataset.reached).map((e) => e.getAttribute('aria-label') || e.textContent), selector);
+    check(`${name} fits at 400% zoom and in a narrow window, and the keyboard reaches every control`,
+      Object.values(widths).every((w) => w.sideways <= 1 && w.cut?.length === 0) && missed.length === 0, { widths, missed });
+  };
+  await openApp('Time Machine');
+  const phrase = 'correct horse battery';
+  await p.fill('[aria-label="Passphrase for the new backup"]', phrase).catch(() => {});
+  await p.fill('[aria-label="Passphrase again"]', phrase).catch(() => {});
+  await click(p, 'Back up now').catch(() => {});
+  const sealed = await shows('.time-machine .archive', /· sealed · checked/);
+  fs.writeFileSync(path.join(workspace, 'letter.txt'), 'the second words');
+  await p.locator('.time-machine button', { hasText: /^Open / }).first().click({ timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Passphrase of the opened backup"]', phrase).catch(() => {});
+  await click(p, 'Look inside').catch(() => {});
+  const saw = await shows('.time-machine .opened', /Compared with Keepsake now: 0 not in the backup, 1 changed, 0 gone/);
+  await p.selectOption('[aria-label="One file of Keepsake"]', 'letter.txt').catch(() => {});
+  await click(p, 'Bring back the picked file of Keepsake').catch(() => {});
+  const back = await shows('.time-machine .opened', /A safety backup was made first/);
+  check('A sealed backup sees the file changed on disk and brings that one file back, after a safety backup',
+    sealed && saw && back && fs.readFileSync(path.join(workspace, 'letter.txt'), 'utf8') === 'the first words', { sealed, saw, back });
+  await shot(p, 'accept-time-machine');
+  await comfortable('Time Machine', '.time-machine');
+  await p.locator('.time-machine button', { hasText: 'Close the opened backup' }).focus().catch(() => {});
+  await p.keyboard.press('Enter');
+  const closed = await p.waitForFunction(() => !document.querySelector('.time-machine .opened'), null, { timeout: 10000 }).then(() => true, () => false);
+  check('A Time Machine button works with Enter', closed);
+  await openApp('Security Center');
+  await p.selectOption('[aria-label="Project to scan"]', keepsake.project.id).catch(() => {});
+  await click(p, 'Scan for secrets').catch(() => {});
+  const found = await shows('.security .secrets', /config\.js line 1: a key/);
+  const page = await p.content();
+  check('The Security Center finds a planted key and its value is nowhere on the page', found && !page.includes(planted) && !page.includes(planted.slice(3, 24)), { found });
+  await shot(p, 'accept-security');
+  await comfortable('The Security Center', '.security');
+  await app.close();
+  }
+
+  // Safe mode on the same profile: the bar says so, nothing can be resumed, and the Maintenance page still checks.
+  app = await launch({ LIMINAL_SAFE_MODE: '1' });
+  p = await app.firstWindow();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.waitForSelector('#safe-bar:not([hidden])', { timeout: 20000 }).catch(() => {});
+  const safeHeld = await p.evaluate(async () => {
+    const bar = document.getElementById('safe-bar'), s = await window.mall.call('summary');
+    const resumed = await window.mall.scopedCall(s.worldId, 'pause', false).then(() => ({}), (e) => ({ error: e.message })), harness = await window.mall.scopedCall(s.worldId, 'harnessState');
+    return { bar: bar.hidden ? '' : bar.textContent, safe: s.safe, refused: resumed.error, paused: (harness.value ?? harness).runner.paused };
+  });
+  check('Safe mode says so across the top, keeps the runner held and refuses to resume it',
+    safeHeld.bar.startsWith('SAFE MODE') && safeHeld.safe === true && safeHeld.paused === true && safeHeld.refused === 'Safe mode is on. Restart the app to run agents.', safeHeld);
+  await p.getByRole('button', { name: 'Find', exact: true }).click().catch(() => {});
+  await p.fill('#finder-query', '>Maintenance').catch(() => {});
+  await p.keyboard.press('Enter');
+  await click(p, 'Check again').catch(() => {});
+  await p.waitForFunction(() => /Overall: [^N]/.test(document.querySelector('.maintenance')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  const health = await p.locator('.maintenance').innerText().catch(() => '');
+  check('“Check again” on the Maintenance page gives every check a state in words and keeps the way to the backups',
+    /Overall: (✓ Good|! Needs attention|✕ Bad|\? Not checked)\. Checked/.test(health) && /Databases: ✓ Good/.test(health) && /Agent runner: ! Needs attention/.test(health) && /Open Time Machine/.test(health), health.slice(0, 600));
+  await shot(p, 'accept-maintenance');
+  await app.close();
+
   await tryDeparture({ launch, closeForRelaunch, check, shot, errors, onApp: (opened) => { app = opened; } });
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
+  const fromMain = fs.existsSync(mainNetwork) ? fs.readFileSync(mainNetwork, 'utf8').trim().split('\n') : [];
+  check('With its network taken away, the main process asked for nothing beyond this computer (the one line is the control)',
+    fromMain.join() === 'tcp 192.0.2.1', fromMain);
   sink.close();
   cleanup();
   console.log(failures.length ? `${failures.length} check(s) failed.` : 'All UI acceptance checks passed.');

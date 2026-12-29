@@ -116,6 +116,35 @@ class Multiverse {
     }
     return {...record};
   }
+  // A restored world takes its place as a new one: `folderMaker(folder)` makes the folder in the
+  // catalogue (restoreWorld does), and it is registered paused. Name and limit are told before that.
+  async adopt(folderMaker,label){
+    this.#record(this.#activeId);
+    const room=()=>{
+      if(this.#records.size>=WORLD_CAP) throw Error('This installation already has 12 worlds.');
+      const name=labelFor(label);
+      if([...this.#records.values()].some(x=>x.label.toLowerCase()===name.toLowerCase())) throw Error('A world already has that name.');
+      return name;
+    };
+    room();
+    checkDirectory(this.catalogueDir);
+    const id=randomUUID(), folder=this.#folder(id);
+    await folderMaker(folder);
+    let record;
+    try{
+      record=Object.freeze({id,label:room(),legacy:false,archived:false});
+      this.#records.set(id,record);
+      this.get(id).pause(true);
+      this.#persist();
+    }catch(err){
+      this.#malls.get(id)?.close();
+      this.#malls.delete(id);
+      this.#records.delete(id);
+      fs.rmSync(folder,{recursive:true,force:true});
+      throw err;
+    }
+    return {...record};
+  }
   switch(id){
     this.get(id);
     if(this.#activeId===id)return this.list();

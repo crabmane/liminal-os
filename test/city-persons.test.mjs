@@ -81,6 +81,10 @@ test('a chosen home is where an agent stands off duty, and chosen clothing is wh
   // A choice changes the look and the home, and nothing of what is recorded about the agent.
   for (const p of chosen) { const was = plain.find((x) => x.id === p.id); assert.deepEqual([p.pose, p.line, p.job, p.scripted, p.workId, p.seat], [was.pose, was.line, was.job, was.scripted, was.workId, was.seat]); }
   assert.equal(city.staffing(ROSTER, named, {}, { a5: 'central.user-settings' }).get('a5').homeId, 'central.user-settings');
+  // A home in the Residential District.
+  const flat = at('residential.home-office'), housed = city.peopleOf(STATE, named, {}, { homes: { a5: flat.id } }).find((p) => p.id === 'a5');
+  assert.equal(flat.districtId, 'residential');
+  assert.deepEqual([housed.homeId, housed.place.buildingId, housed.housed], [flat.id, flat.id, true]);
 });
 
 test('a hat is one or two more boxes on a standing or a seated figure, at the height of its head', () => {

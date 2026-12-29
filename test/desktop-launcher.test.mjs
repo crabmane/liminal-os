@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
-import { DESKTOP_APP_IDS } from '../src/ui/desktop-panel.mjs';
+import { DESKTOP_APP_IDS, DESKTOP_GROUPS } from '../src/ui/desktop-panel.mjs';
 
 const require = createRequire(import.meta.url);
 const { HarnessHub } = require('../src/harness/desktop.js');
@@ -111,6 +111,11 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
   assert.equal(first.panel.querySelector('h2').textContent, 'Station desktop · application launcher');
   assert.deepEqual([...launcher.querySelectorAll('[data-launch-app]')].map(b=>b.dataset.launchApp), DESKTOP_APP_IDS);
   assert.equal([...launcher.querySelectorAll('[data-launch-app]')].every(b=>!b.disabled && b.getAttribute('aria-label')),true);
+  // Every app sits under its group's heading, and each control is a native button left in the tab order.
+  const groups = [...launcher.querySelectorAll('.desktop-group')];
+  assert.deepEqual(groups.map(g=>g.querySelector('h3').textContent), DESKTOP_GROUPS.map(g=>g.name));
+  assert.deepEqual(groups.map(g=>[...g.querySelectorAll('[data-launch-app]')].map(b=>b.dataset.launchApp)), DESKTOP_GROUPS.map(g=>g.entries.map(e=>e.id)));
+  assert.equal([...launcher.querySelectorAll('[data-launch-app], [data-pin-app]')].every(b=>b.localName==='button' && b.getAttribute('tabindex')!=='-1'), true);
   assert.match(launcher.textContent,/Opening an app never starts a task/);
   assert.match(launcher.textContent,/simulation/);
   assert.match(launcher.textContent,/fictional mystery/);
