@@ -782,3 +782,30 @@ test('a write is refused when its file changed after the owner was asked', async
   assert.equal(fs.readFileSync(path.join(project.workspace, 'other.md'), 'utf8'), 'appeared meanwhile');
   assert.match(results()[3], /That file changed after you asked/);
 });
+
+test('two agents of one project read and write one workspace, each write under its own approval', async t => {
+  const { h, r, project } = world(t);
+  r.start();
+  const make = (name, ...script) => h.createAgent({ name, provider: scripted(...script) });
+  const write = (text) => ({ say: 'Writing.', tool: { name: 'write_file', arguments: { path: 'plan.md', content: text } } });
+  const ada = make('Ada', write('beans\n'), { say: 'Done.' });
+  const bo = make('Bo', { say: 'Reading.', tool: { name: 'read_file', arguments: { path: 'plan.md' } } }, write('beans\npeas\n'), { say: 'Done.' });
+  const run = async (agent) => {
+    const task = h.createTask({ projectId: project.id, agentId: agent.id, title: agent.name, goal: 'Plan.' });
+    await r.idle();
+    const [ask] = h.approvals();
+    assert.deepEqual([ask.agentId, ask.tool], [agent.id, 'write_file']);
+    return { task, ask };
+  };
+  const file = path.join(h.project(project.id).workspace, 'plan.md');
+  const first = await run(ada);
+  assert.equal(fs.existsSync(file), false, 'nothing is written before the approval');
+  h.decide(first.ask.id, 'approved');
+  await r.idle();
+  const second = await run(bo);
+  assert.equal(h.all("SELECT output FROM tool_calls WHERE task_id=? AND tool='read_file'", second.task.id)[0].output.includes('beans'), true, 'Bo reads what Ada wrote');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'beans\n');
+  h.decide(second.ask.id, 'approved');
+  await r.idle();
+  assert.equal(fs.readFileSync(file, 'utf8'), 'beans\npeas\n');
+});

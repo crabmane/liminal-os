@@ -2,6 +2,7 @@
 const {createHmac, randomBytes, randomUUID, timingSafeEqual}=require('node:crypto');
 const {check}=require('./shift');
 const {createServer,request}=require('node:http');
+const netLog=require('./net-log');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA=/^[0-9a-f]{64}$/;
 const DOC=/^docs\/[a-z][a-z0-9-]{0,60}\.md$/;
@@ -168,7 +169,7 @@ async function listenPrivateWorker(worker,{approved,port=0}={}){
 }
 function loopbackPrivateTransport(port){
   if(!tick(port)||port>65535)throw Error('Invalid loopback worker port.');
-  return (wire,{signal}={})=>new Promise((resolve,reject)=>{
+  return (wire,{signal}={})=>netLog.sent({to:{host:'127.0.0.1',port},why:'other',by:'private-check'},()=>new Promise((resolve,reject)=>{
     if(typeof wire!=='string'||Buffer.byteLength(wire)>MAX_INBOUND){reject(Error('Invalid private-check request.'));return;}
     const req=request({hostname:'127.0.0.1',port,path:ROUTE,method:'POST',agent:false,signal,
       headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(wire),'Connection':'close'}},res=>{
@@ -185,6 +186,6 @@ function loopbackPrivateTransport(port){
     });
     req.on('error',reject);
     req.end(wire);
-  });
+  }));
 }
 module.exports={PrivateWorker,makeCheckEnvelope,runPrivateCheck,listenPrivateWorker,loopbackPrivateTransport};

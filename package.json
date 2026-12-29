@@ -27,7 +27,8 @@
     "city:assets": "node scripts/city-assets.js",
     "drill": "node scripts/recovery-drill.js",
     "bench": "node scripts/bench.js",
-    "release:check": "node scripts/release-check.js"
+    "release:check": "node scripts/release-check.js",
+    "sbom": "node scripts/sbom.js"
   },
   "devDependencies": {
     "electron": "45.6.1",

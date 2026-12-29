@@ -53,7 +53,7 @@ export function weatherDesk(doc, call) {
     } else if (state.point) {
       short = state.status === 'connecting' ? 'Connecting…' : 'Weather offline';
       description = short + ' · device clock · retrying automatically';
-    } else description = 'Weather off · device clock';
+    } else description = state.held ? 'Weather held by safe mode · device clock' : 'Weather off · device clock';
     if (stamp) {
       stamp.hidden = !state.point;
       stamp.textContent = short;
@@ -74,10 +74,11 @@ export function weatherDesk(doc, call) {
 
   function sync(root) {
     const live = !!state.point;
-    root.querySelector('[data-location]').hidden = live;
+    root.querySelector('[data-location]').hidden = live || !!state.held;
     root.querySelector('[data-weather-toggle]').textContent = live ? 'Disconnect and forget' : 'Enable live weather';
-    root.querySelector('[data-weather-toggle]').disabled = pending;
-    root.querySelector('[data-weather-point]').textContent = live ? 'Using ' + state.point.lat + '°, ' + state.point.lon + '°' : '';
+    root.querySelector('[data-weather-toggle]').disabled = pending || !!state.held;
+    root.querySelector('[data-weather-point]').textContent = live ? 'Using ' + state.point.lat + '°, ' + state.point.lon + '°'
+      : state.held ? 'Held by safe mode until you restart. A saved choice is kept.' : '';
     root.querySelector('[data-weather-status]').textContent = description;
   }
 

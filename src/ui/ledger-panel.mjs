@@ -1,7 +1,7 @@
 // Ledger: the owner's own record of money in and out, items that come round, and an estimate of
 // what recorded model calls cost at prices the owner wrote. Every figure is read from the harness.
 // Nothing on this screen pays, charges or asks a provider for a bill.
-import { namer } from './names.mjs';
+import { nameAll } from './names.mjs';
 const KIND={revenue:'Revenue',expense:'Expense'};
 const EVERY={week:'every week',month:'every month',year:'every year'};
 // Kept between draws: the range shown, the entry being changed, a removal waiting for a second press.
@@ -41,7 +41,10 @@ export async function ledgerPanel(ctx){
   const price=v=>{const n=cents(v);if(!(n<=book.limits.price))throw Error('Give each price like 0.50: digits only, with a point before the decimals and at most two of them, from 0 to '+money(book.limits.price).replaceAll(',','')+'.');return n;};
   const whose=e=>[e.projectName,e.departmentName,e.agentName].filter(Boolean).join(', ');
   const some=(list)=>[['','None'],...list.map(x=>[x.id,x.name])];
-  const s=book.summary, unique=namer(['new entry','new recurring item','new price']);
+  const s=book.summary, words={price:p=>p.provider+' '+p.model,recurring:r=>(r.category||KIND[r.kind])+' '+money(r.amount,r.currency),entry:e=>day(e.day)+' '+(e.category||KIND[e.kind].toLowerCase())+' '+money(e.amount,e.currency)};
+  // Two rents of the same amount are told apart by their own ids, so recording one never renames the other.
+  const called=nameAll([...book.prices.map(p=>({id:words.price(p),label:words.price(p)})),...book.recurring.map(r=>({id:r.id,label:words.recurring(r)})),...book.entries.map(e=>({id:e.id,label:words.entry(e)}))],
+    {label:x=>x.label,reserved:['new entry','new recurring item','new price']});
 
   out.append(text('Your own record of money in and out. Nothing here pays, charges or asks a provider for a bill: an entry is something you wrote down.'),
     text('Amounts are kept to two decimals. Currencies are never added together or converted. Today and this month follow this computer\'s calendar.',true));
@@ -82,7 +85,7 @@ export async function ledgerPanel(ctx){
   const prices=node('details',null,{class:'ledger-prices'});
   prices.append(node('summary','Your prices ('+book.prices.length+')'),text('A price is a figure you type, per million tokens. The app knows no price of its own.',true));
   for(const p of book.prices){
-    const name=unique(p.provider+' '+p.model);
+    const name=called.get(words.price(p));
     prices.append(box(node('strong',p.provider+' '+p.model),text(money(p.inputPerMillion)+' in · '+money(p.outputPerMillion)+' out · '+p.currency+' per million tokens',true),
       row(button('Remove price for '+name,()=>act(async()=>{await call('harnessLedgerUnprice',p.provider,p.model,p.revision);say('Price removed.');})))));
   }
@@ -99,7 +102,7 @@ export async function ledgerPanel(ctx){
 
   out.append(node('h3','What comes round ('+book.recurring.filter(r=>!r.endedAt).length+')'),text('A recurring item is never recorded by itself. Record each occurrence when it is due.',true));
   for(const r of book.recurring){
-    const name=unique((r.category||KIND[r.kind])+' '+money(r.amount,r.currency));
+    const name=called.get(r.id);
     out.append(box(node('strong',KIND[r.kind]+' · '+money(r.amount,r.currency)+' · '+EVERY[r.every]+(r.category?' · '+r.category:'')),
       text((r.endedAt?'Ended.':'Next on '+day(r.nextDay)+(r.due?' (due now)':''))+(r.memo?' · '+r.memo:'')+(whose(r)?' · '+whose(r):''),true),
       ...(r.endedAt?[]:[row(...(r.due?[button('Record '+name+' for '+day(r.nextDay),()=>act(async()=>{const x=await call('harnessLedgerRecurringPost',r.id,r.revision);say('Recorded for '+day(x.entry.day)+'. Next on '+day(x.recurring.nextDay)+'.');}),true)]:[]),
@@ -116,7 +119,7 @@ export async function ledgerPanel(ctx){
   out.append(node('h3','Entries ('+book.entries.length+(book.total>book.entries.length?' of '+book.total:'')+')'));
   if(!book.entries.length)out.append(text('None in these days.',true));
   for(const e of book.entries){
-    const name=unique(day(e.day)+' '+(e.category||KIND[e.kind].toLowerCase())+' '+money(e.amount,e.currency));
+    const name=called.get(e.id);
     const parts=[node('strong',day(e.day)+' · '+KIND[e.kind]+' · '+money(e.amount,e.currency)+(e.category?' · '+e.category:'')),text([e.memo,whose(e),e.recurringId?'from an item that comes round':''].filter(Boolean).join(' · ')||'No memo.',true)];
     if(ui.edit===e.id){
       const f=form('Entry',e);

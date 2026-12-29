@@ -71,6 +71,12 @@ test('a project repository: start, status, diff, commit, log and patch, all insi
   const c = d.commit(project.id, 'Add a line', { by: 'user' });
   assert.equal(c.files, 2);
   assert.throws(() => d.commit(project.id, 'Again'), /Nothing to commit/);
+  // The comparison is with the last commit: what that commit holds is no longer an addition.
+  fs.appendFileSync(path.join(ws, 'README.md'), 'later\n');
+  const after = d.diff(project.id).text;
+  assert.match(after, /^\+later$/m);
+  assert.doesNotMatch(after, /^\+world$|new\.txt/m);
+  fs.writeFileSync(path.join(ws, 'README.md'), 'hello\nworld\n');
   const log = d.log(project.id);
   assert.deepEqual(log.map(x => x.subject), ['Add a line', 'Start of the project repository']);
   const p = d.patch(project.id);
@@ -376,6 +382,17 @@ test('with no runner to keep it, a check result the database refused is told and
   assert.equal(h.dev.live.size, 0);
 });
 
+test('a check runs in the project folder, and its time limit stops it with the result recorded', async (t) => {
+  const { h, project, ws } = world(t);
+  const save = (name, code) => h.dev.saveCheck(null, { projectId: project.id, name, ...node(code), timeoutSeconds: 5 });
+  const where = await h.dev.startCheck(save('where', 'console.log(require("fs").realpathSync.native(process.cwd()))').id).done;
+  assert.equal(where.output.trim(), fs.realpathSync.native(ws));
+  const slow = await h.dev.startCheck(save('slow', 'setTimeout(()=>{},60000)').id).done;
+  assert.equal(slow.status, 'timeout');
+  assert.match(slow.output, /stopped after the 5 s time limit/);
+  assert.equal(h.dev.checkRun(slow.id).status, 'timeout');
+});
+
 test('a check left running by a closed app is marked interrupted when the world opens again', (t) => {
   const { dir, h, r, project } = world(t);
   const c = h.dev.saveCheck(null, { projectId: project.id, name: 'test', ...node('1') });
@@ -611,4 +628,106 @@ test('a workflow that commits says which files it left out', { skip: noGit }, as
   fs.writeFileSync(path.join(ws, 'notes.txt'), 'two\n');
   sparse(ws, 'take\u200b.wav', COMMIT_FILE_MAX + 1); // a space that shows nothing, by the rule every shown path has
   assert.match(await output(), /^Committed [0-9a-f]{7}: Reviewed work \(1 file\)\. 1 file larger than 50 MB is left out of commits: take\?\.wav \(50\.1 MB\)\.$/);
+});
+
+// A home folder of the test's own, with the person's global Git settings in it.
+function ownerHome(t, dir, config) {
+  const home = path.join(dir, 'owner-home');
+  fs.mkdirSync(home);
+  fs.writeFileSync(path.join(home, '.gitconfig'), config);
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME };
+  Object.assign(process.env, { HOME: home, USERPROFILE: home });
+  delete process.env.XDG_CONFIG_HOME;
+  t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+  return home;
+}
+
+for (const [label, config, list] of [['core.excludesFile', '[core]\n\texcludesFile = ~/ignored\n', 'ignored'], ['the default ignore file', '', '.config/git/ignore']]) {
+  test(`what the person ignores everywhere (${label}) stays out of the start, the commits and the patch`, { skip: noGit }, (t) => {
+    const { dir, h, project, ws } = world(t);
+    const home = ownerHome(t, dir, config);
+    fs.mkdirSync(path.dirname(path.join(home, list)), { recursive: true });
+    fs.writeFileSync(path.join(home, list), '.env\n');
+    fs.writeFileSync(path.join(ws, '.env'), 'KEPT_AT_HOME=1\n');
+    h.dev.init(project.id);
+    fs.writeFileSync(path.join(ws, 'a'), 'a\n');
+    assert.deepEqual(h.dev.status(project.id).changes.map((c) => c.path), ['a']);
+    h.dev.commit(project.id, 'One file');
+    assert.doesNotMatch(h.dev.patch(project.id).text, /KEPT_AT_HOME/);
+    assert.equal(h.dev.git(ws, ['ls-files']).out, 'a\n');
+  });
+}
+
+test('the home folders are empty for Git, for a Git that does not know GIT_CONFIG_GLOBAL', { skip: noGit }, (t) => {
+  const { dir, h, project, ws } = world(t);
+  ownerHome(t, dir, '[filter "x"]\n\tclean = false\n');
+  h.dev.init(project.id);
+  const env = h.dev.gitEnv();
+  delete env.GIT_CONFIG_GLOBAL;
+  assert.equal(h.dev.git(ws, ['config', '--get', 'filter.x.clean'], { ok: [0, 1], env }).out, '');
+});
+
+for (const how of ['every folder', 'that folder', 'nothing']) test(`a repository another user owns, with ${how} marked safe`, { skip: noGit }, async (t) => {
+  const { dir, h } = world(t);
+  const src = path.join(dir, 'theirs');
+  fs.mkdirSync(src);
+  git(src, dir, 'init', '-q', '-b', 'main');
+  git(src, dir, 'commit', '-q', '--allow-empty', '-m', 'first');
+  ownerHome(t, dir, how === 'nothing' ? '' : `[safe]\n\tdirectory = "${how === 'that folder' ? fs.realpathSync(src).replace(/\\/g, '/') : '*'}"\n`);
+  // The computer's own settings may mark every folder safe too, and that is not what is asked here.
+  const own = h.dev.authorEnv.bind(h.dev);
+  h.dev.authorEnv = () => ({ ...own(), GIT_CONFIG_NOSYSTEM: '1' });
+  // Git's own switch for its tests: every repository looks like someone else's.
+  const plain = h.dev.gitEnv.bind(h.dev);
+  h.dev.gitEnv = (extra) => ({ ...plain(extra), GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
+  const second = h.createProject({ name: 'Imported' });
+  // Git 2.48 and later copy such a repository ("cloning a suspicious repository is a safe first step
+  // to inspect it"); earlier ones refuse, and then the owner is told what to do. Git itself says which it is.
+  const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' };
+  const refused = spawnSync(GIT, ['clone', '-q', '--no-local', src, path.join(dir, 'plain')], { cwd: dir, env, encoding: 'utf8' });
+  if (how === 'nothing' && refused.status !== 0) {
+    assert.match(refused.stderr, /dubious ownership/);
+    return assert.rejects(h.dev.importRepo(second.id, src), /belongs to another user .*safe\.directory/);
+  }
+  assert.equal((await h.dev.importRepo(second.id, src)).repo, true);
+});
+
+test('a file a switched-off Git filter would have handled is not committed, and a copy says it left pointers', { skip: noGit }, async (t) => {
+  const { dir, h } = world(t);
+  const pointer = 'version https://git-lfs.github.com/spec/v1\noid sha256:' + 'a'.repeat(64) + '\nsize 5\n';
+  const src = path.join(dir, 'lfs-repo');
+  fs.mkdirSync(src);
+  git(src, dir, 'init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(src, 'big.bin'), pointer);
+  git(src, dir, 'add', '-A'); // before the attributes, so this machine's own LFS, if any, stays out
+  fs.writeFileSync(path.join(src, '.gitattributes'), '*.bin filter=lfs -text\n');
+  git(src, dir, 'add', '.gitattributes'); git(src, dir, 'commit', '-q', '-m', 'first');
+  const second = h.createProject({ name: 'Imported' });
+  assert.equal((await h.dev.importRepo(second.id, src)).pointers, 1);
+  const ws = h.project(second.id).workspace;
+  fs.writeFileSync(path.join(ws, 'big.bin'), 'RAW BYTES');
+  assert.throws(() => h.dev.commit(second.id, 'Change it'), /Not committed: .*big\.bin.*filter “lfs”/);
+  assert.equal(h.dev.git(ws, ['show', 'HEAD:big.bin']).out, pointer);
+  // A pointer that only moved is what the repository should hold.
+  fs.writeFileSync(path.join(ws, 'big.bin'), pointer);
+  fs.renameSync(path.join(ws, 'big.bin'), path.join(ws, 'moved.bin'));
+  h.dev.commit(second.id, 'Move it');
+  assert.equal(h.dev.git(ws, ['show', 'HEAD:moved.bin']).out, pointer);
+  fs.renameSync(path.join(ws, 'moved.bin'), path.join(ws, 'big.bin'));
+  h.dev.commit(second.id, 'Move it back');
+  // Deleting it stores nothing, so it may be committed.
+  fs.rmSync(path.join(ws, 'big.bin'));
+  assert.equal(h.dev.commit(second.id, 'Remove it').files, 1);
+});
+
+test('a repository is not started over a file a switched-off filter would have handled, also one the person set for every project', { skip: noGit }, (t) => {
+  const { dir, h, project, ws } = world(t);
+  const home = ownerHome(t, dir, '[filter "strip"]\n\tclean = cat\n');
+  fs.mkdirSync(path.join(home, '.config', 'git'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.config', 'git', 'attributes'), '*.ipynb filter=strip\n');
+  fs.writeFileSync(path.join(ws, 'a.ipynb'), 'with its outputs');
+  assert.throws(() => h.dev.init(project.id), /Not committed: .*a\.ipynb.*filter “strip”/);
+  assert.equal(fs.existsSync(path.join(ws, '.git')), false, 'it can be tried again');
+  fs.rmSync(path.join(ws, 'a.ipynb'));
+  assert.equal(h.dev.init(project.id).repo, true);
 });

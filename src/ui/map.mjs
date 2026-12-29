@@ -278,7 +278,9 @@ function cursor(){
   return g;
 }
 // Comfort and display choices (data-motion, data-effects on the page) win over the system setting.
-export const still=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce'||d.effects==='low')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
+// Whether motion itself is unwanted. still() also holds under low effects, which saves work but asks for no less motion.
+export const lessMotion=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
+export const still=()=>globalThis.document?.documentElement?.dataset.effects==='low'||lessMotion();
 const scenes = new WeakMap();
 function buildScene(root){
   const {lowPower}=currentDisplay();

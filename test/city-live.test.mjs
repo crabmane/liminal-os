@@ -14,6 +14,7 @@ import { cityView } from '../src/ui/city/view.mjs';
 const require = createRequire(import.meta.url);
 const { CityStore } = require('../src/core/city-store.js');
 const { removeLater } = require('./tempdir.js');
+const { STRIDE } = await import('../src/ui/city/gl.mjs');
 const SEED = city.DEFAULT_SEED;
 const named = city.directory(SEED);
 const at = (id) => named.find((b) => b.id === id);
@@ -126,7 +127,7 @@ test('a slow graphics driver holds nothing up, and an older look never replaces 
 });
 
 test('every live source belongs to a building type, and a building without one has no reading', () => {
-  const p = city.pulseOf(STATE, USAGE, CARDS);
+  const p = city.pulseOf(STATE, { ...USAGE, backups: { kept: 2, newestDays: 1 } }, CARDS);
   const used = new Set();
   for (const [id, t] of Object.entries(city.TYPES)) if (t.live) { assert.ok(city.LIVE_SOURCES.includes(t.live), id); used.add(t.live); }
   assert.deepEqual([...used].sort(), [...city.LIVE_SOURCES].sort());
@@ -238,7 +239,7 @@ test('a plugin may add a building type as data; switched off, its buildings stay
 // The view with a stand-in renderer and a recorded state to read.
 function open3d(extra = {}) {
   const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
-  const said = [], asked = [], uploads = [], args = {}, held = {};
+  const said = [], asked = [], uploads = [], args = {}, held = {}, boxes = {};
   const saved = { format: city.FORMAT, seed: SEED, edits: city.emptyEdits(), revision: 1, canUndo: false, pluginTypes: [], counts: { placed: 0, changed: 0, removed: 0 } };
   const layer = document.getElementById('city-layer');
   let state = extra.state === undefined ? STATE : extra.state;
@@ -246,15 +247,16 @@ function open3d(extra = {}) {
     asked.push(name); args[name] = arg;
     if (held[name]) { const gate = held[name], was = state; delete held[name]; await gate; return was; }
     if (name === 'modelFit') return extra.cards ?? null;
-    if (name.startsWith('cityPrefs')) return city.normalizePrefs();
+    if (name.startsWith('cityPrefs')) return city.normalizePrefs(name === 'cityPrefsSet' ? { ...extra.prefs, ...arg } : extra.prefs);
     if (name === 'harnessState') { if (!state) throw Error('No harness.'); return state; }
-    if (name === 'serverRoom') return MACHINE;
+    if (name === 'serverRoom') return extra.machine ?? MACHINE;
     if (name === 'harnessMemories') return { memories: [{ id: 'm1', title: 'Launch plan for ' + arg.q }], total: 1 };
     return saved;
   };
-  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l === 0) uploads.push(n); }, draw: () => true });
-  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {}, now: extra.now });
-  return { document, layer, view, said, asked, args, uploads, set: (s) => { state = s; }, hold: (name) => { let go; held[name] = new Promise((done) => { go = done; }); return go; } };
+  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l === 0) { uploads.push(n); if (mesh === 0) boxes.data = data.slice(0, n * STRIDE); } else if (mesh === 0) boxes[l] = Array.from(data.slice(0, n * STRIDE)); }, draw: () => true });
+  const frames = [];
+  const view = cityView({ layer, renderer: () => ({ ...renderer(), draw: (f) => { frames.push(f); return true; } }), call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {}, now: extra.now });
+  return { document, layer, view, said, asked, args, uploads, boxes, frames, set: (s) => { state = s; }, hold: (name) => { let go; held[name] = new Promise((done) => { go = done; }); return go; } };
 }
 
 test('the window lights buildings from recorded state, says so on the card, and never invents a reading', async () => {
@@ -311,4 +313,103 @@ test('fast travel finds an agent, a project, an app and a document, and goes to 
   assert.equal(ui.said.at(-1), 'Mara, Engineer: working on “Build”. Inside Software Development Studio.');
   ui.view.frame(300); ui.view.frame(500);
   assert.equal(ui.layer.dataset.near, 'technology.dev-studio');
+});
+
+test('under low effects rain and snow hang still, water keeps one time and a flickering light stays on', async (t) => {
+  // A fixed night: the first one on which a light flickers beside one of the district's buildings.
+  const chunk = (v) => Math.floor(v / 64);
+  let night, flickering;
+  for (let d = 1; !flickering && d <= 60; d++) {
+    night = new Date(2026, 0, d, 23, 30);
+    const day = night.getFullYear() * 372 + night.getMonth() * 31 + night.getDate();
+    flickering = named.find((b) => b.districtId === 'forgotten' && city.strangeAt(SEED, city.blockOf(SEED, chunk(b.x), chunk(b.z)), 23.5, day)?.kind === 'flicker');
+  }
+  assert.ok(flickering, 'a flickering light beside one of the district’s buildings');
+  t.mock.timers.enable({ apis: ['Date'], now: night });
+  for (const weather of ['rain', 'snow']) {
+    const ui = open3d({ prefs: { clock: 'night', weather, strange: true } });
+    await ui.view.open();
+    ui.view.goTo(flickering); await ui.view.setPrefs({ strange: true });
+    // The light is the one box of its own size and colour in the layer of people.
+    const lamp = () => { const d = ui.boxes[1]; for (let i = 0; i < d.length; i += STRIDE) if (Math.abs(d[i + 3] - 1.4) < 0.01 && Math.abs(d[i + 4] - 1.6) < 0.01 && Math.abs(d[i + 6] - 0.9) < 0.01) return true; return false; };
+    let now = 0;
+    const look = () => {
+      const drops = [], times = [], lamps = [];
+      for (let i = 0; i < 12; i++) { ui.view.frame(now += 130); drops.push(ui.boxes[3]); times.push(ui.frames.at(-1).time); lamps.push(lamp()); }
+      return { drops, times, lamps };
+    };
+    const full = look();
+    assert.ok(full.drops[0].length > 0, weather + ' falls');
+    assert.notDeepEqual(full.drops.at(-1), full.drops[0], 'control: in full it falls');
+    assert.ok(new Set(full.times).size > 1, 'control: in full the water moves');
+    assert.ok(full.lamps.includes(true) && full.lamps.includes(false), 'control: in full the light flickers');
+    ui.document.documentElement.dataset.effects = 'low';
+    const low = look();
+    assert.ok(low.drops[0].length > 0);
+    for (const drops of low.drops) assert.deepEqual(drops, low.drops[0], weather + ' hangs still');
+    assert.deepEqual([...new Set(low.times)], [0], 'water keeps one time');
+    assert.deepEqual([...new Set(low.lamps)], [true], 'the light stays on');
+    ui.view.close();
+  }
+});
+
+// The share of lit windows each building was last uploaded with: its body is the one box at its
+// middle, standing on the pavement, and the share is that instance's second number.
+function litShares(data) {
+  const out = new Map();
+  for (const b of named) for (let i = 0; i < data.length; i += STRIDE) {
+    if (Math.abs(data[i] - (b.x + b.w / 2)) < 0.01 && Math.abs(data[i + 1] - 0.2) < 0.01 && Math.abs(data[i + 2] - (b.z + b.d / 2)) < 0.01 && Math.abs(data[i + 4] - b.h) < 0.01) out.set(b.id, Math.round(data[i + 11] * 100) / 100);
+  }
+  return out;
+}
+
+test('lit windows are what the record or a reading gives each building, and everything else keeps its own', async () => {
+  const ui = open3d();
+  await ui.view.open(); ui.view.frame(0);
+  const shown = () => litShares(ui.boxes.data);
+  const own = (id) => city.LOOKS[at(id).style].lit;
+  const near = (got, want, why) => assert.ok(Math.abs(got - want) < 0.006, why + ': ' + got + ' is not ' + want); // the upload is read to two places
+  const scenery = shown();
+  assert.ok(scenery.size > 10, scenery.size + ' buildings found in the upload');
+  for (const [id, share] of scenery) near(share, own(id), id + ' before any reading');
+  const check = async (step) => {
+    await ui.view.readLive(); ui.view.frame(step);
+    const pulse = ui.view.live();
+    for (const [id, share] of shown()) near(share, city.liveOf(at(id), pulse)?.share ?? own(id), id);
+    return shown();
+  };
+  const busy = await check(100);
+  assert.notDeepEqual(busy, scenery, 'a recorded state changes some windows');
+  near(busy.get('central.city-hall'), own('central.city-hall'), 'no source: unchanged');
+  ui.set({ ...STATE, approvals: [], tasks: [] });
+  const quiet = await check(200);
+  assert.notEqual(quiet.get('central.admin-tower'), busy.get('central.admin-tower'), 'the tasks are gone, so are their lights');
+});
+
+test('the data center’s state and share follow the measured processor load', async () => {
+  const seen = [];
+  for (const load of [0.4, 3.9]) {
+    const ui = open3d({ machine: { ...MACHINE, system: { ...MACHINE.system, load: [load, load, load] } } });
+    await ui.view.open(); ui.view.frame(0); await ui.view.readLive(); ui.view.frame(100);
+    ui.view.card.show(at('technology.data-center'));
+    const line = ui.layer.querySelector('.city-card-live'), record = ui.view.record(at('technology.data-center'));
+    seen.push([line.dataset.state, record.status.activity, record.telemetry.share, line.textContent.match(/Processor load \d+%/)[0]]);
+    ui.view.close();
+  }
+  assert.deepEqual(seen, [['busy', 'busy', 0.16, 'Processor load 10%'], ['attention', 'attention', 0.86, 'Processor load 98%']]);
+});
+
+test('under low effects nothing in the city loops: traffic and passers-by stand still, and move again in full', async () => {
+  const ui = open3d();
+  await ui.view.open(); ui.view.frame(0); await ui.view.readLive();
+  const root = ui.document.documentElement;
+  // Layer 1 is people, layer 2 what stands or drives in the street; two looks five seconds apart.
+  const twice = (from) => { ui.view.frame(from); const a = [ui.boxes[1], ui.boxes[2]]; ui.view.frame(from + 5000); return [a, [ui.boxes[1], ui.boxes[2]]]; };
+  const [a, b] = twice(1000);
+  assert.ok(a[1].length > 0);
+  assert.notDeepEqual(b, a, 'control: in full, something moves');
+  root.dataset.effects = 'low';
+  const [c, d] = twice(20000);
+  assert.deepEqual(d, c);
+  ui.view.close();
 });

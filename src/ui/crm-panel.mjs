@@ -56,7 +56,7 @@ export async function crmPanel(ctx){
   out.append(node('h3',(ui.away?'Put away':'Contacts')+' ('+book.contacts.length+(book.total>book.contacts.length?' of '+book.total:'')+')'));
   if(!book.contacts.length)out.append(text(ui.stage||ui.q?'No contact matches the filter.':ui.away?'None put away.':'None yet. Add one below.',true));
   // Two contacts may share a name. Each keeps a control name of its own.
-  const named=nameAll(book.contacts,{label:c=>c.name,made:c=>c.createdAt,reserved:['new contact']});
+  const named=nameAll(book.contacts,{label:c=>c.name,reserved:['new contact']});
   for(const c of book.contacts){
     const name=named.get(c.id), parts=[node('strong',c.name+(c.company?' · '+c.company:'')),
       text([(STAGE[c.stage]??c.stage),'consent '+CONSENT[c.consent],c.value!=null?count(c.value)+' '+c.currency:'',c.followUpAt?'follow up '+day(c.followUpAt)+(c.due?' (due)':''):'',c.ownerName?'looked after by '+c.ownerName:'',c.tags.length?'tags: '+c.tags.join(', '):''].filter(Boolean).join(' · '),true)];

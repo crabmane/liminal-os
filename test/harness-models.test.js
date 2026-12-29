@@ -310,7 +310,7 @@ test('a health check asks a provider which models it has, sends no prompt, and k
     seen.push({ method: req.method, url: req.url, auth: req.headers.authorization ?? null });
     const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (req.url === '/api/tags') return json(200, { models: [{ name: 'qwen3:8b', model: 'qwen3:8b' }] });
-    if (req.url === '/v1/models') return req.headers.authorization === 'Bearer the-real-key' ? json(200, { object: 'list', data: [{ id: 'big-model', object: 'model' }] }) : json(401, { error: 'bad key' });
+    if (req.url === '/v1/models') return req.headers.authorization === 'Bearer the-real-key' ? json(200, { object: 'list', data: [{ id: 'big-model', object: 'model' }, { id: 'small-model', object: 'model' }] }) : json(401, { error: 'bad key' });
     json(404, {});
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -325,10 +325,12 @@ test('a health check asks a provider which models it has, sends no prompt, and k
   assert.equal(seen.length, before, 'with no key, no request was made');
   const good = await health(open, { env: { TEST_MODEL_KEY: 'the-real-key' } });
   assert.deepEqual([good.ok, /answered and lists big-model/.test(good.message)], [true, true]);
+  assert.match(good.message, /Its models: big-model, small-model\.$/);
   const bad = await health(open, { env: { TEST_MODEL_KEY: 'a-wrong-key' } });
   assert.deepEqual([bad.ok, /refused the key \(HTTP 401\)/.test(bad.message)], [false, true]);
   const other = await health({ ...open, model: 'unlisted-model' }, { env: { TEST_MODEL_KEY: 'the-real-key' } });
   assert.deepEqual([other.ok, /does not list unlisted-model/.test(other.message)], [null, true]);
+  assert.match(other.message, /Its models: big-model, small-model\.$/);
   assert.equal((await health({ kind: 'scripted', script: [{ say: 'hi' }] })).ok, null);
   assert.equal((await health({ kind: 'claude-code', model: 'sonnet' })).ok, null, 'what cannot be asked without running it is not asked');
   assert.ok(seen.every((r) => r.method === 'GET'), 'only lists were asked for: no prompt was posted');

@@ -42,10 +42,10 @@ test('captions keep their wording, and every desktop panel can be saved as a pin
   assert.deepEqual(display.normalize({ desktopPins: ['treasury', 'memory'] }).desktopPins, ['treasury', 'memory']);
 });
 
-test('the Maintenance page says what a backup leaves out and how to restore one', () => {
-  const page = app.match(/if\(id==='maintenance'\)\{[\s\S]*?return;/)[0];
-  assert.match(page, /Files in project workspaces are not included/);
-  assert.match(page, /node scripts\/restore-backup\.js BACKUP_FOLDER NEW_PROFILE_FOLDER/);
+test('the Time Machine page says how to restore without the app, and Maintenance leads there', () => {
+  const read = (name) => fs.readFileSync(new URL('../src/ui/' + name, import.meta.url), 'utf8');
+  assert.match(read('time-machine-panel.mjs'), /node scripts\/restore-backup\.js BACKUP_FOLDER_OR_FILE NEW_PROFILE_FOLDER/);
+  assert.match(read('maintenance-panel.mjs'), /ctx\.open\('timemachine'\)/);
 });
 
 test('the expansion wing opened from the finder, with no gate entered, says where its way in is', async () => {

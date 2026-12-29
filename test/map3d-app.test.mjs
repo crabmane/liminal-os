@@ -202,3 +202,22 @@ test('a district asked for by name comes to the middle, also when it is the chos
   p.press('d'); assert.notEqual(at(), middle);
   list(); assert.equal(at(), middle, 'and again after the map was moved away');
 });
+
+test('the map switch updates open settings: the radio, the matching profile and the notice', async (t) => {
+  const p = await open(t, 'settings');
+  const inner = p.window.mall.call, profiles = [{ id: 'gaming', name: 'Gaming computer', line: 'x' }];
+  let current = 'gaming';
+  p.window.mall.call = async (name, ...args) => {
+    if (name === 'presenceGet') return { prefs: { on: false, world: false }, available: true, state: 'off', preview: { plain: [], world: [] } };
+    if (name === 'cinematicGet') throw Error('not here');
+    if (name === 'profileGet') return { profiles, current, recommendation: null, tasks: 2, damaged: false, undo: false, lowPower: false };
+    if (name === 'displaySet') current = 'custom';
+    return inner(name, ...args);
+  };
+  p.press('?');
+  const q = (s) => p.document.querySelector(s);
+  await p.until(() => q('.profiles')?.textContent.includes('Your settings match'), 'settings are open');
+  p.$('map3d-toggle').click();
+  await p.until(() => q('.profiles').textContent.includes('Your settings are custom'), 'the profile section is read again');
+  assert.equal(q('#display-map-3d').checked, true);
+});

@@ -76,13 +76,14 @@ function sealApi({ world, alarm = () => {}, now = Date.now, fs = nodeFs, wait = 
     waiting: w.harness.get('SELECT COUNT(*) AS n FROM events WHERE id>?', d.seal?.head?.[0] ?? 0).n,
     breaks: d.seal?.breaks ?? [], code: d.damaged || d.broken ? null : seals.code(d.seal?.head ?? null),
   });
+  // The first look in a run of the app makes the comparison; later looks only seal what is new.
+  const look = async (w) => {
+    const d = desk(w);
+    if (d.checkedAt === null) await check(w, d); else if (!d.running) tick(w, d);
+    return view(w, d);
+  };
   const actions = {
-    // The first look in a run of the app makes the comparison; later looks only seal what is new.
-    sealState: async () => {
-      const w = world(), d = desk(w);
-      if (d.checkedAt === null) await check(w, d); else if (!d.running) tick(w, d);
-      return view(w, d);
-    },
+    sealState: () => look(world()),
     sealCheck: async () => { const w = world(), d = desk(w); await d.running; await check(w, d); return view(w, d); },
     sealCompare: async (text) => {
       const w = world(), d = desk(w), wanted = seals.parse(text);
@@ -104,6 +105,8 @@ function sealApi({ world, alarm = () => {}, now = Date.now, fs = nodeFs, wait = 
   };
   return {
     actions,
+    // The same look at a world the caller holds, whichever one is on screen.
+    look,
     // Called for every recorded event. The seal follows a few seconds later, so a busy crew is sealed in batches.
     hear(w) { const d = w && desk(w); if (d && !d.timer && !d.damaged && !d.broken) { d.timer = setTimeout(() => tick(w, d), wait); d.timer.unref?.(); } },
     // Before a world is closed: seal the last few events, but never start a long comparison then.

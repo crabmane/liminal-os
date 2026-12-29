@@ -1,3 +1,4 @@
+import { heardAs } from './names.mjs';
 const scope={
   memory:'SQLite FTS5 against ten fixed questions. Timings are local observations, not a production benchmark.',
   automation:'A scratch ledger exercises incomplete, unapproved and duplicate inputs, and interruption after an effect. Nothing is sent.',
@@ -28,8 +29,8 @@ export async function researchPanel({call,act,say,node,button,row,text,box,open}
         rows.append(node('li',c.label+': '+c.baseline.join(', ')+' → '+c.variant.join(', ')+
           (c.expected?' · Expected: '+c.expected:'')+(c.source?' · Source: '+c.source:'')+timings));
       }
-      const detail=node('details');detail.append(node('summary','Inspect case-by-case evidence'),rows);section.append(detail,
-        row(button('Keep '+p.artifact,change('adopt',r.id),false,p.kept?.id===r.id),button('Discard result',change('discard',r.id))));
+      const detail=node('details');detail.append(heardAs(node('summary','Inspect case-by-case evidence'),'Inspect case-by-case evidence: '+p.title),rows);section.append(detail,
+        row(button('Keep '+p.artifact,change('adopt',r.id),false,p.kept?.id===r.id),heardAs(button('Discard result',change('discard',r.id)),'Discard result: '+p.title)));
     }
     if(p.kept){
       section.append(text('Kept: '+p.artifact+' · version '+p.kept.version));

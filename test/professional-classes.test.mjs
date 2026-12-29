@@ -127,6 +127,25 @@ test('actual HR desk saves class for hired and lead staff, previews and prepares
   assert.equal(named('Save class for Ren'),null,'former employee class read-only');
   assert.equal(api.harnessTask(task.id).task.status,'cancelled');
   const saved=byId(api.harnessClasses(),ren.id);
+  // A creative class prepares the same editable draft: the words ask for a plan, and nothing is run or made.
+  for(const id of ['creative-designer','video-producer','world-builder']){
+    const creative=api.harnessClasses().catalog.find(c=>c.id===id);
+    choose('Professional class for Atlas',id);
+    named('Save class for Atlas').click();
+    await until(()=>panel.querySelector('[data-employee-class="'+lead.id+'"]')?.textContent.includes('Professional class: '+creative.name),creative.name+' saved');
+    const count=api.harnessState().tasks.length;
+    named('Prepare class task for Atlas').click();
+    const goal=await until(()=>{const g=panel.querySelector('[aria-label="Task goal"]');return g?.value===creative.goal&&g;},creative.name+' draft');
+    assert.equal(goal.disabled,false);
+    // With the one sentence that forbids it set aside, no creative goal speaks of work as made.
+    assert.doesNotMatch(creative.goal.replace(/Do not claim[^.]*\./g,''),/\b(render(ed)?|generated|produced|finished artwork|built)\b/i,creative.name);
+    if(id==='video-producer')assert.match(goal.value,/Do not claim rendered media/);
+    goal.value=goal.value+' Keep it short.';goal.dispatchEvent(new window.Event('input'));
+    assert.match(goal.value,/Keep it short\.$/,'the draft is the owner’s to change');
+    assert.equal(api.harnessState().tasks.length,count,'preparation is not dispatch');
+    button('HR Department').click();
+    await until(()=>named('Save class for Atlas'),'back at HR');
+  }
   hub.closeAll();
   assert.deepEqual(byId(api.harnessClasses(),ren.id),saved,'actual reopened database retains former class');
   assert.throws(()=>api.harnessClassAssign({agentId:ren.id,classId:'archivist',expectedRevision:saved.revision}),/no longer on staff/);

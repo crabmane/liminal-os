@@ -152,6 +152,27 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   assert.equal(copy.lastRun,null);
   assert.equal(harness.tasks().length,count);
   assert.equal(panel.querySelector('[data-open-workflow]').dataset.openWorkflow,flow().id);
+  // Links are edited on the station: what it waits for and which branch it belongs to. A circle is refused.
+  const tick = (title, on) => { const el = panel.querySelector(`[aria-label="Waits for ${title}"]`); assert.ok(el, title); el.checked = on; el.dispatchEvent(new window.Event('change')); };
+  const linked = () => flow().steps.find((s) => s.id === 'approve-2');
+  const [planTitle, researchTitle] = ['plan', 'research'].map((id) => flow().steps.find((s) => s.id === id).title);
+  tick(planTitle, true); tick(researchTitle, true);
+  await acted(() => btn('Save station').click(), 'links saved');
+  assert.ok(['plan', 'research'].every((id) => linked().after.includes(id)));
+  tick(researchTitle, false);
+  await acted(() => btn('Save station').click(), 'link removed');
+  assert.equal(linked().after.includes('research'), false);
+  const test = flow().steps.find((s) => s.kind === 'condition');
+  choose('Runs only if', test.id + ':no');
+  await acted(() => btn('Save station').click(), 'branch saved');
+  assert.deepEqual(linked().when, { step: test.id, is: 'no' });
+  await acted(() => panel.querySelector('[data-step="plan"]').click(), 'first station chosen');
+  const version = flow().version;
+  tick(linked().title + ' (' + linked().id + ')', true); // two approval stations share this title here
+  btn('Save station').click();
+  await until(() => /circle|cycle|loop/i.test(notice.textContent), 'a circle is refused: ' + notice.textContent);
+  assert.equal(flow().version, version);
+  await acted(() => panel.querySelector('[data-step="approve-2"]').click(), 'added station chosen again');
   await acted(() => btn('Remove station').click(), 'station removed');
   assert.equal(flow().steps.length, 9);
 
@@ -163,6 +184,15 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   await acted(() => btn('Cancel this run').click(), 'cancelled');
   assert.equal(harness.automation.run(second.id).status, 'cancelled');
   assert.equal(harness.automation.waiting().length, 0);
+
+  // A past run is opened from the list by its own button, and shows that run's record.
+  const first = harness.automation.runs().find((r) => r.status === 'done');
+  const past = () => [...panel.querySelectorAll('.automation-runs button')].filter((b) => b.textContent === 'Details');
+  assert.equal(panel.querySelector(`[data-open-run="${first.id}"]`), null, 'not open yet');
+  await acted(() => past().at(-1).click(), 'details pressed');
+  await until(() => panel.querySelector(`[data-open-run="${first.id}"] [data-run-step="research"]`), 'past run opened');
+  assert.match(panel.querySelector(`[data-open-run="${first.id}"]`).textContent, /Input: Ship the greenhouse/);
+  assert.match(panel.querySelector('[data-run-step="research"]').textContent, /Research · done/);
 
   // Deleting takes two steps.
   await acted(() => btn('Delete workflow').click(), 'delete asked');

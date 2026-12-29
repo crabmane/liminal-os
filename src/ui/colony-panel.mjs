@@ -1,6 +1,7 @@
 // Colony: a simulation layered on the real crew. Everything this panel changes is game state;
 // it never starts, stops or edits a real session. Drafts live at module scope because an
 // action re-renders the panel.
+import { heardAs } from './names.mjs';
 const DUTY={work:'on a real session',job:'at their job',rest:'resting',socialize:'socializing',wander:'wandering'};
 const draft={name:'',motto:'',color:'#88c0a8'};
 const tone=(v)=>v>=30?'warm':v<=-30?'hostile':v<0?'tense':'neutral';
@@ -63,7 +64,7 @@ export async function colonyPanel({call,act,say,projectId,node,button,row,text,b
       if(!a||!b)continue;
       const li=node('li',null,{'data-relation':r.a+'|'+r.b});
       li.append(node('span',a.name+' and '+b.name+': '+r.value+' ('+tone(r.value)+')'));
-      if(r.value<30)li.append(button('Host a truce feast (10 rations)',()=>act(async()=>{await call('factionTruce',projectId,{a:r.a,b:r.b});say('Truce feast held (simulation).');}),false,v.resources.rations<10));
+      if(r.value<30)li.append(heardAs(button('Host a truce feast (10 rations)',()=>act(async()=>{await call('factionTruce',projectId,{a:r.a,b:r.b});say('Truce feast held (simulation).');}),false,v.resources.rations<10),'Host a truce feast (10 rations) for '+a.name+' and '+b.name));
       rel.append(li);
     }
     out.append(rel);

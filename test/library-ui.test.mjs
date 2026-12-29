@@ -71,44 +71,45 @@ test('the Knowledge Library files, shows, rewords and removes a document, and li
   field('New document name', 'Harbour rules');
   field('New document text', 'The Charts copy.');
   btn('Save new document').click();
-  await until(() => btn('Read Harbour rules (2)'));
+  const mark = d => d.name + ' (' + d.id.slice(0, 6) + ')', [first, second] = ['colony', 'department'].map(scope => docs().find(d => d.scope === scope));
+  await until(() => btn('Read ' + mark(first)) && btn('Read ' + mark(second)));
   assert.equal(docs().find(d => d.scope === 'department').ownerId, charts.id);
   const all = [...[...panel.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')), ...[...panel.querySelectorAll('button, summary')].map(el => el.textContent)];
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], 'no two controls share a name');
 
   // Read it, reword it, and read the earlier wording again.
-  btn('Read Harbour rules').click();
-  await until(() => btn('Save Harbour rules'));
+  btn('Read ' + mark(first)).click();
+  await until(() => btn('Save ' + mark(first)));
   assert.match(panel.querySelector('pre.library-text').textContent, /No boat leaves the harbour during a storm warning\.$/);
-  field('Harbour rules: text', 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning or after dusk.');
-  btn('Save Harbour rules').click();
+  field(mark(first) + ': text', 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning or after dusk.');
+  btn('Save ' + mark(first)).click();
   await until(() => /Saved as revision 2, 1 part\./.test(notice()));
   assert.match(panel.querySelector('pre.library-text').textContent, /or after dusk\.$/);
-  const earlier = [...panel.querySelectorAll('button')].find(b => /^Read revision 1 of Harbour rules \(/.test(b.textContent));
+  const earlier = [...panel.querySelectorAll('button')].find(b => b.textContent.startsWith('Read revision 1 of ' + mark(first) + ' ('));
   assert.ok(earlier, 'the earlier wording is offered');
   earlier.click();
   await until(() => /Revision 1 \(earlier wording\)/.test(panel.textContent));
   assert.match(panel.querySelector('pre.library-text').textContent, /storm warning\.$/);
-  btn('Close Harbour rules').click();
-  await until(() => btn('Read Harbour rules'));
+  btn('Close ' + mark(first)).click();
+  await until(() => btn('Read ' + mark(first)));
 
   // A task about the harbour is given the document at its start; the screen lists that from the record.
   const task = api.harnessTaskCreate({ projectId: project.id, agentId: lead.id, title: 'Harbour rules', goal: 'Say what the harbour rules ask of a boat in a storm.' });
   assert.equal(api.harnessTask(task.id).sources.length, 1);
-  btn('Read Harbour rules (2)').click(); // any action draws the page again from the harness
+  btn('Read ' + mark(second)).click(); // any action draws the page again from the harness
   await until(() => /Given to tasks, newest first \(1\)/.test(panel.textContent));
   assert.match(panel.textContent, /· Atlas · “Harbour rules” · at its start · “Harbour rules”, version 1 of policy “Harbour rules”, revision 2/);
   assert.match(panel.textContent, /given to a task 1 time/);
 
   // Removal asks twice, and is real.
-  btn('Remove Harbour rules').click();
-  await until(() => btn('Keep Harbour rules'));
+  btn('Remove ' + mark(first)).click();
+  await until(() => btn('Keep ' + mark(first)));
   assert.equal(docs().length, 2);
-  btn('Keep Harbour rules').click();
-  await until(() => btn('Remove Harbour rules') && !btn('Keep Harbour rules'));
-  btn('Remove Harbour rules').click();
-  await until(() => btn('Remove Harbour rules and its 1 part for good'));
-  btn('Remove Harbour rules and its 1 part for good').click();
+  btn('Keep ' + mark(first)).click();
+  await until(() => btn('Remove ' + mark(first)) && !btn('Keep ' + mark(first)));
+  btn('Remove ' + mark(first)).click();
+  await until(() => btn('Remove ' + mark(first) + ' and its 1 part for good'));
+  btn('Remove ' + mark(first) + ' and its 1 part for good').click();
   await until(() => docs().length === 1 && /Removed, with 1 part\./.test(notice()));
   await until(() => /a memory deleted since of a document removed since, revision 2/.test(panel.textContent));
   assert.equal(api.harnessMemories({ scope: 'colony' }).total, 0);
