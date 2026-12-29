@@ -771,6 +771,164 @@
   "travel": "fast travel",
   "room": "a room of the local view"
  },
+ "roomParts": [
+  "desk",
+  "office_chair",
+  "reception_desk",
+  "conference_table",
+  "sofa",
+  "plant_pot",
+  "floor_lamp",
+  "whiteboard",
+  "bookshelf",
+  "filing_cabinet",
+  "counter",
+  "vending_machine",
+  "bed",
+  "reading_table",
+  "lab_bench",
+  "arcade_cabinet",
+  "server_rack",
+  "console_desk"
+ ],
+ "wear": {
+  "tops": 8,
+  "bottoms": 6,
+  "hats": [
+   "none",
+   "cap",
+   "beanie",
+   "hard_hat",
+   "brim"
+  ]
+ },
+ "air": {
+  "seasons": [
+   "spring",
+   "summer",
+   "autumn",
+   "winter"
+  ],
+  "kinds": [
+   "clear",
+   "overcast",
+   "rain",
+   "fog",
+   "snow"
+  ],
+  "odds": {
+   "spring": [
+    35,
+    30,
+    25,
+    10,
+    0
+   ],
+   "summer": [
+    50,
+    28,
+    17,
+    5,
+    0
+   ],
+   "autumn": [
+    25,
+    32,
+    28,
+    15,
+    0
+   ],
+   "winter": [
+    25,
+    30,
+    10,
+    15,
+    20
+   ]
+  },
+  "words": {
+   "clear": "Clear",
+   "overcast": "Overcast",
+   "rain": "Rain",
+   "fog": "Fog",
+   "snow": "Snow"
+  }
+ },
+ "outerNames": {
+  "a": [
+   "Lower",
+   "Upper",
+   "Old",
+   "New",
+   "North",
+   "South",
+   "East",
+   "West",
+   "Far",
+   "Inner",
+   "Outer",
+   "Long",
+   "High",
+   "Low",
+   "Grey",
+   "Quiet"
+  ],
+  "b": [
+   "Annex",
+   "Reach",
+   "Terrace",
+   "Quarter",
+   "Sidings",
+   "Arcade",
+   "Commons",
+   "Yards",
+   "Heights",
+   "Wharf",
+   "Causeway",
+   "Parade",
+   "Hollow",
+   "Crossing",
+   "Exchange",
+   "Meadow"
+  ]
+ },
+ "roomByStyle": {
+  "tower": "lobby",
+  "brutalist": "office",
+  "glass": "office",
+  "hall": "hall",
+  "archive": "library",
+  "datacenter": "server_hall",
+  "lab": "lab",
+  "studio": "studio",
+  "mall": "shop",
+  "shop": "shop",
+  "apartment": "home",
+  "house": "home",
+  "station": "station",
+  "garage": "empty",
+  "venue": "arcade",
+  "hotel": "lobby",
+  "abandoned": "empty",
+  "warehouse": "vault"
+ },
+ "roomByType": {
+  "treasury": "vault",
+  "document_vault": "vault",
+  "memory_bank": "vault",
+  "archive_warehouse": "vault",
+  "cinema": "hall",
+  "colony_commons": "hall",
+  "workflow_hall": "hall",
+  "city_hall": "hall",
+  "training_academy": "hall",
+  "private_library": "library",
+  "infinite_library": "library",
+  "hr_department": "office",
+  "midnight_bureau": "office",
+  "passage_gate": "station"
+ },
+ "roomReach": 2.2,
  "slotDefaults": {
   "$wall": "#7b7873",
   "$trim": "#4f5a66",
@@ -1932,6 +2090,90 @@
    "collision": [],
    "round": 0,
    "on": "road",
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "road_piece",
+   "category": "street",
+   "name": "Road piece",
+   "size": [
+    4,
+    0.05,
+    4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     0.04,
+     4,
+     "asphalt"
+    ],
+    [
+     "box",
+     0,
+     0.04,
+     0,
+     0.14,
+     0.01,
+     1.8,
+     "marking"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "walk_piece",
+   "category": "street",
+   "name": "Sidewalk piece",
+   "size": [
+    4,
+    0.15,
+    4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     0.14,
+     4,
+     "paving"
+    ],
+    [
+     "box",
+     0,
+     0.14,
+     0,
+     3.8,
+     0.01,
+     0.06,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.14,
+     0,
+     0.06,
+     0.01,
+     3.8,
+     "concrete"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
    "use": null,
    "seat": null
   },

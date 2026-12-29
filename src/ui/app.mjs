@@ -94,7 +94,7 @@ const layers=new Set(['concourse','transit','hidden']);
 const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
 const HOOD_DOOR=[8,13];
 // The Infinite City: a 3D view over the map area. It opens the same panels as everything else.
-const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
+const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,saidAgo:()=>performance.now()-(say.at??-Infinity),world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
   room:(id)=>{cityDesk.close();enterPlace(id);},closed:()=>{$('city-open')?.setAttribute('aria-pressed','false');}}):null;
 // A city building opens a panel the same way a district does; an expansion gate also says which side.
 function openCityApp(id,arg=null){
@@ -235,7 +235,9 @@ tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
 clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)resumeDesk();});
 court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();});
-function say(msg=''){ notes.textContent=msg; }
+// say.at is when the notice line last changed: a part that speaks unasked (the city's hint to a slow
+// device) waits for a quiet moment instead of replacing what an action just said.
+function say(msg=''){ notes.textContent=msg; say.at=performance.now(); }
 async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
@@ -1162,6 +1164,9 @@ window.mall?.onHarness?.((message)=>{
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
+    // The city shows recorded state: an event of this world is the moment to read it again,
+    // so a window lights or an agent sits down now and not at the city's next look.
+    if(cityDesk?.active())void cityDesk.readLive?.();
     if(busy)return;
     const d=data, project=selected;
     try{

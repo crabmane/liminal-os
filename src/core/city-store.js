@@ -32,12 +32,18 @@ class CityStore {
     try { const out = action(); this.db.exec('COMMIT'); return out; }
     catch (e) { try { this.db.exec('ROLLBACK'); } catch {} throw e; }
   }
+  // The one saved row, checked. Whatever is wrong with it (cut short, not JSON, a field or a value
+  // this version does not know, a bad seed, the row itself gone) is answered the same way: the
+  // damage is named, nothing is changed, and City Hall's reset is the way back.
   read() {
     const r = this.db.prepare('SELECT seed,edits,revision FROM city_state WHERE singleton=1').get();
-    let edits;
-    try { edits = city.validEdits(JSON.parse(r.edits)); }
-    catch (e) { throw Object.assign(Error('This world\'s saved city could not be read (' + String(e.message).slice(0, 120) + '). It was left unchanged. Reset the city in City Hall to start again from the seed; the unreadable copy is kept.'), { code: 'CITY_DAMAGED' }); }
-    return { seed: city.validSeed(r.seed), edits, revision: r.revision };
+    try {
+      if (!r) throw Error('its record is missing');
+      return { seed: city.validSeed(r.seed), edits: city.validEdits(JSON.parse(r.edits)), revision: r.revision };
+    } catch (e) {
+      const why = String(e.message).slice(0, 120).replace(/[^\x20-\x7e]/g, '?');
+      throw Object.assign(Error('This world\'s saved city could not be read (' + why + '). It was left unchanged. Reset the city in City Hall to start again from the seed; the unreadable copy is kept.'), { code: 'CITY_DAMAGED' });
+    }
   }
   state() {
     const s = this.read();
@@ -80,7 +86,34 @@ class CityStore {
     if (g) return this.block(Number(g[1]), Number(g[2])).buildings.find((b) => b.id === id) ?? null;
     return this.directory().find((b) => b.id === id) ?? null;
   }
-  setSeed(seed) { return this.change('seed', null, { seed }, () => ({ seed })); }
+  // Growing the city from another seed makes other generated buildings under the same ids, so a room
+  // furnished for the old one is given back wherever the furniture no longer fits.
+  setSeed(seed) { return this.change('seed', null, { seed }, (old, edits) => { this.dropUnfit(city.validSeed(seed), edits); return { seed, edits }; }); }
+  // Give an agent a home of the owner's choosing (any building that is there), or (null) give the
+  // choice back. Where an agent's character stands when it is off duty, and nothing else.
+  house(agentId, buildingId) {
+    city.validAgentId(agentId);
+    if (buildingId !== null) city.validId(buildingId);
+    return this.change('house', agentId, { building: buildingId }, (seed, edits) => {
+      if (buildingId === null) { delete edits.homes[agentId]; return { edits }; }
+      if (!city.directory(seed, edits).some((x) => x.id === buildingId)) throw Error('Choose a named building or one you placed or changed.');
+      if (!edits.homes[agentId] && Object.keys(edits.homes).length >= city.LIMITS.homes) throw Error(`A city keeps at most ${city.LIMITS.homes} chosen homes.`);
+      edits.homes[agentId] = buildingId;
+      return { edits };
+    });
+  }
+  // Dress an agent's character: a top, trousers and a hat from the contract's fixed lists, or
+  // (null) back to what its HR avatar has. How it looks in the city, and nothing else.
+  dress(agentId, wear) {
+    city.validAgentId(agentId);
+    const clean = wear === null ? null : city.validWear(wear);
+    return this.change('dress', agentId, { wear: clean }, (seed, edits) => {
+      if (clean === null) { delete edits.wear[agentId]; return { edits }; }
+      if (!edits.wear[agentId] && Object.keys(edits.wear).length >= city.LIMITS.wear) throw Error(`A city keeps at most ${city.LIMITS.wear} dressed agents.`);
+      edits.wear[agentId] = clean;
+      return { edits };
+    });
+  }
   // Rename, restyle, retype or reassign any building. Generated and named buildings keep an
   // override; a placed building is changed in place.
   alter(id, change) {
@@ -93,6 +126,8 @@ class CityStore {
         if (!this.existsGenerated(seed, id, edits)) throw Error('No such building in this city.');
         edits.overrides[id] = { ...edits.overrides[id], ...clean };
       }
+      // Another kind of room has other furniture of its own: what the owner stood in it has to fit still.
+      if (edits.rooms[id]) { try { this.roomHolds(seed, edits, id); } catch (e) { throw Error(`${e.message} This building's room has furniture of yours in it: give the room back as generated first, or keep the building as it is.`); } }
       return { edits };
     });
   }
@@ -112,6 +147,9 @@ class CityStore {
       const next = city.validBuilding({ ...edits.buildings[at], x: to.x ?? edits.buildings[at].x, z: to.z ?? edits.buildings[at].z, rot: to.rot ?? edits.buildings[at].rot });
       this.fits(seed, edits, next);
       edits.buildings[at] = next;
+      // A room is generated for where its building stands (over a station it has stairs down), so
+      // what the owner stood in it has to fit the room it becomes there.
+      if (edits.rooms[id]) { try { this.roomHolds(seed, edits, id); } catch (e) { throw Error(`${e.message} This building's room has furniture of yours in it: give the room back as generated first, or leave the building where it is.`); } }
       return { edits };
     });
   }
@@ -271,11 +309,11 @@ class CityStore {
     city.validId(id);
     return this.change('remove', id, null, (seed, edits) => {
       const n = edits.buildings.findIndex((b) => b.id === id);
-      if (n >= 0) { edits.buildings.splice(n, 1); return { edits }; }
+      if (n >= 0) { edits.buildings.splice(n, 1); delete edits.rooms[id]; return { edits }; }
       if (!id.startsWith('g_')) throw Error('A named building cannot be removed. Assign it a different app instead.');
       if (!this.existsGenerated(seed, id, edits)) throw Error('No such building in this city.');
       if (!edits.removed.includes(id)) edits.removed.push(id);
-      delete edits.overrides[id];
+      delete edits.overrides[id]; delete edits.rooms[id];
       return { edits };
     });
   }
@@ -284,7 +322,138 @@ class CityStore {
     city.validId(id);
     return this.change('restore', id, null, (seed, edits) => {
       edits.removed = edits.removed.filter((x) => x !== id);
-      delete edits.overrides[id];
+      delete edits.overrides[id]; delete edits.rooms[id];
+      return { edits };
+    });
+  }
+  // ---- furniture in a room ------------------------------------------------------------------------
+  // Each change is checked twice by the city contract: the piece fits (inside the walls, on free
+  // floor), and the room can still be used (the way in, every door, the terminal and every seat
+  // are reached on foot, as they were in the room as generated).
+  roomFor(seed, edits, id) {
+    const b = city.buildingById(seed, edits, id);
+    if (!b) throw Error('No such building in this city.');
+    const room = city.roomOf(seed, edits, b);
+    if (!room) throw Error('A street kiosk has no inside to furnish.');
+    return room;
+  }
+  // The saved furniture of one room still holds: every piece fits and the room can be used.
+  roomHolds(seed, edits, id) {
+    const room = this.roomFor(seed, edits, id);
+    for (const p of room.parts) if (p.own) city.checkPiece(room, p, room.parts.filter((o) => o !== p));
+    city.checkFurnished(this.roomFor(seed, { ...edits, rooms: {} }, id), room);
+  }
+  // Give back every furnished room that no longer holds. Returns how many.
+  dropUnfit(seed, edits) {
+    let dropped = 0;
+    for (const id of Object.keys(edits.rooms)) { try { this.roomHolds(seed, edits, id); } catch { delete edits.rooms[id]; dropped++; } }
+    return dropped;
+  }
+  furnishing(op, id, detail, fn) {
+    city.validId(id);
+    return this.change(op, id, detail, (seed, edits) => {
+      const room = this.roomFor(seed, edits, id);
+      const edit = { added: [...(edits.rooms[id]?.added ?? [])], removed: [...(edits.rooms[id]?.removed ?? [])] };
+      fn(edit, room);
+      if (edit.added.length || edit.removed.length) {
+        if (!edits.rooms[id] && Object.keys(edits.rooms).length >= city.LIMITS.rooms) throw Error(`A city keeps at most ${city.LIMITS.rooms} furnished rooms.`);
+        edits.rooms[id] = city.validRoomEdit(edit);
+      } else delete edits.rooms[id];
+      city.checkFurnished(this.roomFor(seed, { ...edits, rooms: {} }, id), this.roomFor(seed, edits, id));
+      return { edits };
+    });
+  }
+  // A generated piece of a room by its key, if it may be taken out.
+  generatedPiece(room, ref) {
+    city.validGeneratedKey(ref);
+    const p = room.parts.find((x) => !x.own && city.partKey(x) === ref);
+    if (!p) throw Error('No such piece in this room.');
+    const why = city.fixedPiece(room, p);
+    if (why) throw Error(why === 'door' ? 'A door stays where it is.' : 'An agent\'s seat is here. It stays.');
+    return p;
+  }
+  // Stand a piece of the kit in a building's room.
+  furnish(id, input) {
+    const piece = city.validFurniture({ rot: 0, ...input, id: 'f_' + randomBytes(4).toString('hex') });
+    return this.furnishing('furnish', id, { part: piece.part, x: piece.x, z: piece.z }, (edit, room) => {
+      if (edit.added.length >= city.LIMITS.furniture) throw Error(`A room keeps at most ${city.LIMITS.furniture} pieces of your furniture.`);
+      city.checkPiece(room, piece);
+      edit.added.push(piece);
+    });
+  }
+  // Move or turn a piece. One the owner placed is changed in place; a generated one is taken out
+  // and a piece of the same kind is stood where the owner said.
+  refurnish(id, ref, to) {
+    if (!to || typeof to !== 'object' || Array.isArray(to)) throw Error('Say where the piece goes.');
+    return this.furnishing('refurnish', id, { ref: String(ref).slice(0, 60), x: to.x, z: to.z, rot: to.rot }, (edit, room) => {
+      if (typeof ref === 'string' && ref.startsWith('f_')) {
+        const at = edit.added.findIndex((f) => f.id === city.validFurnitureId(ref));
+        if (at < 0) throw Error('No such piece in this room.');
+        const next = city.validFurniture({ ...edit.added[at], x: to.x ?? edit.added[at].x, z: to.z ?? edit.added[at].z, rot: to.rot ?? edit.added[at].rot });
+        city.checkPiece(room, next, room.parts.filter((p) => p.own !== ref));
+        edit.added[at] = next;
+        return;
+      }
+      const p = this.generatedPiece(room, ref);
+      if (p.y || !city.ROOM_PARTS.includes(p.part)) throw Error('That piece can be taken out, but not moved.');
+      if (edit.added.length >= city.LIMITS.furniture) throw Error(`A room keeps at most ${city.LIMITS.furniture} pieces of your furniture.`);
+      const next = city.validFurniture({ id: 'f_' + randomBytes(4).toString('hex'), part: p.part, x: to.x, z: to.z, rot: to.rot ?? p.rot ?? 0 });
+      // Checked against the room without the piece itself and without what stands on it.
+      city.checkPiece(room, next, city.furnish(room, { removed: [ref] }).parts);
+      if (!edit.removed.includes(ref)) edit.removed.push(ref);
+      edit.added.push(next);
+    });
+  }
+  // Take a piece out of a room: one the owner placed, or a generated one.
+  unfurnish(id, ref) {
+    return this.furnishing('unfurnish', id, { ref: String(ref).slice(0, 60) }, (edit, room) => {
+      if (typeof ref === 'string' && ref.startsWith('f_')) {
+        const at = edit.added.findIndex((f) => f.id === city.validFurnitureId(ref));
+        if (at < 0) throw Error('No such piece in this room.');
+        edit.added.splice(at, 1);
+        return;
+      }
+      this.generatedPiece(room, ref);
+      if (!edit.removed.includes(ref)) edit.removed.push(ref);
+    });
+  }
+  // Give a room back as it was generated.
+  clearRoom(id) { return this.furnishing('clear-room', id, null, (edit) => { edit.added.length = 0; edit.removed.length = 0; }); }
+
+  // ---- one building as a file ---------------------------------------------------------------------
+  // The text of a building template: how the building looks, how big it is, and its room as
+  // furnished. No id, no place, no app, nothing else of this world.
+  exportBuilding(id) {
+    city.validId(id);
+    const s = this.read(), b = city.buildingById(s.seed, s.edits, id);
+    if (!b) throw Error('No such building in this city.');
+    // The room a building shows can come from the app assigned to it, and the app stays behind. The
+    // file then names that room, so the copy has the room the template was saved with.
+    const shown = city.roomKind(b), alone = city.roomKind({ type: b.type, style: b.style, ...(b.room ? { room: b.room } : {}) });
+    const room = shown && shown !== alone ? shown : b.room;
+    const building = { name: b.name, type: b.type, style: b.style, tint: b.tint, floors: b.floors, w: b.w, d: b.d, ...(room ? { room } : {}), roomKey: city.roomKeyOf(b) };
+    let t;
+    try { t = city.validBuildingTemplate({ format: city.BUILDING_FORMAT, building, ...(s.edits.rooms[id] ? { room: s.edits.rooms[id] } : {}) }); }
+    catch (e) { throw Error('This building cannot be saved as a template: ' + e.message); }
+    return JSON.stringify(t.room ? t : { format: t.format, building: t.building }, null, 2);
+  }
+  // Place a building from a template file around a spot. The store mints every id; a template's
+  // furniture has to fit the room the building gets here, or nothing is placed.
+  placeTemplate(text, at) {
+    if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > city.LIMITS.templateBytes) throw Error('A building template file is at most 64 KB.');
+    const t = city.parseBuildingTemplate(text);
+    if (!at || typeof at !== 'object' || Array.isArray(at)) throw Error('Say where the building goes.');
+    const b = city.validBuilding({ ...t.building, id: 'u_' + randomUUID(), x: Math.round(at.x - t.building.w / 2), z: Math.round(at.z - t.building.d / 2), rot: 0 });
+    if (!city.typeOf(b.type)) throw Error('That building type comes from a plugin that is not switched on.');
+    return this.change('place', b.id, { type: b.type, x: b.x, z: b.z, template: true }, (seed, edits) => {
+      if (edits.buildings.length >= city.LIMITS.buildings) throw Error(`A city keeps at most ${city.LIMITS.buildings} placed buildings.`);
+      this.fits(seed, edits, b);
+      edits.buildings.push(b);
+      if (t.room) {
+        if (Object.keys(edits.rooms).length >= city.LIMITS.rooms) throw Error(`A city keeps at most ${city.LIMITS.rooms} furnished rooms.`);
+        edits.rooms[b.id] = { added: t.room.added.map((f) => ({ ...f, id: 'f_' + randomBytes(4).toString('hex') })), removed: t.room.removed };
+        try { this.roomHolds(seed, edits, b.id); } catch (e) { throw Error('The template\'s furniture does not fit its room here: ' + e.message + ' Nothing was placed.'); }
+      }
       return { edits };
     });
   }
@@ -303,13 +472,17 @@ class CityStore {
     const s = this.read();
     const layout = city.validLayout({ format: city.FORMAT, seed: s.seed, name, edits: s.edits }), blank = city.emptyEdits();
     // What the owner never used is left out, so a plain city still reads in an earlier version of the app.
-    for (const k of ['posts', 'districts', 'blocks', 'props', 'models', 'theme']) if (JSON.stringify(layout.edits[k]) === JSON.stringify(blank[k])) delete layout.edits[k];
+    for (const k of ['posts', 'homes', 'wear', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme']) if (JSON.stringify(layout.edits[k]) === JSON.stringify(blank[k])) delete layout.edits[k];
     return JSON.stringify(layout, null, 2);
   }
   import(text) {
     if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > city.LIMITS.importBytes) throw Error('A city layout file is at most 512 KB.');
     const layout = city.parseLayout(text);
-    return this.change('import', null, { name: layout.name, seed: layout.seed }, () => ({ seed: layout.seed, edits: layout.edits }));
+    // A layout is a file from outside: a room it furnishes for a building this city does not have, or
+    // so that it could not be used, is left as generated, and the count is said.
+    const dropped = this.dropUnfit(layout.seed, layout.edits);
+    const out = this.change('import', null, { name: layout.name, seed: layout.seed, ...(dropped ? { roomsDropped: dropped } : {}) }, () => ({ seed: layout.seed, edits: layout.edits }));
+    return dropped ? { ...out, roomsDropped: dropped } : out;
   }
   // Start again from the seed. A readable document goes to the undo history; an unreadable one is
   // kept in the same table, marked damaged and never offered for undo, so nothing is thrown away.
@@ -318,10 +491,12 @@ class CityStore {
       const r = this.db.prepare('SELECT seed,edits FROM city_state WHERE singleton=1').get();
       let readable = true;
       try { city.validSeed(r.seed); city.validEdits(JSON.parse(r.edits)); } catch { readable = false; }
-      this.db.prepare('INSERT INTO city_history(seed,edits,damaged) VALUES (?,?,?)').run(String(r.seed), String(r.edits), readable ? 0 : 1);
+      // A row that is gone leaves nothing to keep; anything else is kept as it was found.
+      if (r) this.db.prepare('INSERT INTO city_history(seed,edits,damaged) VALUES (?,?,?)').run(String(r.seed), String(r.edits), readable ? 0 : 1);
       let seed = city.DEFAULT_SEED;
       try { seed = city.validSeed(r.seed); } catch {}
-      this.db.prepare('UPDATE city_state SET seed=?, edits=?, revision=revision+1 WHERE singleton=1').run(seed, JSON.stringify(city.emptyEdits()));
+      if (r) this.db.prepare('UPDATE city_state SET seed=?, edits=?, revision=revision+1 WHERE singleton=1').run(seed, JSON.stringify(city.emptyEdits()));
+      else this.db.prepare('INSERT INTO city_state(singleton,seed,edits,revision) VALUES (1,?,?,1)').run(seed, JSON.stringify(city.emptyEdits()));
       this.note('reset', null, { readable });
       return this.state();
     });

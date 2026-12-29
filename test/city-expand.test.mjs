@@ -230,8 +230,10 @@ function open3d(extra = {}) {
   const key = (k, type = 'keydown') => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); e.key = k; layer.querySelector('.city-canvas').dispatchEvent(e); };
   let clock = 0;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };
+  // A lift, a bus and a train are rides that take a few seconds (M13); these tests are about where they lead.
+  const rideOut = () => { for (let i = 0; layer.dataset.ride && i < 150; i++) tick(1); assert.equal(layer.dataset.ride, undefined, 'the ride never ended'); };
   // Stand at one of this place's doors and use it.
-  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.ok(p, `no point ${id} in ${space.id}`); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to)).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); };
+  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.ok(p, `no point ${id} in ${space.id}`); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to)).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); rideOut(); };
   const prompt = () => layer.querySelector('.city-use').textContent, place = () => layer.querySelector('.city-place').textContent;
   return { layer, view, said, calls, frames, key, tick, use, prompt, place };
 }

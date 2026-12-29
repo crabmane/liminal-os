@@ -9,8 +9,20 @@ import { normalizePrefs } from '../../core/city/index.mjs';
 let toolsOpen = false;
 
 export async function cityPanel({ call, act, say, node, button, row, text, box, openApp, city, hasPanel, finder, goRoom }) {
-  const s = await call('cityState'), all = directory(s.seed, validEdits(s.edits));
   const out = node('div', null, { class: 'city-panel' });
+  let s;
+  try { s = await call('cityState'); }
+  catch (e) {
+    // The saved city cannot be read. City Hall still opens, says so in the store's own words, and
+    // offers the one way back that cannot fail: the city from its seed. The unreadable copy is kept.
+    const again = button('Start the city again from its seed', () => act(async () => {
+      await call('cityReset'); await city.refresh?.();
+      say('The city starts again from its seed. The unreadable copy is kept in this world\'s file.');
+    }), true);
+    out.append(text(e.message, true), row(again), text('Starting again keeps the unreadable copy in this world\'s file and changes nothing else in this world. A backup of this world made before the damage still holds the city as it was.', true));
+    return out;
+  }
+  const all = directory(s.seed, validEdits(s.edits));
   out.append(text('The Infinite City is the same app laid out as streets. Every building that opens something is listed here, so you never have to walk to reach a tool.', true));
   const enter = button(city.active() ? 'Return to the city view' : 'Enter the city', () => { void city.open(); }, true);
   enter.id = 'city-enter';
@@ -18,7 +30,8 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
   if (city.active()) acts.push(button('Close the city view', () => { city.close(); say('City view closed.'); }));
   if (s.canUndo) acts.push(button('Undo last city change', () => act(async () => { await call('cityUndo'); await city.refresh(); say('Last city change undone.'); })));
   out.append(row(...acts));
-  out.append(text(`Seed “${s.seed}” · ${all.length} named buildings · ${s.counts.placed} placed, ${s.counts.changed} changed, ${s.counts.removed} removed by you. Blocks come back from the seed; only your changes are saved.`, true));
+  const furnished = Object.keys(s.edits?.rooms ?? {}).length;
+  out.append(text(`Seed “${s.seed}” · ${all.length} named buildings · ${s.counts.placed} placed, ${s.counts.changed} changed, ${s.counts.removed} removed by you${furnished ? `, ${furnished} ${furnished === 1 ? 'room' : 'rooms'} furnished` : ''}. Blocks come back from the seed; only your changes are saved.`, true));
 
   // The agent tracker: every agent on staff, what is recorded of it, and where it is in the city.
   await city.readLive?.();
@@ -31,12 +44,37 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
       const where = all.find((b) => b.id === p.place.buildingId), li = node('li');
       li.dataset.agent = p.id; li.dataset.pose = p.pose;
       li.append(node('strong', p.name), node('span', ' · ' + p.line.slice(p.name.length + 2) + ' ' + (p.place.space === 'room' ? 'Inside ' : 'By the door of ') + (where?.name ?? 'its workplace') + '.'));
-      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goToPerson(p.id)); }); go.setAttribute('aria-label', 'Go to ' + p.name + ' in the city'); li.append(row(go)); }
+      const goes = [];
+      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goToPerson(p.id)); }); go.setAttribute('aria-label', 'Go to ' + p.name + ' in the city'); goes.push(go); }
+      if (city.aboutPerson) { const card = button('About', () => { void city.open().then(() => city.aboutPerson(p.id)); }); card.setAttribute('aria-label', 'About ' + p.name + ': its record'); goes.push(card); }
+      if (goes.length) li.append(row(...goes));
       list.append(li);
     }
     tracker.append(list);
   }
   out.append(tracker);
+  // The city at work: every scene that is on, as a sentence, with the way there. The same sentences
+  // are on the buildings' cards; nobody has to walk the streets to learn what is going on.
+  const atWork = city.atWork?.() ?? [];
+  const work = box(node('h3', 'At work now'), text(atWork.length ? 'What the app recorded, as the city shows it: a lit sign over a door stands for one of these lines. Nothing here is made up, and a sign goes dark when the record no longer says so.' : 'No scene is on: no two agents on one project, no open task, no failed task in the last day, no memory kept and no token use recorded.', true));
+  work.classList?.add('city-work');
+  if (atWork.length) {
+    const list = node('ul', null, { class: 'city-scenes' });
+    for (const s of atWork) {
+      const where = all.find((b) => b.id === s.id), li = node('li');
+      li.dataset.scene = s.id; // not data-building: the directory below has one row per building under that name
+      li.append(node('strong', s.name), node('span', ' · ' + s.lines.join(' ')));
+      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goTo(where)); }); go.setAttribute('aria-label', 'Go to ' + s.name + ' in the city'); li.append(row(go)); }
+      list.append(li);
+    }
+    work.append(list);
+  }
+  // The one game: reached from here as well as from its cabinet in the Arcade.
+  if (city.playGame) out.append(box(node('h3', 'A game'), text('Lamp Round stands in the Arcade of the Entertainment District. It is a game and nothing else: it reads and changes nothing in this app, and keeps no score.', true),
+    row(button('Play Lamp Round', () => { void city.open().then(() => city.playGame()); }))));
+  const shown = city.overlay?.();
+  if (shown) work.append(text(`Map overlay: ${shown.title}. ` + shown.legend.map((e) => e.label).join('; ') + '.', true));
+  out.append(work);
   // The building tools: place, change, landscape, theme, layouts.
   const tools = node('details', null, { class: 'city-tools' }), summary = node('summary', 'Build and arrange the city');
   // The section stays open across a change: every tool redraws the panel, and an owner arranging a block presses several.

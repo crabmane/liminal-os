@@ -69,15 +69,15 @@ export function travelMenu(doc, { entries, find, pick, closed, heading = 'Fast t
 }
 
 // The building card: what a selected building is, what it opens, and the two things to do with it.
-export function buildingCard(doc, { enter, inside, go, live, staff, route, closedReason, closed }) {
+export function buildingCard(doc, { enter, inside, go, live, staff, route, closedReason, closed, work = null }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const box = el('div', 'city-card');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Building'); box.hidden = true;
-  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), who = el('p', 'city-card-staff'), way = el('p', 'city-card-route'), row = el('div', 'city-card-row');
+  const name = el('h3'), where = el('p', 'city-card-where'), about = el('p'), opens = el('p', 'city-card-opens'), now = el('p', 'city-card-live'), doing = el('p', 'city-card-work'), who = el('p', 'city-card-staff'), way = el('p', 'city-card-route'), row = el('div', 'city-card-row');
   const enterButton = el('button', null, 'Enter'), insideButton = el('button', null, 'Go inside'), goButton = el('button', null, 'Go there'), close = el('button', null, 'Close');
   for (const b of [enterButton, insideButton, goButton, close]) b.type = 'button';
   row.append(enterButton, insideButton, goButton, close);
-  box.append(name, where, about, opens, now, who, way, row);
+  box.append(name, where, about, opens, now, doing, who, way, row);
   let shown = null;
   enterButton.addEventListener('click', () => { const b = shown; api.close(); if (b) enter(b); });
   insideButton.addEventListener('click', () => { const b = shown; api.close(); if (b) inside?.(b); });
@@ -99,6 +99,9 @@ export function buildingCard(doc, { enter, inside, go, live, staff, route, close
       const reading = live?.(b) ?? null;
       now.textContent = reading ? 'Now: ' + reading.line + (reading.source === 'machine' ? ' Measured on this computer.' : '') : type?.live ? 'No live reading right now.' : 'Its lit windows are scenery: nothing is measured here.';
       now.dataset.state = reading?.state ?? 'scenery';
+      // The scenes this building shows for what the app recorded, each as a sentence.
+      const lines = work?.(b) ?? [];
+      doing.hidden = !lines.length; doing.textContent = lines.join(' ');
       // The agents whose workplace this is, each with what is recorded of it right now.
       const here = staff?.(b) ?? [];
       who.hidden = !here.length;
@@ -111,7 +114,59 @@ export function buildingCard(doc, { enter, inside, go, live, staff, route, close
       box.dataset.building = b.id; box.hidden = false;
       (why ? goButton : enterButton).focus?.();
     },
+    // One more sentence about what the app recorded, read after the card was opened (the Treasury's limits).
+    note(b, line) { if (shown !== b || !line) return; doing.hidden = false; doing.textContent = (doing.textContent ? doing.textContent + ' ' : '') + line; },
     close() { if (box.hidden) return; box.hidden = true; shown = null; closed?.(); },
+  };
+  return api;
+}
+
+// An agent's card (M17): who it is and what is recorded of it right now, where it works and lives,
+// what it wears, and under that the lines of its record (records.mjs), which arrive a moment later.
+// The card shows records; it changes none. "HR file" opens the app's own HR screen.
+export function personCard(doc, { go, file, closed }) {
+  const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // Classes of its own: the building card is found by `.city-card`, and a name has to mean one thing.
+  const box = el('div', 'city-person');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Agent'); box.hidden = true;
+  const name = el('h3'), now = el('p', 'city-person-now'), where = el('p', 'city-person-where'), worn = el('p', 'city-person-where'), status = el('p', 'city-person-status'), list = el('dl', 'city-person-record'), row = el('div', 'city-person-row');
+  status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+  const goButton = el('button', null, 'Go there'), fileButton = el('button', null, 'HR file'), close = el('button', null, 'Close');
+  for (const b of [goButton, fileButton, close]) b.type = 'button';
+  row.append(goButton, fileButton, close);
+  box.append(name, now, where, worn, status, list, row);
+  let shown = null;
+  goButton.addEventListener('click', () => { const p = shown; api.close(); if (p) go(p); });
+  fileButton.addEventListener('click', () => { const p = shown; api.close(); if (p) file?.(p); });
+  close.addEventListener('click', () => api.close());
+  box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); api.close(); } });
+  box.addEventListener('keyup', (e) => e.stopPropagation());
+  const api = {
+    element: box,
+    get person() { return shown; },
+    // p is one of peopleOf(...); about is { work, home, wears, canFile } in words.
+    show(p, about) {
+      shown = p;
+      name.textContent = p.name + (p.profession ? ' · ' + p.profession : '');
+      now.textContent = 'Now: ' + p.line; now.dataset.state = p.pose;
+      where.textContent = about.work + ' ' + about.home;
+      worn.textContent = about.wears;
+      status.textContent = 'Reading the records…';
+      list.replaceChildren(); list.hidden = true;
+      fileButton.hidden = !about.canFile;
+      box.dataset.agent = p.id; box.dataset.read = 'reading'; box.hidden = false;
+      close.focus?.();
+    },
+    // record is recordOf(...), or null when the agent is no longer on staff.
+    fill(p, record) {
+      if (shown !== p) return;
+      list.replaceChildren();
+      for (const line of record?.lines ?? []) { const dt = el('dt', null, line.label), dd = el('dd', null, line.text); dd.dataset.key = line.key; list.append(dt, dd); }
+      list.hidden = !record;
+      status.textContent = !record ? 'This agent is no longer on staff.' : record.unread.length ? 'From the app\'s records. Not read: ' + record.unread.join(', ') + '.' : 'From the app\'s records, read just now.';
+      box.dataset.read = record ? (record.unread.length ? 'partly' : 'read') : 'gone';
+    },
+    close() { if (box.hidden) return; box.hidden = true; shown = null; delete box.dataset.agent; closed?.(); },
   };
   return api;
 }

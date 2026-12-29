@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as city from '../src/core/city/index.mjs';
 import { parseHTML } from 'linkedom';
-import { cityView } from '../src/ui/city/view.mjs';
+import { cityView, helpLine } from '../src/ui/city/view.mjs';
 
 const SEED = city.DEFAULT_SEED;
 const edits = (over = {}) => ({ ...city.emptyEdits(), ...over });
@@ -150,10 +150,12 @@ function open3d(prefs = {}) {
   const key = (k, type = 'keydown') => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); e.key = k; layer.querySelector('.city-canvas').dispatchEvent(e); };
   let clock = 0;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };
-  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to ?? {})).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); };
+  // A lift, a bus and a train are rides that take a few seconds (M13); these tests are about where they lead.
+  const rideOut = () => { for (let i = 0; layer.dataset.ride && i < 150; i++) tick(1); assert.equal(layer.dataset.ride, undefined, 'the ride never ended'); };
+  const use = (space, id) => { const p = space.points.find((x) => x.id === id); assert.equal(view.stand(p.x, p.z) || view.stand(...Object.values(city.arrival(space, p.to ?? {})).slice(0, 2)), true, `cannot stand at ${id}`); tick(2); key('e'); tick(2); rideOut(); };
   const prompt = () => layer.querySelector('.city-use').textContent, place = () => layer.querySelector('.city-place').textContent;
   const menu = () => layer.querySelector('.city-rides'), stops = () => [...menu().querySelectorAll('li button')].map((b) => b.textContent);
-  const pick = (text) => { const b = [...menu().querySelectorAll('li button')].find((x) => x.textContent.startsWith(text)); assert.ok(b, 'no stop “' + text + '” among ' + stops().join(' | ')); b.click(); tick(2); };
+  const pick = (text) => { const b = [...menu().querySelectorAll('li button')].find((x) => x.textContent.startsWith(text)); assert.ok(b, 'no stop “' + text + '” among ' + stops().join(' | ')); b.click(); tick(2); rideOut(); };
   return { layer, view, said, calls, fleet, key, tick, use, prompt, place, menu, stops, pick };
 }
 
@@ -254,5 +256,35 @@ test('on the 2D map the stairs offer the stations at once, and a ride ends on th
   assert.ok(Math.hypot(at.x - transit.entrance.x, at.z - (transit.entrance.z + 5.4)) < 2, 'by the stairs of Transit station');
   assert.match(said.at(-1), /^Line B south, 1 stop: Transit station\. A ride is a change of place; no time passed\.$/);
   assert.equal(layer.querySelector('.city-use').textContent, 'E · Stairs down to Transit station');
+});
+
+test('the hints on screen name the keys as they are set, and what is in reach is said for a screen reader', async () => {
+  // As shipped, the line reads as it always did.
+  assert.equal(helpLine(), 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel');
+  const mine = { ...city.DEFAULT_KEYS, use: ['f'], enter: ['g'], forward: ['i'], left: ['j'], back: ['k'], right: ['l'], turnLeft: ['u'], turnRight: ['o'] };
+  assert.equal(helpLine(mine), 'I J K L walk · U and O turn · Shift sprints · F opens the nearest door · G goes inside · V camera · M map · T fast travel');
+  const ui = open3d({ keys: mine }), central = city.station(SEED, null, 1, 1);
+  await ui.view.open(); ui.tick(2);
+  const help = ui.layer.querySelector('.city-help').textContent, label = ui.layer.querySelector('.city-canvas').getAttribute('aria-label');
+  assert.equal(help, helpLine(mine));
+  assert.ok(label.includes('F opens the nearest door') && !label.includes('E opens'), 'the picture\'s own description teaches the same keys');
+  // The prompt names the key that works, and the same words reach a screen reader when they change.
+  const spoken = ui.layer.querySelector('.city-near');
+  assert.equal(spoken.getAttribute('aria-live'), 'polite'); assert.equal(spoken.getAttribute('role'), 'status');
+  assert.equal(spoken.textContent, '');
+  assert.equal(ui.view.stand(central.entrance.x, central.entrance.z + 5.4), true); ui.tick(2);
+  assert.equal(ui.prompt(), 'F · Stairs down to Central station');
+  assert.equal(spoken.textContent, 'F · Stairs down to Central station');
+  ui.key('e'); ui.tick(2);
+  assert.equal(ui.place(), '01 Central District', 'the old key does nothing');
+  ui.key('f'); ui.tick(2);
+  assert.match(ui.place(), /Central station/);
+  // Away from everything the line is emptied, so nothing stale is read out.
+  const far = open3d();
+  await far.view.open(); far.tick(2);
+  assert.equal(far.view.stand(central.entrance.x, central.entrance.z + 5.4), true); far.tick(2);
+  assert.notEqual(far.layer.querySelector('.city-near').textContent, '');
+  assert.equal(far.view.stand(36, 52), true); far.tick(2);
+  assert.equal(far.layer.querySelector('.city-near').textContent, far.layer.querySelector('.city-use').hidden ? '' : far.prompt(), 'the spoken line is the prompt while it shows, and empty when it does not');
 });
 

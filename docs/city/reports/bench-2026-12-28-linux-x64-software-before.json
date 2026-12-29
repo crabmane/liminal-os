@@ -1,0 +1,133 @@
+{
+  "tool": "scripts/bench-city.js",
+  "secondsPerMeasurement": 4,
+  "cases": [
+    {
+      "preset": "lite",
+      "solids": 229,
+      "picture": "301×180",
+      "blocks": 49,
+      "standing": {
+        "frames": 205,
+        "fps": 51,
+        "medianMs": 16.7,
+        "p95Ms": 33.4,
+        "worstMs": 33.5
+      },
+      "walking": {
+        "frames": 213,
+        "fps": 53,
+        "medianMs": 16.7,
+        "p95Ms": 33.4,
+        "worstMs": 33.5
+      }
+    },
+    {
+      "preset": "ps1",
+      "solids": 1198,
+      "picture": "402×240",
+      "blocks": 51,
+      "standing": {
+        "frames": 187,
+        "fps": 46.6,
+        "medianMs": 16.7,
+        "p95Ms": 33.4,
+        "worstMs": 33.4
+      },
+      "walking": {
+        "frames": 187,
+        "fps": 46.6,
+        "medianMs": 16.7,
+        "p95Ms": 33.4,
+        "worstMs": 33.4
+      }
+    },
+    {
+      "preset": "ps2",
+      "solids": 1905,
+      "picture": "750×448",
+      "blocks": 51,
+      "standing": {
+        "frames": 131,
+        "fps": 32.5,
+        "medianMs": 33.3,
+        "p95Ms": 33.4,
+        "worstMs": 50
+      },
+      "walking": {
+        "frames": 129,
+        "fps": 32,
+        "medianMs": 33.3,
+        "p95Ms": 33.4,
+        "worstMs": 50
+      }
+    },
+    {
+      "preset": "modern",
+      "solids": 2858,
+      "picture": "1180×705",
+      "blocks": 81,
+      "standing": {
+        "frames": 79,
+        "fps": 19.6,
+        "medianMs": 50,
+        "p95Ms": 66.6,
+        "worstMs": 66.7
+      },
+      "walking": {
+        "frames": 69,
+        "fps": 17.1,
+        "medianMs": 50.1,
+        "p95Ms": 66.7,
+        "worstMs": 83.2
+      }
+    },
+    {
+      "preset": "flat",
+      "solids": null,
+      "picture": null,
+      "blocks": null,
+      "standing": {
+        "frames": 241,
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 16.7,
+        "worstMs": 16.8
+      },
+      "walking": {
+        "frames": 241,
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 16.7,
+        "worstMs": 16.8
+      }
+    }
+  ],
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "os": "6.18.44-fc-v5796",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 4,
+    "memoryGb": 16,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true
+  },
+  "app": {
+    "version": "0.49.9",
+    "electron": "45.6.1",
+    "chrome": "156.0.8078.129",
+    "packaged": false
+  },
+  "date": "2026-12-28",
+  "air": {
+    "clock": "noon",
+    "season": "summer",
+    "weather": "clear"
+  },
+  "window": {
+    "width": 1180,
+    "height": 793,
+    "dpr": 1
+  }
+}

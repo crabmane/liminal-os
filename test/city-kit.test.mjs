@@ -184,7 +184,8 @@ test('every building has the same room every time, and every point in it can be 
     assert.deepEqual(city.interior(b), room, b.id);
     assert.ok(room.w >= 10 && room.w <= 24 && room.d >= 10 && room.d <= 20 && room.h === city.FLOOR);
     assert.equal(room.kind === 'empty', !city.opensOf(b), b.id + ': a building that opens nothing is an empty unit');
-    assert.deepEqual(room.points.map((p) => p.kind), city.opensOf(b) ? ['exit', 'app'] : ['exit']);
+    // The way out, the terminal where the building opens something, and in an arcade the one cabinet that is played (M16).
+    assert.deepEqual(room.points.map((p) => p.kind), [...(city.opensOf(b) ? ['exit', 'app'] : ['exit']), ...(room.kind === 'arcade' ? ['game'] : [])]);
     for (const p of room.parts) {
       const k = city.part(p.part), w = p.rot % 2 ? k.size[2] : k.size[0], d = p.rot % 2 ? k.size[0] : k.size[2];
       assert.ok(k, p.part);

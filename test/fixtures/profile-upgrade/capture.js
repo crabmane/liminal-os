@@ -133,6 +133,16 @@ function drive(source, profile) {
     const contract = require(path.join(source, 'src', 'core', 'city', 'index.mjs')), now = m.city.state();
     m.city.found([...contract.passagesOf(now.seed, now.edits, 0, 0).keys()][0]);
   });
+  // A room furnished by its owner: one piece of the kit stood in it and one generated piece taken out.
+  step('city-rooms', can(m.city, 'furnish'), () => {
+    m.city.furnish('central.user-settings', { part: 'sofa', x: 4, z: 15, rot: 1 });
+    m.city.unfurnish('central.user-settings', 'desk@6,6');
+  });
+  // An agent with a home of the owner's choosing and clothing chosen for its character.
+  step('city-persons', can(m.city, 'dress'), () => {
+    m.city.house('agent-1', 'central.user-settings');
+    m.city.dress('agent-1', { top: 2, bottom: 4, hat: 'cap' });
+  });
 
   step('pack', can(m.eco, 'install'), () => {
     for (const version of ['1.0.0', '1.1.0']) {

@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
@@ -320,6 +321,8 @@ const api = {
   cityRemove:(id)=>tools().city.remove(id),
   cityMove:(id,to)=>tools().city.move(id,to),
   cityAssign:(agentId,buildingId)=>tools().city.assign(agentId,buildingId),
+  cityHome:(agentId,buildingId)=>tools().city.house(agentId,buildingId),
+  cityWear:(agentId,wear)=>tools().city.dress(agentId,wear),
   cityDistrict:(id,change)=>tools().city.nameDistrict(id,change),
   cityBlock:(cx,cz,change)=>tools().city.landscape(cx,cz,change),
   cityTheme:(id)=>tools().city.setTheme(id),
@@ -332,9 +335,9 @@ const api = {
     const worldId=worlds.activeId;
     const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
     if(selected.canceled||!selected.filePaths?.[0])return null;
-    const file=selected.filePaths[0], st=fs.lstatSync(file);
-    if(!st.isFile()||st.size>cityContract.LIMITS.assetBytes)throw Error('Choose a .glb file of at most 2 MB.');
-    const bytes=new Uint8Array(fs.readFileSync(file));
+    // One opened handle answers for the file's kind, size and bytes (src/core/chosen-file.js).
+    const file=selected.filePaths[0], bytes=readChosen(file,cityContract.LIMITS.assetBytes);
+    if(!bytes)throw Error('Choose a .glb file of at most 2 MB.');
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
   },
@@ -345,6 +348,10 @@ const api = {
   cityModelUnplace:(id)=>tools().city.unplaceModel(id),
   cityProp:(input)=>tools().city.addProp(input),
   cityPropRemove:(id)=>tools().city.removeProp(id),
+  cityRoomAdd:(id,piece)=>tools().city.furnish(id,piece),
+  cityRoomMove:(id,ref,to)=>tools().city.refurnish(id,ref,to),
+  cityRoomRemove:(id,ref)=>tools().city.unfurnish(id,ref),
+  cityRoomClear:(id)=>tools().city.clearRoom(id),
   cityRestore:(id)=>tools().city.restore(id),
   citySeed:(seed)=>tools().city.setSeed(seed),
   cityUndo:()=>tools().city.undo(),
@@ -363,11 +370,36 @@ const api = {
     const worldId=worlds.activeId;
     const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
     if(selected.canceled||!selected.filePaths?.[0])return null;
-    const file=selected.filePaths[0], st=fs.statSync(file);
-    if(!st.isFile()||st.size>512*1024)throw Error('Choose a city layout file under 512 KB.');
-    const text=fs.readFileSync(file,'utf8');
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.importBytes);
+    if(!bytes)throw Error('Choose a city layout file under 512 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
     return tools().city.import(text);
+  },
+  // One building with its room as a file of its own. Written only where the owner chose, never over a file that is there.
+  cityBuildingExport:async(id)=>{
+    cityTypes();
+    const text=tools().city.exportBuilding(id);
+    const selected=await dialog.showSaveDialog(win,{title:'Save this building as a template',defaultPath:`liminal-building-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not save the building template.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  // A template is a file from outside: sized and read through one opened handle, decoded strictly, and checked by the city contract before anything is placed.
+  cityBuildingImport:async(at)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Place a building from a template',properties:['openFile'],filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.templateBytes);
+    if(!bytes)throw Error('Choose a building template file under 64 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and place the building again.');
+    cityTypes();
+    return tools().city.placeTemplate(text,at);
   },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a
@@ -609,7 +641,10 @@ else app.whenReady().then(() => {
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    catch (err) { return { error: err.code ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    // An error with a code is usually the system's (a file, the database) and may name a path, so only
+    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
+    // path and says how to recover, so its words are passed on as they are.
+    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
   });
   nightTimer = setInterval(() => {
     try {

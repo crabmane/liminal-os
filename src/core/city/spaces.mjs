@@ -20,6 +20,8 @@ import { station, stationName } from './transit.mjs';
 import { interior, roomKind, REACH } from './interior.mjs';
 import { LOOKS } from './looks.mjs';
 import { hits } from './kit.mjs';
+import { furnish } from './furnish.mjs';
+import { DEPTHS_DOOR, corridorOf, mallLevelOf } from './depths.mjs';
 
 const q = (v) => Math.round(v * 100) / 100;
 const chunkOf = (v) => Math.floor(v / CHUNK);
@@ -186,7 +188,8 @@ function placeDoor(room, order) {
   return spots.find(free) ?? spots[0] ?? { x: q(room.w / 2 - 2.4), z: q(room.d - 0.9), fx: q(room.w / 2 - 2.4), fz: q(room.d - 0.2), rot: 0 };
 }
 // A building's room as the city has it: interior(building) with a lift to the roof, stairs to the
-// service level and, in a few buildings, an unmarked door. Pure, like interior().
+// service level and, in a few buildings, an unmarked door, and then furnished as its owner left it
+// (furnish.mjs). Pure, like interior().
 export function roomOf(seed, edits, b) {
   const base = interior(b);
   if (!base) return null;
@@ -199,7 +202,10 @@ export function roomOf(seed, edits, b) {
   if (hasRoof(b)) link('lift', { roof: b.id }, 'Lift to the roof', ['se', 'east', 'sw', 'west']);
   if (goesDown(b)) link('down', { under: blockOfBuilding(b) }, 'Stairs down to the service level', ['sw', 'west', 'se', 'east']);
   if (passageOf(seed, edits, b)) link('hidden', { passage: b.id }, 'Unmarked door', ['westFar', 'eastFar', 'sw', 'se'], { hidden: true });
-  return room;
+  // One building of the Forgotten District has a door onto the depths (depths.mjs). Fiction, and the door says so.
+  if (b.id === DEPTHS_DOOR) link('depths', { corridor: 0 }, 'A corridor that is on no plan (fiction)', ['westFar', 'eastFar', 'west', 'east']);
+  // The doors are placed in the room as it was generated, so no piece of furniture ever moves one.
+  return furnish(room, edits?.rooms?.[b.id]);
 }
 
 // ---- following a link ---------------------------------------------------------------------------------
@@ -209,6 +215,8 @@ export function spaceAt(seed, edits, to) {
   if (!to || typeof to !== 'object') return null;
   if (to.under) { const space = under(seed, edits, to.under[0], to.under[1]); return space ? { kind: 'under', space, building: null } : null; }
   if (to.platform) return { kind: 'platform', space: platformOf(seed, edits, to.platform[0], to.platform[1]), building: null };
+  if (to.corridor !== undefined) { const space = corridorOf(seed, to.corridor); return space ? { kind: 'corridor', space, building: null } : null; }
+  if (to.mall !== undefined) { const space = mallLevelOf(seed, to.mall); return space ? { kind: 'mall', space, building: null } : null; }
   const id = to.room ?? to.passage ?? to.roof, b = id ? buildingById(seed, edits, id) : null;
   if (!b) return null;
   const space = to.room ? roomOf(seed, edits, b) : to.passage ? passageOf(seed, edits, b) : roofOf(b);
