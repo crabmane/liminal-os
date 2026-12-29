@@ -15,7 +15,7 @@ LIMINAL OS is a free, open-source, local-first AI operating environment that tur
 ### Current highlights
 
 - **AI workforce and Enterprise District:** local organization profiles, HR, employee autonomy and budgets, Training Academy, Knowledge Library, Memory Bank, Planning Room, Approval Office, Model Lab, cron schedules, CRM, Ledger and Campaign Desk. Each is connected to actual stored records and scoped workflows; no automatic external publishing.
-- **Your room:** a private room you furnish in 2D or 3D, with a PC whose desktop chats with your AI agents.
+- **Your room:** a private room you furnish in 2D, 3D or first person, with a PC whose desktop chats with your AI agents.
 - **Infinite City:** persistent, seeded districts, editable buildings and furnished rooms, transit rides, employee cards, operational overlays, original modular assets and a Cinematic graphics option with lighter presets and a 2D fallback.
 - **Productivity and offline tools:** Station Finder, Command Mode, workflow graphs, receipts, local memory, recovery, classic desktop, local-file Dream Radio and Palm Court screensaver.
 - **Three editions:** Electron has the broadest feature set; the separate Godot 2D and 3D previews share selected versioned contracts and explicit file handoffs, not a live database.
@@ -121,7 +121,7 @@ The station is an open world: walk out through the **Passage Gate**, or any door
 
 ## Your room
 
-Press **My room** in the dock for a private room of your own, in 2D or in 3D. **Decorate** gives you 100 pieces of furniture, walls, floors, light and furnished rooms to start from; everything can be recoloured, moved and undone. Sit down at the **PC** in it for a simulated desktop: chat with your AI agents (each message is an ordinary recorded task of that agent, or an approved crew chat), keep notes, draw pictures and hang them on your wall. The room belongs to its world and is in that world's backup. See [Your Room](docs/home/YOUR_ROOM.md).
+Press **My room** in the dock for a private room of your own, in 2D, in 3D or in first person (**F**). **Decorate** gives you 100 pieces of furniture, walls, floors, light and furnished rooms to start from; everything can be recoloured, moved and undone. Sit down at the **PC** in it for a simulated desktop: chat with your AI agents (each message is an ordinary recorded task of that agent, or an approved crew chat), keep notes, draw pictures and hang them on your wall. The room belongs to its world and is in that world's backup. See [Your Room](docs/home/YOUR_ROOM.md).
 
 ## The Infinite City
 

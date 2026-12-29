@@ -15,10 +15,10 @@
    Plain button, input, select, textarea, h3, p and pre are already dressed.
    A [data-first] element is focused when the window opens. */
 
-.home-pc{--pc-accent:#f2c14e;--pc-bg:#100e18;--pc-panel:#1b1826;--pc-edge:#4a4260;--pc-text:#f2ecdc;--pc-quiet:#bdb6cd;width:100%;height:100%;min-height:420px;overflow:hidden;color:var(--pc-text);font:14px/1.45 system-ui,sans-serif;text-align:left}
+.home-pc{--pc-accent:#f2c14e;--pc-bg:#100e18;--pc-panel:#1b1826;--pc-edge:#4a4260;--pc-text:#f2ecdc;--pc-quiet:#bdb6cd;width:100%;height:100%;overflow:hidden;outline:none;color:var(--pc-text);font:14px/1.45 system-ui,sans-serif;text-align:left}
 .home-pc[hidden]{display:none}
 .home-pc [hidden]{display:none!important}
-.home-pc .pc-screen{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:420px;overflow:hidden;background:#0b0a12}
+.home-pc .pc-screen{position:relative;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;background:#0b0a12}
 .home-pc .pc-desk{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
 .home-pc .pc-paper{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .home-pc .pc-hung{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -58,9 +58,10 @@
 .home-pc .pc-win:not(.pc-front){border-color:var(--pc-edge)}
 .home-pc .pc-title{display:flex;align-items:center;gap:2px;padding:2px 3px 2px 8px;background:var(--pc-accent);color:#17110a;cursor:move;touch-action:none;user-select:none;flex:none}
 .home-pc .pc-win:not(.pc-front) .pc-title{background:#242032;color:var(--pc-quiet)}
-.home-pc .pc-title:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.home-pc .pc-title:focus-visible{outline:2px solid #17110a;outline-offset:-4px}
 .home-pc .pc-title-text{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 13px/1.4 var(--pixel);letter-spacing:.06em}
 .home-pc button.pc-wbtn{width:26px;min-height:24px;height:24px;padding:0;background:#17110a;color:#fff2cf;box-shadow:inset 0 0 0 1px #ffffff40;font-size:15px;line-height:1}
+.home-pc .pc-title button.pc-wbtn:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 .home-pc .pc-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
 .home-pc .pc-status{flex:none;min-height:22px;padding:2px 28px 2px 8px;font:11px/1.6 var(--pixel);color:var(--pc-quiet);background:#08070e;border-top:1px solid var(--pc-edge)}
 .home-pc .pc-status.pc-bad{color:#ffb4a4}

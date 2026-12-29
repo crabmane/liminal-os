@@ -115,3 +115,16 @@ test('the 3D view leaves out the walls in the way and points at the thing and th
   const n = (o) => S.buildScene(room, o).lists.reduce((a, l) => a + l.length, 0); assert.ok(n({ hidden: new Set([0]) }) < n({ hidden: new Set() }), 'what hangs on a wall goes with it');
 });
 test('every light is one the 2D and the 3D view know', () => { for (const m of MOODS) { const room = R.change(make(add('desk_night', 2, 2)), { do: 'setting', mood: m.id }); assert.ok(drawPlan(room, { scale: 12 }).rgba.some((v) => v > 60)); } });
+
+test('a small thing that is moved onto a newer one rests on it, and takes along what it carries', () => {
+  const top = CATALOG.find((p) => p.sits === 'top' && p.tops.length && p.size[0] >= 0.2).id;
+  let r = make(add('desk_night', 3, 3), add(top, 2.6, 3), add(top, 3.4, 3)); const [d, a, b] = r.things.map((t) => t.id), up = (room, id) => R.levels(room).get(id);
+  r = R.change(r, { do: 'move', id: a, x: 3.4, z: 3 }); assert.equal(up(r, a).under, b); assert.ok(up(r, a).y > up(r, b).y); assert.equal(up(r, b).under, d);
+  const same = R.change(r, { do: 'move', id: a, x: 3.4, z: 3 }); assert.deepEqual(same.things.map((t) => t.id), r.things.map((t) => t.id), 'a move to the same place changes nothing');
+  const wall = R.change(r, { do: 'move', id: b, x: 0, z: 3 }), again = R.change(wall, { do: 'move', id: b, x: -2, z: 3 }); assert.deepEqual(again, wall, 'pushed on against the wall it is where it was');
+  // What it carries goes along and stays on it.
+  r = R.change(r, { do: 'move', id: b, x: 2.6, z: 3 }); assert.equal(up(r, a).under, b); assert.equal(up(r, b).under, d);
+});
+test('a stray control character in an answer never stops the next message', () => {
+  const goal = goalOf('And\u0007 now?', [{ message: 'Colours?', reply: 'hi \u001b[31mred' }]); assert.doesNotMatch(goal, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/); assert.match(goal, /hi \[31mred/); assert.match(goal, /And now\?$/); assert.equal(titleOf('a\u0000b'), 'Room chat: ab');
+});

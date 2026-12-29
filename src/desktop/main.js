@@ -665,7 +665,9 @@ else app.whenReady().then(() => {
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
   session.defaultSession.setSpellCheckerLanguages([]);
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+  // The page may ask for nothing but this: that the mouse turns the head in the first-person view of the
+  // owner's room, from the app's own window. The system lets go of the mouse on Escape whatever the page does.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'pointerLock' && !!win && wc === win.webContents));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
