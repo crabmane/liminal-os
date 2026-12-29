@@ -47,7 +47,7 @@ export const DISTRICTS=freeze([
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
     {tool:freeze(['Maintenance','maintenance']),more:freeze([freeze(['Midnight Bureau · fiction','case'])]),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
   D('dreamscape','10','The Dreamscape','DREAMSCAPE',[0,-195],4.5,'#ffa6e8','#b88fd0','Experiments and worldbuilding: furnish and theme the colony.',
-    {tool:freeze(['Layout Studio','layout'])}),
+    {tool:freeze(['Layout Studio','layout']),more:freeze([freeze(['Media Studio','studio'])])}),
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
     {enter:freeze([freeze(['Passage Gate','passage'])])}),
   D('hypernet','12','Hypernet Transit Hub','HYPERNET HUB',[0,218],4.5,'#8fb8ff','#36466a','Links to other machines and other worlds.',

@@ -2,6 +2,7 @@
 // screen publishes: a piece goes draft, review, approved, and "published" is your own record that
 // you put it out. Your approval is for the exact wording; an agent's draft is a proposal.
 import { nameAll } from './names.mjs';
+import { NOW, place, kindWord, typeWord } from './studio-panel.mjs';
 const KIND={post:'Post',email:'E-mail',article:'Article',ad:'Advertisement',page:'Page',other:'Other'};
 const STATE={draft:'Draft',review:'In review',approved:'Approved',published:'Published by you'};
 const RUN={planned:'Planned',running:'Running',finished:'Finished'};
@@ -9,13 +10,16 @@ const RUN={planned:'Planned',running:'Running',finished:'Finished'};
 // campaigns and pieces are named against them, so no two controls are ever called the same: not
 // when a piece is titled like its campaign, like a fixed label, or like the button of another piece.
 const FIXED={plan:'Plan a campaign',project:'New campaign project',name:'New campaign name',goal:'New campaign goal',audience:'New campaign audience',from:'New campaign first day',to:'New campaign last day',save:'Save new campaign',
-  add:'Add a piece',kind:'New piece kind',channel:'New piece channel',title:'New piece title',text:'New piece text',day:'New piece day',savePiece:'Save new piece',crm:'Sales Floor',approvals:'Approval Office',hq:'Executive Headquarters'};
+  add:'Add a piece',kind:'New piece kind',channel:'New piece channel',title:'New piece title',text:'New piece text',day:'New piece day',savePiece:'Save new piece',studio:'Media Studio',crm:'Sales Floor',approvals:'Approval Office',hq:'Executive Headquarters'};
 const CAMPAIGN={open:n=>'Open '+n,run:n=>'State of '+n,saveRun:n=>'Save state of '+n,close:n=>'Close '+n,remove:n=>'Remove '+n,keep:n=>'Keep '+n};
 const removeAll=(n,k)=>'Remove '+n+' and its '+k+(k===1?' piece':' pieces')+' for good';
 const PIECE={use:p=>'Use the proposal for '+p,drop:p=>'Drop the proposal for '+p,kind:p=>'Kind of '+p,channel:p=>'Channel of '+p,title:p=>'Title of '+p,text:p=>'Text of '+p,day:p=>'Day of '+p,
   save:p=>'Save '+p,leave:p=>'Leave '+p+' as it is',send:p=>'Send '+p+' for review',why:p=>'Reason to send back '+p,approve:p=>'Approve '+p+' as worded',back:p=>'Send '+p+' back',
   where:p=>'Where '+p+' was published',record:p=>'Record '+p+' as published by me',reword:p=>'Reword '+p,removeNow:p=>'Remove '+p+' for good',keep:p=>'Keep '+p,remove:p=>'Remove '+p,
-  agent:p=>'Agent to draft '+p,ask:p=>'Request for the draft of '+p,draft:p=>'Ask for a draft of '+p,drafting:p=>'Ask an agent for a draft of '+p};
+  agent:p=>'Agent to draft '+p,ask:p=>'Request for the draft of '+p,draft:p=>'Ask for a draft of '+p,drafting:p=>'Ask an agent for a draft of '+p,
+  pick:p=>'File to attach to '+p,attach:p=>'Attach the picked file to '+p};
+// The one name of a piece that also carries a number. No other control begins with “Detach”, so it is never heard like one.
+const detach=(p,k)=>'Detach file '+k+' from '+p;
 const every=table=>n=>Object.values(table).map(f=>f(n));
 // A script's line always carries its label: it is not AI.
 const SCRIPTED=' (scripted, not AI)';
@@ -68,6 +72,9 @@ export async function campaignsPanel(ctx){
       ...every(CAMPAIGN)(name),...Array.from({length:Math.max(desk.limits.pieces,x.pieces)+1},(_,k)=>removeAll(name,k))]});
     parts.push(node('h4','Pieces ('+x.list.length+')'));
     if(!x.list.length)parts.push(text('None yet.',true));
+    // The files a piece of this campaign can carry: approved, of the campaign's own project.
+    const media=await call('harnessMedia'), approved=media.productions.filter(m=>m.state==='approved'&&m.projectId===x.projectId&&media.kinds.file.includes(m.kind));
+    if(x.list.length)parts.push(text('A piece can carry files that you approved in the Media Studio for this project. '+(approved.length?'Attaching or detaching one makes a piece that is in review or approved a draft again.':'None is approved now.'),true));
     for(const p of x.list){
       const pn=pieces.get(p.id), scripted=p.proposalScripted?SCRIPTED:'', writing=p.proposalTaskStatus&&!['done','failed','cancelled'].includes(p.proposalTaskStatus);
       const bits=[node('strong',p.title),text([KIND[p.kind],p.channel,p.dueDay!=null?'for '+day(p.dueDay):'no day',STATE[p.state],p.state==='approved'?(p.approvalHolds?'approved as worded':'the approval is not for this wording'):''].filter(Boolean).join(' · '),true)];
@@ -85,7 +92,22 @@ export async function campaignsPanel(ctx){
           row(...(p.state==='draft'?[button(PIECE.use(pn),()=>act(async()=>{await call('harnessPieceUseProposal',p.id,p.revision);say('The proposal is now the text. It is still a draft.');}),true)]:[]),
             button(PIECE.drop(pn),()=>act(async()=>{await call('harnessPieceDropProposal',p.id,p.revision);say('Proposal dropped.');}))));
       }
-      if(ui.edit===p.id&&p.state!=='published'){
+      // The files that go with it, each with what is known of it now. What it takes to record the piece as published is asked of every one of them.
+      const editing=ui.edit===p.id&&p.state!=='published', gone=p.attachments.filter(a=>!a.approved||a.now==='missing');
+      p.attachments.forEach((a,i)=>bits.push(row(text('File '+(i+1)+': '+[a.name,kindWord(a.kind),'version '+a.version,typeWord(a.type),place(a.path),a.approved?'approved':'no longer approved',NOW[a.now]].join(' · ')),
+        ...(p.state==='published'||editing?[]:[button(detach(pn,i+1),()=>act(async()=>{const y=await call('harnessMediaDetach',p.id,{assetId:a.assetId},p.revision);say('Detached. The file and its production stay as they are.'+(y.state!==p.state?' The piece is a draft again.':''));}))]))));
+      if(p.state!=='published'&&!editing){
+        const left=approved.filter(m=>!p.attachments.some(a=>a.productionId===m.id&&a.approved));
+        if(p.attachments.length>=media.limits.attachments)bits.push(text('It carries '+p.attachments.length+' files, which is as many as a piece takes.',true));
+        else if(left.length){
+          const which=select(PIECE.pick(pn),left.map(m=>[m.id,m.name+' · '+kindWord(m.kind)]));
+          bits.push(row(field('Approved file',which),button(PIECE.attach(pn),()=>act(async()=>{
+            const file=(await call('harnessMediaItem',chosen(which))).assets.find(a=>a.approved);
+            if(!file)throw Error('This file is not approved any more. Look at it in the Media Studio.');
+            const y=await call('harnessMediaAttach',p.id,{assetId:file.id},p.revision);say('Attached, version '+file.version+': it was read whole just now.'+(y.state!==p.state?' The piece is a draft again.':''));}))));
+        }
+      }
+      if(editing){
         const f={kind:select(PIECE.kind(pn),kinds,p.kind),channel:line(PIECE.channel(pn),p.channel,desk.limits.channel),title:line(PIECE.title(pn),p.title,desk.limits.title),body:area(PIECE.text(pn),p.body,6),due:line(PIECE.day(pn),day(p.dueDay),10,{placeholder:'YYYY-MM-DD'})};
         bits.push(box(...(p.state==='approved'||p.state==='review'?[text('New wording is a new thing to approve: the piece goes back to draft.',true)]:[]),
           field('Kind',f.kind),field('Channel',f.channel),field('Title',f.title),field('Text',f.body),field('Day',f.due),
@@ -102,7 +124,9 @@ export async function campaignsPanel(ctx){
         }
         if(p.state==='approved'){
           const url=line(PIECE.where(pn),'',desk.limits.url,{placeholder:'https://… or leave empty'});
-          acts.push(url,button(PIECE.record(pn),()=>act(async()=>{await call('harnessPiecePublished',p.id,{url:url.value},p.revision);say('Recorded as published by you. The app published nothing.');})));
+          // Offered when every file could still be the approved one: each is read whole again before the record is made.
+          if(gone.length)bits.push(text('It cannot be recorded as published with “'+gone[0].name+'”: that file is '+(gone[0].approved?NOW.missing:'no longer approved')+'. Detach it, or see to it in the Media Studio.'));
+          else acts.push(url,button(PIECE.record(pn),()=>act(async()=>{await call('harnessPiecePublished',p.id,{url:url.value},p.revision);say('Recorded as published by you. The app published nothing.'+(p.attachments.length?' Each attached file was read again and is the approved one.':''));})));
         }
         if(p.state!=='published')acts.push(button(PIECE.reword(pn),()=>act(async()=>{ui.edit=p.id;ui.confirm=null;})));
         acts.push(...(ui.confirm===p.id?[button(PIECE.removeNow(pn),()=>act(async()=>{const r=await call('harnessPieceRemove',p.id,p.revision);ui.confirm=null;say('Piece removed.'+stopped(r));})),button(PIECE.keep(pn),()=>act(async()=>{ui.confirm=null;}))]
@@ -136,6 +160,6 @@ export async function campaignsPanel(ctx){
   if(!state.projects.length)adder.append(node('summary',FIXED.plan),text('A campaign belongs to a project, so an agent’s draft has somewhere to be a task. Create a project first.',true));
   else adder.append(node('summary',FIXED.plan),box(field('Project',nc.project),field('Name',nc.name),field('Goal',nc.goal),field('Audience',nc.audience),field('First day',nc.from),field('Last day',nc.to),
     row(button(FIXED.save,()=>act(async()=>{const y=await call('harnessCampaignCreate',{projectId:chosen(nc.project),name:nc.name.value,goal:nc.goal.value,audience:nc.audience.value,startsOn:date(nc.from.value),endsOn:date(nc.to.value)});ui.open=y.id;ui.edit=null;ui.confirm=null;say('Planned “'+y.name+'”.');}),true))));
-  out.append(adder,row(button(FIXED.crm,()=>open('crm')),button(FIXED.approvals,()=>open('approvals')),button(FIXED.hq,()=>open('hq'))));
+  out.append(adder,row(button(FIXED.studio,()=>open('studio')),button(FIXED.crm,()=>open('crm')),button(FIXED.approvals,()=>open('approvals')),button(FIXED.hq,()=>open('hq'))));
   return out;
 }
