@@ -508,17 +508,33 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   step starts nothing.
 - **A call** to an address on 127.0.0.1. The app's window answers it after the owner presses
   *Listen for calls*, until they stop it, change the world or close the app; with the app closed,
-  `harness serve` answers. The window's server knows a workflow's own address and nothing else of
+  `harness serve` answers. When another program runs the world, the page says so and offers no
+  listening. The window's server knows a workflow's own address and nothing else of
   the harness. Each workflow has a secret of
   its own, shown once and kept only as a hash; it opens nothing else, and the harness's own token
   does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
-  answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
-  is refused, and a body is JSON of at most 64 KB and at most 64 levels of lists and records.
+  answer. More than sixty wrong secrets in a minute close every address for a minute; a call without
+  a secret guesses nothing and does not count. A call from a web page is refused, known by the
+  headers that only a browser sends (`Origin`, `Sec-Fetch-Site`). A body is JSON of at most 64 KB
+  and at most 64 levels of lists and records; a larger one is answered 413. When the harness itself
+  could not note a call, the answer is 503, which tells the sender to send it again.
+- **A world that is left** keeps its runner, so its work goes on, and keeps no open port: the
+  address for calls closes and has to be opened again by the owner, and the worker link closes and
+  opens again when the owner is back in that world. Work whose model is on a worker waits in the
+  queue until then, in its place, and goes to no other model meanwhile. The agent shows as blocked,
+  and the task's record says why.
+- **From a terminal** `harness run --watch` and `harness serve` both look at files and commits and
+  keep the schedules until they are stopped. Only `serve` answers calls.
 - **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
   that have missed their turn look first. What changed while the app was closed starts its own
   workflow and is not taken as the new starting point.
-- **When the disk takes no more writes,** what was about to start waits. The runner says so once and
-  tries again every few seconds.
+- **When the disk takes no more writes,** what was about to start waits: a task, a call that came
+  in, a turn of a schedule, the next step of a run. Nothing is skipped or failed for it. What is
+  already done, a model's reply or the result of a tool, is kept in memory and written when there is
+  room, so no model is asked twice and no tool is run twice. The runner says so once, keeps it shown
+  while anything is unsaved, and tries again every few seconds. Stop All and cancelling work at once.
+  What is still unsaved when the world is closed is lost, and its task starts again from what was
+  last saved.
 - **What came in is data.** File names, commit subjects and the body of a call reach the run as a
   quoted block of at most 4,000 characters, of which an agent is shown at most the first 1,500,
   with control characters and hidden characters taken out, and with no line that can end the
@@ -542,7 +558,70 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
 
 Limits: a call that comes while nothing listens is lost, and the sender has to call again. The
 address is on this computer only: a service on the internet cannot reach it, and the app opens no
-way in.
+way in. A window that found the world held by another program does not take it over when that
+program ends; the app has to be opened again.
+
+#### Review of 4d: one round, 31 faults, all closed (2026-12-29)
+
+Three readers who had not seen how it was written read the change with the plan and the diff only
+(the looks and the runs, the address for calls, the screen with the command line and the tests), and
+a second reader tried to refute every finding. 31 different faults were confirmed, three of them
+high; some were seen by two of the readers. The high ones and the ones that changed how it works:
+
+- **A workflow could start itself for ever** (high) through a check that its own agent ran, which was
+  still stopping when the run was over. No look is taken now until such a check has ended.
+- **Changes made while the app was closed were lost** (high) when a schedule was due at the first
+  tick, because that run took them as its starting point. The watches look first now.
+- **The window went on answering calls for a world that was left** (high), while the page said it had
+  stopped and the new world's page said that nothing listens. The address closes with the change of
+  world, also when it was still being opened. The worker link had stayed open in the same way.
+- **`run --watch` ended after a tenth of a second** and watched nothing. It stays until it is stopped.
+- **A full disk** made the runner spin and answer nothing. It waits and tries again now.
+- **A look acts on what is true at that moment.** What another process switched off, edited or
+  deleted meanwhile no longer stops the runner, is not written over and starts nothing.
+- **Secrets are masked before anything is kept and before anything is cut,** in file names, commit
+  subjects and bodies, and a commit subject can no longer hide its own commit or make up a second one.
+- **One deep body of 64 KB held the harness up** for over two seconds. The depth is limited.
+- **A web page could close the addresses** for a minute at a time with pictures that point at them.
+- **A call sent behind a refused one** on the same connection started a run that its sender never heard
+  of. It is not noted now.
+- **The page claims only what is known:** which program may answer calls, how often it looks, that a
+  branch was switched to or the history was rewritten, and how much of a call an agent is shown.
+- **A new secret stays on the page** through a redraw that was under way, and goes from it when
+  another one replaced it.
+
+Each fix has a test that fails when the fix is taken out. The step in the real window now puts a file
+in the folder before the first look and checks that only the fields that go with a choice are to be
+seen. It was changed after its last run, has since been run by itself and passes; the whole window
+run is left to the hosted checks.
+
+#### A second look at the repair (2026-12-29)
+
+Two readers who had not made the repair read it again, one to find faults and one to refute them.
+Three faults were confirmed, all three in how the repair treated a full disk and a world that is left:
+
+- **A disk that filled in the middle of a task failed the task,** or left it waiting for ever, and
+  threw away what it had: a reply that was paid for, or the result of a tool that had run. The first
+  repair looked only at the start of a task. Every write after that is now kept in memory and tried
+  again in its order. A task that is cancelled while its reply waits ends as cancelled: the reply is
+  saved and counted, and nothing it asks for is done. After Stop All the reply is saved too, and the
+  task waits in the queue. When the world is closed there is one last try. What is refused then is
+  lost: the model is asked again when the world opens, a tool that only reads is run again, and any
+  other tool is not run again and the agent is told so.
+- **A task for a worker went elsewhere, or failed, once the owner changed worlds,** because a closed
+  link looked like a worker that is gone. With a permitted fallback its text went to another model
+  without need. It waits now, also when the worker is the second model of its route, and also in the
+  moments in which a world is opened and its link is not up yet. A question that was with the worker
+  when the world was left is asked again on return. A link the owner has switched off holds nothing:
+  the route goes on to its next model, as before.
+- **A run that did not fit in the database was skipped.** On a disk that is nearly full a large
+  write is refused and a small one is still taken, so the line that said "skipped" was saved in place
+  of the run, and the call or the turn was used up. In the same way a step or a whole run could be
+  marked as failed. A refused write is no reason for any of these now: the call, the turn and the
+  step wait.
+
+An error of any other kind still fails the task or uses up the turn, and says why, as before. Each
+of the three has a test that fails without its repair.
 
 ## Later phases
 

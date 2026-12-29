@@ -1143,6 +1143,7 @@ let app;
     const project = (await call('harnessState')).projects.find((x) => x.id === base.projectId);
     const watched = path.join(project.workspace, 'inbox');
     fs.mkdirSync(watched, { recursive: true });
+    fs.writeFileSync(path.join(watched, 'already-here.txt'), 'Here before anything looked.\n'); // an empty folder could start nothing anyway
     const data = await call('harnessWorkflowExportData', base.id);
     const flow = await call('harnessWorkflowImportData', { ...data, name: 'Inbox watch', schedule: null, trigger: null, steps: [{ id: 'look', kind: 'approval', title: 'Look at what came in', after: [] }] }, base.projectId);
     await p.click('#command-open', { timeout: 5000 });
@@ -1150,6 +1151,7 @@ let app;
     await click(p, 'Open Inbox watch');
     await p.selectOption('[aria-label="Start when"]', 'file.changed', { timeout: 10000 });
     await p.fill('[aria-label="Watched file or folder"]', 'inbox', { timeout: 5000 });
+    const seen = (name) => p.locator(`[aria-label="${name}"]`).isVisible(), forFiles = [await seen('Watched file or folder'), await seen('Cron expression')];
     await click(p, 'Save trigger');
     await waitFor(async () => (await call('harnessWorkflow', flow.id)).trigger?.on === 'file.changed');
     const looked = await waitFor(async () => { const w = await call('harnessWorkflowWatch', flow.id); return w.enabled && w.lastLook ? w : null; }, 60000);
@@ -1170,6 +1172,7 @@ let app;
     await p.selectOption('[aria-label="Start when"]', 'webhook', { timeout: 10000 });
     await click(p, 'Save trigger');
     await p.locator('.automation-watch[data-watch="webhook"]').waitFor({ state: 'attached', timeout: 10000 });
+    const forCalls = [await seen('Watched file or folder'), await seen('Cron expression')];
     await click(p, 'Make a new secret');
     const slot = p.locator('[data-hook-secret] pre');
     await waitFor(async () => /^[0-9a-f]{64}$/.test(await slot.textContent()));
@@ -1193,6 +1196,7 @@ let app;
     await call('harnessWorkflowDelete', flow.id);
     const parts = {
       firstLookStartsNothing: !!looked && startedByLooking === 0,
+      onlyTheFieldsThatGoWithIt: forFiles.join() === 'true,false' && forCalls.join() === 'false,false',
       startedByTheFile: run?.trigger === 'event' && /letter\.txt/.test(JSON.stringify(detail)),
       wordsInTheFileAreNot: !/delete everything/.test(JSON.stringify(detail)),
       waitedForTheOwner: run?.status === 'waiting' && !!waiting,

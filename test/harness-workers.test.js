@@ -399,6 +399,25 @@ test('a saved link whose port is busy opens by itself once the port is free', as
   assert.deepEqual(h.events.list({ limit: 100 }).filter((e) => e.type === 'worker.listening').map((e) => e.data), [{ host: '127.0.0.1', port: busy.port }]);
 });
 
+test('a try that was under way when the owner left the world opens nothing and asks for no other', async (t) => {
+  const busy = await busyPort(t);
+  const h = new Harness(tmp(t));
+  t.after(() => h.close());
+  save(h, '127.0.0.1', busy.port);
+  h.workers.retryWaits = [10];
+  const tried = h.workers.attempt(1);
+  await h.workers.leave();
+  await tried;
+  assert.equal(h.workers.retry, null);
+  await busy.free();
+  await h.workers.attempt(1);
+  await idleFor(40);
+  assert.equal(h.workers.status().listening, false);
+  assert.equal(await h.workers.resume(), null);
+  assert.equal(h.workers.status().listening, true, 'it opens when the owner is back');
+  await h.workers.unlisten({ forget: false });
+});
+
 test('turning the link off or closing the colony stops the tries, and an address that is away waits the longest', async (t) => {
   const busy = await busyPort(t);
   const h = new Harness(tmp(t));

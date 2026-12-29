@@ -155,6 +155,8 @@ class Harness {
     this.folder = fs.realpathSync(folder);
     this.now = now;
     this.onChange = () => {};
+    // Writes what is already done. The runner that executes this world keeps what the database refuses.
+    this.keep = (write) => write();
     this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
     this.events = new EventLog(this.db, { now });
     this.memory = new Memory(this);
@@ -476,12 +478,17 @@ class Harness {
     return woke;
   }
   // Cancels a task and every open sub-task under it. Returns the ids cancelled.
-  cancelTask(id, reason = 'Cancelled by the user.') {
-    const t = this.task(id);
-    if (TERMINAL.includes(t.status)) throw Error('That task has already finished.');
+  // A task that is not finished and its open sub-tasks, the deepest first. None when it is finished.
+  openTree(id) {
+    if (TERMINAL.includes(this.task(id).status)) return [];
     const ids = [];
     const visit = (tid) => { for (const c of this.all('SELECT id, status FROM tasks WHERE parent_id=?', tid)) { visit(c.id); if (!TERMINAL.includes(c.status)) ids.push(c.id); } };
     visit(id); ids.push(id);
+    return ids;
+  }
+  cancelTask(id, reason = 'Cancelled by the user.') {
+    const ids = this.openTree(id);
+    if (!ids.length) throw Error('That task has already finished.');
     for (const tid of ids) this.finish(tid, 'cancelled', { error: tid === id ? reason : 'Its parent task was cancelled.' });
     return ids;
   }

@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const tools = require('./tools');
+const { refusedWrite } = require('./db');
 const { keptTokens } = require('./auth');
 const { flat, hiddenFiles, hiddenCommits } = require('./comms-text');
 
@@ -420,7 +421,7 @@ class Watches {
         this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path, masker(h)), 'event');
       });
     } catch (e) {
-      if (!w) throw e; // the database itself could not be read
+      if (!w || refusedWrite(e)) throw e; // the database could not be read, or did not take it: what was noted waits
       h.events.transaction(() => { taken(); h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: clip(String(e.message || e), 500) }); });
     }
   }
@@ -442,7 +443,9 @@ class Watches {
   }
   // Throws unless this secret opens this workflow now. The server asks before it reads the body.
   // A wrong secret, an unknown workflow, one that is off and one without this trigger all get the
-  // same answer. Wrong calls are counted in memory only, so a flood cannot fill the record.
+  // same answer. Wrong calls are counted in memory only, so a flood cannot fill the record. A call
+  // without a secret guesses nothing and is not counted: a web page can send any number of those, and
+  // must not be able to close the addresses for the ones that have a secret.
   hookCheck(id, secret) {
     const now = this.h.now(), shut = () => this.shutAt != null && now >= this.shutAt && now - this.shutAt < MINUTE;
     const tooMany = () => Object.assign(Error('Too many wrong calls. Wait a minute.'), { status: 429 });
@@ -451,8 +454,10 @@ class Watches {
       WHERE x.workflow_id=? AND x.secret_sha IS NOT NULL AND w.enabled=1`, id) : null;
     const right = timingSafeEqual(sha256(typeof secret === 'string' ? secret : ''), x ? Buffer.from(x.secret_sha, 'hex') : sha256(randomBytes(32)));
     if (x && right) return;
-    this.wrong = [...this.wrong.filter((at) => at <= now && now - at < MINUTE), now];
-    if (this.wrong.length > WRONG_MAX) { this.wrong = []; this.shutAt = now; throw tooMany(); }
+    if (secret) {
+      this.wrong = [...this.wrong.filter((at) => at <= now && now - at < MINUTE), now];
+      if (this.wrong.length > WRONG_MAX) { this.wrong = []; this.shutAt = now; throw tooMany(); }
+    }
     throw Object.assign(Error('That address and secret start nothing here.'), { status: 401 });
   }
   // Notes one call. The tick starts the run, so a call made during Stop All waits. At most one is
@@ -480,7 +485,9 @@ class Watches {
     const seen = parse(x?.candidate)?.note, kept = parse(x?.pending_note), enabled = !!w.enabled;
     const note = seen && kept ? LOOK[kind].join(kept, seen) : seen ?? kept;
     const out = { id, on: t?.on ?? null, kind, enabled, path: t?.path ?? null, lastLook: x?.checked_at ?? null, pending: note ? brief(kind, note) : null,
-      pendingAt: x?.pending_at ?? null, problem: x?.problem ?? null, hasSecret: !!x?.secret_sha, bySize: 0, words: '', notes: [] };
+      pendingAt: x?.pending_at ?? null, problem: x?.problem ?? null, hasSecret: !!x?.secret_sha,
+      // The start of the kept hash: enough for a page to tell that a secret it still shows was replaced.
+      secretMark: x?.secret_sha?.slice(0, 12) ?? null, bySize: 0, words: '', notes: [] };
     if (!kind) { out.words = t ? 'Starts when a task in the project finishes.' : 'No event starts this workflow.'; return out; }
     if (kind === 'webhook') {
       out.words = !out.hasSecret ? 'It has no secret yet, so every call is refused.' : !enabled ? 'Off. Every call is refused.'

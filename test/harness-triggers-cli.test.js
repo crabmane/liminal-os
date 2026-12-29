@@ -237,3 +237,38 @@ test('harness serve says how many hooks are listening, and a call to one starts 
   assert.match(s.log, /workflow "Hook" started because of a call/);
   for (const hidden of [secret, second, token, 'private']) assert.ok(!s.log.includes(hidden));
 });
+
+// The program looks by the real clock, about every 10 seconds, and starts once two looks saw the same
+// change. The first look was taken here a minute ago, so the program looks as soon as it runs.
+test('run --watch stays until it is stopped, and a changed file starts its workflow once', async (t) => {
+  const w = world(t, { Files: { trigger: { on: 'file.changed' } } });
+  w.clock.now = Date.now() - 60000;
+  w.turn(0);
+  assert.ok(w.inside((h) => h.automation.watch(w.ids.Files)).lastLook, 'it has its starting point');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const watching = async () => {
+    const child = spawn(process.execPath, [path.resolve(__dirname, '../src/harness/cli.js'), 'run', '--watch', '--dir', w.dir], { stdio: ['ignore', 'pipe', 'pipe'], env });
+    const exited = once(child, 'exit'), r = { log: '', over: () => child.exitCode !== null || child.signalCode !== null,
+      until: async (said) => { for (let i = 0; i < 450 && !r.over() && !said.test(r.log); i++) await delay(100); assert.match(r.log, said); },
+      stop: async (signal) => { child.kill(signal); const [code] = await exited; if (process.platform !== 'win32') assert.equal(code, 0, 'stopping it is no failure: ' + signal); } };
+    for (const from of [child.stdout, child.stderr]) from.setEncoding('utf8').on('data', (c) => { r.log += c; });
+    t.after(async () => { if (!r.over()) { child.kill('SIGKILL'); await exited; } });
+    await r.until(/Watching\./);
+    return r;
+  };
+  const first = await watching();
+  await delay(1500);
+  assert.equal(first.over(), false, 'it is still there: ' + first.log);
+  fs.writeFileSync(path.join(w.ws, 'letter.txt'), 'one letter\n');
+  await first.until(/workflow "Files" run [0-9a-f]{8} is done \(event\)/);
+  await first.stop('SIGINT');
+  await (await watching()).stop('SIGTERM');
+  assert.deepEqual(w.inside((h) => h.automation.runs({ workflowId: w.ids.Files })).map((r) => [r.trigger, r.status]), [['event', 'done']]);
+});
+
+test('the help and a new secret name both places that answer calls', async (t) => {
+  const w = world(t, { Hook: { trigger: { on: 'webhook' } } });
+  const help = (await w.cli('help')).text.replace(/\s+/g, ' ');
+  assert.match(help, /calls only with 'serve', or in the app after “Listen for calls”/);
+  assert.match((await w.cli('workflow', 'hook', 'hook')).text, /Send a POST with JSON to http:\/\/127\.0\.0\.1:<port of harness serve or of the app’s window>\/v1\/hooks\//);
+});

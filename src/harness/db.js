@@ -471,4 +471,9 @@ function untrusted(db, sql, ...args) {
   });
 }
 
-module.exports = { openHarnessDb, migrate, tx, untrusted, MIGRATIONS, SCHEMA: MIGRATIONS.length };
+// The database did not take a write, and may take the same one later: another process holds it, it
+// cannot be written now, the disk failed or is full. Whatever was refused has not happened, and SQLite
+// may have undone the whole transaction with it, so a transaction it came through is always left.
+const refusedWrite = (e) => e?.code === 'ERR_SQLITE_ERROR' && [5, 8, 10, 13].includes(e.errcode & 255);
+
+module.exports = { openHarnessDb, migrate, tx, untrusted, refusedWrite, MIGRATIONS, SCHEMA: MIGRATIONS.length };

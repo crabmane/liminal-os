@@ -171,7 +171,8 @@ Commands
                                   changes (--path: one file or folder), when its repository has a
                                   new commit, or when a call comes in
                                   schedules and triggers fire while 'run --watch', 'serve' or the
-                                  desktop app keeps the world running; calls only with 'serve'
+                                  desktop app keeps the world running; calls only with 'serve',
+                                  or in the app after “Listen for calls”
   workflow hook <name>            a new secret for those calls, shown this once; the one before
                                   it stops working
   repo status|init|log|diff <project> [--file F]   the project's own Git repository
@@ -1322,7 +1323,7 @@ function workflowCommand(h, sub, rest, o, out) {
       const w = named(rest[0]), { secret } = a.hookSecret(w.id);
       out(`A new secret for “${w.name}”. It is shown this once; only its fingerprint is kept, and a secret made before it no longer works.`);
       out(`  ${secret}`);
-      out(`Send a POST with JSON to http://127.0.0.1:<port of harness serve>/v1/hooks/${w.id}`);
+      out(`Send a POST with JSON to http://127.0.0.1:<port of harness serve or of the app’s window>/v1/hooks/${w.id}`);
       out('  with the headers "Authorization: Bearer <the secret>" and "Content-Type: application/json"');
       if (!w.enabled) out(`The workflow is off, so every call is refused until you turn it on: workflow on "${w.name}"`);
       for (const n of a.watch(w.id).notes) out(`  ${n}`);
@@ -1536,7 +1537,9 @@ async function pluginCommand(h, sub, rest, o, out) {
   }
 }
 
+// Says how the worker link came up. The work that waited for it (hold) goes on now, link or no link.
 function linkUp(h, out, error) {
+  h.workers.release();
   const s = h.workers.status();
   if (error) out(`Worker link not opened: ${error}`);
   else if (s.listening) out(`Worker link open on ${s.host}:${s.port} (encrypted). Make join codes with: workers enroll, or POST /v1/workers/enroll`);
@@ -1698,13 +1701,17 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
   runner.onProblem = out;
+  if (watch) h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
     if (watch) {
       linkUp(h, out, await h.workers.resume());
       out('Watching. Ctrl+C stops (open tasks go back to the queue).');
-      await new Promise(resolve => process.once('SIGINT', resolve));
+      // The runner's own clock lets a program end when nothing else is under way. Here it is what keeps
+      // this one: with no agent at work it is all there is to wait for.
+      runner.timer.ref();
+      await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
       return 0;
     }
     await runner.idle();
@@ -1948,6 +1955,7 @@ async function main(argv, out = console.log) {
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         let api, observer, off;
         runner.onProblem = out;
+        h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);

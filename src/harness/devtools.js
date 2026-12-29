@@ -17,6 +17,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const tools = require('./tools');
+const { refusedWrite } = require('./db');
 
 const WIN = process.platform === 'win32';
 const GIT_TIMEOUT_MS = 30000;
@@ -127,7 +128,8 @@ function alive(pid) {
 class DevTools {
   constructor(h) {
     this.h = h;
-    this.live = new Map(); // check run id -> { kill }
+    this.live = new Map(); // check run id -> { kill }, until its result is written
+    this.made = new Map(); // project id -> the last commit made here, for a record that was refused
     this.noHooks = path.join(h.folder, 'no-hooks');
     this.gitTimeout = GIT_TIMEOUT_MS;
   }
@@ -345,8 +347,14 @@ class DevTools {
   commit(projectId, message, { by = 'user', author = null, agentId = null, taskId = null } = {}) {
     const p = this.repoOf(projectId);
     if (typeof message !== 'string' || !MESSAGE.test(message.trim())) throw Error('Write a commit message (1–500 characters).');
+    // The last commit was made, and its record did not come through: that one is recorded first. When
+    // nothing else is waiting, this is the same request coming again, and the commit is its answer.
+    const kept = this.made.get(p.id);
+    const lost = kept && !this.h.get("SELECT 1 AS x FROM events WHERE type='git.commit' AND json_extract(data,'$.sha')=?", kept.sha.slice(0, 12)) && this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim() === kept.sha ? kept : null;
+    if (lost) this.h.events.append('git.commit', { project: p.name, sha: lost.sha.slice(0, 12), files: lost.files, by: lost.by }, { agentId: lost.agentId, taskId: lost.taskId });
     const tooBig = this.stage(p.workspace), big = new Set(tooBig.map(f => f.path));
     const files = this.staged(p.workspace).length;
+    if (!files && lost?.message === message.trim()) { const { by: _, agentId: __, taskId: ___, ...c } = lost; return c; }
     if (!files) throw Error(tooBig.length ? `Nothing to commit. ${leftOut(tooBig)} Everything else matches the last commit.` : 'Nothing to commit: the workspace matches the last commit.');
     let name = author, email = AUTHOR_EMAIL;
     if (!name) {
@@ -356,8 +364,10 @@ class DevTools {
     this.unread(p.workspace, big.size ? this.moved(p.workspace).filter(f => big.has(f)) : [], this.gitEnv(), (env) =>
       this.git(p.workspace, ['-c', `user.name=${name.replace(/[<>\n]/g, '')}`, '-c', `user.email=${email.replace(/[<>\n\s]/g, '')}`, 'commit', '-q', '--no-verify', '-m', message.trim()], { env }));
     const sha = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
+    const c = { sha, short: sha.slice(0, 7), files, message: message.trim(), tooBig };
+    this.made.set(p.id, { ...c, by, agentId, taskId });
     this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by }, { agentId, taskId });
-    return { sha, short: sha.slice(0, 7), files, message: message.trim(), tooBig };
+    return c;
   }
   // The commits since the repository started (or was imported) as one mailbox patch, for
   // `git am` in the user's own checkout. This is the only way work leaves the workspace.
@@ -467,20 +477,28 @@ class DevTools {
     const finish = (status, exitCode, output) => {
       if (finished) return;
       finished = true;
-      this.live.delete(id);
       const text = tail(tools.redact(output.replace(/\r\n/g, '\n')), OUT_KEEP);
-      const ms = Math.max(0, h.now() - started);
+      const at = h.now(), ms = Math.max(0, at - started);
+      const record = () => {
+        if (h.db.isOpen) h.events.transaction(() => {
+          h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, at, id, 'running');
+          h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms }, owner);
+          this.prune(c.id);
+          onDone?.(this.checkRun(id));
+        });
+      };
+      const end = (note = '') => {
+        this.live.delete(id);
+        if (h.db.isOpen) h.changed();
+        settle({ ...(h.db.isOpen && !note ? this.checkRun(id) : { id, status, exitCode, output: text + note }), ms });
+      };
+      // The check has run: a result the database refuses waits in the runner and is written later, and
+      // the check stays live until then. With no runner to keep it, the result is told and says so.
+      const unsaved = (e) => end(`\n[This result could not be saved: ${e.errstr || e.message}]`);
       try {
-        if (h.db.isOpen) {
-          h.events.transaction(() => {
-            h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
-            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms }, owner);
-            this.prune(c.id);
-            onDone?.(this.checkRun(id));
-          });
-          h.changed();
-        }
-      } finally { settle(h.db.isOpen ? this.checkRun(id) : { id, status, exitCode, output: text }); }
+        const kept = h.keep(record);
+        if (kept instanceof Promise) kept.then(() => end(), unsaved); else end();
+      } catch (e) { if (refusedWrite(e)) return unsaved(e); end(); throw e; }
     };
     const env = scrubbedEnv();
     const exe = resolveProgram(c.program, env, [h.workspaces]);
@@ -588,11 +606,14 @@ class DevTools {
     }
     const a = this.h.get('SELECT created_at FROM approvals WHERE call_id=?', call.id);
     if (a && c.updatedAt > a.created_at) throw Error('The check was changed after the user approved this run, so it was not run. Ask again.');
-    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    const { done } = await this.h.keep(() => {
+      if (signal?.aborted) throw Error('Stopped before the check started.');
+      return this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    });
     const r = await done;
     const head = { passed: `Check “${c.name}” passed`, failed: `Check “${c.name}” failed (exit ${r.exitCode})`, timeout: `Check “${c.name}” ran out of time`,
       cancelled: `Check “${c.name}” was stopped`, error: `Check “${c.name}” could not run`, interrupted: `Check “${c.name}” was interrupted` }[r.status];
-    return { ran: r.status === 'passed' || r.status === 'failed', status: r.status, text: clip(`${head}. Command: ${c.command}\n${r.output}`, tools.OUT_MAX) };
+    return { ran: r.status === 'passed' || r.status === 'failed', status: r.status, ms: r.ms, text: clip(`${head}. Command: ${c.command}\n${r.output}`, tools.OUT_MAX) };
   }
   // What the approval card shows for a git_commit or run_check call.
   summary(call, t) {
