@@ -86,7 +86,9 @@ test('real app opens panels, inspects crew, prepares trips and clears local hist
   open();
   type('@kit');
   assert.equal(list.querySelector('img'), null);
-  key(input, 'Enter');
+  assert.equal($('finder-action').textContent, 'Inspect Kit <img>');
+  assert.equal($('finder-action').querySelector('img'), null);
+  $('finder-action').click();
   assert.match($('inspect').textContent, /Kit <img>/);
   open();
   type('no such station');
@@ -102,7 +104,8 @@ test('real app opens panels, inspects crew, prepares trips and clears local hist
   assert.doesNotMatch(list.textContent, /Recent/);
   assert.deepEqual(calls, [], 'map, preview and inspect use existing data only');
   type('>MEM');
-  key(input, 'Enter');
+  assert.equal($('finder-action').textContent, 'Open Memory Archive');
+  $('finder-action').click();
   assert.match($('panel').textContent, /^Memory Archive/);
   open();
   type('open memory archive');
@@ -110,6 +113,7 @@ test('real app opens panels, inspects crew, prepares trips and clears local hist
   key(input, 'Enter');
   assert.equal(dialog.open, true, 'command preview does not open on Enter in the search box');
   assert.equal($('finder-route').textContent, 'Confirm open panel');
+  assert.equal($('finder-action').hidden, true);
   $('finder-route').click();
   assert.equal(dialog.open, false);
   assert.match($('panel').textContent, /^Memory Archive/);

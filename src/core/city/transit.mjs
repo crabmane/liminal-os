@@ -64,8 +64,8 @@ const minutesOnFoot = (metres) => Math.max(1, Math.round(metres / WALK_SPEED / 6
 // Streets run on a grid, so the way on foot is counted along the grid, not as the crow flies.
 const along = (ax, az, bx, bz) => Math.abs(ax - bx) + Math.abs(az - bz);
 // How to get from a place on the street to a building: compare estimated journeys on foot,
-// subway, or a direct monorail or bus ride offered by the boarding menu. Walking is a grid-distance
-// estimate, not obstacle-aware navigation. Ties prefer walking, subway, monorail, then bus.
+// subway, a direct monorail or bus ride, or two selectable monorail rides. Walking is a grid-distance
+// estimate, not obstacle-aware navigation. Ties prefer walking, subway, direct monorail, bus, then a change.
 export function routeTo(seed, edits, from, building) {
   const tx = building.door[0], tz = building.door[1], metres = Math.round(along(from.x, from.z, tx, tz));
   const feet = { metres, minutes: minutesOnFoot(metres) };
@@ -80,13 +80,17 @@ export function routeTo(seed, edits, from, building) {
   if (monorail && monorail.minutes < (best === 'subway' ? subway.minutes : feet.minutes)) best = 'monorail';
   const bus = busRoute(seed, edits, from, tx, tz);
   if (bus && bus.minutes < ({ feet, subway, monorail }[best].minutes)) best = 'bus';
-  const words = best === 'bus'
+  const monorailTransfer = monorail ? null : monorailRoute(seed, edits, from, tx, tz, true);
+  if (monorailTransfer && monorailTransfer.minutes < ({ feet, subway, monorail, bus }[best].minutes)) best = 'monorail-transfer';
+  const words = best === 'monorail-transfer'
+    ? `By monorail with one change: about ${monorailTransfer.minutes} min. Walk to ${monorailTransfer.from.name} stop's lift (${monorailTransfer.walkIn} min), ${monorailWords(monorailTransfer.from, monorailTransfer.via)} to ${monorailTransfer.via.name}. Board again at its lift, ${monorailWords(monorailTransfer.via, monorailTransfer.to)} to ${monorailTransfer.to.name}, then ${monorailTransfer.walkOut} min on foot. On foot it is ${feet.minutes} min.`
+    : best === 'bus'
     ? `By bus: about ${bus.minutes} min. Walk to ${bus.from.name} (${bus.walkIn} min), ${busLineName(bus.from.line)} ${bus.to.block[1] > bus.from.block[1] ? 'south' : 'north'} to ${bus.to.name}, then ${bus.walkOut} min on foot. On foot it is ${feet.minutes} min.`
     : best === 'monorail'
     ? `By monorail: about ${monorail.minutes} min. Walk to ${monorail.from.name} stop's lift (${monorail.walkIn} min), ${monorailWords(monorail.from, monorail.to)} to ${monorail.to.name}, then ${monorail.walkOut} min on foot. On foot it is ${feet.minutes} min.`
     : best === 'feet' ? `On foot: about ${feet.minutes} min (${feet.metres} m).`
     : `By subway: about ${subway.minutes} min. Walk to ${a.name} station (${subway.walkIn} min), ${tripWords(subway.trip)} to ${b.name}, then ${subway.walkOut} min on foot. On foot it is ${feet.minutes} min.`;
-  return { feet, subway, monorail, bus, best, words };
+  return { feet, subway, monorail, bus, monorailTransfer, best, words };
 }
 
 // ---- the bus -------------------------------------------------------------------------------------------
@@ -173,18 +177,33 @@ export function monorailStops(seed, edits, dx, reach = 3) {
 function monorailRange(dx, reach = 3) {
   return [Math.max(-MONO_LIMIT, Math.min(0, dx - reach)), Math.min(MONO_LIMIT, Math.max(3, dx + reach))];
 }
-function monorailRoute(seed, edits, from, tx, tz) {
+function monorailRoute(seed, edits, from, tx, tz, transfer = false) {
   const origin = monorailStop(seed, edits, 0).x, spacing = DISTRICT_CHUNKS * CHUNK;
   const nearest = (x) => monorailStop(seed, edits, Math.round((x - origin) / spacing));
   const start = nearest(from.x), end = nearest(tx);
   if (!start || !end || start.id === end.id) return null;
   const [lo, hi] = monorailRange(start.grid);
-  if (end.grid < lo || end.grid > hi) return null; // the rider cannot select this direct journey
+  const direct = end.grid >= lo && end.grid <= hi;
+  let via = null;
+  if (transfer) {
+    if (direct) return null; // a second boarding can never improve a direct ride
+    // Only consider monotonic intermediate stops that appear in the first menu and
+    // are at most three columns from the destination. Any outside-core destination
+    // is offered on the second menu exactly when it is within that local reach.
+    // Clamp the nearest-to-destination candidate without enumerating a long line.
+    const west = end.grid < start.grid;
+    const first = Math.max(lo, Math.min(start.grid, end.grid) + 1, end.grid - 3);
+    const last = Math.min(hi, Math.max(start.grid, end.grid) - 1, end.grid + 3);
+    if (first > last) return null;
+    via = monorailStop(seed, edits, west ? first : last);
+    const [nextLo, nextHi] = monorailRange(via.grid);
+    if (end.grid < nextLo || end.grid > nextHi) return null;
+  } else if (!direct) return null; // the rider cannot select this direct journey
   const walkIn = minutesOnFoot(along(from.x, from.z, start.door.x, start.door.z));
   const walkOut = minutesOnFoot(along(end.door.x, end.door.z, tx, tz));
   // A fictional travel estimate, not the compressed on-screen animation duration.
-  const rideMinutes = Math.round((RIDE_WAIT + Math.abs(end.x - start.x) / MONO_SPEED / 60) * 10) / 10;
-  return { from: start, to: end, walkIn, walkOut, rideMinutes, minutes: Math.round(walkIn + rideMinutes + walkOut) };
+  const rideMinutes = Math.round((RIDE_WAIT * (via ? 2 : 1) + Math.abs(end.x - start.x) / MONO_SPEED / 60) * 10) / 10;
+  return { from: start, to: end, ...(via ? { via } : {}), walkIn, walkOut, rideMinutes, minutes: Math.round(walkIn + rideMinutes + walkOut) };
 }
 export const monorailWords = (from, to) => { const n = to.grid - from.grid; return n ? `${Math.abs(n)} ${Math.abs(n) === 1 ? 'stop' : 'stops'} ${n > 0 ? 'east' : 'west'}` : 'You are already there'; };
 // The four stops of the first plan as fast-travel entries. Picking one leads to its lift on the street.

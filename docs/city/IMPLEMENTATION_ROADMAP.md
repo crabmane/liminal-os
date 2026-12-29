@@ -120,6 +120,24 @@ Source implementation: the building card compares walking, subway, monorail and 
 
 Offline source validation: three bus route tests plus the five existing monorail planner tests passed. The new mounted building-card case awaits the locked DOM dependency and hosted validation. No acceptance gate is claimed.
 
+### M16 follow-up: one-change monorail directions (2026-12-29)
+
+The Electron building card compares an itinerary of two selectable monorail rides when
+the direct destination is outside the existing boarding menu. The bounded planner
+intersects the menu ranges, chooses a monotonic intermediate stop, and checks that the
+second destination is offered. The estimate includes both modeled waits, the ride distance,
+and walking to and from the actual lifts. A direction names the transfer stop and asks
+the traveler to board again; it does not board automatically or change saved state.
+Walking, subway, direct monorail and bus estimates still take precedence on ties.
+No live timetable, cross-mode transfers, or Godot parity is claimed.
+
+Source checks: 10/10 monorail and bus planner tests passed, including both directions,
+menu edges, actual saved stop names, unreachable legs and slower alternatives.
+CORE rehearsal, city contract regeneration and asset generation passed without
+generated changes. The mounted building-card regression selects each offered ride
+and verifies arrival at both lifts. Its execution and native package validation remain
+pending hosted tests; the local environment lacks the locked DOM dependency.
+
 ## Where the brief stands
 
 The owner's brief ends with a definition of completion and asks that completion be counted from
@@ -144,7 +162,7 @@ in; "hosted" means this repository's GitHub Actions runners.
 **Asked for in the brief and not built.** By its section:
 
 - *Districts (4).* More than one game (there is one, Lamp Round, since M16); the monorail is one
-  line (M16), and the route planner does not handle transfers between monorail rides; the Forgotten District's corridor that goes on and
+  line (M16), and the route planner handles one change between two selectable monorail rides in the Electron building card, but not longer multi-change itineraries or transfers between modes; the Forgotten District's corridor that goes on and
   its mall levels are rooms joined by doors (M16), not impossible geometry in one space. Travel
   between LIMINAL OS worlds goes through the World Directory's building, not by train.
 - *Population (5).* A schedule (an agent has no timetable: it is where its recorded state puts

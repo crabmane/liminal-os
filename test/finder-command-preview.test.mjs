@@ -24,7 +24,7 @@ test('fixed open phrases map only to approved panel IDs, never caller text or ex
 
 test('mounted Finder previews, explicitly confirms, and refuses stale command intent', () => {
   const previous=globalThis.document;
-  const fields=Object.fromEntries(['dialog','query','results','route','preview','clear','count','close'].map(k=>['finder-'+k,new Element()]));
+  const fields=Object.fromEntries(['dialog','query','results','route','action','preview','clear','count','close'].map(k=>['finder-'+k,new Element()]));
   globalThis.document={getElementById:k=>fields[k]};
   try {
     let world='a'; const calls=[];
@@ -45,5 +45,35 @@ test('mounted Finder previews, explicitly confirms, and refuses stale command in
     type('open treasury');route.fire('click');assert.equal(calls.length,1);assert.equal(calls[0][0].id,'treasury');assert.equal(calls[0][0].kind,'App');assert.equal(calls[0][1],false);assert.equal(finder.active(),false);
     route.fire('click');assert.equal(calls.length,1);
     finder.open();type('>TRS');assert.ok(results.children.length);input.fire('keydown',{key:'Enter'});assert.equal(calls.length,2);assert.equal(calls[1][0].id,'treasury');
+  } finally {if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
+
+test('explicit selected result actions follow app, crew and district selection without initiating work', () => {
+  const previous=globalThis.document;
+  const fields=Object.fromEntries(['dialog','query','results','route','action','preview','clear','count','close'].map(k=>['finder-'+k,new Element()]));
+  globalThis.document={getElementById:k=>fields[k]};
+  try {
+    let world='a', crew=[{id:'kit',label:'Kit <img>',role:'Builder',status:'idle'}];
+    const calls=[];
+    const finder=stationFinder({
+      node:(_tag,text,attrs)=>Object.assign(new Element(attrs),{textContent:text??''}),
+      snapshot:()=>({world,from:'nexus',crew,pins:[]}),
+      navigate:(...args)=>calls.push(args),
+    });
+    const input=fields['finder-query'],action=fields['finder-action'],route=fields['finder-route'];
+    const type=value=>{input.value=value;input.fire('input');};
+    finder.open(); type('>MEM');
+    assert.equal(action.textContent,'Open Memory Archive'); assert.equal(action.hidden,false);
+    action.fire('click'); assert.equal(calls[0][0].id,'memory'); assert.equal(calls[0][1],false);
+    finder.open(); type('@kit');
+    assert.equal(action.textContent,'Inspect Kit <img>'); assert.equal(action.hidden,false);
+    crew=[]; action.fire('click'); assert.equal(calls.length,1); assert.equal(action.hidden,true);
+    type('#04'); assert.match(action.textContent,/^Visit /); assert.equal(route.hidden,false);
+    action.fire('click'); assert.equal(calls[1][0].kind,'District'); assert.equal(calls[1][1],false);
+    finder.open(); type('#04'); input.value='>MEM'; action.fire('click'); assert.equal(calls.length,2);
+    type('>MEM'); world='b'; action.fire('click'); assert.equal(calls.length,2); assert.equal(finder.active(),false);
+    finder.open(); type('=2+2'); assert.equal(action.hidden,true); action.fire('click');
+    type('open treasury'); assert.equal(action.hidden,true); action.fire('click'); assert.equal(calls.length,2);
+    type('nothing matches'); assert.equal(action.hidden,true);
   } finally {if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });

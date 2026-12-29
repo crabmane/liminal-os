@@ -73,7 +73,7 @@ class Element {
 }
 test('mounted Station Finder renders calculations as inert live text, never navigates or saves them, and clears on close', () => {
   const previous=globalThis.document;
-  const fields=Object.fromEntries(['dialog','query','results','route','preview','clear','count','close'].map(k=>['finder-'+k,new Element()]));
+  const fields=Object.fromEntries(['dialog','query','results','route','action','preview','clear','count','close'].map(k=>['finder-'+k,new Element()]));
   globalThis.document={getElementById:k=>fields[k]};
   try {
     let reads=0; const calls=[];
