@@ -5,7 +5,7 @@ import { part, CATALOG, GROUPS, WALLS, FLOORS, VIEWS, MOODS } from '../../core/h
 import * as R from '../../core/home/room.mjs';
 import { IDEAS } from '../../core/home/ideas.mjs';
 import { createRenderer } from '../city/gl.mjs';
-import { createDetail, worthTrying } from '../city/cine/detail.mjs';
+import { createDetail, worthTrying, drawsInSoftware } from '../city/cine/detail.mjs';
 import { drawPlan, drawPiece, readPlan, turnRoom, turnBack, RISE, MARK } from './plan.mjs';
 import * as S from './scene.mjs';
 import { createPc } from './pc.mjs';
@@ -183,7 +183,9 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   const shownOwner = () => (inside ? null : me);
   const ghostOf = () => { if (!hand?.at) return null; const p = part(hand.part); return R.settle(room.size, { id: 'ghost', part: p.id, rot: 0, ...hand.at, ...(hand.more ?? {}), ...(p.sits === 'wall' && hand.at.y === undefined ? { y: p.y ?? 1.2 } : {}) }); };
-  const screenHex = () => (R.ACCENTS.find((a) => a.id === state?.desk.accent) ?? R.ACCENTS[0]).hex;
+  // What the PC's screen looks like from across the room: the colour of its wallpaper.
+  const PAPER_GLOW = { skyline: '#6f94f0', dunes: '#f0935a', grid: '#d880e0', rain: '#58c8d4', static: '#a9b8c8' };
+  const screenHex = () => PAPER_GLOW[state?.desk.paper] ?? (R.ACCENTS.find((a) => a.id === state?.desk.accent) ?? R.ACCENTS[0]).hex;
   function box() { const r = ui.stage.getBoundingClientRect?.() ?? {}; return { w: r.width || 0, h: r.height || 0, x: r.left || 0, y: r.top || 0 }; }
   // The part of the stage no tool covers, for the 2D picture.
   function clearSpace(b) { const side = decorating ? Math.min(330, b.w * 0.42) : 0; return { x: side, y: 54, w: Math.max(120, b.w - side), h: Math.max(100, b.h - 54 - 54) }; }
@@ -213,7 +215,8 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     const b = box(); if (!renderer || !(b.w > 0) || !(b.h > 0)) return;
     if (fine && renderer.whyNotFine) { noFine = true; fine = false; stale = true; }
     lookFine(dt);
-    if (!fine && !dirty && !stale) return;
+    // A computer that draws with its processor gets a quick picture while something moves and a sharp one when it rests.
+    if (!fine && !dirty && !stale) { if (!rough || now - movedAt < 160) return; rough = false; } else if (!fine) { rough = drawsInSoftware(renderer.name) !== false; movedAt = now; }
     const aspect = b.w / b.h, moving = still() ? 0 : now / 1000;
     let c = inside ? S.insideOf(me, aspect, room.size, me.pose === 'sit' ? -0.75 : me.pose === 'lie' ? -1.25 : 0) : S.cameraOf(cam, aspect, room.size, clearSpace(b).x / b.w);
     if (seat) c = S.between(seat.from ?? (seat.from = shot ?? c), S.facing(seat.thing, lv.get(seat.thing.id)?.y ?? 0, aspect), seat.at);
@@ -224,7 +227,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     S.upload(renderer, S.buildOwner(room, shownOwner(), { fine, screen: screenHex() }), 1);
     dirty = stale = false;
     const env = S.PLAIN_ENV;
-    renderer.draw({ viewProj: c.viewProj, cam: c.eye, pitch: 0, env, preset: fine ? { id: 'cine', fine: true, height: 0, lines: 1440, dpr: 2 } : { id: 'room', height: 0, dpr: 2, windows: false, snap: false, dither: false, fog: 0 }, time: moving, cssWidth: b.w, cssHeight: b.h, dpr: win.devicePixelRatio || 1, cull: false,
+    renderer.draw({ viewProj: c.viewProj, cam: c.eye, pitch: 0, env, preset: fine ? { id: 'cine', fine: true, height: 0, lines: 1440, dpr: 2 } : { id: 'room', height: 0, dpr: 2, windows: false, snap: false, dither: false, fog: 0 }, time: moving, cssWidth: b.w, cssHeight: b.h, dpr: fine ? win.devicePixelRatio || 1 : rough ? 1 : 2, cull: false,
       ...(fine ? { now: now / 1000, hours: 22, sky: null, theme: null, eye: c.eye, forward: c.forward, half: 0, focus: [c.target[0], c.target[2]], aspect, zoomScale: 0.5 / Math.tan(c.fov / 2), indoor: { w: room.size.w, d: room.size.d, h: room.size.h, wall: room.finish.wall.a }, lamps: [], level: detail.frame(dt) } : {}) });
     if (fine && state.desk.light === 'auto' && detail.tooMuch) { noFine = true; tell('The rich light was too slow on this computer, so the simple one is used.'); }
   }
@@ -309,7 +312,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     me.x = x; me.z = z; me.y = under + oy; me.yaw = yawOf(t.rot); me.pose = p.use === 'lie' ? 'lie' : 'sit'; me.on = t.id; me.path = []; touch(); draw();
   }
   // To the PC: the chair before it if there is one, then into its screen.
-  let seat = null;
+  let seat = null, rough = false, movedAt = 0;
   function sitAtPc(id = null, app = null) {
     const t = room?.things.find((o) => (id ? o.id === id : part(o.part).use === 'pc'));
     if (!t) { tell('There is no PC in your room. Put one on a desk: Decorate, Screens and sound.'); return; }
@@ -404,7 +407,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   function putDown(at, again = false) {
     const p = part(hand.part), op = { do: 'add', part: p.id, x: at.x, z: at.z, rot: at.rot ?? hand.rot, ...(hand.more ?? {}), ...(p.sits === 'wall' ? { y: at.y ?? p.y ?? 1.2 } : {}) }, last = room.things.length;
-    if (!again) hand = null;
+    if (!again) { hand = null; tell(''); }
     void ask(op).then(() => { if (room && room.things.length > last && !again) { chosen = room.things.at(-1).id; touch(); draw(); } });
   }
   function turnIt(by = 1) {

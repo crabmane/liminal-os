@@ -4,8 +4,9 @@
 // how high that is and which thing it belongs to. So lamps light what is really near them, a press finds
 // the thing under it, and the tests can look at the picture. It works on every computer.
 import { part, MOODS } from '../../core/home/catalog.mjs';
-import { levels } from '../../core/home/room.mjs';
+import { levels, INKS, DOTS } from '../../core/home/room.mjs';
 import { wallRects, floorRects, viewRects } from '../../core/home/finish.mjs';
+import { letterRects } from '../../core/home/letters.mjs';
 
 export const RISE = 0.55;  // how far a metre of height lifts a dot, against a metre of floor
 export const THICK = 0.16; // the walls
@@ -77,9 +78,16 @@ export function solidsOf(t, y, { pictures = null, view = null, screen = null } =
     add(mesh, ox, oy, oz, sx, sy, sz, kind === 'glow' && !on ? dim(hex) : hex, glow, mesh === 'wedge');
   }
   if (p.pane && view) for (const [u, v, su, sv, hex, glow] of viewRects(view, p.pane.w, p.pane.h, Math.round(t.x * 10 + t.z * 7))) add('box', p.pane.x - p.pane.w / 2 + u + su / 2, p.pane.y + v, p.pane.z + 0.004, su, sv, 0.006, hex, glow);
+  if (p.text && t.text) { const { x, y: ty, z, w, h } = p.text, ink = inkOn(p, colour, on); for (const [u, v, su, sv] of letterRects(t.text, w * 0.92, h * 0.86)) add('box', x + u + su / 2, ty + h * 0.07 + v, z + 0.004, su, sv, 0.006, ink.hex, ink.glow); }
   const pic = p.picture && t.pic && pictures?.get(t.pic);
   if (pic) for (const [u, v, su, sv, hex] of dotsOf(pic)) add('box', p.picture.x + (u - 0.5 + su / 2) * p.picture.w, p.picture.y + v * p.picture.h, p.picture.z + 0.004, su * p.picture.w, sv * p.picture.h, 0.006, hex, false);
   return out;
+}
+// What a board is written in: its own light when it is a sign that is on, else dark on light or light on dark.
+function inkOn(p, colour, on) {
+  const { x, y, z, h } = p.text, back = p.solids.filter((s) => Math.abs(s[1] - x) <= s[4] / 2 && s[2] <= y + h / 2 && s[2] + s[5] >= y + h / 2 && s[3] + s[6] / 2 <= z + 0.02).sort((a, b) => b[3] + b[6] / 2 - a[3] - a[6] / 2)[0], [r, g, b] = rgbOf(back ? colour(back[7]) : '#ffffff'), light = r * 0.3 + g * 0.59 + b * 0.11 > 120;
+  if (p.switch && back?.[8] !== 'glow') { const lamp = p.solids.find((s) => s[8] === 'glow'), hex = lamp ? colour(lamp[7]) : colour('$a'); return on ? { hex, glow: true } : { hex: dim(hex), glow: false }; }
+  return { hex: light ? '#1a1428' : '#f6f0e2', glow: false };
 }
 const dim = (hex) => { const [r, g, b] = rgbOf(hex); return '#' + [r, g, b].map((v) => Math.round(v * 0.34 + 18).toString(16).padStart(2, '0')).join(''); };
 // A picture as rows of same-coloured dots: [u, v, width, height, colour], each from 0 to 1, v upwards.
@@ -98,7 +106,6 @@ export function dotsOf(pic) {
   rowsCache.set(pic, out);
   return out;
 }
-import { INKS, DOTS } from '../../core/home/room.mjs';
 const INK = Object.fromEntries([...DOTS].map((c, i) => [c, INKS[i]]));
 
 // The owner as a few solids that face south, standing at the origin. pose: 'stand', 'walk' (stride is

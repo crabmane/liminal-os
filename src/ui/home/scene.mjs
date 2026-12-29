@@ -113,7 +113,7 @@ const CLOTHY = new Set(['beds', 'seats']), WOODY = new Set(['tables', 'storage',
 function madeOf(p, c) { return p.group === 'rugs' ? MAT.carpet : CLOTHY.has(p.group) ? (c === '$b' ? MAT.wood : c[0] === '$' ? MAT.cloth : MAT.plain) : WOODY.has(p.group) ? (c[0] === '$' ? MAT.wood : MAT.plain) : MAT.plain; }
 const FLOOR_MAT = { planks: 'wood', herringbone: 'wood', boards: 'wood', parquet: 'wood', carpet: 'carpet', shag: 'carpet', concrete: 'concrete', tiles: 'tile', checker: 'tile', terrazzo: 'tile', hex: 'tile' };
 const WALL_MAT = { brick: 'brick', planks: 'wood', panels: 'wood', wainscot: 'wood', concrete: 'concrete', tiles: 'tile' };
-const GLOW = 1.05;
+const GLOW = 1.05, PLAIN_GLOW = 0.66; // the plain look adds the day's light to what glows, so its colour is taken down or every lamp is white
 // The light the plain look is drawn under. The lamps are already in the colours; this only tells the sides of a thing apart.
 export const PLAIN_ENV = Object.freeze({ sun: [0.33, 0.86, 0.39], sunColor: [0.44, 0.43, 0.42], ambient: [0.62, 0.62, 0.64], fog: [0.035, 0.028, 0.055], zenith: [0.012, 0.01, 0.024], fogDensity: 0, night: 0.62, wet: 0 });
 export const lists = (fine) => (fine ? SHAPES : Object.keys(MESH)).map(() => []);
@@ -127,7 +127,7 @@ export function buildScene(room, { fine = false, hidden = new Set(), pictures = 
   // One solid. up: how much of its light is taken as falling from above; made: its material in the fine look.
   const add = (mesh, x, y, z, sx, sy, sz, hex, { glow = false, turn = 0, made = MAT.plain, up = null, k = 1 } = {}) => {
     let c = hexRgb(hex);
-    if (glow) c = c.map((v) => v * GLOW * k); else if (!fine) {
+    if (glow) c = c.map((v) => v * (fine ? GLOW : PLAIN_GLOW) * k); else if (!fine) {
       const l = up === null ? mix(lightAt(room.mood, lamps, x, y + sy / 2, z, true), around(room.mood, lamps, x, y + sy / 2, z)) : up ? lightAt(room.mood, lamps, x, y + sy, z, true) : around(room.mood, lamps, x, y + sy / 2, z);
       c = c.map((v, i) => Math.min(1.4, v * Math.min(2.1, l[i]) * 1.06 * k));
     }
@@ -152,7 +152,8 @@ export function buildScene(room, { fine = false, hidden = new Set(), pictures = 
   for (const t of things) {
     const p = part(t.part), y = lv.get(t.id).y, held = t.id === 'ghost', picked = t.id === chosen;
     if (p.sits === 'wall' && hidden.has(wallOf(t.rot)) && !held && !picked) continue;
-    if (p.sits === 'floor' && !fine) { const [hx, hz] = halves(p, t.rot); add('box', t.x, 0.001, t.z, 2 * hx + 0.1, 0.003, 2 * hz + 0.1, '#0a0812', { k: 0.9 }); }
+    // What stands on the floor darkens it a little; the fine look finds that out by itself.
+    if (p.sits === 'floor' && !fine && y === 0) for (const [ox, oz, fw, fd] of p.feet) { const [x, z] = spot(t, ox, oz), [a, b] = t.rot % 2 ? [fd, fw] : [fw, fd]; add('box', x + 0.02, 0.001, z + 0.02, a + 0.07, 0.003, b + 0.07, f.floor.b, { k: 0.5, up: true }); }
     // solidsOf gives the colours in the order of the piece's own solids first, so what each is made of is known.
     solidsOf(t, y, { pictures, view: room.view, screen }).forEach(([mesh, x, sy0, z, sx, sy, sz, hex, glow, ridge], n) => {
       const own = p.solids[n]; add(mesh, x, sy0, z, sx, sy, sz, hex, { glow, turn: mesh === 'wedge' ? -ridge * Math.PI / 2 : 0, made: own ? (own[7] === '$screen' ? MAT.screen : madeOf(p, own[7])) : MAT.plain, k: held ? 1.25 : 1 });

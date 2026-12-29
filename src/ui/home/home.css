@@ -11,7 +11,7 @@ main.station{position:relative}
 .home-layer[data-look="3d"] .home-flat,.home-layer[data-look="2d"] .home-deep{display:none}
 .home-layer button,.home-layer select,.home-layer input{font:700 11px/1.2 var(--pixel);letter-spacing:.04em;color:#f3ead6;background:rgba(18,14,30,.9);border:1px solid rgba(255,231,168,.34);border-radius:0;box-shadow:none;min-height:28px;padding:4px 9px;margin:0;text-transform:none}
 .home-layer button,.home-layer select{cursor:pointer}
-.home-layer button:hover:not(:disabled){background:#2b2244;border-color:#ffe7a8}
+.home-layer button:hover:not(:disabled):not([aria-pressed="true"]):not([aria-selected="true"]){background:#2b2244;border-color:#ffe7a8}
 .home-layer button:focus-visible,.home-layer select:focus-visible,.home-layer input:focus-visible{outline:2px solid #ffe7a8;outline-offset:1px}
 .home-layer button:disabled{color:#9a93ab;border-color:rgba(255,255,255,.14);cursor:default}
 .home-layer button[aria-pressed="true"],.home-layer button[aria-selected="true"]{background:#ffe7a8;color:#1a1428;border-color:#ffe7a8}
