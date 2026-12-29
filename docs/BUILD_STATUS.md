@@ -12,6 +12,8 @@ Asked for by the owner on 2026-12-29 ("a 2d/3d personal customisable room that t
   - **Notes** and **Pixel Pad** keep the owner's own notes and pictures; a picture can hang on the wall or be the wallpaper. **Hypernet** is a browser that only knows pages made here from the app's own records. **Night Floor** is a small puzzle. **Your station** opens the app's own panels. **Control panel** sets the desktop's look.
 - **What it does not do.** It starts no work by itself, grants nothing and stands for no real record. One room a world; no sharing of rooms; pieces turn by quarter turns; an agent's chat shows its last 30 messages; the tasks behind a cleared chat stay in Command Mode.
 
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,235 tests, 1,234 passed, none failed, one skipped; the window run passed all 103, the city's window run all 77 and its 2D run all 43. The window run found one fault, fixed: leaving the room gave the focus to a button that could not take it yet. Two independent reviews of the code found seventeen things, all fixed. Not checked: a real graphics card, a real Raspberry Pi, a screen reader, and a chat with a real model (only the scripted demo agent answered here).
+
 ## The colony map in 3D
 
 An optional second way to look at the colony map. Not a published release.
