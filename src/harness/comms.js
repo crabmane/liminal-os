@@ -40,7 +40,7 @@ const CAPABILITIES = Object.freeze([
   { id: 'memory.read', label: 'Memory', reach: 'project', words: 'Shared memories and those of each project this access covers. Never an agent’s or a department’s own.' },
   { id: 'usage.read', label: 'Tokens used', reach: 'organization', words: 'Recorded tokens for each agent. This is about the whole organization, also when the access is for one project.' },
   { id: 'files.read', label: 'Project files', reach: 'project', words: 'Files in the folder of each project this access covers.' },
-  { id: 'propose', label: 'Proposals', reach: 'project', words: 'It may suggest work. Nothing happens until you approve it.' },
+  { id: 'propose', label: 'Proposals', reach: 'project', words: 'It may suggest work. Nothing happens until you approve it. To suggest a workflow it must also have “Workflows”. When it covers all projects, it must also have “Projects” to suggest a task or a file.' },
 ]);
 
 const sha256 = (s) => createHash('sha256').update(s).digest();
@@ -176,6 +176,9 @@ const TOOLS = Object.freeze({
 });
 
 const SERVED = Object.freeze({ ...TOOLS, ...PROPOSALS });
+// Words about where an id comes from, without a tool that this access does not have.
+const pointed = (g, text) => text.replace(/, from (list_[a-z]+)/g, (all, name) => (g.capabilities.includes(SERVED[name].can) ? all : ''));
+const argsFor = (g, args) => Object.fromEntries(Object.entries(args).map(([k, v]) => [k, v.description ? { ...v, description: pointed(g, v.description) } : v]));
 
 // Checks the arguments of one call against what the tool says it takes. A wrong name or value is not
 // repeated in the answer.
@@ -285,7 +288,7 @@ class Comms {
   toolsFor(grantId) {
     const g = this.live(grantId);
     return g ? Object.entries(SERVED).filter(([, t]) => g.capabilities.includes(t.can)).map(([name, t]) => ({ name, description: t.description,
-      inputSchema: { type: 'object', properties: t.args, required: t.need ?? [], additionalProperties: false } })) : [];
+      inputSchema: { type: 'object', properties: argsFor(g, t.args), required: t.need ?? [], additionalProperties: false } })) : [];
   }
   // One call. A tool this access does not hold and a tool that does not exist get the same answer.
   call(grantId, name, args) {
@@ -296,12 +299,18 @@ class Comms {
     if (!g) { this.log(grantId, called, 'refused', null, 0, n); throw refused(); }
     if (!tool || !g.capabilities.includes(tool.can)) { this.log(grantId, called, 'refused', g.projectId, 0, n); throw unknown(); }
     let text, failed = false, about = g.projectId;
-    try { const a = checked(tool, args); text = cut(clean(tool.run(this, g, a)), a.start ?? 0, tool.pages); about = a.project ?? a.project_id ?? about; }
-    catch (e) {
+    const run = () => { const a = checked(tool, args), out = cut(clean(tool.run(this, g, a)), a.start ?? 0, tool.pages); about = a.project ?? a.project_id ?? about; return out; };
+    const done = (outcome, out) => { this.log(grantId, called, outcome, about, Buffer.byteLength(out), n); return out; };
+    // A proposal and the record that this call made it are kept together or not at all: "nothing was
+    // changed" is only said when it is so. A call that only reads takes no write lock for its work.
+    try {
+      if (tool.what) return { text: this.h.events.transaction(() => done('ok', run())) };
+      text = run();
+    } catch (e) {
       if (e.code === 'refused') { this.log(grantId, called, 'refused', g.projectId, 0, n); throw e; } // it ended while the call was under way
       failed = true; text = e.said ? e.message : tool.can === 'propose' ? NOT_DONE : NOT_NOW;
     }
-    this.log(grantId, called, failed ? 'error' : 'ok', about, Buffer.byteLength(text), n);
+    done(failed ? 'error' : 'ok', text);
     return failed ? { text, isError: true } : { text };
   }
 
@@ -320,7 +329,7 @@ class Comms {
   // wrote is not, nor is a folder that holds nothing else.
   place(g, a) {
     const p = this.project(g, a.project);
-    if (p === null) throw say('Say which project: give its id, from list_projects.');
+    if (p === null) throw say(pointed(g, 'Say which project: give its id, from list_projects.'));
     const root = this.h.project(p).workspace;
     let at;
     try { at = tools.inside(root, a.path ?? '.'); } catch (e) { throw say(e.code ? NO_FILE : e.message); }

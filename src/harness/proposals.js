@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const { createHash, randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const { FROM_CLIENT } = require('./memory');
-const { say, clean, oneLine, whole, NO_PROJECT } = require('./comms-text');
+const { say, clean, oneLine, whole, NO_PROJECT, HIDDEN } = require('./comms-text');
 
 const MAX_WAITING = 20, ARGS_MAX = 32 * 1024, DECIDED_MAX = 50;
 const TASK_TITLE = 40, TASK_GOAL = 3700, NAME_SHORT = 24; // with the client's name in front they fit a task's own limits
@@ -20,6 +20,7 @@ const MOVED = 'This is not what you were shown any more, so nothing was decided.
 const ENDED = 'This access has ended or was revoked, so what it proposed can no longer be approved.';
 const THEN = 'The owner decides. Nothing is changed before that.';
 const UUIDISH = { type: 'string', maxLength: 64 };
+const WHERE = { ...UUIDISH, description: 'The id of the project, from list_projects. Left out, the project of this access; an access to all projects has to name one.' };
 
 // Everything a screen or a terminal would hide, obey or show as something else, as a code: control
 // and format characters, marks that turn the direction of text, spaces that are not the usual one,
@@ -44,15 +45,21 @@ function words(name, text) {
 }
 const workflow = (h, id) => h.get('SELECT id, name, project_id, version, definition FROM workflows WHERE id=?', id);
 const covers = (g, projectId) => g.projectId === null || g.projectId === projectId;
+// A task and a file belong to one project. An access to one project need not say which.
+function oneProject(c, g, id) {
+  const project = c.project(g, id);
+  if (project === null) throw say('This tool needs "project_id".');
+  return project;
+}
 
 // What a client may suggest. `run` checks and settles what is asked, so that the owner reads names
 // and not blanks, and the approval is for exactly that.
 const PROPOSALS = Object.freeze({
   propose_task: { can: 'propose', what: 'a new task', description: `Suggest a task for an agent. ${THEN}`,
-    args: { project_id: { ...UUIDISH, description: 'The project, from list_projects.' }, title: { type: 'string', minLength: 1, maxLength: TASK_TITLE }, goal: { type: 'string', minLength: 1, maxLength: TASK_GOAL, description: 'What should be done.' },
-      agent_id: { ...UUIDISH, description: 'Who should do it, from list_agents. Left out, an agent is chosen and the owner sees which.' } }, need: ['project_id', 'title', 'goal'],
+    args: { project_id: WHERE, title: { type: 'string', minLength: 1, maxLength: TASK_TITLE }, goal: { type: 'string', minLength: 1, maxLength: TASK_GOAL, description: 'What should be done.' },
+      agent_id: { ...UUIDISH, description: 'The id of the agent who should do it, from list_agents. Left out, an agent is chosen and the owner sees which.' } }, need: ['title', 'goal'],
     run(c, g, a) {
-      const project_id = c.project(g, a.project_id), title = plainLine('title', a.title);
+      const project_id = oneProject(c, g, a.project_id), title = plainLine('title', a.title);
       return keep(c, g, 'propose_task', { project_id, agent_id: agentFor(c, g, a.agent_id, project_id), title, goal: words('goal', a.goal) }, title);
     } },
   propose_memory: { can: 'propose', what: 'a new memory', description: `Suggest something to remember. ${THEN}`,
@@ -62,15 +69,15 @@ const PROPOSALS = Object.freeze({
       return keep(c, g, 'propose_memory', { project_id, title, text: words('text', a.text) }, title);
     } },
   propose_file: { can: 'propose', what: 'a file to write', description: `Suggest a text file in a project folder. A file with that name is replaced. ${THEN}`,
-    args: { project_id: { ...UUIDISH, description: 'The project, from list_projects.' }, path: { type: 'string', minLength: 1, maxLength: 300, description: 'Where, inside the project folder.' }, content: { type: 'string', maxLength: ARGS_MAX } }, need: ['project_id', 'path', 'content'],
+    args: { project_id: WHERE, path: { type: 'string', minLength: 1, maxLength: 300, description: 'Where, inside the project folder.' }, content: { type: 'string', maxLength: ARGS_MAX } }, need: ['path', 'content'],
     run(c, g, a) {
-      const project_id = c.project(g, a.project_id), file = plainLine('path', a.path);
+      const project_id = oneProject(c, g, a.project_id), file = plainLine('path', a.path);
       // Only the shape of the path is judged here. What is on the disk is looked at when it is approved, and never told to the client.
       if (/^[\\/]|^[a-zA-Z]:/.test(file) || file.split(/[\\/]/).some((p) => p === '..' || tools.repoFolder(p))) throw say('"path" is a place inside the project folder.');
       return keep(c, g, 'propose_file', { project_id, path: file, content: a.content }, file);
     } },
   propose_workflow_run: { can: 'propose', what: 'a workflow to start', description: `Suggest that a workflow is started. ${THEN}`,
-    args: { workflow_id: { ...UUIDISH, description: 'The workflow, from list_workflows.' } }, need: ['workflow_id'],
+    args: { workflow_id: { ...UUIDISH, description: 'The id of the workflow, from list_workflows.' } }, need: ['workflow_id'],
     run(c, g, a) {
       const w = workflow(c.h, a.workflow_id);
       if (!w || !covers(g, w.project_id)) throw say(NO_WORKFLOW);
@@ -81,21 +88,24 @@ const PROPOSALS = Object.freeze({
       const r = c.h.get('SELECT * FROM mcp_requests WHERE id=? AND grant_id=?', a.id, g.id);
       if (!r) throw say(NO_PROPOSAL);
       // The reason of a refusal is the owner's: it can name an agent, a path or a rule the client was never told.
+      // What was made is told as made. Whether a task or a workflow has run since is not looked up, so it is not said.
+      const made = { propose_task: `a task was made from it. Whether that task has run is not said here. Task: ${r.result_ref}`, propose_workflow_run: 'the workflow was started. Whether it has finished is not said here.' };
       return { pending: 'Waiting for the owner. Nothing has been changed.', denied: 'The owner did not approve it. Nothing was changed.', void: 'It was set aside without being carried out. Nothing was changed.',
-        approved: 'The owner approved it. It is not known here whether it was carried out.', failed: 'The owner approved it, but it could not be carried out.', done: `The owner approved it, and it was carried out.${r.tool === 'propose_task' ? ` Task: ${r.result_ref}` : ''}` }[r.status];
+        approved: 'The owner approved it. It is not known here whether it was carried out.', failed: 'The owner approved it, but it could not be carried out.', done: `The owner approved it, and ${made[r.tool] ?? 'it was carried out.'}` }[r.status];
     } },
 });
 
 // Who gets a suggested task. An agent is named only by an access that may read who there is, and
 // the refusal is the same whether that agent is unknown, gone, or not for this access to name.
-// Left out, it is the agent who last worked in the project, else the one hired first.
+// Left out, it is the agent who last worked in the project, else the one hired first. A task that no
+// road may show counts for nothing here, or the answer would tell who was given a contact's record.
 function agentFor(c, g, id, projectId) {
   const h = c.h, free = 'a.fired_at IS NULL AND a.suspended_at IS NULL';
   if (id !== undefined) {
     if (!g.capabilities.includes('agents.read') || !h.get(`SELECT 1 FROM agents a WHERE a.id=? AND ${free}`, id)) throw say(NO_AGENT);
     return id;
   }
-  const r = h.get(`SELECT a.id FROM agents a LEFT JOIN tasks t ON t.agent_id=a.id AND t.project_id=? WHERE ${free} GROUP BY a.id ORDER BY MAX(t.created_at) IS NULL, MAX(t.created_at) DESC, a.created_at, a.rowid LIMIT 1`, projectId);
+  const r = h.get(`${HIDDEN} SELECT a.id FROM agents a LEFT JOIN tasks t ON t.agent_id=a.id AND t.project_id=? AND t.id NOT IN (SELECT id FROM hidden) WHERE ${free} GROUP BY a.id ORDER BY MAX(t.created_at) IS NULL, MAX(t.created_at) DESC, a.created_at, a.rowid LIMIT 1`, projectId);
   if (!r) throw say('There is no agent to give it to.');
   return r.id;
 }
@@ -119,11 +129,16 @@ function keep(c, g, tool, args, about) {
 }
 
 // ---- the owner's side ----
+// What keep() writes for each kind, name by name. A row from a restored backup can hold anything and
+// still have the digest that fits it, so a row that is not this shape counts as changed.
+const TEXT = (v) => typeof v === 'string';
+const KEPT = { propose_task: { project_id: TEXT, agent_id: TEXT, title: TEXT, goal: TEXT }, propose_memory: { project_id: (v) => v === null || TEXT(v), title: TEXT, text: TEXT },
+  propose_file: { project_id: TEXT, path: TEXT, content: TEXT }, propose_workflow_run: { workflow_id: TEXT, version: Number.isSafeInteger, project_id: TEXT } };
 function parsed(r) {
   try {
-    const args = JSON.parse(r.args);
-    return Object.hasOwn(PROPOSALS, r.tool) && PROPOSALS[r.tool].what && seal(r.grant_id, r.tool, args) === r.digest
-      && Object.values(args).every((v) => v === null || ['string', 'number'].includes(typeof v)) ? args : null;
+    const args = JSON.parse(r.args), kept = Object.hasOwn(KEPT, r.tool) ? Object.entries(KEPT[r.tool]) : null;
+    return kept && seal(r.grant_id, r.tool, args) === r.digest && Object.keys(args).length === kept.length
+      && kept.every(([name, fits]) => Object.hasOwn(args, name) && fits(args[name])) ? args : null;
   } catch { return null; }
 }
 // Names for the owner, and the client's text whole. Only what is marked `long` may be more than one
@@ -142,12 +157,14 @@ function fields(c, r, a, client) {
 function thereNow(h, a) {
   try {
     const st = fs.lstatSync(tools.inside(h.project(a.project_id).workspace, a.path).abs, { throwIfNoEntry: false });
+    if (st?.isFile() && st.nlink > 1) return 'A file that has another name (a hard link). It cannot be written over.';
     return !st ? 'Nothing. This would be a new file.' : st.isFile() ? `A file of ${st.size.toLocaleString('en-US')} bytes. It would be replaced.` : 'A folder. No file can be written over it.';
   } catch (e) { return `It cannot be written: ${e.code ? 'the place could not be looked at.' : e.message}`; }
 }
-// How it ended, in words, for the window and the terminal alike. Null while it waits.
+// How it ended, in words, for the window and the terminal alike. Null while it waits. It says what
+// was done then: a task may have run or been cancelled since.
 function ending(r) {
-  const did = { propose_task: 'The task is queued.', propose_memory: 'The memory is saved, as imported from that client.', propose_file: 'The file is written.', propose_workflow_run: 'The workflow has started.' };
+  const did = { propose_task: 'A task was made from it.', propose_memory: 'The memory was saved, as imported from that client.', propose_file: 'The file was written.', propose_workflow_run: 'The workflow was started.' };
   return { pending: null, denied: 'Denied. Nothing was changed.', void: `Set aside. Nothing was changed.${r.error === null ? '' : ' ' + line(r.error)}`, approved: 'Approved, but it is not known whether it was carried out. It is not tried again.',
     done: `Approved. ${did[r.tool] ?? 'It was carried out.'}`, failed: `Not carried out. ${line(r.error)}` }[r.status];
 }

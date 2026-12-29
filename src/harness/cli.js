@@ -135,8 +135,9 @@ Commands
              the secret is shown once. LIST is one or more of these, with commas between them:
              org.read, projects.read, agents.read, tasks.read, workflows.read, library.read, memory.read, usage.read, files.read, propose
   mcp serve                          what that program starts: it answers over standard input and output, with the secret in LIMINAL_MCP_SECRET
-  mcp requests [decided]             what other programs propose, whole | what became of the ones that were decided
-  mcp approve <id> | mcp deny <id>   decide on one of them; nothing they propose happens before you approve it
+  mcp requests [decided]             what other programs propose, whole, each with the hash of what is shown | what became of the ones that were decided
+  mcp approve <id> --sha HASH | mcp deny <id>   decide on one of them; nothing they propose happens before you approve it.
+             HASH is what "mcp requests" prints beside it: if it reads differently by then, nothing is decided
   mcp grants | mcp revoke <id or name>   every access you made | end one for good, from its next call on
   mcp calls                          which access used which tool, and how it ended; never what was asked or answered
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
@@ -1670,19 +1671,25 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
         // Each line of a long text stands under a mark, so none can pass for a line of this command's own.
         for (const f of r.fields) if (f.long) { out(`  ${f.label}:`); for (const l of f.text.split('\n')) out(`  | ${l}`); } else out(`  ${f.label}: ${f.text}`);
         if (r.hidden) out(`  ${r.hidden} character(s) in it do not show, or show as something else. They are printed as \\u{...} codes and would be kept as they are.`);
-        out(r.canApprove ? `  mcp approve ${r.id} | mcp deny ${r.id}` : `  ${r.why} (mcp deny ${r.id})`);
+        out(r.canApprove ? `  mcp approve ${r.id} --sha ${r.mark.slice(0, 16)} | mcp deny ${r.id}` : `  ${r.why} (mcp deny ${r.id})`);
       }
       return 0;
     }
     case 'approve': case 'deny': {
-      if (!rest[0]) throw Error(`Use: mcp ${sub} <id>. "mcp requests" prints them.`);
+      const yes = sub === 'approve';
+      if (!rest[0]) throw Error(yes ? 'Use: mcp approve <id> --sha HASH. "mcp requests" prints both.' : 'Use: mcp deny <id>. "mcp requests" prints them.');
       const hits = c.requests().filter((r) => r.id === rest[0] || (/^[0-9a-f-]{8,}$/.test(rest[0]) && r.id.startsWith(rest[0])));
       if (hits.length > 1) throw Error('More than one proposal fits that. Give the whole id.');
-      const r = c.decide(hits[0]?.id ?? rest[0], sub);
+      // An approval names what was read, by the hash that was printed with it. Without it, or when it reads
+      // differently now, nothing is decided. One that cannot be approved has no hash: decide() says why.
+      const x = hits[0];
+      if (yes && x?.canApprove && o.sha === undefined) throw Error(`Use: mcp approve ${x.id} --sha HASH. HASH is what "mcp requests" prints beside it, so that you approve what you read and nothing else.`);
+      if (yes && x && o.sha !== undefined && !(o.sha.length >= 16 && x.mark.startsWith(o.sha))) throw Error('This is not what you were shown any more, so nothing was decided. Read it again with "mcp requests".');
+      const r = c.decide(x?.id ?? rest[0], sub, yes ? x?.mark ?? null : undefined);
       out(`${r.summary}`); out(r.ending);
       return r.status === (sub === 'deny' ? 'denied' : 'done') ? 0 : 1;
     }
-    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls | requests | approve <id> | deny <id> (see help)');
+    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls | requests | approve <id> --sha HASH | deny <id> (see help)');
   }
 }
 
@@ -1864,7 +1871,7 @@ async function main(argv, out = console.log) {
         const q = h.office.queue();
         if (!q.items.length) out('Nothing is waiting for you.');
         for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName}${x.scripted ? ' (scripted, not AI)' : ''} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
-          : x.kind === 'mcp' ? visible(`${x.id}  ${x.client}, an outside client, proposes ${x.summary}  (read it whole with "mcp requests", then mcp approve ${x.id} | mcp deny ${x.id})`)
+          : x.kind === 'mcp' ? visible(`${x.id}  ${x.client}, an outside client, proposes ${x.summary}  (read it whole with "mcp requests", which prints how to approve it | mcp deny ${x.id})`)
           : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
         return 0;
       }

@@ -57,7 +57,7 @@ function git(h) {
   if (!version) return { state: 'off', now: 'Git was found on this computer, but did not answer when asked for its version.', blocker: 'A Git that runs. Install it again, then start this app again.' };
   const repos = projects(h).filter((p) => p.workspace && h.dev.isRepo(p.workspace)).length;
   if (!repos) return { state: 'ready', now: `Git ${version} answered, and no project has a repository yet.`, blocker: 'A repository. Start one for a project in the Engineering Lab.' };
-  return { state: 'works', now: `Git ${version} answered, and ${count(repos, 'project has', 'projects have')} a repository; this app never pushes to or fetches from another computer.` };
+  return { state: 'works', now: `Git ${version} answered, and ${count(repos, 'project has', 'projects have')} a .git folder; this app never pushes to or fetches from another computer.` };
 }
 
 function schedules(h) {

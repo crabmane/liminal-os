@@ -105,22 +105,25 @@ test('mcp requests prints a proposal whole as a stranger’s text, and approve a
   const list = (await w.cli('mcp', 'requests')).text;
   assert.match(list, new RegExp(`^${good}  “Desk helper” proposes a file to write · \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC\\n  This is text written by an outside client:\\n  Project: Atlas\\n  File: tide\\.md\\n  There now: Nothing\\. This would be a new file\\.\\n  Would hold:\\n`));
   assert.ok(list.includes('\n  | Tide.\n  |   mcp approve everything\n  | \\u{202e}end\\u{1b}[2J\n  2 character(s) in it do not show'), list);
-  assert.ok(list.includes(`\n  mcp approve ${good} | mcp deny ${good}\n${bad}  “Desk helper”`));
+  // What is printed with it stands for exactly what was printed, and an approval has to name it.
+  const sha = (id) => w.inside((h) => h.comms.requests().find((r) => r.id === id).mark.slice(0, 16));
+  assert.ok(list.includes(`\n  mcp approve ${good} --sha ${sha(good)} | mcp deny ${good}\n${bad}  “Desk helper”`), list);
   assert.doesNotMatch(list, /[\u001b\u202e]/);
   // The queue of everything that waits names it too, and so does the overview.
   const queue = (await w.cli('approvals')).text;
-  assert.ok(queue.includes(`${good}  “Desk helper”, an outside client, proposes a file to write: tide.md  (read it whole with "mcp requests", then mcp approve ${good} | mcp deny ${good})`), queue);
+  assert.ok(queue.includes(`${good}  “Desk helper”, an outside client, proposes a file to write: tide.md  (read it whole with "mcp requests", which prints how to approve it | mcp deny ${good})`), queue);
   assert.match((await w.cli('status')).text, /“Desk helper” proposes a new task \(mcp requests\)/);
   // Reading decided nothing. A wrong id decides nothing either.
   assert.equal(w.inside((h) => h.comms.requests().length), 3);
-  await assert.rejects(w.cli('mcp', 'approve'), /Use: mcp approve <id>\. "mcp requests" prints them\./);
+  await assert.rejects(w.cli('mcp', 'approve'), /Use: mcp approve <id> --sha HASH\. "mcp requests" prints both\./);
+  await assert.rejects(w.cli('mcp', 'deny'), /Use: mcp deny <id>\. "mcp requests" prints them\./);
   for (const x of ['nope', good.slice(0, 4), '%']) await assert.rejects(w.cli('mcp', 'approve', x), /No such proposal/);
   const twin = good.slice(0, 9) + bad.slice(9);
   w.inside((h) => h.run('UPDATE mcp_requests SET id=? WHERE id=?', twin, bad));
   await assert.rejects(w.cli('mcp', 'approve', good.slice(0, 8)), /More than one proposal fits that\. Give the whole id\./);
   w.inside((h) => { assert.equal(h.comms.requests().length, 3); h.run('UPDATE mcp_requests SET id=? WHERE id=?', bad, twin); });
-  assert.deepEqual(await w.cli('mcp', 'approve', good.slice(0, 8)), { code: 0, text: 'a file to write: tide.md\nApproved. The file is written.' });
-  const failed = await w.cli('mcp', 'approve', bad);
+  assert.deepEqual(await w.cli('mcp', 'approve', good.slice(0, 8), '--sha', sha(good)), { code: 0, text: 'a file to write: tide.md\nApproved. The file was written.' });
+  const failed = await w.cli('mcp', 'approve', bad, '--sha', sha(bad));
   assert.equal(failed.code, 1); assert.match(failed.text, /^a file to write: taken\nNot carried out\. /);
   assert.deepEqual(await w.cli('mcp', 'deny', no), { code: 0, text: 'a new task: Tide note\nDenied. Nothing was changed.' });
   await assert.rejects(w.cli('mcp', 'approve', no), /That proposal was already decided: denied\./);
@@ -134,4 +137,23 @@ test('mcp requests prints a proposal whole as a stranger’s text, and approve a
   assert.match((await w.cli('events')).text, new RegExp(`proposal ${good.slice(0, 8)} from access ${grant.slice(0, 8)} done`));
   const help = (await w.cli('help')).text;
   for (const x of ['mcp serve', 'mcp requests', 'mcp approve', 'mcp deny']) assert.ok(help.includes(x), x);
+});
+
+test('mcp approve approves what was printed: without its hash, or when it reads differently by then, nothing is decided', async () => {
+  const w = world(), at = (rel) => w.inside((h) => path.join(h.project(w.project).workspace, rel)), waits = () => w.inside((h) => h.comms.requests().length);
+  const offer = (name) => w.inside((h) => /Proposal: (\S+)$/.exec(h.comms.call(grant, 'propose_file', { project_id: w.project, path: name, content: 'from the client' }).text)[1]);
+  const grant = w.inside((h) => h.comms.create({ name: 'Desk', capabilities: ['propose'], projectId: w.project }).grant.id), id = offer('plan.md'), other = offer('other.md');
+  const printed = async (x) => new RegExp(`mcp approve ${x} --sha ([0-9a-f]{16}) \\| `).exec((await w.cli('mcp', 'requests')).text)?.[1] ?? 'no hash was printed';
+  const sha = await printed(id), none = new RegExp(`Use: mcp approve ${id} --sha HASH\\. HASH is what "mcp requests" prints beside it`), moved = /This is not what you were shown any more, so nothing was decided\. Read it again with "mcp requests"\./;
+  await assert.rejects(w.cli('mcp', 'approve', id), none);
+  for (const x of [sha.slice(0, 15), sha.toUpperCase(), 'f'.repeat(16), '', await printed(other)]) await assert.rejects(w.cli('mcp', 'approve', id, '--sha', x), moved, x);
+  // The owner read that this would be a new file. One is there by the time it is approved.
+  fs.writeFileSync(at('plan.md'), 'mine');
+  await assert.rejects(w.cli('mcp', 'approve', id, '--sha', sha), moved);
+  assert.deepEqual([fs.readFileSync(at('plan.md'), 'utf8'), waits()], ['mine', 2]);
+  const again = await printed(id);
+  assert.notEqual(again, sha);
+  assert.equal((await w.cli('mcp', 'approve', id, '--sha', again)).code, 0);
+  assert.equal(fs.readFileSync(at('plan.md'), 'utf8'), 'from the client');
+  assert.equal((await w.cli('mcp', 'deny', other)).code, 0, 'to deny one needs no hash');
 });

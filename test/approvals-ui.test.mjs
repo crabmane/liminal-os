@@ -215,7 +215,7 @@ test('a proposal of an outside client is shown as its text, and a press approves
   assert.deepEqual(buttons(page).filter((n, i) => buttons(page).indexOf(n) !== i), [], 'no two buttons share a name');
   assert.equal(harness.tasks().length, 0, 'reading decided nothing');
   await press(page, 'Approve ' + name(twin[1]));
-  assert.equal(said.at(-1), 'Approved. The task is queued.');
+  assert.equal(said.at(-1), 'Approved. A task was made from it.');
   assert.deepEqual(harness.tasks().map(x => x.goal.split('\n').at(-1)), ['Short.'], 'the one that was pressed, not its twin');
   page = await approvalsPanel(ctx);
   await press(page, 'Deny ' + name(twin[0]));

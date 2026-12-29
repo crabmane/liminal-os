@@ -60,7 +60,7 @@ for (const version of [MODERN, LEGACY]) test(`a client reads, proposes and is to
   assert.equal(w.h.tasks().length, 0);
   for (const name of ['list_tasks', 'decide', 'approve']) assert.equal((await use(name, { id })).error.code, -32602, `${name} is no tool of this access`);
   assert.equal(w.h.comms.decide(id, 'approve').status, 'done', 'this process, the owner’s, decides');
-  assert.match(text(await use('proposal_status', { id })), /^The owner approved it, and it was carried out\. Task: /);
+  assert.match(text(await use('proposal_status', { id })), /^The owner approved it, and a task was made from it\. Whether that task has run is not said here\. Task: /);
   // The largest proposal there can be fits on one line of the wire.
   assert.match(text(await use('propose_file', { project_id: w.project.id, path: 'a.txt', content: 'é'.repeat(16000) })), /^Waiting for the owner/);
   // Revoked while it is open: every later call is refused, the tools are gone, and a person is told once.

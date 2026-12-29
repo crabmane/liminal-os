@@ -377,7 +377,7 @@ test('giving access is asked in the system’s own dialog, with all that it open
   assert.deepEqual([q.type, q.buttons, q.defaultId, q.cancelId], ['warning', ['Give access', 'Cancel'], 1, 1], 'Enter and Escape both say no');
   assert.equal(q.message, 'Give “Hel\\u{200b}per” access to the project “At\\u{202e}las”?');
   const words = id => { const c = CAPABILITIES.find(x => x.id === id); return '- ' + c.label + ': ' + c.words; };
-  assert.equal(q.detail, ['The program that has this access can read:\n' + words('org.read') + '\n' + words('tasks.read'), 'It may suggest work. Nothing happens until you approve it.',
+  assert.equal(q.detail, ['The program that has this access can read:\n' + words('org.read') + '\n' + words('tasks.read'), 'It may suggest work. Nothing happens until you approve it. To suggest a workflow it must also have “Workflows”. When it covers all projects, it must also have “Projects” to suggest a task or a file.',
     'It may send what it reads to a cloud model. This app cannot see or stop that.', 'Whoever has the secret can use it. It ends after 1 day, or when you revoke it.'].join('\n\n'));
   await d.grant({ name: 'All', capabilities: CAPABILITIES.map(c => c.id), allProjects: true });
   assert.equal(d.asked[1].message, 'Give “All” access to all projects of this world, also those made later?');

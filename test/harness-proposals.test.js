@@ -11,7 +11,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { Harness } = require('../src/harness');
-const { TOOLS } = require('../src/harness/comms');
+const { TOOLS, CAPABILITIES } = require('../src/harness/comms');
 const { digest } = require('../src/harness/tools');
 const { PROPOSALS, MAX_WAITING, ARGS_MAX } = require('../src/harness/proposals');
 const { exportBackup, restoreBackup } = require('../src/core/backup');
@@ -71,13 +71,13 @@ test('a proposal is a row and nothing else, only an access that may propose has 
 test('an approved task is made as the owner makes one, carries the client’s name, and changes no agent', (t) => {
   const w = world(t), id = w.open(), before = JSON.stringify(w.h.agent(w.bo.id)), own = w.h.createTask({ projectId: w.atlas.id, agentId: w.bo.id, title: 'Own', goal: 'Own.' });
   const r = w.h.comms.decide(w.task(id, { agent_id: w.bo.id, title: 'Tide note' }), 'approve');
-  assert.deepEqual([r.status, r.error, r.ending, r.canApprove], ['done', null, 'Approved. The task is queued.', false]);
+  assert.deepEqual([r.status, r.error, r.ending, r.canApprove], ['done', null, 'Approved. A task was made from it.', false]);
   const x = w.h.task(r.resultRef);
   assert.deepEqual([x.title, x.agentId, x.projectId, x.status, x.parentId], ['From client Helper: Tide note', w.bo.id, w.atlas.id, 'queued', null]);
   assert.equal(x.goal, 'Suggested by an outside client, “Helper”, and approved by the owner. The client wrote what follows.\n\nWrite down the tide.');
   assert.deepEqual([x.budget, x.priority], [own.budget, own.priority], 'no more room than any other task');
   assert.equal(JSON.stringify(w.h.agent(w.bo.id)), before, 'neither how far the agent may go nor what it is told is touched');
-  assert.equal(w.ask(id, 'proposal_status', { id: r.id }), `The owner approved it, and it was carried out. Task: ${x.id}`);
+  assert.equal(w.ask(id, 'proposal_status', { id: r.id }), `The owner approved it, and a task was made from it. Whether that task has run is not said here. Task: ${x.id}`);
   // The longest name, title and goal still make a task whose name of the client is there.
   const long = w.open(w.atlas.id, ['propose'], { name: 'N'.repeat(60) }), done = w.h.comms.decide(w.task(long, { title: 'T'.repeat(40), goal: 'g'.repeat(3700) }), 'approve');
   assert.equal(done.status, 'done', done.error);
@@ -119,6 +119,70 @@ test('without a named agent the owner is shown who would do it: who worked there
   assert.equal(w.ask(id, 'propose_task', { project_id: w.atlas.id, title: 'T', goal: 'G' }), 'ERROR There is no agent to give it to.');
 });
 
+test('who was given a contact’s record is not told by who would get the next task', (t) => {
+  const w = world(t), id = w.open(w.atlas.id, ['propose']), who = (x) => w.waiting(x).fields.find((f) => f.label === 'For').text;
+  w.h.createTask({ projectId: w.atlas.id, agentId: w.ada.id, title: 'Own', goal: 'Own.' });
+  w.clock.now += 1000;
+  const draft = w.h.crm.draft(w.h.crm.add({ name: 'Mira', email: 'mira@example.test' }).id, { agentId: w.bo.id, projectId: w.atlas.id, ask: 'A short hello.' });
+  assert.ok(w.h.crm.holds(draft.taskId), 'the newest task here is one that no road may show');
+  assert.equal(who(w.task(id)), 'Ada, scripted (not AI)');
+});
+
+test('an access with proposals alone can use them: it need not name its own project, and is sent to no tool it does not have', (t) => {
+  const w = world(t), id = w.open(w.atlas.id, ['propose']), all = w.open(null, ['propose', 'files.read']), nope = crypto.randomUUID();
+  const tries = [['propose_task', { title: 'T', goal: 'G' }], ['propose_file', { path: 'a.md', content: 'x' }]];
+  for (const [name, args] of tries) {
+    const x = w.offer(id, name, args);
+    assert.deepEqual([JSON.parse(w.row(x).args).project_id, w.waiting(x).fields[0].text, w.h.comms.calls(1)[0].projectId], [w.atlas.id, 'Atlas', w.atlas.id], name);
+    assert.equal(w.ask(all, name, args), 'ERROR This tool needs "project_id".', 'an access to all projects says which one');
+    assert.equal(w.waiting(w.offer(all, name, { project_id: w.zephyr.id, ...args })).fields[0].text, 'Zephyr Reach');
+    for (const project_id of [w.zephyr.id, nope]) assert.equal(w.ask(id, name, { project_id, ...args }), 'ERROR There is no such project here.', name);
+  }
+  assert.equal(w.ask(all, 'list_files', {}), 'ERROR Say which project: give its id.');
+  // Whatever an access holds, what its tools say of themselves names no tool that it cannot call.
+  const names = Object.keys({ ...TOOLS, ...PROPOSALS }), can = CAPABILITIES.map((c) => c.id), told = new Set();
+  for (let n = 1; n < 2 ** can.length; n++) {
+    const holds = can.filter((_, i) => n & (1 << i));
+    w.h.run('UPDATE mcp_grants SET capabilities=? WHERE id=?', JSON.stringify(holds), id);
+    const tools = w.h.comms.toolsFor(id), served = tools.map((x) => x.name), named = (JSON.stringify(tools.map((x) => [x.description, x.inputSchema])).match(/\b[a-z]+_[a-z_]+\b/g) ?? []).filter((x) => names.includes(x));
+    assert.deepEqual(named.filter((x) => !served.includes(x)), [], holds.join(', '));
+    for (const x of named) told.add(x);
+  }
+  for (const x of ['list_projects', 'list_agents', 'list_workflows']) assert.ok(told.has(x), `an access that has ${x} is told of it`);
+  // The owner is told what else to tick.
+  const words = CAPABILITIES.find((c) => c.id === 'propose').words, label = (c) => CAPABILITIES.find((x) => x.id === c).label;
+  for (const c of ['workflows.read', 'projects.read']) assert.ok(words.includes(`“${label(c)}”`), c);
+});
+
+test('a proposal and the record of the call that made it are one step, so the client is never told that nothing happened when it did', (t) => {
+  const w = world(t), id = w.open(), args = { project_id: w.atlas.id, title: 'T', goal: 'G' }, kept = () => w.h.get('SELECT COUNT(*) n FROM mcp_requests').n;
+  w.h.db.exec("CREATE TRIGGER full BEFORE UPDATE ON mcp_calls WHEN NEW.outcome='ok' BEGIN SELECT RAISE(ABORT,'full'); END");
+  let said;
+  try { said = w.ask(id, 'propose_task', args); } catch (e) { said = `BROKEN ${e.message}`; }
+  assert.deepEqual([said, kept(), w.h.all("SELECT 1 FROM events WHERE type='mcp.request'").length], ['ERROR That could not be done. Nothing was changed.', 0, 0]);
+  w.h.db.exec('DROP TRIGGER full');
+  const x = w.offer(id, 'propose_task', args);
+  assert.deepEqual([kept(), w.row(x).status, w.h.comms.calls().map((c) => c.outcome)], [1, 'pending', ['ok', 'error']]);
+});
+
+test('what was approved is told as what was done then, and never as what a task or a workflow does now', (t) => {
+  const w = world(t), id = w.open(), flow = w.h.automation.create({ name: 'Slow', projectId: w.atlas.id, steps: [{ id: 'ask', kind: 'agent', agentId: w.ada.id, goal: 'Count.' }] });
+  const task = w.h.comms.decide(w.task(id), 'approve'), run = w.h.comms.decide(w.offer(id, 'propose_workflow_run', { workflow_id: flow.id }), 'approve');
+  const told = () => [task, run].map((x) => w.ask(id, 'proposal_status', { id: x.id })), listed = () => w.h.comms.requests({ status: 'decided' }).map((x) => x.ending).join('\n');
+  const sound = (when) => {
+    for (const text of told()) { assert.match(text, /^The owner approved it, and /, when); assert.doesNotMatch(text, /carried out/, when); }
+    assert.ok(told()[0].endsWith(`Task: ${task.resultRef}`), when);
+    assert.doesNotMatch(listed(), /is queued|has started/, when);
+  };
+  assert.deepEqual([w.h.task(task.resultRef).status, w.h.automation.run(run.resultRef).status], ['queued', 'running']);
+  sound('nobody has run them');
+  const before = [told(), listed()];
+  w.h.cancelTask(task.resultRef); w.h.automation.cancel(run.resultRef);
+  assert.equal(w.h.task(task.resultRef).status, 'cancelled');
+  sound('they were cancelled');
+  assert.deepEqual([told(), listed()], before, 'the same sentence holds, because it says what was done and not what is');
+});
+
 test('a refusal of the owner’s own code is "failed" with the reason, never "done", and the client is not told why', (t) => {
   const w = world(t), id = w.open(null), none = w.made();
   const waits = { fired: w.task(id, { agent_id: w.bo.id }), project: w.offer(id, 'propose_memory', { title: 'Tide', text: 'Low.' }) };
@@ -153,7 +217,7 @@ test('a workflow is started by the workflow code itself', (t) => {
   const w = world(t), id = w.open(), flow = w.flow(), x = w.offer(id, 'propose_workflow_run', { workflow_id: flow.id });
   assert.deepEqual(w.waiting(x).fields.map((f) => f.label), ['Workflow', 'Project', 'Steps']);
   const r = w.h.comms.decide(x, 'approve');
-  assert.deepEqual([r.status, r.ending], ['done', 'Approved. The workflow has started.']);
+  assert.deepEqual([r.status, r.ending], ['done', 'Approved. The workflow was started.']);
   assert.equal(w.h.get('SELECT workflow_id FROM workflow_runs WHERE id=?', r.resultRef).workflow_id, flow.id);
 });
 
@@ -199,7 +263,7 @@ test('a proposed file stays inside the project folder and is never written throu
   const there = (x) => w.waiting(x).fields.find((f) => f.label === 'There now').text;
   const plain = w.file(id, 'notes/tide.md');
   assert.equal(there(plain), 'Nothing. This would be a new file.');
-  assert.deepEqual([w.h.comms.decide(plain, 'approve').ending, fs.readFileSync(w.at('notes/tide.md'), 'utf8')], ['Approved. The file is written.', 'Low tide at six.']);
+  assert.deepEqual([w.h.comms.decide(plain, 'approve').ending, fs.readFileSync(w.at('notes/tide.md'), 'utf8')], ['Approved. The file was written.', 'Low tide at six.']);
   const again = w.file(id, 'notes/tide.md', 'New.');
   assert.equal(there(again), 'A file of 16 bytes. It would be replaced.');
   fs.symlinkSync(secret, w.at('linked.txt')); fs.symlinkSync(outside, w.at('linkdir')); fs.linkSync(secret, w.at('hard.txt'));
@@ -213,6 +277,15 @@ test('a proposed file stays inside the project folder and is never written throu
   const late = w.file(id, 'late/x.md'); fs.symlinkSync(outside, w.at('late'));
   assert.equal(w.h.comms.decide(late, 'approve').status, 'failed');
   assert.deepEqual(fs.readdirSync(outside), ['secret.txt']);
+});
+
+test('a file that has another name is not called replaceable, because it is not written over', (t) => {
+  const w = world(t), id = w.open();
+  fs.writeFileSync(w.at('first.txt'), 'keep'); fs.linkSync(w.at('first.txt'), w.at('second.txt'));
+  const x = w.file(id, 'second.txt', 'new');
+  assert.equal(w.waiting(x).fields.find((f) => f.label === 'There now').text, 'A file that has another name (a hard link). It cannot be written over.');
+  assert.match(w.h.comms.decide(x, 'approve').ending, /^Not carried out\. /);
+  assert.equal(fs.readFileSync(w.at('first.txt'), 'utf8'), 'keep');
 });
 
 test('one decision for each proposal: a second is refused, a denied one changes nothing, and any other word decides nothing', (t) => {
@@ -396,5 +469,24 @@ test('a restored world accepts nothing old: what waited is void and opens nothin
     assert.equal(r.comms.authenticate(secret), null);
     assert.throws(() => r.comms.call(grant.id, 'propose_task', { project_id: project.id, title: 'T', goal: 'G' }), { code: 'refused' });
     assert.deepEqual([r.tasks().length, r.get('SELECT COUNT(*) n FROM memories').n, fs.existsSync(path.join(r.project(project.id).workspace, 'a.md'))], [0, 0, false]);
+  } finally { r.close(); }
+});
+
+test('a restored world whose old proposals hold something else than this app writes still opens every list', (t) => {
+  const root = temp(), worlds = new Multiverse(path.join(root, 'source')), h = new Harness(path.join(worlds.active.root, 'harness'));
+  t.after(() => worlds.close());
+  const project = h.createProject({ name: 'Atlas' }), { grant } = h.comms.create({ name: 'Helper', capabilities: ['propose'], projectId: project.id });
+  // Each has the digest that fits it: a digest has no key, so whoever writes a backup can make one.
+  const odd = ['propose_task', 'propose_memory', 'propose_file', 'propose_workflow_run'].flatMap((tool) => [{}, { project_id: project.id, more: 1 }, { project_id: { a: 1 }, title: 'T', text: 'x' }, [], { project_id: project.id, agent_id: 1.5, title: 'T', goal: 'G', path: 'a', content: 'x', text: 'x', workflow_id: 'x', version: 'x' }].map((args) => [tool, args]));
+  odd.forEach(([tool, args], i) => h.run("INSERT INTO mcp_requests(id,grant_id,tool,args,digest,summary,status,created_at,decided_at) VALUES(?,?,?,?,?,'old','denied',?,?)", crypto.randomUUID(), grant.id, tool, JSON.stringify(args), digest(tool, { grantId: grant.id, args }), i + 1, i + 1));
+  h.close();
+  const to = path.join(root, 'restored');
+  restoreBackup(exportBackup(worlds.active, root).folder, to);
+  const r = new Harness(path.join(to, 'harness'));
+  try {
+    const list = r.comms.requests({ status: 'decided' });
+    assert.ok(list.length >= 16, 'they were restored');
+    assert.deepEqual(list.filter((x) => x.fields.length || x.ending !== 'Denied. Nothing was changed.'), [], 'nothing in them is shown as what a client sent');
+    r.office.queue(); r.office.history(); r.comms.view();
   } finally { r.close(); }
 });

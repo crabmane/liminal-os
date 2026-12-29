@@ -633,9 +633,14 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
   until the owner decides.
 - **A decision is for what was read.** Approve and Deny carry a mark of exactly what the page
   showed. If the proposal, its client's name or what stands in its way is different by then,
-  nothing is decided and the page says so. The Approval Office uses the same mark. What is approved
-  runs the same code as the owner's own action, once, and the task it makes is called
-  "From client <name>: <title>".
+  nothing is decided and the page says so. The Approval Office uses the same mark. On the command
+  line `mcp requests` prints the start of that mark beside each proposal, and `mcp approve` needs it
+  (`--sha`). What is approved runs the same code as the owner's own action, once, and the task it
+  makes is called "From client <name>: <title>". What is said of it afterwards, to the owner and to
+  the client, is what was made then, not whether it has run.
+- **An access is sent to no tool it does not have.** One that covers one project need not name it
+  to suggest something. One that covers all projects has to, and learns the ids only with
+  "Projects"; to suggest a workflow it needs "Workflows".
 - **Revoking is for good, from the next call on.** It takes a second press. An open session is
   refused at its next call, and what the client suggested and the owner did not decide is set aside.
 - **The page hears another process.** A client's server writes in a process of its own, so the

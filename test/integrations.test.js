@@ -186,7 +186,8 @@ test('Git works only when Git itself answered and a project has a repository', {
   assert.deepEqual([w.of('git').state, w.of('git').now], ['ready', 'Git 9.8.7 answered, and no project has a repository yet.']);
   fs.mkdirSync(path.join(project.workspace, '.git'));
   const x = w.of('git');
-  assert.deepEqual([x.state, x.now], ['works', 'Git 9.8.7 answered, and 1 project has a repository; this app never pushes to or fetches from another computer.']);
+  assert.deepEqual([x.state, x.now], ['works', 'Git 9.8.7 answered, and 1 project has a .git folder; this app never pushes to or fetches from another computer.']);
+  assert.doesNotMatch(x.now, /repository/, 'the folder is empty: that Git takes it for a repository was not asked, so it is not said');
   // Found is not enough: a Git that fails, says something else or never ends is not working.
   for (const script of ['echo "git version 9.8.7"; exit 1', 'echo hello', '/bin/sleep 8; echo "git version 9.8.7"']) {
     git(script);
