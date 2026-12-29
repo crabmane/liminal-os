@@ -665,6 +665,25 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   check('Company Headquarters opens the real Executive Headquarters panel', hq, { heading: await p.locator('#panel h2').first().textContent().catch(() => '') });
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();
   check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
+  // The owner's own room, reached from the Home of the Residential District: the same renderer draws it in
+  // 3D (or the 2D view stands in where there is no WebGL), a lamp that is switched off makes the picture
+  // darker, and leaving comes back to the city.
+  try {
+    const bright = async () => { const png = (await p.screenshot({ clip: await p.locator('.home-stage').boundingBox() })).toString('base64'); return p.evaluate(async (data) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode(); const c = document.createElement('canvas'); c.width = 200; c.height = 120; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 200, 120); const d = g.getImageData(0, 0, 200, 120).data; let sum = 0; const seen = new Set(); for (let i = 0; i < d.length; i += 4) { sum += d[i] + d[i + 1] + d[i + 2]; seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); } return { light: Math.round(sum / (200 * 120 * 3) * 10) / 10, colours: seen.size }; }, png); };
+    await p.locator('#home-open').click({ timeout: 10000 });
+    await p.waitForSelector('#home-layer[data-ready="yes"]', { timeout: 15000 });
+    await p.waitForTimeout(700);
+    const look = await p.evaluate(() => document.getElementById('home-layer').dataset.look), lit = await bright();
+    const room = (await call(p, 'homeState')).value.room, lamps = room.things.filter((t) => /^(lamp|lantern|light)/.test(t.part));
+    await shot(p, 'your-room-3d');
+    await p.locator('.home-bar .home-main').click();
+    for (const t of lamps) { await p.locator(`[data-thing="${t.id}"]`).click({ timeout: 5000 }); await p.locator('.home-card [data-key="switch"]').click({ timeout: 5000 }); await p.waitForFunction((id) => document.querySelector('.home-card [data-key="switch"]')?.textContent === 'Switch on', t.id, { timeout: 5000 }); }
+    await p.locator('.home-bar .home-main').click(); await p.waitForTimeout(500);
+    const dark = await bright();
+    await p.locator('.home-bar .home-leave').click();
+    const back = await p.evaluate(() => document.getElementById('home-layer').hidden && !document.querySelector('main.station > [inert]'));
+    check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', look === (FLAT_RUN ? '2d' : '3d') && lamps.length > 0 && lit.colours > 30 && dark.light < lit.light * 0.93 && back, { look, lamps: lamps.length, lit, dark, back });
+  } catch (e) { check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', false, String(e)); }
   check('No page error after the relaunch', errors.length === 0, errors);
   await closeApp(app);
 
