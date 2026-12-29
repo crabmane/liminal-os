@@ -100,7 +100,7 @@ reader, sound by ear, and a full independent security review.
 
 The owner's brief ends with a definition of completion and asks that completion be counted from
 verified criteria, never claimed at 100% while something is unfinished or unchecked. This is that
-count, as of M19 (v0.49.12). "Checked here" means the Linux x64 cloud container this was built
+count, as of M20 (v0.49.12). "Checked here" means the Linux x64 cloud container this was built
 in; "hosted" means this repository's GitHub Actions runners.
 
 | The brief's criterion | Where it stands | Evidence |
@@ -112,9 +112,9 @@ in; "hosted" means this repository's GitHub Actions runners.
 | City modifications survive application restarts | Met | `accept:city` relaunches the app and finds the rename, the settings and the remapped key. |
 | Actual operational events update the environment | Met | Windows, labels and seats follow recorded state, read when the city opens, every 15 seconds, and at once when the app announces an event of this world (`accept:city`: a hired agent is in the city within five seconds; 182 ms here). Scenes stand for recorded events since M15: a meeting, an open project office, a failed-task alert, the memory counter, the token board (`test/city-scenes.test.mjs`). Agents are not walked into the meeting room. |
 | Both conventional and spatial interfaces remain functional | Met | `accept:ui` 91 of 91; City Hall lists every building and tool. |
-| Existing functionality passes regression testing | Met here and hosted | `npm test` 982 tests here on the M19 tree (981 pass, 1 skipped by design), `accept:ui` 91 of 91. Hosted Linux x64 and arm64, Windows and both Macs ran the M11 to M17 tree green (968 tests there); M18, M19 and the review fixes are this pull request's hosted run to watch. |
+| Existing functionality passes regression testing | Met here and hosted | `npm test` 1,000 tests here on the M20 tree (999 pass, 1 skipped by design), `accept:ui` 91 of 91, `accept:city` 75 of 75 and 42 of 42 as the 2D city. Hosted Linux x64 and arm64, Windows x64 and both Macs ran the M19 tree green; M20 is this pull request's hosted run to watch. |
 | Security and permission boundaries are enforced | Met, by the author's own review | [SECURITY.md](SECURITY.md) and its tests. A second reader covered two files of the boundary and stopped; no full independent review. |
-| Supported platforms have documented validation evidence | Met in part | Hosted, on the M11 to M17 tree: the city's window run passed on Linux x64 and arm64 (from source, as the 2D city, and on the packaged folder), on Windows x64 (from source and on the packaged build) and on macOS, Apple silicon and Intel (on the packaged app). Raspberry Pi: never run; the 2D rehearsal on hosted arm64 Linux is the nearest thing. No machine with a graphics card. |
+| Supported platforms have documented validation evidence | Met in part | Hosted, on the M11 to M19 tree: the city's window run passed on Linux x64 and arm64 (from source, as the 2D city, and on the packaged folder), on Windows x64 (from source and on the packaged build) and on macOS, Apple silicon and Intel (on the packaged app). Raspberry Pi: never run; the 2D rehearsal on hosted arm64 Linux is the nearest thing. No machine with a graphics card. |
 | No critical feature depends on fabricated data or simulated execution | Met | Buildings and people show recorded state or say they are scenery; tests assert the view reads nothing else and that fiction saves nothing. |
 
 **Asked for in the brief and not built.** By its section:

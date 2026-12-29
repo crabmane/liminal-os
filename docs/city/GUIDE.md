@@ -194,8 +194,9 @@ the lighter look.
 ![Cinematic by day](pictures/20-cinematic-day.jpg)
 ![Cinematic at night in the rain](pictures/21-cinematic-night-rain.jpg)
 ![A room in Cinematic](pictures/22-cinematic-room.jpg)
+![Late sun down a street](pictures/23-cinematic-dusk.jpg)
 
-These three were drawn by the city's own renderer at its fullest detail, without the window around
+These four were drawn by the city's own renderer at its fullest detail, without the window around
 them, on a machine that took seconds over each: they show the look, not its speed.
 
 If the city stays under 20 frames a second it tells you once where the lighter presets are, in a

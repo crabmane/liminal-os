@@ -779,14 +779,14 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
       });
     }));
     await at('noon');
-    const float = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), ok = !!g?.getExtension('EXT_color_buffer_float'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return ok; });
+    const float = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), ok = !!g?.getExtension('EXT_color_buffer_float'), e = g?.getExtension('WEBGL_debug_renderer_info'), renderer = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : null; g?.getExtension('WEBGL_lose_context')?.loseContext(); return { ok, renderer }; });
     const waited = Date.now();
     await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('cine');
     const meanwhile = await city(p);
     await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return d.look === 'fine' || (d.look === undefined && d.preset === 'modern'); }, null, { timeout: 240000 }).catch(() => {});
     const made = await city(p), seconds = Math.round((Date.now() - waited) / 100) / 10;
-    if (float) {
-      check('Cinematic is made while the city stays on screen, and then draws it', meanwhile.preset !== 'flat' && made.look === 'fine' && made.preset === 'cine', { meanwhile: meanwhile.preset, look: made.look, preset: made.preset, seconds });
+    if (float.ok) {
+      check('Cinematic is made while the city stays on screen, and then draws it', meanwhile.preset !== 'flat' && made.look === 'fine' && made.preset === 'cine', { meanwhile: meanwhile.preset, look: made.look, preset: made.preset, seconds, renderer: float.renderer });
       await p.waitForTimeout(8000);
       const day = await look(), then = await city(p); await shot(p, 'city-20-cinematic-day');
       await at('night'); await p.waitForFunction(() => Number(document.getElementById('city-layer').dataset.night) > 0.9, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(8000);
