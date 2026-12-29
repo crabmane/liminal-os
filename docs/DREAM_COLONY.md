@@ -20,6 +20,14 @@ The launcher can summarize one completed report or compare two offline from Linu
 
 Low power defers periodic colony reads and clock painting while the window is hidden or Palm Court covers it. On return, one refresh catches up on missed polls. Harness event delivery and approval wake-up remain independent. Still train rides schedule the next stop instead of drawing an unmoving car every 40 ms. Renderer tests cover recovery, delayed stops and cancellation. Linux packaged acceptance checks the clock and keyboard focus across Palm Court.
 
+## City Hall layouts in Godot 3D
+
+Export a layout from City Hall in Electron, load it in Godot 3D and press **R** at the door.
+The room remembers the layout’s added and removed pieces for this visit. If a piece would
+block the entrance or a route, the room opens with its original contents and an explanation.
+Editing stays in Electron. [M22 and its tests](city/IMPLEMENTATION_ROADMAP.md) cover the
+read-only import and two headless launches of the Linux x64 package.
+
 ## Station Finder · Electron
 
 Use Find or Ctrl/Command+K. Arrow keys select, Enter opens, Escape cancels. Filter with `>` for apps, `#` for districts or `@` for crew. Desktop pins rank first at equal relevance, followed by five recent Finder destinations. Clear these in the dialog. Queries and history stay in memory and are discarded on world change. Crew results open the existing inspect card. Off-duty locations are simulation. Previewing an app or crew member uses the district directory and rail planner. Show boarding card selects the destination and leaves Board to the operator.

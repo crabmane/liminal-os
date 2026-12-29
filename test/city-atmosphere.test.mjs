@@ -30,8 +30,18 @@ test('the hour follows this computer\'s clock or stays where the owner fixed it;
 test('weather is made from the seed and the calendar, the same for a three-hour slot, and snows only in winter', () => {
   const seen = { spring: {}, summer: {}, autumn: {}, winter: {} };
   for (let day = 0; day < 365; day++) for (let slot = 0; slot < 8; slot++) {
-    const date = new Date(2026, 0, 1 + day, slot * 3 + 1), season = city.seasonOf('auto', date), w = city.generatedWeather(SEED, date, season);
-    assert.deepEqual(w, city.generatedWeather(SEED, new Date(2026, 0, 1 + day, slot * 3 + 2, 40), season), 'steady inside a slot');
+    // A local clock can skip 02:40 in spring. Constructing that time
+    // normalizes it into the next slot. Compare every real hour instead.
+    const season = city.seasonOf('auto', new Date(2026, 0, 1 + day, 12));
+    let w;
+    for (let hour = slot * 3; hour < slot * 3 + 3; hour++) for (const minute of [0, 59]) {
+      const date = new Date(2026, 0, 1 + day, hour, minute);
+      if (date.getHours() !== hour || date.getMinutes() !== minute) continue;
+      const reading = city.generatedWeather(SEED, date, season);
+      if (w) assert.deepEqual(reading, w, 'steady inside a slot at ' + date.toString());
+      else w = reading;
+    }
+    assert.ok(w, 'every three-hour slot has at least one real reading');
     assert.ok(w.strength >= 0.3 && w.strength < 0.9 && w.wind >= -20 && w.wind <= 20);
     seen[season][w.kind] = (seen[season][w.kind] ?? 0) + 1;
   }
