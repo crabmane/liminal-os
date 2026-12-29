@@ -144,5 +144,12 @@ export function idleCourt(win, blocked, makeScene = createCourt) {
     scene.resize();
     scene.frame(calm ? 0 : (now() - start) / 1000);
   });
-  return { tick, wake, preview };
+  // An existing in-app controller can report activity without creating a synthetic key.
+  function controllerActivity() {
+    if (doc.hidden || !doc.hasFocus()) return true;
+    const consumed = dialog.open;
+    wake();
+    return consumed;
+  }
+  return { tick, wake, preview, controllerActivity };
 }

@@ -59,6 +59,7 @@ function eventText(e,names,titles){
     case 'step.model':return (d.provider==='scripted'?who+' · scripted step (not AI)':
       who+' · model step '+d.seq+' · '+d.model+' · '+d.tokensIn+' in / '+d.tokensOut+' out'+(d.estimated?' (estimated)':'')+' · '+d.ms+' ms')+(d.worker?' · on worker '+d.worker:'');
     case 'worker.job':return 'Worker job '+d.outcome+(d.worker?' on '+(names[d.worker]??'worker '+d.worker.slice(0,8)):'')+(d.reason?': '+d.reason:'');
+    case 'worker.listening':return 'Worker link open on '+d.host+':'+d.port;
     case 'worker.link':return 'Worker '+(d.name??'')+' '+d.state+(d.reason?' ('+d.reason+')':'');
     case 'step.tool':return who+' · '+d.tool+' · '+d.outcome;
     case 'approval.requested':return who+' asks to '+d.tool.replace('_',' ');
@@ -71,11 +72,47 @@ function eventText(e,names,titles){
     case 'memory.ingested':return 'Document “'+d.document+'” filed as '+d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies');
     case 'memory.consolidated':return d.removed+' duplicate memor'+(d.removed===1?'y':'ies')+' merged';
     case 'memory.imported':return d.added+' memories imported, '+d.skipped+' skipped';
+    case 'route.saved':return who+'’s route was saved with '+d.fallbacks+' fallback'+(d.fallbacks===1?'':'s');
+    case 'route.fallback':return who+' moved from '+d.from+' to '+d.to+' · '+task;
+    case 'provider.health':return d.provider+' '+d.model+' · '+(d.ok==='yes'?'reachable':d.ok==='no'?'not reachable':'not asked');
+    case 'campaign.saved':return 'Campaign Desk: a campaign was '+(['planned','running','finished'].includes(d.state)?'marked '+d.state:d.state);
+    case 'campaign.piece':return 'Campaign Desk: a piece was '+d.state.replace('_',' ');
+    case 'campaign.proposal':return d.state==='asked'?who+' was asked for a draft of a campaign piece · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:'Campaign Desk: a draft proposal was '+d.state;
+    case 'media.production':return 'Media Studio: a production was '+({submitted:'sent for review',sent_back:'sent back to draft',reopened:'changed, so it is a draft again'}[d.state]??d.state);
+    case 'media.asset':return 'Media Studio: a file was '+({moved:'found again in another place',attached:'attached to a campaign piece',detached:'detached from a campaign piece'}[d.state]??d.state);
+    case 'media.proposal':return d.state==='asked'?who+' was asked for a draft of a production · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:d.state==='ended'?who+'’s task for a draft ended, and no draft was taken from it · '+task:'Media Studio: a draft proposal was '+d.state;
+    case 'ledger.entry':return 'Ledger: '+(d.kind==='revenue'?'a revenue':'an expense')+' entry was '+d.state;
+    case 'ledger.recurring':return 'Ledger: a recurring item was '+d.state;
+    case 'ledger.price':return 'Ledger: your price for '+d.provider+' '+d.model+' was '+(d.removed?'removed':'saved');
+    case 'crm.contact':return 'Sales Floor: a contact was '+d.state;
+    case 'crm.stage':return 'Sales Floor: a contact moved from '+d.from+' to '+d.to;
+    case 'crm.consent':return 'Sales Floor: consent recorded as '+d.state;
+    case 'crm.entry':return 'Sales Floor: a '+d.kind+' was added to a contact’s history';
+    case 'crm.draft':return d.state==='asked'?who+' was asked for a draft about a contact'+(d.offDevice?' (allowed off this computer)':'')+' · '+task:d.state==='filed'?who+'’s draft was filed on the contact · '+task:'A draft for a contact ended without a report · '+task;
+    case 'crm.imported':return 'Sales Floor: '+d.added+' contact'+(d.added===1?'':'s')+' imported, '+d.skipped+' left out';
+    case 'plan.saved':return 'Plan “'+d.title+'” saved with '+d.steps+' step'+(d.steps===1?'':'s');
+    case 'plan.state':return 'A plan is '+({active:'running',stopped:'stopped',done:'done'}[d.status]??d.status);
+    case 'plan.step':return d.state==='held'?'Plan step '+d.seq+' could not start: '+(d.reason||'no reason recorded'):'Plan step '+d.seq+' '+d.state+(d.state==='dispatched'?' to '+who:'')+' · '+task;
+    case 'plan.proposal':return d.state==='asked'?who+' was asked for a breakdown of a plan':'A proposed breakdown was accepted';
+    case 'memory.retention':return d.removed?'Retention rule removed ('+d.source+' in '+(d.scope??'every layer')+')':'Retention rule: '+d.source+' in '+(d.scope??'every layer')+' kept '+d.days+' day'+(d.days===1?'':'s');
+    case 'memory.expired':return d.count+' '+d.source+' memor'+(d.count===1?'y':'ies')+' removed by a retention rule ('+d.days+' day'+(d.days===1?'':'s')+')';
+    case 'memory.summary':return who+' was asked for a summary of '+d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies');
+    case 'library.filed':return 'Document “'+d.document+'” filed in the library ('+d.count+' part'+(d.count===1?'':'s')+' taken in earlier)';
+    case 'library.revised':return 'Document “'+d.document+'” is at revision '+d.revision+' ('+d.count+' part'+(d.count===1?'':'s')+')';
+    case 'library.removed':return 'Document “'+d.document+'” removed from the library';
+    case 'library.retrieved':return who+' was given '+d.count+' memor'+(d.count===1?'y':'ies')+(d.via==='context'?' at the start of ':d.via==='summary'?' to summarize in ':' by recall in ')+task+(d.documents?', from '+d.documents+' document'+(d.documents===1?'':'s'):'');
     case 'workflow.saved':return 'Workflow “'+d.workflow+'” '+(d.created?'created':'saved as version '+d.version);
     case 'workflow.deleted':return 'Workflow “'+d.workflow+'” deleted';
     case 'workflow.run':return 'Workflow “'+d.workflow+'” run '+d.status+' ('+d.trigger+')'+(d.reason?' · '+d.reason:'');
     case 'workflow.step':return 'Workflow station '+d.step+' · '+d.status+(d.attempt>1?' · try '+d.attempt:'')+(d.reason?' · '+d.reason:'');
     case 'workflow.skipped':return 'Workflow “'+d.workflow+'” skipped a '+(d.trigger==='schedule'?'scheduled':'triggered')+' run · '+d.reason;
+    // Only how many and a plain reason: no file name, commit subject or call reaches this record.
+    case 'workflow.trigger':{
+      const [one,many]={file:['changed file','changed files'],commit:['new commit','new commits'],webhook:['call','calls']}[d.kind]??['event','events'];
+      const what=d.kind==='commit'&&d.count===0?'another branch or a rewritten history':(d.count??1)+' '+((d.count??1)===1?one:many), who='Workflow “'+d.workflow+'” ';
+      return who+(d.state==='armed'?(d.kind==='webhook'?'can be started by a call to its address':'watches for '+many+'; its next look is the starting point')
+        :d.state==='noticed'?'noticed '+what:d.state==='started'?'was started by '+what:'has a problem with what starts it · '+d.reason);
+    }
     case 'harness.stop':return d.stopped?'Agents stopped':'Agents resumed';
     default:return e.type;
   }
@@ -128,6 +165,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
 
   if(paused)out.append(box(text('Dispatch is stopped, so agents are stopped too. Queued tasks wait until you resume dispatch.')));
   if(!state.runner.active)out.append(box(text('Another LIMINAL harness process is running this world’s agents. This window shows what it records.')));
+  if(state.runner.problem)out.append(box(text(state.runner.problem)));
 
   // Approvals first: an agent is waiting on you.
   if(state.approvals.length){
@@ -345,9 +383,13 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       log.append(li);
     }
     const calls=v.calls.map((c)=>c.seq+'. '+c.tool+' ('+c.risk+') · '+c.state).join('\n');
+    // What this task was really given from memory, at its start and by its own recall.
+    const given=(v.sources??[]).map((s)=>(s.via==='context'?'At its start: ':s.via==='summary'?'To summarize: ':'By recall: ')+(s.state==='gone'?'a memory deleted since':'“'+s.title+'”, version '+s.version)
+      +(s.documentId?' of '+(s.document?s.kind+' “'+s.document+'”':'a document removed since')+', revision '+s.revision:'')+(s.state==='changed'?' (reworded since)':''));
     out.append(box(node('strong',t.title+' · '+t.status),
       t.result?text('Report: '+t.result):t.error?text('Stopped: '+t.error):text('Budget: '+t.budget.maxSteps+' steps, '+t.budget.maxTokens+' tokens.',true),
-      log,calls?node('pre',calls):text('No tool calls yet.',true)));
+      log,calls?node('pre',calls):text('No tool calls yet.',true),
+      given.length?node('pre','Given from memory ('+given.length+')\n'+given.join('\n')):text('Given nothing from memory.',true)));
   }
 
   const events=await call('harnessEvents',{latest:12});

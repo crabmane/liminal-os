@@ -31,6 +31,8 @@ this page is a promise about another machine.
   drawing (see the two tables below).
 - **Three things move every frame:** people, traffic and rain or snow. Each is a small batch of its
   own. The lightest preset draws the agents and leaves out passers-by, traffic and weather.
+  Since M21 there are about three passers-by to a block instead of one, and they are worked out
+  each frame: a tenth of a millisecond for the 25 or so around the plaza (Node 24, this container).
 - **A 2D map** needs no WebGL at all and can be chosen on any device. `ACCEPT_CITY_2D=1 npm run
   accept:city` rehearses it in the real window with 3D switched off.
 - **A session set to low effects** in Comfort and display starts in the lightest 3D preset.
@@ -57,6 +59,31 @@ a cloud container without a graphics card. `npm run bench:city` is how to measur
 
 ## Measured
 
+### The Cinematic look through Metal, hosted
+
+29 December 2026, GitHub's macos-15 runner (Apple silicon, "Apple Paravirtual device", so a virtual
+graphics chip and not a Mac as sold): the look was ready 1.2 seconds after it was chosen and ran at
+50 to 52 frames a second at its lowest level of detail, by day, by night and from above, with
+nothing said by the driver. The pictures are kept with the run (`look (metal)`).
+
+### With folk who react (M21)
+
+29 December 2026, Linux x64 cloud container, Chromium's software WebGL (no graphics card), App
+0.50.0 from source with M21, Enhanced PS2, a clear noon on the plaza, 6 seconds per measurement, a
+fresh start of the app for each. "Off" is the switch in City controls.
+
+| Street life | Reactions | Frames a second | 95 of 100 frames within | People drawn |
+|---|---|---|---|---|
+| Usual | on | 44.1 and 41.1 | 27.8 and 30.0 ms | 25 |
+| Usual | off | 46.9 and 41.5 | 26.2 and 30.9 ms | the walkers of before |
+| Busy | on | 41.1 | 29.8 ms | 72 |
+| Busy | off | 40.7 | 31.4 ms | the walkers of before |
+
+So they cost this machine, whose processor also does the drawing, up to 6 frames in a hundred, about
+as much as two runs of the same thing differ. (An earlier run of the same day, before the review's
+fixes and with other work on the machine, gave 5 to 11.) Not measured: a graphics card, and a
+Raspberry Pi, where the owner read 60 frames a second before M21.
+
 ### With the Cinematic look (M20)
 
 29 December 2026, 04:20 UTC. The same container as below, **no graphics card**: every dot of
@@ -72,7 +99,10 @@ is for. App 0.49.12 from source with M20, a clear summer noon, 6 seconds per mea
 | Cinematic, lowest detail | 590×353 | 48 of 121 | 3,854 of 8,958 | 3.5 | 366.6 ms | 2.9 | 433.4 ms |
 | 2D map | no WebGL | | | 60 | 16.7 ms | 60 | 16.8 ms |
 
-Cinematic was made in 5.5 seconds and went to its lowest detail, as it should here. The four other
+Cinematic was made in 5.5 seconds and went to its lowest detail, as it should here. (On a hosted
+Windows machine without a card, where Direct3D's own compiler reads the shaders, it was first made in
+95 to 128 seconds. All but two of them went into one program that held every surface; since each
+surface is a small program of its own, it is made there in 4 seconds, 29 December 2026.) The four other
 looks are drawn by the same code as before M20; they are slower in this run than in the one below
 because the shared machine was (nothing they do changed). The report is
 [reports/bench-2026-12-29-linux-x64-software-m20.json](reports/bench-2026-12-29-linux-x64-software-m20.json).
@@ -188,8 +218,12 @@ no number. A report worth keeping goes in `docs/city/reports/`.
 
 ## Not measured
 
-- Any machine with a graphics card, Windows, macOS, and a Raspberry Pi 5. For Cinematic this is the
-  measurement that matters, and it is missing.
+- Any PC or Mac with a graphics card. For Cinematic this is the measurement that matters, and it is
+  missing. (A hosted job, `.github/workflows/city-look.yml`, draws Cinematic through Direct3D and
+  Metal with `scripts/check-look.js`; it shows that the look compiles there and what comes out. Its
+  frame rates are those of a virtual chip or of the processor, not of a card.)
+- A Raspberry Pi, by a script. The owner ran the city on one on 28 December 2026 and read 60 frames a
+  second off its counter. The look was not noted; the one a Pi gets by default is Enhanced PS2.
 - The Godot 3D edition's frame rate (it runs without a window in this container).
 - Load on a city with hundreds of the owner's own buildings and models; the run above is the
   generated city with no edits.

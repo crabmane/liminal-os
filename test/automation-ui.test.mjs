@@ -55,6 +55,13 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   assert.equal(panel.querySelector('h2').textContent, 'Automation Plant · agent workflows');
   assert.match(panel.textContent, /No workflows yet/);
 
+  // The picker is the harness's own list, not a copy of it kept in the window.
+  const offered = () => [...panel.querySelectorAll('[aria-label="Template"] option')].map((o) => o.value);
+  assert.deepEqual(offered(), actions.harnessWorkflowTemplates().map((x) => x.id));
+  assert.ok(offered().includes('research-reviewed-intake-v1'));
+  choose('Template', 'research-reviewed-intake-v1');
+  assert.ok(panel.querySelector('.automation-new').textContent.includes('no external action is part of the recipe'));
+  choose('Template', 'release-train');
   field('Workflow name', 'Ship it');
   await acted(() => btn('Create workflow').click(), 'created');
   await until(() => panel.querySelector('[data-open-workflow]'), 'workflow opened');
@@ -109,6 +116,17 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   field('Minutes between runs', '30');
   await acted(() => btn('Save schedule').click(), 'schedule saved');
   assert.deepEqual(flow().schedule, { every: 30 });
+  // A cron expression is saved as written; a bad one is refused with the reason shown, and the saved one stays.
+  choose('Schedule', 'cron');
+  field('Cron expression', '0 7 * * 1-5');
+  await acted(() => btn('Save schedule').click(), 'cron schedule saved');
+  assert.deepEqual(flow().schedule, { cron: '0 7 * * 1-5' });
+  assert.match(panel.textContent, /on the cron schedule “0 7 \* \* 1-5” \(this computer’s local time\)/);
+  choose('Schedule', 'cron');
+  field('Cron expression', '61 * * * *');
+  btn('Save schedule').click();
+  await until(() => /minute field of a cron schedule goes from 0 to 59/.test(notice.textContent), 'the bad cron expression is refused');
+  assert.deepEqual(flow().schedule, { cron: '0 7 * * 1-5' });
   await acted(() => btn('Turn off').click(), 'turned off');
   assert.equal(flow().enabled, false);
   assert.ok(btn('Turn on'));

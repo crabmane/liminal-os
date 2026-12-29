@@ -13,6 +13,8 @@ export const SHORTCUTS = Object.freeze([
   ['H or Home', 'Colony map: show the whole colony. Local view: camera back over the atrium'],
   ['E', 'Colony map: go into the selected district. Local view: enter the room under the cursor'],
   ['1 to 4', 'Colony map: show or hide a layer of the drawing (walkways, transit, service deck, hidden rooms)'],
+  ['V', 'Colony map: switch between the flat map and the 3D map'],
+  ['Q, R and Page Up, Page Down', '3D map: turn left or right, tilt up or down'],
   ['T', 'Colony map: go to the ride picker of the selected district (or to Arrive now during a ride)'],
   ['M', 'Local view: show or hide the station map'],
   ['F6', 'Move between the map, the colonists, the directory and the console (Shift+F6 goes back)'],
@@ -24,6 +26,7 @@ const GROUPS = [
   ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
   ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
   ['lighting', 'Light', [['local', 'Follow local time'], ['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
+  ['map', 'Colony map', [['flat', 'Flat, as drawn'], ['3d', '3D: a space you can turn, tilt and zoom (asks more of the graphics card)']]],
   ['oledMinutes', 'OLED mode · time until black', [[0, 'Off'], [1, '1 minute'], [3, '3 minutes'], [5, '5 minutes']]],
   ['idleMinutes', 'Idle screensaver · Palm Court', [[0, 'Off'], [1, '1 minute'], [3, '3 minutes'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes']]],
   ['scale', 'Size', [[100, '100%'], [125, '125%'], [150, '150%']]],
@@ -88,11 +91,11 @@ export async function settingsPanel({ call, say, node, button, row, text, weathe
   };
 
   if (view.prefs.lowPower) {
-    out.append(text('Low-power session · Less motion, Low effects and Night lighting are temporary. Close the app and start it normally to use your saved choices.'));
+    out.append(text('Low-power session · Less motion, Low effects, Night lighting and the flat map are temporary. Close the app and start it normally to use your saved choices.'));
   }
   for (const [field, legend, options] of GROUPS) {
     const set = node('fieldset', null, { 'data-setting': field });
-    if (view.prefs.lowPower && ['motion', 'effects', 'lighting'].includes(field)) set.disabled = true;
+    if (view.prefs.lowPower && ['motion', 'effects', 'lighting', 'map'].includes(field)) set.disabled = true;
     set.append(node('legend', legend));
     for (const [value, label] of options) {
       const id = `display-${field}-${value}`;

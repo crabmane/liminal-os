@@ -164,6 +164,7 @@ export function createRenderer(canvas) {
     // The name of what draws: a graphics card, or a program that stands in for one.
     get name() { return shown ??= (() => { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ''); } catch { return ''; } })(); },
     get whyNotFine() { return noCine; },
+    get took() { return cine?.took ?? null; }, // how long making the look took, part by part
     // The lamps of the loaded city or of the room, as light (cine/build.mjs). Only the Cinematic look has any.
     lamps(list) { cine?.lamps(list); },
     // An imported model: its own triangles and a colour for every corner, drawn where its instances

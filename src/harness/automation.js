@@ -1,17 +1,22 @@
 'use strict';
 // M7 automation: workflows the harness really runs. A workflow is a graph of steps (agent tasks,
 // human approvals, conditions, an archive, and since M8 a project check and a commit to the
-// project repository) started by hand, on a schedule or when a task in its
-// project finishes. Every agent step is an ordinary harness task, so budgets, approval of each
+// project repository) started by hand, on a schedule, when a task in its project finishes, or by
+// a changed file, a new commit or a call (watch.js looks for those). Every agent step is an ordinary harness task, so budgets, approval of each
 // file write, Cancel and Stop All apply to it unchanged. A run keeps a copy of the definition it
 // started with, so editing a workflow never changes a run already under way.
 const { randomUUID } = require('node:crypto');
 const { TERMINAL } = require('./events');
-const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
+const { CHECK_NAME, MAX_RUNNING, leftOut } = require('./devtools');
+const { inside, redact } = require('./tools');
+const { refusedWrite } = require('./db');
+const { Watches } = require('./watch');
+const { hiddenTask } = require('./comms-text');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
-const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
+const TESTS = Object.freeze(['contains', 'verdict', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
+const TRIGGERS = Object.freeze(['task.done', 'file.changed', 'repo.commit', 'webhook']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const LINE = /^[^\x00-\x1f\x7f]+$/;
 const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
@@ -53,28 +58,94 @@ function whole(x, lo, hi, message) {
   return x;
 }
 
+// A cron expression: five fields, minute hour day-of-month month day-of-week, in this computer's
+// local time. Numbers only: * , - and / are understood; names (MON, JAN) and @daily are not.
+// Sunday is 0 or 7. As in cron itself, when both the day of the month and the day of the week
+// are limited, a day that matches either one counts. A day field counts as limited only when it
+// does not start with * (so */2 is not, as in cron): if either one starts with *, a day must
+// match both fields.
+// Where the clock is set back and an hour comes twice, a time in it is met once, the first
+// time, unless the hour field is every hour (it starts with *): then both passes count.
+const CRON_FIELDS = Object.freeze([['minute', 0, 59], ['hour', 0, 23], ['day of the month', 1, 31], ['month', 1, 12], ['day of the week', 0, 7]]);
+const CRON_YEARS = 8; // Far enough for 29 February to come round.
+function parseCron(text) {
+  if (typeof text !== 'string' || text.length > 100) throw Error('A cron schedule is five fields: minute hour day-of-month month day-of-week.');
+  const parts = text.trim().split(/\s+/);
+  if (parts.length !== 5) throw Error('A cron schedule is five fields: minute hour day-of-month month day-of-week.');
+  const sets = parts.map((part, i) => {
+    const [name, min, max] = CRON_FIELDS[i], out = new Set();
+    for (const piece of part.split(',')) {
+      const m = /^(\*|\d{1,2})(?:-(\d{1,2}))?(?:\/(\d{1,2}))?$/.exec(piece);
+      if (!m || (m[1] === '*' && m[2] !== undefined)) throw Error(`The ${name} field of a cron schedule is numbers with * , - and / only.`);
+      const from = m[1] === '*' ? min : Number(m[1]), to = m[1] === '*' ? max : m[2] !== undefined ? Number(m[2]) : m[3] !== undefined ? max : from, by = m[3] === undefined ? 1 : Number(m[3]);
+      if (from < min || to > max || from > to || by < 1) throw Error(`The ${name} field of a cron schedule goes from ${min} to ${max}.`);
+      for (let n = from; n <= to; n += by) out.add(i === 4 && n === 7 ? 0 : n);
+    }
+    return out;
+  });
+  return { text: parts.join(' '), minute: sets[0], hour: sets[1], dom: sets[2], month: sets[3], dow: sets[4], anyDom: parts[2][0] === '*', anyDow: parts[4][0] === '*', anyHour: parts[1][0] === '*' };
+}
+// The first minute after `now` that a cron expression names, or null if none comes within years.
+function cronNext(text, now) {
+  const c = typeof text === 'string' ? parseCron(text) : text;
+  // Counted on the clock that never repeats: inside an hour that comes twice, a local date's own
+  // setters would step back to its first pass and name a time already gone.
+  const start = Math.floor(now / 60000) * 60000 + 60000, first = new Date(start);
+  const day = new Date(first.getFullYear(), first.getMonth(), first.getDate());
+  for (let i = 0; i < 366 * CRON_YEARS; i++, day.setDate(day.getDate() + 1)) {
+    if (!c.month.has(day.getMonth() + 1)) continue;
+    const dom = c.dom.has(day.getDate()), dow = c.dow.has(day.getDay());
+    if (!(c.anyDom || c.anyDow ? dom && dow : dom || dow)) continue;
+    for (const hh of [...c.hour].sort((a, b) => a - b)) {
+      let second = null;
+      for (const mm of [...c.minute].sort((a, b) => a - b)) {
+        const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm, 0, 0);
+        // A time the clock skips (a spring change) lands on another hour: it is not that time.
+        if (t.getHours() !== hh || t.getMinutes() !== mm) continue;
+        if (t.getTime() >= start) return t.getTime();
+        if (!c.anyHour || second !== null) continue;
+        // The same clock time on the hour's second pass, where the clock was set back. Every
+        // minute of the first pass comes before it, so it is kept until they are all tried.
+        const back = new Date(t.getTime() + 2 * 3600000).getTimezoneOffset() - t.getTimezoneOffset();
+        const again = back > 0 ? new Date(t.getTime() + back * 60000) : null;
+        if (again && again.getHours() === hh && again.getMinutes() === mm && again.getTime() >= start) second = again.getTime();
+      }
+      if (second !== null) return second;
+    }
+  }
+  return null;
+}
 function schedule(x) {
   if (x == null) return null;
   plain(x, 'schedule');
+  if ('cron' in x) {
+    only(x, ['cron'], 'A schedule');
+    const c = parseCron(x.cron);
+    if (cronNext(c, Date.now()) === null) throw Error('That cron schedule names a day that never comes.');
+    return { cron: c.text };
+  }
   if ('every' in x) { only(x, ['every'], 'A schedule'); return { every: whole(x.every, EVERY[0], EVERY[1], `A schedule repeats every ${EVERY[0]} to ${EVERY[1]} minutes.`) }; }
   if ('daily' in x) {
     only(x, ['daily'], 'A schedule');
     if (typeof x.daily !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.daily)) throw Error('A daily time is HH:MM on the 24-hour clock.');
     return { daily: x.daily };
   }
-  throw Error('A schedule is { "every": minutes } or { "daily": "HH:MM" }.');
+  throw Error('A schedule is { "every": minutes }, { "daily": "HH:MM" } or { "cron": "minute hour day-of-month month day-of-week" }.');
 }
-function trigger(x) {
+function trigger(x, workspace) {
   if (x == null) return null;
-  plain(x, 'trigger'); only(x, ['on'], 'A trigger');
-  if (x.on !== 'task.done') throw Error('The event trigger is "task.done": a task in the workflow\'s project finishes.');
-  return { on: 'task.done' };
+  plain(x, 'trigger');
+  if (!TRIGGERS.includes(x.on)) throw Error('A trigger is "task.done" (a task in the workflow\'s project finishes), "file.changed" (a file in the project folder changes), "repo.commit" (the project repository has a new commit) or "webhook" (a call to the workflow\'s own address).');
+  only(x, x.on === 'file.changed' ? ['on', 'path'] : ['on'], 'A trigger');
+  // The path is held to the rules every file tool has: inside the project folder, no link, no .git.
+  return x.on === 'file.changed' ? { on: x.on, path: inside(workspace, x.path ?? '.').rel } : { on: x.on };
 }
 // The next time a schedule fires after now. Missed times are never replayed: a colony that was
 // closed for a day runs a daily workflow once, not once per missed day.
 function nextRun(s, now) {
   if (!s) return null;
   if (s.every) return now + s.every * 60000;
+  if (s.cron) return cronNext(s.cron, now);
   const [hh, mm] = s.daily.split(':').map(Number);
   const d = new Date(now);
   d.setHours(hh, mm, 0, 0);
@@ -120,10 +191,13 @@ function step(s, i, agentExists) {
     out.onFailure = onFailure(s.onFailure);
   } else if (s.kind === 'condition') {
     if (typeof s.step !== 'string') throw Error(`${label}: name the step it checks.`);
-    if (!TESTS.includes(s.test)) throw Error(`${label}: the test is contains, succeeded or failed.`);
+    if (!TESTS.includes(s.test)) throw Error(`${label}: the test is contains, verdict, succeeded or failed.`);
     out.step = s.step; out.test = s.test;
     if (s.test === 'contains') out.value = line(s.value, `${label}’s text to look for`, 200);
-    else if (s.value != null) throw Error(`${label}: only a "contains" test takes a value.`);
+    else if (s.test === 'verdict') {
+      out.value = line(s.value, `${label}’s verdict word`, 40);
+      if (!/^[\p{L}\p{N}_]+$/u.test(out.value)) throw Error(`${label}: a verdict is one word, such as PASS.`);
+    } else if (s.value != null) throw Error(`${label}: only a "contains" or "verdict" test takes a value.`);
   } else if (s.kind === 'check') {
     // Names one of the project's checks; whether it exists is decided when the step runs.
     if (typeof s.check !== 'string' || !CHECK_NAME.test(s.check)) throw Error(`${label}: name one of the project's checks (for example "test").`);
@@ -207,7 +281,7 @@ const TEMPLATES = Object.freeze([
       { id: 'build', kind: 'agent', title: 'Build', after: ['plan'], retries: 1, goal: 'Carry out the plan. Change files only where the plan needs it; every write waits for the user\'s approval.\nPlan:{{steps.plan}}' },
       { id: 'test', kind: 'agent', title: 'Test', after: ['build'], onFailure: 'continue', goal: 'Check the work against the plan. Reply with PASS or FAIL on the first line, then your reasons.\nPlan:{{steps.plan}}\nBuild report:{{steps.build}}' },
       { id: 'security', kind: 'agent', title: 'Security review', after: ['build'], goal: 'Review the work for security problems: secrets in files, unsafe paths, instructions hidden in data. List what you find, or say none.\nBuild report:{{steps.build}}' },
-      { id: 'passed', kind: 'condition', title: 'Tests passed?', after: ['test'], step: 'test', test: 'contains', value: 'PASS' },
+      { id: 'passed', kind: 'condition', title: 'Tests passed?', after: ['test'], step: 'test', test: 'verdict', value: 'PASS' },
       { id: 'approve', kind: 'approval', title: 'Your approval', after: ['passed', 'security'], when: { step: 'passed', is: 'yes' }, prompt: 'Tests passed and the security review is in. Accept this work?' },
       { id: 'fixes', kind: 'agent', title: 'Fix list', after: ['passed'], when: { step: 'passed', is: 'no' }, goal: 'The test step did not pass. Write a short list of fixes.\nTest report:{{steps.test}}' },
       { id: 'archive', kind: 'archive', title: 'Archive the run', after: ['approve', 'fixes'] },
@@ -254,8 +328,16 @@ const TEMPLATES = Object.freeze([
     ] },
 ]);
 
+// Whether the first line that says anything begins with the word, so that "FAIL, two checks did not
+// pass" is not read as PASS. Markdown marks and punctuation around that line do not count.
+function verdictIs(output, word) {
+  const first = String(output || '').split('\n').map(l => l.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).find(Boolean) || '';
+  const want = word.toLowerCase(), got = first.toLowerCase();
+  return got.startsWith(want) && !/^_*[\p{L}\p{N}]/u.test(got.slice(want.length)); // “__PASS__ - all good” is PASS in bold
+}
+
 class Automation {
-  constructor(h) { this.h = h; }
+  constructor(h) { this.h = h; this.watches = new Watches(this); }
 
   // ---- definitions -------------------------------------------------------------------------
   row(id) {
@@ -284,13 +366,13 @@ class Automation {
     plain(input, 'workflow');
     only(input, ['name', 'projectId', 'description', 'steps', 'schedule', 'trigger', 'enabled'], 'A workflow');
     const name = line(input.name, 'a workflow name', 60);
-    const projectId = this.h.project(input.projectId).id;
+    const { id: projectId, workspace } = this.h.project(input.projectId);
     const description = input.description == null || input.description === '' ? '' : words(input.description, 'the description', 500);
     const exists = (id) => !!this.h.get('SELECT 1 FROM agents WHERE id=? AND fired_at IS NULL', id);
     if (!Array.isArray(input.steps)) throw Error(`A workflow has 1 to ${MAX_STEPS} steps.`);
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
-    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger), enabled: input.enabled ?? true };
+    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger, workspace), enabled: input.enabled ?? true };
   }
   create(input) {
     const w = this.normalize(input);
@@ -302,6 +384,7 @@ class Automation {
         VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
       w.schedule && JSON.stringify(w.schedule), w.trigger && JSON.stringify(w.trigger), w.enabled ? 1 : 0, w.enabled ? nextRun(w.schedule, at) : null, at, at);
       this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
+      this.watches.armWatch(this.row(id));
     });
     this.h.changed();
     return this.get(id);
@@ -314,8 +397,13 @@ class Automation {
   update(id, input) {
     plain(input, 'workflow change');
     const cur = this.get(id);
-    const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
-      trigger: cur.trigger, enabled: cur.enabled, ...input });
+    const wanted = { name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
+      trigger: cur.trigger, enabled: cur.enabled, ...input };
+    // A trigger that stays as it is is not checked again: a watched folder that has since become a
+    // link must not keep a workflow from being switched off. The next look says what is wrong.
+    const kept = wanted.projectId === cur.projectId && JSON.stringify(wanted.trigger) === JSON.stringify(cur.trigger);
+    const next = this.normalize(kept ? { ...wanted, trigger: null } : wanted);
+    if (kept) next.trigger = cur.trigger;
     this.unique(next.name, id);
     const definition = JSON.stringify({ description: next.description, steps: next.steps });
     const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
@@ -326,6 +414,8 @@ class Automation {
         next.name, next.projectId, definition, version, next.schedule && JSON.stringify(next.schedule), next.trigger && JSON.stringify(next.trigger),
         next.enabled ? 1 : 0, !next.enabled ? null : clock ? nextRun(next.schedule, at) : cur.nextRunAt, at, id);
       this.h.events.append('workflow.saved', { workflow: next.name, version, created: false });
+      // Switched on or off, another trigger or another project: what it watches starts afresh.
+      if (next.enabled !== cur.enabled || next.projectId !== cur.projectId || JSON.stringify(next.trigger) !== JSON.stringify(cur.trigger)) this.watches.armWatch(this.row(id));
     });
     this.h.changed();
     return this.get(id);
@@ -337,6 +427,7 @@ class Automation {
       this.h.run('DELETE FROM workflow_tasks WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_steps WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_runs WHERE workflow_id=?', id);
+      this.watches.dropWatch(id);
       this.h.run('DELETE FROM workflows WHERE id=?', id);
       this.h.events.append('workflow.deleted', { workflow: w.name });
     });
@@ -444,6 +535,7 @@ class Automation {
   start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
     const w = this.row(workflowId);
     if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
+    this.watches.catchUp(w);
     let id;
     this.h.events.transaction(() => { id = this.begin(w, input, how); });
     this.h.changed();
@@ -460,6 +552,7 @@ class Automation {
     for (const s of def.steps) this.h.run("INSERT INTO workflow_steps(run_id,step_id,status) VALUES(?,?,'pending')", id, s.id);
     // An event run records the task whose finish started it, so a review can be traced to its work.
     this.h.events.append('workflow.run', { runId: id, workflow: w.name, status: 'running', trigger: how }, from ? { agentId: from.agentId, taskId: from.id } : {});
+    this.watches.runStarted(w);
     this.advance(id);
     return id;
   }
@@ -494,6 +587,8 @@ class Automation {
     }
     this.settle(r);
   }
+  // This runs inside a transaction. A write the database refuses is no failure of the step: it is
+  // passed on, the whole transaction is taken back, and what began it is tried again.
   execute(r, def, s, x, rows) {
     const h = this.h;
     if (s.kind === 'agent') {
@@ -505,6 +600,7 @@ class Automation {
         task = h.createTask({ projectId: def.projectId, agentId: s.agentId, title: clip(`${def.name} · ${s.title}`, 80), goal: this.render(s.goal, r, def, rows),
           priority: s.priority, budget: s.timeoutMinutes ? { maxMs: s.timeoutMinutes * 60000 } : undefined });
       } catch (e) {
+        if (refusedWrite(e)) throw e;
         h.run('UPDATE workflow_steps SET attempt=attempt+1 WHERE run_id=? AND step_id=?', r.id, s.id);
         return this.stepFailed(r, s, `Could not start: ${e.message}`);
       }
@@ -526,16 +622,16 @@ class Automation {
     } else if (s.kind === 'commit') {
       try {
         const c = h.dev.commit(def.projectId, s.message, { by: 'workflow', author: `${def.name} (workflow)` });
-        this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).` });
-      } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
+        this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).${c.tooBig.length ? ` ${redact(leftOut(c.tooBig))}` : ''}` });
+      } catch (e) { if (refusedWrite(e)) throw e; this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
-        : src.status === 'done' && (src.output || '').toLowerCase().includes(s.value.toLowerCase());
+        : src.status === 'done' && (s.test === 'verdict' ? verdictIs(src.output, s.value) : (src.output || '').toLowerCase().includes(s.value.toLowerCase()));
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
     } else {
       try { this.setStep(r, s, 'done', { output: this.archive(r, def, s, rows) }); }
-      catch (e) { this.stepFailed(r, s, `Could not archive: ${e.message}`); }
+      catch (e) { if (refusedWrite(e)) throw e; this.stepFailed(r, s, `Could not archive: ${e.message}`); }
     }
   }
   // An agent's goal with {{input}} and {{steps.id}} filled in. What another step produced is
@@ -667,10 +763,18 @@ class Automation {
     }
     this.advance(r.id);
   }
+  // Harness.finish calls this before a task is recorded as done, outside its transaction: a look
+  // takes time. Only where the task can start a workflow, which is what taskDone below does.
+  beforeDone(t) {
+    if (t.parentId != null || this.h.get('SELECT 1 FROM workflow_tasks WHERE task_id=?', t.id)) return;
+    if (this.h.get("SELECT 1 FROM workflows WHERE enabled=1 AND json_extract(trigger,'$.on')='task.done' AND project_id=?", t.projectId)) this.watches.catchUp({ id: null, project_id: t.projectId });
+  }
   // Event trigger: a top-level task that is not a workflow's own finished in a workflow's project.
-  // Workflow tasks never trigger, so one workflow cannot set off another in a loop.
+  // Workflow tasks never trigger, so one workflow cannot set off another in a loop. Nor does a task that
+  // no outside client may see: a run's own task is handed the title and the report, and that one is shown.
   taskDone(t) {
     const h = this.h;
+    if (hiddenTask(h, t.id)) return;
     for (const w of h.all("SELECT * FROM workflows WHERE enabled=1 AND trigger IS NOT NULL AND project_id=?", t.projectId)) {
       if (JSON.parse(w.trigger).on !== 'task.done') continue;
       if (this.activeRun(w.id)) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: 'A run was already in progress.' }); continue; }
@@ -678,24 +782,40 @@ class Automation {
       this.begin(w, input, 'event', t);
     }
   }
-  // The runner calls this while it is active and not stopped: due schedules and due retries.
+  // The other triggers: a new secret for a workflow's webhook, the check a call must pass before its
+  // body is read, one call, how many addresses answer, and what a page shows of a workflow's trigger.
+  hookSecret(id) { return this.watches.hookSecret(id); }
+  hookCheck(id, secret) { this.watches.hookCheck(id, secret); }
+  hook(id, secret, body) { return this.watches.hook(id, secret, body); }
+  hooksListening() { return this.watches.hooksListening(); }
+  watch(id) { return this.watches.watch(id); }
+
+  // The runner calls this while it is active and not stopped: one look at what is watched, due
+  // schedules and due retries. A turn is used up by the run it starts, or by the line that says why it
+  // started none, in one transaction: a database that refuses either leaves the turn due.
   tick() {
     const h = this.h, now = h.now();
-    let acted = false;
+    let acted = this.watches.watchTick();
     for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
+      if (this.watches.holds(w)) continue; // a watch there looks first, so what it has not seen yet is not lost
       acted = true;
-      h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+      const turn = () => h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+      const skipped = (reason) => h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason });
       try {
         h.events.transaction(() => {
-          if (this.activeRun(w.id)) h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: 'The previous run was still in progress.' });
+          turn();
+          if (this.activeRun(w.id)) skipped('The previous run was still in progress.');
           else this.begin(w, '', 'schedule');
         });
-      } catch (e) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) }); }
+      } catch (e) {
+        if (refusedWrite(e)) throw e;
+        h.events.transaction(() => { turn(); skipped(clip(String(e.message || e), 500)); });
+      }
     }
     for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND s.retry_at<=? AND r.status IN ('running','waiting')", now)) {
       acted = true;
       try { h.events.transaction(() => this.advance(id)); }
-      catch (e) { h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
+      catch (e) { if (refusedWrite(e)) throw e; h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
     }
     if (acted) h.changed();
     return acted;
@@ -714,6 +834,7 @@ class Automation {
         if (!c) throw Error(`This project has no check named “${s.check}”.`);
         h.dev.startCheck(c.id, { by: 'workflow', runId: r.id, stepId: s.id, onDone: (cr) => this.checkFinished(cr) });
       } catch (e) {
+        if (refusedWrite(e)) throw e; // no program was started: the step is queued as it was
         h.events.transaction(() => { this.stepFailed(r, s, `Could not run the check: ${e.message}`); this.advance(r.id); });
         h.changed();
       }
@@ -747,4 +868,4 @@ class Automation {
   }
 }
 
-module.exports = { Automation, TEMPLATES, KINDS, nextRun, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };
+module.exports = { Automation, TEMPLATES, KINDS, nextRun, parseCron, cronNext, layers, FORMAT, MAX_STEPS, RETRY_BASE_MS, KEEP_RUNS };

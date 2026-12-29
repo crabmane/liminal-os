@@ -10,6 +10,16 @@ const {restorePersonnel}=require('../harness/personnel');
 const {restoreAutonomy}=require('../harness/autonomy');
 const {restoreAcademy}=require('../harness/academy');
 const {restoreTreasury}=require('../harness/treasury');
+const {restoreLibrary}=require('../harness/library');
+const {restoreMemoryBank}=require('../harness/memory');
+const {restorePlanning}=require('../harness/planning');
+const {restoreModels}=require('../harness/models');
+const {restoreLedger}=require('../harness/ledger');
+const {restoreCampaigns}=require('../harness/campaigns');
+const {restoreSites}=require('../harness/web-studio');
+const {restoreMedia}=require('../harness/media');
+const {restoreWatches}=require('../harness/watch');
+const {restoreComms}=require('../harness/comms');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -122,6 +132,7 @@ function disarmHarness(file,now=Date.now()){
     const has=(t)=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
     const run=(sql,...args)=>Number(db.prepare(sql).run(...args).changes);
     const why='Restored from a backup; start it again if you still want it.';
+    run('DELETE FROM events WHERE NOT json_valid(data)'); // every page reads the log, and one entry it cannot read would close them all
     counts.tasks=run("UPDATE tasks SET status='cancelled',error=?,finished_at=COALESCE(finished_at,?),updated_at=? WHERE status NOT IN ('done','failed','cancelled')",why,now,now);
     run("UPDATE tool_calls SET state='error',output=?,updated_at=? WHERE state IN ('planned','invalid','pending','approved','denied','waiting','running')",why,now);
     counts.approvals=run("UPDATE approvals SET status='void',decided_at=COALESCE(decided_at,?) WHERE status IN ('pending','approved')",now);
@@ -143,6 +154,22 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=14)restoreAcademy(db);
     // A spending limit only holds work back, so valid ones are kept.
     if(schema>=15)restoreTreasury(db);
+    if(schema>=16)restoreLibrary(db);
+    if(schema>=17)restoreMemoryBank(db);
+    if(schema>=18)restorePlanning(db);
+    if(schema>=19)restoreModels(db);
+    // The Ledger reads its rows whole: a row it could not read, or would not have written, is dropped so the page still opens.
+    if(schema>=21)restoreLedger(db);
+    // An approval of a campaign piece is the owner's decision in this app: it is asked again, and rows the desk would not have written are dropped.
+    if(schema>=22)restoreCampaigns(db);
+    // A backup holds no workspace files and no pictures: a site is a draft again, and its checks and pictures are made again here.
+    if(schema>=23)restoreSites(db);
+    // Media files stay in the project folders, which a backup does not hold: no production stands approved and no file stays attached until its file is read here.
+    if(schema>=24)restoreMedia(db);
+    // What a workflow watched is not in a backup, and a webhook secret made in another world opens nothing here.
+    if(schema>=25)restoreWatches(db);
+    // An access another program had to the other world opens nothing here, and what it had proposed is void.
+    if(schema>=26)restoreComms(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');

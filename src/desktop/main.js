@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Notification, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -15,11 +15,18 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { HomeStore } = require('../core/home-store');
 const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
+const { decodeCsv } = require('../harness/crm');
+const { FILE: MEDIA_FILE, STALE: MEDIA_STALE } = require('../harness/media');
+const mediaFiles = require('../harness/media-files');
+const mcpServer = require('../harness/mcp-server');
+const { shown: plainText } = require('../harness/proposals');
+const sitePreview = require('./site-preview');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
@@ -40,6 +47,8 @@ const {localModels}=require('./local-models');
 const {stationApi}=require('./station-api');
 const {sealApi}=require('./seal-api');
 const {Departure}=require('./departure');
+const {errorWords}=require('./error-words');
+const {startFailure}=require('./start-failure');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -80,7 +89,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),home:new HomeStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -95,13 +104,35 @@ async function pickStaffTranscript(provider){
     return selected.canceled?null:selected.filePaths[0]??null;
   }finally{staffPickerOpen=false;}
 }
+// Web Studio: a page of a site is drawn in a hidden window of its own, in its own in-memory session,
+// with scripts off. That window loads only the site's files through this scheme, which has to be
+// named before the app is ready; every other request is refused. See site-preview.js.
+protocol.registerSchemesAsPrivileged([sitePreview.privileged]);
+// Offline by design, for names too. A page line such as <link rel="dns-prefetch" href="//name.example">
+// made the hidden preview window ask the computer's resolver for a name the page chose, and a name
+// lookup passes no request filter and no content policy. With this rule Chromium answers every
+// lookup with "not found" and sends none. It has to be set before the app is ready, and it holds
+// for every window and session. The cost: no part of the app may ask Chromium to resolve a name.
+// None does today: the window is loaded from a file, the default session cancels http and https,
+// and model calls, the weather and the worker link go through Node, not Chromium. Electron's net
+// module, session.fetch or a loadURL to a host, by name or by address, would fail with
+// ERR_NAME_NOT_RESOLVED. Shown in real Electron on Linux only; see test/desktop-offline-names.test.js.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+let sitePreviewer=null;
+const drawSite=(request)=>{
+  if(!app.isReady())throw Error('The app is still starting. Draw the page again in a moment.');
+  if(!sitePreviewer)sitePreviewer=sitePreview.createPreviewer({session,BrowserWindow});
+  return sitePreviewer.render(request);
+};
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
+  renderSite:drawSite,
   send:(worldId,event)=>{
     if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
     const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
   },
   claudeExecutable:()=>tools().staff.find('claude',true),
+  presence:()=>presence?api.presenceGet():null,
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
@@ -194,12 +225,17 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const left=worlds.activeId,next=worlds.switch(id);if(worlds.activeId!==left)void hub.leave(left);tellPresence();return next;},
   worldsArchive:(id)=>{
     chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
+    // Its accesses end first: a program that stops half way has then shut a world out that is still here, and
+    // not left one open that no page shows any more. What could not be ended is said once all is done.
+    let left=null;
+    if(worlds.list().worlds.some((w)=>w.id===id&&!w.archived&&!w.legacy))try{hub.shutOut(worlds.get(id).root);}catch(e){left=e;}
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
+    if(left)throw left;
     return next;
   },
   worldsRestore:(id)=>worlds.restore(id),
@@ -272,6 +308,22 @@ const api = {
   factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
   factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
   factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
+  // The owner's own room and its PC: furniture, pictures, notes and settings of the active world. A message
+  // written to an agent there is made with harnessTaskCreate like any other task; homeTalkKeep only remembers it.
+  homeState:()=>tools().home.state(),
+  homeChange:(ops)=>tools().home.change(ops),
+  homeIdea:(id)=>tools().home.idea(id),
+  homeUndo:()=>tools().home.undo(),
+  homeRedo:()=>tools().home.redo(),
+  homeStartOver:()=>tools().home.startOver(),
+  homeDesk:(change)=>tools().home.setDesk(change),
+  homePictureSave:(picture)=>tools().home.savePicture(picture),
+  homePictureRemove:(id)=>tools().home.removePicture(id),
+  homeNoteSave:(note)=>tools().home.saveNote(note),
+  homeNoteRemove:(id)=>tools().home.removeNote(id),
+  homeTalks:(agentId)=>tools().home.talks(agentId),
+  homeTalkKeep:(taskId,agentId,message)=>tools().home.keepTalk(taskId,agentId,message),
+  homeTalkForget:(agentId)=>tools().home.forgetTalks(agentId),
   // Crew Quarters: real job records and saved pairings from the harness, beside the off-duty story from the colony save.
   crewQuarters:()=>crewDesk().crewQuarters(),
   crewPair:(input)=>crewDesk().crewPair(input),
@@ -449,6 +501,27 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the memory archive and import again.');
     return api.harnessMemoryImportData(data);
   },
+  // Sales Floor contacts as CSV: same rules (native dialogs, no overwrite, size cap). The file is
+  // the owner's own; it is read as text and never run.
+  harnessCrmExport:async()=>{
+    const data=api.harnessCrmExportData();
+    const selected=await dialog.showSaveDialog(win,{title:'Export the Sales Floor contacts',defaultPath:`contacts-${new Date().toISOString().slice(0,10)}.csv`,
+      filters:[{name:'Contacts',extensions:['csv']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,data.csv,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the contacts.');}
+    return {count:data.count};
+  },
+  harnessCrmImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import contacts from a CSV file',properties:['openFile'],filters:[{name:'Contacts',extensions:['csv']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>256*1024)throw Error('Choose a CSV file of at most 256 KB.');
+    const text=decodeCsv(fs.readFileSync(file));
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Sales Floor and import again.');
+    return api.harnessCrmImportData(text);
+  },
   // Workflow files: same rules as the memory archive (native dialogs, no overwrite, size cap).
   harnessWorkflowExport:async(id)=>{
     const data=api.harnessWorkflowExportData(id);
@@ -508,6 +581,23 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Plugin Store and install again.');
     return harness.plugins.install(files,{digest:p.digest,source:'folder'});
   },
+  // Communications Center: giving another program access to this world is asked for here, in the
+  // system's own dialog, with everything it opens. The secret goes back to the page once, with the
+  // text a client is set up with; it is in no event, no log and no message of this app.
+  harnessMcpGrant:async(input)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const a=harness.comms.normalize(input), reads=a.capabilities.filter(c=>c.id!=='propose'), suggests=a.capabilities.find(c=>c.id==='propose');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:['Give access','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Communications Center',message:`Give “${plainText(a.name)}” access to ${a.projectId?`the project “${plainText(a.projectName)}”`:'all projects of this world, also those made later'}?`,
+      detail:[reads.length?'The program that has this access can read:\n'+reads.map(c=>`- ${c.label}: ${c.words}`).join('\n'):'The program that has this access can read nothing with it.',
+        ...(suggests?[suggests.words]:[]),
+        ...(reads.length?['It may send what it reads to a cloud model. This app cannot see or stop that.']:[]),
+        `Whoever has the secret can use it. ${a.days===null?'It has no end until you revoke it.':`It ends after ${a.days} ${a.days===1?'day':'days'}, or when you revoke it.`}`].join('\n\n')});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Communications Center and make the access again.');
+    const made=harness.comms.create(input);
+    return {...made,settings:JSON.stringify({mcpServers:{'liminal-os':mcpServer.settings(harness.folder,made.secret)}},null,2)};
+  },
   // Relay Tower: a network address lets other machines on that network reach the worker link,
   // so opening it there needs a native confirmation. This computer only (127.0.0.1) needs none.
   harnessWorkersListenNetwork:async(input)=>{
@@ -522,6 +612,39 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Relay Tower again.');
     await hub.listenWorkers(worldId,mall().root,opts,{host,port});
     return hub.workersView(worldId,mall().root,opts);
+  },
+  // Web Studio: a copy of an approved site goes to a folder picked here, in the system's own dialog.
+  // The window never names a path, and nothing is uploaded: the app has no hosting.
+  harnessSiteExport:async(id,revision)=>{
+    const worldId=worlds.activeId;
+    const {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const site=harness.sites.get(id);
+    if(site.state!=='approved'||!site.approvalHolds)throw Error(site.state==='approved'?'The files changed after the approval. Send the site back to draft and approve the files as they are now.':'Only an approved site is copied out. Send it for review and approve it first.');
+    const selected=await dialog.showOpenDialog(win,{title:'Pick a new, empty folder for the copy of “'+site.name+'”',buttonLabel:'Copy the site here',properties:['openDirectory','createDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Web Studio and copy the site again.');
+    return harness.sites.exportTo(id,selected.filePaths[0],revision);
+  },
+  // Media Studio: a file made elsewhere is picked here, in the system's own dialog, copied into the
+  // project's workspace and registered. The window never names a path, and the file that was picked
+  // stays where it is.
+  harnessMediaBringIn:async(id,revision)=>{
+    const worldId=worlds.activeId;
+    const {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const item=harness.media.get(id);
+    if(!MEDIA_FILE.includes(item.kind))throw Error('This production is a text and takes no file. Write its text instead.');
+    if(item.revision!==revision)throw Error(MEDIA_STALE);
+    const type=mediaFiles.MEDIA_KINDS[item.kind], extensions=Object.values(mediaFiles.TYPES).filter(x=>x.kind===type).flatMap(x=>x.ext);
+    const selected=await dialog.showOpenDialog(win,{title:'Pick a file for “'+item.name+'”',buttonLabel:'Bring the file in',properties:['openFile'],filters:[{name:{image:'Images',video:'Videos',audio:'Sound files'}[type],extensions}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Media Studio and bring the file in again.');
+    // Asked again: the dialog may have been open for long, and nothing is copied for a production that moved on.
+    if(harness.media.get(id).revision!==revision)throw Error(MEDIA_STALE);
+    // Contents that are registered here already keep the place they have: no second copy is made of them.
+    const known=typeof harness.media.standing==='function'?sha=>harness.media.standing(id,sha):undefined;
+    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind,known});
+    try{return await harness.media.register(id,{path:got.rel},revision);}
+    catch(err){if(!err.code&&!got.already)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
@@ -626,7 +749,7 @@ const departure = new Departure({
   enabled: () => cinematicPrefs.closing === true,
   read: {
     running: () => [...hub.worlds.values()].reduce((n, w) => n + w.runner.status().running.length, 0),
-    approvals: () => hub.worlds.get(worlds.activeId)?.harness.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n,
+    approvals: () => { const h = hub.worlds.get(worlds.activeId)?.harness; return h && h.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n + h.comms.waiting(); },
     night: () => worlds.list().worlds.filter((w) => !w.archived).reduce((n, w) => n + worlds.get(w.id).jobs().filter((j) => j.status === 'queued').length, 0),
   },
   quit: () => app.quit(),
@@ -643,13 +766,23 @@ const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoo
 const displayView = () => ({ prefs: display.forSession(shown, lowPower), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
-  worlds = new Multiverse(PROFILE);
+  // No window exists yet, so without this the process would stay, unseen, holding the single-instance lock.
+  try { worlds = new Multiverse(PROFILE); }
+  catch (err) {
+    console.error(err);
+    const { title, content } = startFailure(err, PROFILE);
+    dialog.showErrorBox(title, content);
+    app.exit(1);
+    return;
+  }
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
   session.defaultSession.setSpellCheckerLanguages([]);
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+  // The page may ask for nothing but this: that the mouse turns the head in the first-person view of the
+  // owner's room, from the app's own window. The system lets go of the mouse on Escape whatever the page does.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'pointerLock' && !!win && wc === win.webContents));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
@@ -664,10 +797,7 @@ else app.whenReady().then(() => {
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    // An error with a code is usually the system's (a file, the database) and may name a path, so only
-    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
-    // path and says how to recover, so its words are passed on as they are.
-    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    catch (err) { return { error: errorWords(err) }; }
   });
   nightTimer = setInterval(() => {
     try {
@@ -693,6 +823,8 @@ app.on('will-quit', (event) => {
   presence?.close();
   clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
   for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
+  sitePreviewer?.close();
+  mediaFiles.stopBringIns();
   hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();

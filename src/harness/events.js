@@ -49,12 +49,29 @@ const TYPES = Object.freeze({
   'memory.ingested': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i', redacted: 'b' },
   'memory.consolidated': { removed: 'i' },
   'memory.imported': { added: 'i', skipped: 'i' },
+  // The Knowledge Library (Enterprise District). A new document still reports as memory.ingested.
+  'library.filed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.revised': { scope: ['agent', 'department', 'project', 'colony'], document: 's', kind: 's', revision: 'i', count: 'i', redacted: 'b' },
+  'library.removed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.retrieved': { via: ['context', 'recall', 'summary'], count: 'i', documents: 'i' },
+  // The Memory Bank: the owner's retention rules, what they removed, and a summary asked of an agent.
+  'memory.retention': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', removed: 'b' },
+  'memory.expired': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', count: 'i' },
+  'memory.summary': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },
+  // The Planning Room. A step's own progress is its task's events; these say what the plan did.
+  'plan.saved': { planId: 's', title: 's', steps: 'i' },
+  'plan.state': { planId: 's', status: ['active', 'stopped', 'done'] },
+  // held: a ready step could not be given its task, with the reason, so a plan never stalls silently.
+  'plan.step': { planId: 's', seq: 'i', state: ['dispatched', 'done', 'failed', 'held'], reason: 's?' },
+  'plan.proposal': { planId: 's', state: ['asked', 'accepted'] },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },
   'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit'],
     status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
   'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
+  // What a watch or a webhook did. Never a file name, a commit subject, what a caller sent or a secret.
+  'workflow.trigger': { workflow: 's', kind: ['file', 'commit', 'webhook'], state: ['armed', 'noticed', 'started', 'problem'], count: 'i?', reason: 's?' },
   'git.repo': { project: 's', action: ['init', 'import'] },
   'git.commit': { project: 's', sha: 's', files: 'i', by: ['user', 'agent', 'workflow'] },
   'check.saved': { check: 's', project: 's', created: 'b' },
@@ -65,15 +82,52 @@ const TYPES = Object.freeze({
   'plugin.run': { plugin: 's', tool: 's', by: ['agent', 'user'], outcome: ['ok', 'error', 'timeout', 'refused', 'stopped'], ms: 'i' },
   'worker.enrolled': { worker: 's', name: 's' },
   'worker.link': { worker: 's', name: 's', state: ['online', 'offline'], reason: 's?' },
+  // The saved link opened by itself after it could not at first.
+  'worker.listening': { host: 's', port: 'i' },
   'worker.revoked': { worker: 's', name: 's' },
   'worker.job': { jobId: 's', need: 's', worker: 's?', outcome: ['done', 'failed', 'requeued', 'cancelled', 'timeout'], attempt: 'i', ms: 'i?', reason: 's?' },
   'task.state': { status: TASK_STATES, reason: 's?' },
   'task.budget': { limit: 's', used: 'i', max: 'i' },
   'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i', worker: 's?', departmentId: 's?', departmentName: 's?' },
   'step.tool': { seq: 'i', callId: 's', tool: 's', risk: 's', outcome: ['ok', 'error', 'denied', 'refused'], summary: 's?' },
-  'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
+  'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's', target: 's?' },
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
   'provider.error': { provider: 's', message: 's' },
+  // The Model Lab: the owner's fallbacks for an agent, a call that moved to the next model, and a
+  // provider asked whether it can be reached (no prompt is sent for that).
+  'route.saved': { fallbacks: 'i', offDevice: 'b' },
+  'route.fallback': { from: 's', to: 's', reason: 's' },
+  'provider.health': { provider: 's', model: 's', target: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
+  // The Sales Floor: ids and states only. A contact's name or address is never part of an event.
+  'crm.contact': { contactId: 's', state: ['added', 'changed', 'archived', 'restored', 'removed'] },
+  'crm.stage': { contactId: 's', from: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'], to: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'] },
+  'crm.consent': { contactId: 's', state: ['unknown', 'granted', 'refused'] },
+  'crm.entry': { contactId: 's', kind: ['note', 'call', 'meeting', 'message'] },
+  'crm.draft': { contactId: 's', state: ['asked', 'filed', 'ended'], offDevice: 'b' },
+  'crm.imported': { added: 'i', skipped: 'i' },
+  // The Campaign Desk: a campaign, a piece and an agent's proposal, by id and state.
+  'campaign.saved': { campaignId: 's', state: ['created', 'changed', 'removed', 'planned', 'running', 'finished'] },
+  'campaign.piece': { campaignId: 's', pieceId: 's', state: ['added', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'published', 'removed'] },
+  'campaign.proposal': { pieceId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
+  // The Web Studio: a site by id and state, and counts. No page text, file name or address.
+  'site.saved': { siteId: 's', state: ['created', 'changed', 'removed', 'submitted', 'approved', 'sent_back'] },
+  'site.task': { siteId: 's', state: ['asked', 'ended'] },
+  'site.checked': { siteId: 's', pages: 'i', findings: 'i' },
+  'site.previewed': { siteId: 's', width: 'i', blank: 'b' },
+  'site.exported': { siteId: 's', files: 'i' },
+  // The Media Studio: a production, a version of its file and an agent's proposal, by id and state.
+  // No name, brief, wording, file name or path.
+  'media.production': { productionId: 's', state: ['created', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'removed'] },
+  'media.asset': { productionId: 's', assetId: 's', state: ['registered', 'moved', 'attached', 'detached'] },
+  'media.proposal': { productionId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
+  // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
+  'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
+  'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
+  'ledger.price': { provider: 's', model: 's', removed: 'b' },
+  // The Communications Tower: ids and states. What was asked and answered is never in the log.
+  'mcp.grant': { grantId: 's', state: ['created', 'revoked'] },
+  'mcp.call': { grantId: 's', tool: 's', outcome: ['ok', 'refused', 'error'] },
+  'mcp.request': { requestId: 's', grantId: 's', tool: 's', state: ['pending', 'approved', 'denied', 'done', 'failed', 'void'] },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },
@@ -125,6 +179,14 @@ class EventLog {
     let done;
     try { const out = tx(this.db, fn); done = this.pending; return out; }
     finally { this.pending = null; if (done) done.forEach(e => this.notify(e)); }
+  }
+  // Inside a transaction: runs fn, and when it throws takes back what it wrote and what it would have told,
+  // and nothing else.
+  attempt(fn) {
+    const told = this.pending.length;
+    this.db.exec('SAVEPOINT attempt');
+    try { const out = fn(); this.db.exec('RELEASE attempt'); return out; }
+    catch (e) { if (this.db.isTransaction) this.db.exec('ROLLBACK TO attempt; RELEASE attempt'); this.pending.length = told; throw e; } // a full disk may have ended the transaction by itself
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   list({ after = 0, limit = 200, taskId = null } = {}) {

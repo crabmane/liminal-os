@@ -13,12 +13,13 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(display.normalize(), { ...display.DEFAULTS, sound: { ...display.DEFAULTS.sound } });
   assert.deepEqual(display.normalize(null), display.normalize());
   assert.equal(display.normalize().lighting, 'local');
-  const odd = display.normalize({ motion: 'spin', effects: 'ultra', lighting: 'noon', scale: 175, gpu: true, theme: 'x',
+  assert.equal(display.normalize().map, 'flat', 'the 3D colony map is a choice, never the start');
+  const odd = display.normalize({ motion: 'spin', effects: 'ultra', lighting: 'noon', scale: 175, gpu: true, theme: 'x', map: '4d',
     sound: { on: 'yes', volume: 101, approval: 0, extra: 1 } });
   assert.deepEqual(odd, display.normalize());
-  const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { oledMinutes: 0, idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
+  assert.deepEqual(good, { oledMinutes: 0, idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -82,4 +83,22 @@ test('OLED mode is optional, validated and independent of the saved Palm Court d
       assert.equal(display.merge(prefs, { oledMinutes: value }).oledMinutes, oledMinutes);
     }
   }
+});
+
+test('OLED delay and 3D map coexist across restart and low-power override', t => {
+  const dir = tmp(t);
+  const prefs = display.normalize({ map: '3d', oledMinutes: 3, idleMinutes: 10 });
+  display.save(dir, prefs);
+  const saved = display.load(dir);
+  assert.deepEqual({ map:saved.map, oled:saved.oledMinutes, idle:saved.idleMinutes }, { map:'3d', oled:3, idle:10 });
+  const low = display.forSession(saved, true);
+  assert.equal(low.map, 'flat');
+  assert.equal(low.oledMinutes, 3);
+  const changed = display.merge(saved, {...low, oledMinutes:5}, true);
+  assert.equal(changed.map, '3d');
+  assert.equal(changed.oledMinutes, 5);
+  assert.equal(changed.idleMinutes, 10);
+  display.save(dir, changed);
+  assert.equal(display.load(dir).map, '3d');
+  assert.equal(display.load(dir).oledMinutes, 5);
 });

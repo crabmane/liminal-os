@@ -14,21 +14,17 @@ const CHOICES = Object.freeze({
   oledMinutes: [0, 1, 3, 5],
   idleMinutes: [0, 1, 3, 5, 10, 15, 30],
   gpu: ['on', 'off'],
+  map: ['flat', '3d'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
 // project ID or script. An older client's display file still loads with no pins.
-// The renderer's catalog is checked against this list by the launcher tests.
-const DESKTOP_APP_IDS = Object.freeze([
-  'command', 'office', 'automation', 'workflows', 'graphs', 'lab',
-  'memory', 'research', 'hr', 'staff', 'crew',
-  'server', 'market', 'relay', 'settings', 'maintenance', 'updates',
-  'worlds', 'layout', 'ecosystem', 'colony', 'case',
-]);
+// The ids are the desktop's own catalogue, so a new panel can be pinned without a second list here.
+const { DESKTOP_APP_IDS } = require('../ui/panels.mjs');
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, oledMinutes: 0,
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, map: 'flat', oledMinutes: 0,
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
@@ -60,7 +56,7 @@ function normalize(input = {}, base = DEFAULTS) {
 
 // A launch override, never a new saved preference. Keep the operator's choices
 // for normal launches even if a client sends the entire effective view back.
-const LOW_POWER = Object.freeze({ motion: 'reduce', effects: 'low', lighting: 'night' });
+const LOW_POWER = Object.freeze({ motion: 'reduce', effects: 'low', lighting: 'night', map: 'flat' });
 function forSession(saved, lowPower) {
   return lowPower ? { ...saved, ...LOW_POWER, lowPower: true } : saved;
 }

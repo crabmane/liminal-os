@@ -10,6 +10,7 @@ verified it.
 | Living Hypernet gates (machine-readable) | [docs/multiverse/LIVING_HYPERNET_STATUS.json](docs/multiverse/LIVING_HYPERNET_STATUS.json) |
 | The Infinite City, milestone by milestone, and what the brief asked for against what is built | [docs/city/IMPLEMENTATION_ROADMAP.md](docs/city/IMPLEMENTATION_ROADMAP.md) |
 | The Infinite City: measured frame rates | [docs/city/PERFORMANCE.md](docs/city/PERFORMANCE.md) |
+| Project Infinity: every feature with its share done and its proofs | [docs/infinity/PROGRESS.md](docs/infinity/PROGRESS.md), [MANIFEST.json](docs/infinity/MANIFEST.json) |
 | End-to-end results by platform | [docs/E2E_RESULTS.md](docs/E2E_RESULTS.md) |
 | Live checks | [GitHub Actions](https://github.com/crabmane/liminal-os/actions) |
 

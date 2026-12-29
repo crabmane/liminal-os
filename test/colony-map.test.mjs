@@ -8,6 +8,7 @@ import { keepGlobals, useDocument } from './dom.mjs';
 import shift from '../src/core/shift.js';
 
 import { ROOMS } from '../src/ui/map.mjs';
+import { PANELS } from '../src/ui/panels.mjs';
 import { DISTRICTS, ROUTES, RAIL_LINES, BRIDGES, GATES, BOUNDS, LAYERS, HIDDEN_DOORS, links, reach, routesFrom, district, districtOf, neighbour,
   drawColony, viewColony, SERVICES, servicesAt, isInterchange, planRide, rideCard, moveTrain } from '../src/ui/colony-map.mjs';
 
@@ -33,8 +34,7 @@ test('twelve districts, numbered 01 to 12, each with something to open', () => {
 
 // Keeping every feature: each panel the console can open and each room of the floor belongs to a district.
 test('every existing tool panel and every room is reached from a district', () => {
-  const captions = read('../src/ui/app.mjs').match(/const captions=\{([^}]*)\}/)[1];
-  const panels = [...captions.matchAll(/(\w+):'/g)].map((m) => m[1]);
+  const panels = PANELS.map((p) => p.id);
   assert.ok(panels.length >= 17, 'the panel list was read from the app');
   const opened = new Set(DISTRICTS.flatMap((d) => [...(d.tool ? [d.tool[1]] : []), ...d.more.map((m) => m[1]), ...(routesFrom(d.id).gate ? [routesFrom(d.id).gate.panel] : [])]));
   assert.deepEqual(panels.filter((p) => !opened.has(p)), [], 'no panel is left without a district');
@@ -282,6 +282,14 @@ test('the app opens on the colony map; districts open their tools and rooms; C a
   assert.equal($('floor-context').textContent, 'DREAM COLONY / 04 THE ARCHIVE');
   press('Escape');
   assert.equal(heading(), '04 The Archive', 'Escape closes the tool onto the selected district');
+
+  // The Media Studio stands in the Dreamscape too.
+  strip('dreamscape').click();
+  click('Media Studio');
+  for (let i = 0; i < 400 && heading() !== 'Media Studio'; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(heading(), 'Media Studio');
+  press('Escape');
+  assert.equal(heading(), '10 The Dreamscape');
 
   // Arrow keys move between districts; E goes in.
   strip('nexus').click();

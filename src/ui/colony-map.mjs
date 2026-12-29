@@ -29,29 +29,29 @@ const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,a
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
   D('nexus','01','The Nexus','THE NEXUS',[0,8],6,'#7fe9ff','#4b447f','Colony administration: AI agents, projects, tasks, approvals and settings.',
-    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Executive Headquarters','hq']),freeze(['Comfort and display','settings']),freeze(['City Hall','city'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
+    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Executive Headquarters','hq']),freeze(['Planning Room','planning']),freeze(['Approval Office','approvals']),freeze(['Comfort and display','settings']),freeze(['City Hall','city'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
-    {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
+    {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Sales Floor','crm']),freeze(['Campaign Desk','campaigns']),freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
-    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
+    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Web Studio','web']),freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
-    {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
+    {tool:freeze(['Memory Archive','memory']),more:freeze([freeze(['Knowledge Library','library'])]),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
-    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Treasury','treasury']),freeze(['Research Lab','research']),freeze(['Scout tools','scout']),freeze(['Station Board','station'])])}),
+    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Treasury','treasury']),freeze(['Ledger','ledger']),freeze(['Model Lab','models']),freeze(['Research Lab','research']),freeze(['Scout tools','scout']),freeze(['Station Board','station'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
   D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
-    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['HR Department','hr']),freeze(['Training Academy','academy']),freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
+    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['Your room','home']),freeze(['HR Department','hr']),freeze(['Training Academy','academy']),freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
     {tool:freeze(['Maintenance','maintenance']),more:freeze([freeze(['Midnight Bureau · fiction','case']),freeze(['System Update Center','updates'])]),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
   D('dreamscape','10','The Dreamscape','DREAMSCAPE',[0,-195],4.5,'#ffa6e8','#b88fd0','Experiments and worldbuilding: furnish and theme the colony.',
-    {tool:freeze(['Layout Studio','layout'])}),
+    {tool:freeze(['Layout Studio','layout']),more:freeze([freeze(['Media Studio','studio'])])}),
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
     {enter:freeze([freeze(['Passage Gate','passage'])])}),
   D('hypernet','12','Hypernet Transit Hub','HYPERNET HUB',[0,218],4.5,'#8fb8ff','#36466a','Links to other machines and other worlds.',
-    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
+    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['Communications Center','comms']),freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
 ]);
 export const district=(id)=>DISTRICTS.find((d)=>d.id===id)??null;
 const byNumber=(n)=>DISTRICTS[n-1];
@@ -704,12 +704,15 @@ function gateChip(gate){
   return g;
 }
 const PAWN_TONE={Coordinator:'#c98a5a',Builder:'#5a86c9',Reviewer:'#b85a7a',Researcher:'#5aa87a'};
-const PAWN_BADGE={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
-const PAWN_MAX=6;
+// What a crew member is called and how their state is marked, on this map and on the 3D one.
+export const crewTitle=(m)=>m.label+(m.agent?' · AI agent':'')+' · '+(m.status||'idle');
+export const crewTone=(m)=>/^#[0-9a-f]{6}$/i.test(m.color??'')?m.color:PAWN_TONE[m.role]??'#8f86c9';
+export const PAWN_BADGE={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
+export const PAWN_MAX=6; // figures drawn on one island; the rest are a number
 function pawn(member,[x,y],picked){
   const g=el('g',{class:'colony-pawn'+(picked?' picked':''),'data-colony-crew':member.id});
-  const title=el('title',{},member.label+(member.agent?' · AI agent':'')+' · '+(member.status||'idle'));
-  const tone=/^#[0-9a-f]{6}$/i.test(member.color??'')?member.color:PAWN_TONE[member.role]??'#8f86c9';
+  const title=el('title',{},crewTitle(member));
+  const tone=crewTone(member);
   g.append(title);
   oval(g,x,y,5,2.2,'#05030f',{opacity:.5});
   if(picked)oval(g,x,y,7,3.2,'none',{stroke:'#ffe7a8','stroke-width':1.4,class:'pick-ring'});

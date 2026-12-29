@@ -196,6 +196,10 @@ pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;over
 .automation-plant textarea,.automation-step>input{width:100%;box-sizing:border-box}
 .automation-after{border:1px solid #445;padding:4px 8px;margin:6px 0}
 .automation-after label{display:inline-block;margin-right:10px}
+.automation-plant [hidden]{display:none}
+.automation-when label{display:grid;gap:2px;font-size:12px}
+.automation-watch{border-left:3px solid #6b7d3a;padding:4px 8px;margin:6px 0;background:rgba(255,255,255,.03)}
+.automation-watch code{overflow-wrap:anywhere}
 .wf-station strong{font-size:13px;line-height:1.2}
 
 /* Colony overseer layout (Dream Colony): the map fills the window and you look down on the colony.
@@ -272,9 +276,9 @@ main.station>.collapsed{display:none}
 .relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
-html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button:where(:not(.primary,.stop)),html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button:where(:not(.primary,.stop,.home-layer *)),html.plugin-theme select:where(:not(.home-layer *)){background:var(--panel2);border-color:var(--edge)}
 /* A theme is only checked for text on its own backgrounds, so the main button takes that pair: any theme keeps it readable. */
-html.plugin-theme button.primary,html.plugin-theme button.primary:hover:not(:disabled){background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--edge)}html.plugin-theme button:where(:not(.primary,.stop)):hover:not(:disabled){background:var(--panel)}
+html.plugin-theme button.primary:where(:not(.home-layer *)),html.plugin-theme button.primary:where(:not(.home-layer *)):hover:not(:disabled){background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--edge)}html.plugin-theme button:where(:not(.primary,.stop,.home-layer *)):hover:not(:disabled){background:var(--panel)}
 html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}
 /* Comfort and display (src/ui/settings-panel.mjs). Motion: "reduce" stops it all whatever the system says,
    "full" keeps it even when the system asks for less. Effects: "balanced" holds the ambient scenery still,
@@ -574,6 +578,9 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .city-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .city-label{position:absolute;left:0;top:0;padding:1px 6px;font:700 10px var(--pixel);letter-spacing:.04em;white-space:nowrap;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.18)}
 .city-label[data-opens="no"]{color:#aeb4c4;border-style:dashed}
+.city-speech{position:absolute;left:0;top:0;max-width:200px;width:max-content;padding:3px 8px;font:12px/1.3 system-ui,sans-serif;text-align:center;color:#14161f;background:rgba(250,246,232,.95);border:1px solid #14161f;border-radius:9px}
+.city-speech::after{content:"";position:absolute;left:50%;bottom:-6px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:rgba(250,246,232,.95);border:solid #14161f;border-width:0 1px 1px 0}
+.city-speech[hidden],.city-label[hidden]{display:none}
 .city-hud{position:absolute;inset:0;pointer-events:none}
 .city-hud>*{pointer-events:auto}
 .city-place{position:absolute;left:12px;top:10px;margin:0;padding:3px 8px;font:700 11px var(--pixel);letter-spacing:.08em;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.2)}
@@ -655,6 +662,96 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .academy label{display:grid;gap:.2rem;margin:.35rem 0}
 .academy textarea,.academy input,.academy select{max-width:100%}
 
+/* Knowledge Library (Enterprise District) */
+.library details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.library label{display:grid;gap:.2rem;margin:.35rem 0}
+.library textarea,.library input,.library select{max-width:100%}
+.library pre.library-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.library ol.library-uses{padding-left:1.2rem}
+.library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
+.library p,.library strong{overflow-wrap:anywhere}
+
+/* Sales Floor (Enterprise District) */
+.crm details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.crm label{display:grid;gap:.2rem;margin:.35rem 0}
+.crm textarea,.crm input[type=text],.crm select{max-width:100%}
+.crm input[type=checkbox]{justify-self:start}
+.crm pre.crm-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.crm ol.crm-history{padding-left:1.2rem}
+.crm ol.crm-history li{overflow-wrap:anywhere;margin:.35rem 0}
+.crm p,.crm strong,.crm span{overflow-wrap:anywhere}
+
+/* Campaign Desk (Enterprise District) */
+.campaigns details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.campaigns label{display:grid;gap:.2rem;margin:.35rem 0}
+.campaigns textarea,.campaigns input[type=text],.campaigns select{max-width:100%}
+.campaigns pre.campaigns-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.campaigns pre.campaigns-proposal{border-style:dashed}
+.campaigns p,.campaigns strong,.campaigns span{overflow-wrap:anywhere}
+.sites details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.sites label{display:grid;gap:.2rem;margin:.35rem 0}
+.sites textarea,.sites input[type=text],.sites select{max-width:100%}
+.sites pre.sites-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.sites code.sites-hash{overflow-wrap:anywhere;font-size:.85em}
+.sites img.sites-picture{display:block;max-width:100%;height:auto;border:1px solid #475b80;margin:.4rem 0;background:#fff}
+.sites .sites-findings li{overflow-wrap:anywhere;margin:.2rem 0}
+.sites p,.sites strong,.sites span{overflow-wrap:anywhere}
+
+/* Media Studio (Enterprise District) */
+.studio details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.studio label{display:grid;gap:.2rem;margin:.35rem 0}
+.studio textarea,.studio input[type=text],.studio select{max-width:100%}
+.studio pre.studio-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.studio pre.studio-proposal{border-style:dashed}
+.studio code.studio-hash{overflow-wrap:anywhere;font-size:.85em}
+.studio p,.studio strong,.studio span{overflow-wrap:anywhere}
+
+/* Ledger (Enterprise District) */
+.ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.ledger label{display:grid;gap:.2rem;margin:.35rem 0}
+.ledger input[type=text],.ledger select{max-width:100%}
+.ledger table.ledger-sums{border-collapse:collapse;margin:.4rem 0;max-width:100%}
+.ledger table.ledger-sums th,.ledger table.ledger-sums td{border:1px solid #475b80;padding:.2rem .45rem;text-align:left;overflow-wrap:anywhere}
+.ledger p,.ledger strong,.ledger span{overflow-wrap:anywhere}
+
+/* Model Lab (Enterprise District) */
+.models details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.models label{display:grid;gap:.2rem;margin:.35rem 0}
+.models input[type=text],.models select{max-width:100%}
+.models input[type=checkbox]{justify-self:start}
+.models p,.models strong,.models li,.models span{overflow-wrap:anywhere}
+.models ol{padding-left:1.4rem}
+.models li[data-where=cloud]>span,.models li[data-where=worker]>span{color:#ffd28a}
+
+/* Approval Office (Enterprise District) */
+.approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}
+.approvals ol{padding-left:1.4rem}
+.comms details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.comms label{display:grid;gap:.2rem;margin:.35rem 0}
+.comms label.comms-may{grid-template-columns:auto 1fr;gap:.6rem;align-items:start;margin:.5rem 0}
+.comms fieldset{border:1px solid #475b80;margin:.6rem 0;padding:.4rem .7rem;min-width:0}
+.comms textarea,.comms input[type=text],.comms select{max-width:100%}
+.comms .comms-secret{border:2px solid var(--accent)}
+.comms .comms-secret textarea,.comms .comms-secret input{font-family:monospace;width:100%;box-sizing:border-box}
+.comms pre.comms-sent{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.comms p,.comms strong,.comms li,.comms span,.comms summary{overflow-wrap:anywhere}
+.comms ul{padding-left:1.4rem}
+
+/* Planning Room (Enterprise District) */
+.planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.planning label{display:grid;gap:.2rem;margin:.35rem 0}
+.planning textarea,.planning input,.planning select{max-width:100%}
+.planning p,.planning strong,.planning li{overflow-wrap:anywhere}
+.planning ol{padding-left:1.4rem}
+.planning ol.planning-steps li{margin:.5rem 0}
+.planning li[data-state=failed] strong,.planning li[data-state=cancelled] strong{color:#ff9d9d}
+.planning li[data-state=done] strong{color:#9dffb8}
+
+/* Memory Bank controls in the Memory Archive (Enterprise District) */
+.memory-retention p,.memory-summary p,.memory-retention strong{overflow-wrap:anywhere}
+.memory-retention input[type=number]{width:9rem}
+
 /* Treasury (Enterprise District) */
 .treasury table{border-collapse:collapse;width:100%;font-family:monospace}
 .treasury th,.treasury td{text-align:right;padding:.25rem .5rem;border-bottom:1px solid #475b80}
@@ -662,3 +759,28 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .treasury details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .treasury label{display:grid;gap:.2rem;margin:.35rem 0}
 .treasury input,.treasury select{max-width:100%}
+/* The colony map in 3D (src/ui/map3d): the picture lies over the flat map, which stays drawn under it. */
+body[data-map3d="on"] #mall-map{visibility:hidden}
+.map3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.map3d-canvas:focus-visible{outline:2px solid #ffe7a8;outline-offset:-2px}
+.map3d-labels{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;pointer-events:none}
+.map3d-labels:not(.near) .map3d-gate span,.map3d-labels:not(.near) .map3d-door{display:none}
+body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:rgba(13,10,34,.74)}
+.map3d-label{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;padding:3px 8px 3px 4px;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;color:#f3eeff;background:rgba(18,13,44,.9);border:1px solid var(--district);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:auto;touch-action:none;cursor:pointer;user-select:none}
+.map3d-label[hidden]{display:none}
+.map3d-label strong{font-size:10px}
+.map3d-more{margin-left:6px;font-size:8.5px;opacity:.85}.map3d-more:empty{display:none}
+.map3d-num{grid-row:span 2;padding:4px 5px;border-radius:2px;font-weight:700;color:#0d0a22}
+.map3d-status{font-size:8.5px;color:var(--district);min-height:1em}
+.map3d-label.behind:not(.current){opacity:.32}
+.map3d-label:hover{border-color:#fff0c2;opacity:1}
+.map3d-label.current{border-color:#ffe7a8;box-shadow:0 0 0 1px #ffe7a8,0 0 14px rgba(255,231,168,.35)}
+.map3d-label.alert::after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;border:1px solid #0d0a22}
+.map3d-gate{position:absolute;left:0;top:0;padding:1px 6px;font:700 8.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:#cdbcff;background:rgba(18,13,44,.72);border:1px dashed #8f7bd6;pointer-events:none}
+.map3d-gate[hidden]{display:none}
+.map3d-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 26px);z-index:2;display:flex;gap:6px}
+.map3d-bar[hidden]{display:none}
+.map3d-bar button{min-height:30px;padding:4px 10px;font:700 12px var(--pixel)}
+.map3d-bar button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
+/* The card of a picked crew member stands on the switch, not over it. */
+body[data-map="colony"] .inspect{bottom:calc(var(--bar-h,54px) + 62px)}

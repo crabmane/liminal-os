@@ -90,9 +90,21 @@ Your agents are the city's people. Each has a workplace; one that is working sit
 an idle one stands by the door, a suspended one is off duty. The name label says the state in
 words. When an agent's recorded state changes while the city is open, it walks: from the door to
 its seat when it starts work, back to the door when it stops. The walk is scenery between two
-recorded states, and the label says the recorded one all the way. Grey, unnamed passers-by are
+recorded states, and the label says the recorded one all the way. Unnamed passers-by are
 scenery and can be switched off. City Hall's **People** list has every agent with what is
 recorded and a way there.
+
+**The folk in the street** take notice of you. They look, wave, step aside, and jump if you run at
+them. Stand next to one who has stopped and press **E** to say hello: they answer by the hour, the
+weather and how often you have asked, and can tell you the way to the train. Walk into the
+pigeons and up they go. Stand in the road and the cars brake for you. When rain starts the umbrellas
+open, and when an agent finishes a task people near its workplace clap. All of it is scenery:
+nobody there is real or an AI, and every line was written in advance. An agent that waits for you
+waves when you come near. **City controls** has a switch for all of this.
+
+![The plaza at dusk: a busker, listeners and hand lamps](pictures/24-street-folk-dusk.jpg)
+
+![The same plaza at noon, in the rain](pictures/25-street-folk-rain.jpg)
 
 **About an agent.** Stand next to an agent and press **E**, or press **About** in City Hall's
 list. Its card says what is recorded right now, where it works and lives, what it wears, and its
@@ -167,7 +179,7 @@ door. None of this changes what the agent is or may do.
   - *Layouts*: save your changes as a file, load one, load an example, grow a new city from
     another seed, or clear every change.
 - **City controls**: graphics, camera, field of view, look speed, switches for the minimap, names,
-  passers-by, traffic, street life (quiet, usual or busy), controller; time of day, weather, season, ambient sound, strange hours; and
+  passers-by, whether they and the traffic react to you, traffic, street life (quiet, usual or busy), controller; time of day, weather, season, ambient sound, strange hours; and
   the keys.
 
 Every change is saved at once in this world, can be undone (40 steps), and is written in the
@@ -187,8 +199,9 @@ city's log. Nothing costs anything.
 | Ultra-lightweight | 180 lines, no windows or street furniture, one block of view |
 | 2D map (lightest) | no 3D at all |
 
-Cinematic takes a few seconds to get ready the first time after the app starts. The city stays on
-the screen in a lighter look until then. If your device cannot draw it, the city says so and keeps
+Cinematic takes a few seconds to get ready the first time after the app starts, longer on a slow
+machine (the city tells you when it takes long). The city stays on the screen in a lighter look
+until then. If your device cannot draw it, the city says so and keeps
 the lighter look. If your graphics card is too slow for it, *Automatic* goes back to Enhanced PS2
 after a few seconds and tells you.
 

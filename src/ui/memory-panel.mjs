@@ -3,8 +3,12 @@
 // module scope because every action re-renders the panel.
 const LAYERS={colony:'Colony',agent:'Agent',department:'Department',project:'Project'};
 const PAGE=20;
-const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
-  add:{scope:'colony',ownerId:'',title:'',body:''},doc:{scope:'project',ownerId:'',name:'',text:'',file:''}};
+const SCRIPTED=' (scripted, not AI)';
+const KINDS={note:'Note',preference:'Preference',decision:'Decision',outcome:'Outcome',correction:'Correction',summary:'Summary'};
+const SOURCE={task:'Task reports',agent:'Agents’ own notes',user:'Notes you wrote',import:'Imported memories'};
+const mem={layer:'',owner:'',kind:'',q:'',page:0,open:null,edit:null,confirm:null,expire:false,
+  rule:{source:'task',scope:'',days:''},sum:{agentId:'',projectId:'',scope:'project'},
+  add:{scope:'colony',ownerId:'',kind:'note',title:'',body:''},doc:{scope:'project',ownerId:'',name:'',text:'',file:''}};
 
 export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
 
@@ -52,11 +56,13 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
   function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
     const size=compact&&mem.q?3:PAGE;
-    const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,q:mem.q,limit:size,offset:mem.page*size});
+    const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,kind:mem.kind||null,q:mem.q,limit:size,offset:mem.page*size});
+    let bank=null;
+    try{bank=await call('harnessMemoryBank');}catch{/* A bridge without the memory bank: the archive works as before. */}
     const parts=[node('h3','Memories ('+page.total+')')];
     const search=input('Search memories',mem.q,(v)=>{mem.q=v;},{maxlength:'200',type:'search'});
     search.addEventListener('keydown',(e)=>{if(e.key==='Enter')showPage(0);});
-    parts.push(row(...layerOwner('Filter',mem,true),search,button('Search',()=>showPage(0))));
+    parts.push(row(...layerOwner('Filter',mem,true),...(bank?[pick('Filter kind',[['','Any kind'],...bank.kinds.map((k)=>[k,KINDS[k]??k])],mem.kind,(v)=>{mem.kind=v;mem.page=0;render().catch((e)=>say(e.message));})]:[]),search,button('Search',()=>showPage(0))));
     if(available)parts.push(button(compact?'Use standard result list':'Use research preset (3 results per page)',()=>{compact=!compact;mem.page=0;render().catch(e=>say(e.message));}));
     if(!page.memories.length)parts.push(text(mem.q?'Nothing matches that search.':'No memories here yet.',true));
     const list=node('ul',null,{class:'memory-list'});
@@ -74,12 +80,24 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       try{parts.push(await detail(await call('harnessMemory',mem.open)));}
       catch{mem.open=null;}
     }
-    parts.push(addForm(),docForm());
-    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
-      row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
+    parts.push(addForm(bank),docForm());
+    if(bank)parts.push(summaryForm(),retentionView(bank));
+    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of notes with the same layer, owner and text. Library documents are never merged. You see the list before anything is removed. Exports are plain JSON for this world; keep them private.',true),
+      row(button('Find exact duplicates',()=>act(async()=>{const found=await call('harnessMemoryDuplicates');mem.dupes=found.length>0;say(found.length?found.length+' group'+(found.length===1?'':'s')+' of duplicates found. They are listed below; nothing is removed until you choose.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
+    // Read again at each drawing. Merging removes only the copies on this list, whatever was filed since.
+    const dupes=mem.dupes?await call('harnessMemoryDuplicates'):[];
+    if(dupes.length)parts.push(duplicatesView(dupes));else mem.dupes=false;
     body.replaceChildren(...parts);
+  }
+  function duplicatesView(groups){
+    const v=node('section',null,{class:'memory-duplicates'}),list=node('ul');
+    for(const g of groups)list.append(node('li','“'+g.title+'” · '+(g.ownerName?g.scope+' '+g.ownerName:g.scope)+' · '+g.count+' copies, the oldest is kept ('+g.keptId.slice(0,8)+')'+(g.dropped.some(d=>d.title!==g.title)?'. Removed: '+g.dropped.map(d=>'“'+d.title+'”').join(', '):'')));
+    v.append(node('h4','These would be merged'),list,row(
+      button('Merge these duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate',{ids:groups.flatMap(g=>g.dropped.map(d=>d.id))});mem.dupes=false;say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');}),true),
+      button('Keep them all',()=>act(async()=>{mem.dupes=false;}))));
+    return v;
   }
   function citationView(revision){
     const c=revision.citation;
@@ -113,11 +131,12 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     view.setAttribute('data-open-memory',m.id);
     if(mem.edit){
       view.append(input('Memory title',mem.edit.title,(v)=>{mem.edit.title=v;}),area('Memory text',mem.edit.body,(v)=>{mem.edit.body=v;}),
-        row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
+        pick('Memory kind',Object.entries(KINDS),mem.edit.kind,(v)=>{mem.edit.kind=v;}),
+        row(button('Save changes',()=>act(async()=>{const saved=await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body,kind:mem.edit.kind});mem.edit=null;say(saved.version===m.version?'Memory saved. The words are the same, so the version is too.':'Memory saved as a new version.');}),true),
           button('Cancel',()=>act(async()=>{mem.edit=null;}))));
     }else{
       view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{}),
-        row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
+        row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body,kind:m.kind??'note'};})),
           mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
             button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
       if(mem.confirm===m.id)view.append(text('Deleting removes this memory and its earlier versions from this world. Agents can no longer recall it.',true));
@@ -139,16 +158,58 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     }
     return view;
   }
-  function addForm(){
+  function addForm(bank){
     const a=mem.add, ready=()=>a.title.trim()&&a.body.trim()&&(a.scope==='colony'||a.ownerId);
     const save=button('Save memory',()=>act(async()=>{
-      const m=await call('harnessMemoryCreate',{scope:a.scope,ownerId:a.scope==='colony'?null:a.ownerId,title:a.title,body:a.body});
+      const m=await call('harnessMemoryCreate',{scope:a.scope,ownerId:a.scope==='colony'?null:a.ownerId,title:a.title,body:a.body,...(bank?{kind:a.kind}:{})});
       a.title='';a.body='';mem.open=m.id;say('Memory saved.');
     }),true,!ready());
     const sync=()=>{save.disabled=!ready();};
     const s=node('section',null,{class:'memory-add'});
-    s.append(node('h3','Add a memory'),row(...layerOwner('New memory',a,false)),
+    s.append(node('h3','Add a memory'),row(...layerOwner('New memory',a,false),...(bank?[pick('New memory kind',bank.kinds.map((k)=>[k,KINDS[k]??k]),a.kind,(v)=>{a.kind=v;})]:[])),
       input('Memory title',a.title,(v)=>{a.title=v;sync();}),area('Memory text',a.body,(v)=>{a.body=v;sync();}),row(save));
+    return s;
+  }
+  // A summary is a real task: one agent is handed the newest memories of a layer it may read and
+  // writes a report, which is filed in the project as a summary. Nothing is summarized here.
+  function summaryForm(){
+    const x=mem.sum, s=node('section',null,{class:'memory-summary'});
+    // Kept between draws, so checked on each: an agent or project from another world, or one
+    // since removed, is not what the form shows and must not be what is sent.
+    if(!owners.agent.some(([id])=>id===x.agentId))x.agentId=owners.agent[0]?.[0]??'';
+    if(!owners.project.some(([id])=>id===x.projectId))x.projectId=owners.project[0]?.[0]??'';
+    s.append(node('h3','Ask for a summary'),text('One agent is handed up to 40 of the newest memories of a layer it may read, as quoted data, and writes a report. The report is filed in the project as a summary, and what the agent was handed is recorded. With a scripted (not AI) agent the report is the script’s.',true));
+    if(!owners.agent.length||!owners.project.length){s.append(text('Needs an agent and a project.',true));return s;}
+    s.append(row(pick('Summary by',state.agents.map((a)=>[a.id,a.name+(a.scripted?SCRIPTED:'')]),x.agentId,(v)=>{x.agentId=v;}),pick('Summary filed in',owners.project,x.projectId,(v)=>{x.projectId=v;}),
+      pick('Summary of',[['project','That project’s memory'],['colony','Colony knowledge'],['department','The agent’s department memory'],['agent','The agent’s own notes']],x.scope,(v)=>{x.scope=v;}),
+      button('Ask for a summary',()=>act(async()=>{const r=await call('harnessMemorySummarize',{agentId:x.agentId,projectId:x.projectId,scope:x.scope});say('Asked for “'+r.title+'” from '+r.count+' memor'+(r.count===1?'y':'ies')+'. The report is filed when the task is done.');}))));
+    return s;
+  }
+  // The owner's retention rules. Saving a rule removes nothing by itself; the rules are applied
+  // when a world opens, after each finished task, and when asked here (which asks twice).
+  function retentionView(bank){
+    const r=mem.rule, s=node('section',null,{class:'memory-retention'});
+    const where=(scope)=>scope?LAYERS[scope].toLowerCase()+' memory':'every layer';
+    // The harness's own count of what the rules would remove now: a memory under two rules is one.
+    const due=bank.due;
+    s.append(node('h3','Retention ('+bank.rules.length+')'),text('How long memories of one source are kept, counted from their last change. Parts of a library document are never covered. Rules are applied when this world opens, after each finished task and when you ask. Removal is for good.',true));
+    for(const x of bank.rules){
+      const name=(SOURCE[x.source]??x.source)+' in '+where(x.scope);
+      s.append(box(node('strong',name+' · kept '+x.days+(x.days===1?' day':' days')),text(x.due?x.due+(x.due===1?' memory is':' memories are')+' past it now.':'Nothing is past it now.',true),
+        row(button('Remove rule: '+name,()=>act(async()=>{await call('harnessMemoryRetentionRemove',x.id,x.revision);say('Rule removed. Nothing was deleted.');})))));
+    }
+    const days=input('Days to keep',r.days,(v)=>{r.days=v;},{type:'number',min:'1',max:String(bank.maxDays),maxlength:'4'});
+    s.append(row(pick('Retention source',bank.sources.map((k)=>[k,SOURCE[k]??k]),r.source,(v)=>{r.source=v;}),
+      pick('Retention layer',[['','Every layer'],...bank.scopes.map((k)=>[k,LAYERS[k]])],r.scope,(v)=>{r.scope=v;}),days,
+      button('Save retention rule',()=>act(async()=>{
+        const have=bank.rules.find((x)=>x.source===r.source&&(x.scope??'')===r.scope);
+        const set=await call('harnessMemoryRetentionSet',{source:r.source,scope:r.scope||null,days:r.days.trim()===''?NaN:Number(r.days)},have?have.revision:null);
+        r.days='';say('Rule saved: kept '+set.days+(set.days===1?' day':' days')+'. '+(set.due?set.due+' memor'+(set.due===1?'y is':'ies are')+' past it now.':'Nothing is past it now.'));
+      }))));
+    if(bank.rules.length)s.append(mem.expire
+      ?row(button('Delete '+due+' memor'+(due===1?'y':'ies')+' for good',()=>act(async()=>{const x=await call('harnessMemoryExpire');mem.expire=false;say(x.removed+' memor'+(x.removed===1?'y':'ies')+' removed by the retention rules.');}),true),
+        button('Keep them for now',()=>act(async()=>{mem.expire=false;})))
+      :row(button('Apply retention rules now',()=>act(async()=>{if(due)mem.expire=true;else{await call('harnessMemoryExpire');say('Nothing is past a rule.');}}),false,false)));
     return s;
   }
   function docForm(){

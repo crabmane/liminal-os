@@ -26,6 +26,13 @@ const KEY_ENV = /^[A-Z][A-Z0-9_]{1,63}$/;
 const MAX_RESPONSE = 1024 * 1024;
 const MAX_SCRIPT = 50;
 const MAGNITUDE_ENDPOINT = 'http://127.0.0.1:10100/inference/v1';
+// Ollama silently cuts a conversation longer than its context, so each request asks for one that
+// fits. The sizes double, because a different size makes Ollama load the model again. A model's own
+// context length is only known by asking Ollama first, so the cap here is fixed; Ollama itself
+// lowers a larger request to what the model can do.
+const MIN_CONTEXT = 4096, MAX_CONTEXT = 131072;
+const MARGIN = 1.3; // the estimate counts bytes, and code or Chinese text takes more tokens than it says
+const REPLY_ROOM = 2048; // left for the reply when the task sets no cap on it
 
 function endpointUrl(raw, { remote = false } = {}) {
   let u;
@@ -104,38 +111,59 @@ const label = (c) => c.kind === 'worker' ? `${label(c.provider)} on ${c.worker ?
 const base = (c) => c.kind === 'worker' ? c.provider : c;
 const isScripted = (c) => base(c).kind === 'scripted';
 const estimate = (s) => Math.ceil(Buffer.byteLength(typeof s === 'string' ? s : JSON.stringify(s)) / 4);
+function contextSize(tokens) {
+  let size = MIN_CONTEXT;
+  while (size < tokens && size < MAX_CONTEXT) size *= 2;
+  return size;
+}
 
+// An error that means the model could not be reached at all: nothing answered, or the service
+// said it is unavailable. The runner moves to an agent's fallback only on these. A refusal, a
+// wrong key, a missing model or a bad answer is a setting to fix, and fails the task with its reason.
+const unreachable = (message) => Object.assign(Error(message), { unreachable: true });
 async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, privateError = false }) {
   const controller = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
   let res;
   try {
-    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'error' });
+    // A redirect is never followed: the task's text goes to the address the owner set and no other.
+    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'manual' });
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
-    if (e?.name === 'TimeoutError') throw Error(`${name} did not answer within ${Math.round(timeoutMs / 1000)} s.`);
-    throw Error(`Could not reach ${name} at ${new URL(url).origin}. Is it running?`);
+    if (e?.name === 'TimeoutError') throw unreachable(`${name} did not answer within ${Math.round(timeoutMs / 1000)} s.`);
+    throw unreachable(`Could not reach ${name} at ${new URL(url).origin}. Is it running?`);
+  }
+  // Something answered, with another address. That is a setting to fix, not a model that is
+  // away: the task fails with this reason and no fallback is asked.
+  if (res.status >= 300 && res.status < 400) {
+    try { await res.body?.cancel(); } catch {}
+    throw Error(`${name} at ${new URL(url).origin} answered with a redirect (HTTP ${res.status}) and was not followed. Check its address.`);
   }
   const reader = res.body?.getReader();
   const chunks = []; let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = reader ? await reader.read() : { done: true };
-      if (done) break;
-      size += value.length;
-      if (size > MAX_RESPONSE) { await reader.cancel(); throw Error(`${name}'s reply was larger than ${MAX_RESPONSE / 1024} KB.`); }
-      chunks.push(value);
+  for (;;) {
+    let part;
+    try { part = reader ? await reader.read() : { done: true }; }
+    catch (e) {
+      if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
+      // The address answered and the reply never came whole: no model's answer was had, so this is
+      // a model that is away, like one that never answered at all.
+      if (e?.name === 'TimeoutError') throw unreachable(`${name} began to answer and did not finish within ${Math.round(timeoutMs / 1000)} s.`);
+      throw unreachable(`${name} closed the connection before its reply was complete.`);
     }
-  } catch (e) {
-    if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
-    throw e;
+    if (part.done) break;
+    size += part.value.length;
+    if (size > MAX_RESPONSE) { try { await reader.cancel(); } catch {} throw Error(`${name}'s reply was larger than ${MAX_RESPONSE / 1024} KB.`); }
+    chunks.push(part.value);
   }
   const text = Buffer.concat(chunks).toString('utf8');
   let json = null;
   try { json = JSON.parse(text); } catch {}
   if (!res.ok) {
-    if (privateError) throw Error(`${name} answered ${res.status}.`);
+    // 502, 503 and 504 are the service saying it cannot answer now; any other status is an answer.
+    const gone = [502, 503, 504].includes(res.status);
+    if (privateError) throw Object.assign(Error(`${name} answered ${res.status}.`), gone ? { unreachable: true } : {});
     const why = json?.error?.message || json?.error || text.slice(0, 200);
-    throw Error(`${name} answered ${res.status}: ${String(why).slice(0, 300)}`);
+    throw Object.assign(Error(`${name} answered ${res.status}: ${String(why).slice(0, 300)}`), gone ? { unreachable: true } : {});
   }
   if (!json || typeof json !== 'object') throw Error(`${name} did not answer with JSON.`);
   return json;
@@ -150,11 +178,12 @@ function parseArgs(raw) {
 async function ollamaChat(c, { messages, tools, signal, timeoutMs, maxOutputTokens }) {
   const body = {
     model: c.model, stream: false, tools,
-    ...(maxOutputTokens ? { options: { num_predict: maxOutputTokens } } : {}),
     messages: messages.map((m) => m.role === 'assistant'
       ? { role: 'assistant', content: m.content || '', ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ function: { name: t.name, arguments: t.arguments || {} } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_name: m.toolName, content: m.content } : { role: m.role, content: m.content }),
   };
+  body.options = { num_ctx: contextSize((estimate(body.messages) + (tools?.length ? estimate(tools) : 0)) * MARGIN + (maxOutputTokens || REPLY_ROOM)),
+    ...(maxOutputTokens ? { num_predict: maxOutputTokens } : {}) };
   const j = await postJSON(c.endpoint + '/api/chat', body, { signal, timeoutMs, name: 'Ollama' });
   const msg = j.message;
   if (!msg || typeof msg !== 'object') throw Error('Ollama answered without a message.');
@@ -221,6 +250,8 @@ function parseClaude(text) {
   if (j.done === true) return { text: say, toolCalls: [] };
   return { text, toolCalls: [], protocolError: 'Use either "tool" or "done": true in your reply.' };
 }
+// The launcher's own words (src/core/crew-chat.js) for Claude Code not being there to answer.
+const CLAUDE_GONE = /^(No native Claude Code executable|Could not start Claude Code\.|Claude Code did not answer within )/;
 async function claudeChat(c, { messages, tools, signal, timeoutMs, claudeExecutable, launch, env }) {
   const system = messages.find(m => m.role === 'system')?.content || '';
   const input = claudeTranscript(messages);
@@ -231,6 +262,7 @@ async function claudeChat(c, { messages, tools, signal, timeoutMs, claudeExecuta
     return { ...out, model: r.model, usage: exact ? { input: r.usage.input, output: r.usage.output, estimated: false } : { input: estimate(system + input), output: estimate(r.text), estimated: true } };
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
+    if (e instanceof Error && CLAUDE_GONE.test(e.message)) e.unreachable = true;
     throw e;
   }
 }

@@ -31,14 +31,16 @@ export const PALETTE = Object.freeze({
 // What each panel is called on a sign. The first block exists today; the second is the Enterprise
 // District's, shown as "not built yet" until its screen is in the app.
 export const PANELS = Object.freeze({
+  home: 'your own room',
   command: 'Command Mode', desktop: 'the Station desktop', city: 'City Hall', settings: 'Comfort and display', hr: 'the HR Department',
   automation: 'the Automation Plant', workflows: 'the Workflow Stockroom', graphs: 'the Workflow Graph', staff: 'the Staff Tower',
   office: 'the Employee Office', crew: 'Crew Quarters', research: 'the Research Lab', scout: 'Scout tools', memory: 'the Memory Archive',
   lab: 'the Engineering Lab', maintenance: 'Maintenance', updates: 'the System Update Center', chat: 'Crew chat', server: 'the Server Room', relay: 'the Relay Tower',
   layout: 'the Layout Studio', ecosystem: 'the Ecosystem Wing', market: 'the Plugin Store', colony: 'the colony simulation',
   case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing', station: 'the Station Board',
-  hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'Customer records', approvals: 'the Approval Office',
+  hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'the Sales Floor', approvals: 'the Approval Office',
   academy: 'the Training Academy', library: 'the Knowledge Library', studio: 'the Media Studio',
+  planning: 'the Planning Room', models: 'the Model Lab', ledger: 'the Ledger', campaigns: 'the Campaign Desk', web: 'the Web Studio', comms: 'the Communications Center',
 });
 // City-wide looks the owner can choose. Each is a few multipliers over the same city: wall colour,
 // the light and fog of the hour, and the colour of the lamps. Nothing else changes.

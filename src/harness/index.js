@@ -24,8 +24,18 @@ const { Personnel } = require('./personnel');
 const { Autonomy } = require('./autonomy');
 const { Academy } = require('./academy');
 const { Treasury } = require('./treasury');
+const { Library } = require('./library');
+const { Planning } = require('./planning');
+const { ApprovalOffice } = require('./approval-office');
+const { Models } = require('./models');
+const { Crm } = require('./crm');
+const { Ledger } = require('./ledger');
+const { Campaigns } = require('./campaigns');
+const { WebStudio } = require('./web-studio');
+const { Media } = require('./media');
+const { Comms } = require('./comms');
 
-const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
+const NAME = /^[^\x00-\x1f\x7f]+$/; // no control characters; how long a name may be is each caller's own limit
 const IDENTITY_FORMAT = 'liminal-identity/1';
 // A crew file written by the Godot edition: who a traveler is there, and nothing else.
 const CARD_LIMIT = 64 * 1024, CARD_ROWS = 16, CARD_NAME = 64;
@@ -136,11 +146,17 @@ function rank(p) {
 }
 
 class Harness {
-  constructor(folder, { now = Date.now } = {}) {
+  // expire: false opens the world without applying the owner's retention rules, for a one-shot
+  // command that only looks at or changes them.
+  // attach: true opens a world that another process may be running: nothing is recovered and nothing
+  // expires. If a Runner of this process then gets the running lock, it does both, once.
+  constructor(folder, { now = Date.now, expire = true, attach = false } = {}) {
     fs.mkdirSync(folder, { recursive: true });
     this.folder = fs.realpathSync(folder);
     this.now = now;
     this.onChange = () => {};
+    // Writes what is already done. The runner that executes this world keeps what the database refuses.
+    this.keep = (write) => write();
     this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
     this.events = new EventLog(this.db, { now });
     this.memory = new Memory(this);
@@ -155,9 +171,30 @@ class Harness {
     this.autonomy = new Autonomy(this);
     this.academy = new Academy(this);
     this.treasury = new Treasury(this);
+    this.library = new Library(this);
+    this.planning = new Planning(this);
+    this.office = new ApprovalOffice(this);
+    this.models = new Models(this);
+    this.crm = new Crm(this);
+    this.ledger = new Ledger(this);
+    this.campaigns = new Campaigns(this);
+    this.sites = new WebStudio(this);
+    this.media = new Media(this);
+    this.comms = new Comms(this);
+    this.unsettled = { expire };
+    if (!attach) this.settle();
+  }
+  // Cleans up what a crash or a closed window left behind. Only the process that runs the world may:
+  // to any other, work that is going on looks exactly like work that was cut off.
+  settle() {
+    const how = this.unsettled;
+    if (!how) return;
     this.recover();
+    // The owner's retention rules are kept when a world opens and after each finished task.
+    if (how.expire) this.memory.expire();
     this.dev.recover();
     this.workers.recover();
+    this.unsettled = null; // only now: a write that was refused is tried again
   }
   close() { this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close(); }
   // Tells the runner after the current transaction has committed, never from inside one.
@@ -235,6 +272,12 @@ class Harness {
     if (input.provider !== undefined && this.get("SELECT 1 FROM tasks WHERE agent_id=? AND status NOT IN ('done','failed','cancelled')", id)) throw Error('Finish or cancel this agent\'s open tasks before changing its provider.');
     this.events.transaction(() => {
       this.run('UPDATE agents SET name=?, profession=?, provider=?, avatar=?, updated_at=? WHERE id=?', next.name, next.profession, JSON.stringify(next.provider), JSON.stringify(next.avatar), this.now(), id);
+      // Fallbacks were chosen for the model the agent had: what may leave this computer was judged
+      // against it. With another model they are removed, and the owner sets them again.
+      if (JSON.stringify(next.provider) !== JSON.stringify(a.provider) && this.models.fallbacks(id).length) {
+        this.run("UPDATE agents SET fallbacks='[]', file_revision=file_revision+1 WHERE id=?", id);
+        this.events.append('route.saved', { fallbacks: 0, offDevice: false }, { agentId: id });
+      }
       this.events.append('agent.updated', { fields: Object.fromEntries(Object.keys(input).map(k => [k, k === 'provider' ? providers.label(next.provider) : next[k]])) }, { agentId: id });
     });
     this.changed();
@@ -334,18 +377,40 @@ class Harness {
       const agent = this.activeAgent(input.agentId);
       const held = this.autonomy.taskRefusal(agent.id);
       if (held) throw Error(held);
+      // A sub-task of a draft about a contact stays with models on this computer unless the owner allowed otherwise.
+      const kept = input.parentId != null ? this.crm.handOffRefusal(input.parentId, agent) : null;
+      if (kept) throw Error(kept);
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
-      const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
-      if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      const recalled = this.memory.brief(agent.id, project.id, title + '\n' + goal);
+      if (recalled) {
+        this.addMessage(id, { role: 'user', content: recalled.text });
+        this.library.record(id, agent.id, recalled.hits, 'context');
+      }
       // The owner's standing instructions for this agent, its department, this project and everyone.
       this.academy.apply(id, agent, project);
-      this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
+      // A sub-task of a draft is named by its model, which was handed a contact's record or what
+      // the owner is writing. The task keeps that title; the event log names the draft it belongs to.
+      const draft = input.parentId != null ? this.private(input.parentId) : null;
+      this.events.append('task.created', { title: draft ? `Sub-task of draft ${draft.taskId.slice(0, 8)}` : title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
     return this.task(id);
+  }
+  // Whether what a task wrote is a script's line (scripted, not AI). The task's own record decides,
+  // not what its agent runs today: it is a script's unless the record says it was made for a model.
+  scriptedTask(id) { return !this.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND CASE WHEN json_valid(data) THEN json_extract(data,'$.scripted') END=0", id); }
+  // The draft for the owner that a task writes, itself or through the task that handed it off, or
+  // null: a Sales Floor draft (contact: it was handed a contact's record), or one asked at the
+  // Campaign Desk or in the Media Studio. The owner may drop such a text, so its words stay in the
+  // task: no event carries them, nothing of it goes to project memory, no workflow starts on it.
+  private(taskId) {
+    const contact = this.crm.holds(taskId);
+    if (contact) return { taskId: contact.taskId, contact: true };
+    const draft = this.campaigns.holds(taskId) || this.media.holds(taskId);
+    return draft ? { taskId: draft.taskId, contact: false } : null;
   }
   task(id) {
     const r = this.get('SELECT * FROM tasks WHERE id=?', id);
@@ -382,6 +447,7 @@ class Harness {
   // Ends a task once. Pending approvals are voided, a waiting parent is woken.
   finish(id, status, { result = null, error = null } = {}) {
     let woke = false;
+    if (status === 'done') this.automation.beforeDone(this.task(id));
     this.events.transaction(() => {
       const t = this.task(id);
       if (TERMINAL.includes(t.status)) return;
@@ -391,22 +457,38 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      if (status === 'done') this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      // A task that was handed a contact's record files its report on the contact: not in project
+      // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
+      // The same for a draft asked at the Campaign Desk or in the Media Studio: its report is kept
+      // beside the piece or the production, and the owner may drop it. All hold for a sub-task too.
+      const kept = this.private(id);
+      if (status === 'done' && !kept) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      this.automation.taskFinished({ ...t, status, result, error });
+      if (!kept) this.automation.taskFinished({ ...t, status, result, error });
+      this.planning.taskFinished({ ...t, status, result, error });
+      this.crm.taskFinished({ ...t, status, result, error });
+      this.campaigns.taskFinished({ ...t, status, result, error });
+      this.sites.taskFinished({ ...t, status, result, error });
+      this.media.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
   }
   // Cancels a task and every open sub-task under it. Returns the ids cancelled.
-  cancelTask(id, reason = 'Cancelled by the user.') {
-    const t = this.task(id);
-    if (TERMINAL.includes(t.status)) throw Error('That task has already finished.');
+  // A task that is not finished and its open sub-tasks, the deepest first. None when it is finished.
+  openTree(id) {
+    if (TERMINAL.includes(this.task(id).status)) return [];
     const ids = [];
     const visit = (tid) => { for (const c of this.all('SELECT id, status FROM tasks WHERE parent_id=?', tid)) { visit(c.id); if (!TERMINAL.includes(c.status)) ids.push(c.id); } };
     visit(id); ids.push(id);
+    return ids;
+  }
+  cancelTask(id, reason = 'Cancelled by the user.') {
+    const ids = this.openTree(id);
+    if (!ids.length) throw Error('That task has already finished.');
     for (const tid of ids) this.finish(tid, 'cancelled', { error: tid === id ? reason : 'Its parent task was cancelled.' });
     return ids;
   }
@@ -460,7 +542,9 @@ class Harness {
     this.events.transaction(() => {
       this.run('UPDATE tool_calls SET state=?, output=?, updated_at=? WHERE id=?', state, text, this.now(), call.id);
       this.addMessage(call.taskId, { role: 'tool', content: text, toolCallId: call.ref, toolName: call.tool });
-      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary: text.slice(0, 200) }, { agentId: t.agent_id, taskId: call.taskId });
+      // In a task that writes a draft for the owner, a result's words stay in the task.
+      const summary = this.private(call.taskId) ? `${text.length} characters, kept in the task` : text.slice(0, 200);
+      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary }, { agentId: t.agent_id, taskId: call.taskId });
     });
   }
 
@@ -473,7 +557,12 @@ class Harness {
         const id = randomUUID(), summary = this.dev.summary(call, t) ?? this.plugins.approvalText(call) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
         approval = { id };
-        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: summary.slice(0, 700) }, { agentId: t.agentId, taskId: t.id });
+        // The request itself is kept whole for the owner to read; the event log says only that
+        // one waits, when the task writes a draft for the owner.
+        const draft = this.private(t.id);
+        const said = draft ? `${call.tool.replaceAll('_', ' ')} in a task that ${draft.contact ? "holds a contact's record" : 'writes a draft for you'}. Read the request in the Approval Office.` : summary.slice(0, 700);
+        const target = call.tool === 'write_file' ? tools.fileState(call.args, this.project(t.projectId).workspace) : null;
+        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said, ...(target ? { target } : {}) }, { agentId: t.agentId, taskId: t.id });
       }
       this.callState(call.id, 'pending');
       if (t.status !== 'approval') this.setStatus(t.id, 'approval');
@@ -481,6 +570,11 @@ class Harness {
     });
     this.changed();
     return approval.id;
+  }
+  // The file a write_file call would replace, as it was when the owner was asked.
+  askedState(call) {
+    const r = this.get("SELECT json_extract(data,'$.target') AS target FROM events WHERE task_id=? AND type='approval.requested' AND json_extract(data,'$.callId')=?", call.taskId, call.id);
+    return r?.target ?? null;
   }
   approval(id) {
     const r = this.get('SELECT a.*, c.tool, t.agent_id FROM approvals a JOIN tool_calls c ON c.id=a.call_id JOIN tasks t ON t.id=a.task_id WHERE a.id=?', id);
@@ -546,6 +640,10 @@ class Harness {
     if (standing) throw Error(`${d.name} still has ${standing} standing ${standing === 1 ? 'instruction' : 'instructions'}. Retire ${standing === 1 ? 'it' : 'them'} in the Training Academy first.`);
     this.events.transaction(() => {
       this.run('UPDATE agents SET department_id=NULL WHERE department_id=?', d.id);
+      // The Ledger is the owner's record and is kept: an entry or a recurring item (ended or not)
+      // that named this department names none afterwards.
+      this.run('UPDATE ledger_entries SET department_id=NULL WHERE department_id=?', d.id);
+      this.run('UPDATE ledger_recurring SET department_id=NULL WHERE department_id=?', d.id);
       this.run('DELETE FROM departments WHERE id=?', d.id);
       this.events.append('department.removed', { name: d.name });
     });
@@ -616,7 +714,7 @@ class Harness {
   }
 
   state() {
-    return { schema: SCHEMA, agents: this.agents(), formerAgents: this.hr.former(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
+    return { schema: SCHEMA, agents: this.agents(), formerAgents: this.hr.former(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), proposals: this.comms.waiting(), memories: this.memory.count(),
       automation: { ...this.automation.summary(), approvals: this.automation.waiting() },
       plugins: this.plugins.summary(),
       pairings: this.crew.pairings().map(p => ({ a: p.a, b: p.b, names: p.names })),

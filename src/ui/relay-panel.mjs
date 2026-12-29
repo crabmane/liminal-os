@@ -25,7 +25,8 @@ export async function relayPanel({call,act,say,node,button,row,text,box}){
       return s;
     }
     if(v.linkError)s.append(box(text('The link did not open: '+v.linkError)));
-    s.append(text(v.saved?'Off. It was set to '+v.saved.host+':'+v.saved.port+'.':'Off. Nothing on this computer is listening for workers.',true));
+    if(v.retrying)s.append(row(button('Stop trying',()=>act(async()=>{await call('harnessWorkersOff');say('The worker link stays off.');}))));
+    s.append(text(v.saved?(v.retrying?'Not open yet. It is set to ':'Off. It was set to ')+v.saved.host+':'+v.saved.port+'.':'Off. Nothing on this computer is listening for workers.',true));
     const sel=node('select',null,{'aria-label':'Worker link address'});
     for(const a of v.addresses)sel.append(node('option',a.label,{value:a.address,selected:a.address===relay.host}));
     sel.addEventListener('change',()=>{relay.host=sel.value;});

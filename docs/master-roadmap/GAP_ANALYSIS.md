@@ -1,6 +1,6 @@
 # Gap analysis
 
-Read on 2026-12-28 against commit `af44e05` (version 0.48.1). The master prompt asks for this before any feature work.
+Read on 2026-12-28 against commit `af44e05` (version 0.48.1). A newer and finer reading, by feature, is [Project Infinity: progress](../infinity/PROGRESS.md). The master prompt asks for this before any feature work.
 Each row was settled by opening the source file it names, not by a README. "Implemented" means the code runs in the
 app and has tests; it does not mean the acceptance gate in `ACCEPTANCE.md` was passed on real hardware.
 

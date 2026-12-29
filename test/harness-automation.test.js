@@ -54,7 +54,7 @@ test('workflow definitions are checked before they are saved', (t) => {
   bad([ag('a'), ag('b', { after: ['a'], when: { step: 'a', is: 'yes' } })], /names a condition step it waits for/);
   bad([ag('a')], /every 5 to 10080 minutes/, { schedule: { every: 1 } });
   bad([ag('a')], /HH:MM/, { schedule: { daily: '7am' } });
-  bad([ag('a')], /"task.done"/, { trigger: { on: 'file.changed' } });
+  bad([ag('a')], /"task.done"/, { trigger: { on: 'file.moved' } });
 
   const w = wf(h, project, [ag('a'), ag('b', { after: ['a'], goal: 'Check {{steps.a}} for {{input}}' })]);
   assert.equal(w.version, 1);
@@ -432,4 +432,45 @@ test('blueprint recovery validates the run identity and copies only the original
     assert.equal(reopened.automation.start(copy.id).status,'waiting','fresh approval required');
     assert.equal(reopened.tasks().length,0);
   } finally {reopened.close();}
+});
+
+test('a task may be named with up to 80 characters, so a workflow and a step with long names still make their task', (t) => {
+  const { h, project, agent: hire } = world(t), agent = hire('Ada', 'Done.');
+  const make = (title) => h.createTask({ projectId: project.id, agentId: agent.id, title, goal: 'Go.' });
+  assert.equal(make('t'.repeat(80)).title.length, 80);
+  assert.throws(() => make('t'.repeat(81)), /Enter a task name \(1–80 characters\)/);
+  assert.throws(() => make('two\nlines'), /Enter a task name/);
+  assert.throws(() => h.createProject({ name: 'p'.repeat(61) }), /Enter a project name \(1–60 characters\)/, 'and a project keeps its own limit');
+  assert.equal(h.createProject({ name: 'p'.repeat(60) }).name.length, 60);
+  const w = wf(h, project, [{ id: 'a', kind: 'agent', title: 'S'.repeat(40), agentId: agent.id, goal: 'Go.' }], { name: 'W'.repeat(40) });
+  const run = h.automation.start(w.id);
+  const made = h.tasks().find((x) => x.title.startsWith('W'.repeat(40)));
+  assert.ok(made, JSON.stringify(h.automation.run(run.id ?? run)).slice(0, 400));
+  assert.equal(made.title, 'W'.repeat(40) + ' · ' + 'S'.repeat(36) + '…');
+});
+
+test('a verdict is read from the first line, so a report that says FAIL does not pass', async (t) => {
+  const { h, r, project, agent } = world(t);
+  const a = agent('Rivet', 'FAIL\nTwo checks did not pass.');
+  r.start();
+  const w = h.automation.fromTemplate({ templateId: 'release-train', projectId: project.id, agentId: a.id });
+  const run = h.automation.start(w.id, { input: 'Fix the docs' });
+  await settle(r);
+  assert.equal(statuses(h.automation.run(run.id)).fixes, 'done');
+  assert.equal(statuses(h.automation.run(run.id)).approve, 'skipped');
+});
+
+test('the verdict test takes one whole word at the start of the first line that says anything', async (t) => {
+  const { h, r, project, agent } = world(t);
+  r.start();
+  const cases = [['PASS', 'yes'], ['\n\n**Pass** - all good.\nfail', 'yes'], ['## PASS: ok', 'yes'], ['---\n> pass.', 'yes'], ['__PASS__ - all good', 'yes'], ['PASS_2', 'no'], ['PASSED', 'no'], ['FAIL\nThe tests did not pass.', 'no'], ['It does pass', 'no']];
+  for (const [i, [said, expected]] of cases.entries()) {
+    const a = agent('A' + i, said);
+    const w = wf(h, project, [{ id: 'try', kind: 'agent', agentId: a.id, goal: 'x' }, { id: 'ok', kind: 'condition', after: ['try'], step: 'try', test: 'verdict', value: 'PASS' }], { name: 'Verdict ' + i });
+    const run = h.automation.start(w.id);
+    await settle(r);
+    assert.equal(h.automation.run(run.id).steps.find((s) => s.id === 'ok').output, expected, JSON.stringify(said));
+  }
+  const a = agent('Last', 'x');
+  assert.throws(() => wf(h, project, [{ id: 'try', kind: 'agent', agentId: a.id, goal: 'x' }, { id: 'ok', kind: 'condition', after: ['try'], step: 'try', test: 'verdict', value: 'all good' }], { name: 'Two words' }), /a verdict is one word/);
 });

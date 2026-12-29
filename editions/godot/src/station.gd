@@ -295,7 +295,7 @@ func _layout() -> void:
 	# A visible, non-interactive caption for key navigation in the world
 	# directory, staff tools and the shared task board/form. Fixed controls only, never
 	# draft titles, agent names or saved records.
-	keyboard_hint = _label("Keyboard focus: Other control",15)
+	keyboard_hint = _label("Keyboard focus: Other control",16)
 	keyboard_hint.focus_mode = Control.FOCUS_NONE
 	keyboard_hint.hide()
 	side.add_child(keyboard_hint)
@@ -1864,6 +1864,10 @@ func _hr_department() -> void:
 	_name_keyboard_focus(field,"Sub-agent name")
 	var lead := OptionButton.new()
 	lead.accessibility_name = "Lead agent"
+	# Keep the selected lead readable beside its portrait on small displays.
+	lead.add_theme_constant_override("h_separation", 10)
+	lead.add_theme_font_size_override("font_size", 18)
+	lead.custom_minimum_size.y = 36
 	for agent: String in CrewChat.ROLES:
 		lead.add_icon_item(portraits[agent],"Reports to " + agent)
 		lead.set_item_metadata(lead.item_count - 1,agent)
@@ -2411,7 +2415,10 @@ func _task_board() -> void:
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
 		_board_result(core.pause_dispatch(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
-	_name_keyboard_focus(_btn("Queue a new task", _new_task),"Queue a new task")
+	var queue := _btn("Queue a new task", _new_task)
+	queue.add_theme_font_size_override("font_size", 18)
+	queue.custom_minimum_size.y = 36
+	_name_keyboard_focus(queue,"Queue a new task")
 	for name: String in Workbench.CREW:
 		var queued := 0
 		var done := 0

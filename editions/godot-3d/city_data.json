@@ -729,6 +729,7 @@
   }
  },
  "panels": {
+  "home": "your own room",
   "command": "Command Mode",
   "desktop": "the Station desktop",
   "city": "City Hall",
@@ -760,11 +761,17 @@
   "hq": "the Executive Headquarters",
   "treasury": "the Treasury",
   "marketing": "Marketing",
-  "crm": "Customer records",
+  "crm": "the Sales Floor",
   "approvals": "the Approval Office",
   "academy": "the Training Academy",
   "library": "the Knowledge Library",
-  "studio": "the Media Studio"
+  "studio": "the Media Studio",
+  "planning": "the Planning Room",
+  "models": "the Model Lab",
+  "ledger": "the Ledger",
+  "campaigns": "the Campaign Desk",
+  "web": "the Web Studio",
+  "comms": "the Communications Center"
  },
  "actions": {
   "finder": "the Station Finder",
@@ -5052,7 +5059,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "One department and its agents.",
+   "about": "Stands for one department and opens Command Mode.",
    "binds": "department",
    "live": "agents",
    "fiction": false,
@@ -5092,9 +5099,9 @@
    "style": "hall",
    "floors": 4,
    "opens": {
-    "panel": "workflows"
+    "panel": "graphs"
    },
-   "about": "Your saved workflows.",
+   "about": "Workflow graphs: plan, preview and replay.",
    "binds": null,
    "live": "tasks",
    "fiction": false,
@@ -5106,9 +5113,9 @@
    "style": "glass",
    "floors": 5,
    "opens": {
-    "panel": "graphs"
+    "panel": "planning"
    },
-   "about": "Workflow graphs: plan, preview and replay.",
+   "about": "Plans: an objective in ordered steps that become real tasks.",
    "binds": null,
    "live": "tasks",
    "fiction": false,
@@ -5122,7 +5129,7 @@
    "opens": {
     "panel": "treasury"
    },
-   "about": "Budgets, usage and costs.",
+   "about": "Token budgets, spending limits and recorded use.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5134,9 +5141,37 @@
    "style": "studio",
    "floors": 5,
    "opens": {
-    "panel": "marketing"
+    "panel": "campaigns"
    },
-   "about": "Campaigns and content.",
+   "about": "Campaigns and their pieces. Nothing is published from the app.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "ledger_office": {
+   "label": "Ledger Office",
+   "style": "brutalist",
+   "floors": 3,
+   "opens": {
+    "panel": "ledger"
+   },
+   "about": "The organization's own entries of money in and out, and an estimate of model cost from your prices.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "web_studio": {
+   "label": "Web Studio",
+   "style": "studio",
+   "floors": 4,
+   "opens": {
+    "panel": "web"
+   },
+   "about": "Websites as folders of files: checked, drawn with scripts off, and approved as exactly those files. Nothing is published.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5150,7 +5185,7 @@
    "opens": {
     "panel": "crm"
    },
-   "about": "Customer records and follow-ups.",
+   "about": "The organization's own contacts and follow-ups. Nothing is sent to a contact.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5164,7 +5199,7 @@
    "opens": {
     "panel": "approvals"
    },
-   "about": "Approval queue and autonomy levels.",
+   "about": "The approval queue, with the autonomy level of each agent asking.",
    "binds": null,
    "live": "approvals",
    "fiction": false,
@@ -5178,7 +5213,7 @@
    "opens": {
     "panel": "academy"
    },
-   "about": "Instructions, corrections and evaluations.",
+   "about": "Standing instructions and corrections from reviews.",
    "binds": null,
    "live": "agents",
    "fiction": false,
@@ -5220,7 +5255,7 @@
    "opens": {
     "panel": "office"
    },
-   "about": "One agent's office terminal.",
+   "about": "Stands for one agent and opens the Employee Office, which shows whoever is assigned to that desk.",
    "binds": "agent",
    "live": "agents",
    "fiction": false,
@@ -5248,7 +5283,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "Change an agent's name, avatar and profession.",
+   "about": "Change an agent's look and department in Command Mode.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5330,11 +5365,11 @@
    "style": "lab",
    "floors": 3,
    "opens": {
-    "panel": "lab"
+    "panel": "models"
    },
-   "about": "Repositories, diffs and the checks agents may run.",
+   "about": "Each agent's model, its fallbacks and a reachability check.",
    "binds": null,
-   "live": "lab",
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5346,7 +5381,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "One project and its tasks.",
+   "about": "Stands for one project and opens Command Mode.",
    "binds": "project",
    "live": "projects",
    "fiction": false,
@@ -5388,7 +5423,7 @@
    "opens": {
     "panel": "maintenance"
    },
-   "about": "Verified backups of this world.",
+   "about": "Export a verified backup of this world.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5416,7 +5451,7 @@
    "opens": {
     "panel": "library"
    },
-   "about": "Knowledge laid out as a graph.",
+   "about": "The Knowledge Library: filed documents, their revisions and the memories tasks were given.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5430,7 +5465,7 @@
    "opens": {
     "panel": "memory"
    },
-   "about": "Documents kept with their versions.",
+   "about": "Filed documents, saved as memories with their earlier versions.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5472,9 +5507,9 @@
    "opens": {
     "panel": "server"
    },
-   "about": "Tokens and model time recorded for this world.",
+   "about": "Tokens and model time recorded for this world’s tasks, on this computer or another. Scripted (not AI) steps are not counted.",
    "binds": null,
-   "live": "machine",
+   "live": "inference",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5486,9 +5521,9 @@
    "opens": {
     "panel": "server"
    },
-   "about": "Graphics hardware readings. Unknown where the device reports none.",
+   "about": "Graphics cards, their memory and memory in use where the driver reports them.",
    "binds": null,
-   "live": "machine",
+   "live": "graphics",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5500,7 +5535,7 @@
    "opens": {
     "panel": "approvals"
    },
-   "about": "Permissions, approvals and the audit trail.",
+   "about": "Approvals waiting for you and the calls already decided.",
    "binds": null,
    "live": "approvals",
    "fiction": false,
@@ -5521,6 +5556,20 @@
    "scenery": false,
    "vacant": false
   },
+  "communications_center": {
+   "label": "Communications Center",
+   "style": "glass",
+   "floors": 4,
+   "opens": {
+    "panel": "comms"
+   },
+   "about": "Outside AI clients, what they did, and the register of connections.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
   "diagnostics_lab": {
    "label": "System Diagnostics Laboratory",
    "style": "lab",
@@ -5528,7 +5577,7 @@
    "opens": {
     "panel": "staff"
    },
-   "about": "Tool discovery and transcript diagnosis.",
+   "about": "Local tool discovery and counts from imported transcripts.",
    "binds": null,
    "live": "lab",
    "fiction": false,
@@ -5542,7 +5591,7 @@
    "opens": {
     "panel": "layout"
    },
-   "about": "Furnish and theme rooms in the Layout Studio.",
+   "about": "Furnish rooms in the Layout Studio.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5570,7 +5619,7 @@
    "opens": {
     "panel": "studio"
    },
-   "about": "Image, video and audio production.",
+   "about": "Scripts, storyboards, subtitles and media files, each approved by you. Nothing is generated here.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5612,7 +5661,7 @@
    "opens": {
     "panel": "market"
    },
-   "about": "One installed plugin.",
+   "about": "Stands for one installed plugin and opens the Plugin Store.",
    "binds": "plugin",
    "live": "plugins",
    "fiction": false,
@@ -5640,7 +5689,7 @@
    "opens": {
     "panel": "settings"
    },
-   "about": "Themes, comfort and display.",
+   "about": "Comfort, display, keys and sound.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5648,13 +5697,13 @@
    "vacant": false
   },
   "user_home": {
-   "label": "Your Home Office",
+   "label": "Your Home",
    "style": "house",
    "floors": 2,
    "opens": {
-    "panel": "desktop"
+    "panel": "home"
    },
-   "about": "Your own desk: the station desktop.",
+   "about": "Your own room: furnish it as you like and use the PC in it.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -6066,6 +6115,19 @@
      "opens": null
     },
     {
+     "slug": "ledger-office",
+     "type": "ledger_office",
+     "at": [
+      0,
+      1,
+      3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
      "slug": "treasury",
      "type": "treasury",
      "at": [
@@ -6111,6 +6173,19 @@
       1,
       1,
       3
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "web-studio",
+     "type": "web_studio",
+     "at": [
+      2,
+      1,
+      0
      ],
      "name": null,
      "style": null,
@@ -6589,6 +6664,19 @@
       2,
       1,
       0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "communications-center",
+     "type": "communications_center",
+     "at": [
+      2,
+      1,
+      1
      ],
      "name": null,
      "style": null,

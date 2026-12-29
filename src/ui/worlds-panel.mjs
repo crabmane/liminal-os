@@ -46,7 +46,7 @@ export function mountWorlds(container,{list,create,switchWorld,stopAll,archive,r
         control.setAttribute('aria-label',(w.archived?'Restore ':'Archive ')+w.label);
         control.addEventListener('click',()=>action(async()=>{
           if(w.archived){await restore(w.id);return 'Restored '+w.label+'. It stays paused until you resume it.';}
-          await archive(w.id);return 'Archived '+w.label+'. Its files and jobs are preserved.';
+          await archive(w.id);return 'Archived '+w.label+'. Its files and jobs are preserved. Access you gave to other programs has ended, and restoring the world does not bring it back.';
         }));
         row.append(el('span',w.label+(w.archived?' (archived) ': ' ')),control);
         return row;

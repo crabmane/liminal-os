@@ -1,6 +1,7 @@
 'use strict';
 // The two Server Room actions about local models. `modelFit` only reads: the cards, the disk and
-// Ollama on this computer's own loopback address. `modelSpeed` runs one short fixed prompt on one
+// Ollama on this computer's own loopback address; asked for 'cards', as the city does, it reads
+// the cards and nothing else. `modelSpeed` runs one short fixed prompt on one
 // installed model, after the person presses its button, and Stop All ends it.
 const { fitModel } = require('../core/model-fit');
 const { graphicsCards } = require('../core/graphics');
@@ -14,8 +15,9 @@ function localModels({ os, fs, execFile, env, gpuInfo, ollama, folder, isPaused,
   };
   return {
     actions: {
-      modelFit: async () => {
+      modelFit: async (only) => {
         const cards = await graphicsCards({ fs, execFile, platform: os.platform(), env, gpuInfo });
+        if (only === 'cards') return { measuredAt: new Date(now()).toISOString(), cards };
         const out = { measuredAt: new Date(now()).toISOString(), cards, disk: disk(), models: [], loaded: [], problem: null };
         const machine = { totalMB: Math.round(os.totalmem() / 1048576), freeMB: Math.round(os.freemem() / 1048576) };
         try {

@@ -31,6 +31,7 @@ test('the pulse is counted from recorded state, and what is not recorded stays u
   assert.deepEqual(p.agents, { total: 4, working: 1, review: 1, held: 1, scripted: 1 });
   assert.deepEqual(p.tasks, { open: 2, done: 1, listed: 3 });
   assert.equal(p.approvals, 2, 'approvals and workflow approvals together');
+  assert.equal(city.pulseOf({ ...STATE, proposals: 3 }).approvals, 5, 'and what outside clients proposed');
   assert.deepEqual([p.projects, p.departments, p.memories], [1, 1, 12]);
   assert.deepEqual(p.workers, { enrolled: 2, online: 1 });
   assert.equal(p.machine.loadShare, 0.25);
@@ -47,8 +48,85 @@ test('the pulse is counted from recorded state, and what is not recorded stays u
   assert.notEqual(city.pulseKey(p), city.pulseKey(city.pulseOf({ ...STATE, approvals: [] }, MACHINE)));
 });
 
+const CARDS = Object.freeze({ measuredAt: '2026-12-28T19:00:00.000Z', cards: [{ vendor: 'NVIDIA', name: 'RTX 3060', totalMB: 12288, usedMB: 3072, busy: 40 }, { vendor: 'Intel', name: null, totalMB: null, usedMB: null, busy: null }] });
+const USAGE = Object.freeze({ ...MACHINE, harness: { tasks: 3, calls: 4, tokensIn: 1200, tokensOut: 300, estimated: true, modelSeconds: 45.2 } });
+
+test('the GPU room reads graphics cards, never processor load, and lights nothing where no use is reported', () => {
+  const room = at('technology.gpu-room');
+  assert.equal(city.liveOf(room, city.pulseOf(STATE, MACHINE)), null, 'processor load is not a graphics reading');
+  const read = city.liveOf(room, city.pulseOf(STATE, MACHINE, CARDS));
+  assert.equal(read.source, 'graphics');
+  assert.equal(read.share, 0.28);
+  assert.equal(read.line, 'RTX 3060: 3.0 of 12.0 GB of graphics memory in use, 40% busy. Intel graphics card: no memory figure reported.');
+  assert.deepEqual(read.readings.map((r) => [r.label, r.value]), [['Graphics cards', 2], ['Graphics memory', 12], ['Graphics memory in use', 3]]);
+  const bare = city.liveOf(room, city.pulseOf(STATE, MACHINE, { cards: [{ vendor: 'NVIDIA', name: 'T4', totalMB: 16384, usedMB: null, busy: null }] }));
+  assert.equal(bare.share, null);
+  assert.equal(bare.line, 'T4: 16.0 GB of graphics memory, use not reported.');
+  assert.deepEqual(bare.readings.map((r) => r.label), ['Graphics cards', 'Graphics memory']);
+  const none = city.liveOf(room, city.pulseOf(STATE, MACHINE, { cards: [] }));
+  assert.deepEqual([none.share, none.line], [null, 'No graphics card was reported.']);
+  // A card that tells nothing about its use is not "quiet" on the infrastructure map either.
+  assert.deepEqual([bare.state, none.state], [null, null]);
+  const map = city.overlayOf('infrastructure', { pulse: city.pulseOf(STATE, MACHINE, { cards: [] }), buildings: [room] });
+  assert.equal(map.entries.get(room.id).color, map.legend.find((l) => l.label === 'No reading right now').color);
+  const some = city.liveOf(room, city.pulseOf(STATE, MACHINE, { cards: [CARDS.cards[0], { vendor: 'AMD', name: 'RX', totalMB: 20480, usedMB: null, busy: null }] }));
+  assert.ok(some.readings.some((r) => r.label === 'Graphics memory in use (1 of 2 cards report it)'));
+  const key = (c) => city.pulseKey(city.pulseOf(STATE, MACHINE, c));
+  assert.notEqual(key(CARDS), key(null));
+  assert.notEqual(key(CARDS), key({ cards: [{ ...CARDS.cards[0], usedMB: 9000 }, CARDS.cards[1]] }));
+});
+
+test('the inference facility reads recorded model use and who is being answered, not processor load', () => {
+  const hall = at('technology.inference-facility');
+  assert.equal(city.liveOf(hall, city.pulseOf(STATE, MACHINE)), null, 'no recorded use, no reading');
+  const read = city.liveOf(hall, city.pulseOf(STATE, USAGE));
+  assert.equal(read.source, 'inference');
+  assert.equal(read.line, '1200 tokens in and 300 out over 4 model calls, 45.2 s of model time, recorded for this world’s tasks (some counts estimated). 1 model is answering now.');
+  assert.equal(read.state, 'busy');
+  const scripted = city.liveOf(hall, city.pulseOf({ ...STATE, agents: [{ ...STATE.agents[0], scripted: true }] }, { ...MACHINE, harness: { tasks: 2, calls: 0, tokensIn: 0, tokensOut: 0, estimated: false, modelSeconds: 0 } }));
+  assert.deepEqual([scripted.state, scripted.line], ['quiet', 'No model call is recorded for this world’s tasks.']);
+  assert.notEqual(city.pulseKey(city.pulseOf(STATE, USAGE)), city.pulseKey(city.pulseOf(STATE, { ...USAGE, harness: { ...USAGE.harness, tokensOut: 301 } })));
+});
+
+test('the open city reads the graphics cards at most once a minute', async () => {
+  let now = 0;
+  const ui = open3d({ cards: CARDS, now: () => now });
+  const reads = () => ui.asked.filter((n) => n === 'modelFit').length;
+  await ui.view.readLive();
+  assert.equal(reads(), 0, 'a closed city starts no card reading');
+  await ui.view.open(); ui.view.frame(0);
+  await ui.view.readLive(); now = 59000; await ui.view.readLive();
+  assert.equal(reads(), 1);
+  assert.deepEqual(ui.args.modelFit, 'cards', 'only the cards: no disk, no Ollama');
+  ui.view.card.show(at('technology.gpu-room'));
+  assert.match(ui.layer.querySelector('.city-card-live').textContent, /^Now: RTX 3060: .* Read on this computer\.$/);
+  now = 61000; await ui.view.readLive();
+  assert.equal(reads(), 2);
+});
+
+test('a slow graphics driver holds nothing up, and an older look never replaces a newer one', async () => {
+  let finish;
+  const slow = new Promise((done) => { finish = done; });
+  const ui = open3d({ cards: slow });
+  await ui.view.open(); ui.view.frame(0);
+  const first = await ui.view.readLive();
+  assert.ok(first, 'the state is drawn while the driver is still asked');
+  assert.equal(ui.view.live().graphics, null);
+  finish(CARDS);
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal(ui.view.live().graphics.length, 2, 'the cards are drawn when they come');
+  const late = ui.hold('harnessState');
+  const old = ui.view.readLive();
+  ui.set({ ...STATE, approvals: [] });
+  await ui.view.readLive();
+  assert.equal(ui.view.live().approvals, 1);
+  late();
+  await old;
+  assert.equal(ui.view.live().approvals, 1, 'the look that began earlier and ended later is dropped');
+});
+
 test('every live source belongs to a building type, and a building without one has no reading', () => {
-  const p = city.pulseOf(STATE, MACHINE);
+  const p = city.pulseOf(STATE, USAGE, CARDS);
   const used = new Set();
   for (const [id, t] of Object.entries(city.TYPES)) if (t.live) { assert.ok(city.LIVE_SOURCES.includes(t.live), id); used.add(t.live); }
   assert.deepEqual([...used].sort(), [...city.LIVE_SOURCES].sort());
@@ -160,12 +238,14 @@ test('a plugin may add a building type as data; switched off, its buildings stay
 // The view with a stand-in renderer and a recorded state to read.
 function open3d(extra = {}) {
   const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
-  const said = [], asked = [], uploads = [];
+  const said = [], asked = [], uploads = [], args = {}, held = {};
   const saved = { format: city.FORMAT, seed: SEED, edits: city.emptyEdits(), revision: 1, canUndo: false, pluginTypes: [], counts: { placed: 0, changed: 0, removed: 0 } };
   const layer = document.getElementById('city-layer');
   let state = extra.state === undefined ? STATE : extra.state;
   const call = async (name, arg) => {
-    asked.push(name);
+    asked.push(name); args[name] = arg;
+    if (held[name]) { const gate = held[name], was = state; delete held[name]; await gate; return was; }
+    if (name === 'modelFit') return extra.cards ?? null;
     if (name.startsWith('cityPrefs')) return city.normalizePrefs();
     if (name === 'harnessState') { if (!state) throw Error('No harness.'); return state; }
     if (name === 'serverRoom') return MACHINE;
@@ -173,8 +253,8 @@ function open3d(extra = {}) {
     return saved;
   };
   const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l === 0) uploads.push(n); }, draw: () => true });
-  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
-  return { document, layer, view, said, asked, uploads, set: (s) => { state = s; } };
+  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {}, now: extra.now });
+  return { document, layer, view, said, asked, args, uploads, set: (s) => { state = s; }, hold: (name) => { let go; held[name] = new Promise((done) => { go = done; }); return go; } };
 }
 
 test('the window lights buildings from recorded state, says so on the card, and never invents a reading', async () => {
