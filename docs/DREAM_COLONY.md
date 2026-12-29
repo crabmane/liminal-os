@@ -4,6 +4,12 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Windows WAL-conversion fixture · 2026-12-29
+
+Main `8f82be1` (OLED merge) passed Linux x64/ARM64, macOS Intel, Direct3D WARP and actual Metal rendering; Apple Silicon acceptance was cancelled before starting. Windows job `162621848403` stopped in the unit suite: the test holder's own `COMMIT` (not the app's open call) raised SQLITE_BUSY. A local two-process SQLite probe reproduced that default-zero-timeout COMMIT failure under a shared reader; the same COMMIT succeeded with the application's five-second busy timeout after the reader released its lock.
+
+The fixture now waits for the child's actual WAL-conversion boundary after its integrity read, proves the child is still waiting while the writer holds the lock, commits with a bounded busy timeout, and retains the required successful open and WAL header assertion. No production SQLite settings, migration, acceptance threshold or release gate changed. Locally all 14 foundation tests passed, the specific WAL fixture passed 10 further consecutive runs, and CORE rehearsal passed. Windows hosted verification remains required.
+
 ## OLED mode · Electron desktop
 
 Open **Comfort and display → OLED mode**. Select 1, 3 or 5 minutes to darken fixed panels, dim the window after 30 idle seconds and go black at the selected time. **Preview black screen** tests the cover. Move the pointer, tap or press a key to return. The first gesture on black only wakes the desk. **Off** is the default and restores the separate Palm Court timer. Preferences are local to this installation.
