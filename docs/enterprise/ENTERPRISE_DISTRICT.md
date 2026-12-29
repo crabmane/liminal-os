@@ -155,6 +155,28 @@ Evidence (Linux): `test/harness-personnel.test.js` (6 tests; the model is a stan
 handed to the real runner, a fixture and not inference) and `test/personnel-ui.test.mjs`.
 Checks before schema 12 carry no task link, so they are not counted; nothing is back-filled.
 
+### 2f · Reviewable hiring role presets (source, 2026-12-29)
+
+HR's hiring application now offers nine business-role presets (developer, researcher, marketing,
+designer, sales representative, accountant, project manager, security analyst and executive
+assistant). Each fills two editable, visible fields using the existing profession and descriptive
+professional-class catalogues. These are hiring recommendations rather than new professional
+capabilities; the owner chooses the lead and employee name, can edit the mapped profession or
+class, and presses Hire explicitly. Presets do not change the selected lead, model, permission,
+budget or autonomy configuration, and launch no task. Roles lacking a supported profession or
+class are omitted rather than silently remapped. The role template itself is not a saved new
+profession or custom template system.
+
+The existing HR transaction persists a selected class atomically with hiring through its existing
+class assignment validator. Legacy calls omitting the optional class remain valid. No new schema,
+IPC operation, task execution, provider selection or permission grant was introduced.
+
+Source verification: actual local desktop-action callback test in `test/hr-hiring-presets.test.mjs`
+and regression/rollback tests in `test/harness-hr.test.js` (eight focused tests), plus CORE rehearsal.
+The mounted HR map test was extended but the locked linkedom dependency is not present in the
+offline local checkout; hosted and native window validation remain pending. Role-specific
+capabilities, editable saved custom templates and evaluation sets are not implemented.
+
 ### 2b · Autonomy levels and suspension (done at source level, 2026-12-28)
 
 Harness schema 13 adds `agents.autonomy` (0 to 5, default 5) and `agents.suspended_at`.
