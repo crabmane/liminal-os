@@ -168,17 +168,27 @@ function face(out, x, y, z, yaw, look, s) {
   if (h === 'hard_hat') { put(out, FINE.round, x, y + 0.17 * s, z, 0.265 * s, 0.22 * s, 0.30 * s, c, m, -yaw); put(out, FINE.cyl, x, y + 0.235 * s, z, 0.30 * s, 0.018 * s, 0.35 * s, c, m, -yaw); }
   if (h === 'brim') { put(out, FINE.cyl, x, y + 0.235 * s, z, 0.40 * s, 0.014 * s, 0.42 * s, c, m, -yaw); put(out, FINE.cyl, x, y + 0.24 * s, z, 0.23 * s, 0.12 * s, 0.25 * s, c, m, -yaw); }
 }
-function limbs(out, x, y, z, yaw, look, s, [hip, knee, hip2, knee2, arm, elbow, arm2, elbow2], drop = 0) {
+function limbs(out, x, y, z, yaw, look, s, [hip, knee, hip2, knee2, arm, elbow, arm2, elbow2], drop = 0, head = 0) {
   const c = Math.cos(yaw), n = Math.sin(yaw), at = (ox) => [x + ox * c, z + ox * n], L = 0.86 * s, A = 0.60 * s;
   for (const [side, a, k] of [[-1, hip, knee], [1, hip2, knee2]]) { const [px, pz] = at(side * 0.095 * s); put(out, FINE.leg, px, y - drop, pz, 0.20 * s, L, 0.225 * s, look.bottom, MAT.cloth, -yaw, LIMB, a, k); }
   for (const [side, a, k] of [[-1, arm, elbow], [1, arm2, elbow2]]) { const [px, pz] = at(side * 0.218 * s), top = y - drop + 1.405 * s - A; put(out, FINE.arm, px, top, pz, 0.128 * s, A, 0.138 * s, look.top, MAT.cloth, -yaw, LIMB, a, k); put(out, FINE.hand, px, top, pz, 0.128 * s, A, 0.138 * s, look.skin, MAT.skin, -yaw, LIMB, a, k); }
-  put(out, FINE.torso, x, y - drop + 0.80 * s, z, 0.485 * s, 0.655 * s, 0.275 * s, look.top, MAT.cloth, -yaw); face(out, x, y - drop + 1.445 * s, z, yaw, look, s);
+  put(out, FINE.torso, x, y - drop + 0.80 * s, z, 0.485 * s, 0.655 * s, 0.275 * s, look.top, MAT.cloth, -yaw); face(out, x, y - drop + 1.445 * s, z, yaw + head, look, s);
 }
-export function fineFigure(out, x, y, z, yaw, look, stride = 0, s = 1) {
+// The arms of somebody who does something with them, as the angles of shoulder and elbow, left and
+// right: the same acts as figure()'s (figure.mjs), t seconds after they began.
+function busy(kind, t) {
+  const b = Math.sin(t * 11);
+  return kind === 'wave' ? [0.05, 0.15, 2.62 + 0.08 * b, 0.38 + 0.34 * b] : kind === 'clap' ? [1.02, 0.72 + 0.16 * b, 1.02, 0.72 + 0.16 * b] : kind === 'talk' ? [0.05, 0.2, 0.52 + 0.16 * Math.sin(t * 5), 1.05]
+    : kind === 'startle' ? [2.1, 0.7, 2.1, 0.7] : kind === 'play' ? [0.72, 1.3, 0.42, 1.42 + 0.14 * b] : [0.05, 0.15, 0.95, 1.25];
+}
+export function fineFigure(out, x, y, z, yaw, look, stride = 0, s = 1, act = null) {
   const w = Math.sin(stride), v = Math.sin(stride + Math.PI), bend = (a, p) => -(0.10 + 0.75 * Math.max(0, Math.sin(p + 1.2))) * a, go = stride ? 1 : 0;
-  limbs(out, x, y, z, yaw, look, s, [w * 0.52 * go, bend(go, stride), v * 0.52 * go, bend(go, stride + Math.PI), v * 0.42 * go + 0.03, 0.12 + 0.3 * go, w * 0.42 * go + 0.03, 0.12 + 0.3 * go], go ? 0.02 * Math.abs(w) * s : 0);
+  limbs(out, x, y, z, yaw, look, s, [w * 0.52 * go, bend(go, stride), v * 0.52 * go, bend(go, stride + Math.PI), ...(act?.kind ? busy(act.kind, act.t) : [v * 0.42 * go + 0.03, 0.12 + 0.3 * go, w * 0.42 * go + 0.03, 0.12 + 0.3 * go])], go ? 0.02 * Math.abs(w) * s : 0, act?.head ?? 0);
 }
-export function fineSeated(out, x, y, z, yaw, look, s = 1) { limbs(out, x, y, z, yaw, look, s, [1.52, -1.5, 1.50, -1.46, 0.62, 0.85, 0.58, 0.90], 0.36 * s); }
+export function fineSeated(out, x, y, z, yaw, look, s = 1, act = null) { limbs(out, x, y, z, yaw, look, s, [1.52, -1.5, 1.50, -1.46, ...(act?.kind ? busy(act.kind, act.t) : [0.62, 0.85, 0.58, 0.90])], 0.36 * s, act?.head ?? 0); }
+// One piece of something carried or something small and alive (folk.mjs), placed as figure()'s parts are: across, up and forward of (x, y, z).
+export function fineBit(out, mesh, x, y, z, yaw, ox, oy, oz, sx, sy, sz, c, mat, kind = KIND.plain) { const cs = Math.cos(yaw), sn = Math.sin(yaw); put(out, FINE[mesh === 'box' ? 'block' : mesh], x + ox * cs + oz * sn, y + oy, z + ox * sn - oz * cs, sx, sy, sz, c, MAT[mat], -yaw, kind); }
+export function handLamp(list, x, y, z, yaw) { lamp(list, x + Math.sin(yaw) * 0.5, y, z - Math.cos(yaw) * 0.5, 9, [1, 0.9, 0.72], 11, 0.12, [Math.sin(yaw) * 0.8, -0.6, -Math.cos(yaw) * 0.8], 1.6); }
 export function fineBadge(out, x, y, z, c) { put(out, FINE.round, x, y, z, 0.13, 0.13, 0.13, c, MAT.lit, 0, KIND.glow); }
 // A plain solid list of the city's own four shapes (what moves in the street: beams, signs, lights)
 // given materials: grey is concrete, the rest is painted metal.

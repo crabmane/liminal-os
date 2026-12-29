@@ -1,5 +1,17 @@
 # Build status
 
+## The Infinite City: folk who take notice (M21)
+
+Asked for by the owner on 2026-12-29 ("Add in reactive npcs to make the city more likely", read as "more lively"). Not a published release, and no version change: the city view's settings file gained one switch.
+
+- **The streets have more people on them.** Friends side by side, joggers, dog walkers, neighbours by a door, people on the benches; on the plazas and in the parks strollers, a busker with listeners, and pigeons. Fewer at night.
+- **They react to you.** They look, wave, step aside, jump when you run at them, stop when you stand in their way, and ask when you follow them. The use key says hello to whoever stands near, and the answer depends on the hour, the weather and how often you asked. The pigeons go up. Cars brake, queue and honk.
+- **They react to the city.** Umbrellas open in the rain. Two who meet stop for a word. When a task that was open in the record is done, people near that agent's workplace turn and clap; without such a record nobody does.
+- **Agents have manners.** One that is not at work turns to you; one that is waiting for you waves. Its label and light say its recorded state, as before.
+- **It is all scenery and says so.** Every line is written in advance, an answer is marked "(scenery)", nobody has a name sign, and nothing is asked of the app, saved or started. One switch in City controls turns all of it off. With motion reduced nobody moves.
+
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,249 tests, 1,248 passed, none failed, one skipped; the city's window run 81 of 81 and its 2D run 43 of 43; the app's window run 103 of 103. The window run found one fault, fixed and now held by a test: with motion reduced the busker's hand went on strumming. A check of Your Room in the same run asked for 3D on machines without WebGL2 (the hosted Intel Mac); it now expects the 2D room there. It costs this machine 5 to 11 frames in a hundred ([measured](city/PERFORMANCE.md)). Not checked: a graphics card, a Raspberry Pi, the horn and the wings by ear.
+
 ## v0.50.0 · Your Room: a private room in 2D and 3D, with a PC to chat with your agents
 
 Asked for by the owner on 2026-12-29 ("a 2d/3d personal customisable room that the user can do whatever in like decorate and have a pc with the built in desktop like hypernet explorer that the user can chat with their ai agents"). Design and contract: [docs/home/YOUR_ROOM.md](home/YOUR_ROOM.md). Not a published release. The saved world gained five tables (`home_*` in `housing.db`), so the upgrade rehearsal has a profile saved by this version.

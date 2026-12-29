@@ -44,6 +44,7 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
     flag('Show building names', 'city-set-labels', 'labels'),
     flag('Use a game controller when one is connected', 'city-set-gamepad', 'gamepad'),
     flag('Show passers-by (scenery, nobody real)', 'city-set-passers', 'passersBy'),
+    flag('Passers-by and traffic react to you (they step aside, answer and brake; the lines are written, not AI)', 'city-set-reactions', 'reactions'),
     flag('Show traffic (scenery: moving cars and buses that carry nobody)', 'city-set-traffic', 'traffic'),
     pick('Street life (how many passers-by and vehicles; all scenery)', 'city-set-street-life', [['quiet', 'Quiet'], ['usual', 'Usual'], ['busy', 'Busy']], prefs.streetLife, (v) => set({ streetLife: v })),
     pick('Map overlay (a question the map answers in colour, from recorded state)', 'city-set-overlay', [['none', 'None'], ['projects', 'Projects with open tasks'], ['infrastructure', 'This computer, the relay, plugins and checks'], ['usage', 'Tokens the listed tasks used']], prefs.overlay, (v) => set({ overlay: v })),

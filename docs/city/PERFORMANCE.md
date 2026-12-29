@@ -31,6 +31,8 @@ this page is a promise about another machine.
   drawing (see the two tables below).
 - **Three things move every frame:** people, traffic and rain or snow. Each is a small batch of its
   own. The lightest preset draws the agents and leaves out passers-by, traffic and weather.
+  Since M21 there are about three passers-by to a block instead of one, and they are worked out
+  each frame: a tenth of a millisecond for the 27 around the plaza (Node 24, this container).
 - **A 2D map** needs no WebGL at all and can be chosen on any device. `ACCEPT_CITY_2D=1 npm run
   accept:city` rehearses it in the real window with 3D switched off.
 - **A session set to low effects** in Comfort and display starts in the lightest 3D preset.
@@ -56,6 +58,29 @@ device. These are targets. **Neither has been measured on such a machine**: this
 a cloud container without a graphics card. `npm run bench:city` is how to measure them.
 
 ## Measured
+
+### The Cinematic look through Metal, hosted
+
+29 December 2026, GitHub's macos-15 runner (Apple silicon, "Apple Paravirtual device", so a virtual
+graphics chip and not a Mac as sold): the look was ready 1.2 seconds after it was chosen and ran at
+50 to 52 frames a second at its lowest level of detail, by day, by night and from above, with
+nothing said by the driver. The pictures are kept with the run (`look (metal)`).
+
+### With folk who react (M21)
+
+29 December 2026, Linux x64 cloud container, Chromium's software WebGL (no graphics card), App
+0.50.0 from source with M21, Enhanced PS2, a clear noon on the plaza, 6 seconds per measurement, a
+fresh start of the app for each. "Off" is the switch in City controls.
+
+| Street life | Reactions | Frames a second | 95 of 100 frames within | People drawn |
+|---|---|---|---|---|
+| Usual | on | 37.8 and 35.7 | 32.3 and 39.6 ms | 27 |
+| Usual | off | 39.7 and 39.0 | 30.2 and 33.5 ms | the walkers of before |
+| Busy | on | 33.3 | 39.7 ms | 74 |
+| Busy | off | 37.2 | 33.3 ms | the walkers of before |
+
+So they cost this machine, whose processor also does the drawing, 5 to 11 frames in a hundred. Not
+measured: a graphics card, and a Raspberry Pi, where the owner read 60 frames a second before M21.
 
 ### With the Cinematic look (M20)
 

@@ -124,9 +124,40 @@ an Open button, so no tool needs walking to reach.
   "Not read", never "none". The Treasury's building card says what is left under the
   organization's limits the same way. The card shows records and changes none: "HR file" opens
   the app's own HR screen.
-- **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two grey, unnamed walkers per
+- **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two unnamed walkers per
   block from the seed. They carry no state, are never listed with the people, can be switched off,
   and stand still under reduced motion.
+- **The scenery takes notice** (M21, `folk.mjs`). `folkOf(seed, block, { density, hours })` gives
+  those walkers company: a friend beside them, joggers, dog walkers, neighbours by a door, people
+  on the benches, and on open ground strollers, a busker with listeners and a flock of pigeons.
+  Fewer are out at night. `createCrowd()` then moves everybody near the walker, a fraction of a
+  second at a time, by plain rules:
+
+  | What happens | What they do |
+  | --- | --- |
+  | The walker comes near | Heads turn. The friendlier ones wave or say hello, once |
+  | The walker heads straight at them | They step aside, never into a wall or the road, and go back to their way |
+  | The walker runs at them | They jump out of the way, and say so when greeted later |
+  | The walker stands in their way | They stop and look; after a while they go round |
+  | The walker follows them | They turn round and ask |
+  | The use key, within 2.2 m, when no door, stop or agent is in reach | They stop and answer: by the hour and the weather first, then about themselves, the nearest station and where it lies, the district, and then they must be going |
+  | Rain | Two in three open an umbrella; the rest hurry |
+  | Two of them meet | Some stop for a word; whoever passes the busker may stay for a song |
+  | A task that was open at the last reading of the record is done at this one | Whoever is within 45 metres of that agent's workplace turns to it and claps |
+  | Somebody walks into the pigeons | The flock goes up, circles and comes down when it is quiet |
+
+  **What they are not.** Nobody here is an agent, a person or an AI. Every line they say is written
+  in `LINES`; a line may name a fact the city knows (a station, a district, a workplace where an
+  agent waits for the owner), and nothing else is ever put in. What the use key brings back is
+  marked "(scenery)" in the notice line. They have no name sign and no light: those are an agent's.
+  They ask the app for nothing, save nothing and start nothing; the clapping reads the same recorded
+  state as everything else in the city, and a first reading is no news. The rules hold no chance:
+  the same steps give the same street, which is how the tests hold it. With motion reduced nobody
+  moves and they still answer. **City controls** has one switch for all of it, agents' manners and
+  braking traffic included; switched off, the streets are the clockwork they were before.
+- **Agents have manners, not more state.** An agent on its feet that is not at work turns to a
+  walker who comes within 4.5 metres, and one that waits for the owner waves from as far as 14.
+  The label and the light say the recorded state, as always, and an agent at work does neither.
 - **Street life is a choice of three.** Quiet, usual or busy (City controls) is one factor on the
   passers-by and on the gaps between vehicles. At the usual setting a block has exactly the
   walkers and a street exactly the stream the seed always gave; quiet keeps the first of them and
@@ -290,8 +321,10 @@ stops and the walk at both ends. It never offers the train inside one district.
 **Traffic is scenery.** Each street carries two endless streams of cars and vans, one each way, at
 a steady speed; a street with bus stops also carries buses. Where a vehicle is at a moment follows
 from the seed and the clock, so the same street looks the same in two windows. A vehicle carries
-nobody, stops for nothing and does not touch the walker. Streets an owner closed to traffic have
-none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
+nobody and does not touch the walker. Since M21 it gives way (`brakes.mjs`): a vehicle brakes for the
+walker, or for an agent crossing, in its lane; the ones behind queue; a driver who waits honks; and
+when the lane is free each makes up its delay, so after a while the street is the clock's again.
+Streets an owner closed to traffic have none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
 preset, stands still under reduced motion, and has a switch in City controls.
 
 **A ride is watched.** `rides.mjs` gives each ride as pure geometry: where the rider's eye is at
@@ -470,6 +503,7 @@ casebook. City edits live in `housing.db`; nothing in the city writes to `harnes
 | `cine/` | The Cinematic look (M20): `pipeline.mjs` (the passes of a frame), `glsl.mjs`, `passes.mjs` and `bake.mjs` (its shaders and the surfaces they make), `meshes.mjs`, `materials.mjs` and `build.mjs` (finer shapes, what they are made of, a block, a room and a person in them), `light.mjs` (sun and moon), `detail.mjs` (how much this machine can carry). |
 | `world.mjs` | Blocks loaded around the camera and dropped behind it, each with the box its solids stand in; collision, doors, signs. |
 | `walk.mjs`, `camera.mjs` | Walking rules and the five cameras, with no window, so they are unit-tested. |
+| `folk.mjs` | Draws the folk of the streets, their umbrellas and lamps, dogs and pigeons, in any look. Who does what is decided in `src/core/city/folk.mjs`. |
 | `map2d.mjs` | The flat city: minimap, world map and the fallback view. |
 | `view.mjs` | The layer over the map area: input, loop, HUD. |
 | `panel.mjs` | City Hall's conventional screen: the whole city as a list. |
