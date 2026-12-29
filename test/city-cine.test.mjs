@@ -17,6 +17,7 @@ import { createRenderer, STRIDE, KIND, MESH } from '../src/ui/city/gl.mjs';
 import { SHAPES, FINE, CORNER, makeShapes } from '../src/ui/city/cine/meshes.mjs';
 import { MATERIALS, MATERIAL_TABLE, FRONT_IDS, FRONT_TABLE, FRONTS, MAT, windowsOf } from '../src/ui/city/cine/materials.mjs';
 import { fineBlock, fineRoom, fineFigure, fineSeated, carLamps, dress, lists } from '../src/ui/city/cine/build.mjs';
+import { BAKE, LAYERS as SURFACES } from '../src/ui/city/cine/bake.mjs';
 import { sunAt, lightAt, throughAir, MOON } from '../src/ui/city/cine/light.mjs';
 import { lampTable, TILES, PER_TILE, MAX_LAMPS } from '../src/ui/city/cine/lamps.mjs';
 import { cameraFor } from '../src/ui/city/camera.mjs';
@@ -59,6 +60,12 @@ test('every building style has a front in the Cinematic look, in the order the s
   // glsl.mjs names four styles by number.
   assert.deepEqual([3, 10, 11, 16].map((i) => FRONT_IDS[i]), ['hall', 'apartment', 'house', 'abandoned']);
   for (const id of FRONT_IDS) { assert.ok(MAT[FRONTS[id].wall] !== undefined, id); const w = windowsOf(FRONTS[id], 17.3); assert.ok(w.n >= 1 && Math.abs(w.n * w.w - 17.3) < 1e-9); }
+});
+
+test('each surface is a small program of its own: one that held them all took Direct3D\'s compiler a minute and a half', () => {
+  assert.deepEqual(Object.keys(BAKE), [...SURFACES.map((l) => 'bake ' + l.id), 'bake relief']);
+  for (const [name, fs] of Object.entries(BAKE)) { assert.ok(fs.startsWith('#version 300 es'), name); assert.ok(!/undefined|uLayer/.test(fs), name); assert.ok(fs.length < 3600, `${name}: ${fs.length} characters`); }
+  assert.equal(new Set(Object.values(BAKE)).size, SURFACES.length + 1, 'no two are the same');
 });
 
 // ---- the same city --------------------------------------------------------------------------------------
@@ -296,6 +303,11 @@ test('left to choose, the city is Cinematic on a graphics card, drawn plainly un
   assert.ok(ui.data().inside); const room = ui.frames.at(-1).indoor; assert.ok(room.w > 0 && room.d > 0 && room.h > 0 && /^#/.test(room.wall)); assert.ok(ui.card.lit.every((l) => l[0] <= room.w && l[2] <= room.d));
   // And back to a lighter look by name: at once, and the plain solids again.
   ui.view.setPreset('ps1'); ui.up.length = 0; ui.tick(2); assert.equal(ui.data().look, 'plain'); assert.equal(ui.frames.at(-1).preset, PRESETS.ps1); assert.equal(ui.asked.at(-1), false); assert.ok(ui.up.every(([, mesh]) => mesh < 4)); assert.ok(ui.up.some(([layer, , n]) => layer === 0 && n > 20), 'the room goes up again in plain solids'); assert.equal(ui.frames.at(-1).lamps, undefined);
+});
+
+test('whoever waits long for the look is told once what is going on; a short wait passes in silence', async () => {
+  const long = await open({ name: CARD, fine: (n) => (n < 200 ? 'wait' : true) }); long.tick(40); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 0); long.tick(100); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 1); assert.equal(long.data().preset, 'ps2');
+  long.tick(70); assert.equal(long.data().preset, 'cine'); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 1);
 });
 
 test('where the processor draws, "Automatic" stays Enhanced PS2 and never asks; Cinematic can still be asked for by name', async () => {

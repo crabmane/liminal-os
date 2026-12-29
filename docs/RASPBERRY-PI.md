@@ -2,7 +2,7 @@
 
 The 2D Electron workspace targets 64-bit Raspberry Pi OS. It uses the same maps, local storage and agent tools as the Linux desktop edition.
 
-**Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
+**Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). On 28 December 2026 the owner ran the app on a Raspberry Pi of their own and reported it good: the city view read **60 frames a second** on its own counter and "everything else is running fine". That is the owner's report; which build, which graphics choice in the city and which system it ran on were not written down, and nothing below has been measured on a Pi by a script. The display driver and memory use on real Pi hardware are still unchecked.
 
 ## What you need
 
