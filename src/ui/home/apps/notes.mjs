@@ -30,7 +30,9 @@ function start(win, arg) {
       const b = button(n.title, () => { if (n.id !== doc.id) { flush(); openNote(n.id); } }, { class: 'pc-contact', 'data-note': n.id, 'aria-pressed': String(n.id === doc?.id) });
       return b;
     });
+    const had = list.contains(win.doc.activeElement) ? win.doc.activeElement.getAttribute('data-note') : null;
     list.replaceChildren(...rows);
+    if (had) (rows.find((b) => b.getAttribute('data-note') === had) ?? text).focus?.();
     if (!rows.length) list.append(el('p', 'No notes yet.', { class: 'pc-muted' }));
   }
   function openNote(id) {

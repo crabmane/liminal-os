@@ -8,7 +8,7 @@ export function chatWith(staffId){ if(typeof staffId==='string'&&staffId!==chat.
 
 export async function chatPanel({call,act,say,projectId,crew=[],paused=false,node,button,row,text,box}){
   const out=node('div',null,{class:'crew-chat'});
-  out.append(text('Talk with a crew member. Each reply comes from a real model that you approve for that one message. Local Ollama stays on this PC at 127.0.0.1. Claude Code runs your own Claude Code, which sends this conversation and the crew member’s name, role, faction and simulated mood to Anthropic under your sign-in. The crew member can only talk: no tools, files or sessions are reachable, nothing is replied for them if the model fails, and Stop All cancels a reply.',true));
+  out.append(text('Talk with a crew member. Each reply comes from a real model that you approve for that one message. Local Ollama stays on this PC at 127.0.0.1. Claude Code runs your own Claude Code, which sends this conversation and the crew member’s name, role, faction, simulated mood and the title and state of their current work session to Anthropic under your sign-in. The crew member can only talk: no tools, files or sessions are reachable, nothing is replied for them if the model fails, and Stop All cancels a reply.',true));
   if(!projectId){out.append(text('Claim a storefront and hire crew in Staff Tower to meet them.'));return out;}
   if(!crew.length){out.append(text('No crew yet. Hire staff in Staff Tower.'));return out;}
   if(!crew.some((m)=>m.id===chat.staff))chat.staff=crew[0].id;

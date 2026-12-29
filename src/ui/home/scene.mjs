@@ -27,9 +27,9 @@ export function cameraOf(cam, aspect, size, shift = 0) {
   return finishCam(eye, target, FOV, aspect, Math.max(0.1, d * 0.05), d + 60, shift);
 }
 // Standing in it. me: { x, z, yaw, pitch }; yaw 0 looks north, as in the city.
-export function insideOf(me, aspect, size, rise = 0) {
+export function insideOf(me, aspect, size, rise = 0, fov = INSIDE_FOV) {
   const p = clamp(me.pitch ?? 0, -1.2, 1.2), c = Math.cos(p), eye = [me.x, Math.min(size.h - 0.25, (me.y ?? 0) + EYE + rise), me.z], dir = [Math.sin(me.yaw) * c, Math.sin(p), -Math.cos(me.yaw) * c];
-  return finishCam(eye, eye.map((v, i) => v + dir[i]), INSIDE_FOV, aspect, 0.05, 80);
+  return finishCam(eye, eye.map((v, i) => v + dir[i]), fov, aspect, 0.05, 80);
 }
 function finishCam(eye, target, fov, aspect, near, far, shift = 0) {
   const view = lookAt(mat4(), eye, target), proj = perspective(mat4(), fov, aspect, near, far); proj[8] = -shift; const f = target.map((v, i) => v - eye[i]), n = Math.hypot(...f) || 1;

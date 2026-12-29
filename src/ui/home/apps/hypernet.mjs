@@ -159,7 +159,7 @@ function start(win, arg) {
     back.toggleAttribute('disabled', !past.length);
     forward.toggleAttribute('disabled', !ahead.length);
     view.scrollTop = top;
-    if (held) [...view.querySelectorAll('[data-to]')].find((b) => b.getAttribute('data-to') === held)?.focus?.();
+    if (held) ([...view.querySelectorAll('[data-to]')].find((b) => b.getAttribute('data-to') === held) ?? view).focus?.({ preventScroll: true });
   }
   function arrive() {
     field.value = here;

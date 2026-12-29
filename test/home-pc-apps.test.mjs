@@ -271,3 +271,13 @@ test('no timer is left after close', async (t) => {
   for (const x of [s, ...others]) x.made.close?.();
   assert.equal(live.size, 0);
 });
+
+test('following a link and opening a picture keep the focus in their program', async (t) => {
+  const watch = (s) => { const doc = s.host.doc, win = doc.defaultView; let held = doc.body; Object.defineProperty(doc, 'activeElement', { configurable: true, get: () => (held?.isConnected ? held : doc.body) }); win.HTMLElement.prototype.focus = function () { held = this; }; return () => doc.activeElement; };
+  const web = setup(t, hyper), at = watch(web), link = [...web.body.querySelectorAll('[data-to]')].find((b) => /crew/i.test(b.getAttribute('data-to'))); link.focus(); link.click(); assert.ok(web.body.contains(at()), 'the page itself has it');
+  const p = setup(t, pad, { pictures: [{ id: 'p1', name: 'One', side: 16, dots: blank(16) }, { id: 'p2', name: 'Two', side: 16, dots: '5'.repeat(256) }] }), where = watch(p), thumb = p.$('[data-picture="p2"]'); thumb.focus(); thumb.click(); assert.equal(where().getAttribute('data-picture'), 'p2');
+});
+test('a plugin theme leaves the room and its PC alone', async () => {
+  const { readFileSync } = await import('node:fs'), css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8');
+  const rules = css.match(/html\.plugin-theme (?:button|select).*?(?=,html|\{)/g); assert.ok(rules.length >= 5); for (const rule of rules) assert.match(rule, /\.home-layer \*/, rule);
+});
