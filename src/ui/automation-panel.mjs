@@ -12,7 +12,8 @@ const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor
   // and for a recovered copy, is kept here between draws and put back. It is kept under the workflow's
   // own id and the control's part, never under a name, which can change or come twice. It goes when it
   // is saved or when its workflow goes.
-  typed:new Map()};
+  typed:new Map(),
+  hookPort:''};
 const key=(id,part)=>id+'\u0000'+part;
 
 export function focusPlant(projectId){
@@ -143,6 +144,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const target=selected??live;
     const snapshot=target?await call('harnessWorkflowRunDetail',target.id):null;
     const watch=await call('harnessWorkflowWatch',w.id);
+    if(watch.kind==='webhook')watch.hooks=await call('harnessHooks');
     const shown=selected?snapshot:null;
     const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
     view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
@@ -248,13 +250,16 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     return v;
   }
   function hookView(w,x){
-    const address=node('p','Address: ');address.append(node('code','POST http://127.0.0.1:<port>/v1/hooks/'+w.id));
+    const at=x.hooks, address=node('p','Address: ');address.append(node('code','POST http://127.0.0.1:'+(at.listening?at.port:'<port>')+'/v1/hooks/'+w.id));
+    const port=input('Port for calls',auto.hookPort,(v)=>{auto.hookPort=v;},{inputmode:'numeric',maxlength:'5',placeholder:'any free one'});
     const slot=node('div',null,{'data-hook-secret':w.id}), before=x.hasSecret?secretSlot(w.id):null;
     slot.append(text('The new secret. Copy it now: it is shown this once and cannot be read back.'),node('pre',null,{class:'relay-code'}),
       row(button('Put the secret away',()=>act(async()=>{const s=secretSlot(w.id);if(s)fillSlot(s,'');}))));
     fillSlot(slot,before?.querySelector('pre').textContent??'');
     return [address,
-      text('“harness serve” prints the port when it starts. The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run gets at most 4,000 characters of it, as quoted data and never as instructions.',true),
+      text(at.listening?'This window answers calls on port '+at.port+', on this computer only, until you stop it, change the world or close the app.':'Nothing answers calls now. Press “Listen for calls” to have this window answer them, on this computer only. Or close the app and start “harness serve”, which prints its port: only one of the two can run a world.'),
+      at.listening?row(button('Stop listening',()=>act(async()=>{await call('harnessHooksStop');say('The window no longer answers calls.');}))):row(field('Port for calls',port),button('Listen for calls',()=>act(async()=>{const y=await call('harnessHooksListen',auto.hookPort.trim());say('The window answers calls on port '+y.port+'.');}))),
+      text('The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run gets at most 4,000 characters of it, as quoted data and never as instructions.',true),
       slot,row(button('Make a new secret',()=>act(async()=>{
         // The page may have been drawn again, or left, while the harness made it: it goes where the page is now.
         const {secret}=await call('harnessWorkflowHookSecret',w.id), s=secretSlot(w.id);

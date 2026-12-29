@@ -487,6 +487,51 @@ Room (file change, repository, webhook, email, calendar), milestones, a visual w
 rule that approves a class of calls), which belong with the security work of phase 9. No live model has run a plan; the tests use a stand-in function handed
 to the real runner, and scripted (not AI) agents.
 
+### 4d · What starts a workflow: a changed file, a new commit, a call (done at source and window level, 2026-12-29)
+
+Until now a workflow started by hand, on a schedule or when a task finished. Three more ways are
+built, all on this computer (schema 25: `workflow_watch`, `src/harness/watch.js`). None of them
+makes a run bolder: a run that starts by itself asks for every approval that a run started by hand
+asks for, needs autonomy level 4 of each of its agents, and waits while Stop All is on.
+
+- **A changed file or folder** inside the project's own workspace. The app looks every ten seconds
+  or so; it does not depend on the system's file events. The first look only takes the starting
+  point. A change has to look the same twice before it starts anything, so a file that is still
+  being written starts nothing yet. Files up to 5 MB are compared by their contents, larger ones by
+  size and date. Links and `.git` are passed over; over 500 files is a problem said in words.
+- **A new commit** in the project's repository on this computer. Rewritten history starts one run
+  and says so. A commit made by a workflow's own step starts nothing.
+- **A call** to an address on 127.0.0.1. The app's window answers it after the owner presses
+  *Listen for calls*, until they stop it, change the world or close the app; with the app closed,
+  `harness serve` answers. The window's server knows a workflow's own address and nothing else of
+  the harness. Each workflow has a secret of
+  its own, shown once and kept only as a hash; it opens nothing else, and the harness's own token
+  does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
+  answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
+  is refused, and a body is JSON of at most 64 KB.
+- **What came in is data.** File names, commit subjects and the body of a call reach the run as a
+  quoted block of at most 4,000 characters, with key-like strings, control characters and hidden
+  characters taken out, and with no line that can end the quotation. The contents of a changed file
+  are not in it. No event holds a name, a subject, a body or a secret.
+- **A workflow does not start itself.** Every run in a project takes a new starting point for that
+  project's file and commit watches, so what the run wrote starts nothing. The cost is said on the
+  page: what the owner changes during a run starts nothing either.
+- **Weekly and monthly** are picks on the page now; they are saved as the cron schedules of 4c.
+- **What is not connected** is listed on the page with the reason: calendar, e-mail and GitHub.
+- **What a restored backup brings:** no starting point, no waiting call and no secret.
+- **Command line:** `workflow trigger`, `workflow hook`, `workflow status <name>`, and `--weekly`
+  and `--monthly` for `workflow schedule`, which now refuses two kinds of schedule at once instead
+  of taking the first without a word.
+- **Tests.** `test/harness-triggers.test.js`, `test/harness-triggers-cli.test.js`,
+  `test/harness-webhook.test.js` (a real server on this computer), `test/triggers-ui.test.mjs`, a
+  saved world at schema 25, a restore test, and a step in the real window: a file saved in a
+  watched folder starts one run that waits for the owner, a real call to the window's own address
+  starts another, and its secret is on the page once.
+
+Limits: a call that comes while nothing listens is lost, and the sender has to call again. The
+address is on this computer only: a service on the internet cannot reach it, and the app opens no
+way in.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when

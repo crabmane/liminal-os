@@ -382,7 +382,7 @@ class Watches {
       out.words = !out.hasSecret ? 'It has no secret yet, so every call is refused.' : !enabled ? 'Off. Every call is refused.'
         : note ? `Waiting to start: ${out.pending}.` : 'Ready for a call.';
       out.notes = ['It can be reached only from this computer, unless you open it to others yourself.',
-        'It answers only while “harness serve” is running. The desktop app does not open it.',
+        'It is answered only while something listens for it: “harness serve”, or the app’s window after you press “Listen for calls”.',
         'A call made while it is off or not running is lost: the sender has to call again.'];
       return out;
     }

@@ -16,6 +16,7 @@ const { Runner } = require('../src/harness/runner');
 const { serve } = require('../src/harness/server');
 const { routes, observerRoutes, hookRoute } = require('../src/harness/api');
 const { WRONG_MAX } = require('../src/harness/watch');
+const { HarnessHub } = require('../src/harness/desktop');
 const { Multiverse } = require('../src/core/multiverse');
 const { exportBackup } = require('../src/core/backup');
 const { removeLater } = require('./tempdir');
@@ -302,4 +303,44 @@ test('the secret is in no answer, row, event, export, backup or log', async (t) 
     }
   }
   assert.ok(read > 4);
+});
+
+// ---- the window that has the world open --------------------------------------------------------
+
+test('the window answers calls once the owner presses for it: only a workflow’s own address, and until the world is closed', async (t) => {
+  const root = removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-window-hook-'))));
+  const hub = new HarnessHub();
+  t.after(() => hub.closeAll());
+  const place = { id: 'w1', root, paused: false }, act = hub.actions(() => place);
+  const { harness: h } = hub.open('w1', root, {});
+  const project = h.createProject({ name: 'Garden' });
+  const flow = h.automation.create({ name: 'Bell', projectId: project.id, trigger: { on: 'webhook' }, steps: [{ id: 'keep', kind: 'archive' }] });
+  const { secret } = act.harnessWorkflowHookSecret(flow.id);
+  const send = (port, p, key, body = { build: 7 }) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, method: 'POST', path: p, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject); req.end(JSON.stringify(body));
+  });
+  assert.deepEqual(act.harnessHooks(), { listening: false, port: null, workflows: 1 }, 'nothing listens by itself');
+  const { listening, port } = await act.harnessHooksListen('');
+  assert.equal(listening, true);
+  await assert.rejects(act.harnessHooksListen(''), /listening already/);
+  assert.equal(await send(port, '/v1/hooks/' + flow.id, secret), 202);
+  // The window's own runner takes it from there.
+  for (let i = 0; i < 400 && !h.automation.runs({ workflowId: flow.id }).length; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(h.automation.runs({ workflowId: flow.id }).map((r) => r.trigger), ['event']);
+  assert.equal(await send(port, '/v1/hooks/' + flow.id, 'f'.repeat(64)), 401);
+  // None of the harness's own addresses is behind this server, not even for the world's own token.
+  const { token } = require('../src/harness/auth').ensureToken(h.folder);
+  for (const p of ['/v1/state', '/v1/tasks', '/v1/approvals/x']) for (const key of [token, secret]) assert.equal(await send(port, p, key), 401, p);
+  assert.doesNotMatch(JSON.stringify([act.harnessHooks(), h.events.latest?.(50) ?? []]), new RegExp(secret));
+  // The port is free again after Stop, a second program's port is told in words, and closing the world ends it.
+  await act.harnessHooksStop();
+  await assert.rejects(send(port, '/v1/hooks/' + flow.id, secret), /ECONNREFUSED|ECONNRESET/);
+  const other = net.createServer(); other.listen(0, '127.0.0.1'); await once(other, 'listening');
+  t.after(() => other.close());
+  await assert.rejects(act.harnessHooksListen(String(other.address().port)), /is taken by another program/);
+  for (const bad of ['80', '70000', 'x', '1.5', '-1']) await assert.rejects(act.harnessHooksListen(bad), /from 1024 to 65535/, bad);
+  const again = await act.harnessHooksListen(null);
+  hub.close('w1');
+  await assert.rejects(send(again.port, '/v1/hooks/' + flow.id, secret), /ECONNREFUSED|ECONNRESET/);
 });

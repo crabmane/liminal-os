@@ -1050,7 +1050,7 @@ let app;
   // of its project changes. The first look starts nothing; a file saved there starts one run, which
   // waits for the owner and says in quoted data what changed. Then the same workflow is set to wait
   // for a call: its secret is shown on the page once, and is in no record the window can read.
-  const TRIGGERS = 'A file saved in a watched folder starts one run that waits for the owner, the first look starts none, and a call’s secret is shown on the page once and nowhere else';
+  const TRIGGERS = 'A file saved in a watched folder starts one run that waits for the owner, the first look starts none, a real call to the window’s own address starts another, and its secret is shown on the page once and nowhere else';
   try {
     const call = (key, ...args) => p.evaluate(async ([k, a]) => window.mall.scopedCall((await window.mall.call('summary')).worldId, k, ...a), [key, args]);
     const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await p.waitForTimeout(250); } };
@@ -1090,6 +1090,16 @@ let app;
     await waitFor(async () => /^[0-9a-f]{64}$/.test(await slot.textContent()));
     const secret = await slot.textContent();
     await p.locator('.automation-watch').scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+    // The window itself answers: a real call from outside the page starts a run, and a wrong secret does not.
+    await click(p, 'Listen for calls');
+    const hooks = await waitFor(async () => { const x = await call('harnessHooks'); return x.listening ? x : null; });
+    const post = (key) => fetch(`http://127.0.0.1:${hooks.port}/v1/hooks/${flow.id}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: '{"parcel":"arrived"}' }).then((r) => r.status);
+    const wrong = await post('0'.repeat(64)), right = await post(secret);
+    const called = await waitFor(async () => { const all = await call('harnessWorkflowRuns', flow.id); return all.length === 2 ? all[0] : null; }, 60000);
+    const calledDetail = called ? JSON.stringify(await call('harnessWorkflowRunDetail', called.id)) : '';
+    if (called) await call('harnessWorkflowDecide', called.id, 'look', 'denied');
+    await click(p, 'Stop listening');
+    const stopped = await waitFor(async () => !(await call('harnessHooks')).listening);
     const records = JSON.stringify([await call('harnessWorkflow', flow.id), await call('harnessWorkflowWatch', flow.id), await call('harnessWorkflowExportData', flow.id), await call('harnessEvents', { latest: 400 })]);
     await p.click('#command-open', { timeout: 5000 });
     await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 });
@@ -1104,6 +1114,7 @@ let app;
       shownInWords: shownWatch.kind === 'file' && /when “inbox” changes/i.test(shownWatch.words) && /last look/i.test(shownWatch.words),
       onlyOnce: !!ended && onlyOne === 1,
       notConnectedSaid: /calendar · not connected/i.test(shownWatch.words) && /e-mail · not connected/i.test(shownWatch.words) && /github · not connected/i.test(shownWatch.words),
+      aCallStartsARun: wrong === 401 && right === 202 && called?.trigger === 'event' && called.status === 'waiting' && /parcel/.test(calledDetail) && !!stopped,
       secretShownOnce: /^[0-9a-f]{64}$/.test(secret) && !records.includes(secret) && !again.includes(secret),
     };
     check(TRIGGERS, Object.values(parts).every(Boolean), { ...parts, run: run && [run.trigger, run.status], onlyOne });

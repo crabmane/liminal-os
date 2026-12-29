@@ -4,7 +4,7 @@
 // node:test drives it directly; main.js only maps IPC names onto actions().
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
@@ -13,6 +13,8 @@ const tools = require('./tools');
 const { INGEST_MAX, KINDS: MEMORY_KINDS } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
+const { serve } = require('./server');
+const { hookRoute } = require('./api');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
@@ -101,7 +103,7 @@ class HarnessHub {
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
     const off = harness.events.on(event => this.send(worldId, event));
-    w = { harness, runner, off, linkError: null };
+    w = { harness, runner, off, linkError: null, hooks: null };
     this.worlds.set(worldId, w);
     // The worker link lives with the runner: only the process that runs this world opens it.
     if (runner.start()) harness.workers.resume().then((error) => { w.linkError = error; }, () => {});
@@ -121,10 +123,29 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
+  // The address for calls that start a workflow, while the window has the world open. Only one process
+  // runs a world, so without this the command line's own server could not answer until the window is
+  // closed. It listens on this computer only, answers nothing but a workflow's own address and secret,
+  // and ends with the world. It is never opened by itself: the owner presses for it each time.
+  async listenHooks(worldId, root, opts, { port = 0 } = {}) {
+    const w = this.open(worldId, root, opts);
+    if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Its “harness serve” answers the calls.`);
+    if (!Number.isInteger(port) || port < 0 || (port > 0 && port < 1024) || port > 65535) throw Error('A port is a number from 1024 to 65535, or nothing for any free one.');
+    if (w.hooks) throw Error('The window is listening already. Stop it first.');
+    let api;
+    // No route and a token nobody is told: every other address of this server is refused.
+    try { api = await serve({ token: randomBytes(32).toString('hex'), routes: [], hooks: hookRoute(w.harness), port }); }
+    catch (e) { throw Error(e.code === 'EADDRINUSE' ? `Port ${port} is taken by another program. Choose another one.` : 'The window could not listen on that port.'); }
+    if (w.hooks || this.worlds.get(worldId) !== w) { await api.close(); throw Error('That changed while it was being opened. Try again.'); }
+    w.hooks = api;
+  }
+  async unlistenHooks(worldId) { const w = this.worlds.get(worldId), api = w?.hooks; if (api) { w.hooks = null; await api.close(); } }
+  hooksView(worldId) { const w = this.worlds.get(worldId); return { listening: !!w?.hooks, port: w?.hooks?.port ?? null, workflows: w ? w.harness.automation.hooksListening() : 0 }; }
   close(worldId) {
     const w = this.worlds.get(worldId);
     if (!w) return;
     this.worlds.delete(worldId);
+    w.hooks?.close(); w.hooks = null;
     if (this.held?.worldId === worldId) this.held = null;
     w.off(); w.runner.close(); w.harness.close();
   }
@@ -470,6 +491,13 @@ class HarnessHub {
       harnessWorkflowWatch: (id) => use().harness.automation.watch(id),
       // Makes a new secret for calls and returns it, this once. The record keeps only its hash.
       harnessWorkflowHookSecret: (id) => use().harness.automation.hookSecret(id),
+      harnessHooks: () => { use(); return this.hooksView(world().id); },
+      harnessHooksListen: async (port) => {
+        const a = world();
+        await this.listenHooks(a.id, a.root, { paused: a.paused }, { port: port == null || port === '' ? 0 : Number(port) });
+        return this.hooksView(a.id);
+      },
+      harnessHooksStop: async () => { const a = world(); await this.unlistenHooks(a.id); return this.hooksView(a.id); },
       harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
       harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
       harnessRecoverBlueprint: (request) => use().harness.automation.recoverBlueprint(request),

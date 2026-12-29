@@ -17,7 +17,7 @@ const { PROBLEM } = require('../src/harness/watch');
 const { removeLater } = require('./tempdir');
 
 const KEEP = [{ id: 'keep', kind: 'archive' }];
-const LIMITS = [/only from this computer, unless you open it/, /only while “harness serve” is running. The desktop app does not open it/, /not running is lost: the sender has to call again/];
+const LIMITS = [/only from this computer, unless you open it/, /only while something listens for it: “harness serve”, or the app’s window after you press “Listen for calls”/, /not running is lost: the sender has to call again/];
 
 // A world folder with one project and the given workflows, each a single archive step: such a run is
 // over the moment it starts. `inside` opens it here for a moment, at a clock of this test's own.

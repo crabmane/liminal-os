@@ -317,7 +317,7 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   assert.match(page(), /Authorization: Bearer <secret>/);
   // The three limits, plainly.
   assert.match(page(), /reached only from this computer, unless you open it to others yourself/);
-  assert.match(page(), /only while “harness serve” is running\. The desktop app does not open it/);
+  assert.match(page(), /only while something listens for it: “harness serve”, or the app’s window after you press “Listen for calls”/);
   assert.match(page(), /is lost: the sender has to call again/);
   assert.equal(shown(), '');
 
@@ -331,6 +331,24 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   harness.createAgent({ name: 'Bolt', profession: 'Engineer', provider: { kind: 'scripted', script: [{ say: 'Seen.' }] } });
   await until(() => slot() && slot() !== old, 'a live redraw');
   assert.equal(shown(), first);
+
+  // Nothing answers until the owner presses for it, and then the address names the real port. The
+  // secret that was not copied yet stays through both presses.
+  assert.match(page(), /Nothing answers calls now\./);
+  await acted(() => named('Listen for calls').click(), 'listening');
+  const { port } = actions.harnessHooks();
+  assert.ok(port > 0 && page().includes(`POST http://127.0.0.1:${port}/v1/hooks/${a.id}`), 'the address with its port');
+  assert.match(page(), new RegExp(`This window answers calls on port ${port}, on this computer only`));
+  assert.equal(shown(), first);
+  await acted(() => named('Stop listening').click(), 'stopped');
+  assert.deepEqual(actions.harnessHooks(), { listening: false, port: null, workflows: 2 });
+  assert.match(page(), /Nothing answers calls now\./);
+  // A port that is no port is refused in words, and what was typed stays.
+  const field = panel.querySelector('[aria-label="Port for calls"]');
+  field.value = '80'; field.dispatchEvent(new window.Event('input'));
+  named('Listen for calls').click();
+  await until(() => /from 1024 to 65535/.test(notice.textContent), 'the refusal');
+  assert.equal(actions.harnessHooks().listening, false);
 
   // Another workflow, and back: it is gone.
   named('Open Horn').click();
