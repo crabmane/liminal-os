@@ -1125,9 +1125,18 @@ let app;
     seal.first = await boardSays('Whole when last compared');
     const code = await noticeBoard.getByLabel('Code to keep outside this computer', { exact: true }).inputValue();
     seal.shape = /^\d+\.[0-9a-f]{64}$/.test(code);
-    const compare = async (text) => { await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).fill(text); await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click(); };
-    await compare(code); seal.same = await said('Same: the record up to event');
-    await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')); seal.different = await said('Different: the record up to event');
+    // The answer is on screen before the action ends, and a press while one is still running is dropped.
+    // The board is drawn again when it ends, so the next press waits until the field used here is gone.
+    const compare = async (text, answer) => {
+      const field = await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).elementHandle();
+      await field.fill(text);
+      await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click();
+      const heard = await said(answer);
+      await p.waitForFunction((x) => !x.isConnected, field, { timeout: 10000 });
+      return heard;
+    };
+    seal.same = await compare(code, 'Same: the record up to event');
+    seal.different = await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0'), 'Different: the record up to event');
     await noticeBoard.getByRole('button', { name: 'Check the whole record now', exact: true }).click(); seal.whole = await said('The whole record matches its seal.');
     await p.evaluate(() => document.getElementById('seal-code')?.scrollIntoView({ block: 'center' })); // the panel may be drawn again meanwhile
     await shot(p, 'accept-2d3-record-seal');
