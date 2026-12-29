@@ -13,6 +13,7 @@ const { Harness } = require('../src/harness');
 const { main } = require('../src/harness/cli');
 const server = require('../src/harness/mcp-server');
 const { ARGS_MAX } = require('../src/harness/proposals');
+const { SCHEMA } = require('../src/harness/db');
 const { removeLater } = require('./tempdir');
 
 const CLI = require.resolve('../src/harness/cli'), [MODERN, LEGACY] = ['2026-07-28', '2025-11-25'];
@@ -73,6 +74,22 @@ for (const version of [MODERN, LEGACY]) test(`a client reads, proposes and is to
   assert.equal(c.out, c.lines.map((m) => JSON.stringify(m) + '\n').join(''), 'nothing but messages on standard output');
   assert.equal((c.out + c.err).includes(w.secret.slice(5)), false);
   assert.deepEqual(w.h.comms.calls(3).map((x) => x.outcome), ['refused', 'refused', 'refused']);
+});
+
+test('a world that a newer version updated meanwhile is not read or written by a server of before', async (t) => {
+  const w = world(t), c = start(t, server.settings(w.dir, w.secret)), use = (name, args = {}) => c.ask('tools/call', { name, arguments: args, ...META });
+  const NEWER = 'This world was updated by a newer Liminal OS. Start this tool server again.', rows = () => ['mcp_requests', 'mcp_calls', 'events'].map((x) => w.h.get(`SELECT COUNT(*) AS n FROM ${x}`).n);
+  assert.match(text(await use('list_projects')), /Atlas/);
+  const before = rows();
+  w.h.run(`PRAGMA user_version=${SCHEMA + 1}`);
+  for (const [name, args] of [['list_projects', {}], ['propose_memory', { project_id: w.project.id, title: 'Late', text: 'x' }], ['no_such_tool', {}]]) {
+    const r = await use(name, args);
+    assert.deepEqual([r.result?.isError, text(r)], [true, NEWER], name);
+  }
+  assert.deepEqual((await c.ask('tools/list', META)).result.tools, []);
+  assert.deepEqual(rows(), before, 'nothing is written in a form this version does not know');
+  assert.equal(await c.stop(), 0);
+  assert.equal(c.err, `${NEWER}\n`, 'and a person is told once');
 });
 
 test('without a secret that opens something it says so in one line, writes no message, and ends with an error', async (t) => {

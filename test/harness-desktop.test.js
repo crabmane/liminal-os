@@ -7,6 +7,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { HarnessHub, desktopProvider, STARTERS } = require('../src/harness/desktop');
+const { Harness } = require('../src/harness');
+const { Multiverse } = require('../src/core/multiverse');
 const { removeLater } = require('./tempdir');
 
 function tmp(t) {
@@ -82,4 +84,46 @@ test('a stopped world opens stopped; Stop All and Resume reach the runner; closi
   assert.equal(fs.existsSync(path.join(root, 'harness', 'harness.lock')), false, 'closing releases the lock');
   world.paused = false;
   assert.equal(api.harnessState().agents.length, 3, 'reopens from disk');
+});
+
+// The action is the main process's own text, run over real worlds, with stand-ins for the rest of the window.
+test('archiving a world ends every access other programs had to it, and only then', t => {
+  const main = fs.readFileSync(path.join(__dirname, '../src/desktop/main.js'), 'utf8'), from = main.indexOf('  worldsArchive:');
+  const source = main.slice(from + '  worldsArchive:'.length, main.indexOf('\n  },\n', from) + 4);
+  assert.ok(from > 0 && source.startsWith('(id)=>{'));
+  const worlds = new Multiverse(tmp(t)), hub = new HarnessHub(), quiet = { abort() {}, stop() {}, clear() {}, forget() {} };
+  t.after(() => { hub.closeAll(); worlds.close(); });
+  const archive = Function('worlds', 'hub', 'modules', 'chatAbort', 'localAi', 'sealedReceipts', 'scout', 'seal', 'station', 'stationWorld', 'tellPresence', 'return (' + source + ')')(
+    worlds, hub, new Map(), quiet, quiet, quiet, quiet, quiet, quiet, (id) => id, () => {});
+  const open = (id) => hub.open(id, worlds.get(id).root, {}).harness, make = (h, name) => h.comms.create({ name, capabilities: ['projects.read', 'propose'], allProjects: true });
+  const archived = (id) => worlds.list().worlds.find((w) => w.id === id).archived;
+  const kept = make(open('default'), 'Stays'), { id } = worlds.create('East Atrium'), h = open(id);
+  h.createProject({ name: 'Private plan' });
+  const a = make(h, 'Desk helper'), b = make(h, 'Other helper');
+  // The connection of a server that is open beside the window.
+  const server = new Harness(h.folder, { attach: true });
+  t.after(() => server.close());
+  assert.match(server.comms.call(a.grant.id, 'propose_memory', { title: 'Late', text: 'x' }).text, /^Waiting for the owner/);
+  // A world that is not archived keeps them.
+  assert.throws(() => archive('default'), /The original world cannot be archived/);
+  assert.equal(open('default').comms.authenticate(kept.secret), kept.grant.id);
+  assert.match(server.comms.call(a.grant.id, 'list_projects', {}).text, /Private plan/);
+
+  assert.equal(archive(id).worlds.find((w) => w.id === id).archived, true);
+  assert.throws(() => server.comms.call(a.grant.id, 'list_projects', {}), { code: 'refused' });
+  assert.deepEqual([a, b].map((x) => server.comms.authenticate(x.secret)), [null, null]);
+  assert.deepEqual(server.all('SELECT status FROM mcp_requests').map((r) => r.status), ['void']);
+  assert.equal(open('default').comms.authenticate(kept.secret), kept.grant.id);
+  assert.equal(archive(id).worlds.find((w) => w.id === id).archived, true, 'once more changes nothing');
+  worlds.restore(id);
+  assert.deepEqual(open(id).comms.grants().map((g) => g.status), ['revoked', 'revoked']);
+
+  // A world that never had a crew gets none by this, and what could not be ended is said.
+  const bare = worlds.create('Bare').id, bareRoot = worlds.get(bare).root;
+  archive(bare);
+  assert.equal(fs.existsSync(path.join(bareRoot, 'harness')), false);
+  const broken = worlds.create('Broken').id, folder = path.join(worlds.get(broken).root, 'harness');
+  fs.mkdirSync(folder); fs.writeFileSync(path.join(folder, 'harness.db'), 'not a database, and longer than nothing');
+  assert.throws(() => archive(broken), /^Error: The world is archived, but other programs may still have access to it\. Restore it and revoke them in the Communications Center\. \(/);
+  assert.equal(archived(broken), true);
 });

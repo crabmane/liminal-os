@@ -178,6 +178,16 @@ class HarnessHub {
     if (this.held?.worldId === worldId) this.held = null;
     w.tail.close(); w.off(); w.runner.close(); w.harness.close();
   }
+  // An archived world is served to nobody: every access other programs had to it is revoked, with what
+  // they proposed and nobody decided. Called once the world is archived and closed.
+  shutOut(root) {
+    const dir = path.join(root, 'harness');
+    if (!fs.existsSync(path.join(dir, 'harness.db'))) return;
+    try {
+      const h = new Harness(dir, { attach: true });
+      try { for (const g of h.comms.grants()) if (g.status === 'active') h.comms.revoke(g.id); } finally { h.close(); }
+    } catch (e) { throw Error(`The world is archived, but other programs may still have access to it. Restore it and revoke them in the Communications Center. (${e.message})`); }
+  }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
   // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
   usage(worldId, root, opts) {

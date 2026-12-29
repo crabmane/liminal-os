@@ -411,6 +411,40 @@ test('a client that does not read is not read from either', async () => {
   assert.deepEqual(out.trim().split('\n').map((x) => JSON.parse(x).id), Array.from({ length: 50 }, (_, i) => i));
 });
 
+test('many answers that nobody reads wait for one sign that the client reads again', async () => {
+  const output = new PassThrough({ highWaterMark: 64 }), input = new PassThrough(), { session } = desk();
+  const done = wire.serveLines(session, { input, output });
+  const rows = (from) => Array.from({ length: 20 }, (_, i) => `${JSON.stringify(now(from + i, 'tools/call', { name: 'echo', arguments: { text: 'x'.repeat(100) } }))}\n`).join('');
+  input.write(rows(0));
+  await tick(); await tick();
+  assert.equal(output.listenerCount('drain'), 1);
+  assert.equal(input.isPaused(), true);
+  let out = '';
+  output.on('data', (c) => { out += c; });
+  await tick(); await tick();
+  assert.equal(input.isPaused(), false);
+  input.end(rows(20)); // read again, and once more too much for it
+  await done;
+  await tick(); await tick();
+  assert.deepEqual(out.trim().split('\n').map((x) => JSON.parse(x).id), Array.from({ length: 40 }, (_, i) => i));
+  assert.equal(output.listenerCount('drain'), 0);
+});
+
+test('an answer does not wait for the calls that came with it, and nothing more is read until those are taken up', async () => {
+  const began = [];
+  const s = lines(desk({ call: (name, args) => {
+    began.push([args.n, s.messages().map((m) => m.id), s.input.isPaused()]);
+    for (const from = performance.now(); performance.now() - from < 30;); // it reads a database, and keeps the thread
+    return { text: 'done' };
+  } }).session);
+  const row = (n) => now(n, 'tools/call', { name: 'echo', arguments: { n } });
+  s.send(row(1), row(2), row(3));
+  while (began.length < 2) await tick();
+  s.send(row(4)); // while the third waits for its turn
+  assert.deepEqual((await s.finish()).map((m) => m.id), [1, 2, 3, 4]);
+  assert.deepEqual(began, [[1, [], false], [2, [1], true], [3, [1, 2], true], [4, [1, 2, 3], false]]);
+});
+
 test('a client that is gone ends the session and breaks nothing', async () => {
   for (const leave of [(s) => s.output.destroy(Error('EPIPE')), (s) => s.input.destroy(), (s) => s.input.destroy(Error('ECONNRESET'))]) {
     const { session, held, seen } = desk({ log: undefined });

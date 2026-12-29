@@ -410,7 +410,10 @@ function refuseNewer(db, known) {
 function migrate(db, migrations = MIGRATIONS) {
   const have = refuseNewer(db, migrations.length);
   for (let v = have; v < migrations.length; v++) {
-    tx(db, () => { migrations[v](db); db.exec(`PRAGMA user_version=${v + 1}`); });
+    tx(db, () => {
+      if (refuseNewer(db, migrations.length) > v) return; // another process took this step while this one waited
+      migrations[v](db); db.exec(`PRAGMA user_version=${v + 1}`);
+    });
   }
   return migrations.length;
 }
@@ -426,10 +429,13 @@ function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
   let db;
   try {
     db = new DatabaseSync(file);
+    db.exec('PRAGMA busy_timeout=5000'); // first, and it writes nothing: another process may hold the file for a moment
     refuseNewer(db, migrations.length); // before any pragma that would rewrite the file header
+    db.exec('BEGIN; SELECT 1 FROM sqlite_schema'); // one read: the check opens the search table, which fails while another process changes the schema
     const check = db.prepare('PRAGMA quick_check(1)').get()?.quick_check;
     if (check !== 'ok') throw Error(`damaged: ${check}`);
-    db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;');
+    db.exec('COMMIT');
+    db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;');
     migrate(db, migrations);
     return db;
   } catch (e) { try { db?.close(); } catch {} throw damaged(e); }

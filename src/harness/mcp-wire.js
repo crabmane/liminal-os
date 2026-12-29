@@ -19,6 +19,7 @@ const META = 'io.modelcontextprotocol/';
 const PARSE = -32700, INVALID = -32600, METHOD = -32601, PARAMS = -32602, INTERNAL = -32603, VERSION = -32022;
 const NEEDED = `_meta must hold ${META}protocolVersion, a string, and ${META}clientCapabilities, an object`;
 const BEGIN = `Name ${META}protocolVersion and ${META}clientCapabilities in _meta, or begin with initialize`;
+const TURN_MS = 20; // how long calls may follow one another before the answers so far are let out
 
 const plain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 // A number that JSON cannot carry back unchanged is no id: the client would wait for ever.
@@ -112,13 +113,15 @@ function createSession({ info, instructions, tools, call, log }) {
 }
 
 // Reads one message a line and writes one reply a line, each as soon as it is there, until the
-// input ends and the calls under way are done. Counts bytes, so a line that never ends takes no
-// memory, and never leaves the process: whoever opened something closes it after this.
+// input ends and the calls under way are done. A client that does not read its answers, or whose
+// lines are not all taken up yet, is not read from meanwhile. Counts bytes, so a line that never ends
+// takes no memory, and never leaves the process: whoever opened something closes it after this.
 function serveLines(session, { input, output, error, max = 65536 }) {
   session.log ??= (e) => error?.write(`A request failed (${String(e?.code ?? e?.name).replace(/[^\w-]/g, '').slice(0, 60)}).\n`);
   error?.on('error', () => {}); // nobody reads it any more; the answers still count
   return new Promise((resolve) => {
-    let parts = [], size = 0, open = true, waiting = 0;
+    let parts = [], size = 0, open = true, waiting = 0, full = false, later = false;
+    const queue = [], flow = () => { if (full || later) input.pause(); else input.resume(); };
     const settle = () => { if (!open && !waiting) resolve(); };
     const stop = () => { open = false; settle(); };
     const send = (reply) => {
@@ -126,9 +129,9 @@ function serveLines(session, { input, output, error, max = 65536 }) {
       // JSON leaves these as they are, and some readers of lines end a line at them.
       const text = reply && JSON.stringify(reply).replace(/[\u0085\u2028\u2029]/g,
         (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
-      if (text && !output.write(`${text}\n`)) {
-        input.pause();
-        output.once('drain', () => input.resume());
+      if (text && !output.write(`${text}\n`) && !full) {
+        full = true; flow();
+        output.once('drain', () => { full = false; flow(); });
       }
       settle();
     };
@@ -145,16 +148,28 @@ function serveLines(session, { input, output, error, max = 65536 }) {
       if (size > max) parts = []; else parts.push(bytes);
     };
     const line = () => {
-      const reply = size > max ? failure(undefined, PARSE, 'Message exceeds limit') : read(Buffer.concat(parts));
+      queue.push(size > max ? null : Buffer.concat(parts));
       parts = []; size = 0; waiting++;
-      Promise.resolve(reply).then(send);
+    };
+    // Takes up the lines in their order. An answer cannot leave while this runs, so after a call that
+    // took long everything else, also what is read next, waits for the next turn.
+    const take = () => {
+      later = false;
+      for (const began = performance.now(); queue.length && !later;) {
+        const bytes = queue.shift();
+        Promise.resolve(bytes ? read(bytes) : failure(undefined, PARSE, 'Message exceeds limit')).then(send);
+        later = performance.now() - began >= TURN_MS;
+      }
+      if (later) setImmediate(take);
+      flow();
     };
     input.on('data', (chunk) => {
       let from = 0;
       for (let at; (at = chunk.indexOf(10, from)) !== -1; from = at + 1) { add(chunk.subarray(from, at)); line(); }
       add(chunk.subarray(from));
+      if (!later) take();
     });
-    input.once('end', () => { if (size) line(); stop(); });
+    input.once('end', () => { if (size) line(); if (!later) take(); stop(); });
     input.once('close', stop);
     input.on('error', stop);
     output.on('error', () => input.destroy()); // the client is gone
