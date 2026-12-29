@@ -1398,12 +1398,6 @@ let app;
       return job ? { job: job.textContent, state: job.dataset.job, offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null } : null;
     }, null, { timeout: 3000 }).then((found) => found.jsonValue()).then((card) => ({ ...card, presses })).catch(() => ({ job: null, state: null, offDuty: null, presses }));
   }
-  // Nothing of the map lies over the card's own buttons: each is what a press on its middle and on its foot would reach.
-  const cardReach = await p.evaluate(() => ({ map: document.body.dataset.map, buttons: [...document.querySelectorAll('#inspect button')].map((b) => {
-    const r = b.getBoundingClientRect(), hit = (y) => b.contains(document.elementFromPoint(r.x + r.width / 2, y));
-    return [b.textContent, hit(r.y + r.height / 2) && hit(r.bottom - 2)];
-  }) })).catch((e) => ({ error: String(e), buttons: [] }));
-  check('Every button of a crew member\'s card on the colony map can be pressed', cardReach.map === 'colony' && cardReach.buttons.some(([name]) => name === 'Close') && cardReach.buttons.every(([, ok]) => ok), cardReach);
   const juneApproved = await approveFor(crewSetup.june), mossApproved = await approveFor(crewSetup.moss);
   const crewReview = await p.evaluate(async (flowId) => {
     const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
@@ -1459,6 +1453,16 @@ let app;
   const caseFromLocal = (await p.locator('#map-toggle').textContent().catch(() => '')) === 'Colony map';
   if (caseFromLocal) await p.locator('#map-toggle').click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 10000 }).catch(() => {});
+  // Nothing of the map lies over a crew member's card: each of its buttons is what a press on its middle and on its foot reaches.
+  await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#inspect[data-kind="crew"] button', { timeout: 5000 }).catch(() => {});
+  const cardReach = await p.evaluate(() => ({ map: document.body.dataset.map, buttons: [...document.querySelectorAll('#inspect button')].map((b) => {
+    const r = b.getBoundingClientRect(), hit = (y) => b.contains(document.elementFromPoint(r.x + r.width / 2, y));
+    return [b.textContent, hit(r.y + r.height / 2) && hit(r.bottom - 2)];
+  }) })).catch((e) => ({ error: String(e), buttons: [] }));
+  await p.locator('#inspect').getByRole('button', { name: 'Close', exact: true }).click({ timeout: 3000 }).catch(() => {});
+  const cardGone = await p.evaluate(() => !document.getElementById('inspect').textContent).catch(() => false);
+  check('Every button of a crew member\'s card on the colony map can be pressed, and Close closes it', cardReach.map === 'colony' && cardReach.buttons.some(([name]) => name === 'Close') && cardReach.buttons.every(([, ok]) => ok) && cardGone, { ...cardReach, cardGone });
   const caseGo = async (id) => { await p.locator('#district-strip [data-district="' + id + '"]').click({ timeout: 10000 }).catch(() => {}); await p.waitForTimeout(150); };
   // Press something that redraws the panel, and wait for the redraw: the heading is a new element each time.
   const caseDo = async (sel) => {
