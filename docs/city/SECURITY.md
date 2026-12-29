@@ -110,6 +110,20 @@ room's furniture. No agent name, task, memory, key, file
 path or anything else from the harness. If the agents' workplaces are nobody's business, do not
 share the file as it is; the Godot edition already ignores them.
 
+## Fiction and play (M16)
+
+- **The depths of the Forgotten District** are fiction and say so in every name and on arrival.
+  They are made from the seed and a stretch's number, which is checked before a link is followed
+  (a whole number from 0 to 100,000; anything else is "that way is closed"). No door there opens
+  an app, nothing is saved, not even that the door was found, and a test asserts that walking
+  them calls nothing but the reads the view always makes.
+- **The game** is a dialog of the city view. Its two modules import the seeded number maker and
+  each other, and nothing else: no call to the main process, no storage, no network, no score.
+  A test counts the calls made while a round is played and won: none.
+- **The monorail and its cars** are drawn from the seed and the clock. A ride changes where the
+  walker stands and writes nothing.
+- **Road and sidewalk pieces** are two more parts on the kit's allowlist, saved like a bench.
+
 ## Not built, on purpose
 
 - **Multiplayer.** There is none: no listener, no peer protocol, no account, no shared session.

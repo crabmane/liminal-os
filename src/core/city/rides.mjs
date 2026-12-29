@@ -16,6 +16,14 @@ export function busRide(from, to) {
     at: (t) => ({ x: lane, z: lerp(from[1], to[1], ease(t / seconds)), y: 1.1, yaw: south ? Math.PI : 0, pitch: 0 }) };
 }
 
+// A monorail car on its beam, between two stops of the line. fromX and toX are the stops' places
+// along the line; z is the beam the car rides and y the height of its floor.
+export function monorailRide(fromX, toX, z, y) {
+  const far = Math.abs(toX - fromX), east = toX >= fromX, seconds = clamp(far / 32, 4, 10);
+  return { kind: 'monorail', seconds, metres: far,
+    at: (t) => ({ x: lerp(fromX, toX, ease(t / seconds)), z, y, yaw: east ? Math.PI / 2 : -Math.PI / 2, pitch: -0.08 }) };
+}
+
 // A lift on the face of a building, between the street at its door and its roof. door is the
 // point on the walk in front of the door and out is the unit direction away from the building.
 export function liftRide(door, out, height, up = true) {

@@ -67,6 +67,21 @@ words, and on each building's card.
 
 ![An overlay with its legend, and City Hall beside the city](pictures/14-overlay-and-city-hall.png)
 
+**One game.** A cabinet in the Arcade of the Entertainment District (and **Play Lamp Round** in
+City Hall) opens Lamp Round: walk a lamplighter over a small grid and have every lamp lit at
+once before the first burns out. Four buttons or the arrow keys; every move is said in words.
+It reads and changes nothing in the app and keeps no score.
+
+![Lamp Round, over the city](pictures/16-lamp-round.png)
+
+**The depths.** In the Forgotten District, the room of the Abandoned Corporate Tower has a door
+marked "A corridor that is on no plan (fiction)". Behind it a corridor goes on, stretch after
+stretch, and some stretches have a side door onto an empty mall level. It is fiction and says
+so: nothing down there is real and nothing is saved. The doors back lead out again, and fast
+travel leaves from anywhere.
+
+![The long corridor under the Forgotten District](pictures/17-long-corridor.png)
+
 ![Inside a building](pictures/05-inside-a-building.png)
 
 ## People
@@ -88,8 +103,12 @@ recorded and a way there.
 - **Buses** run along north-south streets; **E** at a stop lists the other stops.
 - **The card's route line** says how to get to a building from where you stand, on foot or by
   subway where that is quicker.
-- **A bus, a train and the lift to a roof are rides you watch** for a few seconds: the street
-  from the bus, the tunnel from the front of the train, the city from the face of the building.
+- **The monorail** runs on two beams over the street along the north side of the Central
+  District and its neighbours, with a stop at every district it passes. **E** at a stop's lift lists the other stops; fast travel
+  knows the four nearest the plaza ("Central stop").
+- **A bus, a train, the monorail and the lift to a roof are rides you watch** for a few seconds:
+  the street from the bus, the tunnel from the front of the train, the street from the beam, the
+  city from the face of the building.
   **E** skips a ride. With motion reduced, and on the 2D map, a ride is a cut. No time of the
   city's passes and nothing is written.
 
@@ -98,6 +117,8 @@ recorded and a way there.
 ![A train ride, from the front of the train](pictures/11-train-ride.png)
 
 ![The lift, on the face of the tower](pictures/12-lift-ride.png)
+
+![A monorail ride, from the beam](pictures/15-monorail-ride.png)
 
 ## City Hall
 
@@ -120,7 +141,10 @@ recorded and a way there.
   - *Place a building* from nine templates where you stand, or from a template file you saved;
     *Change a building*: name, look, floors, the app it opens; move it, turn its door, remove
     it, or save it as a template file (the building and its room, without its place or its app).
-  - *Street furniture, trees and vehicles* from the kit, three metres in front of you.
+  - *Street furniture, trees, vehicles, road and sidewalk* from the kit, three metres in front
+    of you. A road piece or a sidewalk piece is four metres square and snaps to a four-metre
+    grid, so pieces join into a lane or a path. They are ground to look at; traffic keeps to
+    the city's own streets.
   - *Your own 3D models*: import a `.glb` file (2 MB, 20,000 triangles and 60 m at most; checked
     before anything is kept) and stand it in the street.
   - *Where the agents work*: seat an agent in a building of your choice.

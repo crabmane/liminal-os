@@ -121,6 +121,8 @@ export function interior(building) {
   add('door_frame', mid, q(d - 0.2));
   const points = [{ id: 'exit', kind: 'exit', x: mid, z: q(d - 0.8), label: 'Back to the street' }];
   if (opens) points.push({ id: 'app', kind: 'app', x: mid, z: 4.2, label: 'Open ' + opensLabel(opens) });
+  // An arcade has one cabinet that is played: the city's own game (game.mjs). It opens no app and changes nothing.
+  if (kind === 'arcade') points.push({ id: 'game', kind: 'game', x: 2.2, z: 6.4, label: 'Play Lamp Round (a game: it changes nothing)' });
   return { id: building.id, kind, name: look.name, w, d, h: FLOOR, floor: look.floor, wall: look.wall, ceiling: look.ceiling,
     slots: { $accent: dist ? dist.color : '#999ea8', $wall: tint }, parts, points, seats, spawn: { x: mid, z: q(d - 2.2), yaw: 0 } };
 }

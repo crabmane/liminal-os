@@ -8,7 +8,8 @@ const ROADC = '#22252b', BLOCKC = '#4a4b50', EMPTY = '#5d6068';
 
 // view: { x, z } centre in metres, scale in pixels per metre. north is up.
 // overlay (scenes.mjs) colours the buildings its question concerns and greys the rest.
-export function drawMap(ctx, w, h, world, view, { player = null, labels = false, selected = null, overlay = null } = {}) {
+// monorail is { z, stops: [x, ...] }: the line, drawn over the street it runs above.
+export function drawMap(ctx, w, h, world, view, { player = null, labels = false, selected = null, overlay = null, monorail = null } = {}) {
   ctx.fillStyle = '#14161c'; ctx.fillRect(0, 0, w, h);
   if (!world.ready) return;
   const sx = (x) => (x - view.x) * view.scale + w / 2, sz = (z) => (z - view.z) * view.scale + h / 2;
@@ -26,6 +27,10 @@ export function drawMap(ctx, w, h, world, view, { player = null, labels = false,
       ctx.fillStyle = b.id === selected ? '#ffffff' : tint ?? (overlay ? '#3b3e46' : opens ? (d ? d.color : '#9fb3e8') : EMPTY);
       ctx.fillRect(sx(b.x), sz(b.z), Math.max(1, b.w * view.scale), Math.max(1, b.d * view.scale));
     }
+  }
+  if (monorail) {
+    const z = sz(monorail.z);
+    if (z > -4 && z < h + 4) { ctx.fillStyle = '#c9a7ff'; ctx.fillRect(0, z - 1, w, 2); for (const x of monorail.stops) ctx.fillRect(sx(x) - 3, z - 3, 6, 6); }
   }
   if (labels) {
     ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

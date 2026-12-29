@@ -179,6 +179,42 @@
    "use": null
   },
   {
+   "id": "road_piece",
+   "name": "Road piece",
+   "category": "street",
+   "file": "kit/road_piece.glb",
+   "size": [
+    4,
+    0.05,
+    4
+   ],
+   "triangles": 24,
+   "bytes": 3588,
+   "sha256": "82dbabdb0c839f95d0c719e302a77e3f2a2f12fea2fdb8bf8966b416a4f4ff5d",
+   "collision": 0,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "walk_piece",
+   "name": "Sidewalk piece",
+   "category": "street",
+   "file": "kit/walk_piece.glb",
+   "size": [
+    4,
+    0.15,
+    4
+   ],
+   "triangles": 36,
+   "bytes": 4896,
+   "sha256": "99fe774cebe261cce8b726fa4738637739c5ae2da4e7abf739d1b272723ccb79",
+   "collision": 0,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
    "id": "tree_small",
    "name": "Small tree",
    "category": "nature",

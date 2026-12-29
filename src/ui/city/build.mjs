@@ -92,8 +92,10 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
 
   // ---- street parts -------------------------------------------------------------------------------
   const parts = KIT.filter((p) => PLACEABLE.includes(p.category)), partPick = select('Part to place', parts.map((p) => [p.id, p.name]), 'bench'), facing = select('Facing', [['0', 'South'], ['1', 'West'], ['2', 'North'], ['3', 'East']], '0');
-  const partBox = box(node('h3', 'Street furniture, trees and vehicles'), text('Stand a part of the kit three metres in front of you: a bench, a tree, a parked car. It is scenery; a vehicle placed here does not drive.', true),
-    row(partPick, facing, button('Place it in front of me', () => { const h = city.here?.() ?? here, at = h.ahead ?? h; return change(() => call('cityProp', { part: chosen(partPick), x: Math.round(at.x), z: Math.round(at.z), rot: Number(chosen(facing)) }), 'Part placed.'); })));
+  // Road and sidewalk pieces are four metres square and go down on a four-metre grid, so pieces laid one after another join up.
+  const GROUND = ['road_piece', 'walk_piece'], spotFor = (id, at) => (GROUND.includes(id) ? { x: Math.round(at.x / 4) * 4, z: Math.round(at.z / 4) * 4 } : { x: Math.round(at.x), z: Math.round(at.z) });
+  const partBox = box(node('h3', 'Street furniture, trees, vehicles, road and sidewalk'), text('Stand a part of the kit three metres in front of you: a bench, a tree, a parked car. It is scenery; a vehicle placed here does not drive. A road piece or a sidewalk piece is four metres square and snaps to a four-metre grid: walk on and lay the next to draw a lane or a path across a block. Traffic keeps to the streets the city grew.', true),
+    row(partPick, facing, button('Place it in front of me', () => { const h = city.here?.() ?? here, at = h.ahead ?? h, id = chosen(partPick); return change(() => call('cityProp', { part: id, ...spotFor(id, at), rot: Number(chosen(facing)) }), GROUND.includes(id) ? 'Piece laid.' : 'Part placed.'); })));
   if (here.parts.length) {
     const list = node('ul', null, { class: 'city-placed' });
     for (const p of here.parts) { const li = node('li'); li.dataset.part = p.id; li.append(node('span', `${KIT.find((k) => k.id === p.part)?.name ?? p.part} at ${p.x}, ${p.z} `), button('Remove', () => change(() => call('cityPropRemove', p.id), 'Part removed.'))); list.append(li); }

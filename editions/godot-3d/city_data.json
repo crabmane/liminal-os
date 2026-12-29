@@ -1956,6 +1956,90 @@
    "seat": null
   },
   {
+   "id": "road_piece",
+   "category": "street",
+   "name": "Road piece",
+   "size": [
+    4,
+    0.05,
+    4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     0.04,
+     4,
+     "asphalt"
+    ],
+    [
+     "box",
+     0,
+     0.04,
+     0,
+     0.14,
+     0.01,
+     1.8,
+     "marking"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
+   "id": "walk_piece",
+   "category": "street",
+   "name": "Sidewalk piece",
+   "size": [
+    4,
+    0.15,
+    4
+   ],
+   "solids": [
+    [
+     "box",
+     0,
+     0,
+     0,
+     4,
+     0.14,
+     4,
+     "paving"
+    ],
+    [
+     "box",
+     0,
+     0.14,
+     0,
+     3.8,
+     0.01,
+     0.06,
+     "concrete"
+    ],
+    [
+     "box",
+     0,
+     0.14,
+     0,
+     0.06,
+     0.01,
+     3.8,
+     "concrete"
+    ]
+   ],
+   "collision": [],
+   "round": 0,
+   "on": null,
+   "use": null,
+   "seat": null
+  },
+  {
    "id": "tree_small",
    "category": "nature",
    "name": "Small tree",

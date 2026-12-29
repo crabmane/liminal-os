@@ -1,7 +1,7 @@
 {
  "blender": "5.3.1",
  "kit": "assets/city/kit",
- "checked": 50,
+ "checked": 52,
  "failed": 0,
  "parts": [
   {
@@ -129,6 +129,34 @@
     5.4,
     0.02,
     3.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "road_piece",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    4.0,
+    0.05,
+    4.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "walk_piece",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    4.0,
+    0.15,
+    4.0
    ],
    "materials": [
     "city_paint"

@@ -125,6 +125,15 @@ an Open button, so no tool needs walking to reach.
 - **Limits kept on purpose for now:** one room per building, first person only, no room in the 2D
   city or in the Godot edition.
 
+**One game** (`game.mjs`, M16). A cabinet in the Arcade of the Entertainment District, and a
+button in City Hall, open Lamp Round: a lamplighter on a small grid of street corners, lamps that
+light when walked onto and burn for a number of moves, and a round that is won when every lamp
+is lit at once. Twelve rounds are made from the city's seed, each with a way to win that a test
+walks. It is turn by turn (nothing moves by itself), played with four buttons ("Step north" and so on) or the arrow keys,
+and every position is said in words in a live region. It is a game and nothing else: its module
+imports nothing of the app, makes no call, keeps no score, and forgets the round when it closes
+(a test counts the calls: none). It is original to this project.
+
 ## Arranging the city
 
 City Hall has a section **Build and arrange the city**. Every tool there is an ordinary form and
@@ -173,7 +182,15 @@ checks the whole file with the contract, mints every id, and places the building
 where you stand with the same room, piece for piece. If the furniture does not fit, nothing is
 placed.
 
-Not built: roads stay on the grid (a street can be closed to traffic, not moved or added); the
+**Road and sidewalk pieces** (M16) are two parts of the kit, four metres square and flat: a
+piece of roadway with a centre line and a piece of paving. City Hall lays them like any street
+part, three metres in front of the walker, and snaps these two to a four-metre grid so that
+pieces join into a lane, a yard or a path inside a block. They are saved as street parts
+(`props`), so the document did not change, and a walker goes over them. They are ground to look
+at: traffic keeps to the generated streets.
+
+Not built: the generated roads stay on the grid (a street can be closed to traffic, not moved or
+added, and laid pieces carry no traffic); the
 first twelve districts cannot be redrawn; furniture is placed from where you stand, not dragged;
 a room's walls, floor and size are its building's. The Godot edition reads a layout file,
 furnished rooms included, but shows no rooms and changes nothing (see Editions).
@@ -211,6 +228,20 @@ in the first twelve districts and a ring around them (about 850 rooms) and follo
 The one thing any of this saves is which unmarked doors the owner has walked through
 (`city_found`, per seed, by the operation `cityFound`), so fast travel can list them. It is not an
 edit: Undo and "Clear every change" leave it. A passage is scenery; it runs and opens nothing.
+
+**The depths of the Forgotten District** (`depths.mjs`, M16). One door in the room of the
+Abandoned Corporate Tower, marked "A corridor that is on no plan (fiction)", leads into the long
+corridor: stretch after stretch, 5 m by 36 m, each made from the seed and its number, each with
+a door on and a door back, dimly lit. About one stretch in three (never the first) has a side
+door onto a mall level: an empty floor with a dry fountain, benches, bare shop counters and
+shelves, a staircase that leads nowhere and one door, back to the stretch it came from. Every stretch and level carries "(fiction)" in its name, the
+words on arrival say that nothing there is real and nothing is saved, and no door of the depths
+opens an app. Nothing is stored and nothing is written, not even that the door was found. The
+way out is the way in, door by door; fast travel leaves from anywhere, and the view's own
+"leave" comes out at the tower's street door. A stretch's number is checked
+before a link is followed (a whole number from 0 to 100,000), and a test walks 400 stretches and
+every mall level behind them to each door. It is a chain of rooms joined by doors: the brief's
+"non-Euclidean architecture" as impossible geometry in one space is not built.
 
 Not built: a second storey inside a building (a room is one floor, the roof is the other place you
 can stand); stairs and lifts are doors, not rides. The Godot edition has streets only: no rooms,
@@ -255,9 +286,22 @@ the cut that was there before. Fast travel stays a cut and gives up a ride in pr
 **On the 2D map** there are no platforms: a station's stairs list the stations at once, and a ride
 ends on the street by the other station's stairs or at a building over it.
 
-Not built: the monorail (its car is in the kit and can be stood in a street as scenery); buses on
-west-east streets; traffic that stops, turns, parks or queues; timetables; other riders. A bus
-ride shows the street, not the inside of a bus, and stairs are still doors.
+**The monorail** (`transit.mjs`, M16) is one line: two beams 7 m over the street along the north
+side of the Central District's row of districts, without end to east and west. It has a stop at
+every district it passes, by the middle block of the district (`monorailStop`, id `mono_<n>`): a
+platform between the beams and a lift that stands on the two-metre walk between the road and
+the block's lots, where no building ever stands (a test checks every stop it looks at). **E** at
+the lift lists the three stops either side, and the four of the first plan when they are farther,
+nearest first; the ride runs along the beam at the height of the car, 4 to 10 seconds by
+distance, with the same rules as the other rides. Fast travel lists the four stops of the first
+plan. Cars pass on both beams as scenery, a pure function of the seed and the clock like the
+traffic under them. The line is not part of a block: it is drawn by the view, on the street
+layer, from the seed alone, so the saved city and the other edition's tables did not change.
+
+Not built: more than one monorail line, and the monorail in the route planner (the card's route
+line knows feet and the subway); buses on west-east streets; traffic that stops, turns, parks or
+queues; timetables; other riders. A bus ride shows the street, not the inside of a bus, a
+monorail ride shows the street from the beam, and stairs are still doors.
 
 ## The air
 

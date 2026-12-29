@@ -142,8 +142,8 @@ function open3d(state) {
   const layer = document.getElementById('city-layer');
   let prefs = city.normalizePrefs({ passersBy: false, traffic: false });
   const call = async (name, arg) => (name === 'cityPrefsGet' ? prefs : name === 'cityPrefsSet' ? (prefs = city.mergePrefs(prefs, arg)) : name === 'harnessState' ? state : name === 'serverRoom' ? null : saved);
-  // The stand-in renderer keeps the glowing boxes of the moving layer: [x, y, z, r, g, b] each.
-  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, draw: () => true, upload: (mesh, data, n, l) => { if (l !== 1) return; const lit = []; for (let i = 0; i < n; i++) if (data[i * STRIDE + 10] === KIND.glow) lit.push([...data.subarray(i * STRIDE, i * STRIDE + 3), ...data.subarray(i * STRIDE + 6, i * STRIDE + 9)].map((v) => Math.round(v * 100) / 100)); moving.push(lit); } });
+  // The stand-in renderer keeps the glowing boxes of the street layer (lit signs, roof colours): [x, y, z, r, g, b] each.
+  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, draw: () => true, upload: (mesh, data, n, l) => { if (l !== 2 || mesh !== 0) return; const lit = []; for (let i = 0; i < n; i++) if (data[i * STRIDE + 10] === KIND.glow) lit.push([...data.subarray(i * STRIDE, i * STRIDE + 3), ...data.subarray(i * STRIDE + 6, i * STRIDE + 9)].map((v) => Math.round(v * 100) / 100)); moving.push(lit); } });
   const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
   let clock = 0;
   const frames = (n) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };

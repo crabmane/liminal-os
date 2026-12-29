@@ -14,11 +14,13 @@ import { hexRgb } from './math.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { readPad } from './pad.mjs';
 import { travelMenu, buildingCard } from './hud.mjs';
+import { lampGame } from './game.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries, buildingById, roomPieces,
   stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
+  MONORAIL, monorailStop, monorailNear, monorailStops, monorailWords, monorailEntries, monorailCars, monorailRide,
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
   scenesOf, scenesAt, overlayOf, OVERLAYS, OVERLAY_WORDS,
   walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
@@ -112,6 +114,8 @@ export function cityView(ctx) {
   const sceneCache = new Map();
   const scenesFor = (b) => { if (!sceneCache.has(b.id)) sceneCache.set(b.id, scenesAt(b, scenes, people)); return sceneCache.get(b.id); };
   const SCENE_RGB = { meeting: hexRgb('#ffe7a8'), office: hexRgb('#9bf6a5'), alert: hexRgb('#ff6b6b'), archive: hexRgb('#8fb8ff'), budget: hexRgb('#ffd95a') };
+  // The monorail on the flat map: where the line runs and the stops near the walker.
+  const monoMap = () => (saved.seed ? { z: MONORAIL.z, stops: monorailStops(saved.seed, saved.edits, districtAt(chunkOf(player.x), MONORAIL.cz).grid[0], 4).map((s) => s.x) } : null);
   function refreshOverlay(pulse = live.pulse) {
     overlay = overlayOf(prefs.overlay, { scenes, pulse, people, buildings: named() });
     layer.dataset.overlay = prefs.overlay; mapDue = 0;
@@ -125,6 +129,7 @@ export function cityView(ctx) {
   // (src/core/city/rides.mjs) until it ends or the use key skips it; finish puts the walker where
   // the ride leads. With motion reduced, and on the 2D map, there is no ride to watch: only finish.
   let ride = null;
+  const MONO_RGB = { beam: hexRgb('#8f97a3'), pillar: hexRgb('#6b6b70'), platform: hexRgb('#55565a'), lift: hexRgb('#3f6f7a'), sign: hexRgb('#c9a7ff'), car: hexRgb('#c9c4b5') };
   const TUNNEL_RGB = [[0.13, 0.13, 0.15], [0.3, 0.31, 0.34], [0.52, 0.52, 0.55], [0.22, 0.18, 0.15]]; // shell, rib, rail, sleeper
   let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
@@ -169,8 +174,8 @@ export function cityView(ctx) {
   const named = () => (saved.seed ? directory(saved.seed, saved.edits) : []);
   // Documents are looked up in the Memory Archive's own index when three or more letters are typed.
   const findDocuments = async (q) => { try { const r = await ctx.call('harnessMemories', { q, limit: 6 }); return (r?.memories ?? []).map((m) => documentEntry(named(), m)).filter(Boolean); } catch { return []; } };
-  const travel = travelMenu(doc, { entries: () => [...cityIndex(named(), live.state), ...outerEntries(saved.seed, saved.edits), ...stationEntries(saved.seed, saved.edits), ...foundEntries(saved.seed, saved.edits, saved.found ?? [])], find: findDocuments, closed: focusView,
-    pick: (b, e) => { if (e?.kind === 'station') goToStation(e.station); else if (e?.kind !== 'agent' || !goToPerson(e.entity)) goTo(b); } });
+  const travel = travelMenu(doc, { entries: () => [...cityIndex(named(), live.state), ...outerEntries(saved.seed, saved.edits), ...stationEntries(saved.seed, saved.edits), ...monorailEntries(saved.seed, saved.edits), ...foundEntries(saved.seed, saved.edits, saved.found ?? [])], find: findDocuments, closed: focusView,
+    pick: (b, e) => { if (e?.kind === 'station') goToStation(e.station); else if (e?.kind === 'monorail') goToMonorail(e.stop); else if (e?.kind !== 'agent' || !goToPerson(e.entity)) goTo(b); } });
   // The rides menu: the stations a train goes to from this platform, or the stops of the bus line at this stop.
   let rideList = [];
   const rides = travelMenu(doc, { entries: () => rideList, pick: (b, e) => e.go(), closed: focusView, heading: 'Where to?', hint: 'Station or stop…', what: 'stop', name: 'city-rides' });
@@ -178,7 +183,9 @@ export function cityView(ctx) {
   const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id),
     route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView,
     work: (b) => [...scenesFor(b).map((s) => s.line), ...(overlay?.entries.has(b.id) ? [`${OVERLAY_WORDS[prefs.overlay]} overlay: ${overlay.entries.get(b.id).line}`] : [])] });
-  hud.append(place, skyLine, workLine, prompt, spoken, minimap, overlayBox, bar, help, stats, trouble, travel.element, rides.element, card.element);
+  // The Arcade's game (game.mjs): a dialog of its own that asks the app for nothing.
+  const game = lampGame(doc, { seed: () => saved.seed ?? 'liminal-city', closed: focusView });
+  hud.append(place, skyLine, workLine, prompt, spoken, minimap, overlayBox, bar, help, stats, trouble, travel.element, rides.element, card.element, game.element);
   layer.replaceChildren(canvas, flatCanvas, labels, hud);
 
   function apply() {
@@ -334,7 +341,7 @@ export function cityView(ctx) {
   function leave(quiet = false) {
     if (!inside && !above) return false;
     const building = (inside ?? above).building, back = inside ? inside.back : doorBack(building);
-    inside = null; above = null; rides.close();
+    inside = null; above = null; rides.close(); game.close();
     Object.assign(player, { x: back.x, z: back.z, yaw: back.yaw, pitch: 0 });
     world.touch(); apply(); hudDue = 0; void standModels();
     if (!quiet) ctx.say(building ? 'Back on the street by ' + building.name + '.' : 'Back on the street.');
@@ -349,6 +356,7 @@ export function cityView(ctx) {
     else if (p.kind === 'app') openBuilding(inside.building);
     else if (p.kind === 'link') follow(p);
     else if (p.kind === 'board') board(inside.room.station);
+    else if (p.kind === 'game') { game.show(); ctx.say('Lamp Round: a game. It changes nothing in this app.'); }
   }
   // On the street, the use key also works on the two things that are not doors: the stairs of a
   // subway station and a bus stop.
@@ -373,7 +381,24 @@ export function cityView(ctx) {
       rideList = line.map((s) => { const n = s.block[1] - here.block[1], words = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'block' : 'blocks'} ${n < 0 ? 'north' : 'south'}`;
         return { kind: 'bus', label: `${s.name} · ${words}`, hay: s.name + ' bus stop', go: () => startRide(busRide([here.x, here.z], [s.x, s.z]), `${busLineName(here.line)} to ${s.name}`, () => { [player.x, player.z] = settle(ground, s.x, s.z + 3); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudDue = 0; ctx.say(`You rode ${busLineName(here.line)} ${words}. This is a ride as scenery: a change of place.`); }) }; });
       rides.show();
+    } else if (spot.kind === 'monorail') {
+      // The lift goes up to the stop; the car rides its beam over the street to the stop that was chosen.
+      const here = spot.stop;
+      rideList = monorailStops(saved.seed, saved.edits, here.grid).filter((s) => s.id !== here.id).sort((a, b) => Math.abs(a.grid - here.grid) - Math.abs(b.grid - here.grid) || a.grid - b.grid).map((s) => { const words = monorailWords(here, s);
+        return { kind: 'monorail', label: `${s.name} · ${words}`, hay: s.name + ' monorail stop', go: () => startRide(monorailRide(here.x, s.x, MONORAIL.z + (s.x >= here.x ? MONORAIL.side : -MONORAIL.side), MONORAIL.top + 0.8), `Monorail to ${s.name}`,
+          () => { [player.x, player.z] = settle(ground, s.door.x, s.door.z + 1.5); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudDue = 0; ctx.say(`You rode the monorail ${words} to ${s.name}. A ride is a change of place; no time passed.`); }) }; });
+      rides.show();
     }
+  }
+  // Fast travel to a monorail stop: in front of its lift, on the walk under the line.
+  function goToMonorail(stop) {
+    dropRide(); leave(true);
+    [player.x, player.z] = settle(world, stop.door.x, stop.door.z + 1.5);
+    player.yaw = 0; player.pitch = 0; view.pan = [0, 0];
+    if (mode() === 'free') setMode('first');
+    hudDue = 0; focusView();
+    ctx.say('You are at the lift of the ' + stop.name + ' monorail stop.');
+    return true;
   }
   // Boarding: choose a station; the ride is a change of place, told in lines and stops.
   function board(from) {
@@ -395,9 +420,12 @@ export function cityView(ctx) {
   // Where "back on the street" is for a station entered from below: its stairs, or the middle of its block's west walk.
   const stationDoor = (st) => { const [x, z] = st.entrance ? [st.entrance.x, st.entrance.z + 5.4] : settle(world, st.block[0] * 64 + 9, st.block[1] * 64 + 30); return { x, z, yaw: Math.PI }; };
   const WORDS_OF_ARRIVAL = { under: (place) => 'On the ' + place.space.name.replace(/^S/, 's') + '.', passage: () => 'An unmarked passage. It is not on the map.', platform: (place) => 'On the platforms of ' + place.space.name + '.',
-    room: (place) => 'Inside ' + place.building.name + ': ' + place.space.name + '.', roof: (place) => `On the roof of ${place.building.name}, ${place.building.floors} floors up.` };
+    room: (place) => 'Inside ' + place.building.name + ': ' + place.space.name + '.', roof: (place) => `On the roof of ${place.building.name}, ${place.building.floors} floors up.`,
+    // The Forgotten District's depths are fiction, and every arrival there says so.
+    corridor: (place) => `${place.space.name}. It goes on. Fiction: nothing here is real, and nothing is saved.`, mall: (place) => `${place.space.name}. Nobody is here. Fiction: nothing here is real, and nothing is saved.` };
   function follow(p) {
-    const from = above ? { roof: above.building.id } : inside.kind === 'under' ? { under: inside.room.block } : inside.kind === 'platform' ? { platform: inside.room.station.grid } : { [inside.kind]: inside.building.id };
+    const from = above ? { roof: above.building.id } : inside.kind === 'under' ? { under: inside.room.block } : inside.kind === 'platform' ? { platform: inside.room.station.grid }
+      : inside.kind === 'corridor' || inside.kind === 'mall' ? { [inside.kind]: inside.room.n } : { [inside.kind]: inside.building.id };
     // Up the stairs of a station, out onto the street in front of them.
     if (p.to.street) { const [x, z] = settle(world, p.to.street[0], p.to.street[1]); inside = null; above = null; Object.assign(player, { x, z, yaw: Math.PI, pitch: 0 }); world.touch(); void standModels(); view.pan = [0, 0]; apply(); hudDue = 0; focusView(); ctx.say('Up the stairs, back on the street.'); return true; }
     const place = spaceAt(saved.seed, saved.edits, p.to);
@@ -620,12 +648,14 @@ export function cityView(ctx) {
     }
     const stop = block.props.some((p) => p.part === 'bus_stop' && !p.owner && Math.hypot(p.x - player.x, p.z - player.z) <= 3.5) ? busStop(saved.seed, saved.edits, cx, cz) : null;
     if (stop && !stop.closed) return { kind: 'bus', id: stop.id, stop, distance: Math.hypot(stop.x - player.x, stop.z - player.z), label: `Take ${busLineName(stop.line)} from this stop` };
+    const mono = monorailNear(saved.seed, saved.edits, player.x, player.z);
+    if (mono) return { kind: 'monorail', id: mono.id, stop: mono, distance: Math.hypot(mono.door.x - player.x, mono.door.z - player.z), label: `Take the monorail from ${mono.name}` };
     return null;
   }
   function refreshHud(now) {
     // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
     const sound = ctx.display?.()?.sound ?? null;
-    layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? inside.kind : above ? 'roof' : 'street', sky, night: env.night });
+    layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? (inside.kind === 'corridor' || inside.kind === 'mall' ? 'passage' : inside.kind) : above ? 'roof' : 'street', sky, night: env.night });
     layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
     if (ride) {
       const text = keyFor(prefs.keys, 'use') + ' · Skip the ride';
@@ -675,7 +705,7 @@ export function cityView(ctx) {
     if (prefs.minimap && now >= mapDue) {
       mapDue = now + 250;
       const g = minimap.getContext?.('2d');
-      if (g) drawMap(g, minimap.width, minimap.height, world, { x: player.x, z: player.z, scale: 0.42 }, { player, overlay });
+      if (g) drawMap(g, minimap.width, minimap.height, world, { x: player.x, z: player.z, scale: 0.42 }, { player, overlay, monorail: monoMap() });
     }
   }
   // A connected controller adds to what the keyboard holds, for this frame only.
@@ -729,7 +759,7 @@ export function cityView(ctx) {
     // "Sprint is a switch" is about the keyboard's key. A controller's button is held to sprint either way.
     const moving = { ...held, sprint: prefs.toggleSprint ? sprinting || padSprint : held.sprint };
     if (m === 'free') stepFree(free, moving, dt);
-    else if (!travel.open && !rides.open && !ride) {
+    else if (!travel.open && !rides.open && !ride && !game.open) {
       let moved = 0;
       for (let left = dt; left > 1e-6; left -= MAX_STEP) moved += stepWalker(player, moving, Math.min(MAX_STEP, left), ground, m);
       stride = moved ? stride + moved * 2.4 : 0;
@@ -741,7 +771,7 @@ export function cityView(ctx) {
     if (isFlat()) {
       const g = flatCanvas.getContext?.('2d');
       if (flatCanvas.width !== w || flatCanvas.height !== h) { flatCanvas.width = w; flatCanvas.height = h; }
-      if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id, overlay });
+      if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id, overlay, monorail: monoMap() });
     } else {
       const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: ride ? ride.y : above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
@@ -752,6 +782,9 @@ export function cityView(ctx) {
         if (around.changed) around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0));
       }
       dynamic.length = 0;
+      // Layer 1 is people; layer 2 is what stands or drives in the street and is not part of a block: traffic, the monorail, lit signs.
+      for (const list of fleet) list.length = 0;
+      const street = fleet[MESH.box];
       if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
       drawPeople(cam, now);
       // A train's tunnel: its lamps, fixed to the walls, pass the rider by.
@@ -766,9 +799,9 @@ export function cityView(ctx) {
         if (now >= signsDue) { signsDue = now + 500; nearSigns = world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).map((s) => s.building); }
         for (const b of nearSigns) {
           const on = scenes ? scenesFor(b).find((x) => x.on && SCENE_RGB[x.kind]) : null;
-          if (on) { const c = SCENE_RGB[on.kind]; dynamic.push(b.door[0], 3.3, b.door[1], 2.4, 0.5, 0.5, c[0], c[1], c[2], 0, 3, 0, 0, 0); beacons++; }
+          if (on) { const c = SCENE_RGB[on.kind]; street.push(b.door[0], 3.3, b.door[1], 2.4, 0.5, 0.5, c[0], c[1], c[2], 0, 3, 0, 0, 0); beacons++; }
           const tint = overlay?.entries.get(b.id);
-          if (tint) { const c = paintRgb(tint.color); dynamic.push(b.x + b.w / 2, b.h + 0.2, b.z + b.d / 2, b.w * 0.86, 0.5, b.d * 0.86, c[0], c[1], c[2], 0, 3, 0, 0, 0); }
+          if (tint) { const c = paintRgb(tint.color); street.push(b.x + b.w / 2, b.h + 0.2, b.z + b.d / 2, b.w * 0.86, 0.5, b.d * 0.86, c[0], c[1], c[2], 0, 3, 0, 0, 0); }
         }
       }
       layer.dataset.beacons = String(beacons);
@@ -777,10 +810,28 @@ export function cityView(ctx) {
         if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
         else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (reduced() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
       }
+      // The monorail: two beams on pillars over one street, a platform and a lift at each stop. Drawn
+      // from the line's own numbers (transit.mjs) wherever the camera is near it; it stops nobody.
+      let beams = 0;
+      if (!inside && saved.seed && Math.abs(cam.focus[1] - MONORAIL.z) < 320) {
+        const reach = Math.min(8, Math.max(2, Math.ceil((cam.half ?? 150) / 64) + 1)), c0 = chunkOf(cam.focus[0]);
+        for (let cx = c0 - reach; cx <= c0 + reach; cx++) {
+          const x0 = cx * 64;
+          for (const side of [-MONORAIL.side, MONORAIL.side]) street.push(x0 + 32, MONORAIL.beam, MONORAIL.z + side, 64, MONORAIL.top - MONORAIL.beam, 0.6, ...MONO_RGB.beam, 0, 0, 0, 0, 0);
+          for (const px of [x0 + 4, x0 + 36]) { street.push(px, 0, MONORAIL.z, 0.6, MONORAIL.beam, 0.6, ...MONO_RGB.pillar, 0, 0, 0, 0, 0); street.push(px, MONORAIL.beam - 0.3, MONORAIL.z, 0.8, 0.3, 2 * MONORAIL.side + 0.8, ...MONO_RGB.pillar, 0, 0, 0, 0, 0); }
+          beams += 2;
+          const stop = monorailNear(saved.seed, saved.edits, x0 + 36, MONORAIL.doorZ, 1);
+          if (stop) {
+            street.push(stop.x, MONORAIL.beam - 0.6, MONORAIL.z, 18, 0.3, 2 * MONORAIL.side + 3.4, ...MONO_RGB.platform, 0, 0, 0, 0, 0);
+            street.push(stop.door.x, 0, stop.door.z - 0.4, 1.1, MONORAIL.beam - 0.6, 1.1, ...MONO_RGB.lift, 0, 0, 0, 0, 0);
+            street.push(stop.door.x, 2.2, stop.door.z + 0.16, 1, 0.45, 0.06, ...MONO_RGB.sign, 0, 3, 0, 0, 0);
+          }
+        }
+      }
+      layer.dataset.monorail = String(beams);
       // Traffic: vehicles on the streets around the camera, from the seed and the clock. Scenery:
       // they carry nobody and stop for nothing. Left out indoors, in the lightest preset and when
       // switched off; under reduced motion they stand where they were when the city opened.
-      for (const list of fleet) list.length = 0;
       shownTraffic = 0;
       if (!inside && prefs.traffic && preset().props !== false && saved.seed) {
         const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
@@ -789,11 +840,14 @@ export function cityView(ctx) {
           putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
           shownTraffic++;
         }
+        // The monorail's cars ride over the traffic, one stream each way. The car a rider is in is not drawn: the rider looks out of it.
+        if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, reduced() ? 0 : now / 1000)) putPart(fleet, 'monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
       }
       layer.dataset.traffic = String(shownTraffic);
       renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
-      if (shownTraffic || hadTraffic) for (let mesh = 0; mesh < fleet.length; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
-      hadTraffic = shownTraffic > 0;
+      const inStreet = fleet.some((list) => list.length > 0);
+      if (inStreet || hadTraffic) for (let mesh = 0; mesh < fleet.length; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
+      hadTraffic = inStreet;
       // Rain and snow fall around the camera out of doors. None in the lightest preset; under reduced motion they hang still.
       for (const list of drops) list.length = 0;
       const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], reduced() ? 0 : now / 1000, preset().drops ?? 260);
@@ -844,7 +898,7 @@ export function cityView(ctx) {
     close() {
       if (!active) return;
       endRide(); leave(true);
-      active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
+      active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); game.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;
       ctx.closed?.();
@@ -858,6 +912,8 @@ export function cityView(ctx) {
     // What the record says is happening, building by building, for City Hall's list; and the overlay with its legend.
     atWork: () => named().map((b) => ({ id: b.id, name: b.name, lines: scenesFor(b).filter((s) => s.on).map((s) => s.line) })).filter((x) => x.lines.length),
     overlay: () => overlay, scenes: () => scenes,
+    // The Arcade's game, for City Hall's button: opened over the city wherever the walker is. It is a game and touches nothing.
+    playGame: () => { travel.close(); rides.close(); card.close(); return game.show(); }, game,
     // The block the walker stands on, for the building tools: its place, plan and whether it can be changed.
     here: () => {
       // Inside, underground or on a roof, "where you stand" is the street by that building's door.

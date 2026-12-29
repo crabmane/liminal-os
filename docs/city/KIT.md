@@ -2,7 +2,7 @@
 
 Written by `node scripts/city-assets.js` from `src/core/city/kit.mjs`; `npm test` fails if this file or the files it lists fall behind it.
 
-50 original parts, 2932 triangles in all. Each is one `.glb` in `assets/city/kit/`: metres, +Y up, the front facing +Z, the origin at the centre of the base, flat colours and no texture. How they are made and checked is in [ASSET_PIPELINE.md](ASSET_PIPELINE.md).
+52 original parts, 2992 triangles in all. Each is one `.glb` in `assets/city/kit/`: metres, +Y up, the front facing +Z, the origin at the centre of the base, flat colours and no texture. How they are made and checked is in [ASSET_PIPELINE.md](ASSET_PIPELINE.md).
 
 ## Street
 
@@ -17,6 +17,8 @@ Written by `node scripts/city-assets.js` from `src/core/city/kit.mjs`; `npm test
 | Street sign | `sign_post` | 1.2 × 3 × 0.13 | 44 | a circle of 0.12 m |
 | Public terminal | `kiosk_terminal` | 4.5 × 4.5 × 4.5 | 36 | 1 box |
 | Crosswalk | `crosswalk` | 6 × 0.02 × 3 | 60 | nothing |
+| Road piece | `road_piece` | 4 × 0.05 × 4 | 24 | nothing |
+| Sidewalk piece | `walk_piece` | 4 × 0.15 × 4 | 36 | nothing |
 
 ## Nature
 

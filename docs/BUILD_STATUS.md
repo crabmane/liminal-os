@@ -1,8 +1,14 @@
 # Build status
 
-## v0.49.11 · The Infinite City: living streets, rooms you furnish, the city at work (M13 to M15)
+## v0.49.11 · The Infinite City: living streets, rooms you furnish, the city at work, more of the places (M13 to M16)
 
-The first three of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.
+The first four of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.
+
+- **A monorail.** Two beams run over the street along the north side of the Central District's row, east and west without end, with a stop and a lift at every district they pass. The lift lists the other stops; the ride runs along the beam and can be skipped like the others. Cars pass as scenery. One line, and the route planner does not know it yet.
+- **The depths of the Forgotten District.** A door in the Abandoned Corporate Tower's room leads into a corridor that goes on, stretch after stretch, and about one stretch in three has a side door onto an empty mall level. All of it is made from the seed, says "(fiction)" in every name, opens no app and saves nothing. It is rooms joined by doors, not impossible geometry.
+- **One game.** Lamp Round, at a cabinet in the Arcade and from City Hall: light every lamp on a small grid before the first burns out. Twelve rounds from the city's seed, each with a tested way to win; buttons or arrow keys; every move said in words. It asks the app for nothing and keeps no score.
+- **Road and sidewalk pieces.** Two more parts of the kit (52 now), four metres square, laid from City Hall on a four-metre grid so they join. Ground to look at: traffic keeps to the city's own streets.
+- **Found on the way.** A long notice in the app's side panel ran over the panel's heading; the notice line now takes the height it needs. The game's buttons are called "Step north" and so on, because the app has controls named North, East, South and West and one of its older tests pressed the wrong one.
 
 - **Rooms you furnish.** Inside any building, City Hall has a box for the room you stand in: stand furniture of the kit a step and a half in front of you, move a piece there, turn it, take it out, or give the room back as generated. Doors and agents' seats stay. The main process refuses a piece that would stand in a wall, on another piece, or between the way in and a door, the terminal or a seat, and says which. Furniture is saved with the city, undone like any change, and agents walk round it.
 - **One building as a file.** A building is saved as a template file with its room, without its place, id or app, and placed from the file somewhere else, piece for piece. The file is read like any file from outside: 64 KB at most, every field checked, nothing placed if the furniture does not fit.
@@ -15,7 +21,7 @@ The first three of the gaps the brief asks for that M0 to M12 left open ([plan a
 - **Street life is a choice.** Quiet, usual or busy, in City controls, thins out or fills up the passers-by and the traffic. The usual setting shows exactly what it showed before.
 - **A hint on the wrong clock, fixed.** The note a slow device gets after five slow seconds counted its first second from the process clock, so it came sooner or later with how long the app had been running. Frames are timed against each other now, and a test holds it.
 
-Checked here (Linux x64 container, software WebGL, Godot 4.8 headless): `npm test` 944 tests, 943 pass, 1 skipped; the city's window run 58 of 58 and its 2D run 35 of 35; the app's window run 91 of 91; the Godot city check, four lines. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
+Checked here (Linux x64 container, software WebGL, Godot 4.8 headless, Blender 5.3.1's Python module for the kit): `npm test` 952 tests, 951 pass, 1 skipped; the city's window run 64 of 64 and its 2D run 37 of 37; the app's window run 91 of 91; the Godot city check, four lines; the kit's 52 parts built and checked by Blender. Not checked anywhere: macOS, Windows, a graphics card, how the rides feel on a slow device.
 
 ## v0.49.10 · The Infinite City: measured, attacked and recovered (M11)
 

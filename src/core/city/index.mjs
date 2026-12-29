@@ -20,6 +20,8 @@ export * from './walks.mjs';
 export * from './rides.mjs';
 export * from './furnish.mjs';
 export * from './scenes.mjs';
+export * from './depths.mjs';
+export * from './game.mjs';
 export * from './templates.mjs';
 export * from './transit.mjs';
 export * from './spaces.mjs';

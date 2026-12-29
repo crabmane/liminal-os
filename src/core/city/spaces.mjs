@@ -21,6 +21,7 @@ import { interior, roomKind, REACH } from './interior.mjs';
 import { LOOKS } from './looks.mjs';
 import { hits } from './kit.mjs';
 import { furnish } from './furnish.mjs';
+import { DEPTHS_DOOR, corridorOf, mallLevelOf } from './depths.mjs';
 
 const q = (v) => Math.round(v * 100) / 100;
 const chunkOf = (v) => Math.floor(v / CHUNK);
@@ -201,6 +202,8 @@ export function roomOf(seed, edits, b) {
   if (hasRoof(b)) link('lift', { roof: b.id }, 'Lift to the roof', ['se', 'east', 'sw', 'west']);
   if (goesDown(b)) link('down', { under: blockOfBuilding(b) }, 'Stairs down to the service level', ['sw', 'west', 'se', 'east']);
   if (passageOf(seed, edits, b)) link('hidden', { passage: b.id }, 'Unmarked door', ['westFar', 'eastFar', 'sw', 'se'], { hidden: true });
+  // One building of the Forgotten District has a door onto the depths (depths.mjs). Fiction, and the door says so.
+  if (b.id === DEPTHS_DOOR) link('depths', { corridor: 0 }, 'A corridor that is on no plan (fiction)', ['westFar', 'eastFar', 'west', 'east']);
   // The doors are placed in the room as it was generated, so no piece of furniture ever moves one.
   return furnish(room, edits?.rooms?.[b.id]);
 }
@@ -212,6 +215,8 @@ export function spaceAt(seed, edits, to) {
   if (!to || typeof to !== 'object') return null;
   if (to.under) { const space = under(seed, edits, to.under[0], to.under[1]); return space ? { kind: 'under', space, building: null } : null; }
   if (to.platform) return { kind: 'platform', space: platformOf(seed, edits, to.platform[0], to.platform[1]), building: null };
+  if (to.corridor !== undefined) { const space = corridorOf(seed, to.corridor); return space ? { kind: 'corridor', space, building: null } : null; }
+  if (to.mall !== undefined) { const space = mallLevelOf(seed, to.mall); return space ? { kind: 'mall', space, building: null } : null; }
   const id = to.room ?? to.passage ?? to.roof, b = id ? buildingById(seed, edits, id) : null;
   if (!b) return null;
   const space = to.room ? roomOf(seed, edits, b) : to.passage ? passageOf(seed, edits, b) : roofOf(b);

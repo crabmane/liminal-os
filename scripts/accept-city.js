@@ -495,6 +495,93 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const overlayKept = await call(p, 'cityPrefsGet');
     check('The overlay is one of the view\'s saved choices, and choosing none takes the legend away', overlayKept.value?.overlay === 'none' && (await layerData('overlay')) === 'none', { overlay: overlayKept.value?.overlay });
   }
+  // ---- M16: more of the places. A road piece laid in a block, the one game, the monorail, the depths ----
+  {
+    const noticeHas = (text) => p.waitForFunction((t) => document.getElementById('notice').textContent.includes(t), text, { timeout: 15000 });
+    const propsBefore = (await call(p, 'cityState')).value?.edits?.props?.length ?? 0;
+    await tools.locator('select[aria-label="Part to place"]').selectOption('road_piece');
+    await tools.locator('.city-build > *', { has: p.locator('h3', { hasText: 'Street furniture' }) }).locator('button', { hasText: 'Place it in front of me' }).click();
+    await noticeHas('Piece laid.');
+    const laid = (await call(p, 'cityState')).value?.edits?.props ?? [], piece = laid.at(-1);
+    check('A road piece from the kit is laid in front of the walker on a four-metre grid, saved as a street part like a bench',
+      laid.length === propsBefore + 1 && piece?.part === 'road_piece' && piece.x % 4 === 0 && piece.z % 4 === 0, { piece, props: [propsBefore, laid.length] });
+    await call(p, 'cityUndo');
+    // The game, from City Hall: a dialog over the city that is played with buttons and asks the app for nothing.
+    const revision = (await call(p, 'cityState')).value?.revision;
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    await p.locator('#panel button', { hasText: 'Play Lamp Round' }).click();
+    const gameBox = p.locator('#city-layer .city-game');
+    await gameBox.waitFor({ state: 'visible', timeout: 10000 });
+    const cells = await gameBox.locator('.city-game-cell').count(), about = await gameBox.locator('.city-game-about').textContent(), status0 = await gameBox.locator('.city-game-status').textContent();
+    // One move in a direction the grid allows from where the lamplighter stands.
+    for (const dir of ['Step east', 'Step west', 'Step south', 'Step north']) { await gameBox.locator('button', { hasText: dir }).click(); if (await gameBox.getAttribute('data-moves') === '1') break; }
+    const status1 = await gameBox.locator('.city-game-status').textContent(), moves = await gameBox.getAttribute('data-moves');
+    await shot(p, 'city-07d-lamp-round');
+    await p.keyboard.press('Escape');
+    await gameBox.waitFor({ state: 'hidden', timeout: 5000 });
+    check('Lamp Round opens from City Hall as a dialog over the city, is played with its buttons, says every move in words, and leaves the saved city as it was',
+      cells >= 16 && /It reads and changes nothing in this app/.test(about) && /^You are at column \d, row \d of 4\./.test(status0) && moves === '1' && status1 !== status0 && (await call(p, 'cityState')).value?.revision === revision,
+      { cells, status0, status1, moves });
+  }
+  if (webgl) {
+    const nearIs = (id) => p.waitForFunction((want) => document.getElementById('city-layer').dataset.near === want, id, { timeout: 20000 });
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    const placeIs = (text) => p.waitForFunction((t) => document.querySelector('#city-layer .city-place')?.textContent === t, text, { timeout: 10000 });
+    // The bar's Travel button, not the key: an earlier step gave fast travel another key.
+    const travelTo = async (words, id) => { await p.locator('.city-bar button', { hasText: 'Travel' }).click(); await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 }); await p.locator('#city-layer .city-travel input').fill(words); await p.keyboard.press('Enter'); await nearIs(id); await surface(p).focus(); await p.waitForTimeout(800); };
+    const before = await call(p, 'cityState');
+    await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+    await p.waitForTimeout(400);
+    // The monorail: fast travel to a stop, the lift is used, and the ride runs along the beam to the next district.
+    await travelTo('Central stop', 'mono_1');
+    s = await city(p);
+    const beams = Number(await layerData('monorail'));
+    await shot(p, 'city-05i-monorail-stop');
+    await p.keyboard.press('e');
+    await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
+    const monoStops = await p.locator('#city-layer .city-rides li button').allTextContents();
+    await p.locator('#city-layer .city-rides input').fill('Enterprise');
+    await p.keyboard.press('Enter');
+    await rideIs(p, 'monorail');
+    const out = await city(p);
+    await p.waitForTimeout(1500);
+    const along = await city(p);
+    await shot(p, 'city-05j-monorail-ride');
+    await rideOver(p); await nearIs('mono_2');
+    const off = await city(p), toldRide = await p.locator('#notice').textContent();
+    check('The monorail stands over its street with a stop by the Central District; its lift lists the other stops, nearest first',
+      /Take the monorail from Central/.test(s.prompt) && beams >= 6 && monoStops.length === 6 && monoStops.slice(0, 2).sort().join(' | ') === 'Agent · 1 stop west | Enterprise · 1 stop east', { prompt: s.prompt, beams, monoStops });
+    check('A monorail ride is watched from the car, above the street, and ends at the lift of the stop that was chosen',
+      out.place === 'Monorail to Enterprise' && /Skip the ride/.test(out.prompt) && along.ride === 'monorail' && Number(along.x) > Number(out.x) + 10 && Number(along.y) > 7 && off.ride === undefined && /Take the monorail from Enterprise/.test(off.prompt) && /You rode the monorail 1 stop east to Enterprise/.test(toldRide),
+      { place: out.place, from: out.x, to: along.x, y: along.y, prompt: off.prompt, told: toldRide });
+    // The depths: the door in the Abandoned Corporate Tower leads into a corridor that goes on, and back.
+    await travelTo('Abandoned Corporate Tower', 'forgotten.abandoned-tower');
+    await p.keyboard.press('r'); await spaceIs('room');
+    await p.keyboard.down('w'); await p.waitForFunction(() => Number(document.getElementById('city-layer').dataset.z) <= 3.1, null, { timeout: 20000 }); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.down('a'); await nearIs('depths'); await p.keyboard.up('a'); await p.waitForTimeout(200);
+    const atDoor = await city(p);
+    await p.keyboard.press('e'); await spaceIs('corridor'); await placeIs('The long corridor · stretch 1 (fiction)'); await p.waitForTimeout(600);
+    const toldDepths = await p.locator('#notice').textContent();
+    await shot(p, 'city-05k-long-corridor');
+    await p.keyboard.down('w'); await nearIs('on'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e'); await placeIs('The long corridor · stretch 2 (fiction)');
+    const second = await city(p);
+    await nearIs('back'); await p.keyboard.press('e'); await placeIs('The long corridor · stretch 1 (fiction)');
+    await p.keyboard.down('w'); await nearIs('back'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e'); await spaceIs('room');
+    const upAgain = await city(p);
+    await p.keyboard.press('r'); await spaceIs('');
+    const after = await call(p, 'cityState');
+    check('A door in the Abandoned Corporate Tower leads into a corridor that is on no plan: it goes on stretch after stretch, says it is fiction, and leads back the way it came',
+      /A corridor that is on no plan \(fiction\)/.test(atDoor.prompt) && /It goes on\. Fiction: nothing here is real, and nothing is saved\./.test(toldDepths) && second.space === 'corridor' && upAgain.inside === 'forgotten.abandoned-tower' && /Abandoned Corporate Tower/.test(upAgain.place),
+      { door: atDoor.prompt, told: toldDepths, second: second.place, back: upAgain.place });
+    check('Neither the ride nor the depths saved anything: the city and its list of found passages are as before',
+      after.value?.revision === before.value?.revision && JSON.stringify(after.value?.found) === JSON.stringify(before.value?.found), { revision: [before.value?.revision, after.value?.revision], found: after.value?.found?.length });
+    // Back to the door the steps below start from.
+    await travelTo('User Settings', 'central.user-settings');
+  }
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#city-set-clock').waitFor({ timeout: 10000 });
   // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
   await p.locator('#city-set-clock').selectOption('noon');
   await p.locator('#city-set-season').selectOption('autumn');

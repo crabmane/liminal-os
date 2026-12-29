@@ -66,6 +66,9 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
     }
     work.append(list);
   }
+  // The one game: reached from here as well as from its cabinet in the Arcade.
+  if (city.playGame) out.append(box(node('h3', 'A game'), text('Lamp Round stands in the Arcade of the Entertainment District. It is a game and nothing else: it reads and changes nothing in this app, and keeps no score.', true),
+    row(button('Play Lamp Round', () => { void city.open().then(() => city.playGame()); }))));
   const shown = city.overlay?.();
   if (shown) work.append(text(`Map overlay: ${shown.title}. ` + shown.legend.map((e) => e.label).join('; ') + '.', true));
   out.append(work);
