@@ -48,7 +48,7 @@ export const TYPES = Object.freeze({
   // Memory District
   infinite_library: T('Infinite Library', 'archive', 9, panel('memory'), 'Colony memory: search, edit and export, with sources.', { live: 'memory' }),
   memory_bank: T('Memory Storage Bank', 'archive', 6, panel('memory'), 'Stored memories by layer.', { live: 'memory' }),
-  archive_warehouse: T('Archive Warehouse', 'warehouse', 3, panel('maintenance'), 'Export a verified backup of this world.', { live: 'memory' }),
+  archive_warehouse: T('Archive Warehouse', 'warehouse', 3, panel('timemachine'), 'This app’s backups of this world: make, check and bring back.', { live: 'backups' }),
   conversation_archive: T('Conversation Archive', 'archive', 4, panel('chat'), 'Crew conversations kept on this device.', { live: 'memory' }),
   knowledge_graph_room: T('Knowledge Graph Room', 'glass', 3, panel('library'), 'The Knowledge Library: filed documents, their revisions and the memories tasks were given.', { live: 'memory' }),
   document_vault: T('Document Vault', 'brutalist', 2, panel('memory'), 'Filed documents, saved as memories with their earlier versions.', { live: 'memory' }),
@@ -57,9 +57,9 @@ export const TYPES = Object.freeze({
   network_operations: T('Network Operations Center', 'glass', 5, panel('relay'), 'Worker machines linked to this colony.', { live: 'relay' }),
   inference_facility: T('Local Inference Facility', 'datacenter', 4, panel('server'), 'Tokens and model time recorded for this world’s tasks, on this computer or another. Scripted (not AI) steps are not counted.', { live: 'inference' }),
   gpu_room: T('GPU Monitoring Room', 'datacenter', 2, panel('server'), 'Graphics cards, their memory and memory in use where the driver reports them.', { live: 'graphics' }),
-  cybersecurity_hq: T('Cybersecurity Headquarters', 'brutalist', 8, panel('approvals'), 'Approvals waiting for you and the calls already decided.', { live: 'approvals' }),
+  cybersecurity_hq: T('Cybersecurity Headquarters', 'brutalist', 8, panel('security'), 'Alerts, who may do what, connections and secret scans.', { live: 'approvals' }),
   dev_studio: T('Software Development Studio', 'studio', 5, panel('lab'), 'Each project\'s repository and checks.', { live: 'lab' }),
-  diagnostics_lab: T('System Diagnostics Laboratory', 'lab', 3, panel('staff'), 'Local tool discovery and counts from imported transcripts.', { live: 'lab' }),
+  diagnostics_lab: T('System Diagnostics Laboratory', 'lab', 3, panel('maintenance'), 'Health checks of this world and this computer, and the repairs on offer.'),
   // Creative District
   design_studio: T('Design Studio', 'studio', 5, panel('layout'), 'Furnish rooms in the Layout Studio.'),
   asset_library: T('Asset Library', 'archive', 3, panel('ecosystem'), 'The Ecosystem Wing.'),

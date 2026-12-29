@@ -41,6 +41,9 @@ import { createArrival } from './cinematic.mjs';
 import { applyDisplay, currentDisplay, currentSky, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
+import { maintenancePanel } from './maintenance-panel.mjs';
+import { timeMachinePanel } from './time-machine-panel.mjs';
+import { securityPanel } from './security-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate, HOME, VIEW, iso, inAtrium, clampZoom, panBy } from './world.mjs';
@@ -54,6 +57,7 @@ import { cityView } from './city/view.mjs';
 import { cityPanel } from './city/panel.mjs';
 import { stationPanel } from './station-panel.mjs';
 import { homeView } from './home/view.mjs';
+import { holdOf } from '../core/hold.mjs';
 import { homePanel } from './home/panel.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -85,7 +89,7 @@ const date = (x) => new Date(x).toLocaleString();
 const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
-let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let data = { projects:[], receipts:[], events:[], jobs:[], paused:false, hold:holdOf() };
 let screensaver, retro;
 const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
@@ -118,7 +122,7 @@ function openCityApp(id,arg=null){
 $('city-open')?.addEventListener('click',()=>{const on=!cityDesk?.active();$('city-open').setAttribute('aria-pressed',String(on));void cityDesk?.toggle();});
 // The owner's own room. It covers the station below the mast; the mast, with its Stop button, stays.
 const homeDesk=$('home-layer')?homeView({layer:$('home-layer'),call,say,still,hasPanel:(id)=>hasPanel(id),open:(id)=>openPanel(id),
-  data:()=>({worldId:data?.worldId??null,worldLabel:$('world-context')?.textContent??'',projectId:selected,projects:data?.projects??[],crew:data?.crew??[],paused:!!data?.paused,receipts:data?.receipts??[],jobs:data?.jobs??[]}),
+  data:()=>({worldId:data?.worldId??null,worldLabel:$('world-context')?.textContent??'',projectId:selected,projects:data?.projects??[],crew:data?.crew??[],paused:!!data?.paused,hold:data?.hold,receipts:data?.receipts??[],jobs:data?.jobs??[]}),
   closed:()=>{coverStation(false);$('home-open')?.setAttribute('aria-pressed','false');}}):null;
 // What lies under the room cannot be reached while it is open.
 function coverStation(on){for(const part of $('home-layer')?.parentElement?.children??[])if(part!==$('home-layer')){if(on)part.setAttribute('inert','');else part.removeAttribute('inert');}}
@@ -161,12 +165,14 @@ for(const d of DISTRICTS){
   b.dataset.district=d.id;b.style?.setProperty?.('--district',d.color);
   $('district-strip')?.append(b);strip[d.id]=b;
 }
-const RUN_LABEL={idle:'IDLE',running:'RUN IN PROGRESS',paused:'DISPATCH STOPPED',queued:'NIGHT SHIFT QUEUED'};
+const RUN_LABEL={idle:'IDLE',running:'RUN IN PROGRESS',paused:'DISPATCH STOPPED',held:'HELD BY SAFE MODE',queued:'NIGHT SHIFT QUEUED'};
+// Safe mode holds every run, but Stop All stays a saved choice of its own, so the two are never said as one.
+const stopped=()=>!!(data.safe?data.stopped:data.paused);
 function renderRunState(){
   const lamp=$('run-state');if(!lamp)return;
   const queued=(data.jobs??[]).filter((j)=>j.status==='queued').length;
   const agentsBusy=(data.crew??[]).some((m)=>m.agent&&m.status==='active'); // a Command Mode agent mid-step is real work
-  const state=live||agentsBusy?'running':data.paused?'paused':queued?'queued':'idle';
+  const state=live||agentsBusy?'running':stopped()?'paused':data.paused?'held':queued?'queued':'idle';
   lamp.dataset.state=state;$('run-label').textContent=RUN_LABEL[state];
 }
 const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed',
@@ -224,7 +230,7 @@ function renderShell(){
     if(!log.children.length)log.append(node('li','Nothing recorded yet.',{class:'muted'}));
   }
   const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
-  set('hud-dispatch',data.paused?'DISPATCH STOPPED':'DISPATCH ON');
+  set('hud-dispatch',stopped()?'DISPATCH STOPPED':data.paused?'HELD BY SAFE MODE':'DISPATCH ON');
   set('hud-receipts','RECEIPTS '+data.receipts.length);
   set('hud-shifts','NIGHT SHIFTS QUEUED '+(data.jobs??[]).filter((j)=>j.status==='queued').length);
   set('hud-crew','CREW '+crew.length);
@@ -263,6 +269,10 @@ function say(msg=''){ notes.textContent=msg; say.at=performance.now(); }
 async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
+  data.hold??=holdOf({safe:data.safe,stopped:data.safe?data.stopped:data.paused});
+  // Safe mode is said across the top for as long as it lasts.
+  const bar=$('safe-bar');
+  if(bar){bar.hidden=!data.safe;bar.textContent=data.safe?'SAFE MODE · agents, schedules, plugins and links are off until you restart':'';}
   if(prior && prior!==data.worldId){
     finder.forget();
     expansion=null; if(overlay==='expansion')overlay=null;
@@ -536,6 +546,9 @@ async function toggleMap3d(){
   map3dNo=null;
   try{applyDisplay((await call('displaySet',{map:on?'flat':'3d'})).prefs);}catch(e){say(e.message);return;}
   syncMap3d();
+  // Open settings show the choice made here: its radio, and which profile now matches.
+  for(const input of panel?.querySelectorAll('input[name="display-map"]')??[])input.checked=input.getAttribute('value')===currentDisplay().map;
+  panel?.querySelector('[data-setting="profile"]')?.refresh();
   if(map3dOn())say('The colony map is in 3D. Drag to turn it.');
   else if(on)say('The colony map is flat again.');
 }
@@ -956,8 +969,8 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  const ctx={displayApplied:()=>syncMap3d(),enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused,hold:data.hold};
+  const modules={maintenance:maintenancePanel,timemachine:timeMachinePanel,security:securityPanel,home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -981,15 +994,6 @@ function mountSection(holder,id){
       const sealedInbox=node('section'); holder.append(sealedInbox);
       void sealedReceiptInbox(sealedInbox,{...ctx,projectId:selected}).catch(e=>{if(sealedInbox.isConnected)sealedInbox.append(text(e.message));});
     }
-    return;
-  }
-  if(id==='maintenance'){
-    holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
-      text('Files in project workspaces are not included. They are in this world’s folder, under harness/workspaces: keep them in their own Git repository or copy them yourself.',true),
-      text('To restore, run node scripts/restore-backup.js BACKUP_FOLDER NEW_PROFILE_FOLDER from the LIMINAL OS source code. It always writes a new profile folder and leaves this world as it is. Start LIMINAL OS with LIMINAL_2D_PROFILE set to that folder to open it.',true),
-      button('Export verified world backup…',()=>act(async()=>{
-        const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
-      }),true));
     return;
   }
   // A redraw that follows the person's own action (busy) freezes the old section; any other redraw
@@ -1041,17 +1045,19 @@ function render(live=false){
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
-  stop.textContent=data.paused?'Resume dispatch':'Stop All';
-  stop.setAttribute('aria-pressed',String(data.paused));
+  stop.textContent=stopped()?'Resume dispatch':'Stop All';
+  stop.setAttribute('aria-pressed',String(stopped()));
+  // Resuming is refused in safe mode, so the button is not offered as if it could.
+  stop.disabled=!!data.safe&&stopped();
   Object.entries(dirs).forEach(([id,el])=>{
     if(id===room) el.setAttribute('aria-current','location'); else el.removeAttribute('aria-current');
   });
   const content=[];
   if(overlay){
     // A panel that is already open keeps its section on screen while the next one is made, so a
-    // live event does not flash it empty. The World Directory and Maintenance build themselves in
-    // place, so they start from an empty holder.
-    const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
+    // live event does not flash it empty. The World Directory builds itself in place, so it starts
+    // from an empty holder.
+    const kept=shown?.overlay===overlay&&shown.holder.isConnected&&overlay!=='worlds';
     const holder=kept?shown.holder:node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=cityDesk?.active()?'Back to the city':mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
@@ -1071,7 +1077,7 @@ function render(live=false){
     content.push(title('Atrium'),text('The night cycle is on and the directory kiosk is lit. Claim a disposable storefront, put the test bench to work on a real documentation check, and collect the receipt at Customer Service.'),
       row(button('Visit storefront',()=>go('shop'),true),button('Walk to Passage Gate',()=>go('passage'))),
       node('h3','Local workspace'), box(text(data.projects.length+' sample storefront(s) · '+data.receipts.length+' check receipt(s)'),
-        text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
+        text(data.hold.kind?data.hold.words+' Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
     if(data.events.length){ const list=node('ul');
       const names=EVENT_NAMES;
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
@@ -1096,7 +1102,7 @@ function render(live=false){
     else{
       content.push(box(node('h3',projectLabel(selected)),text('Read only README.md and docs/*.md in the sample. Check the original, test an in-memory draft and record the evidence. No shell, network, model, writes to the sample or merges.'),text('Cloud limit: $0. No schedule.',true)),
         row(button('Approve and run local check',()=>act(async()=>{const result=await call('run',selected,true); await refresh(); await showReceipt(result.id);}),true,data.paused)));
-      if(data.paused) content.push(text('Dispatch is stopped. Use Resume dispatch to allow a check.',true));
+      if(data.paused) content.push(text(data.hold.words+' No check can run until then.',true));
       content.push(modelControls(),nightControls());
     }
   }else if(room==='outbox'){
@@ -1181,7 +1187,7 @@ $('finder-open').addEventListener('click',()=>{if(!arrival.active())finder.open(
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
-    const pausing=!data.paused;
+    const pausing=!stopped();
     await call('pause',pausing); await refresh(); render(); focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){say(error.message);}
@@ -1401,7 +1407,7 @@ try {
     !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
   retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
     snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
-      receipts:data.receipts.length, paused:data.paused}) });
+      receipts:data.receipts.length, paused:data.paused, dispatch:stopped()?'PAUSED':data.paused?'HELD BY SAFE MODE':'ON'}) });
   screensaver = idleCourt(window, () => retro?.active() || blocked());
   await arrival.start();
 }

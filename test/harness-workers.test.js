@@ -230,6 +230,34 @@ test('the colony says plainly why it cannot run a worker job', async (t) => {
   assert.equal(h.all('SELECT count(*) n FROM worker_jobs')[0].n, 0);
 });
 
+test('a job that fails on a worker says which worker and why, in the colony', async (t) => {
+  const { h, r, project } = await colony(t);
+  await worker(t, h, { name: 'pi-five', execute: async () => { throw Error('the model ran out of memory'); } });
+  const agent = h.createAgent({ name: 'Ada', provider: onWorker(script({ say: 'never' })) });
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Heavy', goal: 'Heavy' });
+  await r.idle();
+  await until(() => h.task(task.id).status === 'failed');
+  assert.match(h.task(task.id).error, /pi-five: the model ran out of memory/);
+  assert.match(h.workers.recent()[0].error, /the model ran out of memory/);
+  assert.match(h.events.list({ taskId: task.id, limit: 500 }).find(e => e.type === 'worker.job' && e.data.outcome === 'failed').data.reason, /pi-five: the model ran out of memory/);
+});
+
+test('a worker with no free slot is not given a second job', async (t) => {
+  const { h } = await colony(t);
+  const started = [];
+  await worker(t, h, { execute: () => new Promise((resolve) => started.push(() => resolve({ text: 'ok', toolCalls: [], model: 'scripted', usage: {} }))) });
+  assert.equal(h.workers.list()[0].concurrency, 1);
+  const ask = () => h.workers.chat(providers.validate(onWorker(script({ say: 'x' }))), { messages: [{ role: 'user', content: 'hi' }], tools: [] });
+  const first = ask(), second = ask();
+  await until(() => started.length === 1);
+  await new Promise((done) => setTimeout(done, 200));
+  assert.deepEqual(h.workers.recent().map(j => [j.status, j.attempts]).sort(), [['leased', 1], ['queued', 0]], 'the second waits in the colony, not sent to be refused');
+  started[0]();
+  await until(() => started.length === 2);
+  started[1]();
+  await Promise.all([first, second]);
+});
+
 test('a worker checks each job again: only models it offers, plain messages', async () => {
   const caps = { needs: ['model:scripted', 'model:ollama'], models: ['qwen3:8b'] };
   const msgs = [{ role: 'user', content: 'hi' }];

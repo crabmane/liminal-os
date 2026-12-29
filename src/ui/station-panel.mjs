@@ -2,6 +2,8 @@
 // from what this world has recorded, and the seal over that record. The panel shows only what stationState() reports; "unknown" and
 // "not recorded" are written out, never drawn as zero or as open.
 
+import { nameAll } from './names.mjs';
+
 const when = (ms) => new Date(ms).toLocaleString();
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 let search = '';
@@ -63,8 +65,10 @@ export async function stationPanel({ call, node, button, row, box, text, say, ac
   const quests = box(node('h3', 'Quest Board'), text(bossLine(state.boss)),
     text('A quest finishes only when this world records the matching event after you put it up. There is no button to finish one. A scripted demo task does not count.', true));
   if (!state.quests.length) quests.append(text('No quests are up.', true));
+ // Quests may share a title; the button then says which by the quest's own id.
+  const titles = nameAll(state.quests);
   for (const q of state.quests) quests.append(text(questLine(q, state.kinds), true),
-    row(button('Take down ' + q.title, () => act(async () => { await call('stationQuestRemove', q.id, q.title); say('Quest taken down.'); }))));
+    row(button('Take down ' + titles.get(q.id), () => act(async () => { await call('stationQuestRemove', q.id, q.title); say('Quest taken down.'); }))));
   quests.append(textField('quest-title', 'Quest', 120), field('quest-kind', 'Finishes when', kind), field('quest-subject', 'Which one', subject),
     row(button('Put up the quest', () => act(async () => {
       await call('stationQuestAdd', { title: value('quest-title'), kind: kind.value, subject: subject.value || null }); say('Quest put up.');

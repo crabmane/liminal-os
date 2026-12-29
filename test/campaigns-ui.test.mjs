@@ -63,7 +63,8 @@ test('no two controls of the Campaign Desk are called the same, whatever a piece
   for (const title of titles) { api.harnessPieceAdd(spring.id, { kind: 'post', title, body: 'Words.' }); await pause(); }
   const kept = () => api.harnessCampaign(spring.id).list.map(p => p.title);
   assert.deepEqual(kept(), titles, 'the titles are kept as they were written');
-  const named = ['Spring (2)', 'new campaign (2)', 'state of Spring (2)', 'Tide', 'Tide for good (2)', 'Caf\u00e9', 'Cafe\u0301 (2)', 'Spring and its 8 pieces (2)'];
+  // Each of these reads like another control, so each carries the start of its own id.
+  const named = api.harnessCampaign(spring.id).list.map(p => p.title + ' (' + p.id.slice(0, 6) + ')');
 
   let page = await draw();
   assert.deepEqual(page.names.filter(n => n.startsWith('Open ')), ['Open Spring', 'Open Tide']);
@@ -92,9 +93,9 @@ test('no two controls of the Campaign Desk are called the same, whatever a piece
   await page.press('Keep Spring');
   page = await draw();
   // "Remove Tide for good" is the second press on the piece titled Tide, and on nothing else.
-  await page.press('Remove Tide');
+  await page.press('Remove ' + named[3]);
   page = await draw();
-  await page.press('Remove Tide for good');
+  await page.press('Remove ' + named[3] + ' for good');
   assert.deepEqual(kept(), titles.filter(x => x !== 'Tide'));
   page = await draw();
   await page.press('Close Spring');

@@ -784,7 +784,8 @@ async function repoCommand(h, sub, rest, o, out) {
       if (!s.available) { out('Git is not installed (or not on PATH).'); return 1; }
       if (!s.repo) { out(`${p.name} has no repository. Start one with: repo init ${p.name}`); return 0; }
       out(`${p.name}: branch ${s.branch || '?'}, ${s.commits} commit(s) since it started${s.source ? `, imported from ${s.source}` : ''}`);
-      out(s.clean ? 'No uncommitted changes.' : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      out(!s.changes.length ? (s.nested.length ? 'No other uncommitted changes.' : 'No uncommitted changes.') : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      for (const f of s.nested) out(`${f}: nested repository, contents not checked`);
       return 0;
     }
     case 'init': { d.init(p.id); out(`Started a repository in ${p.workspace}`); return 0; }
@@ -792,6 +793,7 @@ async function repoCommand(h, sub, rest, o, out) {
       if (!o.from) throw Error('Use: repo import <project> --from <repository folder>');
       const s = await d.importRepo(p.id, path.resolve(o.from));
       out(`Copied ${s.source} into ${p.name} (branch ${s.branch}). The copy has no remote; the original is untouched.`);
+      if (s.pointers) out(`${s.pointers} Git LFS file(s) were left as pointer files: the app runs no Git filters.`);
       return 0;
     }
     case 'diff': { const x = d.diff(p.id, { file: o.file ?? null }); out(x.empty ? 'No changes against the last commit.' : `${x.stat}\n\n${x.text}`); return 0; }

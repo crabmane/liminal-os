@@ -2,6 +2,7 @@
 // the computer and reaches no network; everything it does goes through `host` (docs/home/YOUR_ROOM.md).
 // This file is the shell only: start screen, wallpaper, icons, windows and taskbar. The programs are
 // in apps/. Words from agents, notes and pictures are only ever set as text.
+import { nameAll, heardAs } from '../names.mjs';
 import { INKS, DOTS, ACCENTS, DEFAULT_DESK } from '../../core/home/room.mjs';
 import { APPS } from './apps/index.mjs';
 
@@ -244,8 +245,11 @@ export function createPc(host) {
     iconsKey = key;
     const had = [...icons].find(([, i]) => i.node === doc.activeElement)?.[0];
     icons = new Map(); ui.icons.replaceChildren();
+    // Notes and pictures may share a name, with each other or with a program, which keeps its own.
+    const names = nameAll(list.filter((e) => e.arg !== undefined), { label: (e) => e.name, mark: (e) => e.arg, reserved: list.filter((e) => e.arg === undefined).map((e) => e.name) });
     for (const e of list) {
       const node = button(null, () => select(e.id), { class: 'pc-icon', 'data-icon': e.id, title: e.name });
+      if ((names.get(e.id) ?? e.name) !== e.name) heardAs(node, names.get(e.id));
       node.append(dotCanvas(doc, e.art[0], e.art[1], 'pc-art'), el('span', e.name, { class: 'pc-icon-name' }));
       node.addEventListener('dblclick', () => openApp(e.app, e.arg));
       draggable(node, () => { select(e.id); return { x: PAD + icons.get(e.id).at[0] * CELL[0], y: PAD + icons.get(e.id).at[1] * CELL[1], to: null }; },

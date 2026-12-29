@@ -22,7 +22,7 @@ export async function academyPanel(ctx){
   // control name of its own for as long as it exists, retired or already used, and none takes the
   // name of this page's own "Save instruction".
   const named=nameAll([...book.instructions,...book.retired],{reserved:['instruction']});
-  const asked=nameAll(book.corrections,{id:c=>c.reviewId,label:c=>'Make this a standing instruction for '+c.agentName,made:c=>c.at});
+  const asked=nameAll(book.corrections,{id:c=>c.reviewId,label:c=>'Make this a standing instruction for '+c.agentName});
   const whom=x=>x.scope==='colony'?'Everyone':SCOPE[x.scope].replace(/^(One|A) /,'')+': '+(x.ownerName??'removed');
 
   out.append(text('Agents read these at the start of each task. That is how a correction sticks: by reading, every time.'),

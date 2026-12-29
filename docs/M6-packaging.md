@@ -45,7 +45,7 @@ Seed and inspect the sample in the older version. The second launch is the curre
 
 ## Recover a selected world's backup
 
-In the 2D app, switch to the world you want and open **Maintenance → Export verified world backup…**. Select a parent directory you control. The app creates a new `liminal-world-backup-…` folder. Keep the entire folder together and private: notes, receipts, local sample content and Studio evidence are not encrypted by the backup.
+Since Project Infinity phase 2 the app makes backups on the **Time Machine** page, as one file that can be sealed: [Backups and the Time Machine](infinity/BACKUPS.md). What follows describes the folders earlier versions made under **Maintenance**; they still restore. Such a backup is a `liminal-world-backup-…` folder. Keep the entire folder together and private: notes, receipts, local sample content and Studio evidence are not encrypted by the backup.
 
 The new format includes the selected world's workflow/receipt database, its allowlisted sample files and any initialized Staff Tower, housing and ecosystem databases. It captures SQLite state through standalone snapshots (including committed data still in the WAL), not by copying live database files and sidecars. It does not copy the multiverse catalogue, other worlds, imported cross-world summaries (bound to the original world identity), raw session transcripts, arbitrary external files, or in-memory model/worker capabilities. Export refuses oversized or redirected inputs. It is a selected-world snapshot, not a whole-computer backup.
 

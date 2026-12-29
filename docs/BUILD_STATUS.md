@@ -1,5 +1,21 @@
 # Build status
 
+## Project Infinity, phase 2: backups that hold the work, the app's own health, and who may do what
+
+The second phase of the owner's directive of 2026-12-29 ([docs/infinity](infinity/README.md)). Not a published release. No saved data changed its shape; a backup has a new form, and older ones still restore.
+
+- **Time Machine.** A backup of a world is one file with its databases and the files of its projects, sealed with a passphrase if wanted, by hand or on a schedule. The 64 MB wall is gone. The page checks a backup, looks inside, says what differs from now, and brings back one file, one project, missing memories, chosen workflows or the whole world. Nothing on disk is replaced unless what stands there is in a safety backup. What is in a backup and what is not: [Backups and the Time Machine](infinity/BACKUPS.md).
+- **Maintenance** checks databases, settings files, the runner, the worker link, schedules, failed tasks, disk space, the last backup, the record's seal, memory growth and needed programs. A check that did not run says "not checked", never "good". Four repairs run after a confirm step. A diagnostic report can be saved; keys, names and folders are not in it.
+- **Safe mode.** After two starts that did not finish the app offers to start with agents, schedules, plugins and links held. It says so across the top, and nothing saved is changed. A window that dies is opened again once.
+- **Security Center.** What each agent, plugin, worker and service may do, with a button that narrows it; every connection the main process made (host, purpose, result; never a path or a text); secrets left in a project, by file and line, never by value; alerts that stay until dismissed. Asking whether this Electron has published faults sends one request, on a press.
+- **Checks in a sandbox.** On Linux with bubblewrap a project's check can run without the network and without the owner's files. Windows and macOS have none, and the page says so.
+- **Performance profiles.** One choice sets effects, map, city graphics and agent tasks at once, with one undo. It never touches motion, size, light or sound.
+- **The Workflow Graph and the Stockroom** saved a new copy of a recipe again and again while their page was open, and their buttons did nothing. The saves came from drawing the page. Both are fixed, and a test now draws every page and fails when drawing runs an action. Copies saved before stay in the list; they are harmless.
+- **Heard by name.** Controls that repeat for each record are named after it, on every page, and the name stays with the record.
+- **Thirty-odd claims now have a proof** that had none, among them the app without any network after its start.
+
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL, together with main as of PR 277: 1,487 tests, 1,486 passed, none failed, one skipped; the window run passed all 117, the city's window run all 81 and its 2D run all 43. Four rounds of review by someone who did not write the part made 114 findings; each is fixed or named in the [roadmap](infinity/ROADMAP.md). Not checked: Windows and macOS disks by hand (folding of case and Unicode forms is tested with a stand-in disk), the native dialogs, a screen reader, and a real crash of the window.
+
 ## Project Infinity, phase 1: the audit, one list of panels, and fifteen faults
 
 The owner's directive of 2026-12-29 asks to extend the app in 21 areas and eight phases. Plan, counts and how to carry on: [docs/infinity](infinity/README.md). Not a published release. No saved data changed its shape.

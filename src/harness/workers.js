@@ -15,6 +15,7 @@
 //    given to another (at most three tries). Tools still run here, with approvals.
 const tls = require('node:tls');
 const net = require('node:net');
+const netLog = require('../core/net-log');
 const os = require('node:os');
 const { randomBytes, randomUUID, createHmac } = require('node:crypto');
 const { ensureToken } = require('./auth');
@@ -192,7 +193,7 @@ class Workers {
       server.maxConnections = MAX_SOCKETS;
       server.on('connection', (raw) => { this.sockets.add(raw); raw.once('close', () => this.sockets.delete(raw)); });
       server.on('secureConnection', (socket) => this.accept(socket));
-      server.on('tlsClientError', () => { this.refused++; });
+      server.on('tlsClientError', (e, s) => { this.refused++; netLog.record({ to: { host: s?.remoteAddress, port: s?.remotePort }, why: 'worker-link', by: 'relay', result: 'refused', code: 'HANDSHAKE' }); });
       await new Promise((resolve, reject) => {
         server.once('error', (e) => reject(Object.assign(Error(e.code === 'EADDRINUSE' ? `Port ${port} on ${host} is already in use. Choose another port.` : e.code === 'EADDRNOTAVAIL' ? `${host} is no longer an address of this computer.` : String(e.message || e)), { why: e.code === 'EADDRINUSE' ? 'busy' : e.code === 'EADDRNOTAVAIL' ? 'away' : null }))); // `why`, not `code`: the window is shown only the code of an error that has one
         server.listen(port, host, resolve);
@@ -285,6 +286,7 @@ class Workers {
   accept(socket) {
     const who = socket.liminal;
     if (!who || !this.server) return socket.destroy();
+    netLog.record({ to: { host: socket.remoteAddress, port: socket.remotePort }, why: 'worker-link', by: 'relay', result: 'ok' });
     socket.setNoDelay(true);
     socket.on('error', () => {});
     const timer = setTimeout(() => socket.destroy(), HELLO_MS);

@@ -87,7 +87,7 @@ body{background:var(--bg);min-height:100vh;display:flex;flex-direction:column}
 .run-state{display:flex;align-items:center;gap:8px;font:700 11px var(--pixel);letter-spacing:.12em;padding:6px 10px;background:#0a1228;box-shadow:inset 0 0 0 2px #22325a}
 .lamp{display:inline-block;width:10px;height:10px;background:#33415f;box-shadow:inset 0 0 0 2px #1b2440}
 .run-state[data-state="running"] .lamp,.lamp.on{background:var(--cyan);box-shadow:0 0 8px var(--cyan),inset 0 0 0 2px #b8fff9;animation:blink 1s steps(2) infinite}
-.run-state[data-state="paused"] .lamp{background:#ff8f6b;box-shadow:0 0 6px #ff8f6b}
+.run-state[data-state="paused"] .lamp,.run-state[data-state="held"] .lamp{background:#ff8f6b;box-shadow:0 0 6px #ff8f6b}
 .run-state[data-state="queued"] .lamp{background:var(--accent);box-shadow:0 0 6px var(--accent)}
 @keyframes blink{50%{opacity:.45}}
 button,select{background:#16234a;border:0;box-shadow:inset 0 0 0 2px #31477d,0 2px 0 #050915;border-radius:0;font-family:var(--pixel);font-size:13px}
@@ -733,3 +733,15 @@ body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:
 .map3d-bar button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
 /* The card of a picked crew member stands on the switch, not over it. */
 body[data-map="colony"] .inspect{bottom:calc(var(--bar-h,54px) + 62px)}
+/* Safe mode bar and the Maintenance page. */
+.safe-bar{margin:0;padding:8px 14px;background:#ffcc66;color:#1a1200;font-weight:700;text-align:center}.safe-bar[hidden]{display:none}
+.maintenance .health{list-style:none;padding:0}.maintenance .health li{border-left:4px solid #5b6f9c;padding:4px 10px;margin:8px 0}.maintenance .health li[data-state=attention]{border-color:#ffcc66}.maintenance .health li[data-state=bad]{border-color:#ff8f8f;border-left-style:double;border-left-width:8px}.maintenance .health li p{margin:4px 0;overflow-wrap:anywhere}
+/* Comfort and display: performance profiles */
+.profiles [data-profile]{border-top:1px solid #2c3a66;padding:6px 0}
+.profiles [data-profile] p{margin:2px 0;overflow-wrap:anywhere}
+.time-machine .archive{list-style:none;padding:0}.time-machine .archive li{border-left:4px solid #5b6f9c;padding:4px 10px;margin:8px 0}.time-machine .archive p{margin:4px 0}
+.time-machine label{display:block;margin:.3rem 0}.time-machine input[type=text],.time-machine input[type=password],.time-machine select{max-width:100%}.time-machine li,.time-machine p,.time-machine h4{overflow-wrap:anywhere}
+.time-machine .project,.time-machine .opened{border-top:1px solid #475b80;padding-top:6px;margin-top:8px}.time-machine .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.time-machine .compare pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;border:1px solid #475b80;padding:6px}
+.security .alerts{list-style:none;padding:0}.security .alerts li{border-left:4px solid #5b6f9c;padding:4px 10px;margin:8px 0}.security .alerts li[data-level=attention]{border-color:#ffcc66}.security li,.security p{overflow-wrap:anywhere}
+.security .reach{container-type:inline-size}.security table{border-collapse:collapse;width:100%}.security th,.security td{border:1px solid #475b80;padding:.2rem .45rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}.security td ul{margin:0;padding-left:1.1em}
+@container (max-width:560px){.security table,.security tbody,.security tr,.security td{display:block}.security th{display:none}.security tr{border:1px solid #475b80;margin:8px 0}.security td{border:0}.security td::before{content:attr(data-label) ": ";font-weight:bold}}

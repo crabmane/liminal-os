@@ -8,6 +8,7 @@ import { applyDisplay, playCue, cueFor, CUE_NAMES, lightAt } from '../src/ui/com
 
 const require = createRequire(import.meta.url);
 const display = require('../src/core/display.js');
+const { tempDir } = require('./tempdir.js');
 
 // A pretend AudioContext that records the tones asked of it. The page keeps the first one it makes,
 // so both tests share one list.
@@ -53,6 +54,20 @@ test('sound cues: which events call for one, and nothing plays unless sound is o
   assert.equal(playCue('done', { now: 3e6 + 1300 }), true);
   applyDisplay(display.normalize({ sound: { on: true, volume: 0 } }));
   assert.equal(playCue('done', { now: 4e6 }), false, 'volume 0 plays nothing');
+  applyDisplay(display.normalize());
+});
+
+test('a fresh profile makes no sound until it is chosen, and each kind of cue can be silenced alone', (t) => {
+  keepGlobals(t, 'AudioContext');
+  globalThis.AudioContext = fakeAudio();
+  const fresh = display.load(tempDir('liminal-sound-'));
+  assert.equal(fresh.sound.on, false);
+  applyDisplay(fresh);
+  CUE_NAMES.forEach((cue, i) => assert.equal(playCue(cue, { now: 1e7 + i * 5000 }), false, cue + ' before anything was chosen'));
+  CUE_NAMES.forEach((silenced, i) => {
+    applyDisplay(display.merge(fresh, { sound: { on: true, [silenced]: false } }));
+    CUE_NAMES.forEach((cue, j) => assert.equal(playCue(cue, { now: 2e7 + i * 50000 + j * 5000 }), cue !== silenced, cue + ' with ' + silenced + ' silenced'));
+  });
   applyDisplay(display.normalize());
 });
 

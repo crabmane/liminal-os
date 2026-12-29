@@ -8,6 +8,7 @@ import { createRenderer } from '../city/gl.mjs';
 import { createDetail, worthTrying, drawsInSoftware } from '../city/cine/detail.mjs';
 import { drawPlan, drawPiece, readPlan, turnRoom, turnBack, RISE, MARK } from './plan.mjs';
 import * as S from './scene.mjs';
+import { nameAll } from '../names.mjs';
 import { createPc, appWide } from './pc.mjs';
 
 const WALK = 2.6, SPIN = 2.4, STEP = 0.1, NEAR = 1.5, REACH = 2.6; // metres a second, turns, the grid of the hand, how near something is used, and how far in first person
@@ -588,8 +589,8 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     ui.list.replaceChildren(...list.map((p) => { const b = button(null, () => take(p.id), { class: 'home-piece', 'data-part': p.id, 'data-key': 'part-' + p.id, 'aria-pressed': String(hand?.part === p.id) }); b.append(thumb(p.id), node('span', p.name)); return b; }));
     if (!list.length) ui.list.append(node('p', 'Nothing by that name. Try another word.'));
     for (const b of ui.groups.children) b.setAttribute('aria-pressed', String(!words.length && b.getAttribute('data-key') === 'group-' + group));
-    const seen = new Map();
-    ui.here.replaceChildren(...room.things.map((t) => { const n = (seen.get(t.part) ?? 0) + 1; seen.set(t.part, n); const li = node('li'); li.append(button(called(t) + (n > 1 ? ' ' + n : ''), () => { choose(t.id); ui.card.querySelector('button')?.focus?.(); }, { 'data-thing': t.id, 'data-key': 'here-' + t.id, 'aria-pressed': String(t.id === chosen) })); return li; }));
+    const names = nameAll(room.things, { label: called });
+    ui.here.replaceChildren(...room.things.map((t) => { const li = node('li'); li.append(button(names.get(t.id), () => { choose(t.id); ui.card.querySelector('button')?.focus?.(); }, { 'data-thing': t.id, 'data-key': 'here-' + t.id, 'aria-pressed': String(t.id === chosen) })); return li; }));
     if (!room.things.length) ui.here.append(node('li', 'Nothing yet.'));
   }
   function finishOf(body, title, list, which) {

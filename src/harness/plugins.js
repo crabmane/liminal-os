@@ -325,7 +325,8 @@ class Plugins {
     return JSON.parse(r.manifest);
   }
   // Enabled plugins with their current manifests.
-  enabled() { return this.h.all('SELECT id, version, digest FROM plugins WHERE enabled=1 ORDER BY installed_at, id').map(r => ({ ...r, manifest: this.manifest(r.id, r.version) })); }
+  // held (safe mode): plugins offer nothing and their switches cannot change.
+  enabled() { return this.held ? [] : this.h.all('SELECT id, version, digest FROM plugins WHERE enabled=1 ORDER BY installed_at, id').map(r => ({ ...r, manifest: this.manifest(r.id, r.version) })); }
   current(id) {
     const r = this.row(id);
     if (!r) throw Error('That plugin is not installed.');
@@ -356,6 +357,7 @@ class Plugins {
 
   // Installs exactly the package the user reviewed: the digest from the preview must match.
   install(files, { digest, source }) {
+    this.changeable();
     if (!['catalog', 'folder'].includes(source)) throw Error('Unknown plugin source.');
     const p = this.preview(files), m = validate(files);
     if (digest !== p.digest) throw Error('This plugin is not the one you reviewed (its contents changed). Review it again before installing.');
@@ -409,7 +411,9 @@ class Plugins {
     }
     return null;
   }
+  changeable() { if (this.held) throw Error('Safe mode is on. Restart the app to change plugins.'); }
   enable(id, on) {
+    this.changeable();
     const p = this.current(id);
     if (on) {
       if (!satisfies(APP_VERSION, p.manifest.compat.app)) throw Error(`${p.manifest.name} ${p.version} needs LIMINAL OS ${p.manifest.compat.app}; this is ${APP_VERSION}.`);
@@ -428,6 +432,7 @@ class Plugins {
     return this.info(id);
   }
   rollback(id, version) {
+    this.changeable();
     const p = this.current(id);
     if (typeof version !== 'string' || !SEMVER.test(version) || version === p.version) throw Error('Choose another installed version.');
     const r = this.h.get('SELECT digest, manifest FROM plugin_versions WHERE plugin=? AND version=?', id, version);
@@ -548,6 +553,7 @@ class Plugins {
   resolve(name) {
     const m = typeof name === 'string' ? TOOL_NAME.exec(name) : null;
     if (!m) return null;
+    if (this.held) return { error: 'Safe mode is on, so plugin tools are off.' };
     const r = this.h.get('SELECT id, version, digest FROM plugins WHERE id=? AND enabled=1', m[1]);
     const t = r && (this.manifest(r.id, r.version).contributes.tools || []).find(x => x.name === m[2]);
     if (!t) return { error: `There is no enabled plugin tool named "${name.slice(0, 60)}".` };

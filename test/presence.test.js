@@ -287,7 +287,7 @@ test('on Linux and macOS only a socket of this account is used', { skip: WIN }, 
 
 test('the file that talks to Discord reads no project, task, agent, memory or key', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/core/presence.js'), 'utf8');
-  assert.deepEqual([...source.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]).sort(), ['./multiverse', 'node:crypto', 'node:fs', 'node:net', 'node:path']);
+  assert.deepEqual([...source.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]).sort(), ['./multiverse', './net-log', 'node:crypto', 'node:fs', 'node:net', 'node:path']);
   assert.ok(source.includes("const { DEFAULT_LABEL } = require('./multiverse');"), 'only the built-in name comes from there');
   const main = fs.readFileSync(path.join(__dirname, '../src/desktop/main.js'), 'utf8');
   assert.deepEqual([...main.matchAll(/presence\??\.(\w+)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2]})`).sort(),

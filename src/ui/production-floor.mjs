@@ -1,3 +1,5 @@
+import { nameAll } from './names.mjs';
+
 // Pure projection of one immutable run or an unstarted blueprint. The Harness owns routing.
 export function lineStats(runs) {
   const done = runs.filter(r => r.status === 'done');
@@ -58,10 +60,12 @@ function drawBelts(line, inspect) {
       floor.append(belt);
     }
   }
+  // Machines of one title are heard with their step id, as their stations are.
+  const names = nameAll(line.steps, {mark: (s) => s.id});
   for (const s of line.steps) {
     const {x,y} = positions.get(s.id), status = stationState(s);
     const g = svg('g', {transform:'translate('+x+' '+y+')', class:'plant-machine', 'data-machine':s.id,
-      'data-phase':status, tabindex:0, role:'button', 'aria-label':s.title+' · '+s.kind+' · '+status});
+      'data-phase':status, tabindex:0, role:'button', 'aria-label':names.get(s.id)+' · '+s.kind+' · '+status});
     g.append(svg('title',{},s.title+' · '+status),
       svg('path',{d:'M-57 -30H50L58 -22V30H-57Z',class:'housing'}),
       svg('path',{d:'M-52 -25h21v22h-21z M-52 22h104',fill:'#0c1821',stroke:'currentColor'}),

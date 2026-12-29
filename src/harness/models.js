@@ -13,6 +13,7 @@
 // - A consumer subscription is not assumed to give programmatic access: only the providers this
 //   app can already call (providers.js) can be on a route.
 const providers = require('./providers');
+const netLog = require('../core/net-log');
 const { TERMINAL } = require('./events');
 
 const MAX_FALLBACKS = 3;
@@ -36,7 +37,7 @@ function describe(c) {
 // A bounded GET that reads JSON. The error never repeats a header, so a key cannot leak through it.
 async function getJSON(url, { headers = {}, timeoutMs = CHECK_TIMEOUT_MS, name }) {
   let res;
-  try { res = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' }); }
+  try { res = await netLog.sent({ to: url, why: 'model', by: 'health' }, () => fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' })); }
   catch (e) { throw Error(e?.name === 'TimeoutError' ? `${name} did not answer within ${Math.round(timeoutMs / 1000)} s.` : `Could not reach ${name} at ${new URL(url).origin}. Is it running?`); }
   if (res.status >= 300 && res.status < 400) { try { await res.body?.cancel(); } catch {} throw Error(`${name} at ${new URL(url).origin} answered with a redirect (HTTP ${res.status}) and was not followed. Check its address.`); }
   if (res.status === 401 || res.status === 403) { try { await res.body?.cancel(); } catch {} throw Error(`${name} refused the key (HTTP ${res.status}).`); }
@@ -73,7 +74,8 @@ async function health(config, { env = process.env, timeoutMs = CHECK_TIMEOUT_MS 
       }
       const j = await getJSON(c.endpoint + '/models', { headers, timeoutMs, name });
       const ids = Array.isArray(j?.data) ? j.data.map(m => m?.id).filter(x => typeof x === 'string') : [];
-      return ids.includes(c.model) ? done(true, `${name} answered and lists ${c.model}.`) : done(null, `${name} answered, but does not list ${c.model}. It is tried when a task uses it.`);
+      const listed = ids.length ? ` Its models: ${ids.slice(0, 10).map(x => x.slice(0, 80)).join(', ')}${ids.length > 10 ? ` and ${ids.length - 10} more` : ''}.` : ' It lists no model.';
+      return ids.includes(c.model) ? done(true, `${name} answered and lists ${c.model}.` + listed) : done(null, `${name} answered, but does not list ${c.model}. It is tried when a task uses it.` + listed);
     }
     return done(null, 'Not asked here. It is tried when a task uses it.');
   } catch (e) { return done(false, String(e.message || e).slice(0, 300)); }

@@ -380,8 +380,8 @@ upgrade fixture. `npm run check`: 768 tests, 767 passed, 1 skipped by design. `x
 accept:ui`: 89 of 89, with a step that saves and removes a retention rule in the real window and
 checks that nothing was deleted. Picture: [evidence/memory-bank.png](evidence/memory-bank.png).
 
-Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before),
-and encrypted backups, which belong to phase 9.
+Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before).
+Encrypted backups came with Project Infinity phase 2: [Backups and the Time Machine](../infinity/BACKUPS.md).
 
 ## Phase 4 — orchestration, scheduling, approvals
 

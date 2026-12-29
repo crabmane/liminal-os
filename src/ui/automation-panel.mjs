@@ -1,4 +1,5 @@
 import { productionFloor } from './production-floor.mjs';
+import { nameAll, heardAs } from './names.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
@@ -50,14 +51,17 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   const gates=state.automation?.approvals??[];
   if(gates.length){
     const list=node('ul',null,{class:'automation-gates'});
+    const gateId=(g)=>g.runId+':'+g.step;
+    const gateNames=nameAll(gates,{id:gateId,label:(g)=>g.workflow+' · '+g.title+' (step '+g.step+')',mark:(g)=>g.runId.slice(0,6)});
     for(const g of gates){
+      const said=gateNames.get(gateId(g));
       const li=node('li',null,{'data-gate':g.runId+':'+g.step});
       li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
-        row(button('Inspect run',()=>act(async()=>{
+        row(heardAs(button('Inspect run',()=>act(async()=>{
           const run=await call('harnessWorkflowRunDetail',g.runId);
           openWorkflow(run.workflowId);auto.run=run.id;
-        })),button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
-          button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
+        })),'Inspect run: '+said),heardAs(button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),'Approve: '+said),
+          heardAs(button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');})),'Deny: '+said)));
       list.append(li);
     }
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
@@ -75,7 +79,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const li=node('li',null,{'data-workflow':w.id,'data-on':String(w.enabled)});
     li.append(node('strong',w.name),
       text(plural(w.steps.length,'station','stations')+' · '+(w.projectName??'missing project')+' · runs '+howItStarts(w)+' · '+(w.enabled?'on':'off')+' · last run '+(w.lastRun?STATUS[w.lastRun.status]??w.lastRun.status:'never'),true),
-      row(button(auto.open===w.id?'Close':'Open',()=>act(async()=>{if(auto.open===w.id)auto.open=null;else openWorkflow(w.id);}))));
+      row(heardAs(button(auto.open===w.id?'Close':'Open',()=>act(async()=>{if(auto.open===w.id)auto.open=null;else openWorkflow(w.id);})),(auto.open===w.id?'Close ':'Open ')+w.name)));
     list.append(li);
   }
   out.append(list);
@@ -127,6 +131,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   }
   // The line: one column per depth, a station per step, each saying what it waits for.
   function diagram(w,statusOf){
+    const names=stationNames(w.steps);
     const depth=w.layers, cols=Math.max(...Object.values(depth))+1;
     const line=node('div',null,{class:'automation-line',role:'list','aria-label':'Stations of '+w.name});
     for(let c=0;c<cols;c++){
@@ -138,6 +143,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
         st.append(node('strong',s.title),node('span',who,{class:'muted'}),
           node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
           node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
+        // Two stations of one title are told apart by step id; the rest of what is shown stays in the name.
+        if(names.get(s.id)!==s.title)heardAs(st,[names.get(s.id),...[...st.querySelectorAll('span')].map((x)=>x.textContent)].join(', '));
         st.addEventListener('click',()=>act(async()=>{auto.step=auto.step===s.id?null:s.id;}));
         col.append(st);
       }
@@ -167,10 +174,12 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   function runList(runs){
     if(!runs.length)return text('No runs yet.',true);
     const ul=node('ul',null,{class:'automation-runs'});
+    // The list is cut to the newest runs, so each name carries the start of the run's own id.
+    const when=(r)=>new Date(r.startedAt).toLocaleString()+' ('+r.id.slice(0,6)+')';
     for(const r of runs.slice(0,10)){
       const li=node('li',null,{'data-run':r.id,'data-status':r.status});
       li.append(node('span',new Date(r.startedAt).toLocaleString()+' · '+r.trigger+' · '+(STATUS[r.status]??r.status)+(r.error?' · '+r.error:'')),
-        button(auto.run===r.id?'Hide':'Details',()=>act(async()=>{auto.run=auto.run===r.id?null:r.id;})));
+        heardAs(button(auto.run===r.id?'Hide':'Details',()=>act(async()=>{auto.run=auto.run===r.id?null:r.id;})),(auto.run===r.id?'Hide the run of ':'Details of the run of ')+when(r)));
       ul.append(li);
     }
     return ul;
@@ -209,7 +218,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     d.append(node('h4','Run of '+new Date(r.startedAt).toLocaleString()+' · '+(STATUS[r.status]??r.status)));
     if(r.input)d.append(text('Input: '+r.input,true));
     if(r.error)d.append(text(r.error));
-    const ul=node('ul');
+    const ul=node('ul'),stepNames=stationNames(r.steps);
     for(const s of r.steps){
       const li=node('li',null,{'data-run-step':s.id});
       li.append(node('strong',s.title+' · '+(STATUS[s.status]??s.status)+(s.attempt>1?' · try '+s.attempt:'')));
@@ -220,8 +229,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       if(s.error)li.append(text(s.error,true));
       if(s.output)li.append(node('pre',s.output,{class:'memory-body'}));
       if(s.status==='waiting')li.append(row(
-        button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),
-        button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');}))));
+        heardAs(button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),'Approve station '+stepNames.get(s.id)),
+        heardAs(button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');})),'Deny station '+stepNames.get(s.id))));
       ul.append(li);
     }
     d.append(ul);
@@ -239,8 +248,9 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(others.length){
       const waits=node('fieldset',null,{class:'automation-after'});
       waits.append(node('legend','Waits for'));
+      const names=stationNames(w.steps);
       for(const o of others){
-        const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+o.title,checked:s.after.includes(o.id)});
+        const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+names.get(o.id),checked:s.after.includes(o.id)});
         tick.addEventListener('change',()=>{s.after=tick.checked?[...s.after,o.id]:s.after.filter((x)=>x!==o.id);});
         const l=node('label');l.append(tick,document.createTextNode(' '+o.title));waits.append(l);
       }
@@ -307,6 +317,9 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     return s;
   }
 }
+
+// Stations may share a title; those are told apart by their step id.
+const stationNames=(steps)=>nameAll(steps,{mark:(s)=>s.id});
 
 // What the harness accepts back: the step as defined, without the defaults it fills in.
 function strip(s){

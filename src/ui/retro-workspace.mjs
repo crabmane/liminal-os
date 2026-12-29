@@ -63,10 +63,10 @@ export function retroWorkspace({ win, node, button, open, weather, snapshot, blo
 
   function refresh() {
     if (blocked()) return close();
-    const { world, jobs, projects, receipts, paused: held } = snapshot();
+    const { world, jobs, projects, receipts, dispatch } = snapshot();
     const report = [
       'STATION / ' + world, '',
-      'Dispatch   ' + (held ? 'PAUSED' : 'ON'),
+      'Dispatch   ' + dispatch,
       'Projects   ' + projects,
       'Jobs       ' + jobs,
       'Receipts   ' + receipts,

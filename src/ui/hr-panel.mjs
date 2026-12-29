@@ -55,6 +55,7 @@ export async function hrPanel(ctx) {
   for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),personnelFile(ctx,book,a,true)));
   const actionsFor=(a,card)=>{
     const manage=button('Assign task',()=>{openCommand(a.id);open('command');});
+    manage.setAttribute('aria-label','Assign task to '+a.name);
     const actions=row(manage);
     const fire=button('Fire '+a.name,async()=>{
       fire.disabled=true;

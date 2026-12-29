@@ -474,3 +474,25 @@ test('the verdict test takes one whole word at the start of the first line that 
   const a = agent('Last', 'x');
   assert.throws(() => wf(h, project, [{ id: 'try', kind: 'agent', agentId: a.id, goal: 'x' }, { id: 'ok', kind: 'condition', after: ['try'], step: 'try', test: 'verdict', value: 'all good' }], { name: 'Two words' }), /a verdict is one word/);
 });
+
+test('a workflow goes out to a file and comes back from it, by the command line', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-wf-file-'));
+  removeLater(dir);
+  const said = [], run = (...args) => main([...args, '--dir', dir], (line) => said.push(line));
+  assert.equal(await run('project', 'add', '--name', 'Garden'), 0, said.join('\n'));
+  const script = path.join(dir, 'script.json');
+  fs.writeFileSync(script, JSON.stringify([{ say: 'ok' }]));
+  assert.equal(await run('agent', 'add', '--name', 'Rivet', '--provider', 'scripted', '--script', script), 0, said.join('\n'));
+  assert.equal(await run('workflow', 'new', '--template', 'release-train', '--project', 'Garden', '--agent', 'Rivet'), 0, said.join('\n'));
+  const file = path.join(dir, 'train.workflow.json');
+  assert.equal(await run('workflow', 'export', 'Release train', '--out', file), 0, said.join('\n'));
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(await run('project', 'add', '--name', 'Orchard'), 0, said.join('\n'));
+  saved.name = 'Orchard train';
+  fs.writeFileSync(file, JSON.stringify(saved));
+  assert.equal(await run('workflow', 'import', '--file', file, '--project', 'Orchard'), 0, said.join('\n'));
+  const h = new Harness(dir);
+  t.after(() => h.close());
+  const back = h.automation.list().find((w) => w.name === 'Orchard train');
+  assert.equal(back.steps.length, saved.steps.length);
+});

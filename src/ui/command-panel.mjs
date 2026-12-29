@@ -1,6 +1,7 @@
 // Command Mode: the Dream Colony's AI agents. Everything here is read from the harness (agents,
 // tasks, tool calls, approvals, events); nothing is drawn as progress that the harness did not
 // record. State lives at module scope because every action re-renders the panel.
+import { nameAll, heardAs } from './names.mjs';
 import { projectTerritories } from './territories.mjs';
 import { focusPlant } from './automation-panel.mjs';
 import { avatar } from './staff-panel.mjs';
@@ -108,7 +109,7 @@ function eventText(e,names,titles){
   }
 }
 
-export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
+export async function commandPanel({call,act,say,open,hold,node,button,row,text,box}){
   const out=node('div',null,{class:'command-mode'});
   out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama, Magnitude, or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
@@ -153,16 +154,20 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   for(const m of workerModels)remote.append(node('option',null,{value:m}));
   out.append(models,remote);
 
-  if(paused)out.append(box(text('Dispatch is stopped, so agents are stopped too. Queued tasks wait until you resume dispatch.')));
+  if(hold?.kind)out.append(box(text(hold.words)));
   if(!state.runner.active)out.append(box(text('Another LIMINAL harness process is running this world’s agents. This window shows what it records.')));
 
   // Approvals first: an agent is waiting on you.
   if(state.approvals.length){
     out.append(node('h3','Waiting for you'));
+    // Each pair of buttons is heard with its agent's name, so two waiting writes are never alike.
+    const asks=nameAll(state.approvals,{label:a=>names[a.agentId]??'an agent'});
     for(const a of state.approvals){
       const card=box(node('strong',(names[a.agentId]??'An agent')+' wants to '+a.tool.replace('_',' ')),node('pre',a.summary));
-      card.append(row(button('Approve this write',()=>act(async()=>{await call('harnessDecide',a.id,'approved');say('Write approved. The agent goes on.');}),true),
-        button('Deny',()=>act(async()=>{await call('harnessDecide',a.id,'denied');say('Write denied. The agent is told.');}))));
+      const yes=button('Approve this write',()=>act(async()=>{await call('harnessDecide',a.id,'approved');say('Write approved. The agent goes on.');}),true),
+        no=button('Deny',()=>act(async()=>{await call('harnessDecide',a.id,'denied');say('Write denied. The agent is told.');}));
+      yes.setAttribute('aria-label','Approve this write: '+asks.get(a.id));no.setAttribute('aria-label','Deny: '+asks.get(a.id));
+      card.append(row(yes,no));
       out.append(card);
     }
   }
@@ -181,7 +186,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   for(const a of state.agents){
     const li=node('li',null,{'data-agent':a.id,'data-state':a.state});
     li.append(avatar(list.ownerDocument,null,avatarSprite(a.avatar)),node('span',a.name+' · '+a.profession+' · '+a.state+' · '+a.providerLabel+(a.leadId?' · reports to '+names[a.leadId]:'')),
-      button(cmd.agent===a.id?'Selected':'Select',()=>act(async()=>{openCommand(a.id);})));
+      heardAs(button(cmd.agent===a.id?'Selected':'Select',()=>act(async()=>{openCommand(a.id);})),(cmd.agent===a.id?'Selected ':'Select ')+a.name));
     list.append(li);
   }
   if(state.agents.length)out.append(list);
@@ -267,7 +272,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       const members=state.agents.filter((a)=>a.departmentId===d.id).map((a)=>a.name);
       const li=node('li',null,{'data-department':d.id});
       li.append(node('span',d.name+' · '+(members.length?members.join(', '):'no agents yet')),
-        button('Remove',()=>act(async()=>{await call('harnessDepartmentRemove',d.id);say('Department '+d.name+' removed. Its agents stay in the colony.');})));
+        heardAs(button('Remove',()=>act(async()=>{await call('harnessDepartmentRemove',d.id);say('Department '+d.name+' removed. Its agents stay in the colony.');})),'Remove '+d.name));
       ul.append(li);
     }
     out.append(ul);
@@ -314,6 +319,8 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       pick('Board department',[['','All departments'],...state.departments.map((d)=>[d.id,d.name])],b.departmentId,(v)=>act(async()=>{b.departmentId=v;}))));
     const columns=await call('harnessBoard',{projectId:b.projectId||null,departmentId:b.departmentId||null});
     const board=node('div',null,{class:'task-board'});
+    // Tasks may share a title, so each is heard by one of its own, whatever the board is filtered to.
+    const taskNames=nameAll([...new Map([...state.tasks,...Object.values(columns).flat()].map((t)=>[t.id,t])).values()]);
     for(const [key,label] of Object.entries(COLUMNS)){
       const list=columns[key]??[], col=node('section',null,{'data-column':key});
       col.append(node('h4',label+' ('+list.length+')'));
@@ -321,10 +328,10 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       for(const t of list.slice(0,12)){
         const u=t.usage, li=node('li',null,{'data-task':t.id,'data-status':t.status,'data-priority':t.priority});
         li.append(node('span',t.title+' · '+(names[t.agentId]??'agent')+' · '+t.status+' · '+u.steps+' step'+(u.steps===1?'':'s')+' · '+u.tokensIn+' in / '+u.tokensOut+' out'+(u.estimated?' (estimated)':'')));
-        if(t.status==='queued')li.append(pick('Priority for '+t.title,Object.entries(PRIORITY),t.priority,(v)=>act(async()=>{await call('harnessPriority',t.id,v);say(t.title+' set to '+v+' priority.');})));
+        if(t.status==='queued')li.append(pick('Priority for '+taskNames.get(t.id),Object.entries(PRIORITY),t.priority,(v)=>act(async()=>{await call('harnessPriority',t.id,v);say(t.title+' set to '+v+' priority.');})));
         else li.append(node('span',PRIORITY[t.priority]??t.priority,{class:'priority'}));
-        li.append(button(cmd.task===t.id?'Open':'View',()=>act(async()=>{cmd.task=t.id;})));
-        if(OPEN.includes(t.status))li.append(button('Cancel',()=>act(async()=>{await call('harnessCancel',t.id);say('Task cancelled.');})));
+        li.append(heardAs(button(cmd.task===t.id?'Open':'View',()=>act(async()=>{cmd.task=t.id;})),(cmd.task===t.id?'Open ':'View ')+taskNames.get(t.id)));
+        if(OPEN.includes(t.status))li.append(heardAs(button('Cancel',()=>act(async()=>{await call('harnessCancel',t.id);say('Task cancelled.');})),'Cancel '+taskNames.get(t.id)));
         tasks.append(li);
       }
       if(list.length>12)tasks.append(node('li','and '+(list.length-12)+' more'));

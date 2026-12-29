@@ -13,6 +13,7 @@ const tools = require('./tools');
 const { INGEST_MAX, KINDS: MEMORY_KINDS } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
+const { SAFE_WORDS } = require('../desktop/safe-start');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
@@ -62,8 +63,10 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, safe = false } = {}) {
     this.send = send;
+    // Safe mode: nothing runs, no plugin offers anything and no link opens. Nothing saved is changed.
+    this.safe = safe;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
@@ -79,16 +82,22 @@ class HarnessHub {
     const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
+    if (this.safe) {
+      runner.paused = true;
+      runner.resume = () => { throw Error(SAFE_WORDS); };
+      harness.plugins.held = true;
+    }
     const off = harness.events.on(event => this.send(worldId, event));
     w = { harness, runner, off };
     this.worlds.set(worldId, w);
     // The worker link lives with the runner: only the process that runs this world opens it.
-    if (runner.start()) harness.workers.resume().catch(() => {});
+    if (runner.start() && !this.safe) harness.workers.resume().catch(() => {});
     return w;
   }
   // Opens the worker link. A network address (not this computer only) is confirmed by the main
   // process first; the window's own action accepts only 127.0.0.1.
   async listenWorkers(worldId, root, opts, { host = '127.0.0.1', port = workerLink.DEFAULT_PORT } = {}) {
+    if (this.safe) throw Error('Safe mode is on. Restart the app to open the worker link.');
     const w = this.open(worldId, root, opts);
     if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
     return w.harness.workers.listen({ host: String(host), port: Number(port) });
@@ -104,6 +113,8 @@ class HarnessHub {
     if (this.held?.worldId === worldId) this.held = null;
     w.off(); w.runner.close(); w.harness.close();
   }
+  // The saved number of tasks at once, for worlds already open and those opened later.
+  setConcurrency(n) { this.options.concurrency = n; for (const w of this.worlds.values()) w.runner.setConcurrency(n); }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
   // Recorded model use for the Server Room and the city: what the providers reported (or the harness
   // estimated), from the model steps. A scripted step is not AI, and time spent running tools is not
@@ -118,7 +129,7 @@ class HarnessHub {
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
   stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
-  resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
+  resume(worldId) { const w = this.worlds.get(worldId); if (w && !this.safe && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {

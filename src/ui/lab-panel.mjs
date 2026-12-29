@@ -2,6 +2,7 @@
 // Everything shown is read from the harness. Nothing here pushes or deploys: work leaves the
 // colony only as a patch file you export and apply yourself. State lives at module scope because
 // every action re-renders the panel.
+import { heardAs } from './names.mjs';
 const RUN={running:'running',passed:'passed',failed:'failed',timeout:'ran out of time',cancelled:'stopped',error:'could not run',interrupted:'interrupted'};
 const lab={projectId:'',diff:null,file:'',message:'',form:null,confirm:null,openRun:null};
 const day=(ms)=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
@@ -38,22 +39,23 @@ export async function labPanel({call,act,say,node,button,row,text,box}){
     if(!r.repo){
       s.append(text('This project has no repository yet. Start one from what is in its workspace now, or copy in a local repository: the copy keeps no remote and runs no hooks, and the original is never changed.',true),
         row(button('Start a repository',()=>act(async()=>{await call('harnessRepoInit',lab.projectId);say('Repository started.');}),true),
-          button('Copy in a local repository…',()=>act(async()=>{const x=await call('harnessRepoImport',lab.projectId);say(x?'Copied in on branch '+x.branch+'.':'Import cancelled.');}))));
+          button('Copy in a local repository…',()=>act(async()=>{const x=await call('harnessRepoImport',lab.projectId);say(x?'Copied in on branch '+x.branch+'.'+(x.pointers?' '+x.pointers+' Git LFS file'+(x.pointers===1?' was left as a pointer file':'s were left as pointer files')+': the app runs no Git filters.':''):'Import cancelled.');}))));
       return s;
     }
     s.append(text('Branch '+(r.branch??'?')+' · '+r.commits+' commit'+(r.commits===1?'':'s')+' since it started'+(r.source?' · copied from '+r.source:''),true));
-    if(r.clean)s.append(text('No uncommitted changes.',true));
+    if(!r.changes.length)s.append(text(r.nested.length?'No other uncommitted changes.':'No uncommitted changes.',true));
     else{
       const list=node('ul',null,{class:'lab-changes'});
       for(const c of r.changes)list.append(node('li',c.code+'  '+c.path,{'data-change':c.path}));
       if(r.more)list.append(node('li',r.more+' more'));
       s.append(node('h4','Uncommitted changes ('+(r.changes.length+r.more)+')'),list);
     }
+    for(const f of r.nested)s.append(text(f+': nested repository, contents not checked',true));
     s.append(row(input('Diff of one file (optional)',lab.file,(x)=>{lab.file=x;},{maxlength:'400',placeholder:'All files, or one path'}),
       button(lab.diff?'Hide diff':'Show diff',()=>act(async()=>{lab.diff=lab.diff?null:await call('harnessRepoDiff',lab.projectId,lab.file);}))));
     if(lab.diff)s.append(lab.diff.empty?text('No changes against the last commit.',true):node('pre',lab.diff.stat+'\n\n'+lab.diff.text,{class:'lab-diff'}));
-    const commit=button('Commit changes',()=>act(async()=>{const c=await call('harnessRepoCommit',lab.projectId,lab.message);lab.message='';lab.diff=null;say('Committed '+c.short+' ('+c.files+' file'+(c.files===1?'':'s')+').');}),true,r.clean||!lab.message.trim());
-    s.append(row(input('Commit message',lab.message,(x)=>{lab.message=x;commit.disabled=r.clean||!x.trim();},{maxlength:'500'}),commit));
+    const commit=button('Commit changes',()=>act(async()=>{const c=await call('harnessRepoCommit',lab.projectId,lab.message);lab.message='';lab.diff=null;say('Committed '+c.short+' ('+c.files+' file'+(c.files===1?'':'s')+').');}),true,!r.changes.length||!lab.message.trim());
+    s.append(row(input('Commit message',lab.message,(x)=>{lab.message=x;commit.disabled=!r.changes.length||!x.trim();},{maxlength:'500'}),commit));
     s.append(row(button('Export patch…',()=>act(async()=>{const x=await call('harnessPatchExport',lab.projectId);say(x?x.commits+' commit'+(x.commits===1?'':'s')+' exported'+(x.uncommitted?'; uncommitted changes are not in the patch.':'.'):'Export cancelled.');}),false,!r.commits),
       text(r.commits?'Apply it in your own checkout with git am.':'Commit something first; the patch holds the commits since the repository started.',true)));
     if(v.log.length){
@@ -73,10 +75,10 @@ export async function labPanel({call,act,say,node,button,row,text,box}){
       const li=node('li',null,{'data-check':c.name});
       li.append(node('strong',c.name),text(c.command+' · '+(c.ask?'agents ask you first':'agents run it without asking')+' · '+c.timeoutSeconds+' s'+(c.resolved?'':' · program not found on PATH'),true),
         text(c.lastRun?'Last run: '+RUN[c.lastRun.status]+(c.lastRun.exitCode!=null?' (exit '+c.lastRun.exitCode+')':'')+' · '+day(c.lastRun.startedAt):'Not run yet.',true),
-        row(button('Run now',()=>act(async()=>{const x=await call('harnessCheckRun',c.id);lab.openRun=x.id;say('Running “'+c.name+'”.');}),true),
-          button('Edit',()=>act(async()=>{lab.form={id:c.id,name:c.name,program:c.program,args:c.args.join('\n'),timeout:String(c.timeoutSeconds),ask:c.ask};})),
+        row(heardAs(button('Run now',()=>act(async()=>{const x=await call('harnessCheckRun',c.id);lab.openRun=x.id;say('Running “'+c.name+'”.');}),true),'Run now: '+c.name),
+          heardAs(button('Edit',()=>act(async()=>{lab.form={id:c.id,name:c.name,program:c.program,args:c.args.join('\n'),timeout:String(c.timeoutSeconds),ask:c.ask};})),'Edit '+c.name),
           lab.confirm===c.id?button('Remove for good',()=>act(async()=>{await call('harnessCheckRemove',c.id);lab.confirm=null;say('Check removed.');}),true):
-            button('Remove',()=>act(async()=>{lab.confirm=c.id;}))));
+            heardAs(button('Remove',()=>act(async()=>{lab.confirm=c.id;})),'Remove '+c.name)));
       list.append(li);
     }
     if(!v.checks.length)s.append(text('No checks yet. A common first one is “test”, which the Build, test, commit workflow runs.',true));
@@ -111,11 +113,13 @@ export async function labPanel({call,act,say,node,button,row,text,box}){
     s.append(node('h3','Recent check runs'));
     if(!v.runs.length){s.append(text('No runs yet.',true));return s;}
     const list=node('ul',null,{class:'lab-run-list'});
+    // One check runs many times and only the newest are listed, so a run is named by its start and id.
+    const runs=(r)=>r.name+' of '+new Date(r.startedAt).toLocaleString()+' ('+r.id.slice(0,6)+')';
     for(const r of v.runs){
       const li=node('li',null,{'data-run-status':r.status});
       li.append(text(r.name+' · '+RUN[r.status]+(r.exitCode!=null?' (exit '+r.exitCode+')':'')+' · '+day(r.startedAt)+' · started by '+(r.by==='user'?'you':r.by==='agent'?'an agent':'a workflow'),true),
-        row(button(lab.openRun===r.id?'Hide output':'Output',()=>act(async()=>{lab.openRun=lab.openRun===r.id?null:r.id;})),
-          r.status==='running'?button('Stop',()=>act(async()=>{await call('harnessCheckCancel',r.id);say('Stopping “'+r.name+'”.');})):text('',true)));
+        row(heardAs(button(lab.openRun===r.id?'Hide output':'Output',()=>act(async()=>{lab.openRun=lab.openRun===r.id?null:r.id;})),(lab.openRun===r.id?'Hide output of ':'Output of ')+runs(r)),
+          r.status==='running'?heardAs(button('Stop',()=>act(async()=>{await call('harnessCheckCancel',r.id);say('Stopping “'+r.name+'”.');})),'Stop '+runs(r)):text('',true)));
       if(lab.openRun===r.id)li.append(node('pre',r.output||'(no output yet)',{class:'lab-output'}));
       list.append(li);
     }

@@ -12,7 +12,7 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 // The app's state as the city reads it. state is the window's harnessState answer, machine its
 // serverRoom answer, hardware its modelFit answer about the graphics cards; each may be null (not
-// loaded, refused, another world).
+// loaded, refused, another world). The serverRoom answer also counts the world's kept backups.
 export function pulseOf(state, machine = null, hardware = null) {
   if (!state || typeof state !== 'object') return null;
   const agents = list(state.agents), tasks = list(state.tasks);
@@ -28,6 +28,7 @@ export function pulseOf(state, machine = null, hardware = null) {
     agents: { total: agents.length, working: by(BUSY), review: by(['approval']), held: by(['blocked', 'failed', 'dependencies']), scripted: agents.filter((a) => a.scripted).length },
     tasks: { open: tasks.filter((t) => !DONE.includes(t.status)).length, done: tasks.filter((t) => t.status === 'done').length, listed: tasks.length },
     approvals: (count(state.approvals) ?? 0) + (count(state.automation?.approvals) ?? 0),
+    backups: Number.isInteger(machine?.backups?.kept) ? { kept: machine.backups.kept, newestDays: num(machine.backups.newestDays) } : null,
     projects: count(state.projects), departments: count(state.departments), memories: count(state.memories),
     plugins: state.plugins ? { installed: count(state.plugins.installed), enabled: count(state.plugins.enabled), running: count(state.plugins.running) } : null,
     lab: state.lab ? { repos: count(state.lab.repos), checks: count(state.lab.checks), running: count(state.lab.running) } : null,
@@ -66,6 +67,13 @@ const SOURCES = Object.freeze({
   memory(p) {
     if (p.memories === null) return null;
     return { share: Math.min(0.6, 0.04 + p.memories / 400), state: 'quiet', line: `${many(p.memories, 'memory', 'memories')} kept.`, readings: [R('Memories', p.memories)] };
+  },
+  backups(p) {
+    const b = p.backups;
+    if (!b) return null;
+    return { share: b.kept ? Math.min(0.6, 0.06 + 0.03 * b.kept) : 0.03, state: b.kept ? 'quiet' : 'attention',
+      line: b.kept ? `${many(b.kept, 'backup')} kept, the newest ${b.newestDays ? many(b.newestDays, 'day') + ' old' : 'less than a day old'}.` : 'No backup of this world is kept.',
+      readings: [R('Backups kept', b.kept), R('Age of the newest', b.kept ? b.newestDays : null, 'days')] };
   },
   projects(p) {
     if (p.projects === null) return null;
@@ -131,5 +139,5 @@ export function pulseKey(pulse) {
   if (!pulse) return '';
   const m = pulse.machine, i = pulse.inference;
   const cards = pulse.graphics?.map((c) => [c.name, c.totalMB, c.usedMB === null ? null : Math.round(c.usedMB / (c.totalMB || 1) * 10), c.busy === null ? null : c.busy > 0]) ?? null;
-  return JSON.stringify([pulse.agents, pulse.tasks, pulse.approvals, pulse.projects, pulse.memories, pulse.plugins, pulse.lab, pulse.workers, m ? [Math.round((m.loadShare ?? 0) * 10), Math.round((m.memoryShare ?? 0) * 10)] : null, i ? [i.calls, i.tokensIn, i.tokensOut, i.answering] : null, cards]);
+  return JSON.stringify([pulse.agents, pulse.tasks, pulse.approvals, pulse.projects, pulse.memories, pulse.plugins, pulse.backups, pulse.lab, pulse.workers, m ? [Math.round((m.loadShare ?? 0) * 10), Math.round((m.memoryShare ?? 0) * 10)] : null, i ? [i.calls, i.tokensIn, i.tokensOut, i.answering] : null, cards]);
 }
