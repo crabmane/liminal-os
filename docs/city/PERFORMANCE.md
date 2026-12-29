@@ -7,8 +7,16 @@ this page is a promise about another machine.
 ## What the renderer does
 
 - **Four meshes, drawn in batches.** Every solid in the city is one of four unit meshes (box,
-  wedge, cylinder, cone) with fourteen numbers per instance. A whole view is one instanced draw
-  per mesh and layer, plus one per imported model: at most a few dozen draw calls.
+  wedge, cylinder, cone) with fourteen numbers per instance. What moves is one instanced draw per
+  mesh and layer, an imported model is one, and the loaded city is one per mesh for each stretch
+  of blocks in view that lie next to each other in the buffer: a few dozen draw calls in all.
+- **Blocks out of view are not drawn (since M19).** Each loaded block has a box measured from its
+  own solids. A frame leaves a block out only when all eight corners of that box are beyond one
+  and the same edge of the camera's view, so a block with anything on the screen is always drawn
+  and the picture is the same as before. The blocks stay loaded and uploaded; nothing is rebuilt
+  when the camera turns. A block hidden behind a building is still drawn: there is no occlusion
+  test. `src/ui/city/cull.mjs`, held by `test/city-cull.test.mjs`; `npm run accept:city` draws one
+  place both ways in the real window from all five cameras and finds no dot of the picture different.
 - **Two levels of detail.** The block under the camera and its eight neighbours are built in full.
   Blocks further out keep their buildings, roofs, signs and streetlights and drop street
   furniture, door frames and roof clutter.
@@ -29,9 +37,6 @@ this page is a promise about another machine.
 - **A slow device is told once.** Under 20 frames a second for five seconds in a row, the city says
   where the lighter presets are. It switches nothing for you.
 
-There is no test of each block against the camera's view (frustum culling). The measurements
-below are why: the busiest preset draws under 3,000 solids, and what limits a frame is the number
-of pixels, not the number of solids.
 
 ## Targets
 
@@ -40,6 +45,55 @@ device. These are targets. **Neither has been measured on such a machine**: this
 a cloud container without a graphics card. `npm run bench:city` is how to measure them.
 
 ## Measured
+
+29 December 2026. Linux x64 cloud container, Intel Xeon at 2.30 GHz, 4 cores, 16 GB, **no graphics
+card**: Chromium's software renderer (SwiftShader through ANGLE). App 0.49.12 from source with
+M19, Electron 45.6.1, window 1180 by 793, a clear summer noon, 6 seconds per measurement, standing
+on the Central plaza and then walking north. The screen refreshes 60 times a second, so no figure
+can be above 60 and frame times fall on multiples of 16.7 ms.
+
+| Preset | Picture | Blocks drawn, of loaded around the camera | Solids drawn, of loaded | Standing: frames a second | 95 of 100 under | Walking: frames a second | worst frame |
+|---|---|---|---|---|---|---|---|
+| Ultra-lightweight | 301×180 | 6 of 9 | 214 of 292 | 60 | 16.7 ms | 60 | 16.8 ms |
+| Retro PS1 | 402×240 | 13 of 25 | 857 of 1,311 | 60 | 16.7 ms | 60 | 16.8 ms |
+| Enhanced PS2 | 750×448 | 22 of 49 | 1,113 of 1,983 | 55.5 | 33.3 ms | 49.2 | 33.5 ms |
+| Modern atmospheric | 1180×705 | 33 of 81 | 1,379 of 2,954 | 27.6 | 50.1 ms | 24.5 | 50.1 ms |
+| 2D map | no WebGL | | | 60 | 16.7 ms | 60 | 16.8 ms |
+
+Also in that run: the city opened 229 ms after the press on "City"; the page held 10 MB of script
+memory in every preset; the whole app (four processes, with the software renderer) held 707 MB.
+The full report is [reports/bench-2026-12-29-linux-x64-software.json](reports/bench-2026-12-29-linux-x64-software.json).
+
+**What leaving blocks out bought.** The benchmark measures every 3D preset twice over the same
+ground in one run: as it ships, and with every loaded block drawn. It was run twice
+([second report](reports/bench-2026-12-29-linux-x64-software-second.json)). Frames a second:
+
+| Preset | Run | Standing: as it ships | every block drawn | Walking: as it ships | every block drawn |
+|---|---|---|---|---|---|
+| Enhanced PS2 | first | 55.5 | 51.4 | 49.2 | 47.4 |
+| Enhanced PS2 | second | 58.5 | 54.0 | 52.9 | 48.4 |
+| Modern atmospheric | first | 27.6 | 26.6 | 24.5 | 22.8 |
+| Modern atmospheric | second | 27.5 | 25.4 | 23.6 | 22.6 |
+
+Ultra-lightweight and Retro PS1 held the screen's 60 both ways in both runs.
+
+What these say, and no more. From where the city opens, the camera sees 22 of the 49 loaded blocks
+in Enhanced PS2 and 33 of 81 in Modern, so 27 to 53 percent of the loaded solids are not sent to be
+drawn, depending on the preset. On this machine that was worth 2 to 5 frames a second in Enhanced
+PS2 and 1 to 2 in Modern (4 to 9 percent), in the same direction in all eight pairs. It is a small
+gain because the processor here spends a frame on pixels far more than on solids, and the pixels
+on the screen are the same either way. Modern is still too heavy for a machine without a graphics
+card. What it is worth on a graphics card is not known.
+
+Only the two columns of one run can be compared. This container is a shared machine, and the whole
+of this run was faster than the run of the day before below, with every block drawn as well
+(Enhanced PS2 standing: 51 to 54 against 41.6), which no change to the city explains.
+
+To see it yourself in the window's console: `document.getElementById('city-layer').dataset.cull =
+'off'` draws every loaded block until the attribute is removed. Nothing saves it. The layer's
+`data-blocks` (in view, of loaded) and `data-solids` say what the last frame drew.
+
+### The day before, without it
 
 28 December 2026. Linux x64 cloud container, Intel Xeon at 2.30 GHz, 4 cores, 16 GB, **no graphics
 card**: Chromium's software renderer (SwiftShader through ANGLE). App 0.49.10 from source,
@@ -69,9 +123,11 @@ per measurement, [report](reports/bench-2026-12-28-linux-x64-software-before.jso
 | Enhanced PS2 | 32.5 | 33.4 ms |
 | Modern atmospheric | 19.6 | 66.6 ms |
 
-What these say, and no more: where the processor draws the picture, the two lightest presets and
-the 2D map hold the screen's 60 frames a second, Enhanced PS2 holds 35 to 42, and Modern is too
-heavy (it is the one preset that draws at the window's full size, so the change did not help it).
+What those two tables said then, and no more: where the processor draws the picture, the two
+lightest presets and the 2D map hold the screen's 60 frames a second, Enhanced PS2 held 35 to 42,
+and Modern is too heavy (it is the one preset that draws at the window's full size, so the change
+did not help it). Under 3,000 solids were drawn in the busiest preset, and what limited a frame
+was the number of pixels, not the number of solids.
 A machine with a graphics card draws pixels far faster than this one; how fast is not known until
 somebody runs the benchmark there.
 
@@ -86,7 +142,8 @@ npm run bench:city -- --package <folder of a packaged build>
 
 `--gpu` leaves out the switch that lets Chromium fall back to its software renderer, so the run
 uses the graphics card or fails to get WebGL2 at all. The report names the processor, the memory
-and the renderer string, and says "SOFTWARE RENDERING" when that is what was measured. It fails on
+and the renderer string, and says "SOFTWARE RENDERING" when that is what was measured. It measures
+each 3D preset as it ships and again with every loaded block drawn, and prints both. It fails on
 no number. A report worth keeping goes in `docs/city/reports/`.
 
 ## Not measured

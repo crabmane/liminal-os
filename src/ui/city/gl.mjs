@@ -3,6 +3,7 @@
 // because the app ships no third-party runtime code; see docs/city/CITY_DESIGN.md.
 // One instance is 14 floats: position (base centre), scale, colour + yaw, and four parameters:
 // kind, lit fraction, a per-building number, spare.
+import { runsInView } from './cull.mjs';
 import { UNIT_MESHES } from '../../core/city/meshes.mjs';
 
 export const STRIDE = 14;
@@ -133,8 +134,9 @@ export function createRenderer(canvas) {
   gl.bindVertexArray(null);
   const skyVao = gl.createVertexArray();
   const models = new Map(); // imported models by id: { vao, vbo, cbo, ibo, verts, count }
-  let lost = false;
-  const stats = { instances: 0, draws: 0, width: 0, height: 0 };
+  let lost = false, spans = null; // spans: where each loaded block lies in layer 0's buffers, or null when layer 0 is not the city
+  const stats = { instances: 0, draws: 0, width: 0, height: 0, blocks: 0, blocksInView: 0 };
+  const POINTERS = [[1, 3, 0], [2, 3, 12], [3, 4, 24], [4, 4, 40]], BYTES = STRIDE * 4;
   canvas.addEventListener?.('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
 
   return {
@@ -173,7 +175,11 @@ export function createRenderer(canvas) {
       else if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * STRIDE));
       m.count = count;
     },
-    // frame: { viewProj, cam:[x,y,z], pitch, env, preset, time, cssWidth, cssHeight, dpr }
+    // Layer 0 is the loaded city, block after block: `list` says where each block's instances lie
+    // (world.around's spans), so a frame can leave out the blocks the camera cannot see. null when
+    // layer 0 holds something else (a room, a platform), which is always drawn whole.
+    spans(list) { spans = Array.isArray(list) && list.length ? list : null; },
+    // frame: { viewProj, cam:[x,y,z], pitch, env, preset, time, cssWidth, cssHeight, dpr, cull }
     draw(frame) {
       if (lost) return false;
       const { env, preset } = frame;
@@ -204,12 +210,27 @@ export function createRenderer(canvas) {
       stats.instances = 0; stats.draws = 0;
       // The four solids carry no colour of their own: their corners multiply the instance colour by one.
       gl.vertexAttrib3f(5, 1, 1, 1);
-      for (const m of layers.flat()) {
-        if (!m.count) continue;
+      // The city's blocks that are out of the camera's view are not drawn (cull.mjs): each mesh of
+      // layer 0 is drawn as the runs of instances that belong to blocks in view. frame.cull === false
+      // draws everything, for measuring what this buys (scripts/bench-city.js).
+      const view = spans && frame.cull !== false ? runsInView(frame.viewProj, spans, layers[0].length) : null;
+      stats.blocks = spans ? spans.length : 0; stats.blocksInView = view ? view.seen : stats.blocks;
+      layers.forEach((layer, index) => layer.forEach((m, mesh) => {
+        if (!m.count) return;
         gl.bindVertexArray(m.vao);
+        if (index === 0) {
+          // Layer 0's instance pointers are set for every draw, so a run can start anywhere in the buffer.
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.ibo);
+          for (const [first, count] of view ? view.runs[mesh] : [[0, m.count]]) {
+            for (const [loc, size, off] of POINTERS) gl.vertexAttribPointer(loc, size, gl.FLOAT, false, BYTES, first * BYTES + off);
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, m.verts, count);
+            stats.instances += count; stats.draws++;
+          }
+          return;
+        }
         gl.drawArraysInstanced(gl.TRIANGLES, 0, m.verts, m.count);
         stats.instances += m.count; stats.draws++;
-      }
+      }));
       gl.disable(gl.CULL_FACE);
       for (const m of models.values()) {
         if (!m.count) continue;

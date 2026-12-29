@@ -99,18 +99,35 @@ const city = (p) => p.evaluate(() => {
       await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: 10000 }).catch(() => {});
       await p.waitForTimeout(1500);
       await p.locator('#city-layer canvas:not([hidden])').first().focus();
+      const flat = preset === 'flat';
+      // The city leaves out the blocks the camera cannot see. Each 3D preset is measured both ways,
+      // over the same ground: as it ships, and with every loaded block drawn (cull "off"), so the
+      // report says what leaving them out bought on this machine.
+      const whole = (on) => p.evaluate((v) => { const l = document.getElementById('city-layer'); if (v) l.dataset.cull = 'off'; else delete l.dataset.cull; }, on);
+      const counts = async () => { await p.waitForTimeout(1300); const d = await city(p); const [seen, of] = String(d.blocks ?? '').split('/').map(Number); return { solids: Number(d.solids) || null, blocksInView: Number.isFinite(seen) ? seen : null, blocks: Number.isFinite(of) ? of : null, stats: d.stats }; };
+      const walk = async () => { await p.keyboard.down('w'); const t = summary(await frames(p, SECONDS * 1000)); await p.keyboard.up('w'); return t; };
+      const home = async () => { await p.keyboard.press('Home').catch(() => {}); await p.waitForTimeout(1200); };
       const still = summary(await frames(p, SECONDS * 1000));
+      const seen = await counts();
+      let all = null, stillWhole = null, walkingWhole = null;
+      if (!flat) {
+        await whole(true);
+        await p.waitForTimeout(400);
+        stillWhole = summary(await frames(p, SECONDS * 1000));
+        all = await counts();
+        await whole(false);
+      }
       // Walking streams new blocks in, which is where a slow upload would show as a long frame.
-      await p.keyboard.down('w');
-      const walking = summary(await frames(p, SECONDS * 1000));
-      await p.keyboard.up('w');
-      await p.waitForTimeout(1200);
-      const s = await city(p);
-      const m = /(\d+) solids · (\d+)×(\d+) · (\d+) blocks/.exec(s.stats);
+      const walking = await walk();
+      await home(); // back to the plaza, facing the way the city opens, so every walk is the same walk
+      if (!flat) { await whole(true); await p.waitForTimeout(400); walkingWhole = await walk(); await whole(false); await home(); }
+      const m = /(\d+)×(\d+) · (\d+) blocks/.exec(seen.stats);
       const heapMb = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null));
-      report.cases.push({ preset, solids: m ? Number(m[1]) : null, picture: m ? `${m[2]}×${m[3]}` : null, blocks: m ? Number(m[4]) : null, pageHeapMb: heapMb, standing: still, walking });
-      // Back to the plaza, so every preset is measured over the same ground.
-      await p.keyboard.press('Home').catch(() => {});
+      report.cases.push({
+        preset, picture: m && !flat ? `${m[1]}×${m[2]}` : null, solids: flat ? null : seen.solids, solidsLoaded: all?.solids ?? null,
+        blocksInView: flat ? null : seen.blocksInView, blocksDrawnFrom: flat ? null : seen.blocks, blocks: m ? Number(m[3]) : null, pageHeapMb: heapMb,
+        standing: still, walking, everyBlockDrawn: flat ? null : { standing: stillWhole, walking: walkingWhole },
+      });
     }
     // What the whole app holds in memory with the city open, as the system counts it, by kind of process.
     const procs = await app.evaluate(({ app: a }) => a.getAppMetrics().map((x) => ({ type: x.type, mb: Math.round(x.memory.workingSetSize / 1024) })));
@@ -124,10 +141,17 @@ const city = (p) => p.evaluate(() => {
   const m = report.machine;
   console.log(`${report.date} · ${m.platform} ${m.arch} · ${m.cpu} (${m.cores} cores, ${m.memoryGb} GB) · ${m.renderer}${m.software ? ' · SOFTWARE RENDERING' : ''}`);
   console.log(`app ${report.app.version}${report.app.packaged ? ' (packaged)' : ''} · Electron ${report.app.electron} · window ${report.window.width}×${report.window.height} · city opened in ${report.openMs} ms · app memory ${report.memory?.totalMb ?? '-'} MB in ${report.memory?.processes.length ?? '-'} processes`);
+  const f = (v, n) => String(v ?? '-').padStart(n);
   console.log('preset   picture     solids  blocks | standing fps  median  p95   | walking fps  median  p95   worst');
   for (const c of report.cases) {
-    const a = c.standing, b = c.walking, f = (v, n) => String(v ?? '-').padStart(n);
+    const a = c.standing, b = c.walking;
     console.log(`${c.preset.padEnd(8)} ${String(c.picture ?? '2D map').padEnd(11)} ${f(c.solids, 6)}  ${f(c.blocks, 6)} | ${f(a.fps, 12)}  ${f(a.medianMs, 6)}  ${f(a.p95Ms, 5)} | ${f(b.fps, 11)}  ${f(b.medianMs, 6)}  ${f(b.p95Ms, 5)}  ${f(b.worstMs, 5)}`);
+  }
+  console.log('Blocks out of view are not drawn. The same ground with every loaded block drawn:');
+  console.log('preset   blocks in view   solids drawn of loaded | standing fps  p95   | walking fps  p95   worst');
+  for (const c of report.cases.filter((x) => x.everyBlockDrawn)) {
+    const a = c.everyBlockDrawn.standing, b = c.everyBlockDrawn.walking;
+    console.log(`${c.preset.padEnd(8)} ${f(`${c.blocksInView ?? '-'} of ${c.blocksDrawnFrom ?? '-'}`, 14)}   ${f(`${c.solids ?? '-'} of ${c.solidsLoaded ?? '-'}`, 22)} | ${f(a.fps, 12)}  ${f(a.p95Ms, 5)} | ${f(b.fps, 11)}  ${f(b.p95Ms, 5)}  ${f(b.worstMs, 5)}`);
   }
   if (opt.out) { fs.writeFileSync(path.resolve(process.env.INIT_CWD || process.cwd(), opt.out), JSON.stringify(report, null, 2) + '\n'); console.log('Written to ' + opt.out); }
 })().catch((e) => { console.error(e); process.exit(1); });

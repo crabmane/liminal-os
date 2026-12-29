@@ -1,8 +1,10 @@
 # Build status
 
-## v0.49.12 · The Infinite City: agents as individuals, and the Godot city catches up (M17, M18)
+## v0.49.12 · The Infinite City: agents as individuals, the Godot city catches up, and blocks out of view are not drawn (M17 to M19)
 
 The fifth and sixth of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained two fields (`homes` and `wear`), so the upgrade rehearsal has a profile saved by this version.
+
+- **Blocks the camera cannot see are not drawn.** The city keeps the blocks around the camera loaded, as before, and each frame draws only those with something in view: a block is left out when all eight corners of the box its solids stand in are beyond one edge of the view, so the picture is the same. Tests hold that from 528 cameras of all five kinds, and that everything in view is drawn exactly once; in the real window the picture with them left out and the picture with every block drawn do not differ in one dot of 336,000, from any of the five cameras. Measured twice in the real window on this machine (no graphics card): 27 to 53 percent fewer solids drawn from where the city opens, and 4 to 9 percent more frames a second in Enhanced PS2 and Modern; the two lighter looks were already at the screen's 60. The benchmark now measures both ways in one run ([performance](city/PERFORMANCE.md)). Not occlusion: a block behind a building is still drawn. Nothing saved changed, so the version did not.
 
 - **The Godot 3D city has the same sky.** It works out the season and the generated weather from the calendar and the seed with the Electron edition's tables, says them in words with "generated weather, not a forecast", dims the sun under cloud, thickens the air in mist and lets rain or snow fall. The two editions agree on 192 dates and hours in the shared fixture.
 - **It lists the stations.** T, or F at a station's stairs, lists the subway stations with the ride to each in the Electron edition's words. A ride is a change of place: to the other station's stairs, or to the door of a building over a station that has none, since the 3D edition has no platforms.

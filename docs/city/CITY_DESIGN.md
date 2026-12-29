@@ -433,8 +433,8 @@ are checked in or that the owner hands over, and nothing else.
 **No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
 ships zero runtime npm packages: `scripts/release-check.js` fails the build if a package would be
 copied into a release, the licence audit assumes it, and the archives are reproducible because of
-it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, about 230 lines):
-four unit meshes drawn with instancing, flat shading from screen-space derivatives, fog, procedural
+it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, about 250 lines):
+four unit meshes drawn with instancing, blocks out of the camera's view left out, flat shading from screen-space derivatives, fog, procedural
 windows, and a small picture that the page scales up to the window. That is also what gives the PS1 and
 PS2 presets their look, and it keeps the lightest preset light. Godot 4 remains the native 3D city.
 
@@ -462,9 +462,10 @@ casebook. City edits live in `housing.db`; nothing in the city writes to `harnes
 
 | File | Role |
 | --- | --- |
-| `gl.mjs` | WebGL2 renderer. Two instance layers: the loaded city, and what moves each frame. |
+| `gl.mjs` | WebGL2 renderer. Instance layers: the loaded city, drawn as the blocks in view, and what moves each frame. |
+| `cull.mjs` | Which loaded blocks the camera can see: a matrix and boxes in, runs of instances out. No window. |
 | `scene.mjs` | One block to instances; the four presets; light for an hour of the day. |
-| `world.mjs` | Blocks loaded around the camera and dropped behind it; collision, doors, signs. |
+| `world.mjs` | Blocks loaded around the camera and dropped behind it, each with the box its solids stand in; collision, doors, signs. |
 | `walk.mjs`, `camera.mjs` | Walking rules and the five cameras, with no window, so they are unit-tested. |
 | `map2d.mjs` | The flat city: minimap, world map and the fallback view. |
 | `view.mjs` | The layer over the map area: input, loop, HUD. |

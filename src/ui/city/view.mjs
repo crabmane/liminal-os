@@ -841,10 +841,10 @@ export function cityView(ctx) {
       const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: ride ? ride.y : above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
       if (inside) {
-        if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
+        if (!inside.shown) { renderer.spans?.(null); buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
       } else {
         const around = world.around(cam.focus[0], cam.focus[1], cam.radius);
-        if (around.changed) around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0));
+        if (around.changed) { around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0)); renderer.spans?.(around.spans); }
       }
       dynamic.length = 0;
       // Layer 1 is people; layer 2 is what stands or drives in the street and is not part of a block: traffic, the monorail, lit signs.
@@ -924,7 +924,7 @@ export function cityView(ctx) {
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
       const air = themedEnv(env, THEMES[saved.edits?.theme]);
       const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
-      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1 });
+      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off' });
       if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
     frames++;
@@ -933,6 +933,8 @@ export function cityView(ctx) {
       const s = renderer?.stats;
       stats.textContent = isFlat() ? fps + ' fps · 2D map' : `${fps} fps · ${s.instances} solids · ${s.width}×${s.height} · ${world.loaded} blocks`;
       layer.dataset.fps = String(fps);
+      // How many of the loaded blocks the last frame drew, and how many it had (bench-city reads these).
+      if (s) { layer.dataset.blocks = s.blocksInView + '/' + s.blocks; layer.dataset.solids = String(s.instances); }
       // A machine that stays slow is told once where the lighter choices are. Nothing is switched
       // for the owner. A hidden window draws slowly on purpose, so it does not count. The hint is
       // nobody's answer, so it waits for a quiet moment: it never replaces what an action just said.

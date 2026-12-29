@@ -698,6 +698,60 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   for (const file of stores) { const db = new DatabaseSync(file); try { keptCopy += db.prepare('SELECT COUNT(*) n FROM city_history WHERE damaged=1').get().n; } catch {} finally { db.close(); } }
   check('After one press the city is back from its seed, the view draws it, and the unreadable copy is kept in the world\'s file',
     healed.value?.counts?.placed === 0 && !healed.error && await p.evaluate(() => document.querySelector('#city-layer .city-trouble').hidden) && keptCopy === 1 && late.length === 0, { state: healed.value?.counts ?? healed.error, keptCopy, late });
+
+  // ---- M19: blocks out of the camera's view are not drawn, and the picture is the same without them ----
+  if (webgl) {
+    // A fixed noon and nothing moving by itself, so two pictures of one place can be compared dot for dot.
+    await p.locator('.city-bar button', { hasText: 'Close city' }).click();
+    await p.evaluate(async () => { await window.mall.call('cityPrefsSet', { ...(await window.mall.call('cityPrefsGet')), clock: 'noon', season: 'summer', weather: 'clear' }); });
+    await p.locator('#city-open').click();
+    await p.waitForFunction(() => { const l = document.getElementById('city-layer'); return !l.hidden && l.dataset.district; }, null, { timeout: 15000 });
+    const motion = await p.evaluate(() => { const root = document.documentElement, was = root.dataset.motion ?? null; root.dataset.motion = 'reduce'; return was; });
+    await p.locator('#city-layer canvas:not([hidden])').first().focus();
+    await p.keyboard.press('Home');
+    await p.waitForTimeout(1500);
+    const drawn = async (whole) => {
+      await p.evaluate((all) => { const l = document.getElementById('city-layer'); if (all) l.dataset.cull = 'off'; else delete l.dataset.cull; }, whole);
+      await p.waitForTimeout(1300); // the layer says what the last frame drew once a second
+      const d = await city(p), [seen, of] = String(d.blocks ?? '').split('/').map(Number);
+      return { seen, of, solids: Number(d.solids) };
+    };
+    // The same place drawn as the city ships it and then with every loaded block: how many dots of
+    // the two pictures differ, read from the canvas in the same turn the city drew it.
+    const pair = () => p.evaluate(() => new Promise((done) => {
+      const layer = document.getElementById('city-layer'), canvas = layer.querySelector('canvas.city-canvas');
+      const read = () => { const copy = document.createElement('canvas'); copy.width = canvas.width; copy.height = canvas.height; const g = copy.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0); return g.getImageData(0, 0, copy.width, copy.height).data; };
+      let n = 0, first = null;
+      const step = () => {
+        n++;
+        if (n === 4) { first = read(); layer.dataset.cull = 'off'; }
+        if (n === 8) {
+          const second = read(); delete layer.dataset.cull;
+          let differ = 0; const colours = new Set();
+          for (let i = 0; i < first.length; i += 4) { if (first[i] !== second[i] || first[i + 1] !== second[i + 1] || first[i + 2] !== second[i + 2]) differ++; colours.add(first[i] << 16 | first[i + 1] << 8 | first[i + 2]); }
+          return done({ differ, colours: colours.size, dots: first.length / 4, sameSize: first.length === second.length });
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }));
+    // A look that differs is taken once more: a real fault differs every time, a window that was
+    // refreshed between the two pictures does not.
+    const same = async () => { let r = await pair(); if (r.differ) { await p.waitForTimeout(700); r = { ...(await pair()), again: true }; } return r; };
+    const fewer = await drawn(false), every = await drawn(true);
+    await drawn(false);
+    check('Blocks the camera cannot see are not drawn: fewer blocks and fewer solids than are loaded around the walker',
+      fewer.seen >= 1 && fewer.seen < fewer.of && every.seen === every.of && every.of === fewer.of && fewer.solids < every.solids, { asShipped: fewer, everyBlock: every });
+    const looks = { 'as the city opens': await same() };
+    await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(450); await p.keyboard.up('ArrowLeft'); await p.waitForTimeout(500);
+    looks['turned on the spot'] = await same();
+    for (const name of ['from behind the walker', 'from the corner above', 'from straight above', 'from the free camera']) { await p.keyboard.press('v'); await p.waitForTimeout(700); looks[name] = await same(); }
+    await p.keyboard.press('v');
+    check('The picture is the same dot for dot with them left out, from all five cameras',
+      Object.values(looks).every((r) => r.differ === 0 && r.sameSize && r.colours >= 12 && r.dots > 10000), looks);
+    await p.evaluate((was) => { const root = document.documentElement; if (was === null) delete root.dataset.motion; else root.dataset.motion = was; }, motion);
+    check('No page error while the two pictures were compared', late.length === 0, late);
+  }
   await closeApp(app);
 })().catch((e) => { console.error(e); failures.push('the run itself'); }).finally(() => {
   for (const dir of [prof, chromium]) { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} }
