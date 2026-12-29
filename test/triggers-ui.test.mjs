@@ -168,9 +168,11 @@ test('what was typed is kept for its own workflow by id, over a redraw, another 
   const s = stage(t, 'liminal-ui-typed-');
   // Two names a person hears as one: the harness keeps both, for it compares them letter by letter.
   const a = await s.make('Caf\u00e9'), b = await s.make('Cafe\u0301', { trigger: { on: 'file.changed', path: 'b.txt' }, schedule: { daily: '06:00' } });
+  // Heard as one name, so each carries the start of its own id.
+  const cafe = x => x.name + ' (' + x.id.slice(0, 6) + ')';
   await s.draw();
-  await s.press('Open Caf\u00e9');
-  assert.ok(s.el.querySelector(`[data-open-workflow="${a.id}"]`), 'the older one has the plain name');
+  await s.press('Open ' + cafe(a));
+  assert.ok(s.el.querySelector(`[data-open-workflow="${a.id}"]`), 'the older one, by the mark of its own id');
   s.pick('Start when', 'file.changed');
   s.type('Watched file or folder', 'a.txt');
   s.pick('Schedule', 'weekly');
@@ -179,7 +181,7 @@ test('what was typed is kept for its own workflow by id, over a redraw, another 
   await s.draw();
   assert.deepEqual(mine(), ['file.changed', 'a.txt', 'weekly', '08:1'], 'a live event drew the page again');
   assert.deepEqual(s.fields('Watched file or folder', 'Day of the week', 'Cron expression'), ['Watched file or folder', 'Day of the week']);
-  await s.press('Open Cafe\u0301 (2)');
+  await s.press('Open ' + cafe(b));
   assert.deepEqual(mine(), ['file.changed', 'b.txt', 'daily', '06:00'], 'the other one shows what it has saved');
   s.harness.automation.update(a.id, { name: 'Renamed' });
   await s.draw();

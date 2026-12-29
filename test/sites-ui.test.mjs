@@ -68,7 +68,10 @@ test('no two controls of the Web Studio are called the same, whatever a site is 
   const made = [];
   for (const [i, name] of names.entries()) { made.push(api.harnessSiteCreate({ projectId, name, folder: 'site' + i })); await pause(); }
   assert.deepEqual(api.harnessSites().sites.map(s => s.name), names, 'the names are kept as they were written');
-  const shown = ['Quay', 'new site (2)', 'Start a site (2)', 'Quay for good (2)', 'the record of Quay', 'Caf\u00e9', 'Cafe\u0301 (2)'];
+  // One that reads like another control carries the start of its own id; the one that reads like
+  // nothing else keeps its plain name.
+  const marked = i => names[i] + ' (' + made[i].id.slice(0, 6) + ')';
+  const shown = [marked(0), marked(1), marked(2), marked(3), 'the record of Quay', marked(5), marked(6)];
   let page = await draw();
   assert.deepEqual(page.names.filter(n => n.startsWith('Open ')), shown.map(n => 'Open ' + n));
   // Every site in turn, open and one press from removal: the draw itself checks the names.
@@ -84,7 +87,6 @@ test('no two controls of the Web Studio are called the same, whatever a site is 
     await page.press('Close ' + name);
     page = await draw();
   }
-  void made;
   // Two pages whose names are heard the same (this computer tells letter case apart): each control still has a name of its own.
   const project = harness.project(projectId), twin = api.harnessSiteCreate({ projectId, name: 'Twin', folder: 'twin' });
   const faulty = GOOD.replace('<html lang="en">', '<html>');
@@ -97,7 +99,10 @@ test('no two controls of the Web Studio are called the same, whatever a site is 
     page = await draw();
     await page.press('Open Twin');
     page = await draw();
-    for (const name of ['Findings of Twin, About.html', 'Findings of Twin, about.html (2)', 'Show Twin, About.html at 375', 'Show Twin, about.html (2) at 375']) assert.ok(page.names.includes(name), name);
+    // Heard the same, and the starts of their names are heard the same too, so each file carries
+    // its whole name, which is its id here; even those are heard the same, so the second is numbered.
+    const file = f => f + ' (' + f + ')', second = file('about.html') + ' (2)';
+    for (const name of ['Findings of Twin, ' + file('About.html'), 'Findings of Twin, ' + second, 'Show Twin, ' + file('About.html') + ' at 375', 'Show Twin, ' + second + ' at 375']) assert.ok(page.names.includes(name), name);
     assert.match(page.text, /About\.html: \d+ findings?, .*about\.html: \d+ findings?, /s, 'the lines themselves say each file\'s own name');
   }
 });
@@ -280,15 +285,17 @@ test('what was typed for one site is never shown for another, and a removed site
   page = await draw();
   await page.press('Close Shop');
 
-  // Two sites of one name: when the first is renamed, the name moves to the second, and the text does not.
+  // Two sites of one name, each carrying the start of its own id: when the first is renamed, the
+  // plain name moves to the second, and the text does not.
   const a = api.harnessSiteCreate({ projectId: quay, name: 'Website', folder: 'web-quay' });
   await new Promise(r => setTimeout(r, 3));
-  api.harnessSiteCreate({ projectId: mill, name: 'Website', folder: 'web-mill' });
+  const b = api.harnessSiteCreate({ projectId: mill, name: 'Website', folder: 'web-mill' });
+  const website = x => 'Website (' + x.id.slice(0, 6) + ')';
   page = await draw();
-  assert.ok(page.names.includes('Open Website') && page.names.includes('Open Website (2)'));
-  await page.press('Open Website');
+  assert.ok(page.names.includes('Open ' + website(a)) && page.names.includes('Open ' + website(b)));
+  await page.press('Open ' + website(a));
   page = await draw();
-  type(page.field('Request for the pages of Website'), 'For the Quay one.');
+  type(page.field('Request for the pages of ' + website(a)), 'For the Quay one.');
   api.harnessSiteUpdate(a.id, { name: 'Quay site', brief: '' }, api.harnessSite(a.id).revision);
   page = await draw();
   assert.equal(page.field('Request for the pages of Quay site').value, 'For the Quay one.', 'the text stays with its site through the rename');

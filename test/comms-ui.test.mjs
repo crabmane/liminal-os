@@ -104,12 +104,14 @@ function stage(t, prefix) {
 test('no two controls of the Communications Center are called the same, whatever an access or a project is named', async t => {
   const s = stage(t, 'liminal-ui-comms-names-');
   const names = ['Helper', 'helper', 'Helper for good', 'Caf\u00e9', 'Cafe\u0301', 'What Helper may do', 'Earlier calls', 'Hel\u200bper'];
-  for (const name of names) { s.access({ name }); await pause(); }
+  const made = [];
+  for (const name of names) { made.push(s.access({ name }).grant.id); await pause(); }
   for (const name of ['Atlas', 'ATLAS', 'Choose what it covers', 'All projects, also those made later']) { s.project(name); await pause(); }
   const p = await s.draw();
-  // Newest first. The one that was there first keeps the plain name; one that sounds like another access,
-  // or like a control of the page itself, gets a number.
-  assert.deepEqual(p.names.filter(n => n.startsWith('Revoke ')), ['Hel?per', 'Earlier calls (2)', 'What Helper may do (2)', 'Cafe\u0301 (2)', 'Caf\u00e9', 'Helper for good (2)', 'helper (2)', 'Helper'].map(n => 'Revoke ' + n));
+  // Newest first. One that sounds like another access, or like a control of the page itself, carries
+  // the start of its own id; the one that sounds like nothing else keeps its plain name.
+  const marked = i => names[i] + ' (' + made[i].slice(0, 6) + ')';
+  assert.deepEqual(p.names.filter(n => n.startsWith('Revoke ')), ['Hel?per', marked(6), marked(5), marked(4), marked(3), marked(2), marked(1), marked(0)].map(n => 'Revoke ' + n));
   assert.ok(p.lines.includes('An access limits a program that keeps to it. A program that runs as you can open this world’s files by itself, with or without an access.'));
   const scopes = [...p.field('What the new access covers').querySelectorAll('option')].map(o => heard(o.textContent));
   assert.equal(new Set(scopes).size, scopes.length, 'no two choices read the same');
@@ -355,20 +357,21 @@ test('every connection says what it is and what is missing, and a button is ther
 
 test('the keyboard stays on its control when a live event draws the page again, and is never taken from elsewhere', async t => {
   const s = stage(t, 'liminal-ui-comms-keys-');
-  const a = s.access({ name: 'Desk' }); await pause(); s.access({ name: 'Desk' });
+  const a = s.access({ name: 'Desk' }); await pause(); const b = s.access({ name: 'Desk' });
+  const desk = 'Desk (' + b.grant.id.slice(0, 6) + ')'; // two of one name: each carries the start of its own id
   let p = await s.draw();
-  p.button('Revoke Desk (2)').focus();
+  p.button('Revoke ' + desk).focus();
   s.harness.comms.revoke(a.grant.id);
   p = await s.draw();
-  assert.ok(s.keys.on === p.button('Revoke Desk (2)'), 'the same record, wherever it is on the page now');
-  p.fold('What Desk (2) may do').querySelector('summary').focus();
+  assert.ok(s.keys.on === p.button('Revoke ' + desk), 'the same record, wherever it is on the page now');
+  p.fold('What ' + desk + ' may do').querySelector('summary').focus();
   p = await s.draw();
-  assert.ok(s.keys.on === p.fold('What Desk (2) may do').querySelector('summary'));
+  assert.ok(s.keys.on === p.fold('What ' + desk + ' may do').querySelector('summary'));
   const elsewhere = s.document.createElement('button'); s.document.body.append(elsewhere); elsewhere.focus();
   await s.draw();
   assert.ok(s.keys.on === elsewhere);
   // Also when it left the page while the new one was being made.
-  p = s.now(); p.button('Revoke Desk (2)').focus();
+  p = s.now(); p.button('Revoke ' + desk).focus();
   await s.draw(async ctx => { const el = await commsPanel(ctx); elsewhere.focus(); return el; });
   assert.ok(s.keys.on === elsewhere, 'the keyboard went elsewhere meanwhile, and stays there');
 });
@@ -427,7 +430,7 @@ test('two accesses of one name are told apart in what they propose, by the name 
   const names = new Map(), sent = ids.map((id, i) => s.suggest(id, 'propose_task', { title: 'Note ' + (i + 1), goal: 'Write it down.' }));
   let p = await s.draw();
   for (const id of ids) names.set(id, p.names.find(n => /^Revoke Helper/.test(n) && p.button(n).getAttribute('data-at').startsWith(id)).slice('Revoke '.length));
-  assert.deepEqual([...names.values()], ['Helper', 'Helper (2)']);
+  assert.deepEqual([...names.values()], ids.map(id => 'Helper (' + id.slice(0, 6) + ')'));
   const what = s.harness.comms.requests()[0].what, heads = look => [...look.el.querySelectorAll('strong')].map(x => x.textContent).filter(x => x.endsWith(' proposes ' + what));
   for (const panel of [commsPanel, approvalsPanel]) {
     p = await s.draw(panel);

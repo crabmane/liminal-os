@@ -145,8 +145,8 @@ class DevTools {
   // filter from them, which then runs as the person. Git older than 2.32 does not know
   // GIT_CONFIG_GLOBAL, so the home folders point at an empty one too.
   gitEnv(extra = {}) {
+    // Not created: reading must change no file, and Git only reads a home folder.
     const home = path.join(this.h.folder, 'no-home');
-    fs.mkdirSync(home, { recursive: true, mode: 0o700 });
     return { ...this.authorEnv(), HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', ...extra };
   }
   authorEnv() { return { ...scrubbedEnv(), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }; }
