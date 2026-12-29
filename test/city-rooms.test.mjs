@@ -217,6 +217,51 @@ test('a layout file that furnishes a room it should not is read, and that room i
   assert.ok(third.log(5).some((l) => l.op === 'import' && l.detail.roomsDropped === out.roomsDropped));
 });
 
+test('a furnished building cannot be moved to where its furniture would block a door the new place adds', (t) => {
+  const store = open(t);
+  // One floor, on a block without a station: its room has the way out and nothing else.
+  let s = store.place({ name: 'Shed', type: 'vacant', style: 'brutalist', floors: 1, x: 216, z: -232, w: 20, d: 20 });
+  const id = s.edits.buildings.at(-1).id;
+  assert.deepEqual(roomIn(s, id).points.map((p) => p.id), ['exit']);
+  s = store.furnish(id, { part: 'bookshelf', x: 5.5, z: 17 });
+  // Over Central station the same building gets stairs down, right where the bookshelf stands.
+  const before = JSON.stringify(store.state().edits);
+  assert.throws(() => store.move(id, { x: 26, z: 42 }), /block the way to “Stairs down to the service level”.*furniture of yours.*leave the building where it is/s);
+  assert.equal(JSON.stringify(store.state().edits), before, 'nothing moved and nothing was lost');
+  // Turned on the spot, or moved within a block like its own, it goes; and with the room given back it goes anywhere.
+  s = store.move(id, { rot: 1 });
+  assert.equal(s.edits.buildings.at(-1).rot, 1);
+  store.clearRoom(id);
+  s = store.move(id, { x: 26, z: 42 });
+  assert.deepEqual(roomIn(s, id).points.map((p) => p.id).sort(), ['down', 'exit']);
+  assert.doesNotThrow(() => store.roomHolds(s.seed, s.edits, id));
+});
+
+test('a template keeps the room its building shows, even where that room came from the app left behind', (t) => {
+  const store = open(t);
+  // A vacant unit is an empty room until an app is assigned to it; then it is an office.
+  let s = store.place({ name: 'Unit', type: 'vacant', style: 'brutalist', floors: 2, x: 3 * 64 + 10, z: -4 * 64 + 24, w: 20, d: 20 });
+  const id = s.edits.buildings.at(-1).id;
+  assert.equal(roomIn(s, id).kind, 'empty');
+  s = store.alter(id, { app: { panel: 'hq' } });
+  const office = roomIn(s, id);
+  assert.equal(office.kind, 'office'); assert.ok(office.parts.length > 20);
+  store.furnish(id, { part: 'sofa', x: 4, z: 15, rot: 1 });
+  const text = store.exportBuilding(id), file = JSON.parse(text);
+  assert.equal(file.building.room, 'office', 'the file names the room, since the app that gave it stays behind');
+  assert.doesNotMatch(text, /"app"|hq/);
+  s = store.placeTemplate(text, { x: 3 * 64 + 46, z: -4 * 64 + 34 });
+  const copy = s.edits.buildings.at(-1), there = roomIn(s, copy.id), here = roomIn(s, id);
+  assert.equal(copy.app, undefined); assert.equal(copy.room, 'office');
+  assert.equal(there.kind, 'office');
+  assert.deepEqual(there.parts.map((p) => ({ ...p, own: !!p.own, id: p.own ? 0 : p.id })), here.parts.map((p) => ({ ...p, own: !!p.own, id: p.own ? 0 : p.id })), 'the same room, piece for piece');
+  // A building whose type gives its room needs no such line: its file is as before.
+  assert.equal(JSON.parse(store.exportBuilding(OFFICE)).building.room, undefined);
+  // An owner's own choice of room is kept as it was.
+  s = store.alter(id, { room: 'lobby' });
+  assert.equal(JSON.parse(store.exportBuilding(id)).building.room, 'lobby');
+});
+
 test('one building is saved as a template file and placed from it, with its room; the file carries no id, place or app', (t) => {
   const store = open(t);
   store.furnish(OFFICE, { part: 'sofa', x: 4, z: 15, rot: 1 });

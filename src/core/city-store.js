@@ -147,6 +147,9 @@ class CityStore {
       const next = city.validBuilding({ ...edits.buildings[at], x: to.x ?? edits.buildings[at].x, z: to.z ?? edits.buildings[at].z, rot: to.rot ?? edits.buildings[at].rot });
       this.fits(seed, edits, next);
       edits.buildings[at] = next;
+      // A room is generated for where its building stands (over a station it has stairs down), so
+      // what the owner stood in it has to fit the room it becomes there.
+      if (edits.rooms[id]) { try { this.roomHolds(seed, edits, id); } catch (e) { throw Error(`${e.message} This building's room has furniture of yours in it: give the room back as generated first, or leave the building where it is.`); } }
       return { edits };
     });
   }
@@ -424,7 +427,11 @@ class CityStore {
     city.validId(id);
     const s = this.read(), b = city.buildingById(s.seed, s.edits, id);
     if (!b) throw Error('No such building in this city.');
-    const building = { name: b.name, type: b.type, style: b.style, tint: b.tint, floors: b.floors, w: b.w, d: b.d, ...(b.room ? { room: b.room } : {}), roomKey: city.roomKeyOf(b) };
+    // The room a building shows can come from the app assigned to it, and the app stays behind. The
+    // file then names that room, so the copy has the room the template was saved with.
+    const shown = city.roomKind(b), alone = city.roomKind({ type: b.type, style: b.style, ...(b.room ? { room: b.room } : {}) });
+    const room = shown && shown !== alone ? shown : b.room;
+    const building = { name: b.name, type: b.type, style: b.style, tint: b.tint, floors: b.floors, w: b.w, d: b.d, ...(room ? { room } : {}), roomKey: city.roomKeyOf(b) };
     let t;
     try { t = city.validBuildingTemplate({ format: city.BUILDING_FORMAT, building, ...(s.edits.rooms[id] ? { room: s.edits.rooms[id] } : {}) }); }
     catch (e) { throw Error('This building cannot be saved as a template: ' + e.message); }

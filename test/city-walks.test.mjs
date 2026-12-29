@@ -68,6 +68,15 @@ test('an agent given work walks from the door to its seat: along the street, the
 test('nothing is walked when nothing changed, when a building is unknown, or when the way is too far', () => {
   const idle = placeOf(agent('idle')), working = placeOf(agent('working'));
   assert.equal(city.walkBetween(idle, { ...idle }, { building, streetSolid: blockSolid }), null, 'the same place');
+  // The same seat with another pose (working, then failed) is not a walk: nobody goes out by the
+  // door and comes back to stand where they sat.
+  assert.equal(city.walkBetween(working, { ...working, seated: !working.seated }, { building, streetSolid: blockSolid }), null, 'a change of pose alone');
+  // Another spot in the same room is walked across the room, without the door.
+  const exit = city.roomOf(SEED, null, building(working.buildingId)).points.find((p) => p.kind === 'exit');
+  const across = city.walkBetween(working, { ...working, x: exit.x, z: exit.z - 2, seated: false }, { building, streetSolid: blockSolid });
+  assert.deepEqual(across.map((l) => [l.space, l.buildingId]), [['room', working.buildingId]]);
+  assert.deepEqual(across[0].points[0], [working.x, working.z]); assert.deepEqual(across[0].points.at(-1), [exit.x, exit.z - 2]);
+  assert.ok(across[0].metres <= Math.hypot(exit.x - working.x, exit.z - 2 - working.z) * 1.6 + 1, 'about as far as the room is across: ' + across[0].metres);
   assert.equal(city.samePlace(idle, { ...idle }), true); assert.equal(city.samePlace(idle, working), false);
   assert.equal(city.walkBetween(idle, working, { building: () => null, streetSolid: blockSolid }), null, 'a building that is not in the city');
   // Off duty the agent stands at its home, which is in another district: too far to watch, so it is a cut.

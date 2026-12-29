@@ -156,6 +156,33 @@ test('with motion reduced a ride is a cut, and so it is on the 2D map', async ()
   assert.ok(Math.hypot(there.x - second.x, there.z - second.z) < 4);
 });
 
+test('choosing the 2D map during a ride ends the ride where it was going, and the walker is on the street', async () => {
+  // The lift down ends in the lobby, at the room's own coordinates. The flat map has no inside, so the
+  // ride is finished first and the walker then stands on the street by the tower's door.
+  const ui = open3d(), tower = city.buildingById(SEED, null, 'central.user-settings'), room = city.roomOf(SEED, null, tower), roof = city.roofOf(tower);
+  await ui.view.open(); ui.view.enter(tower); ui.tick(2);
+  ui.use(room, 'lift'); ui.rideOut();
+  ui.use(roof, 'lift'); ui.tick(3);
+  assert.equal(ui.layer.dataset.ride, 'lift');
+  ui.view.setPreset('flat');
+  assert.equal(ui.layer.dataset.ride, undefined, 'the ride is over at once');
+  await new Promise((r) => setTimeout(r, 0)); ui.tick(40); // long past when the lift would have arrived
+  assert.equal(ui.layer.dataset.preset, 'flat');
+  const at = ui.view.where();
+  assert.deepEqual([at.space, at.inside, at.on], [null, null, null], 'on the street: in no room, on no roof');
+  assert.ok(Math.hypot(at.x - tower.door[0], at.z - tower.door[1]) < 6, `by the tower's door: ${at.x}, ${at.z}`);
+  assert.equal(ui.layer.dataset.inside, undefined);
+  // A bus: the rider is at the stop that was chosen, as if the ride had been watched.
+  const bus = open3d(), [, second] = await atStop(bus);
+  bus.pick(second.name); bus.tick(3);
+  assert.equal(bus.layer.dataset.ride, 'bus');
+  bus.view.setPreset('flat');
+  await new Promise((r) => setTimeout(r, 0)); bus.tick(40);
+  assert.equal(bus.layer.dataset.ride, undefined);
+  const there = bus.view.where();
+  assert.ok(Math.hypot(there.x - second.x, there.z - second.z) < 4, `at the chosen stop: ${there.x}, ${there.z}`);
+});
+
 test('the lift is watched from the face of the building: up to the roof and down again', async () => {
   const ui = open3d(), tower = city.buildingById(SEED, null, 'central.user-settings'), room = city.roomOf(SEED, null, tower), roof = city.roofOf(tower);
   await ui.view.open(); ui.view.enter(tower); ui.tick(2);

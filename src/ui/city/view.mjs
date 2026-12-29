@@ -254,7 +254,10 @@ export function cityView(ctx) {
   function setPreset(id) {
     if (id !== FLAT && !Object.hasOwn(PRESETS, id)) return;
     if (id !== FLAT && unsupported()) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
-    if (id === FLAT) leave(true);
+    // The flat map has no inside and no rides: a ride under way is finished where it was going
+    // (never left running to arrive later, in a room the map cannot show), and then the walker is
+    // put on the street.
+    if (id === FLAT) { endRide(); leave(true); }
     void setPrefs({ preset: id });
     ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + PRESETS[id].label + '.');
   }

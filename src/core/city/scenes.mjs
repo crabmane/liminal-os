@@ -1,5 +1,5 @@
 // The city at work. A scene is what a building shows for something the app recorded: two agents
-// on one project, a project with open tasks, a task that failed, the memories kept, the tokens the
+// with tasks running in one project, a project with open tasks, a task that failed, the memories kept, the tokens the
 // listed tasks used. Pure, like live.mjs: the window's recorded state goes in, and words, numbers
 // and an on-or-off come out. A scene is on only while the record says so, it says in words what it
 // stands for, and nothing here is made to look busy. A value the state does not carry is left out.
@@ -31,11 +31,13 @@ export function scenesOf(state, now = Date.now()) {
   const agent = new Map(agents.filter((a) => typeof a.id === 'string').map((a) => [a.id, clean(a.name) || 'Unnamed agent']));
   const busy = new Set(agents.filter((a) => BUSY.includes(a.state)).map((a) => a.id));
   const open = tasks.filter((t) => !DONE.includes(t.status) && project.has(t.projectId));
-  // A meeting: two or more agents whose recorded state is a working one, each with an open task in the same project.
+  // A meeting: two or more agents whose recorded state is a working one, each with a task running
+  // in the same project. A task that is queued, or waits for an approval or for a sub-task, is open
+  // but nobody is working on it: an agent busy on another project is not in this one's meeting.
   const together = new Map(), openBy = new Map();
   for (const t of open) {
     openBy.set(t.projectId, (openBy.get(t.projectId) ?? 0) + 1);
-    if (busy.has(t.agentId)) together.set(t.projectId, (together.get(t.projectId) ?? new Set()).add(t.agentId));
+    if (t.status === 'running' && busy.has(t.agentId)) together.set(t.projectId, (together.get(t.projectId) ?? new Set()).add(t.agentId));
   }
   const meetings = [...together].filter(([, who]) => who.size >= 2).map(([id, who]) => ({ projectId: id, project: project.get(id), agents: [...who].map((a) => agent.get(a)) }));
   const offices = [...openBy].map(([id, n]) => ({ projectId: id, project: project.get(id), open: n, agentIds: [...new Set(open.filter((t) => t.projectId === id && agent.has(t.agentId)).map((t) => t.agentId))] }));

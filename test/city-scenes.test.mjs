@@ -15,8 +15,8 @@ const SEED = city.DEFAULT_SEED, NOW = 1_800_000_000_000, HOUR = 3600e3;
 const DIR = city.directory(SEED, null), at = (id) => DIR.find((b) => b.id === id);
 const agents = () => [{ id: 'a1', name: 'Mara', profession: 'Engineer', state: 'working' }, { id: 'a2', name: 'Odo', profession: 'Engineer', state: 'tool' }, { id: 'a3', name: 'Pia', profession: 'Oracle', state: 'idle' }];
 const record = (over = {}) => ({ agents: agents(), projects: [{ id: 'p1', name: 'Harbour' }, { id: 'p2', name: 'Ledger' }], memories: 312,
-  tasks: [{ id: 't1', projectId: 'p1', agentId: 'a1', status: 'working', title: 'Dock plan', usage: { tokensIn: 4000, tokensOut: 8200 } },
-    { id: 't2', projectId: 'p1', agentId: 'a2', status: 'working', title: 'Crane', usage: { tokensIn: 100, tokensOut: 300, estimated: true } },
+  tasks: [{ id: 't1', projectId: 'p1', agentId: 'a1', status: 'running', title: 'Dock plan', usage: { tokensIn: 4000, tokensOut: 8200 } },
+    { id: 't2', projectId: 'p1', agentId: 'a2', status: 'running', title: 'Crane', usage: { tokensIn: 100, tokensOut: 300, estimated: true } },
     { id: 't3', projectId: 'p2', agentId: 'a3', status: 'failed', title: 'Close the books', finishedAt: NOW - HOUR, usage: { tokensIn: 0, tokensOut: 0 } },
     { id: 't4', projectId: 'p2', agentId: 'a3', status: 'queued', title: 'Audit' }], ...over });
 const shown = (state, id, now = NOW) => city.scenesAt(at(id), city.scenesOf(state, now), city.peopleOf(state, DIR));
@@ -30,7 +30,7 @@ test('the record is counted once: who is on one project together, which projects
   assert.equal(s.memories, 312); assert.equal(s.listed, 4);
   assert.deepEqual(s.usage, { tokens: 12600, tokensIn: 4100, tokensOut: 8500, estimated: true, tasks: 2, byAgent: [{ id: 'a1', name: 'Mara', tokens: 12200, tasks: 1 }, { id: 'a2', name: 'Odo', tokens: 400, tasks: 1 }] });
   assert.equal(city.scenesOf(null), null); assert.equal(city.scenesOf('x'), null);
-  // A meeting takes two agents whose own recorded state is a working one, each with an open task in the project.
+  // A meeting takes two agents whose own recorded state is a working one, each with a task running in the project.
   const idle = record(); idle.agents[1].state = 'idle';
   assert.deepEqual(city.scenesOf(idle, NOW).meetings, [], 'one of the two is idle: no meeting');
   const done = record(); done.tasks[1].status = 'done';
@@ -39,7 +39,16 @@ test('the record is counted once: who is on one project together, which projects
   assert.deepEqual(city.scenesOf(apart, NOW).meetings, [], 'two projects: no meeting');
   const same = record(); same.tasks[1].agentId = 'a1';
   assert.deepEqual(city.scenesOf(same, NOW).meetings, [], 'one agent with two tasks is not a meeting');
-  const ghost = record(); ghost.tasks.push({ id: 't9', projectId: 'p9', agentId: 'a1', status: 'working' });
+  // A task that waits its turn is not work being done: two agents busy elsewhere, each with a task
+  // queued in Harbour, are not working on Harbour, and nothing says they are.
+  const queued = record({ projects: [{ id: 'p1', name: 'Harbour' }, { id: 'p2', name: 'Ledger' }, { id: 'p3', name: 'Quay' }] });
+  queued.tasks[0].status = 'queued'; queued.tasks[1].status = 'queued';
+  queued.tasks.push({ id: 't5', projectId: 'p2', agentId: 'a1', status: 'running' }, { id: 't6', projectId: 'p3', agentId: 'a2', status: 'running' });
+  assert.deepEqual(city.scenesOf(queued, NOW).meetings, [], 'queued in one project, running in two others: no meeting');
+  assert.equal(one(queued, 'enterprise.planning-rooms', 'meeting').line, 'No two agents are working on the same project right now.');
+  assert.deepEqual(city.scenesOf(queued, NOW).offices.find((o) => o.project === 'Harbour').open, 2, 'the two queued tasks are still open tasks of Harbour');
+  for (const waiting of ['queued', 'approval', 'waiting']) { const r = record(); r.tasks[1].status = waiting; assert.deepEqual(city.scenesOf(r, NOW).meetings, [], `one of the two tasks is ${waiting}: no meeting`); }
+  const ghost = record(); ghost.tasks.push({ id: 't9', projectId: 'p9', agentId: 'a1', status: 'running' });
   assert.equal(city.scenesOf(ghost, NOW).offices.length, 2, 'a task of a project that is not on record opens no office');
   // A failure is an alert for a day, and never from a date that has not come yet or that cannot be read.
   assert.equal(city.scenesOf(record(), NOW + 22 * HOUR).alerts.count, 1);
@@ -50,7 +59,7 @@ test('the record is counted once: who is on one project together, which projects
   const iso = record(); iso.tasks[2].finishedAt = new Date(NOW - HOUR).toISOString();
   assert.equal(city.scenesOf(iso, NOW).alerts.count, 1);
   // A state with holes in it is read for what it has; a hostile name cannot write control characters into a sign.
-  const odd = city.scenesOf({ agents: 'no', tasks: [null, 7, { status: 'working' }, { usage: { tokensIn: -5, tokensOut: 'x' } }], projects: [{ id: 'p', name: 'A\u0007B\u202eC' + 'x'.repeat(90) }], memories: -3 }, NOW);
+  const odd = city.scenesOf({ agents: 'no', tasks: [null, 7, { status: 'running' }, { usage: { tokensIn: -5, tokensOut: 'x' } }], projects: [{ id: 'p', name: 'A\u0007B\u202eC' + 'x'.repeat(90) }], memories: -3 }, NOW);
   assert.deepEqual([odd.meetings, odd.offices, odd.alerts.count, odd.memories, odd.usage.tokens], [[], [], 0, null, 0]);
   const named = city.scenesOf({ agents: [], projects: [{ id: 'p', name: 'A\u0007B\u202eC' + 'x'.repeat(90) }], tasks: [{ projectId: 'p', status: 'queued' }] }, NOW);
   assert.doesNotMatch(named.offices[0].project, /[\u0000-\u001f\u202a-\u202e]/); assert.ok(named.offices[0].project.length <= 40);

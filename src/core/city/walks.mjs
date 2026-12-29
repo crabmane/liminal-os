@@ -116,6 +116,13 @@ export function walkBetween(prev, next, { building, streetSolid, room = interior
     return true;
   };
   let at = [prev.x, prev.z];
+  // Within one room: another pose on the same spot (sitting, then standing) is no walk at all, and
+  // another spot is walked across the room, not out by the door and in again.
+  if (prev.space === 'room' && next.space === 'room' && prev.buildingId === next.buildingId) {
+    if (Math.hypot(next.x - prev.x, next.z - prev.z) < 0.05) return null;
+    inRoom(a, at, [next.x, next.z]);
+    return legs.length ? legs : null;
+  }
   if (prev.space === 'room') { const exit = exitOf(a); if (!exit) return null; inRoom(a, at, exit); at = doorStep(a); }
   if (next.space === 'room') {
     const exit = exitOf(b);

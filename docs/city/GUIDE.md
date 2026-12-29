@@ -53,8 +53,8 @@ Windows are lit by recorded state: agents working, open tasks, approvals waiting
 this computer's load. A building with nothing to show says its windows are scenery.
 
 Some buildings also show a **scene** for something the app recorded, as a lit sign over the door
-and a few words on the label: a meeting at the Planning Rooms while two agents work on one
-project, an open sign at the Research Lab while a project has open tasks, an alert at the
+and a few words on the label: a meeting at the Planning Rooms while two agents each have a task
+running in one project, an open sign at the Research Lab while a project has open tasks, an alert at the
 operations centres for a task that failed in the last day, the count of memories at the archive,
 the tokens the listed tasks used at the Treasury. Inside a workplace, the board says what each
 agent who works there used. City Hall's **At work now** lists every scene that is on, in words,

@@ -65,7 +65,7 @@ an Open button, so no tool needs walking to reach.
 
   | Scene | On while the record says | Shown at |
   | --- | --- | --- |
-  | Meeting | two or more agents in a working state each have an open task in the same project | Planning Rooms |
+  | Meeting | two or more agents in a working state each have a task running in the same project (a task that is queued or waiting is open, and nobody is working on it) | Planning Rooms |
   | Project office | a project has an open task | Research Lab, Research Terminals |
   | Alert | a task's status is failed and it finished within the last day | Network Operations Center, Operations Center |
   | Counter | memories are kept (the count) | Archive Warehouse, Memory Bank |
