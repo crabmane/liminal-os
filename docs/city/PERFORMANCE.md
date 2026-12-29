@@ -35,7 +35,17 @@ this page is a promise about another machine.
   accept:city` rehearses it in the real window with 3D switched off.
 - **A session set to low effects** in Comfort and display starts in the lightest 3D preset.
 - **A slow device is told once.** Under 20 frames a second for five seconds in a row, the city says
-  where the lighter presets are. It switches nothing for you.
+  where the lighter presets are. It switches nothing you chose for you; *Automatic* is the one
+  choice that may go to a lighter look by itself.
+- **Cinematic (since M20) is a different size of work, and fits itself to the machine.** It has 23
+  shapes in place of four, loads blocks five deep, and draws each frame in about fifteen passes
+  (shadows, surfaces, light, reflections, haze, film). It draws at the window's own size up to
+  1,440 lines and two device pixels per pixel, times 0.5, 0.7, 0.85 or 1 by its level of detail, and
+  goes down a level when frames take longer than a fortieth of a second for about a second. Its
+  programs and surfaces are made a little each frame while the lighter look is on the screen, and
+  what it draws into is given back to the graphics card when another look is chosen. *Automatic*
+  does not try it on a software renderer or on the small graphics chips of boards and phones, and
+  leaves it when even its lowest level stays under 22 frames a second for four seconds.
 
 
 ## Targets
@@ -45,6 +55,34 @@ device. These are targets. **Neither has been measured on such a machine**: this
 a cloud container without a graphics card. `npm run bench:city` is how to measure them.
 
 ## Measured
+
+### With the Cinematic look (M20)
+
+29 December 2026, 04:20 UTC. The same container as below, **no graphics card**: every dot of
+every pass is worked out by four processor cores, which is the opposite of the machine this look
+is for. App 0.49.12 from source with M20, a clear summer noon, 6 seconds per measurement.
+
+| Preset | Picture | Blocks drawn, of loaded | Solids drawn, of loaded | Standing: frames a second | 95 of 100 under | Walking: frames a second | worst frame |
+|---|---|---|---|---|---|---|---|
+| Ultra-lightweight | 301×180 | 6 of 9 | 214 of 292 | 59.8 | 16.8 ms | 60 | 16.8 ms |
+| Retro PS1 | 402×240 | 13 of 25 | 850 of 1,311 | 57.8 | 16.8 ms | 60 | 16.8 ms |
+| Enhanced PS2 | 750×448 | 22 of 49 | 1,120 of 1,976 | 42.2 | 33.4 ms | 39.1 | 50 ms |
+| Modern atmospheric | 1180×705 | 33 of 81 | 1,379 of 2,968 | 20.9 | 66.7 ms | 21.5 | 66.8 ms |
+| Cinematic, lowest detail | 590×353 | 48 of 121 | 3,854 of 8,958 | 3.5 | 366.6 ms | 2.9 | 433.4 ms |
+| 2D map | no WebGL | | | 60 | 16.7 ms | 60 | 16.8 ms |
+
+Cinematic was made in 5.5 seconds and went to its lowest detail, as it should here. The four other
+looks are drawn by the same code as before M20; they are slower in this run than in the one below
+because the shared machine was (nothing they do changed). The report is
+[reports/bench-2026-12-29-linux-x64-software-m20.json](reports/bench-2026-12-29-linux-x64-software-m20.json).
+
+What this says: Cinematic is not for a machine without a graphics card, which is why *Automatic*
+does not choose it there. **What it does not say is how it runs on one.** A frame at full detail
+sends about 200,000 to 230,000 triangles in some 30 to 60 draws, which is little for a card of the
+last ten years; what will decide the speed is the passes over every dot of the picture, and only
+the benchmark on such a machine can tell.
+
+### Before it (M19)
 
 29 December 2026. Linux x64 cloud container, Intel Xeon at 2.30 GHz, 4 cores, 16 GB, **no graphics
 card**: Chromium's software renderer (SwiftShader through ANGLE). App 0.49.12 from source with
@@ -148,7 +186,8 @@ no number. A report worth keeping goes in `docs/city/reports/`.
 
 ## Not measured
 
-- Any machine with a graphics card, Windows, macOS, and a Raspberry Pi 5.
+- Any machine with a graphics card, Windows, macOS, and a Raspberry Pi 5. For Cinematic this is the
+  measurement that matters, and it is missing.
 - The Godot 3D edition's frame rate (it runs without a window in this container).
 - Load on a city with hundreds of the owner's own buildings and models; the run above is the
   generated city with no edits.

@@ -437,6 +437,8 @@ it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, 
 four unit meshes drawn with instancing, blocks out of the camera's view left out, flat shading from screen-space derivatives, fog, procedural
 windows, and a small picture that the page scales up to the window. That is also what gives the PS1 and
 PS2 presets their look, and it keeps the lightest preset light. Godot 4 remains the native 3D city.
+Since M20 the same renderer carries a second way of drawing the same city, the Cinematic look,
+described below; it adds no package and no image file either.
 
 **A 2D city is always available.** Without WebGL2 (a Raspberry Pi with the graphics card off, a
 remote desktop) the same city is drawn from above on an ordinary canvas, walked with the same keys,
@@ -464,14 +466,60 @@ casebook. City edits live in `housing.db`; nothing in the city writes to `harnes
 | --- | --- |
 | `gl.mjs` | WebGL2 renderer. Instance layers: the loaded city, drawn as the blocks in view, and what moves each frame. |
 | `cull.mjs` | Which loaded blocks the camera can see: a matrix and boxes in, runs of instances out. No window. |
-| `scene.mjs` | One block to instances; the four presets; light for an hour of the day. |
+| `scene.mjs` | One block to instances; the presets; light for an hour of the day. |
+| `cine/` | The Cinematic look (M20): `pipeline.mjs` (the passes of a frame), `glsl.mjs`, `passes.mjs` and `bake.mjs` (its shaders and the surfaces they make), `meshes.mjs`, `materials.mjs` and `build.mjs` (finer shapes, what they are made of, a block, a room and a person in them), `light.mjs` (sun and moon), `detail.mjs` (how much this machine can carry). |
 | `world.mjs` | Blocks loaded around the camera and dropped behind it, each with the box its solids stand in; collision, doors, signs. |
 | `walk.mjs`, `camera.mjs` | Walking rules and the five cameras, with no window, so they are unit-tested. |
 | `map2d.mjs` | The flat city: minimap, world map and the fallback view. |
 | `view.mjs` | The layer over the map area: input, loop, HUD. |
 | `panel.mjs` | City Hall's conventional screen: the whole city as a list. |
 
-Presets: Retro PS1 (240 lines, vertex snapping, 15-bit colour with ordered dither), Enhanced PS2
-(448 lines), Modern atmospheric (native resolution), Ultra-lightweight (180 lines, no windows or
-props, one block of view distance), and the 2D map. What was measured, and on what, is in
-[PERFORMANCE.md](PERFORMANCE.md).
+Presets: Automatic (Cinematic where a graphics card draws; Enhanced PS2 where the processor does,
+and on the small graphics chips of boards such as a Raspberry Pi),
+Cinematic (below), Retro PS1 (240 lines, vertex snapping, 15-bit colour with ordered dither),
+Enhanced PS2 (448 lines), Modern atmospheric (native resolution), Ultra-lightweight (180 lines, no
+windows or props, one block of view distance), and the 2D map. What was measured, and on what, is
+in [PERFORMANCE.md](PERFORMANCE.md).
+
+## The Cinematic look (`src/ui/city/cine/`)
+
+It is the same city. A block still comes from `blockOf`, a room from `roomOf`, and the view hands
+the renderer the same lists of instances; the look only decides what an instance is drawn as. The
+buildings, doors, signs, lit windows, people and furniture stand where they stand in every other
+look (`test/city-cine.test.mjs` compares them), and collision, labels and picking know nothing of it.
+
+What a frame does, in order:
+
+1. **Shapes.** Twenty-three meshes in place of four: rounded edges, trees with leaves, cars, buses
+   and train cars with wheels and glass, people with jointed arms and legs. A block near the
+   camera has them all; further out it has fewer.
+2. **Surfaces.** Seventeen surfaces (brick, stone, concrete, paving, asphalt, grass, wood, cloth
+   and so on), each a colour, a relief and a roughness. They are computed once on the device by a
+   shader when the look is first used. There is no image file, so there is nothing to license.
+3. **Facades.** A window is set back in its wall and has a frame, sometimes a blind, and a
+   furnished room behind the glass, worked out in the shader. Which windows are alight comes from
+   the same recorded numbers as before.
+4. **Light.** One sun or moon with soft shadows in two or three rings around the camera; a sky with
+   clouds, sun, moon and stars that also lights what the sun does not reach; how much of that sky a
+   street sees; corners that darken; up to 160 street lamps, door lamps, headlights and room lamps
+   as real lights; reflections on glass, water and wet streets; haze that shows the sun's shafts.
+5. **Picture.** Frames are settled over time to smooth edges, bright things bleed a little, the
+   exposure follows how bright the scene is, and a film curve ends it.
+
+Rules it keeps:
+
+- **It never stops the city.** Its programs are compiled and its surfaces made a little each frame
+  while the lighter look is still on the screen (`renderer.fine(true)` answers `'wait'`). A device
+  that cannot keep light in floating-point pictures, or whose driver gives up half way, keeps a
+  lighter look; the city says so when Cinematic was asked for by name.
+- **It fits itself to the machine.** Four levels of detail (`LEVELS`: the size of the picture, the
+  shadows, which effects). `detail.mjs` goes down a level when frames are late for about a second,
+  up again after five good seconds, and does not retry a level that was too much. Under
+  *Automatic*, when even the lowest level stays under 22 frames a second for four seconds, the city
+  goes back to Enhanced PS2. A choice by name is never overruled.
+- **What moves keeps still under reduced motion**, as in the other looks: no drifting clouds,
+  swaying leaves or running grain.
+- **The map from above stays readable**: it is always lit as by day, under a clear sky.
+
+What it is not: a picture drawn from a scan of real things, or lighting computed in advance. The
+people and vehicles are built from numbers and look it when you stand close to them.
