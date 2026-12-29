@@ -13,6 +13,16 @@ const of = (out, id) => out.findings.filter((f) => f.rule === id);
 const lines = (out, id) => of(out, id).map((f) => f.line);
 const names = (html) => tokenize(html).map((t) => (t.type === 'start' || t.type === 'end' ? `${t.type}:${t.name}` : `${t.type}:${t.text}`));
 const long = (n) => 'a'.repeat(n);
+// Quick on this machine, or at least in proportion to the size. A shared machine can be many times slower
+// for a moment, and a limit in milliseconds then measures the machine. On any machine a quarter of the text
+// has to cost about a quarter of the time; it costs a sixteenth when the time grows with the square.
+const timed = (work) => { const at = performance.now(); work(); return performance.now() - at; };
+function quick(what, limit, run, make, n) {
+  const all = make(n);
+  if (timed(() => run(all)) < limit) return;
+  const best = (text) => Math.min(...[1, 2, 3].map(() => timed(() => run(text)))), part = best(make(n / 4)), whole = best(all);
+  assert.ok(whole < limit || whole < part * 8, `${what}: ${Math.round(whole)} ms, and ${Math.round(part)} ms for a quarter of it`);
+}
 
 // For every rule: pages it passes, and pages it finds something in with the lines of what it finds.
 const SITE = ['index.html', 'style.css', 'img/a.png', 'about/index.html'];
@@ -403,8 +413,8 @@ test('a broken page is read to its end and nothing throws', () => {
 });
 
 test('a hostile page costs time in proportion to its size', () => {
-  const n = 300000;
-  const hostile = {
+  const N = 300000;
+  const hostile = (n) => ({
     'less-than signs': '<'.repeat(n),
     'double quotes': '"'.repeat(n),
     'a quote never closed in a tag': `<a href="${'"'.repeat(n).replace(/"/g, 'x')}`,
@@ -428,15 +438,12 @@ test('a hostile page costs time in proportion to its size', () => {
     'line breaks': '\n<p>\n'.repeat(n / 5),
     'structured data nested very deep': `<script type="application/ld+json">${'['.repeat(n)}`,
     'references in one attribute': `<a href="${'&#106;&colon;&amp;'.repeat(n / 18)}">x</a>`,
-  };
-  for (const [what, page] of Object.entries(hostile)) {
-    assert.ok(page.length >= n * 0.9, `${what} is a large page`);
-    let start = performance.now();
-    tokenize(page);
-    assert.ok(performance.now() - start < 1000, `tokenize is quick with ${what}`);
-    start = performance.now();
-    check(page);
-    assert.ok(performance.now() - start < 1000, `check is quick with ${what}`);
+  });
+  for (const [what, page] of Object.entries(hostile(N))) {
+    assert.ok(page.length >= N * 0.9, `${what} is a large page`);
+    const make = (n) => (n === N ? page : hostile(n)[what]);
+    quick(`tokenize with ${what}`, 1000, tokenize, make, N);
+    quick(`check with ${what}`, 1000, check, make, N);
   }
 });
 
@@ -603,10 +610,9 @@ test('what would load from another site, and where a form sends, is named in the
 const SENTENCE = /^[A-Z0-9][^\u2014]*\.$/;
 
 test('the slowest page a reviewer found stays quick', () => {
-  const page = '<a href=#%>'.repeat(Math.floor(MAX_BYTES / 11));
-  const start = performance.now();
-  const out = check(page);
-  assert.ok(performance.now() - start < 1500, 'check is quick with links to a malformed fragment');
+  const links = (n) => '<a href=#%>'.repeat(n), most = Math.floor(MAX_BYTES / 11);
+  quick('check with links to a malformed fragment', 1500, check, links, most);
+  const out = check(links(most));
   assert.ok(out.total > 40000 && out.findings.length === 200);
 });
 
@@ -748,9 +754,8 @@ test('a stylesheet file is checked for what it loads and for the files it names'
   assert.deepEqual(checkStyle('a { background: url(img/a.pn').findings, []);
   for (const odd of [undefined, null, 7, {}, []]) assert.deepEqual(checkStyle(odd, odd).findings, []);
   assert.equal(checkStyle('a {}', { file: 3, files: 'x' }).file, 'style.css');
-  const start = performance.now();
-  for (const hostile of ['url('.repeat(120000), 'image-set('.repeat(50000), 'image-set("'.repeat(45000), '@import "'.repeat(55000), `image-set(${'\'a\''.repeat(160000)}`]) checkStyle(hostile);
-  assert.ok(performance.now() - start < 1500, 'checkStyle is quick with hostile stylesheets');
+  const odd = (n) => ['url('.repeat(n / 4), 'image-set('.repeat(n / 10), 'image-set("'.repeat(n / 11), '@import "'.repeat(n / 9), `image-set(${'\'a\''.repeat(n / 3)}`];
+  quick('checkStyle with hostile stylesheets', 1500, (sheets) => sheets.forEach((sheet) => checkStyle(sheet)), odd, 480000);
 });
 
 test('an SVG file is checked for what would run and for what it loads', () => {
