@@ -24,4 +24,14 @@ export function readPad(pad, memory = {}) {
   }
   return out;
 }
+// Consume the first controller gesture on a saver until all mapped controls are neutral.
+export function padThroughCover(pad, memory, latch, activity, covered = false) {
+  const read = readPad(pad, memory);
+  const active = Object.values(read.held).some(Boolean) || read.look.some(Boolean) ||
+    Object.keys(PRESSED).some(i => down(pad?.buttons?.[i]));
+  if (!active) latch.waking = false;
+  if (active && (activity?.() || covered)) latch.waking = true;
+  if (covered || latch.waking) return null;
+  return read;
+}
 export const PAD_HELP = 'Controller: left stick walks, right stick looks, A uses a door, B sprints, X map, Y camera, Start fast travel.';

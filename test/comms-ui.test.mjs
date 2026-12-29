@@ -407,11 +407,18 @@ test('what waits for the owner is one count, and every place that says how much 
   const s = stage(t, 'liminal-ui-comms-count-'), app = fs.readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'); s.project(); s.worker();
   const one = s.suggest(s.access().grant.id, 'propose_task', { title: 'Tide note', goal: 'x' });
   // The app's own text, run with the state it would have: the sign on the desk, what holds the screen saver back, and what is said before the shift ends.
-  const from = app.indexOf('function buildingStatus(b){'), body = app.slice(from, app.indexOf('\n}\n', from) + 2), held = /const blocked = \(\) => ([^;]+);/.exec(app)[1], quit = /^ {4}approvals: (.+),$/m.exec(MAIN)[1], idle = { active: () => false };
-  const told = () => { const h = s.harness.state(); return [h.proposals, Function('harnessView', 'AGENT_STATUS', body + 'return buildingStatus')(h, {})({ kind: 'approval_desk' }), Function('arrival', 'finder', 'busy', 'drag', 'harnessView', 'return ' + held)(idle, idle, false, null, h), Function('hub', 'worlds', 'return (' + quit + ')')({ worlds: new Map([['w', { harness: s.harness }]]) }, { activeId: 'w' })()]; };
-  assert.deepEqual(told(), [1, { status: '1 waiting', alert: true }, true, 1]);
+  const from = app.indexOf('function buildingStatus(b){'), body = app.slice(from, app.indexOf('\n}\n', from) + 2), quit = /^ {4}approvals: (.+),$/m.exec(MAIN)[1], idle = { active: () => false };
+  // Exercise both predicates used by idleCourt. OLED may cover an idle finder,
+  // but a pending proposal must always keep the decision visible.
+  const predicates = /const interrupted = [^;]+;\s+const blocked = [^;]+;/.exec(app)[0];
+  const cover = /screensaver = idleCourt\(window, \(\) => (.+)\);/.exec(app)[1];
+  const held = Function('arrival', 'finder', 'busy', 'drag', 'harnessView', 'currentDisplay', 'retro', predicates + 'return ' + cover);
+  const guard = (h, finder = idle) => [0, 3].map(oledMinutes => held(idle, finder, false, null, h, () => ({ oledMinutes }), idle));
+  const told = () => { const h = s.harness.state(); return [h.proposals, Function('harnessView', 'AGENT_STATUS', body + 'return buildingStatus')(h, {})({ kind: 'approval_desk' }), guard(h), Function('hub', 'worlds', 'return (' + quit + ')')({ worlds: new Map([['w', { harness: s.harness }]]) }, { activeId: 'w' })()]; };
+  assert.deepEqual(told(), [1, { status: '1 waiting', alert: true }, [true, true], 1]);
   s.api.harnessMcpDecide(one, 'deny', s.harness.comms.requests()[0].mark);
-  assert.deepEqual(told(), [0, { status: '0 waiting', alert: false }, false, 0]);
+  assert.deepEqual(told(), [0, { status: '0 waiting', alert: false }, [false, false], 0]);
+  assert.deepEqual(guard(s.harness.state(), { active: () => true }), [true, false]);
 });
 
 test('two accesses of one name are told apart in what they propose, by the name that their Revoke has', async t => {

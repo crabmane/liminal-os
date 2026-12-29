@@ -490,6 +490,21 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 }
 @keyframes court-fade{from{opacity:0}to{opacity:1}}
 
+/* OLED mode leaves map lighting, focus rings and status colours intact. */
+:root[data-oled] body,
+:root[data-oled] .mast,
+:root[data-oled] .tabbar,
+:root[data-oled] main.station > :is(.desk,.crew-dock),
+:root[data-oled] .mast .colony-stats{background:#000}
+:root[data-oled] .mast :is(.brand,.mark,.hour,.colony-stats){color:#b1bcd1;text-shadow:none}
+:root[data-oled] .tabbar button:not(:hover):not(:focus-visible):not([aria-current]):not([aria-expanded="true"]){background:#080c14;color:#b1bcd1}
+:root[data-oled-dim]::after,
+:root[data-oled-dim] :is(#retro-workspace,#finder-dialog)[open]::after{
+  content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:rgb(0 0 0 / 65%)
+}
+#idle-court[data-black],#idle-court[data-black]::backdrop{background:#000;forced-color-adjust:none}
+#idle-court[data-black] canvas{display:none}
+
 /* The lens is behind the interface and never receives map input. */
 #sky-layer{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;background:linear-gradient(180deg,rgba(185,203,217,var(--mist)),transparent 86%)}
 #sky-layer:not([data-fall=dry])::before{content:"";position:absolute;inset:-200px;opacity:var(--strength);animation:sky-fall 1s linear infinite;background-image:radial-gradient(ellipse 1px 6px at 17px 25px,#d0e4ef,transparent),radial-gradient(ellipse 1px 5px at 53px 87px,#d0e4ef,transparent);background-size:77px 120px,113px 60px}

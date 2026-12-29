@@ -19,7 +19,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   assert.deepEqual(odd, display.normalize());
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
-  assert.deepEqual(good, { idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
+  assert.deepEqual(good, { oledMinutes: 0, idleMinutes: 5, motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off', map: '3d',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
@@ -67,4 +67,38 @@ test('idle delay survives restart and ignores unsupported values', t => {
       assert.equal(display.merge(prefs, { idleMinutes: invalid }).idleMinutes, idleMinutes);
     }
   }
+});
+
+test('OLED mode is optional, validated and independent of the saved Palm Court delay', t => {
+  const dir = tmp(t);
+  fs.writeFileSync(path.join(dir, display.FILE), '{"idleMinutes":10}');
+  const old = display.load(dir);
+  assert.equal(old.oledMinutes, 0);
+  for (const oledMinutes of [1, 3, 5, 0]) {
+    display.save(dir, display.merge(old, { oledMinutes }));
+    const prefs = display.load(dir);
+    assert.equal(prefs.oledMinutes, oledMinutes);
+    assert.equal(prefs.idleMinutes, 10);
+    for (const value of [-1, true, '1', null, 10, NaN]) {
+      assert.equal(display.merge(prefs, { oledMinutes: value }).oledMinutes, oledMinutes);
+    }
+  }
+});
+
+test('OLED delay and 3D map coexist across restart and low-power override', t => {
+  const dir = tmp(t);
+  const prefs = display.normalize({ map: '3d', oledMinutes: 3, idleMinutes: 10 });
+  display.save(dir, prefs);
+  const saved = display.load(dir);
+  assert.deepEqual({ map:saved.map, oled:saved.oledMinutes, idle:saved.idleMinutes }, { map:'3d', oled:3, idle:10 });
+  const low = display.forSession(saved, true);
+  assert.equal(low.map, 'flat');
+  assert.equal(low.oledMinutes, 3);
+  const changed = display.merge(saved, {...low, oledMinutes:5}, true);
+  assert.equal(changed.map, '3d');
+  assert.equal(changed.oledMinutes, 5);
+  assert.equal(changed.idleMinutes, 10);
+  display.save(dir, changed);
+  assert.equal(display.load(dir).map, '3d');
+  assert.equal(display.load(dir).oledMinutes, 5);
 });

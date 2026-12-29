@@ -110,7 +110,8 @@ const layers=new Set(['concourse','transit','hidden']);
 const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
 const HOOD_DOOR=[8,13];
 // The Infinite City: a 3D view over the map area. It opens the same panels as everything else.
-const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,covered:()=>!!homeDesk?.active(),saidAgo:()=>performance.now()-(say.at??-Infinity),world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
+const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,saidAgo:()=>performance.now()-(say.at??-Infinity),world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
+  covered:()=>!!homeDesk?.active()||!!$('idle-court')?.open,controllerActivity:()=>homeDesk?.active() ? true : screensaver?.controllerActivity() ?? false,
   room:(id)=>{cityDesk.close();enterPlace(id);},closed:()=>{$('city-open')?.setAttribute('aria-pressed','false');}}):null;
 // A city building opens a panel the same way a district does; an expansion gate also says which side.
 function openCityApp(id,arg=null){
@@ -120,7 +121,7 @@ function openCityApp(id,arg=null){
 }
 $('city-open')?.addEventListener('click',()=>{const on=!cityDesk?.active();$('city-open').setAttribute('aria-pressed',String(on));void cityDesk?.toggle();});
 // The owner's own room. It covers the station below the mast; the mast, with its Stop button, stays.
-const homeDesk=$('home-layer')?homeView({layer:$('home-layer'),call,say,still,hasPanel:(id)=>hasPanel(id),open:(id)=>openPanel(id),
+const homeDesk=$('home-layer')?homeView({layer:$('home-layer'),call,say,still,covered:()=>!!$('idle-court')?.open,hasPanel:(id)=>hasPanel(id),open:(id)=>openPanel(id),
   data:()=>({worldId:data?.worldId??null,worldLabel:$('world-context')?.textContent??'',projectId:selected,projects:data?.projects??[],crew:data?.crew??[],paused:!!data?.paused,receipts:data?.receipts??[],jobs:data?.jobs??[]}),
   closed:()=>{coverStation(false);$('home-open')?.setAttribute('aria-pressed','false');}}):null;
 // What lies under the room cannot be reached while it is open.
@@ -963,7 +964,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,comms:commsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1406,12 +1407,13 @@ fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   await refresh(); render(); fit();
-  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+  const interrupted = () => arrival.active() || busy || !!drag ||
     !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length || !!harnessView?.proposals;
+  const blocked = () => interrupted() || finder.active();
   retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
     snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
       receipts:data.receipts.length, paused:data.paused}) });
-  screensaver = idleCourt(window, () => retro?.active() || blocked());
+  screensaver = idleCourt(window, () => currentDisplay().oledMinutes ? interrupted() : retro?.active() || blocked());
   await arrival.start();
 }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

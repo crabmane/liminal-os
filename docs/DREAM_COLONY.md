@@ -4,6 +4,28 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## OLED mode · Electron desktop
+
+Open **Comfort and display → OLED mode**. Select 1, 3 or 5 minutes to darken fixed panels, dim the window after 30 idle seconds and go black at the selected time. **Preview black screen** tests the cover. Move the pointer, tap or press a key to return. The first gesture on black only wakes the desk. **Off** is the default and restores the separate Palm Court timer. Preferences are local to this installation.
+
+The cover applies to the app content, including the classic desktop. It leaves the OS taskbar, window frame, other applications and monitor settings alone. Pending approvals, orientation and busy interactions can keep the desk visible. This can reduce static exposure but cannot guarantee against burn-in. Keep the display's own safeguards enabled.
+
+[Build prompt](prompts/OLED-MODE.md) · Tests cover local preference validation, inactivity, approvals and input. Electron acceptance checks the rendered black pixels, keyboard focus and restoration of Palm Court settings. Physical panel wear has not been measured.
+
+Integration on 2026-12-29 incorporates main `7a5da79` (Enterprise Headquarters, Academy, Treasury and departure controls preserved). Source display and idle focused tests passed 14/14, and the offline rehearsal passed. In the restricted local environment, the exact main baseline was 584 pass, 67 fail, 1 skip; the synchronized candidate was 588 pass, 67 fail, 1 skip with identical failed test names (missing cached linkedom and Unix socket restrictions). Native Electron CI on the synchronized head is required before merge; the prior passing hosted OLED checks are not proof for this head.
+
+The peer's synchronized OLED head `c195e9f` subsequently passed all five hosted Electron acceptance checks: Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon. Each native log records two consecutive opaque black content frames, focus restoration and retention of the Palm Court interval (Linux source and packaged window runs). This is evidence for that exact head, not the later main.
+
+This synchronization brings in main `259967d` without losing the Enterprise Library, Planning Room, Approval Office, Model Lab, CRM, Ledger, Campaign Desk, or the Cinematic City shader changes. It also retains the covered-city guard: while the saver is open visual walks, rides, render timing and keyboard movement pause, and an existing opt-in focused controller gesture wakes without a hidden action until the mapped controls are neutral. Actual background work continues. No new hardware-wide input monitor.
+
+Local offline direct Node regression: exact main 833 reported, 739 passed, 93 failed, 1 skipped; synchronized candidate 840 reported, 746 passed, 93 failed, 1 skipped, identical failed names. Missing cached linkedom and restricted Unix socket access remain; the mounted city/controller tests are not locally verified. Focused 17/17, CORE rehearsal, city contract and city kit freshness passed. Hosted acceptance on this exact head is required before merge. No physical display wear, Godot OLED implementation, signed package or stable release is claimed.
+
+Main `a901ecf` then added the optional 3D colony map. The synchronized candidate retains both map and OLED preferences, the low-power override, both sets of settings controls and assertions, and the map's existing rule that skips drawing while the saver dialog is open. Added a profile/restart/low-power combined-settings regression. Local focused 18/18, CORE rehearsal passed; exact baseline 848 reported/752 pass/95 fail/1 skip, candidate 856 reported/760 pass/95 fail/1 skip, identical failed names (missing linkedom and local Unix socket restrictions). App UI and native pixel checks must run on this new exact head. Earlier hosted head `bd212b1` subsequently passed six of seven applicable checks (four Electron platform acceptance checks and the Direct3D WARP and Metal looks); Apple Silicon acceptance was cancelled, not passed.
+
+Main `b6aa4a40` (version 0.50.0) includes Your Room, its first-person view, new city folk and Project Infinity fixes. The next source integration preserves the room cover and its home panel, keeps the current city clock/traffic behavior, and suspends the room rendering and held movement behind the idle cover. It does not use the city controller to operate a covered home. Focused display, idle and controller tests passed 18/18, CORE rehearsal and contract/kit freshness passed. The offline direct Node suite reported 911 tests (811 passed, 99 failed, 1 skipped) on the exact main baseline and 919 (819 passed, 99 failed, 1 skipped) on the synchronized candidate, with identical failure names. The new mounted room regression requires the locked DOM dependency, which is unavailable in this offline checkout. Native validation on the latest source is still required.
+
+
+
 ## Project Photoreality · first environment and desktop
 
 [Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.

@@ -11,6 +11,7 @@ const CHOICES = Object.freeze({
   effects: ['full', 'balanced', 'low'],
   lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
+  oledMinutes: [0, 1, 3, 5],
   idleMinutes: [0, 1, 3, 5, 10, 15, 30],
   gpu: ['on', 'off'],
   map: ['flat', '3d'],
@@ -23,7 +24,7 @@ const { DESKTOP_APP_IDS } = require('../ui/panels.mjs');
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, map: 'flat',
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on', idleMinutes: 5, map: 'flat', oledMinutes: 0,
   desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });

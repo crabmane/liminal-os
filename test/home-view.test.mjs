@@ -13,7 +13,7 @@ import { turnPoint, RISE } from '../src/ui/home/plan.mjs';
 const { HomeStore } = createRequire(import.meta.url)('../src/core/home-store.js');
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 // A window with a clock of its own: run(n) draws n pictures a sixtieth of a second apart.
-function setup({ gl = true, still = false, look = '3d', broken = false, empty = true } = {}) {
+function setup({ gl = true, still = false, look = '3d', broken = false, empty = true, covered = () => false } = {}) {
   const { document, window } = parseHTML('<html><body><button id="from">x</button><section id="layer" hidden></section></body></html>');
   const layer = document.getElementById('layer'), queue = [], log = [], said = [], drawn = { frames: 0, uploads: 0 };
   let now = 1000;
@@ -28,7 +28,7 @@ function setup({ gl = true, still = false, look = '3d', broken = false, empty = 
   const renderer = { name: 'SwiftShader', fine: () => false, upload: () => { drawn.uploads++; }, draw: () => { drawn.frames++; return true; }, dispose() { this.gone = true; } };
   let host = null; const pc = { on: false, shown: [], show(...a) { pc.on = true; pc.shown.push(a); }, hide() { pc.on = false; }, active: () => pc.on, refresh() {}, heard() {} };
   let left = 0, atLeaving = null; const opened = [], world = { id: 'w1' };
-  const view = homeView({ layer, call, say: (t) => said.push(t), still: () => still, hasPanel: () => true, open: (id) => opened.push(id), closed: () => { left++; atLeaving = document.activeElement?.id ?? ''; }, data: () => ({ worldId: world.id }), make: () => (gl ? renderer : null), pc: (h) => { host = h; return pc; } });
+  const view = homeView({ layer, call, say: (t) => said.push(t), still: () => still, covered, hasPanel: () => true, open: (id) => opened.push(id), closed: () => { left++; atLeaving = document.activeElement?.id ?? ''; }, data: () => ({ worldId: world.id }), make: () => (gl ? renderer : null), pc: (h) => { host = h; return pc; } });
   // What was asked for is saved, and then drawn once more, as the next picture on a screen would.
   const step = () => { now += 1000 / 60; for (const f of queue.splice(0)) f(now); }, run = async (n = 1) => { for (let i = 0; i < n; i++) step(); await view.settled(); await wait(); step(); };
   const key = (k, more = {}) => { const e = new window.Event('keydown', { bubbles: true, cancelable: true }); Object.assign(e, { key: k, ...more }); (more.on ?? layer.querySelector('.home-stage')).dispatchEvent(e); };
@@ -186,4 +186,20 @@ test('first person: one decorates from inside, the PC and the 2D view give the m
   // Nothing is used through a wall that stands in between.
   y.store.change([{ do: 'add', part: 'wall_full', x: 3, z: 3.3 }, { do: 'add', part: 'wall_full', x: 4, z: 3.3 }]); y.world.id = 'again'; await y.view.refresh(); await y.run(2); assert.equal(y.view.look().inside, true); assert.equal(y.layer.querySelector('.home-use').textContent, '', JSON.stringify(y.view.look().me)); y.view.close();
   const w = setup({ gl: false }); await w.view.show(); await w.run(1); w.key('f'); await w.run(1); assert.deepEqual([w.view.look().look, w.view.look().inside], ['2d', false]); assert.equal([...w.layer.querySelectorAll('.home-bar button')].find((b) => b.textContent === 'First person').disabled, true); w.view.close();
+});
+
+test('the room stops drawing and does not replay held movement behind the idle cover', async () => {
+  let covered = false;
+  const v = setup({ look: '3d', covered: () => covered });
+  await v.view.show(); await v.run(2);
+  v.key('w'); covered = true;
+  const { x, z } = v.view.look().me, frames = v.drawn.frames;
+  await v.run(60);
+  assert.equal(v.drawn.frames, frames);
+  assert.deepEqual([v.view.look().me.x, v.view.look().me.z], [x, z]);
+  v.key('w'); covered = false; await v.run(40);
+  assert.deepEqual([v.view.look().me.x, v.view.look().me.z], [x, z]);
+  v.key('w'); await v.run(40); v.up('w');
+  assert.notEqual(v.view.look().me.z, z);
+  v.view.close();
 });

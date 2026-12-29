@@ -16,7 +16,7 @@ import { figure, seated, badge, WALKER } from './figure.mjs';
 import { hexRgb } from './math.mjs';
 import { drawFolk } from './folk.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
-import { readPad } from './pad.mjs';
+import { padThroughCover } from './pad.mjs';
 import { travelMenu, buildingCard, personCard } from './hud.mjs';
 import { lampGame } from './game.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
@@ -94,7 +94,7 @@ export function cityView(ctx) {
   const world = createWorld();
   const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: 0 }, free = { x: SPAWN.x, y: 70, z: SPAWN.z + 90, yaw: 0, pitch: -0.55 };
   const view = { zoom: ZOOM.start, back: 6, pan: [0, 0] };
-  const input = {}, padMemory = {}, crowd = SHAPES.map(() => []), dynamic = crowd[MESH.box]; // people and what is lit by the hour: plain boxes, or the finer shapes of the Cinematic look
+  const input = {}, padMemory = {}, padLatch = {}, crowd = SHAPES.map(() => []), dynamic = crowd[MESH.box]; // people and what is lit by the hour: plain boxes, or the finer shapes of the Cinematic look
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
   const fleet = SHAPES.map(() => []), TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for each mesh, rebuilt every frame
@@ -637,7 +637,7 @@ export function cityView(ctx) {
     else if (action === 'sprint' && prefs.toggleSprint) sprinting = !sprinting;
   }
   function onKey(e, down) {
-    if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!active || ctx.covered?.() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target !== canvas && e.target !== flatCanvas) return;
     const action = actionFor(prefs.keys, e.key);
     if (!action) return;
@@ -928,7 +928,9 @@ export function cityView(ctx) {
     try { pads = (ctx.gamepads ? ctx.gamepads() : win.navigator?.getGamepads?.()) ?? []; } catch { return input; } // ctx.gamepads: a stand-in for tests
     const pad = [...pads].find((p) => p && p.connected !== false);
     if (!pad) return input;
-    const read = readPad(pad, padMemory), who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
+    const read = padThroughCover(pad, padMemory, padLatch, ctx.controllerActivity, !!ctx.covered?.());
+    if (!read) return {};
+    const who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
     if (!mapMode()) { who.yaw += read.look[0] * 2.4 * dt * k; who.pitch = clamp((who.pitch ?? 0) - read.look[1] * 1.6 * dt * k * (prefs.invertY ? -1 : 1), -1.2, 1.2); }
     for (const action of read.pressed) trigger(action);
     padSprint = !!read.held.sprint;
@@ -937,14 +939,20 @@ export function cityView(ctx) {
   function frame(now) {
     if (!active) return;
     raf = win.requestAnimationFrame?.(frame) ?? 0;
-    // Something lies over the whole view (the owner's room): nothing moves or is drawn until it is gone.
-    if (ctx.covered?.()) { last = -1; return; }
+    // A covered city neither advances movement nor contributes performance samples.
+    if (ctx.covered?.()) {
+      for (const k of Object.keys(input)) input[k] = false;
+      sprinting = false; drag = null;
+      last = -1; fpsAt = now; frames = 0; slowFor = 0;
+      if (world.ready) withPad(0);
+      return;
+    }
     // A slow frame still covers its real time (up to a quarter second), so a weak device walks
     // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
     if (last < 0) { last = now; fpsAt = now; }
-    const real = Math.min(2, Math.max(0, (now - last) / 1000)), dt = Math.min(MAX_FRAME, real); last = now; // real: for what runs on the clock itself, as the traffic does
-    if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
+    const real = Math.min(2, Math.max(0, (now - last) / 1000)), dt = Math.min(MAX_FRAME, real); last = now; // real: for traffic
     if (!world.ready) return;
+    if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
     if (renderer) readyLook(dt);
     if (ride) {

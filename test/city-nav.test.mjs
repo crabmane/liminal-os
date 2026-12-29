@@ -120,7 +120,7 @@ function open(calls = {}) {
     return state();
   };
   const layer = document.getElementById('city-layer');
-  const view = cityView({ layer, call, gamepads: calls.gamepads, say: (m) => said.push(m), hasPanel: (id) => id !== 'treasury', open: (id, arg) => opened.push([id, arg]), finder: () => opened.push(['finder']), room: (id) => opened.push(['room', id]) });
+  const view = cityView({ layer, call, gamepads: calls.gamepads, covered: calls.covered, controllerActivity: calls.controllerActivity, say: (m) => said.push(m), hasPanel: (id) => id !== 'treasury', open: (id, arg) => opened.push([id, arg]), finder: () => opened.push(['finder']), room: (id) => opened.push(['room', id]) });
   const key = (target, type, k) => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); e.key = k; target.dispatchEvent(e); return e; };
   return { document, layer, view, said, opened, saved, call, key, flat: () => layer.querySelector('.city-flat') };
 }
@@ -258,6 +258,28 @@ test('City Hall shows the view settings and changes a key the way a person would
   assert.deepEqual(ui.saved.at(-1), { minimap: false });
 });
 
+test('the city does not keep walking behind the saver or replay held movement on wake', async () => {
+  let cover = false;
+  const ui = open({ covered: () => cover });
+  await ui.view.open();
+  const start = ui.view.where();
+  ui.key(ui.flat(), 'keydown', 'w');
+  cover = true;
+  assert.equal(ui.key(ui.flat(), 'keydown', 'e').defaultPrevented, false);
+  assert.deepEqual(ui.opened, []);
+  ui.view.frame(1000); ui.view.frame(1250);
+  assert.equal(ui.view.where().x, start.x);
+  assert.equal(ui.view.where().z, start.z);
+  cover = false;
+  ui.view.frame(1500);
+  assert.equal(ui.view.where().z, start.z);
+  ui.key(ui.flat(), 'keydown', 'w');
+  ui.view.frame(1750);
+  assert.ok(ui.view.where().z < start.z);
+  ui.key(ui.flat(), 'keyup', 'w');
+  ui.view.close();
+});
+
 test('choices made in City Hall before the city was ever opened are kept, not taken for a device that cannot draw', async () => {
   const ui = open();
   // Nothing has been tried yet: no renderer exists, and that says nothing about this device.
@@ -307,4 +329,26 @@ test('another world\'s city replaces this one even when both are at the same rev
   current = 'b';                       // the app switched worlds; both cities are at revision 1
   await view.refresh();
   assert.match(shown(), /Rathaus/, 'the new world\'s city is the one drawn');
+});
+
+test('a covered city consumes controller input until neutral before resuming movement', async () => {
+  let cover = true, wakes = 0;
+  const pad = { connected: true, axes: [0,-1,0,0], buttons: [{ pressed:true }, {pressed:true}] };
+  const ui = open({ prefs: { toggleSprint:true, gamepad:true },
+    gamepads: () => [pad], covered: () => cover,
+    controllerActivity: () => { wakes++; const wasCovered = cover; cover = false; return wasCovered; } });
+  await ui.view.open();
+  const start = ui.view.where();
+  ui.view.frame(500);
+  assert.equal(wakes,1);
+  assert.equal(cover,false);
+  ui.view.frame(1000); ui.view.frame(1250);
+  assert.equal(ui.view.where().z,start.z);
+  assert.deepEqual(ui.opened,[]);
+  pad.axes = [0,0,0,0]; pad.buttons = [];
+  ui.view.frame(1500);
+  pad.axes = [0,-1,0,0];
+  ui.view.frame(1750);
+  assert.ok(ui.view.where().z < start.z);
+  ui.view.close();
 });

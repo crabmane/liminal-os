@@ -18,7 +18,7 @@ const yawOf = (rot) => ((rot + 2) % 4) * Math.PI / 2, rotOf = (yaw) => ((Math.ro
 const LINES = { cat: 'The station cat opens one eye and goes back to sleep.', shelf: 'You read the spines for a while. Your own notes are on the PC.', fish: 'The fish swim over to look at you.' };
 
 // ctx: { layer, call, say, data(), open(panelId), hasPanel(id), still(), closed() }. make and pc are handed in by tests.
-export function homeView({ layer, call, say, data, open, hasPanel, still, closed, make = createRenderer, pc: makePc = createPc }) {
+export function homeView({ layer, call, say, data, open, hasPanel, still, closed, covered = () => false, make = createRenderer, pc: makePc = createPc }) {
   const doc = layer.ownerDocument, win = doc.defaultView ?? globalThis;
   const node = (tag, text, attrs) => el(doc, tag, text, attrs);
   const button = (label, press, attrs = {}) => { const b = node('button', label, { type: 'button', ...attrs }); b.addEventListener('click', press); return b; };
@@ -174,7 +174,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   // it, and Escape lets the mouse go (the system does that by itself). Where the mouse cannot be held one drags to look.
   let locked = false, freedAt = -Infinity, everLocked = false, noLock = false, eyes = { sensitivity: 5, invertY: false, fov: 68 };
   function grab() {
-    if (locked || noLock || !inside || decorating || seat || pc?.active?.() || !ui.stage.requestPointerLock) return false;
+    if (covered() || locked || noLock || !inside || decorating || seat || pc?.active?.() || !ui.stage.requestPointerLock) return false;
     ui.stage.focus?.({ preventScroll: true }); // whatever takes the keyboard from it later gets the mouse too
     try { Promise.resolve(ui.stage.requestPointerLock()).catch(() => {}); } catch { return false; }
     return true;
@@ -207,6 +207,11 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     frame = 0;
     if (!on) return;
     frame = win.requestAnimationFrame(tick);
+    if (covered()) {
+      keys.clear(); drag = null; free();
+      drawnAt = 0;
+      return;
+    }
     const dt = drawnAt ? Math.min(0.1, (now - drawnAt) / 1000) : 0.016, whole = drawnAt ? (now - drawnAt) / 1000 : 0; drawnAt = now;
     if (!room || doc.hidden || pc?.active?.()) return;
     walk(dt);
@@ -416,7 +421,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     const q = plan && readPlan(room, plan, (px - planAt.x) / planAt.dot, (py - planAt.y) / planAt.dot); return q && q.mark !== MARK.NONE ? { x: q.x, z: q.z } : null;
   }
   function down(e) {
-    if (!room || pc?.active?.() || seat) return;
+    if (covered() || !room || pc?.active?.() || seat) return;
     if (locked) { if (e.button === 0) useNearest(); return; }
     ui.stage.focus?.({ preventScroll: true });
     const id = e.button === 0 ? under(e) : null, t = id && room.things.find((o) => o.id === id);
@@ -425,7 +430,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     try { ui.stage.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is already gone */ }
   }
   function move(e) {
-    if (!room || pc?.active?.()) return;
+    if (covered() || !room || pc?.active?.()) return;
     if (locked) { turnHead(e.movementX, e.movementY); return; }
     if (hand) { const at = pointAt(e, part(hand.part), null, e.altKey); if (at) { hand.at = { ...at, rot: at.rot ?? hand.rot }; touch(); } }
     if (!drag || drag.id !== e.pointerId) { if (!hand && !drag) ui.stage.style.cursor = under(e) ? 'pointer' : ''; return; }
@@ -448,6 +453,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     dirty = true;
   }
   function up(e) {
+    if (covered()) { drag = null; return; }
     if (!drag || drag.id !== e.pointerId) return;
     const d = drag; drag = null;
     if (!room) return;
@@ -488,6 +494,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   const keyOf = (e) => (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
   const writing = (t) => !!t?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="range"]):not([type="button"])');
   function keyDown(e) {
+    if (covered()) return;
     if (pc?.active?.()) { if (!appWide(e)) e.stopPropagation(); return; }
     if (e.ctrlKey || e.metaKey) { const k = keyOf(e); if ((k === 'z' || k === 'y') && !writing(e.target) && room) { e.preventDefault(); e.stopPropagation(); const redo = k === 'y' || e.shiftKey; if (redo ? state.canRedo : state.canUndo) void act(() => call(redo ? 'homeRedo' : 'homeUndo')); } return; }
     if (e.key === 'F6') return;
@@ -648,6 +655,6 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   return { show, close, refresh, active: () => on, toggle: () => (on ? close() : show()), heard: (m) => { if (on) pc?.heard?.(m); }, settled: () => busy, get waiting() { return waiting; },
     // For the checks: what is on the screen now, and where a thing is in the picture.
     // A key that was pressed while nothing in the room had the focus.
-    key: (e) => { if (!on || layer.contains(e.target)) return; if (pc?.active?.()) { if (pc.key(e)) e.preventDefault(); return; } ui.stage?.focus?.({ preventScroll: true }); keyDown(e); },
+    key: (e) => { if (!on || covered() || layer.contains(e.target)) return; if (pc?.active?.()) { if (pc.key(e)) e.preventDefault(); return; } ui.stage?.focus?.({ preventScroll: true }); keyDown(e); },
     look: () => ({ look, inside, decorating, chosen, hand: hand?.part ?? null, room, me: { ...me }, fine, turn, plan, planAt, shot, lv }) };
 }

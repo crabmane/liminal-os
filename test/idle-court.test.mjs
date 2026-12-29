@@ -10,6 +10,8 @@ function fixture(t, preferences = {}) {
   let time = 0, pending = false, queued = null;
   const frames = [], canvas = {};
   const modal = Object.assign(new EventTarget(), {
+    dataset: {}, label: 'Palm Court', getAttribute() { return this.label; },
+    setAttribute(_, value) { this.label = value; },
     open: false, showModal() { this.open = true; }, close() { this.open = false; },
     querySelector: () => canvas,
   });
@@ -141,4 +143,81 @@ test('still Palm Court relights in place only when the visible weather changes',
   f.elapse(1000);
   assert.equal(f.modal.open,false);
   assert.equal(f.frames.length,5);
+});
+
+test('OLED dims at 30 seconds, respects activity and blacks out even with Palm Court off', t => {
+  const f = fixture(t, { oledMinutes: 1, idleMinutes: 0, motion: 'reduce' });
+  const root = f.doc.documentElement.dataset;
+  f.elapse(29999);
+  assert.equal(root.oledDim, undefined);
+  f.elapse(1);
+  assert.equal(root.oledDim, 'true');
+  assert.equal(f.event('keydown', {code:'KeyA'}), true);
+  assert.equal(root.oledDim, undefined);
+  f.elapse(59999);
+  assert.equal(f.modal.open, false);
+  f.elapse(1);
+  assert.ok(f.modal.open && f.modal.dataset.black);
+  assert.equal(root.oledDim, undefined);
+  f.event('resize');
+  f.elapse(10000);
+  assert.deepEqual(f.frames, []);
+  for (const action of ['pointerdown','pointerup','click']) assert.equal(f.event(action), false);
+  assert.equal(f.modal.open, false);
+  assert.equal(f.modal.label, 'Palm Court');
+  assert.equal(f.event('pointerdown'), true);
+});
+
+test('OLED covers an unfocused visible desk, yields to approvals and restores the saver when disabled', t => {
+  const f = fixture(t, { oledMinutes: 3, idleMinutes: 1 });
+  f.doc.hasFocus = () => false;
+  f.event('blur');
+  f.elapse(60000);
+  assert.equal(f.modal.open, false);
+  f.elapse(120000);
+  assert.ok(f.modal.dataset.black);
+  f.pending(true);
+  f.elapse(1000);
+  assert.equal(f.modal.open, false);
+  f.elapse(200000);
+  assert.equal(f.modal.open, false);
+  f.pending(false);
+  f.doc.hasFocus = () => true;
+  f.elapse(30000);
+  applyDisplay(display.normalize({idleMinutes:1}));
+  assert.equal(f.doc.documentElement.dataset.oledDim, undefined);
+  f.elapse(30000);
+  assert.ok(f.modal.open);
+  assert.equal(f.modal.dataset.black, undefined);
+  assert.ok(f.frames.length);
+});
+
+test('OLED preview consumes wake keys and an idle Palm Court preview stops rendering at blackout', t => {
+  const f = fixture(t, {oledMinutes: 1});
+  assert.ok(f.saver.preview(true));
+  assert.equal(f.event('keydown',{code:'Enter'}),false);
+  assert.equal(f.event('keyup',{code:'Enter'}),false);
+  assert.ok(f.saver.preview());
+  f.elapse(1000);
+  const count = f.frames.length;
+  f.elapse(59000);
+  f.elapse(30000);
+  assert.equal(f.frames.length, count);
+  assert.ok(f.modal.dataset.black);
+  f.event('pointermove',{movementX:2});
+  assert.equal(f.modal.open,false);
+});
+
+test('existing controller activity resets OLED idle and consumes the covering gesture', t => {
+  const f = fixture(t,{oledMinutes:1,idleMinutes:0});
+  f.elapse(30000);
+  assert.equal(f.doc.documentElement.dataset.oledDim,'true');
+  assert.equal(f.saver.controllerActivity(),false);
+  assert.equal(f.doc.documentElement.dataset.oledDim,undefined);
+  f.elapse(60000);
+  assert.equal(f.modal.open,true);
+  assert.equal(f.saver.controllerActivity(),true);
+  assert.equal(f.modal.open,false);
+  f.doc.hidden=true;
+  assert.equal(f.saver.controllerActivity(),true);
 });
