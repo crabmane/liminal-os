@@ -5,7 +5,7 @@
 //   station(seed, edits, dx, dz)       the subway station of a district: one under every district,
 //                                      at its middle block, on two lines (its column and its row)
 //   trip(from, to)                     the ride between two stations: which lines, how many stops
-//   routeTo(seed, edits, from, b)      on foot, by subway or by monorail to a building
+//   routeTo(seed, edits, from, b)      on foot, by subway, monorail or bus to a building
 //   busStop / busLine                  the stops the generator put on a street, as one line
 //   traffic(seed, x, z, reach, t, ..)  the vehicles on the streets near a point at a time: scenery
 import { hashText, mix } from './rng.mjs';
@@ -64,8 +64,8 @@ const minutesOnFoot = (metres) => Math.max(1, Math.round(metres / WALK_SPEED / 6
 // Streets run on a grid, so the way on foot is counted along the grid, not as the crow flies.
 const along = (ax, az, bx, bz) => Math.abs(ax - bx) + Math.abs(az - bz);
 // How to get from a place on the street to a building: compare estimated journeys on foot,
-// subway, or the direct monorail ride offered by the lift menu. Walking is a grid-distance
-// estimate, not obstacle-aware navigation. Ties prefer walking, then subway.
+// subway, or a direct monorail or bus ride offered by the boarding menu. Walking is a grid-distance
+// estimate, not obstacle-aware navigation. Ties prefer walking, subway, monorail, then bus.
 export function routeTo(seed, edits, from, building) {
   const tx = building.door[0], tz = building.door[1], metres = Math.round(along(from.x, from.z, tx, tz));
   const feet = { metres, minutes: minutesOnFoot(metres) };
@@ -78,11 +78,15 @@ export function routeTo(seed, edits, from, building) {
   const monorail = monorailRoute(seed, edits, from, tx, tz);
   let best = subway && subway.minutes < feet.minutes ? 'subway' : 'feet';
   if (monorail && monorail.minutes < (best === 'subway' ? subway.minutes : feet.minutes)) best = 'monorail';
-  const words = best === 'monorail'
+  const bus = busRoute(seed, edits, from, tx, tz);
+  if (bus && bus.minutes < ({ feet, subway, monorail }[best].minutes)) best = 'bus';
+  const words = best === 'bus'
+    ? `By bus: about ${bus.minutes} min. Walk to ${bus.from.name} (${bus.walkIn} min), ${busLineName(bus.from.line)} ${bus.to.block[1] > bus.from.block[1] ? 'south' : 'north'} to ${bus.to.name}, then ${bus.walkOut} min on foot. On foot it is ${feet.minutes} min.`
+    : best === 'monorail'
     ? `By monorail: about ${monorail.minutes} min. Walk to ${monorail.from.name} stop's lift (${monorail.walkIn} min), ${monorailWords(monorail.from, monorail.to)} to ${monorail.to.name}, then ${monorail.walkOut} min on foot. On foot it is ${feet.minutes} min.`
     : best === 'feet' ? `On foot: about ${feet.minutes} min (${feet.metres} m).`
     : `By subway: about ${subway.minutes} min. Walk to ${a.name} station (${subway.walkIn} min), ${tripWords(subway.trip)} to ${b.name}, then ${subway.walkOut} min on foot. On foot it is ${feet.minutes} min.`;
-  return { feet, subway, monorail, best, words };
+  return { feet, subway, monorail, bus, best, words };
 }
 
 // ---- the bus -------------------------------------------------------------------------------------------
@@ -95,12 +99,48 @@ export function busStop(seed, edits, cx, cz) {
 }
 // One bus line is one street running north to south: every stop on it within `reach` blocks. A stop
 // on a street its owner closed to traffic is left out; no bus comes there.
-export function busLine(seed, edits, cx, cz, reach = 12) {
+const BUS_REACH = 12, BUS_SPEED = 8; // blocks in boarding menu, modeled metres per second
+export function busLine(seed, edits, cx, cz, reach = BUS_REACH) {
   const out = [];
   for (let j = cz - reach; j <= cz + reach; j++) { const s = busStop(seed, edits, cx, j); if (s && !s.closed) out.push(s); }
   return out;
 }
 export const busLineName = (cx) => 'Bus ' + (cx >= 0 ? cx + 1 : 'W' + -cx);
+// Examine only nearby boarding/alighting stops: three columns beside the rider,
+// five rows around either endpoint. The same reach as the actual boarding menu
+// applies, and a pedestrian-only segment makes a direct ride unsuitable.
+function busRoute(seed, edits, from, tx, tz) {
+  const cx = chunkOf(from.x), a = chunkOf(from.z), b = chunkOf(tz);
+  if (Math.abs(a - b) > BUS_REACH + 4 || Math.abs(cx - chunkOf(tx)) > 2) return null;
+  const blocks = new Map(), read = (x, z) => {
+    const key = x + ',' + z;
+    if (!blocks.has(key)) blocks.set(key, busStop(seed, edits, x, z));
+    return blocks.get(key);
+  };
+  let best = null;
+  for (let x = cx - 1; x <= cx + 1; x++) {
+    for (let i = a - 2; i <= a + 2; i++) {
+      const start = read(x, i);
+      if (!start || start.closed) continue;
+      for (let j = b - 2; j <= b + 2; j++) {
+        if (j === i || Math.abs(j - i) > BUS_REACH) continue;
+        const end = read(x, j);
+        if (!end || end.closed) continue;
+        const walkIn = minutesOnFoot(along(from.x, from.z, start.x, start.z));
+        const walkOut = minutesOnFoot(along(end.x, end.z, tx, tz));
+        const rideMinutes = Math.round((RIDE_WAIT + Math.abs(end.z - start.z) / BUS_SPEED / 60) * 10) / 10;
+        const minutes = Math.round(walkIn + rideMinutes + walkOut);
+        if (best && minutes >= best.minutes) continue;
+        let closed = false;
+        for (let k = Math.min(i, j); k <= Math.max(i, j); k++) if (blockOf(seed, x, k, edits).street === 'walk') { closed = true; break; }
+        if (closed) continue;
+        best = { from: start, to: end, walkIn, walkOut, rideMinutes, minutes };
+      }
+    }
+  }
+  return best;
+}
+
 
 // ---- the monorail ------------------------------------------------------------------------------------
 // One line on two beams over the street that divides the first row of districts from the second,

@@ -298,3 +298,13 @@ test('the actual building card presents the monorail route from a lift', async (
   assert.match(ui.layer.querySelector('.city-card-route').textContent, /^By monorail:.*Agent stop's lift.*2 stops east to Enterprise/);
   ui.view.close();
 });
+
+test('the building card offers a real direct bus route from a generated stop', async () => {
+  const ui = open3d(), start = city.busStop(SEED, null, -3, -2);
+  await ui.view.open(); ui.tick(2);
+  assert.equal(ui.view.stand(start.x, start.z + 3), true);
+  const far = city.directory(SEED, null).find(b => b.id === 'transit.parking-garage');
+  ui.view.card.show(far);
+  assert.match(ui.layer.querySelector('.city-card-route').textContent, /^By bus:.*Bus W3 south/);
+  assert.equal(ui.layer.querySelector('.city-card-route').textContent, city.routeTo(SEED, null, ui.view.where(), far).words);
+});
