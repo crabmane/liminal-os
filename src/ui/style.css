@@ -542,6 +542,56 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   .retro-window.forecast{left:53%;top:42%;width:45%;height:42%}
   .retro-bar time{display:none}
 }
+/* The Infinite City: a 3D view laid over the map area. */
+/* The city's controls sit on the 3D view, not on a panel, so they keep their own colours under a
+   plugin theme: every rule that colours a city button starts with .city-layer to outrank the theme's. */
+.city-layer{position:absolute;inset:0;z-index:3;background:#0b0d14;overflow:hidden}
+.city-layer[hidden]{display:none}
+.city-canvas,.city-flat{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:none}
+.city-layer[data-preset="modern"] .city-canvas{image-rendering:auto}
+.city-canvas[hidden],.city-flat[hidden]{display:none}
+.city-canvas:focus-visible,.city-flat:focus-visible{outline:2px solid #ffe7a8;outline-offset:-2px}
+.city-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.city-label{position:absolute;left:0;top:0;padding:1px 6px;font:700 10px var(--pixel);letter-spacing:.04em;white-space:nowrap;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.18)}
+.city-label[data-opens="no"]{color:#aeb4c4;border-style:dashed}
+.city-hud{position:absolute;inset:0;pointer-events:none}
+.city-hud>*{pointer-events:auto}
+.city-place{position:absolute;left:12px;top:10px;margin:0;padding:3px 8px;font:700 11px var(--pixel);letter-spacing:.08em;color:#f4f1e6;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.2)}
+.city-layer .city-use{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 62px);max-width:min(560px,calc(100% - min(370px,42vw) - 40px));padding:6px 12px;font:700 12px var(--pixel);color:#10131c;background:#ffe7a8;border:2px solid #10131c;cursor:pointer}
+.city-layer .city-use[disabled]{color:#d8dbe6;background:rgba(10,12,18,.82);border-color:rgba(255,255,255,.3);cursor:default}
+.city-sky{position:absolute;left:12px;top:226px;margin:0;font:10px var(--pixel);color:#c9d3ee;text-shadow:0 1px 0 #000;pointer-events:none}
+.city-minimap{position:absolute;left:12px;top:40px;width:168px;height:168px;border:1px solid rgba(255,255,255,.3);image-rendering:pixelated;pointer-events:none}
+.city-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 8px);display:flex;flex-wrap:wrap;gap:6px}
+.city-layer .city-bar button,.city-layer .city-bar select{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(10,12,18,.82);border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.city-bar button:focus-visible,.city-bar select:focus-visible,.city-use:focus-visible{outline:2px solid #ffe7a8;outline-offset:1px}
+.city-stats{position:absolute;left:12px;top:214px;margin:0;font:10px var(--pixel);color:#9fb3e8;text-shadow:0 1px 0 #000;pointer-events:none}
+.city-help{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 40px);margin:0;font:10px var(--pixel);color:#9fb3e8;letter-spacing:.04em;text-shadow:0 1px 0 #000;pointer-events:none;max-width:calc(100% - min(370px,42vw) - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.city-trouble{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:70%;margin:0;padding:10px 14px;color:#fff;background:rgba(60,16,24,.92);border:1px solid #ff8f8f;font:12px/1.4 system-ui,sans-serif}
+.city-directory{list-style:none;margin:6px 0 0;padding:0}
+.city-directory li{padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+.city-directory li[hidden]{display:none}
+#city-filter{width:100%;box-sizing:border-box;margin:8px 0 2px}
+#city-open[aria-pressed="true"]{outline:1px solid #ffe7a8}
+.city-travel,.city-rides,.city-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - min(370px,42vw) - 60px));max-height:70%;overflow:auto;padding:12px 14px;color:#f4f1e6;background:rgba(12,14,22,.95);border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.city-travel[hidden],.city-rides[hidden],.city-card[hidden]{display:none}
+.city-travel h3,.city-rides h3,.city-card h3{margin:0 0 8px;font:700 13px var(--pixel);letter-spacing:.06em;color:#ffe7a8}
+.city-travel input,.city-rides input{width:100%;box-sizing:border-box;margin-bottom:6px}
+.city-travel ul,.city-rides ul{list-style:none;margin:0 0 8px;padding:0}
+.city-travel li[hidden],.city-rides li[hidden]{display:none}
+.city-layer .city-travel li button,.city-layer .city-rides li button{display:block;width:100%;text-align:left;margin:1px 0;padding:4px 6px;font:12px/1.3 system-ui,sans-serif;color:#f4f1e6;background:rgba(255,255,255,.06);border:1px solid transparent;cursor:pointer}
+.city-travel li button:focus-visible,.city-rides li button:focus-visible,.city-card button:focus-visible{outline:2px solid #ffe7a8;outline-offset:0}
+.city-travel-count{margin:0 0 4px;font:11px system-ui,sans-serif;color:#aeb4c4;min-height:1em}
+.city-card p{margin:4px 0;font:12px/1.4 system-ui,sans-serif}
+.city-card-where{color:#aeb4c4}
+.city-card-row{display:flex;gap:6px;margin-top:10px}
+.city-layer .city-card button,.city-layer .city-travel>button,.city-layer .city-rides>button{font:700 10px var(--pixel);letter-spacing:.06em;padding:4px 8px;color:#f4f1e6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.city-card button[disabled]{opacity:.45;cursor:default}
+.city-minimap{pointer-events:auto;cursor:pointer}
+.city-minimap:focus-visible{outline:2px solid #ffe7a8}
+.city-keys{list-style:none;margin:6px 0;padding:0}
+.city-keys li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
+.city-keys li>span:first-child{flex:1}
+.city-keys kbd{font:700 11px var(--pixel);padding:1px 6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
 /* Station Board: a recorded command can be one long word. */
 .station-board{min-width:0;overflow-wrap:anywhere}
 .station-board button{white-space:normal;text-align:left}

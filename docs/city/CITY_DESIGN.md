@@ -1,0 +1,297 @@
+# The Infinite City: design
+
+The city is a second way to look at the same app. It adds no agent runtime, no database and no
+service. The plan and the status ledger are in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md);
+the districts are in [DISTRICTS.md](DISTRICTS.md).
+
+## One contract, three readers
+
+```
+src/core/city/            the contract "liminal-city/1": pure data and functions; blocks in whole metres
+  rng.mjs  districts.mjs  types.mjs  looks.mjs  generate.mjs  schema.mjs  controls.mjs
+  meshes.mjs  kit.mjs  glb.mjs  interior.mjs      (the kit, its files and rooms: ASSET_PIPELINE.md)
+        |                         |                               |
+  Node (main process)       the window (renderer)          the Godot 3D edition
+  src/core/city-store.js    src/ui/city/                   editions/godot-3d/city_gen.gd, city.gd
+  saves the owner's edits   draws and walks the city       draws and walks the same city
+        |                         |                               |
+        +---- scripts/city-contract.js writes the tables and sample blocks both sides are tested against
+              editions/godot-3d/city_data.json     test/fixtures/city/contract.json
+```
+
+- **The city is generated, never stored.** `chunk(seed, cx, cz)` returns one 64 m block: its roads,
+  lots, buildings, doors and props. The same seed gives the same block on every machine and in both
+  editions, because every step is 32-bit integer arithmetic. `npm test` and `smoke_city.gd` compare
+  both generators with the same sample blocks.
+- **Only the owner's edits are saved.** Renames, assigned apps, placed and removed buildings live as
+  one validated document in the world's `housing.db` (tables `city_state`, `city_history`,
+  `city_log`), beside the layout and construction stores. The existing world backup covers it.
+  Every change is one transaction with undo (40 steps) and an audit line.
+- **Stable identifiers.** A named building is `<district>.<slug>` (`central.admin-tower`) and stands
+  in the same place for every seed. A generated building is `g_<cx>_<cz>_<lot>`. A building the
+  owner placed is `u_<uuid>`. A district past the first twelve is `outer_<dx>_<dz>`. Operational
+  records (agents, departments, projects, tasks, organizations) keep the IDs the harness gave them;
+  the city never mints its own.
+- **Unknown input is refused.** `schema.mjs` checks every value that crosses a boundary: an IPC
+  argument from the window, a layout file the owner picks, a saved document read back. Unknown
+  fields, unknown versions, control characters in names and oversized files are errors, and a
+  refused change saves nothing.
+
+## A building is a way in
+
+Each building type names the real panel or action it opens (`types.mjs`). Entering a building calls
+the same `openPanel` the colony map and the Station desktop call. Three honest cases:
+
+| Case | What the door says |
+| --- | --- |
+| The panel exists in this build | "E · Enter …" and the panel opens, with "Back to the city". |
+| The panel belongs to work that has not landed (for example the Enterprise District's Treasury) | "Not built yet: this version has no “treasury” screen." Nothing opens. |
+| Scenery, or a vacant generated building | "Scenery. Nothing runs here." or "No app is assigned to this building." |
+
+A test reads the app's own panel list and fails if any panel has no building, so no existing tool
+is left out of the city. The reverse holds too: City Hall's panel lists every named building with
+an Open button, so no tool needs walking to reach.
+
+## What a building shows
+
+- **Recorded state only.** `pulseOf` counts what the app recorded and what the Server Room measures;
+  `liveOf` turns that into one reading for a building's type. The share of lit windows, the line
+  on the card and the mark on the sign all come from that reading. A type with no source is
+  scenery and says so. Details: [BUILDING_API.md](BUILDING_API.md).
+- **The city reads, it does not ask for more.** Two read-only calls that other panels already
+  use; no new operation, no write, no model call.
+
+## People
+
+- **An agent is a persistent character.** `staffing` gives every agent on the recorded roster one
+  workplace (by profession) and one seat there, handed out in hiring order so a later hire never
+  moves an earlier one. `peopleOf` then puts each agent somewhere from its recorded state alone:
+  at its seat, sitting, when a working state is recorded; at its seat, standing, when it is held;
+  on the street by the workplace door when idle or waiting for the owner; by its home door when
+  HR has it off duty. No model is called and nothing is random.
+- **Idle looks idle.** Only a recorded working state sits at a desk and gets a green light. An
+  idle agent stands outside with no light. A scripted agent is always named as scripted, not AI.
+- **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two grey, unnamed walkers per
+  block from the seed. They carry no state, are never listed with the people, can be switched off,
+  and stand still under reduced motion.
+
+## Inside a building
+
+- **A room is generated, like the street.** `interior(building)` returns one room of kit parts from
+  the building's id, type and size, with a way out and, for a building that opens something, one
+  terminal. Nothing about a room is saved, and a room opens nothing by itself: the terminal calls
+  the same `openBuilding` the door calls, so "Not built yet" and "Scenery" read the same inside.
+- **Walking in is a choice.** E at a door opens the app at once; R (or **Go inside** on the card)
+  walks into the room. The room takes the street's place in the renderer and the street is
+  uploaded again on the way out, at the same door.
+- **Limits kept on purpose for now:** one room per building, first person only, no room in the 2D
+  city or in the Godot edition.
+
+## Arranging the city
+
+City Hall has a section **Build and arrange the city**. Every tool there is an ordinary form and
+one allowlisted operation; none is locked, and there is no currency.
+
+| Tool | What it changes | Rule the main process keeps |
+| --- | --- | --- |
+| Theme | One of five looks (standard, corporate noir, Frutiger Aero, empty mall, long dusk): a tint on walls, lamps and air | Changes no building and no app |
+| This block | A park or a plaza in place of generated buildings; its two streets closed to traffic; an outer district's name and colour | A block with a named building keeps its plan; the first twelve districts keep their names |
+| Place a building | One of the building templates around the spot where you stand | Inside one block, clear of the streets and of every other building |
+| Street furniture, trees and vehicles | A part of the kit three metres in front of you | Only street parts; not inside a building; a placed vehicle is scenery and does not drive |
+| Your own 3D models | A `.glb` file kept with the world and stood in the street | Checked by `modelFromGlb` first, see [the asset pipeline](ASSET_PIPELINE.md) |
+| Change a building | Name, style, floors, room inside, the app behind the door; move or turn a building you placed | A named building can be changed but not moved or removed |
+| Where the agents work | A workplace for an agent other than its profession's | Only a building with a room; the character's pose still comes from recorded state |
+| Layouts | Save your changes as a file, load one, start from one of three examples, grow the streets from another seed, clear every change | A loaded file is validated whole before anything is replaced; Undo brings your own changes back |
+
+The saved document grew with these, and stays one small JSON value: `buildings`, `overrides`,
+`removed`, and now `posts` (agent to building), `districts`, `blocks`, `props`, `models` and
+`theme`. A document saved by an earlier version has none of the new fields and reads as before; a
+layout file leaves out every field its owner never used, so it still opens in an earlier version.
+Imported model files are the one thing kept beside the document, in the table `city_assets`, as
+the checked file's own bytes.
+
+Not built: roads stay on the grid (a street can be closed to traffic, not moved or added); the
+first twelve districts cannot be redrawn; a building's room is chosen from the generated kinds,
+not furnished by hand; a single building cannot be exported as a template of its own (a layout
+file is the unit that is shared). The Godot edition reads a layout file but changes nothing
+(see Editions).
+
+## Past the first plan
+
+**The city has no edge.** `chunk(seed, cx, cz)` answers for any block up to 262 km from the plaza,
+and the window keeps at most 160 blocks loaded: blocks are generated around the camera and the
+farthest are dropped (`world.mjs`). A block walked back to is generated again and is the same block.
+
+**A district past the first twelve** has a stable id (`outer_<x>_<y>`), a name made from the seed
+(`outerName`) and a zone the seed picked. Its owner can rename it and zone it from City Hall, one of
+twelve kinds from office towers to houses. Zoning grows other buildings on the district's nine blocks
+and never touches what the owner did:
+
+- a building the owner placed stays where it is, and a generated building that would now stand in
+  the same place gives way (`applyEdits`), after a new zone and after a new seed alike;
+- a change to a generated building belongs to its lot (`g_<cx>_<cz>_<lot>`), so it is still there as
+  long as that lot is;
+- the twelve named districts keep their plans whatever the document says.
+
+**Below, above and between** (`src/core/city/spaces.mjs`). All three are generated from the seed,
+the edits and one building, like rooms: nothing is stored, and each is the same after every restart.
+
+| Place | Where | How you get there |
+| --- | --- | --- |
+| The service level | One corridor under every block that has a building of three floors or more, a station, a garage, a data centre or a warehouse | "Stairs down" in the room of each such building; a tunnel leads on wherever the next block has a service level too |
+| A roof | The flat roof of a building of two floors or more, at least 10 m square (16 m under a crown) | "Lift to the roof" in its room. The roof is a place in the city, not a separate scene: you look down on the streets. You keep back from the edge and walk around the vents, the tank, the lift head and, on homes and hotels, a small garden |
+| An unmarked passage | Behind the room of about one generated building in sixteen (one in four in the Forgotten District) | An unmarked door. Passages come in pairs that lead to each other; one without a partner comes out on the service level or the roof, one way |
+
+A door of any of these only moves the walker. Every door is generated together with its other side,
+and `test/city-expand.test.mjs` walks to every door of every room, service level, roof and passage
+in the first twelve districts and a ring around them (about 850 rooms) and follows it back.
+
+The one thing any of this saves is which unmarked doors the owner has walked through
+(`city_found`, per seed, by the operation `cityFound`), so fast travel can list them. It is not an
+edit: Undo and "Clear every change" leave it. A passage is scenery; it runs and opens nothing.
+
+Not built: a second storey inside a building (a room is one floor, the roof is the other place you
+can stand); stairs and lifts are doors, not rides. The Godot edition has streets only: no rooms,
+service level, roofs or passages (see Editions).
+
+## Getting around
+
+`src/core/city/transit.mjs` works everything out from the seed and the edits. Nothing is stored, no
+model is asked, and a ride is a change of place and nothing more: it reads the saved city and
+recorded state like the rest of the view and writes nothing (a test checks the calls).
+
+| Way | What it is | How you use it |
+| --- | --- | --- |
+| On foot | Walking and sprinting; a lift to the roof and stairs to the service level are doors | The keys and the controller |
+| Fast travel | A cut to any building, app, agent, project, document, named outer district, found passage or subway station | T, or the Travel button |
+| Subway | One station under the middle block of every district, without end. A station is on two lines: its column (Line A, B, C, D inside the first plan) and its row (Line 1, 2, 3) | Down the stairs that stand on a plaza or a park, or through any building over the station (stairs down, then the platform door on the service level). On the platform, "Board a train" lists the other stations nearest first, each with its lines and stops; picking one puts you on that platform |
+| Bus | The stops the generator put on a block's west walk, read as one line per north-south street (Bus 1, Bus 2 and so on) | At a stop, the use key lists the other stops of that street within twelve blocks |
+| Other worlds and the colony | Buildings that were there before: the World Terminal opens the world directory, the four gates open the colony's expansion wings, the City Map opens the map | Their doors |
+
+**The planner.** A building's card says how to get there from where you stand: on foot, counted
+along the street grid at walking pace, or by subway where that is quicker, with the stations, lines,
+stops and the walk at both ends. It never offers the train inside one district.
+
+**Traffic is scenery.** Each street carries two endless streams of cars and vans, one each way, at
+a steady speed; a street with bus stops also carries buses. Where a vehicle is at a moment follows
+from the seed and the clock, so the same street looks the same in two windows. A vehicle carries
+nobody, stops for nothing and does not touch the walker. Streets an owner closed to traffic have
+none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
+preset, stands still under reduced motion, and has a switch in City controls.
+
+**On the 2D map** there are no platforms: a station's stairs list the stations at once, and a ride
+ends on the street by the other station's stairs or at a building over it.
+
+Not built: the monorail (its car is in the kit and can be stood in a street as scenery); rides you
+sit through (every ride is a cut); buses on west-east streets; traffic that stops, turns, parks or
+queues; timetables. Trains at a platform are parts of the room and do not move.
+
+## The air
+
+`src/core/city/atmosphere.mjs` works out the hour, the season and the sky on this computer. The
+city view never fetches anything for them.
+
+| Thing | Where it comes from | The owner's choice (City controls) |
+| --- | --- | --- |
+| The hour | The device clock, read every twenty seconds | Follow the clock, or always dawn, noon, dusk or night |
+| The season | The month on the device clock | By the calendar (northern or southern), or one season. It colours leaves and lawns |
+| The weather | "Automatic": made up from the seed and the calendar, one result per three-hour slot, the same on every computer with that seed, and not a forecast. If the owner already enabled live weather in Comfort and display, the reading the app holds is used instead and named as live | Automatic, or clear, overcast, rain, fog, snow |
+| What the sky does | Clouds dim the sun, mist thickens the fog, rain wets the streets (`weathered`); rain and snow fall around the camera on a renderer layer of their own (`precipitation`) | None indoors or in the lightest preset; under reduced motion drops hang still |
+| Lit windows | Recorded occupancy where a building has a live source, else scenery (M4); brighter at night | |
+| Ambient sound | `src/ui/city/ambience.mjs`: air, wind, rain and a room's hum made from noise and two tones with Web Audio. No sound file, nothing fetched | Plays only while the city is open, sound is on in Comfort and display and "Ambient city sound" is on. With either off, no audio context is created |
+
+The line under the minimap says what the sky is and where it comes from ("Rain · autumn · generated
+weather, not a forecast"). Live weather stays the app's own optional feature with its own consent
+prompt and its rounded location; the city adds no request and learns no place.
+
+**Strange hours** are off until the owner switches them on. Then, in the Forgotten District at
+night only, a block may have one of two things: a dark figure far down the street that is not there
+when you come near, or a light that flickers on a tower. Both are scenery made from the seed and
+the date, both are marked `fiction`, and the place line says "strange hours (fiction)" while one is
+near. They are not agents, records or events of the app. A test walks the district with them on and
+checks that the view called nothing but its usual reads and the saving of its own view choices.
+
+Not built: thunder and lightning; snow that settles; puddles; wind that moves trees; music;
+sounds of traffic or footsteps; a story for the strange hours beyond the two kinds of scenery (the
+casebook remains the app's fiction).
+
+## Editions
+
+Two programs draw this city: the Electron window and the Godot 3D edition. They share files that
+are checked in or that the owner hands over, and nothing else.
+
+- **The same tables and the same generator.** `scripts/city-contract.js` writes
+  `editions/godot-3d/city_data.json` (districts, types, looks, kit, themes) and
+  `test/fixtures/city/contract.json` (sample blocks). `npm test` and `smoke_city.gd` each build
+  those blocks and compare them with the file, so a difference between the editions fails a test
+  on one side or the other. The packaged Godot build carries `city_data.json`.
+- **A layout travels one way.** City Hall's "Save the layout as a file" writes the owner's edits.
+  The Godot city loads that file from "Load a city layout…" (512 KB at most, checked field by
+  field with the same limits as `schema.mjs`; a refused file changes nothing and the reason is
+  shown). It then applies placed, changed and removed buildings, parks, plazas and pedestrian
+  streets, outer district names and zoning, street parts and the theme's wall tint, through
+  `block_of`, the GDScript twin of `blockOf`. The fixture holds one sample layout, the twelve
+  blocks it must produce and fifteen files that must be refused; both editions are tested against
+  it. Imported models and agents' workplaces are counted and named as "not shown in this edition".
+  "Back to the generated city" drops the layout. Nothing is saved: the Godot edition keeps no city
+  state, so there is nothing to carry back, and it has no building tools.
+- **Task counts, if the owner reads them.** The 3D Archive already has an optional report panel:
+  one read-only request to the Electron edition's local observer, started by hand with a token
+  that is never stored, or a report file chosen by hand. When that panel holds a valid task
+  report, the city launched from the Archive lights the buildings that show tasks by the share of
+  open work that is running, and a building's card says "Tasks in the Electron edition, read at
+  14:05 (not live): 3 running, 2 waiting, 1 queued". With no report the card says no counts were
+  read and the windows stay scenery. The city makes no request of its own and keeps nothing.
+- **What the Godot city does not have.** Rooms, the service level, roofs, passages, the subway and
+  buses, people, weather and seasons, sound, imported models, City Hall's tools. It is the streets,
+  the buildings and their doors, the districts, the kit, a loaded layout and the counts above. A
+  door shows what the building opens in the Electron edition and runs nothing.
+- **Where each has run.** See the ledger in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
+  `scripts/accept-city.js` takes `--package <folder>` and drives a packaged build's own window.
+
+## Decisions
+
+**No third-party 3D library in the Electron edition.** The brief prefers Three.js. This repository
+ships zero runtime npm packages: `scripts/release-check.js` fails the build if a package would be
+copied into a release, the licence audit assumes it, and the archives are reproducible because of
+it. The city therefore has its own small WebGL2 renderer (`src/ui/city/gl.mjs`, about 230 lines):
+four unit meshes drawn with instancing, flat shading from screen-space derivatives, fog, procedural
+windows, and a small off-screen target scaled up to the window. That is also what gives the PS1 and
+PS2 presets their look, and it keeps the lightest preset light. Godot 4 remains the native 3D city.
+
+**A 2D city is always available.** Without WebGL2 (a Raspberry Pi with the graphics card off, a
+remote desktop) the same city is drawn from above on an ordinary canvas, walked with the same keys,
+with the same doors. It can also be chosen by hand. It is the "simplified 2D city" of the brief.
+
+**The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
+shell or network access. It reaches saved state through the one existing IPC entry
+(`liminal2d:call`), where 28 `city*` operations are allowlisted and world-scoped (a test counts
+them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
+the main process; the window never sees a path.
+
+**Editions exchange files, never profiles.** The Godot edition reads the shared tables and a
+layout file the owner exported. It opens no Electron database and no listener, as the existing
+threat model requires; the one request it can make is the Archive's existing read-only observer
+request, by hand. In the 3D edition a door shows what the building opens in the
+Electron edition and runs nothing.
+
+**Fiction is fenced.** The Forgotten District, the cinema and the Midnight Bureau are marked
+`fiction` in the type table, drawn with their own sign colour, and open only the existing optional
+casebook. City edits live in `housing.db`; nothing in the city writes to `harness.db`.
+
+## The window's city view (`src/ui/city/`)
+
+| File | Role |
+| --- | --- |
+| `gl.mjs` | WebGL2 renderer. Two instance layers: the loaded city, and what moves each frame. |
+| `scene.mjs` | One block to instances; the four presets; light for an hour of the day. |
+| `world.mjs` | Blocks loaded around the camera and dropped behind it; collision, doors, signs. |
+| `walk.mjs`, `camera.mjs` | Walking rules and the five cameras, with no window, so they are unit-tested. |
+| `map2d.mjs` | The flat city: minimap, world map and the fallback view. |
+| `view.mjs` | The layer over the map area: input, loop, HUD. |
+| `panel.mjs` | City Hall's conventional screen: the whole city as a list. |
+
+Presets: Retro PS1 (240 lines, vertex snapping, 15-bit colour with ordered dither), Enhanced PS2
+(448 lines), Modern atmospheric (native resolution), Ultra-lightweight (180 lines, no windows or
+props, one block of view distance), and the 2D map. Measured frame times will be recorded in
+`docs/city/PERFORMANCE.md` at M11; none are claimed here.

@@ -1,0 +1,975 @@
+{
+ "format": "liminal-city-kit/1",
+ "contract": "liminal-city/1",
+ "license": "MIT",
+ "author": "LIMINAL OS contributors",
+ "source": "src/core/city/kit.mjs",
+ "units": "metres",
+ "up": "+Y",
+ "front": "+Z",
+ "origin": "centre of the base",
+ "collisionSuffix": "-colonly",
+ "parts": [
+  {
+   "id": "streetlight",
+   "name": "Streetlight",
+   "category": "street",
+   "file": "kit/streetlight.glb",
+   "size": [
+    0.7,
+    5.6,
+    0.7
+   ],
+   "triangles": 44,
+   "bytes": 7180,
+   "sha256": "156d125640d1cad7f9751d05f4981cb70b52e79f5af72afd346f153d0ff3f12a",
+   "collision": 1,
+   "round": 0.2,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "bench",
+   "name": "Bench",
+   "category": "street",
+   "file": "kit/bench.glb",
+   "size": [
+    2.4,
+    0.9,
+    0.7
+   ],
+   "triangles": 24,
+   "bytes": 4872,
+   "sha256": "6269482cc3a393f0c65818ef0bff3c06c70cfe03b7a7be173aa3eefec05e2dbc",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "bollard",
+   "name": "Bollard",
+   "category": "street",
+   "file": "kit/bollard.glb",
+   "size": [
+    0.3,
+    0.9,
+    0.3
+   ],
+   "triangles": 32,
+   "bytes": 5756,
+   "sha256": "ba8719060fb86ff06dd4d3dfad5bb833c3b8b9d7eb775a7acc37996fc20c6378",
+   "collision": 1,
+   "round": 0.2,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "trash_bin",
+   "name": "Litter bin",
+   "category": "street",
+   "file": "kit/trash_bin.glb",
+   "size": [
+    0.66,
+    1,
+    0.66
+   ],
+   "triangles": 64,
+   "bytes": 9224,
+   "sha256": "688ee71c3c3a70b0cf4698876ccc5fcd26fea06794ecc1ce4681c30cdf536772",
+   "collision": 1,
+   "round": 0.35,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "planter",
+   "name": "Planter",
+   "category": "street",
+   "file": "kit/planter.glb",
+   "size": [
+    2,
+    1.4,
+    1
+   ],
+   "triangles": 24,
+   "bytes": 4868,
+   "sha256": "113931df84b965b71a5eba07f08ec0fcc5f256b734c8c7260b6b42cdc7a147e1",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "bus_stop",
+   "name": "Bus stop",
+   "category": "street",
+   "file": "kit/bus_stop.glb",
+   "size": [
+    4,
+    2.8,
+    1.6
+   ],
+   "triangles": 72,
+   "bytes": 10172,
+   "sha256": "302732afdbfa75eadf2f1d682974e63940dfab486b1e95575f0ba713936b3cb0",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "sign_post",
+   "name": "Street sign",
+   "category": "street",
+   "file": "kit/sign_post.glb",
+   "size": [
+    1.2,
+    3,
+    0.13
+   ],
+   "triangles": 44,
+   "bytes": 7156,
+   "sha256": "31bdc96cb0214438ce2b21dc008bfdbf85a8fdfb8a029f9cc6618a65607da8fb",
+   "collision": 1,
+   "round": 0.12,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "kiosk_terminal",
+   "name": "Public terminal",
+   "category": "street",
+   "file": "kit/kiosk_terminal.glb",
+   "size": [
+    4.5,
+    4.5,
+    4.5
+   ],
+   "triangles": 36,
+   "bytes": 6340,
+   "sha256": "2844213573c9939f53fe3b809a8e2a8cb8ae104ebe70bbeff33e352bc232221a",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": "terminal"
+  },
+  {
+   "id": "crosswalk",
+   "name": "Crosswalk",
+   "category": "street",
+   "file": "kit/crosswalk.glb",
+   "size": [
+    6,
+    0.02,
+    3
+   ],
+   "triangles": 60,
+   "bytes": 7488,
+   "sha256": "94fd118884ef557b4de551a73c6af67f808fe8408dac86d0fc886e549cd76d79",
+   "collision": 0,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "tree_small",
+   "name": "Small tree",
+   "category": "nature",
+   "file": "kit/tree_small.glb",
+   "size": [
+    2.6,
+    4.7,
+    2.6
+   ],
+   "triangles": 44,
+   "bytes": 7080,
+   "sha256": "fcdd4758bae8cf63a03e09f99b1bcd9b04a979dc91dc35f91973949bcc6b3333",
+   "collision": 1,
+   "round": 0.3,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "tree_medium",
+   "name": "Tree",
+   "category": "nature",
+   "file": "kit/tree_medium.glb",
+   "size": [
+    5.2,
+    9.4,
+    5.2
+   ],
+   "triangles": 44,
+   "bytes": 7080,
+   "sha256": "c3ba3f42a8ce018400db564a1c39560956c59b885efb9e7ba12c31ef031136a2",
+   "collision": 1,
+   "round": 0.4,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "tree_large",
+   "name": "Tall tree",
+   "category": "nature",
+   "file": "kit/tree_large.glb",
+   "size": [
+    7.8,
+    14.1,
+    7.8
+   ],
+   "triangles": 44,
+   "bytes": 7080,
+   "sha256": "6e709c17bb636f5081b3089f7e90fa3aeebb3745461ba52642804d1a21ef5ea0",
+   "collision": 1,
+   "round": 0.5,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "hedge",
+   "name": "Hedge",
+   "category": "nature",
+   "file": "kit/hedge.glb",
+   "size": [
+    4,
+    1.2,
+    0.8
+   ],
+   "triangles": 12,
+   "bytes": 3560,
+   "sha256": "14e2814b08bf17df910d1b978ad6aaa7747acea7a1d61bb4f3b9a0186bf01420",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "fountain",
+   "name": "Fountain",
+   "category": "nature",
+   "file": "kit/fountain.glb",
+   "size": [
+    9,
+    2.6,
+    9
+   ],
+   "triangles": 96,
+   "bytes": 12668,
+   "sha256": "9dd43d825ed36e5602d6f976056807de434be9d509a4ba683697f65e192f7fdd",
+   "collision": 1,
+   "round": 4.6,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "car",
+   "name": "Car",
+   "category": "vehicle",
+   "file": "kit/car.glb",
+   "size": [
+    1.8,
+    1.5,
+    4.2
+   ],
+   "triangles": 164,
+   "bytes": 20088,
+   "sha256": "73d4f2ac7ac2941044c8e45bbf0a320aa799163a92bb5ea57e6d81401dfeb762",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "van",
+   "name": "Delivery van",
+   "category": "vehicle",
+   "file": "kit/van.glb",
+   "size": [
+    2,
+    2.4,
+    5.4
+   ],
+   "triangles": 164,
+   "bytes": 19988,
+   "sha256": "08d2f5643adce1e8095514b3ba4933d480ccafd8735afcc82eba82b2ddfc564d",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "bus",
+   "name": "City bus",
+   "category": "vehicle",
+   "file": "kit/bus.glb",
+   "size": [
+    2.64,
+    3.2,
+    11.04
+   ],
+   "triangles": 164,
+   "bytes": 20096,
+   "sha256": "545ec77971160ae63001417399e3198fb8a64809f8ea6066ee014eda56174b63",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent",
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "train_carriage",
+   "name": "Train carriage",
+   "category": "vehicle",
+   "file": "kit/train_carriage.glb",
+   "size": [
+    3.06,
+    3.8,
+    18.04
+   ],
+   "triangles": 84,
+   "bytes": 11512,
+   "sha256": "07029d9eeb9d5d329477673c275a70f15ed63a99dae03d4d3bba1783549df6a0",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent",
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "monorail_car",
+   "name": "Monorail car",
+   "category": "vehicle",
+   "file": "kit/monorail_car.glb",
+   "size": [
+    2.84,
+    3.2,
+    12.04
+   ],
+   "triangles": 48,
+   "bytes": 7608,
+   "sha256": "3fd000d47ab08bfdc41c124f0fa11580aa664f02ee1ec50359dc268fdcabc70e",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "subway_entrance",
+   "name": "Subway entrance",
+   "category": "transit",
+   "file": "kit/subway_entrance.glb",
+   "size": [
+    5,
+    3.4,
+    8
+   ],
+   "triangles": 132,
+   "bytes": 18424,
+   "sha256": "50a70485990109264d25b6ee02184ec30c61db57f41e9686c0263b65c5fe6a64",
+   "collision": 3,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": "station"
+  },
+  {
+   "id": "platform",
+   "name": "Station platform",
+   "category": "transit",
+   "file": "kit/platform.glb",
+   "size": [
+    6,
+    1.2,
+    24
+   ],
+   "triangles": 36,
+   "bytes": 6184,
+   "sha256": "5d50ff62c6d5dfa176ea471bb46e5c4dc5789dc5937a7bc41a12a2cb50dbf2e0",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "elevator_cab",
+   "name": "Elevator",
+   "category": "transit",
+   "file": "kit/elevator_cab.glb",
+   "size": [
+    2.4,
+    3,
+    2.4
+   ],
+   "triangles": 60,
+   "bytes": 10628,
+   "sha256": "f7be5e64d7144a78c11f5d27631f113cddffc7ac9312fa8e965df41b14b28e3f",
+   "collision": 3,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": "elevator"
+  },
+  {
+   "id": "stairs",
+   "name": "Stairs",
+   "category": "transit",
+   "file": "kit/stairs.glb",
+   "size": [
+    3,
+    4,
+    8
+   ],
+   "triangles": 96,
+   "bytes": 12644,
+   "sha256": "d9df546f68ca7075a528c1d6ecb124e897920a966bbe4e27bc7f9903d818170f",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": "stairs"
+  },
+  {
+   "id": "desk",
+   "name": "Desk",
+   "category": "furniture",
+   "file": "kit/desk.glb",
+   "size": [
+    1.6,
+    0.76,
+    0.8
+   ],
+   "triangles": 48,
+   "bytes": 7468,
+   "sha256": "8f21966d584eb11c28462b6fdb14a3dd9488b2f1ae6e7f53f782d49960059877",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "office_chair",
+   "name": "Office chair",
+   "category": "furniture",
+   "file": "kit/office_chair.glb",
+   "size": [
+    0.6,
+    1.1,
+    0.6
+   ],
+   "triangles": 88,
+   "bytes": 11840,
+   "sha256": "cf331d12805af221ae7705b1c3dbfa027691acbdd9250e4b8f35364c35bdcd37",
+   "collision": 1,
+   "round": 0.3,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "reception_desk",
+   "name": "Reception desk",
+   "category": "furniture",
+   "file": "kit/reception_desk.glb",
+   "size": [
+    4.1,
+    1.15,
+    1.1
+   ],
+   "triangles": 48,
+   "bytes": 7632,
+   "sha256": "3663a06c9525a555c79f4078829a37efbd156a6506e664c989752b7b858a7efb",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "conference_table",
+   "name": "Conference table",
+   "category": "furniture",
+   "file": "kit/conference_table.glb",
+   "size": [
+    4.8,
+    0.76,
+    1.6
+   ],
+   "triangles": 36,
+   "bytes": 6244,
+   "sha256": "428b16a567362bbf6cc9ae528751260ccca72d68f5f57eeddcba0eadd81bdacf",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "sofa",
+   "name": "Sofa",
+   "category": "furniture",
+   "file": "kit/sofa.glb",
+   "size": [
+    2.2,
+    0.85,
+    0.9
+   ],
+   "triangles": 48,
+   "bytes": 7472,
+   "sha256": "82a6058cd1b2f29c5f7b1f2462f55687abb4bf5425277e177a88d7da3f77913e",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "plant_pot",
+   "name": "Potted plant",
+   "category": "furniture",
+   "file": "kit/plant_pot.glb",
+   "size": [
+    0.7,
+    1.6,
+    0.7
+   ],
+   "triangles": 44,
+   "bytes": 7080,
+   "sha256": "874fd83a8ebdd7899e94b7322b1b729d7fa31e665f61e48d42896ae79bc0cc11",
+   "collision": 1,
+   "round": 0.3,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "floor_lamp",
+   "name": "Floor lamp",
+   "category": "furniture",
+   "file": "kit/floor_lamp.glb",
+   "size": [
+    0.5,
+    1.9,
+    0.5
+   ],
+   "triangles": 96,
+   "bytes": 12080,
+   "sha256": "a5c0ef75306b2ff750decc9c28cdfd658224546007eca6b2fd33209806cd66ef",
+   "collision": 1,
+   "round": 0.2,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "whiteboard",
+   "name": "Whiteboard",
+   "category": "furniture",
+   "file": "kit/whiteboard.glb",
+   "size": [
+    2.4,
+    2,
+    0.5
+   ],
+   "triangles": 36,
+   "bytes": 6204,
+   "sha256": "ba2995f20c8e22fd23bc4bff0f7a06732905a2a0d894654df31d983665471d00",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "bookshelf",
+   "name": "Bookshelf",
+   "category": "furniture",
+   "file": "kit/bookshelf.glb",
+   "size": [
+    2,
+    2.4,
+    0.52
+   ],
+   "triangles": 60,
+   "bytes": 8784,
+   "sha256": "dfb10bbe101c776aebc30c049510ffce376e3c2e82df855cd77f8cddd0c41c54",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent",
+    "$trim"
+   ],
+   "use": null
+  },
+  {
+   "id": "filing_cabinet",
+   "name": "Filing cabinet",
+   "category": "furniture",
+   "file": "kit/filing_cabinet.glb",
+   "size": [
+    0.9,
+    1.4,
+    0.62
+   ],
+   "triangles": 48,
+   "bytes": 7532,
+   "sha256": "ad299634b054eb7ade639413dc31f85db7aa8f321a575934c5b5bf0bf765c098",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "counter",
+   "name": "Shop counter",
+   "category": "furniture",
+   "file": "kit/counter.glb",
+   "size": [
+    3.1,
+    1.05,
+    0.9
+   ],
+   "triangles": 24,
+   "bytes": 4900,
+   "sha256": "bdaac62603ddd86f495b09d69526570e76c19d532d59d754408e709f8d4350ae",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "vending_machine",
+   "name": "Vending machine",
+   "category": "furniture",
+   "file": "kit/vending_machine.glb",
+   "size": [
+    1,
+    1.9,
+    0.82
+   ],
+   "triangles": 36,
+   "bytes": 6440,
+   "sha256": "ac10d9bbda577b5fc06ede8afd2200a84a93bf2ded31f35b5168891ad83e63c5",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent",
+    "$screen"
+   ],
+   "use": null
+  },
+  {
+   "id": "bed",
+   "name": "Bed",
+   "category": "furniture",
+   "file": "kit/bed.glb",
+   "size": [
+    1.2,
+    0.9,
+    2.1
+   ],
+   "triangles": 48,
+   "bytes": 7464,
+   "sha256": "65e114062d8b85acc93d8d4c1675244e2910e9f20a38ed3ca9388c7914d5cd28",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent"
+   ],
+   "use": null
+  },
+  {
+   "id": "reading_table",
+   "name": "Reading table",
+   "category": "furniture",
+   "file": "kit/reading_table.glb",
+   "size": [
+    2.4,
+    1.06,
+    1.2
+   ],
+   "triangles": 36,
+   "bytes": 6320,
+   "sha256": "bdac6119e0a6bfeb2156dcbc90ed732b117b511d29bf8ac876dd9b56b864bbff",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "lab_bench",
+   "name": "Lab bench",
+   "category": "furniture",
+   "file": "kit/lab_bench.glb",
+   "size": [
+    3.05,
+    1.35,
+    0.95
+   ],
+   "triangles": 48,
+   "bytes": 7628,
+   "sha256": "a242596ff228b692f5f8617d1dcfa68e8a97f6bbb43654ac04ebe4edcfba9269",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": null
+  },
+  {
+   "id": "arcade_cabinet",
+   "name": "Arcade cabinet",
+   "category": "furniture",
+   "file": "kit/arcade_cabinet.glb",
+   "size": [
+    0.8,
+    1.9,
+    1.1
+   ],
+   "triangles": 48,
+   "bytes": 7740,
+   "sha256": "560f0d0d68a33236f3ee2e88349a700cdec46c20f4f5c8b4d001535e80b45e13",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$accent",
+    "$screen",
+    "$wall"
+   ],
+   "use": null
+  },
+  {
+   "id": "terminal",
+   "name": "Computer terminal",
+   "category": "tech",
+   "file": "kit/terminal.glb",
+   "size": [
+    0.56,
+    0.5,
+    0.69
+   ],
+   "triangles": 48,
+   "bytes": 6320,
+   "sha256": "919c4fe0dd0be8b1f6f26535b89c40c71176753874378450d8bd55da5f995fe4",
+   "collision": 0,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": "terminal"
+  },
+  {
+   "id": "server_rack",
+   "name": "Server rack",
+   "category": "tech",
+   "file": "kit/server_rack.glb",
+   "size": [
+    0.8,
+    2.2,
+    1.12
+   ],
+   "triangles": 72,
+   "bytes": 8484,
+   "sha256": "0d510bc3c56d6a16842bf07006e709114071a7b90509f85cd68fb8a4148d2fce",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": null
+  },
+  {
+   "id": "wall_monitor",
+   "name": "Wall monitor",
+   "category": "tech",
+   "file": "kit/wall_monitor.glb",
+   "size": [
+    2.4,
+    1.4,
+    0.1
+   ],
+   "triangles": 24,
+   "bytes": 3724,
+   "sha256": "028a39c09dd54b6c43189684353570661bf754ebb3036411a7d4856c140c6cb8",
+   "collision": 0,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": "board"
+  },
+  {
+   "id": "console_desk",
+   "name": "Operations console",
+   "category": "tech",
+   "file": "kit/console_desk.glb",
+   "size": [
+    3.2,
+    1.3,
+    1
+   ],
+   "triangles": 60,
+   "bytes": 8056,
+   "sha256": "f76dd611028ee68130220c963a9a69b64ec21a2c6becf16a7db804ac398202e9",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$screen"
+   ],
+   "use": "terminal"
+  },
+  {
+   "id": "door_frame",
+   "name": "Entrance",
+   "category": "building",
+   "file": "kit/door_frame.glb",
+   "size": [
+    2.4,
+    2.9,
+    0.4
+   ],
+   "triangles": 24,
+   "bytes": 3596,
+   "sha256": "b64516f22e5a53ae168a6d9c0a1936ab795da59f21ba88d87b53feac0ed99863",
+   "collision": 0,
+   "round": 0,
+   "slots": [
+    "$trim"
+   ],
+   "use": null
+  },
+  {
+   "id": "awning",
+   "name": "Awning",
+   "category": "building",
+   "file": "kit/awning.glb",
+   "size": [
+    6,
+    0.25,
+    3
+   ],
+   "triangles": 12,
+   "bytes": 2280,
+   "sha256": "b2bc5812c241e3bcc4a144afaade916ccff0b83e05f0c7ad6fed840fc29855d5",
+   "collision": 0,
+   "round": 0,
+   "slots": [
+    "$trim"
+   ],
+   "use": null
+  },
+  {
+   "id": "roof_unit",
+   "name": "Roof unit",
+   "category": "building",
+   "file": "kit/roof_unit.glb",
+   "size": [
+    2.2,
+    1.6,
+    2.2
+   ],
+   "triangles": 44,
+   "bytes": 7060,
+   "sha256": "289b3c512c35a9fb6423449d78b5cb80ad03b94f664f18f112cdfefb20f22164",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$trim"
+   ],
+   "use": null
+  },
+  {
+   "id": "water_tank",
+   "name": "Water tank",
+   "category": "building",
+   "file": "kit/water_tank.glb",
+   "size": [
+    2.8,
+    4.2,
+    2.8
+   ],
+   "triangles": 92,
+   "bytes": 12252,
+   "sha256": "5bf4349f9b95cc700a580d51682b8630ca071a1cfc7bfdda6f11a9ec421198c2",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "antenna",
+   "name": "Antenna mast",
+   "category": "building",
+   "file": "kit/antenna.glb",
+   "size": [
+    0.6,
+    9.6,
+    0.6
+   ],
+   "triangles": 44,
+   "bytes": 7144,
+   "sha256": "ea20a32e073bd5d6413c5d326e7c4f0f824400c1de992a172b02de4107396f8e",
+   "collision": 1,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "balcony",
+   "name": "Balcony",
+   "category": "building",
+   "file": "kit/balcony.glb",
+   "size": [
+    2.6,
+    1.1,
+    1.2
+   ],
+   "triangles": 48,
+   "bytes": 6188,
+   "sha256": "c38611501e48ac7aac871d3d66e0bd0650eefd1612ec2cc872d3f50b556545d8",
+   "collision": 0,
+   "round": 0,
+   "slots": [],
+   "use": null
+  },
+  {
+   "id": "agent",
+   "name": "Agent",
+   "category": "character",
+   "file": "kit/agent.glb",
+   "size": [
+    0.82,
+    1.82,
+    0.32
+   ],
+   "triangles": 84,
+   "bytes": 11368,
+   "sha256": "7611837dff1bf97dbabb82ef9365179e4e98fb9cc71e55354400d1c1ab3428ce",
+   "collision": 1,
+   "round": 0,
+   "slots": [
+    "$bottom",
+    "$hair",
+    "$skin",
+    "$top"
+   ],
+   "use": null
+  }
+ ]
+}

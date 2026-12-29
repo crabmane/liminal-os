@@ -14,6 +14,9 @@ const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
+const { CityStore } = require('../core/city-store');
+const cityPrefs = require('../core/city-prefs');
+const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -75,7 +78,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -103,6 +106,8 @@ const hub=new HarnessHub({
     return selected.canceled?null:selected.filePaths?.[0]??null;
   },
 });
+// Building types of the plugins switched on in the active world, told to the city contract before a city call that reads or checks a type.
+const cityTypes=()=>{try{cityContract.setPluginTypes(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.plugins.cityBuildings());}catch{cityContract.setPluginTypes([]);}};
 const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
 // The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
 const seal=sealApi({
@@ -304,6 +309,66 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
+  // before anything is saved; files are chosen in the system's own dialogs and never by path.
+  // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
+  cityPrefsGet:()=>cityView,
+  cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
+  cityState:()=>{cityTypes();return tools().city.state();},
+  cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
+  cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
+  cityRemove:(id)=>tools().city.remove(id),
+  cityMove:(id,to)=>tools().city.move(id,to),
+  cityAssign:(agentId,buildingId)=>tools().city.assign(agentId,buildingId),
+  cityDistrict:(id,change)=>tools().city.nameDistrict(id,change),
+  cityBlock:(cx,cz,change)=>tools().city.landscape(cx,cz,change),
+  cityTheme:(id)=>tools().city.setTheme(id),
+  // One of the example layouts that ship with the app (src/core/city/templates.mjs), grown on this city's own seed.
+  cityExample:(id)=>{const e=cityContract.exampleOf(id);if(!e)throw Error('No such example layout.');const store=tools().city;cityTypes();return store.import(JSON.stringify({...e.layout,seed:store.read().seed}));},
+  // The owner's own 3D models. The file is chosen in a native dialog and read here, never by the window;
+  // the city's guarded reader checks it before anything is kept (src/core/city/glb.mjs).
+  cityModels:()=>tools().city.models(),
+  cityModelImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.lstatSync(file);
+    if(!st.isFile()||st.size>cityContract.LIMITS.assetBytes)throw Error('Choose a .glb file of at most 2 MB.');
+    const bytes=new Uint8Array(fs.readFileSync(file));
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
+  },
+  cityFound:(id)=>tools().city.found(id),
+  cityModelMesh:(id)=>tools().city.modelMesh(id),
+  cityModelRemove:(id)=>tools().city.removeModel(id),
+  cityModelPlace:(input)=>tools().city.placeModel(input),
+  cityModelUnplace:(id)=>tools().city.unplaceModel(id),
+  cityProp:(input)=>tools().city.addProp(input),
+  cityPropRemove:(id)=>tools().city.removeProp(id),
+  cityRestore:(id)=>tools().city.restore(id),
+  citySeed:(seed)=>tools().city.setSeed(seed),
+  cityUndo:()=>tools().city.undo(),
+  cityReset:()=>tools().city.reset(),
+  cityLog:()=>tools().city.log(50),
+  cityExport:async()=>{
+    const store=tools().city, text=store.export();
+    const selected=await dialog.showSaveDialog(win,{title:'Export this city layout',defaultPath:`liminal-city-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the city layout.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  cityImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>512*1024)throw Error('Choose a city layout file under 512 KB.');
+    const text=fs.readFileSync(file,'utf8');
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.import(text);
+  },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a
     // previously unopened runner as a side effect of labeling a fictional building.
@@ -499,6 +564,7 @@ const weather = require('../core/weather').weatherStation(PROFILE, {
   },
 });
 let shown = display.load(PROFILE);
+let cityView = cityPrefs.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // "End shift and quit" only. Every other way of closing the app goes straight to 'will-quit' below.
 const departure = new Departure({
@@ -538,7 +604,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

@@ -25,6 +25,7 @@ const { StaffDesk } = core('staff');
 const { Ecosystem } = core('ecosystem');
 const { Colony } = core('colony');
 const { ConstructionStore } = core('construction');
+const { CityStore } = core('city-store');
 const { CrewLife } = core('crew-life');
 const { Casebook } = core('casebook');
 const { ColonyExpansion } = core('colony-expansion');
@@ -57,6 +58,9 @@ const SINCE = {
   '0.39.0': ['building', 'colony-chat'],
   '0.48.0': ['crew-life', 'casebook', 'passage-gate', 'research', 'display'],
   '0.48.1': ['midnight-folio'],
+  '0.49.0': ['city'],
+  '0.49.5': ['city-build'],
+  '0.49.6': ['city-expand'],
 };
 
 // ---- a saved profile as files again -----------------------------------------------------------
@@ -119,7 +123,7 @@ function unchanged(file, saved, where) {
 
 // ---- the window's stores ----------------------------------------------------------------------
 // In the order src/desktop/main.js makes them; the second test holds the two together.
-const MADE = ['LayoutStore', 'StaffDesk', 'Ecosystem', 'Colony', 'ConstructionStore', 'CrewLife', 'Casebook', 'ColonyExpansion', 'ColonyResearch', 'Workflows', 'WorkflowGraphs'];
+const MADE = ['LayoutStore', 'StaffDesk', 'Ecosystem', 'Colony', 'ConstructionStore', 'CityStore', 'CrewLife', 'Casebook', 'ColonyExpansion', 'ColonyResearch', 'Workflows', 'WorkflowGraphs'];
 function stores(world, now = Date.now) {
   const layout = new LayoutStore(world.root);
   const staff = new StaffDesk(world.root, {
@@ -130,7 +134,7 @@ function stores(world, now = Date.now) {
   });
   const eco = new Ecosystem(world.root, { now, receiptFor: (n) => world.receipt(n), projectFor: (id) => world.project(id) });
   const colony = new Colony(world.root, { now });
-  return { world, layout, staff, eco, colony, build: new ConstructionStore(layout), life: new CrewLife(colony.db), casebook: new Casebook(colony.db),
+  return { world, layout, staff, eco, colony, build: new ConstructionStore(layout), city: new CityStore(layout), life: new CrewLife(colony.db), casebook: new Casebook(colony.db),
     expansion: new ColonyExpansion(colony.db), research: new ColonyResearch(colony.db), workflow: new Workflows(world), graphs: new WorkflowGraphs(world),
     close() { layout.close(); staff.close(); eco.close(); colony.close(); } };
 }

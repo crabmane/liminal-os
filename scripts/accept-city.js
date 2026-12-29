@@ -1,0 +1,402 @@
+// Acceptance of the Infinite City through the real Electron window (M1, M2).
+// It opens the city from the dock, walks, changes camera, travels to a building from City Hall's
+// list, enters it (the real Command Mode opens), saves one change through the main-process
+// allowlist, relaunches the app and finds the change still there. It also shows that the allowlist
+// refuses a change the city contract does not know.
+// Linux: xvfb-run -a npm run accept:city     Windows, macOS: npm run accept:city
+// A packaged build: npm run accept:city -- --package <folder>
+// The 3D view needs WebGL2. A machine without a graphics card gets it from Chromium's software
+// renderer, which this script asks for; where even that is missing the app shows the 2D city, and
+// the run says which of the two it rehearsed. Linux must rehearse the 3D view.
+// The run keeps to two scratch folders that it removes at the end (the app profile and Electron's
+// own data folder), so it can run beside an installed copy of the app.
+const { _electron } = require('playwright-core');
+const { completeFirstArrival } = require('./accept-arrival');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { once } = require('node:events');
+
+const APP = path.resolve(__dirname, '..');
+const MAC = process.platform === 'darwin';
+// With --package <folder> the run starts a packaged build's own Electron from that folder, which
+// loads the app inside it, the way scripts/accept-ui.js does.
+const given = process.argv.slice(2);
+if (given.length && !(given.length === 2 && given[0] === '--package' && given[1])) {
+  console.error('Usage: node scripts/accept-city.js [--package <folder of a packaged build>]');
+  process.exit(1);
+}
+const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : MAC ? 'Contents/MacOS/Electron' : 'electron';
+const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
+const TARGET = PACKAGE
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: MAC ? path.join(PACKAGE, 'Contents', 'Resources', 'app') : path.join(PACKAGE, 'resources', 'app') }
+  : { exe: MAC ? require('electron') : path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
+  console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources.`);
+  process.exit(1);
+}
+const real = (f) => { try { return fs.realpathSync(f); } catch { return path.resolve(f); } };
+const samePath = (x, y) => (process.platform === 'win32' ? real(x).toLowerCase() === real(y).toLowerCase() : real(x) === real(y));
+const SHOTS = process.env.ACCEPT_SHOTS || '';
+const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-'));
+const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-city-chromium-'));
+const failures = [];
+const check = (name, ok, detail) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
+  if (!ok) failures.push(name);
+};
+const launch = () => _electron.launch({
+  executablePath: TARGET.exe,
+  args: ['--user-data-dir=' + chromium, '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
+  cwd: TARGET.cwd,
+  env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof },
+});
+async function closeApp(app) {
+  const child = app.process();
+  const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : once(child, 'exit');
+  await Promise.all([app.close(), exited]);
+}
+const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const city = (p) => p.evaluate(() => {
+  const layer = document.getElementById('city-layer');
+  return { hidden: layer.hidden, ...layer.dataset, prompt: layer.querySelector('.city-use')?.textContent ?? '', promptShown: !layer.querySelector('.city-use')?.hidden,
+    stats: layer.querySelector('.city-stats')?.textContent ?? '', place: layer.querySelector('.city-place')?.textContent ?? '', trouble: layer.querySelector('.city-trouble')?.hidden === false ? layer.querySelector('.city-trouble').textContent : '' };
+});
+const surface = (p) => p.locator('#city-layer canvas:not([hidden])').first();
+const hold = async (p, key, ms) => { await p.keyboard.down(key); await p.waitForTimeout(ms); await p.keyboard.up(key); await p.waitForTimeout(150); };
+const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
+  const w = (await window.mall.call('summary')).worldId;
+  try { return { value: await window.mall.scopedCall(w, n, ...a) }; } catch (e) { return { error: e.message }; }
+}, [name, args]);
+
+(async () => {
+  let app = await launch();
+  // Which app started. A packaged build is not told, so a run that ended up on other sources than
+  // the package's own copy must not count as a run of it.
+  if (PACKAGE) {
+    const startedAt = await app.evaluate(({ app: a }) => a.getAppPath());
+    check('The app under test is the copy inside the packaged build', samePath(startedAt, TARGET.app), { app: startedAt });
+  }
+  let p = await app.firstWindow();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await completeFirstArrival(p, () => {});
+
+  // ---- open, walk, cameras ---------------------------------------------------------------------
+  await p.locator('#city-open').click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 15000 });
+  await p.waitForTimeout(1500);
+  let s = await city(p);
+  const webgl = s.preset !== 'flat';
+  check('The City button opens the city on the Central plaza', !s.hidden && s.district === 'central' && s.place === '01 Central District' && !s.trouble, s);
+  check(process.platform === 'linux' ? 'Linux draws the city in 3D (WebGL2)' : 'The city view says how it is drawn', process.platform === 'linux' ? webgl : true, { webgl, preset: s.preset, stats: s.stats });
+  await shot(p, 'city-01-plaza');
+  const start = [Number(s.x), Number(s.z)];
+  await surface(p).focus();
+  await hold(p, 'a', 1200);
+  await hold(p, 'w', 2500);
+  s = await city(p);
+  const moved = Math.hypot(Number(s.x) - start[0], Number(s.z) - start[1]);
+  check('W and A walk the walker across the plaza at walking speed', moved > 8 && moved < 16 && Number(s.z) < start[1], { from: start, to: [s.x, s.z], moved: Math.round(moved * 10) / 10 });
+  if (webgl) {
+    const seen = [s.mode];
+    for (let i = 0; i < 5; i++) { await p.keyboard.press('v'); await p.waitForTimeout(500); seen.push((await city(p)).mode); if (i === 1) await shot(p, 'city-02-isometric'); }
+    check('V steps through the five cameras and back', seen.join() === 'first,third,iso,top,free,first', seen);
+    await p.locator('.city-bar select').selectOption('ps1');
+    // The line of figures is rewritten once a second, so wait for it rather than for a fixed time.
+    await p.waitForFunction(() => /×240/.test(document.querySelector('#city-layer .city-stats')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    s = await city(p);
+    check('The graphics preset changes the picture size', s.preset === 'ps1' && /×240/.test(s.stats), { stats: s.stats });
+    await shot(p, 'city-03-ps1');
+    await p.locator('.city-bar select').selectOption('flat');
+    await p.waitForTimeout(600);
+    check('The 2D map can be chosen on any device', (await city(p)).preset === 'flat' && await p.locator('#city-layer .city-flat').isVisible());
+    await shot(p, 'city-04-2d');
+    await p.locator('.city-bar select').selectOption('ps2');
+    await p.waitForTimeout(600);
+  }
+
+  // ---- City Hall's list: go to a building, enter it, come back -------------------------------------
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  const listed = await p.locator('#panel li[data-building]').count();
+  check('City Hall lists every named building with a way to open it', listed >= 70 && await p.locator('#panel .city-panel ul.city-directory').count() === 12, { listed });
+  await p.locator('#panel li[data-building="central.admin-tower"] button', { hasText: 'Go there' }).click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'central.admin-tower', null, { timeout: 10000 });
+  s = await city(p);
+  check('“Go there” puts the walker at the building’s door', s.promptShown && /Enter Central Administration Tower/.test(s.prompt), { prompt: s.prompt });
+  await shot(p, 'city-05-door');
+  await surface(p).focus();
+  await p.keyboard.press('e');
+  await p.locator('#panel h2', { hasText: 'Command Mode' }).waitFor({ timeout: 10000 });
+  check('E at the door opens the real Command Mode, with a way back to the city', await p.locator('#panel button', { hasText: 'Back to the city' }).count() === 1);
+  await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+  await p.waitForTimeout(400);
+  check('“Back to the city” returns the keyboard to the city view', await p.evaluate(() => document.activeElement?.closest?.('#city-layer') !== null && !document.getElementById('city-layer').hidden));
+
+  // ---- M3: inside the building: a generated room, its terminal, the way back out --------------------
+  if (webgl) {
+    await surface(p).focus();
+    await p.keyboard.press('r');
+    await p.waitForFunction(() => document.getElementById('city-layer').dataset.inside === 'central.admin-tower', null, { timeout: 10000 });
+    await p.waitForTimeout(500);
+    s = await city(p);
+    check('R at the door walks inside: a lobby generated for this building, with the way out at hand', /Central Administration Tower · Lobby/.test(s.place) && /Back to the street/.test(s.prompt) && /solids/.test(s.stats), { place: s.place, prompt: s.prompt, stats: s.stats });
+    await shot(p, 'city-05b-inside');
+    await p.keyboard.down('w');
+    await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'app', null, { timeout: 20000 });
+    await p.keyboard.up('w');
+    await p.waitForTimeout(300);
+    s = await city(p);
+    await shot(p, 'city-05c-terminal');
+    await p.keyboard.press('e');
+    await p.locator('#panel h2', { hasText: 'Command Mode' }).waitFor({ timeout: 10000 });
+    check('The terminal inside opens the same real Command Mode', /Open Command Mode/.test(s.prompt), { prompt: s.prompt });
+    await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+    await p.waitForTimeout(400);
+    await surface(p).focus();
+    await p.keyboard.press('r');
+    await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return !d.inside && d.near === 'central.admin-tower'; }, null, { timeout: 10000 });
+    s = await city(p);
+    check('R again leaves the room for the same door on the street', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
+  }
+
+  // ---- M7: the lift to the roof, the stairs to the service level under the block ---------------------
+  if (webgl) {
+    const nearIs = (id) => p.waitForFunction((want) => document.getElementById('city-layer').dataset.near === want, id, { timeout: 20000 });
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    const walkTo = async (key, id) => { await p.keyboard.down(key); await nearIs(id); await p.keyboard.up(key); await p.waitForTimeout(200); };
+    await p.keyboard.press('r'); await spaceIs('room');
+    await walkTo('d', 'lift');
+    await p.keyboard.press('e'); await spaceIs('roof'); await p.waitForTimeout(900);
+    s = await city(p);
+    check('The lift goes to the roof: the walker stands on top of the tower, out in the city', s.place === 'Roof of Central Administration Tower' && /Lift down into Central Administration Tower/.test(s.prompt) && !s.inside && /blocks/.test(s.stats), { place: s.place, prompt: s.prompt, stats: s.stats });
+    await shot(p, 'city-05d-roof');
+    await p.keyboard.press('e'); await spaceIs('room');
+    await walkTo('a', 'down');
+    await p.keyboard.press('e'); await spaceIs('under'); await p.waitForTimeout(500);
+    s = await city(p);
+    check('Stairs lead down to the service level under the block, where the same stairs lead back up', /^Service level · block 0, -1$/.test(s.place) && /Stairs up to Central Administration Tower/.test(s.prompt), { place: s.place, prompt: s.prompt });
+    await shot(p, 'city-05e-service-level');
+    await p.keyboard.press('e'); await spaceIs('room');
+    await walkTo('d', 'exit');
+    await p.keyboard.press('e'); await spaceIs('');
+    await nearIs('central.admin-tower');
+    s = await city(p);
+    check('The way out returns to the tower\'s street door', /Enter Central Administration Tower/.test(s.prompt) && s.district === 'central', { prompt: s.prompt });
+  }
+
+  // ---- M8: fast travel to a subway station, down its stairs, and a train to another district ---------
+  if (webgl) {
+    const nearIs = (id) => p.waitForFunction((want) => document.getElementById('city-layer').dataset.near === want, id, { timeout: 20000 });
+    const spaceIs = (want) => p.waitForFunction((w) => (document.getElementById('city-layer').dataset.space ?? '') === w, want, { timeout: 10000 });
+    await p.keyboard.press('t');
+    await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+    await p.locator('#city-layer .city-travel input').fill('central station subway'); // the Transit District also has a building called Central Station
+    await p.keyboard.press('Enter');
+    await nearIs('st_1_1');
+    await p.waitForTimeout(1200);
+    s = await city(p);
+    const vehicles = Number(await p.evaluate(() => document.getElementById('city-layer').dataset.traffic));
+    check('Fast travel finds a subway station and stops at its stairs on the plaza; traffic moves on the streets as scenery', /Stairs down to Central station/.test(s.prompt) && vehicles > 0, { prompt: s.prompt, vehicles });
+    await shot(p, 'city-05f-station-stairs');
+    await p.keyboard.press('e'); await spaceIs('platform'); await p.waitForTimeout(600);
+    s = await city(p);
+    await shot(p, 'city-05g-platform');
+    await p.keyboard.down('w'); await nearIs('board'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e');
+    await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
+    const stops = await p.locator('#city-layer .city-rides li button').allTextContents();
+    await p.locator('#city-layer .city-rides input').fill('Technology');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => /Technology station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
+    const rode = await city(p), told = await p.locator('#notice').textContent();
+    check('On the platform the board lists the other stations with their lines; a ride is told as lines and stops and changes only the place',
+      /^Central station · Line B and Line 2$/.test(s.place) && stops.length >= 11 && stops.includes('Technology · Line 2 east, 2 stops, then Line D north, 1 stop') && rode.place === 'Technology station · Line D and Line 1' && /Line 2 east, 2 stops, then Line D north, 1 stop/.test(told),
+      { from: s.place, stops: stops.length, to: rode.place, told });
+    // Back the same way, and up the stairs onto the plaza.
+    await p.keyboard.down('w'); await nearIs('board'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e');
+    await p.locator('#city-layer .city-rides').waitFor({ state: 'visible', timeout: 5000 });
+    await p.locator('#city-layer .city-rides input').fill('Central');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => /^Central station/.test(document.querySelector('#city-layer .city-place')?.textContent ?? ''), null, { timeout: 10000 });
+    await surface(p).focus();
+    // A rider steps off facing the south end of the island, where the stairs to the street are.
+    await p.keyboard.down('w'); await nearIs('street'); await p.keyboard.up('w'); await p.waitForTimeout(200);
+    await p.keyboard.press('e'); await spaceIs('');
+    await nearIs('st_1_1');
+    s = await city(p);
+    check('The stairs lead back up to the plaza, in front of the station', s.district === 'central' && /Stairs down to Central station/.test(s.prompt), { prompt: s.prompt, district: s.district });
+  }
+
+  // ---- M5: a hired agent is a character in the city, idle because nothing is recorded for it --------
+  // Hired through the same call Command Mode makes. The scripted demo provider is not AI and says so.
+  const hired = await p.evaluate(async () => {
+    try { const world = (await window.mall.call('summary')).worldId; return (await window.mall.scopedCall(world, 'harnessAgentCreate', { name: 'Mara', profession: 'Engineer', provider: { kind: 'scripted' } })).name; } catch (e) { return 'ERR ' + e.message; }
+  });
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.people === '1', null, { timeout: 25000 }).catch(() => {});
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  await p.keyboard.type('mara');
+  await p.waitForTimeout(300);
+  const foundPeople = await p.locator('#city-layer .city-travel li:not([hidden])').allTextContents();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'technology.dev-studio', null, { timeout: 10000 }).catch(() => {});
+  const personNotice = await p.evaluate(() => document.getElementById('notice')?.textContent ?? '');
+  check('A hired agent is a character in the city: found by name, idle by its workplace door, and marked scripted',
+    hired === 'Mara' && foundPeople[0] === 'Mara · agent, Engineer, idle' && /Mara, Engineer: idle \(scripted, not AI\)\. By the door of Software Development Studio\./.test(personNotice), { hired, foundPeople, personNotice });
+  await shot(p, 'city-09-agent');
+
+  // ---- M2: fast travel, the map you can click, saved settings and a remapped key ---------------------
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  const places = await p.locator('#city-layer .city-travel li').count();
+  await p.keyboard.type('relay');
+  await p.waitForTimeout(200);
+  const matches = await p.locator('#city-layer .city-travel li:not([hidden])').allTextContents();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.near === 'transit.relay-tower', null, { timeout: 10000 });
+  s = await city(p);
+  check('T opens fast travel; typing filters it and Enter goes there', places >= 83 && matches.length >= 1 && matches[0].startsWith('Relay Tower') && s.district === 'transit' && await p.locator('#city-layer .city-travel').isHidden(), { places, matches, district: s.district });
+  await shot(p, 'city-07-travelled');
+  if (webgl) {
+    await p.keyboard.press('m');
+    await p.waitForTimeout(700);
+    s = await city(p);
+    // The walker faces the building after travelling, so a point a few metres ahead of it is the building.
+    const box = await p.locator('#city-layer').boundingBox(), px = 9 * box.height / 520, yaw = Number(s.yaw);
+    await p.mouse.click(box.x + box.width / 2 + Math.sin(yaw) * px, box.y + box.height / 2 - Math.cos(yaw) * px);
+    await p.locator('#city-layer .city-card').waitFor({ state: 'visible', timeout: 5000 });
+    const cardText = await p.locator('#city-layer .city-card').textContent();
+    check('M shows the map from above and a click on a building opens its card', s.mode === 'top' && /Relay Tower/.test(cardText) && /Opens the Relay Tower/.test(cardText), { mode: s.mode, card: cardText.slice(0, 120) });
+    const liveLine = await p.locator('#city-layer .city-card .city-card-live').textContent();
+    check('The card says what is recorded right now: no worker machine is enrolled in a new profile', /^Now: No worker machine is enrolled\./.test(liveLine) && s.live === 'on', { liveLine, live: s.live });
+    await shot(p, 'city-08-map-card');
+    await p.locator('#city-layer .city-card button', { hasText: 'Enter' }).click();
+    await p.locator('#panel h2', { hasText: 'Relay Tower' }).waitFor({ timeout: 10000 });
+    check('The card’s Enter opens the real Relay Tower panel', true);
+    await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+    await p.waitForTimeout(300);
+    await p.keyboard.press('m');
+    await p.waitForTimeout(500);
+  }
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  await p.evaluate(() => { const r = document.getElementById('city-set-fov'); r.value = '92'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+  const travelKey = p.locator('#panel .city-keys li[data-action="travel"]');
+  await travelKey.locator('button').click();
+  await p.keyboard.press('w');
+  await p.waitForTimeout(300);
+  const refusedKey = await p.locator('#city-keys-status').textContent();
+  await travelKey.locator('button').click();
+  await p.keyboard.press('g');
+  await p.waitForTimeout(400);
+  check('A key already in use is refused in words; a free key is taken', /already used for “Walk forward”/.test(refusedKey) && (await travelKey.locator('kbd').textContent()) === 'G', { refusedKey, now: await travelKey.locator('kbd').textContent() });
+  await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+  await surface(p).focus();
+  await p.keyboard.press('t');
+  await p.waitForTimeout(300);
+  const oldKeyDead = await p.locator('#city-layer .city-travel').isHidden();
+  await p.keyboard.press('g');
+  await p.locator('#city-layer .city-travel').waitFor({ state: 'visible', timeout: 5000 });
+  await p.keyboard.press('Escape');
+  check('The remapped key opens fast travel and the old one no longer does; Escape closes the menu', oldKeyDead && await p.locator('#city-layer .city-travel').isHidden());
+
+  // ---- a building that is not built yet says so ---------------------------------------------------
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  const garage = p.locator('#panel li[data-building="residential.garage"]');
+  check('Scenery says it is scenery and offers nothing to open', /Scenery/.test(await garage.textContent()) && await garage.locator('button', { hasText: /^Open$/ }).count() === 0);
+
+  // ---- the allowlist: one saved change, one refused ------------------------------------------------
+  const refused = [await call(p, 'cityAlter', 'central.city-hall', { x: 5 }), await call(p, 'cityAlter', 'central.city-hall', { app: { panel: '../../etc' } }),
+    await call(p, 'cityPlace', { name: 'x', type: 'vacant', style: 'house', floors: 1, x: 2, z: 2, w: 8, d: 8 }), await call(p, 'cityRemove', 'central.admin-tower'), await call(p, 'citySeed', '../seed')];
+  check('The allowlist refuses changes the city contract does not know', refused.every((r) => r.error && !r.value), refused.map((r) => r.error));
+  const saved = await call(p, 'cityAlter', 'central.city-hall', { name: 'Town Hall' });
+  check('A rename is saved through the allowlist', saved.value?.counts?.changed === 1 && saved.value?.revision === 1, saved.error ?? saved.value?.counts);
+  await shot(p, 'city-06-directory');
+  check('No page error during the first run', errors.length === 0, errors);
+  await closeApp(app);
+
+  // ---- relaunch: the change is still there ----------------------------------------------------------
+  app = await launch(); p = await app.firstWindow();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.locator('#city-open').waitFor({ timeout: 20000 });
+  await p.waitForTimeout(1500);
+  await p.locator('#city-open').click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 15000 });
+  await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+  await p.locator('#panel h2', { hasText: 'City Hall' }).waitFor({ timeout: 10000 });
+  const hall = await p.locator('#panel li[data-building="central.city-hall"] strong').textContent();
+  const state = await call(p, 'cityState');
+  check('After a full relaunch the renamed building and the saved revision are still there', hall === 'Town Hall' && state.value?.revision === 1 && state.value?.seed === 'liminal-city', { hall, revision: state.value?.revision });
+  const kept = await call(p, 'cityPrefsGet');
+  check('The view settings and the remapped key were kept across the relaunch', kept.value?.fov === 92 && kept.value?.keys?.travel?.[0] === 'g' && (!webgl || kept.value?.preset === 'ps2'), { fov: kept.value?.fov, travel: kept.value?.keys?.travel, preset: kept.value?.preset, mode: kept.value?.mode });
+  const badPrefs = await call(p, 'cityPrefsSet', { keys: { forward: ['Escape'] } });
+  check('The allowlist refuses a key map that would take an app-wide key', !!badPrefs.error, badPrefs.error);
+  const undone = await call(p, 'cityUndo');
+  check('Undo after the relaunch gives the building its name back', undone.value?.counts?.changed === 0 && undone.value?.canUndo === false, undone.value?.counts);
+  // ---- City Hall's building tools: a theme, a street part, and an imported 3D model -----------------
+  const layerData = (key) => p.evaluate((k) => document.getElementById('city-layer').dataset[k] ?? '', key);
+  const tools = p.locator('#panel details.city-tools');
+  await tools.locator('summary').click();
+  await tools.locator('select[aria-label="City theme"]').selectOption('noir');
+  await tools.locator('button', { hasText: 'Use this theme' }).click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.theme === 'noir', null, { timeout: 15000 });
+  await p.waitForFunction(() => document.getElementById('notice').textContent.includes('City theme: Corporate noir.'), null, { timeout: 15000 });
+  const themed = await call(p, 'cityState');
+  check('A theme chosen in City Hall is saved and the open city takes it; the tools stay open for the next change',
+    themed.value?.edits?.theme === 'noir' && await tools.evaluate((d) => d.open), { theme: themed.value?.edits?.theme });
+  await tools.locator('select[aria-label="Part to place"]').selectOption('bench');
+  await tools.locator('.city-build > *', { has: p.locator('h3', { hasText: 'Street furniture' }) }).locator('button', { hasText: 'Place it in front of me' }).click();
+  await p.waitForFunction(() => document.getElementById('notice').textContent.includes('Part placed.'), null, { timeout: 15000 });
+  const withPart = await call(p, 'cityState');
+  const bench = withPart.value?.edits?.props?.[0];
+  check('A bench is placed three metres in front of the walker, not on the walker', withPart.value?.edits?.props?.length === 1 && bench.part === 'bench' && Math.abs(Math.hypot(bench.x - 36, bench.z - 52) - 3) < 1, withPart.value?.edits?.props);
+  // The file dialog belongs to the system, so the run answers it in the main process: first with a file that
+  // is no model, then with a part of the app's own kit. The page never sees a path either way.
+  const fake = path.join(chromium, 'not-a-model.glb');
+  fs.writeFileSync(fake, 'This is a text file with a model\'s name.\n'.repeat(4));
+  const answerDialog = (file) => app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+  await answerDialog(fake);
+  await tools.locator('button', { hasText: 'Import a .glb file' }).click();
+  await p.waitForFunction(() => /binary glTF/.test(document.getElementById('notice').textContent), null, { timeout: 15000 });
+  const afterFake = await call(p, 'cityModels');
+  check('A file that is not a model is refused in words and nothing is kept', afterFake.value?.length === 0, { notice: await p.locator('#notice').textContent(), kept: afterFake.value?.length });
+  await answerDialog(path.join(APP, 'assets', 'city', 'kit', 'car.glb'));
+  await tools.locator('button', { hasText: 'Import a .glb file' }).click();
+  await tools.locator('.city-models li').first().waitFor({ timeout: 15000 });
+  await tools.locator('.city-models li button', { hasText: 'Stand it in front of me' }).first().click();
+  await p.waitForFunction(() => document.getElementById('city-layer').dataset.models !== undefined && document.getElementById('notice').textContent.includes('placed.'), null, { timeout: 15000 });
+  const withModel = await call(p, 'cityState'), imported = await call(p, 'cityModels');
+  const stood = await layerData('models');
+  check('A checked .glb file is imported and stood in the street' + (webgl ? ', and the 3D view draws it' : ''),
+    imported.value?.length === 1 && imported.value[0].placed === 1 && withModel.value?.edits?.models?.length === 1 && (!webgl || stood === '1'),
+    { name: imported.value?.[0]?.name, triangles: imported.value?.[0]?.triangles, placed: imported.value?.[0]?.placed, drawn: stood });
+  const escape = await call(p, 'cityModelMesh', '../../etc/passwd');
+  check('The allowlist refuses a model id that is not one', !!escape.error, escape.error);
+  await shot(p, 'city-07-build-tools');
+  // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
+  await p.locator('#city-set-clock').selectOption('noon');
+  await p.locator('#city-set-season').selectOption('autumn');
+  await p.locator('#city-set-weather').selectOption('rain');
+  await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return d.weather === 'rain' && d.season === 'autumn' && d.night === '0.00'; }, null, { timeout: 15000 });
+  await p.locator('#panel button', { hasText: 'Back to the city' }).click();
+  await p.waitForTimeout(1200);
+  const air = await p.evaluate(() => ({ ...document.getElementById('city-layer').dataset, words: document.querySelector('#city-layer .city-sky')?.textContent ?? '' }));
+  check('Noon, autumn and rain chosen in City controls are what the city shows' + (webgl ? ', with rain falling in the 3D view' : '') + '; ambient sound stays off while sound is off in Comfort and display',
+    air.words === 'Rain · autumn · chosen in City controls' && air.sky === 'chosen' && (!webgl || Number(air.drops) > 50) && air.ambience === 'off' && air.strange === '0',
+    { words: air.words, drops: air.drops, ambience: air.ambience, strange: air.strange });
+  await shot(p, 'city-08-themed-street');
+  const viewChoices = await call(p, 'cityPrefsGet');
+  check('The choices are kept with the other view settings on this computer', viewChoices.value?.weather === 'rain' && viewChoices.value?.season === 'autumn' && viewChoices.value?.clock === 'noon' && viewChoices.value?.strange === false, { weather: viewChoices.value?.weather, season: viewChoices.value?.season, clock: viewChoices.value?.clock });
+  await p.locator('.city-bar button', { hasText: 'Close city' }).click();
+  check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
+  check('No page error after the relaunch', errors.length === 0, errors);
+  await closeApp(app);
+})().catch((e) => { console.error(e); failures.push('the run itself'); }).finally(() => {
+  for (const dir of [prof, chromium]) { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} }
+  console.log(failures.length ? `${failures.length} city check(s) failed.` : 'All city acceptance checks passed.');
+  process.exit(failures.length ? 1 : 0);
+});

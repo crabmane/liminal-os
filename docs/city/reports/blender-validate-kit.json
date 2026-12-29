@@ -1,0 +1,731 @@
+{
+ "blender": "5.3.1",
+ "kit": "assets/city/kit",
+ "checked": 50,
+ "failed": 0,
+ "parts": [
+  {
+   "id": "streetlight",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    0.7,
+    5.38,
+    0.7
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bench",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    2.4,
+    0.9,
+    0.7
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bollard",
+   "ok": true,
+   "problems": [],
+   "triangles": 32,
+   "size": [
+    0.3,
+    0.9,
+    0.3
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "trash_bin",
+   "ok": true,
+   "problems": [],
+   "triangles": 64,
+   "size": [
+    0.66,
+    1.0,
+    0.66
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "planter",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    2.0,
+    1.4,
+    1.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bus_stop",
+   "ok": true,
+   "problems": [],
+   "triangles": 72,
+   "size": [
+    4.0,
+    2.74,
+    1.6
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "sign_post",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    1.2,
+    3.0,
+    0.13
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "kiosk_terminal",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    4.5,
+    4.5,
+    4.5
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "crosswalk",
+   "ok": true,
+   "problems": [],
+   "triangles": 60,
+   "size": [
+    5.4,
+    0.02,
+    3.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "tree_small",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    2.6,
+    4.7,
+    2.252
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "tree_medium",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    5.2,
+    9.4,
+    4.503
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "tree_large",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    7.8,
+    14.1,
+    6.755
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "hedge",
+   "ok": true,
+   "problems": [],
+   "triangles": 12,
+   "size": [
+    4.0,
+    1.2,
+    0.8
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "fountain",
+   "ok": true,
+   "problems": [],
+   "triangles": 96,
+   "size": [
+    9.0,
+    2.58,
+    9.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "car",
+   "ok": true,
+   "problems": [],
+   "triangles": 164,
+   "size": [
+    1.8,
+    1.5,
+    4.2
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "van",
+   "ok": true,
+   "problems": [],
+   "triangles": 164,
+   "size": [
+    2.0,
+    2.4,
+    5.34
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bus",
+   "ok": true,
+   "problems": [],
+   "triangles": 164,
+   "size": [
+    2.64,
+    3.2,
+    11.04
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "train_carriage",
+   "ok": true,
+   "problems": [],
+   "triangles": 84,
+   "size": [
+    3.06,
+    3.8,
+    18.04
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "monorail_car",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    2.84,
+    3.2,
+    12.04
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "subway_entrance",
+   "ok": true,
+   "problems": [],
+   "triangles": 132,
+   "size": [
+    5.0,
+    3.4,
+    8.0
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "platform",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    6.0,
+    1.12,
+    24.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "elevator_cab",
+   "ok": true,
+   "problems": [],
+   "triangles": 60,
+   "size": [
+    2.4,
+    3.0,
+    2.4
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "stairs",
+   "ok": true,
+   "problems": [],
+   "triangles": 96,
+   "size": [
+    3.0,
+    4.0,
+    8.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "desk",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    1.6,
+    0.76,
+    0.8
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "office_chair",
+   "ok": true,
+   "problems": [],
+   "triangles": 88,
+   "size": [
+    0.56,
+    1.1,
+    0.57
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "reception_desk",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    4.1,
+    1.15,
+    1.1
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "conference_table",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    4.8,
+    0.76,
+    1.6
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "sofa",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    2.2,
+    0.85,
+    0.9
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "plant_pot",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    0.7,
+    1.6,
+    0.606
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "floor_lamp",
+   "ok": true,
+   "problems": [],
+   "triangles": 96,
+   "size": [
+    0.5,
+    1.9,
+    0.5
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "whiteboard",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    2.4,
+    2.0,
+    0.5
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bookshelf",
+   "ok": true,
+   "problems": [],
+   "triangles": 60,
+   "size": [
+    2.0,
+    2.4,
+    0.51
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "filing_cabinet",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    0.9,
+    1.4,
+    0.615
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "counter",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    3.1,
+    1.05,
+    0.9
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "vending_machine",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    1.0,
+    1.9,
+    0.82
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "bed",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    1.2,
+    0.9,
+    2.1
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "reading_table",
+   "ok": true,
+   "problems": [],
+   "triangles": 36,
+   "size": [
+    2.4,
+    1.06,
+    1.2
+   ],
+   "materials": [
+    "city_glow_ffdb99",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "lab_bench",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    3.05,
+    1.35,
+    0.95
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "arcade_cabinet",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    0.8,
+    1.9,
+    1.1
+   ],
+   "materials": [
+    "city_glow_7fe9ff",
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "terminal",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    0.56,
+    0.5,
+    0.69
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "server_rack",
+   "ok": true,
+   "problems": [],
+   "triangles": 72,
+   "size": [
+    0.8,
+    2.2,
+    1.12
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "wall_monitor",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    2.4,
+    1.4,
+    0.095
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "console_desk",
+   "ok": true,
+   "problems": [],
+   "triangles": 60,
+   "size": [
+    3.2,
+    1.3,
+    1.0
+   ],
+   "materials": [
+    "city_glow_9fe8d0",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "door_frame",
+   "ok": true,
+   "problems": [],
+   "triangles": 24,
+   "size": [
+    2.4,
+    2.9,
+    0.4
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "awning",
+   "ok": true,
+   "problems": [],
+   "triangles": 12,
+   "size": [
+    6.0,
+    0.25,
+    3.0
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "roof_unit",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    2.2,
+    1.6,
+    2.2
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "water_tank",
+   "ok": true,
+   "problems": [],
+   "triangles": 92,
+   "size": [
+    2.8,
+    4.2,
+    2.6
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "antenna",
+   "ok": true,
+   "problems": [],
+   "triangles": 44,
+   "size": [
+    0.6,
+    9.6,
+    0.6
+   ],
+   "materials": [
+    "city_glow_ff4033",
+    "city_paint"
+   ]
+  },
+  {
+   "id": "balcony",
+   "ok": true,
+   "problems": [],
+   "triangles": 48,
+   "size": [
+    2.6,
+    1.07,
+    1.2
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  },
+  {
+   "id": "agent",
+   "ok": true,
+   "problems": [],
+   "triangles": 84,
+   "size": [
+    0.82,
+    1.82,
+    0.32
+   ],
+   "materials": [
+    "city_paint"
+   ]
+  }
+ ]
+}
