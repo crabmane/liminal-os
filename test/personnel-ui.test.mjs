@@ -82,4 +82,21 @@ test('the HR Department shows a personnel file: title, reviews, counted experien
   assert.equal(JSON.stringify(api.harnessState().agents.find(a => a.id === lead.id)), before, 'the agent the rest of the app sees is unchanged');
   const s = api.harnessState();
   assert.deepEqual([s.tasks.length, s.approvals.length], [0, 0]);
+
+  const project=s.projects[0];
+  const task=api.harnessTaskCreate({agentId:lead.id,projectId:project.id,title:'A reviewed task',goal:'Test feedback'});
+  await api.harnessCancel(task.id);
+  // A normal panel action updates the existing view with the persisted task choices.
+  btn('Save title for Atlas').click();
+  await until(()=>panel.querySelector('[aria-label="Review task for Atlas"] option[value="'+task.id+'"]'));
+  const chooser=panel.querySelector('[aria-label="Review task for Atlas"]');
+  chooser.querySelector('option[selected]')?.removeAttribute('selected');
+  chooser.querySelector('option[value="'+task.id+'"]').setAttribute('selected','');
+  field('Review note for Atlas','Keep the test report.');
+  btn('Correct Atlas').click();
+  await until(()=>file().reviews.some(r=>r.taskId===task.id&&r.note==='Keep the test report.')&&/Task: A reviewed task/.test(box().textContent));
+  assert.equal(file().xp.total,60);
+  assert.match(box().textContent,/Task: A reviewed task/);
+  const earlier=[...box().querySelectorAll('summary')].find(el=>el.textContent.startsWith('Earlier reviews for Atlas'));
+  assert.ok(earlier,'older feedback can be opened');
 });

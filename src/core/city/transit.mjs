@@ -5,11 +5,11 @@
 //   station(seed, edits, dx, dz)       the subway station of a district: one under every district,
 //                                      at its middle block, on two lines (its column and its row)
 //   trip(from, to)                     the ride between two stations: which lines, how many stops
-//   routeTo(seed, edits, from, b)      on foot or by subway to a building, whichever is quicker
+//   routeTo(seed, edits, from, b)      on foot, by subway or by monorail to a building
 //   busStop / busLine                  the stops the generator put on a street, as one line
 //   traffic(seed, x, z, reach, t, ..)  the vehicles on the streets near a point at a time: scenery
 import { hashText, mix } from './rng.mjs';
-import { CHUNK, ROAD, DISTRICTS, district, districtAt, districtChunks, outerName } from './districts.mjs';
+import { CHUNK, ROAD, DISTRICT_CHUNKS, DISTRICTS, district, districtAt, districtChunks, outerName } from './districts.mjs';
 import { blockOf } from './generate.mjs';
 
 const chunkOf = (v) => Math.floor(v / CHUNK);
@@ -63,9 +63,9 @@ export const tripWords = (t) => (t.legs.length ? t.legs.map((l) => `${l.line} ${
 const minutesOnFoot = (metres) => Math.max(1, Math.round(metres / WALK_SPEED / 60));
 // Streets run on a grid, so the way on foot is counted along the grid, not as the crow flies.
 const along = (ax, az, bx, bz) => Math.abs(ax - bx) + Math.abs(az - bz);
-// How to get from a place on the street to a building: { feet: { metres, minutes }, subway: null |
-// { from, to, trip, minutes }, best: 'feet' | 'subway', words }. The subway is offered only where
-// it is quicker, and never between two places in one district.
+// How to get from a place on the street to a building: compare estimated journeys on foot,
+// subway, or the direct monorail ride offered by the lift menu. Walking is a grid-distance
+// estimate, not obstacle-aware navigation. Ties prefer walking, then subway.
 export function routeTo(seed, edits, from, building) {
   const tx = building.door[0], tz = building.door[1], metres = Math.round(along(from.x, from.z, tx, tz));
   const feet = { metres, minutes: minutesOnFoot(metres) };
@@ -75,10 +75,14 @@ export function routeTo(seed, edits, from, building) {
     const ride = trip(a.grid, b.grid), walkIn = minutesOnFoot(along(from.x, from.z, a.x, a.z)), walkOut = minutesOnFoot(along(b.x, b.z, tx, tz));
     subway = { from: a, to: b, trip: ride, walkIn, walkOut, minutes: Math.round(walkIn + ride.minutes + walkOut) };
   }
-  const best = subway && subway.minutes < feet.minutes ? 'subway' : 'feet';
-  const words = best === 'feet' ? `On foot: about ${feet.minutes} min (${feet.metres} m).`
+  const monorail = monorailRoute(seed, edits, from, tx, tz);
+  let best = subway && subway.minutes < feet.minutes ? 'subway' : 'feet';
+  if (monorail && monorail.minutes < (best === 'subway' ? subway.minutes : feet.minutes)) best = 'monorail';
+  const words = best === 'monorail'
+    ? `By monorail: about ${monorail.minutes} min. Walk to ${monorail.from.name} stop's lift (${monorail.walkIn} min), ${monorailWords(monorail.from, monorail.to)} to ${monorail.to.name}, then ${monorail.walkOut} min on foot. On foot it is ${feet.minutes} min.`
+    : best === 'feet' ? `On foot: about ${feet.minutes} min (${feet.metres} m).`
     : `By subway: about ${subway.minutes} min. Walk to ${a.name} station (${subway.walkIn} min), ${tripWords(subway.trip)} to ${b.name}, then ${subway.walkOut} min on foot. On foot it is ${feet.minutes} min.`;
-  return { feet, subway, best, words };
+  return { feet, subway, monorail, best, words };
 }
 
 // ---- the bus -------------------------------------------------------------------------------------------
@@ -104,10 +108,11 @@ export const busLineName = (cx) => 'Bus ' + (cx >= 0 ? cx + 1 : 'W' + -cx);
 // passes. Like the rest of this file it is worked out and never stored. The view draws its beams,
 // pillars, stops and cars from what is here; a car is scenery and carries only the rider who asked.
 const MONO_CZ = districtChunks([0, 1]).cz0;
+const MONO_SPEED = 13, MONO_LIMIT = 4000;
 export const MONORAIL = Object.freeze({ cz: MONO_CZ, z: MONO_CZ * CHUNK + ROAD / 2, beam: 6.6, top: 7.1, side: 1.7, doorZ: MONO_CZ * CHUNK + ROAD + 1 });
 // The stop of the district in column dx: over the street by its middle block, with its lift on the walk south of it.
 export function monorailStop(seed, edits, dx) {
-  if (!Number.isInteger(dx) || Math.abs(dx) > 4000) return null;
+  if (!Number.isInteger(dx) || Math.abs(dx) > MONO_LIMIT) return null;
   const cx = districtChunks([dx, 1]).cx0 + 1, x = cx * CHUNK + ROAD + (CHUNK - ROAD) / 2;
   return { id: `mono_${dx}`, grid: dx, name: stationName(seed, edits, dx, 1), x, z: MONORAIL.z, door: { x, z: MONORAIL.doorZ }, block: [cx, MONO_CZ] };
 }
@@ -120,8 +125,26 @@ export function monorailNear(seed, edits, x, z, reach = 3.5) {
 // The stops a rider is offered: the four of the first plan and those up to `reach` districts either way.
 export function monorailStops(seed, edits, dx, reach = 3) {
   const out = [];
-  for (let i = Math.min(0, dx - reach); i <= Math.max(3, dx + reach); i++) out.push(monorailStop(seed, edits, i));
+  const [lo, hi] = monorailRange(dx, reach);
+  for (let i = lo; i <= hi; i++) out.push(monorailStop(seed, edits, i));
   return out;
+}
+// Keep the planner and the existing boarding menu on the same direct-stop range.
+function monorailRange(dx, reach = 3) {
+  return [Math.max(-MONO_LIMIT, Math.min(0, dx - reach)), Math.min(MONO_LIMIT, Math.max(3, dx + reach))];
+}
+function monorailRoute(seed, edits, from, tx, tz) {
+  const origin = monorailStop(seed, edits, 0).x, spacing = DISTRICT_CHUNKS * CHUNK;
+  const nearest = (x) => monorailStop(seed, edits, Math.round((x - origin) / spacing));
+  const start = nearest(from.x), end = nearest(tx);
+  if (!start || !end || start.id === end.id) return null;
+  const [lo, hi] = monorailRange(start.grid);
+  if (end.grid < lo || end.grid > hi) return null; // the rider cannot select this direct journey
+  const walkIn = minutesOnFoot(along(from.x, from.z, start.door.x, start.door.z));
+  const walkOut = minutesOnFoot(along(end.door.x, end.door.z, tx, tz));
+  // A fictional travel estimate, not the compressed on-screen animation duration.
+  const rideMinutes = Math.round((RIDE_WAIT + Math.abs(end.x - start.x) / MONO_SPEED / 60) * 10) / 10;
+  return { from: start, to: end, walkIn, walkOut, rideMinutes, minutes: Math.round(walkIn + rideMinutes + walkOut) };
 }
 export const monorailWords = (from, to) => { const n = to.grid - from.grid; return n ? `${Math.abs(n)} ${Math.abs(n) === 1 ? 'stop' : 'stops'} ${n > 0 ? 'east' : 'west'}` : 'You are already there'; };
 // The four stops of the first plan as fast-travel entries. Picking one leads to its lift on the street.
@@ -131,7 +154,7 @@ export function monorailEntries(seed, edits) {
 // The cars near x at time t (seconds): one stream on each beam, east on the south beam and west
 // on the north one. Scenery, from the seed and the clock, like the traffic under them.
 export function monorailCars(seed, x, reach, t) {
-  const out = [], h = hashText(seed + ':monorail'), spacing = 380 + h % 90, speed = 13;
+  const out = [], h = hashText(seed + ':monorail'), spacing = 380 + h % 90, speed = MONO_SPEED;
   for (const east of [true, false]) {
     const offset = (east ? 1 : -1) * t * speed + (east ? h % spacing : (h >>> 9) % spacing);
     for (let k = Math.ceil((x - reach - offset) / spacing); k <= Math.floor((x + reach - offset) / spacing); k++) out.push({ x: k * spacing + offset, z: MONORAIL.z + (east ? MONORAIL.side : -MONORAIL.side), y: MONORAIL.top, rot: east ? 3 : 1 });

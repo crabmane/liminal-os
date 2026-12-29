@@ -19,7 +19,7 @@ const RANKS = Object.freeze([
   ['Team Lead', 800], ['Department Manager', 1200], ['Director', 1700], ['Executive', 2300], ['Chief Operator', 3000],
 ].map(([name, needs]) => Object.freeze({ name, needs })));
 const POINTS = Object.freeze({ task: 10, subtask: 5, approvedWrite: 5, passedCheck: 5, commendation: 15 });
-const LIMITS = Object.freeze({ title: 60, note: 1000, reviews: 200 });
+const LIMITS = Object.freeze({ title: 60, note: 1000, reviews: 200, reviewTasks: 50 });
 const RATINGS = Object.freeze({ commended: 1, noted: 0, corrected: -1 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BAD_LINE = /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
@@ -69,8 +69,20 @@ class Personnel {
   }
 
   reviews(id) {
-    return this.h.all('SELECT * FROM agent_reviews WHERE agent_id=? ORDER BY created_at DESC, id', id)
-      .map((r) => ({ id: r.id, rating: Object.keys(RATINGS).find((k) => RATINGS[k] === r.rating), note: r.note, taskId: r.task_id, at: r.created_at }));
+    return this.h.all(`SELECT r.*, t.title AS task_title, t.status AS task_status
+      FROM agent_reviews r LEFT JOIN tasks t ON t.id=r.task_id AND t.agent_id=r.agent_id
+      WHERE r.agent_id=? ORDER BY r.created_at DESC, r.id`, id)
+      .map((r) => ({ id: r.id, rating: Object.keys(RATINGS).find((k) => RATINGS[k] === r.rating), note: r.note, taskId: r.task_id, at: r.created_at,
+        task: r.task_title == null ? null : { title: r.task_title, status: r.task_status } }));
+  }
+
+  // The review chooser needs only this agent's recent finished work, not task goals,
+  // results, project contents or messages. Existing reviews resolve older titles separately.
+  reviewTasks(id) {
+    return this.h.all(`SELECT id, title, status, finished_at FROM tasks
+      WHERE agent_id=? AND status IN ('done','failed','cancelled')
+      ORDER BY finished_at DESC, id DESC LIMIT ?`, id, LIMITS.reviewTasks)
+      .map((t) => ({ id: t.id, title: t.title, status: t.status, finishedAt: t.finished_at }));
   }
 
   // One agent's file. A former employee's file stays readable; it is the record of their work.
@@ -79,7 +91,7 @@ class Personnel {
     const xp = this.experience(id), eligible = eligibleFor(xp.total), next = RANKS[eligible + 1] ?? null;
     return { agentId: a.id, name: a.name, profession: a.profession, onStaff: a.firedAt == null, scripted: a.scripted, title: r.title ?? '',
       rank: { index: r.rank, name: RANKS[r.rank].name }, eligible: { index: eligible, name: RANKS[eligible].name },
-      next: next ? { name: next.name, needs: next.needs, short: next.needs - xp.total } : null, xp, reviews: this.reviews(id),
+      next: next ? { name: next.name, needs: next.needs, short: next.needs - xp.total } : null, xp, reviews: this.reviews(id), reviewTasks: this.reviewTasks(id),
       autonomy: (({ level, name, allows, suspended }) => ({ level, name, allows, suspended }))(h.autonomy.of(id)), revision: r.file_revision };
   }
   files() { return Object.fromEntries(this.h.all('SELECT id FROM agents ORDER BY created_at').map(({ id }) => [id, this.file(id)])); }

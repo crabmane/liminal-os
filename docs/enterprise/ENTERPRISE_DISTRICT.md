@@ -293,6 +293,29 @@ After both rounds and a merge of main (`48ba120`, which added the Station Board 
 button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
 `xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
 
+### 2e · Review feedback linked to recorded work (source and component-callback tests, 2026-12-29)
+
+The HR personnel file now offers the employee's latest 50 finished tasks as an optional review
+target. The chooser uses the actual task id, including when two projects use the same title.
+It does not include work from another employee, queued work, goals, messages or results.
+A review may still be general; the existing owner-only review action validates that a linked
+task belongs to its employee. The file identifies linked feedback by task title, id and
+current status, even after that task falls out of the chooser. It shows the last five reviews
+as before, with an expandable history for the rest of its bounded 200 reviews. Former
+employees have readable history but still no edit controls. No new permission, experience
+rule, model call, task dispatch, data store, or schema change is involved.
+
+Evidence: `test/harness-personnel.test.js` verifies bounded employee-specific choices,
+cross-employee rejection and restart persistence for a review linked to an older task;
+`test/personnel-reviews-ui.test.mjs` exercises the actual component callbacks over real
+desktop harness actions, verifies the selected id and history access, and verifies that
+the review does not change task state. All 8 focused tests and the CORE rehearsal passed.
+The mounted `test/personnel-ui.test.mjs` includes the real HTML chooser path, but the
+offline source environment lacks the locked linkedom dependency; that test and native
+Windows/macOS acceptance remain outstanding. No model fine-tuning or live inference
+is claimed. Broader Phase 2 acceptance remains partial.
+
+
 ## Phase 3 — knowledge, memory, retrieval
 
 ### 3a · Knowledge Library (done, 2026-12-28)

@@ -288,3 +288,13 @@ test('the hints on screen name the keys as they are set, and what is in reach is
   assert.equal(far.layer.querySelector('.city-near').textContent, far.layer.querySelector('.city-use').hidden ? '' : far.prompt(), 'the spoken line is the prompt while it shows, and empty when it does not');
 });
 
+
+test('the actual building card presents the monorail route from a lift', async () => {
+  const ui = open3d(), origin = city.monorailStop(SEED, null, 0);
+  await ui.view.open(); ui.tick(2);
+  assert.equal(ui.view.stand(origin.door.x, origin.door.z + 1.5), true);
+  const target = city.directory(SEED, null).find(b => b.id === 'enterprise.operations-center');
+  ui.view.card.show(target);
+  assert.match(ui.layer.querySelector('.city-card-route').textContent, /^By monorail:.*Agent stop's lift.*2 stops east to Enterprise/);
+  ui.view.close();
+});

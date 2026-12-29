@@ -356,8 +356,14 @@ plan. Cars pass on both beams as scenery, a pure function of the seed and the cl
 traffic under them. The line is not part of a block: it is drawn by the view, on the street
 layer, from the seed alone, so the saved city and the other edition's tables did not change.
 
-Not built: more than one monorail line, and the monorail in the route planner (the card's route
-line knows feet and the subway); buses on west-east streets; traffic that stops, turns, parks or
+The building card's route line now compares walking, subway and a directly selectable monorail
+ride. It chooses the nearest actual lift at either end; walk legs use grid distance, the ride
+uses the existing scenery speed (13 m/s) plus a 1.5-minute modeled wait, and the whole journey
+is an estimate, not a timetable or the shortened ride animation. Walking wins ties, then
+subway. If a destination lift is not in the boarding menu's direct range, no direct monorail
+route is offered. There is no multi-ride transfer planner.
+
+Not built: more than one monorail line; buses on west-east streets; traffic that stops, turns, parks or
 queues; timetables; other riders. A bus ride shows the street, not the inside of a bus, a
 monorail ride shows the street from the beam, and stairs are still doors.
 
