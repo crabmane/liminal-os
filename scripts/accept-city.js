@@ -682,7 +682,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const dark = await bright();
     await p.locator('.home-bar .home-leave').click();
     const back = await p.evaluate(() => document.getElementById('home-layer').hidden && !document.querySelector('main.station > [inert]'));
-    check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', look === (FLAT_RUN ? '2d' : '3d') && lamps.length > 0 && lit.colours > 30 && dark.light < lit.light * 0.93 && back, { look, lamps: lamps.length, lit, dark, back });
+    check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', look === (webgl ? '3d' : '2d') && lamps.length > 0 && lit.colours > 30 && dark.light < lit.light * 0.93 && back, { look, lamps: lamps.length, lit, dark, back });
   } catch (e) { check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', false, String(e)); }
   check('No page error after the relaunch', errors.length === 0, errors);
   await closeApp(app);
