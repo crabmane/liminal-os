@@ -72,6 +72,9 @@ test('mcp grants, revoke and calls show who has access, end one for good, and wh
   let text = (await w.cli('mcp', 'grants')).text;
   assert.match(text, new RegExp(`^${ids[0].slice(0, 8)}  open     One · project Atlas · tasks\\.read\\n +made .* · no end date · last tried `, 'm'));
   assert.match(text, /  ended    Short · all projects · org\.read\n +made .* · ends .* · never tried/);
+  // Made while the clock was ahead: refused for now and not called over, for it opens again.
+  const ahead = w.inside((h) => h.comms.create({ name: 'Ahead', capabilities: ['org.read'], allProjects: true }).grant.id, () => Date.now() + 2 * 86400000);
+  assert.match((await w.cli('mcp', 'grants')).text, new RegExp(`^${ahead.slice(0, 8)}  refused \\(the clock was set back\\) +Ahead · all projects · org\\.read$`, 'm'));
   text = (await w.cli('mcp', 'calls')).text;
   assert.match(text, /^\d{4}-\d\d-\d\d \d\d:\d\d UTC  refused  usage_report +One\n\d{4}-\d\d-\d\d \d\d:\d\d UTC  ok       list_tasks +One · 24 bytes$/);
   await assert.rejects(w.cli('mcp', 'revoke'), /Use: mcp revoke <id or name>/);

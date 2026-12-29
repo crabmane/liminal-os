@@ -31,6 +31,7 @@ test('the pulse is counted from recorded state, and what is not recorded stays u
   assert.deepEqual(p.agents, { total: 4, working: 1, review: 1, held: 1, scripted: 1 });
   assert.deepEqual(p.tasks, { open: 2, done: 1, listed: 3 });
   assert.equal(p.approvals, 2, 'approvals and workflow approvals together');
+  assert.equal(city.pulseOf({ ...STATE, proposals: 3 }).approvals, 5, 'and what outside clients proposed');
   assert.deepEqual([p.projects, p.departments, p.memories], [1, 1, 12]);
   assert.deepEqual(p.workers, { enrolled: 2, online: 1 });
   assert.equal(p.machine.loadShare, 0.25);

@@ -46,7 +46,7 @@ const everything = (w, id, more = {}) => Object.entries(TRIES).flatMap(([name, l
 test('an access is made with a name, a list and a scope, and every other shape is refused', (t) => {
   const w = world(t), make = (x) => () => w.h.comms.create({ name: 'Helper', capabilities: ['tasks.read'], projectId: w.atlas.id, ...x });
   const { grant, secret } = make({ days: 2 })();
-  assert.deepEqual({ ...grant, id: 'x' }, { id: 'x', name: 'Helper', capabilities: ['tasks.read'], projectId: w.atlas.id, projectName: 'Atlas', allProjects: false, status: 'active', expiresAt: w.clock.now + 2 * DAY, revision: 1, createdAt: w.clock.now, lastUsedAt: null, revokedAt: null, live: true });
+  assert.deepEqual({ ...grant, id: 'x' }, { id: 'x', name: 'Helper', capabilities: ['tasks.read'], projectId: w.atlas.id, projectName: 'Atlas', allProjects: false, status: 'active', expiresAt: w.clock.now + 2 * DAY, revision: 1, createdAt: w.clock.now, lastUsedAt: null, revokedAt: null, state: 'open', live: true });
   assert.match(secret, /^lmcp_[A-Za-z0-9_-]{43}$/);
   for (const name of ['', '  ', 7, 'a\nb', 'x'.repeat(61)]) assert.throws(make({ name }), /Give the access a name of 1 to 60 characters/);
   for (const capabilities of [[], 'tasks.read', ['tasks.read', 'providers.read'], ['memory.recall'], [null]]) assert.throws(make({ capabilities }), /Choose what the access may do, from: org.read/);
@@ -158,6 +158,27 @@ test('revoking, ending, deleting or a clock set back refuses the very next call 
   w.h.db.exec('PRAGMA foreign_keys=ON');
   shut(...orphan, 'its project is gone');
   for (const id of [null, undefined, 7, {}, 'nope', '__proto__']) assert.throws(() => w.h.comms.call(id, 'list_tasks', {}), { code: 'refused' });
+});
+
+test('an access that is refused is over, shut or waiting for the clock, and only the clock gives it back', (t) => {
+  const w = world(t), { h, clock } = w, start = clock.now, state = (id) => h.comms.grant(id).state;
+  const open = w.open(), brief = w.open(w.atlas.id, ALL, { days: 1 });
+  assert.deepEqual([state(open.grant.id), state(brief.grant.id)], ['open', 'open']);
+  clock.now = start - 10 * 60000;
+  assert.deepEqual([open, brief].map((x) => [state(x.grant.id), h.comms.grant(x.grant.id).live, h.comms.authenticate(x.secret)]), [['clock', false, null], ['clock', false, null]]);
+  // Tried once after its end, by its secret alone: it has ended, and a clock set back gives it no time.
+  clock.now = start + 2 * DAY;
+  assert.equal(state(brief.grant.id), 'ended');
+  assert.equal(h.comms.authenticate(brief.secret), null);
+  clock.now = start + DAY / 2;
+  assert.equal(h.comms.authenticate(brief.secret), null);
+  assert.deepEqual([state(brief.grant.id), state(open.grant.id)], ['ended', 'open']);
+  assert.equal(h.comms.authenticate(open.secret), open.grant.id);
+  const gone = w.open(w.zephyr.id);
+  h.run('PRAGMA foreign_keys=OFF'); h.run('DELETE FROM projects WHERE id=?', w.zephyr.id);
+  assert.equal(state(gone.grant.id), 'shut');
+  h.comms.revoke(open.grant.id);
+  assert.equal(state(open.grant.id), 'revoked');
 });
 
 test('check() answers for what is held and for the project covered, and refuses the rest alike', (t) => {

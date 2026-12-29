@@ -11,7 +11,7 @@ import { keepGlobals } from './dom.mjs';
 import { HarnessHub } from '../src/harness/desktop.js';
 import { commsPanel } from '../src/ui/comms-panel.mjs';
 import { approvalsPanel } from '../src/ui/approvals-panel.mjs';
-import { fill, showsOnce, typingIn } from '../src/ui/mount.mjs';
+import { fill, readingIn, showsOnce, typingIn } from '../src/ui/mount.mjs';
 
 const require = createRequire(import.meta.url);
 const { Harness } = require('../src/harness');
@@ -174,6 +174,7 @@ test('the secret is on the page once: it is gone with the next draw, and it is i
   assert.ok(s.harness.comms.authenticate(secret), 'it is the one that opens the access');
   assert.deepEqual(JSON.parse(settings), { mcpServers: { 'liminal-os': mcpServer.settings(s.harness.folder, secret) } });
   assert.ok(p.el.querySelector('[data-once]').contains(p.field('The secret')), 'the window knows that this is shown once');
+  for (const name of ['The secret', 'The text for the client’s settings']) assert.deepEqual([p.field(name).hasAttribute('readonly'), p.field(name).getAttribute('autocomplete')], [true, 'off'], name);
   assert.ok(p.has('Revoke Helper'), 'and the page around it is the one with the new access');
   assert.equal(s.keys.on.textContent, 'The secret of “Helper”', 'the keyboard is taken to it');
   assert.equal(p.field('Name of the new access').value, '', 'the form is empty again');
@@ -324,6 +325,10 @@ test('the calls are told newest first, without what was asked or answered, and t
   assert.match(calls[1], / · Helper · list projects · answered · .*\d+ bytes$/);
   assert.equal(older.querySelectorAll('li').length, 3);
   assert.equal(p.text.includes('private words'), false);
+  // The record holds more than the page lists: the heading says how many of how many.
+  for (let i = 0; i < 117; i++) { if (i === 60) { const at = Date.now() + 61000; s.harness.now = () => at; } s.harness.comms.call(id, 'list_projects', {}); }
+  assert.equal(s.harness.comms.view().kept, 130);
+  assert.equal((await s.draw()).fold('Earlier calls (the newest 90 of 120)').querySelectorAll('li').length, 90);
 });
 
 test('every connection says what it is and what is missing, and a button is there only when it opens something', async t => {
@@ -362,6 +367,103 @@ test('the keyboard stays on its control when a live event draws the page again, 
   const elsewhere = s.document.createElement('button'); s.document.body.append(elsewhere); elsewhere.focus();
   await s.draw();
   assert.ok(s.keys.on === elsewhere);
+  // Also when it left the page while the new one was being made.
+  p = s.now(); p.button('Revoke Desk (2)').focus();
+  await s.draw(async ctx => { const el = await commsPanel(ctx); elsewhere.focus(); return el; });
+  assert.ok(s.keys.on === elsewhere, 'the keyboard went elsewhere meanwhile, and stays there');
+});
+
+test('a clock that was set back refuses an access for now: the page says so, keeps its Revoke, and nothing it proposed is decided by that', async t => {
+  const s = stage(t, 'liminal-ui-comms-clock-'); s.project(); s.worker();
+  const { grant: { id } } = s.access({ name: 'Desk' }), one = s.suggest(id, 'propose_task', { title: 'Tide note', goal: 'Write down the tide.' });
+  const brief = s.access({ name: 'Short', days: 1 }), real = Date.now();
+  s.harness.now = () => real - 600000;
+  let p = await s.draw();
+  for (const name of ['Revoke Desk', 'Revoke Short']) assert.ok(p.has(name), name);
+  assert.equal(p.lines.filter(x => x === 'Refused for now: this computer’s clock was set back to before this access was given or last tried. It opens again when the clock is right.').length, 2);
+  assert.doesNotMatch(p.text, /1970|ended by itself|No outside client has access/);
+  const mark = s.harness.comms.requests()[0].mark, title = '“Desk”’s proposal of ' + s.harness.comms.requests()[0].what + ' (' + one.slice(0, 8) + ')';
+  const why = 'This access is refused for now, because this computer’s clock was set back to before it was given or last tried. What it proposed can be approved when the clock is right again.';
+  for (const panel of [commsPanel, approvalsPanel]) {
+    p = await s.draw(panel);
+    assert.ok(p.lines.includes(why)); assert.deepEqual([p.has('Approve ' + title), p.has('Deny ' + title)], [false, true]);
+  }
+  assert.throws(() => s.api.harnessMcpDecide(one, 'approve', mark), { message: why });
+  assert.equal(s.harness.comms.requests()[0].status, 'pending', 'nothing was decided');
+  // The clock is right again: all is as it was.
+  s.harness.now = () => real + 1000;
+  p = await s.draw();
+  assert.doesNotMatch(p.text, /Refused for now/);
+  await p.press('Approve ' + title);
+  assert.match(s.said.at(-1), /^Approved\./);
+  // One that ended is over, whatever the clock says after that.
+  s.harness.now = () => real + 3 * DAY; assert.equal(s.harness.comms.authenticate(brief.secret), null);
+  s.harness.now = () => real + 1000;
+  p = await s.draw();
+  assert.equal(p.has('Revoke Short'), false); assert.match(p.text, /Short[^]*ended by itself/);
+});
+
+test('what waits for the owner is one count, and every place that says how much waits takes it', async t => {
+  const s = stage(t, 'liminal-ui-comms-count-'), app = fs.readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'); s.project(); s.worker();
+  const one = s.suggest(s.access().grant.id, 'propose_task', { title: 'Tide note', goal: 'x' });
+  // The app's own text, run with the state it would have: the sign on the desk, what holds the screen saver back, and what is said before the shift ends.
+  const from = app.indexOf('function buildingStatus(b){'), body = app.slice(from, app.indexOf('\n}\n', from) + 2), held = /const blocked = \(\) => ([^;]+);/.exec(app)[1], quit = /^ {4}approvals: (.+),$/m.exec(MAIN)[1], idle = { active: () => false };
+  const told = () => { const h = s.harness.state(); return [h.proposals, Function('harnessView', 'AGENT_STATUS', body + 'return buildingStatus')(h, {})({ kind: 'approval_desk' }), Function('arrival', 'finder', 'busy', 'drag', 'harnessView', 'return ' + held)(idle, idle, false, null, h), Function('hub', 'worlds', 'return (' + quit + ')')({ worlds: new Map([['w', { harness: s.harness }]]) }, { activeId: 'w' })()]; };
+  assert.deepEqual(told(), [1, { status: '1 waiting', alert: true }, true, 1]);
+  s.api.harnessMcpDecide(one, 'deny', s.harness.comms.requests()[0].mark);
+  assert.deepEqual(told(), [0, { status: '0 waiting', alert: false }, false, 0]);
+});
+
+test('two accesses of one name are told apart in what they propose, by the name that their Revoke has', async t => {
+  const s = stage(t, 'liminal-ui-comms-twins-'); s.project(); s.worker();
+  const ids = [s.access().grant.id]; await pause(); ids.push(s.access().grant.id);
+  const names = new Map(), sent = ids.map((id, i) => s.suggest(id, 'propose_task', { title: 'Note ' + (i + 1), goal: 'Write it down.' }));
+  let p = await s.draw();
+  for (const id of ids) names.set(id, p.names.find(n => /^Revoke Helper/.test(n) && p.button(n).getAttribute('data-at').startsWith(id)).slice('Revoke '.length));
+  assert.deepEqual([...names.values()], ['Helper', 'Helper (2)']);
+  const what = s.harness.comms.requests()[0].what, heads = look => [...look.el.querySelectorAll('strong')].map(x => x.textContent).filter(x => x.endsWith(' proposes ' + what));
+  for (const panel of [commsPanel, approvalsPanel]) {
+    p = await s.draw(panel);
+    assert.deepEqual(heads(p), ids.map(id => '“' + names.get(id) + '” proposes ' + what));
+    ids.forEach((id, i) => assert.ok(p.has('Approve “' + names.get(id) + '”’s proposal of ' + what + ' (' + sent[i].slice(0, 8) + ')')));
+  }
+  for (const id of sent) s.api.harnessMcpDecide(id, 'deny', s.harness.comms.requests().find(x => x.id === id).mark);
+  for (const panel of [commsPanel, approvalsPanel]) {
+    p = await s.draw(panel);
+    ids.forEach((id, i) => assert.equal(p.items.filter(x => x.includes(' · “' + names.get(id) + '” proposed ') && x.includes('Note ' + (i + 1))).length, 1, names.get(id)));
+  }
+});
+
+test('a long text of a client is reached by keyboard, has a name, and stays where it was read to when the page is drawn again', async t => {
+  const s = stage(t, 'liminal-ui-comms-read-'); s.project();
+  const { grant: { id } } = s.access(), content = 'The tide is in.\n'.repeat(400);
+  const first = s.suggest(id, 'propose_file', { path: 'one.txt', content }); await pause(); s.suggest(id, 'propose_file', { path: 'two.txt', content });
+  const texts = p => [...p.el.querySelectorAll('pre.comms-sent')];
+  let p = await s.draw();
+  assert.equal(texts(p).length, 2);
+  for (const x of texts(p)) assert.deepEqual([x.getAttribute('tabindex'), x.getAttribute('role'), / of “Helper”’s proposal of .+ \([0-9a-f]{8}\)$/.test(x.getAttribute('aria-label'))], ['0', 'group', true]);
+  const at = texts(p)[1].getAttribute('data-at');
+  texts(p)[1].scrollTop = 900;
+  // Kept under the id of the proposal: the one above it is decided meanwhile, and the place is not handed on.
+  s.api.harnessMcpDecide(first, 'deny', s.harness.comms.requests()[0].mark);
+  s.harness.comms.call(id, 'list_projects', {});
+  p = await s.draw();
+  assert.deepEqual(texts(p).map(x => [x.getAttribute('data-at'), x.scrollTop]), [[at, 900]]);
+});
+
+test('a redraw that fails while the access is given does not lose its secret', async t => {
+  const s = stage(t, 'liminal-ui-comms-lost-'); s.project();
+  const live = () => fill(s.holder, () => commsPanel(s.ctx), e => { const p = s.document.createElement('p'); p.textContent = e.message; return p; });
+  await live(); await pause(5);
+  const p = s.now();
+  s.type(p.field('Name of the new access'), 'Helper'); s.tick(p.field('Tasks')); s.pick(p.field('What the new access covers'), 'Atlas');
+  s.api.harnessComms = () => { throw Error('The world is busy.'); };
+  // The redraw during the question fails, and the one after the access was given fails too.
+  s.dialog.during = async () => { await live(); assert.equal(s.holder.textContent, 'The world is busy.'); };
+  await p.press('Give access…');
+  const secret = () => s.holder.querySelector('[aria-label="The secret"]')?.value;
+  assert.ok(s.harness.comms.authenticate(secret() ?? ''), 'the access is given, and its secret is on the page');
+  assert.deepEqual([showsOnce(s.holder), s.said.at(-1)], [true, 'Access given. Its secret is on this page, once.']);
 });
 
 test('giving access is asked in the system’s own dialog, with all that it opens, and a no or another world gives nothing', async t => {
@@ -536,6 +638,26 @@ test('the app opens the Communications Center from the Hypernet, hears a client 
   other.comms.call(desk, 'list_projects', {});
   tail.look();
   await until(() => / · Desk · list projects · answered/.test(panel.textContent) && [...panel.querySelectorAll('li')].filter(x => x.textContent.includes(' · list projects · ')).length === 3);
+  // What a client suggests waits for the owner, and the rest of the window says so too.
+  const facts = () => document.querySelector('.world-facts').textContent, strip = () => document.querySelector('#district-strip [data-district="nexus"]').getAttribute('title');
+  assert.match(facts(), /Nothing is waiting for you/);
+  harness.createProject({ name: 'Atlas' });
+  const third = harness.comms.create({ name: 'Third', capabilities: ['propose'], allProjects: true }).grant.id;
+  assert.match(other.comms.call(third, 'propose_memory', { project_id: harness.projects()[0].id, title: 'Tide note', text: 'x' }).text, /^Waiting for the owner/);
+  tail.look();
+  await until(() => /Suggestions that wait for you \(1\)/.test(panel.textContent));
+  assert.match(facts(), /1 approval waiting for you/); assert.match(strip(), / · 1 approval waiting for you$/);
+  // Text that is selected is being read: the page stays until it is let go.
+  await pause(400);
+  const page = () => panel.querySelector('.comms'), kept = page(), select = isCollapsed => { document.getSelection = () => ({ isCollapsed, anchorNode: page().querySelector('p').firstChild }); };
+  select(false);
+  const read = looks;
+  other.comms.call(desk, 'list_projects', {}); tail.look();
+  await pause(400);
+  assert.ok(page() === kept && looks === read, 'nothing is read or drawn under a selection');
+  select(true);
+  other.comms.call(desk, 'list_projects', {}); tail.look();
+  await until(() => page() && page() !== kept);
 });
 
 test('a redraw nobody asked for is set aside while something is shown once, and one the person asked for is not', async t => {
@@ -550,5 +672,5 @@ test('a redraw nobody asked for is set aside while something is shown once, and 
   await fill(holder, make('asked'));
   assert.deepEqual([holder.textContent, showsOnce(holder)], ['asked', false]);
   // The app hands exactly this to every section it mounts.
-  assert.match(fs.readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'), /busy\?undefined:\(\)=>typingIn\(holder\)\|\|showsOnce\(holder\)/);
+  assert.match(fs.readFileSync(new URL('../src/ui/app.mjs', import.meta.url), 'utf8'), /busy\?undefined:\(\)=>typingIn\(holder\)\|\|readingIn\(holder\)\|\|showsOnce\(holder\)/);
 });

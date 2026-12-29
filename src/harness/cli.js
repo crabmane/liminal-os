@@ -1619,7 +1619,7 @@ async function mcpServe(dir, rest) {
 function mcpCommand(h, sub = 'grants', rest, o, print) {
   const out = (text) => print(visible(text)), c = h.comms;
   const covers = (g) => (g.allProjects ? 'all projects' : `project ${g.projectName ?? '(gone)'}`);
-  const state = (g) => (g.live ? 'open' : g.status === 'revoked' ? 'revoked' : g.expiresAt !== null && h.now() >= g.expiresAt ? 'ended' : 'refused (the clock was set back)');
+  const state = (g) => ({ clock: 'refused (the clock was set back)', shut: 'refused (its project is gone, or its record is damaged)' }[g.state] ?? g.state);
   switch (sub) {
     case 'grant': {
       if (!o.name || !o.can || (o.project === undefined) === !o['all-projects']) throw Error('Use: mcp grant --name N --can LIST (--project N | --all-projects) [--days N]. "help" lists what --can takes.');

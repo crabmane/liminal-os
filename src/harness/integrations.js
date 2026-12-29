@@ -49,11 +49,21 @@ function files(h) {
   return { state: 'works', now: `${count(good, 'project has a folder of its', 'projects have folders of their')} own on this computer, and every one can be opened.` };
 }
 
+// Asked once a minute at most, also when it did not answer: the page that shows this is drawn again on
+// every live event, and this process stands still for as long as git takes.
+const asked = new WeakMap();
+function gitVersion(h, exe) {
+  const was = asked.get(h), now = h.now();
+  if (was?.exe === exe && was.at <= now && now - was.at < LIVE_MS) return was.version;
+  const r = spawnSync(exe, ['--version'], { cwd: h.folder, env: h.dev.gitEnv(), encoding: 'utf8', timeout: GIT_MS, maxBuffer: 64 * 1024, windowsHide: true });
+  const version = !r.error && r.status === 0 ? /^git version ([\w.-]{1,40})/.exec(r.stdout)?.[1] ?? null : null;
+  asked.set(h, { exe, at: now, version });
+  return version;
+}
 function git(h) {
   const exe = h.dev.gitExe();
   if (!exe) return { state: 'off', now: 'Git was not found on this computer.', blocker: 'Git. Install it, then start this app again.' };
-  const r = spawnSync(exe, ['--version'], { cwd: h.folder, env: h.dev.gitEnv(), encoding: 'utf8', timeout: GIT_MS, maxBuffer: 64 * 1024, windowsHide: true });
-  const version = !r.error && r.status === 0 ? /^git version ([\w.-]{1,40})/.exec(r.stdout)?.[1] : null;
+  const version = gitVersion(h, exe);
   if (!version) return { state: 'off', now: 'Git was found on this computer, but did not answer when asked for its version.', blocker: 'A Git that runs. Install it again, then start this app again.' };
   const repos = projects(h).filter((p) => p.workspace && h.dev.isRepo(p.workspace)).length;
   if (!repos) return { state: 'ready', now: `Git ${version} answered, and no project has a repository yet.`, blocker: 'A repository. Start one for a project in the Engineering Lab.' };
@@ -126,9 +136,11 @@ function workers(h) {
 // the receipts in an app profile, reads nothing here and keeps no record of who used it.
 function clients(h) {
   if (typeof h.comms?.grants !== 'function') return absent('This build has no part that gives an outside AI client access to this world.');
-  const all = h.comms.grants(), live = all.filter((g) => g.live === true), used = Math.max(...live.map((g) => g.lastUsedAt ?? -Infinity));
-  if (!live.length) return { state: 'off', now: `No outside AI client has access to this world${all.length ? `; ${count(all.length, 'earlier access is', 'earlier accesses are')} over` : ''}.`, blocker: 'Access that you give to one client. Give it in the Communications Center.' };
-  return { state: 'ready', now: `${count(live.length, 'outside AI client has', 'outside AI clients have')} access to this world that you gave, and ${Number.isFinite(used) ? `the last try was at ${when(used)}` : 'none has tried it yet'}.` };
+  const all = h.comms.grants(), live = all.filter((g) => g.live === true), held = all.filter((g) => g.state === 'clock').length, over = all.length - live.length - held, used = Math.max(...live.map((g) => g.lastUsedAt ?? -Infinity));
+  // Refused for now, for the clock was set back: it opens again when the clock is right, so it is not called over.
+  if (!live.length && held) return { state: 'off', now: `${count(held, 'access that you gave to an outside AI client is', 'accesses that you gave to outside AI clients are')} refused for now.`, blocker: 'The right time on this computer. Its clock was set back to before the access was given or last tried.' };
+  if (!live.length) return { state: 'off', now: `No outside AI client has access to this world${over ? `; ${count(over, 'earlier access is', 'earlier accesses are')} over` : ''}.`, blocker: 'Access that you give to one client. Give it in the Communications Center.' };
+  return { state: 'ready', now: `${count(live.length, 'outside AI client has', 'outside AI clients have')} access to this world that you gave, and ${Number.isFinite(used) ? `the last try was at ${when(used)}` : 'none has tried it yet'}${held ? `; ${held} more ${held === 1 ? 'is' : 'are'} refused for now` : ''}.` };
 }
 
 // The app keeps the two switches in its own folder: a world's records are in <folder>/harness, or in

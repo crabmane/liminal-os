@@ -15,7 +15,7 @@ const tools = require('./tools');
 const { ftsQuery } = require('./memory');
 const { untrusted } = require('./db');
 const { say, clean, whole, oneLine, NO_PROJECT, HIDDEN, flat, hiddenFiles } = require('./comms-text');
-const { PROPOSALS, requests, decide, setAside } = require('./proposals');
+const { PROPOSALS, requests, waiting, decide, setAside } = require('./proposals');
 
 const RESULT_MAX = 16 * 1024; // bytes of one answer
 const KEEP_CALLS = 2000, MAX_LIVE = 50, MAX_DAYS = 3650, DAY = 86400000, NAME_MAX = 60;
@@ -230,7 +230,7 @@ class Comms {
     let can = [];
     try { const x = JSON.parse(r.capabilities); if (Array.isArray(x)) can = CAPABILITIES.map((c) => c.id).filter((c) => x.includes(c)); } catch {}
     return { id: r.id, name: r.name, capabilities: can, projectId: r.project_id, projectName: r.project_id === null ? null : this.h.get('SELECT name FROM projects WHERE id=?', r.project_id)?.name ?? null, allProjects: r.project_id === null,
-      status: r.status, expiresAt: r.expires_at, revision: r.revision, createdAt: r.created_at, lastUsedAt: r.last_used_at, revokedAt: r.revoked_at, live: this.alive(r) };
+      status: r.status, expiresAt: r.expires_at, revision: r.revision, createdAt: r.created_at, lastUsedAt: r.last_used_at, revokedAt: r.revoked_at, state: this.state(r), live: this.alive(r) };
   }
   grants() { return this.h.all('SELECT * FROM mcp_grants ORDER BY created_at DESC, rowid DESC').map((r) => this.map(r)); }
   grant(id) {
@@ -250,14 +250,19 @@ class Comms {
       return this.grant(id);
     });
   }
-  // Whether this row opens anything now. A clock that was set back to before the access was made or
-  // last tried would give time back to one that has ended, so it is refused.
-  alive(r) {
+  // What this row is now, in one word for every screen. "open" opens; "revoked" and "ended" are over
+  // for good, and one that was tried after its end has ended whatever the clock says now. The other two
+  // are refused and not over: "shut" names a project that is not there or a record that is not whole,
+  // and "clock" is refused while the clock is before the access was made or last tried, for a clock
+  // that was set back would give time back to one that has ended. It opens again when the clock is right.
+  state(r) {
     const now = this.h.now();
-    return r.status === 'active' && typeof r.secret_hash === 'string' && HASH.test(r.secret_hash) && Number.isSafeInteger(r.created_at) && now >= r.created_at - CLOCK_SLACK
-      && (r.last_used_at === null || now >= r.last_used_at - CLOCK_SLACK) && (r.expires_at === null || (Number.isSafeInteger(r.expires_at) && now < r.expires_at))
-      && (r.project_id === null || !!this.h.get('SELECT 1 FROM projects WHERE id=?', r.project_id));
+    if (r.status !== 'active') return 'revoked';
+    if (r.expires_at !== null && !(Number.isSafeInteger(r.expires_at) && Math.max(now, r.last_used_at ?? now) < r.expires_at)) return 'ended';
+    if (typeof r.secret_hash !== 'string' || !HASH.test(r.secret_hash) || !Number.isSafeInteger(r.created_at) || (r.project_id !== null && !this.h.get('SELECT 1 FROM projects WHERE id=?', r.project_id))) return 'shut';
+    return now >= Math.max(r.created_at, r.last_used_at ?? r.created_at) - CLOCK_SLACK ? 'open' : 'clock';
   }
+  alive(r) { return this.state(r) === 'open'; }
   live(id) {
     const r = typeof id === 'string' ? this.h.get('SELECT * FROM mcp_grants WHERE id=?', id) : null;
     return r && this.alive(r) ? this.map(r) : null;
@@ -316,6 +321,7 @@ class Comms {
 
   // ---- proposals: the owner's side. No tool of a client leads here. ----
   requests(filter) { return requests(this, filter); }
+  waiting() { return waiting(this); }
   decide(id, decision, mark) { return decide(this, id, decision, mark); }
 
   // The project a call is about: the one named, else the access's own, else null for all of them.
@@ -390,7 +396,7 @@ class Comms {
     return this.h.all('SELECT c.*, g.name AS grant_name FROM mcp_calls c LEFT JOIN mcp_grants g ON g.id=c.grant_id ORDER BY c.n DESC LIMIT ?', n)
       .map((r) => ({ n: r.n, grantId: r.grant_id, grantName: r.grant_name ?? null, tool: r.tool, outcome: r.outcome, projectId: r.project_id, bytes: r.bytes, at: r.at }));
   }
-  view() { return { grants: this.grants(), calls: this.calls(), capabilities: CAPABILITIES.map((c) => ({ ...c })) }; }
+  view() { return { grants: this.grants(), calls: this.calls(), kept: this.h.get('SELECT COUNT(*) AS n FROM mcp_calls').n, capabilities: CAPABILITIES.map((c) => ({ ...c })) }; }
 }
 
 // A restored world opens to no one: a secret from the world the backup was made in stays outside.

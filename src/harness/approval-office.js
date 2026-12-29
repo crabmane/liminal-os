@@ -40,7 +40,7 @@ class ApprovalOffice {
       WHERE a.status<>'pending' ORDER BY COALESCE(a.decided_at, a.created_at) DESC, a.id LIMIT ?`, n)
       .map((r) => ({ id: r.id, status: r.status, tool: r.tool, risk: r.risk, summary: r.summary, agentName: r.agent, scripted: this.h.scriptedTask(r.task_id), taskId: r.task_id, taskTitle: r.task, at: r.decided_at ?? r.created_at }));
   }
-  view() { return { ...this.queue(), history: this.history(), proposals: this.h.comms.requests({ status: 'decided' }) }; }
+  view() { return { ...this.queue(), history: this.history(), proposals: this.h.comms.requests({ status: 'decided' }), clients: this.h.comms.grants().map((g) => ({ id: g.id, name: g.name, createdAt: g.createdAt })) }; }
   // How many characters a file write would write, or 0 for any other call.
   length(r) {
     if (r.tool !== 'write_file') return 0;

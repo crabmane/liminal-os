@@ -127,3 +127,51 @@ test('archiving a world ends every access other programs had to it, and only the
   assert.throws(() => archive(broken), /^Error: The world is archived, but other programs may still have access to it\. Restore it and revoke them in the Communications Center\. \(/);
   assert.equal(archived(broken), true);
 });
+
+test('the newest events the window lists are not pushed out by the calls of an outside client, and what follows a cursor is complete', t => {
+  const root = tmp(t), hub = new HarnessHub(), api = hub.actions(() => ({ id: 'w3', root, paused: true }));
+  t.after(() => hub.closeAll());
+  api.harnessProjectCreate({ name: 'Atlas' });
+  const { harness } = hub.worlds.get('w3');
+  const { id } = harness.comms.create({ name: 'Desk', capabilities: ['projects.read'], allProjects: true }).grant, at = Date.now();
+  // One event an hour is kept for each way the calls of an access end, so a working day makes a list full of them.
+  for (let i = 0; i < 12; i++) { harness.now = () => at + i * 3660000; harness.comms.call(id, 'list_projects', {}); }
+  const all = harness.events.list({ after: 0, limit: 1000 }), calls = all.filter(e => e.type === 'mcp.call').length;
+  assert.equal(calls, 12);
+  const latest = api.harnessEvents({ latest: 12 });
+  assert.equal(latest.filter(e => e.type === 'mcp.call').length, 0);
+  assert.ok(latest.some(e => e.type === 'project.created' && e.data.name === 'Atlas'), 'the owner’s own work is still in the list');
+  assert.deepEqual(api.harnessEvents({ after: 0, limit: 1000 }).map(e => e.id), all.map(e => e.id));
+});
+
+test('the connections say whether this window listens for outside calls, and on which port', async t => {
+  const root = tmp(t), hub = new HarnessHub(), api = hub.actions(() => ({ id: 'w4', root, paused: false }));
+  t.after(() => hub.closeAll());
+  const hooks = () => api.harnessConnections().items.find(x => x.id === 'hooks').now;
+  const before = hooks();
+  await hub.listenHooks('w4', root, {});
+  const { port } = hub.hooksView('w4');
+  assert.ok(port > 0);
+  assert.notEqual(hooks(), before); assert.ok(hooks().includes(String(port)), hooks());
+  await hub.unlistenHooks('w4');
+  assert.equal(hooks(), before);
+});
+
+test('a world that is closed is not looked into any more, and what a client does there is told to nobody', t => {
+  const root = tmp(t), sent = [], timers = new Map(), { setInterval: start, clearInterval: stop } = globalThis;
+  t.mock.method(globalThis, 'setInterval', (fn, ms, ...args) => { const x = start(fn, ms, ...args); timers.set(x, [fn, ms]); return x; });
+  t.mock.method(globalThis, 'clearInterval', x => { timers.delete(x); stop(x); });
+  const hub = new HarnessHub({ send: (id, e) => sent.push(e.type) });
+  t.after(() => hub.closeAll());
+  const { harness, tail } = hub.open('w5', root, { paused: true }), { id } = harness.comms.create({ name: 'Desk', capabilities: ['projects.read'], allProjects: true }).grant;
+  const other = new Harness(harness.folder, { attach: true });
+  t.after(() => other.close());
+  other.comms.call(id, 'list_projects', {}); tail.look();
+  assert.equal(sent.at(-1), 'mcp.call');
+  const looks = [...timers].filter(([, [fn]]) => fn === tail.look), before = sent.length;
+  assert.equal(looks.length, 1);
+  hub.close('w5');
+  assert.equal(timers.has(looks[0][0]), false, 'the look into the record has stopped');
+  other.comms.revoke(id); looks[0][1][0]();
+  assert.equal(sent.length, before);
+});

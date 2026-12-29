@@ -721,7 +721,7 @@ const departure = new Departure({
   enabled: () => cinematicPrefs.closing === true,
   read: {
     running: () => [...hub.worlds.values()].reduce((n, w) => n + w.runner.status().running.length, 0),
-    approvals: () => hub.worlds.get(worlds.activeId)?.harness.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n,
+    approvals: () => { const h = hub.worlds.get(worlds.activeId)?.harness; return h && h.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n + h.comms.waiting(); },
     night: () => worlds.list().worlds.filter((w) => !w.archived).reduce((n, w) => n + worlds.get(w.id).jobs().filter((j) => j.status === 'queued').length, 0),
   },
   quit: () => app.quit(),

@@ -18,6 +18,8 @@ const NO_AGENT = 'There is no such agent here.', NO_WORKFLOW = 'There is no such
 const ALTERED = 'This is not what the client sent. It was changed in the records after that, so it cannot be approved.';
 const MOVED = 'This is not what you were shown any more, so nothing was decided. Read it again as it is now.';
 const ENDED = 'This access has ended or was revoked, so what it proposed can no longer be approved.';
+// Not over: nothing is decided for the owner because the clock is wrong (see state() in comms.js).
+const CLOCK = 'This access is refused for now, because this computer’s clock was set back to before it was given or last tried. What it proposed can be approved when the clock is right again.';
 const THEN = 'The owner decides. Nothing is changed before that.';
 const UUIDISH = { type: 'string', maxLength: 64 };
 const WHERE = { ...UUIDISH, description: 'The id of the project, from list_projects. Left out, the project of this access; an access to all projects has to name one.' };
@@ -169,12 +171,12 @@ function ending(r) {
     done: `Approved. ${did[r.tool] ?? 'It was carried out.'}`, failed: `Not carried out. ${line(r.error)}` }[r.status];
 }
 function view(c, r) {
-  const g = c.h.get('SELECT * FROM mcp_grants WHERE id=?', r.grant_id), a = parsed(r), live = !!g && c.alive(g), client = `“${line(g?.name ?? '(gone)')}”`;
-  const why = r.status !== 'pending' ? null : !live ? ENDED : !a ? ALTERED : null;
+  const g = c.h.get('SELECT * FROM mcp_grants WHERE id=?', r.grant_id), a = parsed(r), state = g ? c.state(g) : 'revoked', client = `“${line(g?.name ?? '(gone)')}”`;
+  const why = r.status !== 'pending' ? null : state === 'clock' ? CLOCK : state !== 'open' ? ENDED : !a ? ALTERED : null;
   const x = { id: r.id, grantId: r.grant_id, client, tool: r.tool, what: Object.hasOwn(PROPOSALS, r.tool) ? PROPOSALS[r.tool].what ?? 'something else' : 'something else', status: r.status, summary: line(r.summary), at: r.created_at, decidedAt: r.decided_at,
     resultRef: r.result_ref, error: r.error === null ? null : line(r.error), ending: ending(r), fields: a ? fields(c, r, a, client) : [], hidden: a ? Object.values(a).reduce((n, v) => n + (typeof v === 'string' ? unseen(v) : 0), 0) : 0, canApprove: r.status === 'pending' && !why, why };
   // One mark for all of what is shown here. A screen gives it back with the decision (see decide).
-  return { ...x, mark: createHash('sha256').update(JSON.stringify([x.id, client, x.what, x.fields, x.hidden, why])).digest('hex') };
+  return { ...x, mark: createHash('sha256').update(JSON.stringify([x.id, x.grantId, client, x.what, x.fields, x.hidden, why])).digest('hex') };
 }
 // Longest wait first; or the newest that were decided.
 function requests(c, { status = 'pending' } = {}) {
@@ -182,6 +184,8 @@ function requests(c, { status = 'pending' } = {}) {
   return (status === 'pending' ? c.h.all("SELECT * FROM mcp_requests WHERE status='pending' ORDER BY created_at, rowid")
     : c.h.all("SELECT * FROM mcp_requests WHERE status<>'pending' ORDER BY COALESCE(decided_at, created_at) DESC, rowid DESC LIMIT ?", DECIDED_MAX)).map((r) => view(c, r));
 }
+// How many wait: the one count that every screen adds to what waits for the owner.
+const waiting = (c) => c.h.get("SELECT COUNT(*) AS n FROM mcp_requests WHERE status='pending'").n;
 const row = (c, id) => {
   const r = typeof id === 'string' ? c.h.get('SELECT * FROM mcp_requests WHERE id=?', id) : null;
   if (!r) throw Error('No such proposal.');
@@ -221,6 +225,7 @@ function decide(c, id, decision, mark) {
     if (mark !== undefined && mark !== view(c, r).mark) throw Error(MOVED);
     if (decision === 'deny') { end(r, 'pending', 'denied'); return null; }
     const g = c.live(r.grant_id), a = parsed(r);
+    if (!g && c.state(c.h.get('SELECT * FROM mcp_grants WHERE id=?', r.grant_id) ?? {}) === 'clock') throw Error(CLOCK);
     if (!g || !g.capabilities.includes('propose')) { end(r, 'pending', 'void', null, ENDED); return null; }
     if (!a) { end(r, 'pending', 'failed', null, ALTERED); return null; }
     if (a.project_id === null ? g.projectId !== null : !covers(g, a.project_id)) { end(r, 'pending', 'failed', null, NO_PROJECT); return null; }
@@ -245,4 +250,4 @@ function setAside(c, grantId) {
   }
 }
 
-module.exports = { PROPOSALS, requests, decide, setAside, shown, unseen, MAX_WAITING, ARGS_MAX };
+module.exports = { PROPOSALS, requests, waiting, decide, setAside, shown, unseen, MAX_WAITING, ARGS_MAX };

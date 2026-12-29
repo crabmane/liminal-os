@@ -190,7 +190,7 @@ test('Git works only when Git itself answered and a project has a repository', {
   assert.doesNotMatch(x.now, /repository/, 'the folder is empty: that Git takes it for a repository was not asked, so it is not said');
   // Found is not enough: a Git that fails, says something else or never ends is not working.
   for (const script of ['echo "git version 9.8.7"; exit 1', 'echo hello', '/bin/sleep 8; echo "git version 9.8.7"']) {
-    git(script);
+    git(script); w.clock.now += 60000; // an answer is kept for a minute
     const y = w.of('git');
     assert.deepEqual([y.state, y.now], ['off', 'Git was found on this computer, but did not answer when asked for its version.'], script);
   }
@@ -294,6 +294,35 @@ test('workers: only a machine that is online now works', async (t) => {
   assert.equal(w.of('workers').state, 'ready');
   h.workers.status = () => ({ listening: true, saved: {}, online: 1, enrolled: 2 }); // a stand-in for a machine that is online
   assert.deepEqual([w.of('workers').state, w.of('workers').now], ['works', 'The link to your other machines is open, and 1 of 2 enrolled is online.']);
+});
+
+test('Git is asked for its version once a minute at most, also when it did not answer', { skip: !POSIX && 'the stand-in Git is a shell script' }, (t) => {
+  const w = world(t), bin = tempDir('integrations-asked-'), had = process.env.PATH, asked = () => fs.readFileSync(path.join(bin, 'git.log'), 'utf8').trim().split('\n').length;
+  t.after(() => { process.env.PATH = had; });
+  const git = (script) => fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho "$*" >> "$0.log"\n${script}\n`, { mode: 0o755 });
+  process.env.PATH = bin;
+  git('exit 1');
+  for (let i = 0; i < 3; i++) assert.equal(w.of('git').now, 'Git was found on this computer, but did not answer when asked for its version.');
+  assert.equal(asked(), 1, 'the page is drawn again on every live event, and one that hangs would stop the app each time');
+  git('echo "git version 9.8.7"');
+  w.clock.now += 59999; assert.equal(w.of('git').state, 'off'); assert.equal(asked(), 1);
+  w.clock.now += 1;
+  for (let i = 0; i < 3; i++) assert.match(w.of('git').now, /^Git 9\.8\.7 answered/);
+  assert.equal(asked(), 2);
+  // A clock that was set back keeps no answer longer, and another world asks for itself.
+  w.clock.now -= HOUR; w.of('git'); assert.equal(asked(), 3);
+  world(t).of('git'); assert.equal(asked(), 4);
+});
+
+test('an access that is refused because the clock was set back is not called over', (t) => {
+  const w = world(t), { h, clock } = w, now = () => [w.of('clients').state, w.of('clients').now, w.of('clients').blocker ?? null], real = clock.now;
+  const make = () => h.comms.create({ name: 'Desk', capabilities: ['projects.read'], allProjects: true }).grant.id, first = make();
+  clock.now = real - 10 * 60000;
+  assert.deepEqual(now(), ['off', '1 access that you gave to an outside AI client is refused for now.', 'The right time on this computer. Its clock was set back to before the access was given or last tried.']);
+  make();
+  assert.equal(now()[1], '1 outside AI client has access to this world that you gave, and none has tried it yet; 1 more is refused for now.');
+  clock.now = real; h.comms.revoke(first);
+  assert.equal(now()[1], '1 outside AI client has access to this world that you gave, and none has tried it yet.');
 });
 
 test('outside AI clients: off without that part, and only access that is live is counted', (t) => {

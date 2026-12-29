@@ -701,7 +701,7 @@ class Harness {
   }
 
   state() {
-    return { schema: SCHEMA, agents: this.agents(), formerAgents: this.hr.former(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
+    return { schema: SCHEMA, agents: this.agents(), formerAgents: this.hr.former(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), proposals: this.comms.waiting(), memories: this.memory.count(),
       automation: { ...this.automation.summary(), approvals: this.automation.waiting() },
       plugins: this.plugins.summary(),
       pairings: this.crew.pairings().map(p => ({ a: p.a, b: p.b, names: p.names })),

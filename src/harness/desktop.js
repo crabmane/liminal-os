@@ -313,13 +313,14 @@ class HarnessHub {
         // sources: the memories this task was really given, at its start and by its own recall.
         return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls, sources: harness.library.cited(id) };
       },
-      // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
+      // { latest: n } gives the newest n events, newest first, without the calls of outside clients: those
+      // stand in the Communications Center, and twelve reads would push everything else out. Otherwise events after a cursor.
       harnessEvents: (query = {}) => {
         if (!query || typeof query !== 'object') throw Error('Invalid event query.');
         const { harness } = use();
         if (query.latest != null) {
           const n = Math.min(Math.max(1, query.latest | 0), 200);
-          return harness.all('SELECT * FROM events ORDER BY id DESC LIMIT ?', n)
+          return harness.all("SELECT * FROM events WHERE type<>'mcp.call' ORDER BY id DESC LIMIT ?", n)
             .map(r => ({ id: r.id, at: r.at, type: r.type, agentId: r.agent_id, taskId: r.task_id, data: JSON.parse(r.data) }));
         }
         return harness.events.list({ after: query.after ?? 0, limit: query.limit ?? 100, taskId: query.taskId ?? null });
