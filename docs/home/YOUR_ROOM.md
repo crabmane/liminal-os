@@ -27,13 +27,37 @@ Nothing of it is copied: every piece, picture, name and word here is this projec
 | `src/core/home/catalog.mjs` | Every piece of furniture as data, the lists of walls, floors, light and views. |
 | `src/core/home/finish.mjs` | Wall and floor patterns and what is outside a window, as flat rectangles both views draw. |
 | `src/core/home/ideas.mjs` | Furnished rooms to start from. |
+| `src/core/home/letters.mjs` | The letters on signs, plates and notes, as rectangles both views draw. |
 | `src/core/home/talk.mjs` | The words of a task made from a chat message. |
 | `src/core/home-store.js` | Saving, undo and redo, pictures, notes, PC settings, which tasks came from the chat. |
 | `src/ui/home/plan.mjs` | The 2D view: a drawing program of its own, one coloured dot at a time, with real lamp light and picking. |
 | `src/ui/home/scene.mjs` | The 3D view's lists for the city's renderer (`src/ui/city/gl.mjs`, used and never edited). |
-| `src/ui/home/view.mjs` | The room on the screen: cameras, walking, the decorating tools. |
+| `src/ui/home/view.mjs`, `src/ui/home/panel.mjs` | The room on the screen: cameras, walking, the decorating tools; and the console's page that leads to it. |
 | `src/ui/home/pc.mjs`, `src/ui/home/apps/` | NIGHTDESK: windows, icons, taskbar and its programs. |
 | `src/ui/home/home.css`, `pc.css`, `apps.css` | Their styles. |
+
+## What is saved
+
+`housing.db` of the world: `home_steps` (the room as JSON, one row a step, 80 at most), `home_state` (which step is now,
+the PC's settings, a revision), `home_pictures`, `home_notes`, and `home_talks` (the owner's words and the id of the task
+each became: never an answer). A row that cannot be read is refused and left alone; "Start over" makes a new room beside
+it. The window reaches all of it through the allowlisted actions `homeState`, `homeChange`, `homeIdea`, `homeUndo`,
+`homeRedo`, `homeStartOver`, `homeDesk`, `homePictureSave`, `homePictureRemove`, `homeNoteSave`, `homeNoteRemove`,
+`homeTalks`, `homeTalkKeep` and `homeTalkForget`.
+
+A change is `{ do, ... }`: `add`, `move`, `change`, `remove`, `copy`, `finish`, `setting` or `clear` (CHANGES in room.mjs).
+A list of changes is kept and undone as one. Switching a lamp is kept but is no step to undo.
+
+## The two views
+
+- **2D.** Each dot remembers its colour, its height, which thing it belongs to and which way it faces. Of two dots in one
+  place the higher one wins, which is right for a view from above and in front. Light is worked out for each dot from its
+  place in the room, so a lamp lights the wall behind it and the desk under it. What hangs on the near wall is cut low
+  with it; turn the room to face that wall.
+- **3D.** `buildScene` makes the lists the city's renderer draws. A wall between the camera and the room is left out with
+  what hangs on it. In the simple light the lamps are mixed into the colours of the solids; in the rich light
+  (the Cinematic look) they are lamps. "Automatic" takes the rich light only on a graphics card, and gives it up when it
+  is too slow. In the simple light nothing is drawn while nothing changes.
 
 ## The PC: the contract between the room and NIGHTDESK
 
@@ -90,5 +114,17 @@ Each file in `src/ui/home/apps/` exports `app`:
   close() }                  // closes the window (the program's close() runs first)
 ```
 
+`win.say(text, true)` also tells the room (`host.say`), so a program does not do both. An element with `data-first` in a
+window gets the keyboard when the window opens. The front window's program sees a key first (`key(event)`); true keeps it.
+`win.host` is the host whose `changed()` also refreshes the desktop and whose `open()` switches the PC off first.
+
 `show(arg)` is called when a program that is open is opened again. `refresh()` runs after `host.state()` or `host.data()`
 changed. Timers a program sets are cleared in its `close()`; the shell closes every program when the PC is left.
+
+## Checks
+
+`node --test "test/home-*.test.*"`: the contract, the catalogue, the store, both views, the screen with a stand-in page and
+renderer, the shell and every program. `npm run accept:ui` puts a lamp down in the real window, chats with a scripted agent
+from the PC and keeps a note. `npm run accept:city` draws the room in 3D and switches its lamps off.
+A new piece is one line in `catalog.mjs`; its id never changes once shipped, because saved rooms name it. A new table or
+column needs a new captured profile (`test/fixtures/profile-upgrade/capture.js`).
