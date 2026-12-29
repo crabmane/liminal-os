@@ -17,7 +17,7 @@ class ApprovalOffice {
       WHERE a.status='pending' ORDER BY a.created_at, a.id`).map((r) => {
       const step = h.get('SELECT s.seq, pl.id, pl.title FROM plan_steps s JOIN plans pl ON pl.id=s.plan_id WHERE s.task_id=?', r.task_id);
       return { kind: 'call', id: r.id, at: r.created_at, waitingMs: Math.max(0, now - r.created_at), tool: r.tool, risk: r.risk, summary: r.summary,
-        agentId: r.agent_id, agentName: r.agent, level: r.autonomy, taskId: r.task_id, taskTitle: r.task, projectName: r.project,
+        agentId: r.agent_id, agentName: r.agent, scripted: h.scriptedTask(r.task_id), level: r.autonomy, taskId: r.task_id, taskTitle: r.task, projectName: r.project,
         plan: step ? { id: step.id, title: step.title, seq: step.seq } : null };
     });
     const steps = h.automation.waiting().map((w) => {
@@ -35,7 +35,7 @@ class ApprovalOffice {
     return this.h.all(`SELECT a.id, a.status, a.summary, a.created_at, a.decided_at, c.tool, c.risk, t.id AS task_id, t.title AS task, g.name AS agent
       FROM approvals a JOIN tool_calls c ON c.id=a.call_id JOIN tasks t ON t.id=a.task_id JOIN agents g ON g.id=t.agent_id
       WHERE a.status<>'pending' ORDER BY COALESCE(a.decided_at, a.created_at) DESC, a.id LIMIT ?`, n)
-      .map((r) => ({ id: r.id, status: r.status, tool: r.tool, risk: r.risk, summary: r.summary, agentName: r.agent, taskId: r.task_id, taskTitle: r.task, at: r.decided_at ?? r.created_at }));
+      .map((r) => ({ id: r.id, status: r.status, tool: r.tool, risk: r.risk, summary: r.summary, agentName: r.agent, scripted: this.h.scriptedTask(r.task_id), taskId: r.task_id, taskTitle: r.task, at: r.decided_at ?? r.created_at }));
   }
   view() { return { ...this.queue(), history: this.history() }; }
 }

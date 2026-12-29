@@ -14,6 +14,7 @@
 //   autonomy, approval and spending rules as any other task.
 const { randomUUID } = require('node:crypto');
 const tools = require('./tools');
+const providers = require('./providers');
 const { untrusted } = require('./db');
 
 const STATUSES = Object.freeze(['draft', 'active', 'done', 'stopped']);
@@ -91,7 +92,10 @@ class Planning {
     // 'waiting' stays the task's own state (an approval or a sub-task).
     const state = task ? task.status : s.after.every(done) ? 'ready' : 'pending';
     const open = !task || !['done', 'failed', 'cancelled'].includes(task.status);
-    return { seq: s.seq, title: s.title, goal: s.goal, agentId: s.agent_id, agentName: this.h.get('SELECT name FROM agents WHERE id=?', s.agent_id)?.name ?? null,
+    const who = this.h.get('SELECT name, provider FROM agents WHERE id=?', s.agent_id);
+    return { seq: s.seq, title: s.title, goal: s.goal, agentId: s.agent_id, agentName: who?.name ?? null,
+      // Whose work it is or will be: the task's own record once there is one, the agent's setting before.
+      scripted: s.task_id ? this.h.scriptedTask(s.task_id) : !!who && providers.isScripted(JSON.parse(who.provider)),
       after: s.after, estimateTokens: s.estimate_tokens, deadline: s.deadline, overdue: s.deadline != null && open && now > s.deadline,
       taskId: s.task_id, state, attempts: ids.length, actualTokens: usage ? usage.tokensIn + usage.tokensOut : null, estimated: usage ? !!usage.estimated : false,
       approvals: s.task_id ? this.h.get("SELECT COUNT(*) n FROM approvals WHERE task_id=? AND status='pending'", s.task_id).n : 0,
@@ -345,14 +349,14 @@ class Planning {
       if (!agent) throw Error(`Step ${i + 1} names an agent who is not on staff.`);
       const estimate = s.estimateTokens == null ? null : s.estimateTokens;
       const c = this.cleanStep({ title: s.title, goal: s.goal, agentId: agent.id, after: s.after ?? [], estimateTokens: estimate }, i + 1);
-      return { title: c.title, goal: c.goal, agentId: c.agentId, agentName: agent.name, after: c.after, estimateTokens: c.estimate };
+      return { title: c.title, goal: c.goal, agentId: c.agentId, agentName: agent.name, scripted: !!agent.scripted, after: c.after, estimateTokens: c.estimate };
     });
   }
   proposal(p) {
     if (!p.proposal_task_id) return null;
     const t = this.h.get('SELECT t.id, t.status, t.result, t.error, a.name, a.provider FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.id=?', p.proposal_task_id);
     if (!t) return null;
-    const out = { taskId: t.id, agentName: t.name, status: t.status, steps: null, problem: null };
+    const out = { taskId: t.id, agentName: t.name, scripted: this.h.scriptedTask(t.id), status: t.status, steps: null, problem: null };
     if (t.status !== 'done') { if (FAILED.includes(t.status)) out.problem = t.error ?? 'The task did not finish.'; return out; }
     try { out.steps = this.parse(t.result); } catch (e) { out.problem = e.message; }
     return out;

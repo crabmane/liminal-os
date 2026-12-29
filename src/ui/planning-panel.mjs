@@ -3,6 +3,7 @@
 // harness: a step's state is its task's state, an estimate is a figure someone wrote, and recorded
 // use is what the tasks themselves recorded. A plan grants nothing.
 import { nameAll } from './names.mjs';
+const SCRIPTED=' (scripted, not AI)';
 const STATUS={draft:'Draft',active:'Running',done:'Done',stopped:'Stopped'};
 const STATE={pending:'waits for earlier steps',ready:'ready, no task yet',queued:'queued',running:'running',approval:'waiting for your approval',waiting:'waiting for a sub-task',
   done:'done',failed:'failed',cancelled:'cancelled'};
@@ -26,7 +27,7 @@ export async function planningPanel(ctx){
   const day=at=>new Date(at).toISOString().slice(0,10);
   const number=v=>v.trim()===''?null:Number(v);
   const date=v=>{if(v.trim()==='')return null;const at=Date.parse(v.trim()+'T23:59:59Z');return Number.isFinite(at)?at:NaN;};
-  const agents=state.agents.map(a=>[a.id,a.name]), projects=state.projects.map(p=>[p.id,p.name]);
+  const agents=state.agents.map(a=>[a.id,a.name+(a.scripted?SCRIPTED:'')]), projects=state.projects.map(p=>[p.id,p.name]);
   // Two plans may share a title. Each keeps a control name of its own.
   const named=nameAll(plans,{reserved:['new plan']});
 
@@ -47,7 +48,7 @@ export async function planningPanel(ctx){
     const list=node('ol',null,{class:'planning-steps'});
     for(const s of v.steps){
       const li=node('li',null,{'data-step':String(s.seq),'data-state':s.state});
-      li.append(node('strong',s.title),text((s.agentName??'an agent')+' · '+(STATE[s.state]??s.state)+(s.after.length?' · after step '+s.after.join(', '):'')
+      li.append(node('strong',s.title),text((s.agentName??'an agent')+(s.scripted?SCRIPTED:'')+' · '+(STATE[s.state]??s.state)+(s.after.length?' · after step '+s.after.join(', '):'')
         +' · estimate '+count(s.estimateTokens)+' · recorded '+(s.actualTokens==null?'nothing yet':count(s.actualTokens)+(s.estimated?' (estimated)':'')+(s.attempts>1?' over '+s.attempts+' tries':''))
         +(s.deadline?' · due '+day(s.deadline)+(s.overdue?' (overdue)':''):'')+(s.approvals?' · '+s.approvals+' waiting for your approval':''),true),text(s.goal,true));
       if(s.heldBy)li.append(text('Not started: '+s.heldBy));
@@ -70,16 +71,16 @@ export async function planningPanel(ctx){
           }),true))));
         parts.push(adder);
         const lead=select(name+': breakdown by',agents);
-        parts.push(row(lead,button('Ask for a breakdown of '+name,()=>act(async()=>{const next=await call('harnessPlanPropose',v.id,chosen(lead),v.revision);say('Asked '+next.proposal.agentName+' for a breakdown. It is a real task; its report is shown here when it is done.');}))));
+        parts.push(row(lead,button('Ask for a breakdown of '+name,()=>act(async()=>{const next=await call('harnessPlanPropose',v.id,chosen(lead),v.revision);say('Asked '+next.proposal.agentName+(next.proposal.scripted?SCRIPTED:'')+' for a breakdown. It is a real task; its report is shown here when it is done.');}))));
       }else parts.push(text('Add an agent before adding steps.',true));
       if(v.steps.length)parts.push(row(button('Remove the last step of '+name,()=>act(async()=>{await call('harnessPlanStepRemove',v.id,v.revision);say('Step removed.');}))));
     }
     if(v.proposal){
-      const pr=v.proposal, lines=[node('strong','Breakdown proposed by '+pr.agentName)];
+      const pr=v.proposal, lines=[node('strong','Breakdown proposed by '+pr.agentName+(pr.scripted?SCRIPTED:''))];
       if(pr.steps){
         lines.push(text('A proposal is the agent’s report, read as data. Nothing of it is used until you accept it, and nothing starts until you start the plan.',true));
         const ol=node('ol',null,{class:'planning-proposal'});
-        for(const s of pr.steps)ol.append(node('li',s.title+' · '+s.agentName+(s.after.length?' · after step '+s.after.join(', '):'')+(s.estimateTokens!=null?' · estimate '+count(s.estimateTokens):'')+' · '+s.goal));
+        for(const s of pr.steps)ol.append(node('li',s.title+' · '+s.agentName+(s.scripted?SCRIPTED:'')+(s.after.length?' · after step '+s.after.join(', '):'')+(s.estimateTokens!=null?' · estimate '+count(s.estimateTokens):'')+' · '+s.goal));
         lines.push(ol);
         if(v.status==='draft')lines.push(row(button('Use this breakdown for '+name,()=>act(async()=>{const next=await call('harnessPlanAccept',v.id,v.revision);say('The plan now has '+next.steps.length+(next.steps.length===1?' step':' steps')+'. Nothing has started.');}),true)));
       }else lines.push(text(pr.problem?'The proposal cannot be used: '+pr.problem:'The task is '+(STATE[pr.status]??pr.status)+'.',true));

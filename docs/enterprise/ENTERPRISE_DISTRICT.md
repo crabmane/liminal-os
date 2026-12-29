@@ -519,9 +519,9 @@ reached, the task failed. Harness schema 19 adds `agents.fallbacks`.
   another machine, for an agent whose own model runs here, is refused unless the owner allows it
   in the same step. The route shows where each model runs.
 - **A script is not a model.** It cannot be a fallback, and a scripted agent has none.
-- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, the
-  service said it is unavailable (HTTP 502, 503, 504), Claude Code is not there to start, or no
-  worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
+- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, its
+  reply began and never came whole, the service said it is unavailable (HTTP 502, 503, 504),
+  Claude Code is not there to start, or no worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
   bad reply fails the task with its reason, and the task's text goes to no other model.
 - **Fallbacks belong to the model they were chosen for.** When an agent's own model is changed,
   its fallbacks are removed and the owner sets them again.

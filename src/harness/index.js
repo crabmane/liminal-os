@@ -32,7 +32,7 @@ const { Crm } = require('./crm');
 const { Ledger } = require('./ledger');
 const { Campaigns } = require('./campaigns');
 
-const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
+const NAME = /^[^\x00-\x1f\x7f]+$/; // no control characters; how long a name may be is each caller's own limit
 const IDENTITY_FORMAT = 'liminal-identity/1';
 // A crew file written by the Godot edition: who a traveler is there, and nothing else.
 const CARD_LIMIT = 64 * 1024, CARD_ROWS = 16, CARD_NAME = 64;
@@ -380,6 +380,9 @@ class Harness {
     this.changed();
     return this.task(id);
   }
+  // Whether what a task wrote is a script's line (scripted, not AI). The task's own record decides,
+  // not what its agent runs today: it is a script's unless the record says it was made for a model.
+  scriptedTask(id) { return !this.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", id); }
   task(id) {
     const r = this.get('SELECT * FROM tasks WHERE id=?', id);
     if (!r) throw Error('No such task.');

@@ -138,6 +138,7 @@ test('the Memory Archive labels a memory, keeps the owner\'s retention rules and
   await until(() => btn('Open the memory archive (1)'), 'the other world in Command Mode');
   btn('Open the memory archive (1)').click();
   await until(() => /Bryn/.test(panel.querySelector('[aria-label="Summary by"]')?.textContent ?? '') && !/Atlas/.test(panel.querySelector('[aria-label="Summary by"]').textContent), 'the other world\'s agent in the form');
+  assert.equal(panel.querySelector('[aria-label="Summary by"] option[value="' + bryn.id + '"]').textContent, 'Bryn (scripted, not AI)', 'who writes the summary is labelled');
   btn('Ask for a summary').click();
   await until(() => /Asked for “Summary of colony knowledge” from 1 memory\./.test(notice.textContent), 'the summary task in the other world');
   const there = actions.harnessState().tasks.find((x) => x.title === 'Summary of colony knowledge');

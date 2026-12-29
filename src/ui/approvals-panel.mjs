@@ -2,6 +2,7 @@
 // reads the harness's own records. A press here is the same decision as in Command Mode or the
 // Automation Plant: it approves or denies that one exact call or step and nothing else.
 const RISK={read:'reads',write:'changes a file or a record',delegate:'hands work to another agent',command:'runs a command',plugin:'calls a plugin'};
+const SCRIPTED=' (scripted, not AI)';
 const WAS={approved:'Approved',denied:'Denied',used:'Approved and carried out',void:'Ended before a decision'};
 
 export async function approvalsPanel(ctx){
@@ -29,7 +30,7 @@ export async function approvalsPanel(ctx){
   for(const x of office.items){
     const name=named.get(x.id);
     if(x.kind==='call'){
-      out.append(box(node('strong',x.agentName+' wants to '+x.tool.replaceAll('_',' ')),
+      out.append(box(node('strong',x.agentName+(x.scripted?SCRIPTED:'')+' wants to '+x.tool.replaceAll('_',' ')),
         text('This '+(RISK[x.risk]??x.risk)+' · task “'+x.taskTitle+'” in '+x.projectName+(x.plan?' · step '+x.plan.seq+' of the plan “'+x.plan.title+'”':'')+' · autonomy level '+x.level+' · waiting '+ago(x.waitingMs),true),
         node('pre',x.summary,{class:'approvals-call'}),
         row(button('Approve '+name,()=>act(async()=>{await call('harnessDecide',x.id,'approved');say('Approved. The agent goes on with that one call.');}),true),
@@ -47,7 +48,7 @@ export async function approvalsPanel(ctx){
   if(!office.history.length)out.append(text('Nothing has been decided yet.',true));
   else{
     const list=node('ol',null,{class:'approvals-history'});
-    for(const d of office.history)list.append(node('li',when(d.at)+' · '+(WAS[d.status]??d.status)+' · '+d.agentName+' · '+d.tool.replaceAll('_',' ')+' · task “'+d.taskTitle+'”'));
+    for(const d of office.history)list.append(node('li',when(d.at)+' · '+(WAS[d.status]??d.status)+' · '+d.agentName+(d.scripted?SCRIPTED:'')+' · '+d.tool.replaceAll('_',' ')+' · task “'+d.taskTitle+'”'));
     out.append(list);
   }
   out.append(row(button('Open Command Mode',()=>open('command')),button('Open the Automation Plant',()=>open('automation'))));

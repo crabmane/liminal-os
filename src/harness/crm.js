@@ -207,7 +207,9 @@ class Crm {
     const h = this.h, c = this.map(this.row(id));
     const entries = h.all(`SELECT e.id, e.kind, e.body, e.at, e.task_id, e.agent_id, t.status AS task_status, a.name AS agent_name
       FROM crm_entries e LEFT JOIN tasks t ON t.id=e.task_id LEFT JOIN agents a ON a.id=e.agent_id WHERE e.contact_id=? ORDER BY e.at DESC, e.rowid DESC LIMIT ?`, c.id, LIMITS.history)
-      .map((e) => ({ id: e.id, kind: e.kind, body: e.body, at: e.at, taskId: e.task_id, taskStatus: e.task_status ?? null, agentId: e.agent_id, agentName: e.agent_name ?? null }));
+      .map((e) => ({ id: e.id, kind: e.kind, body: e.body, at: e.at, taskId: e.task_id, taskStatus: e.task_status ?? null, agentId: e.agent_id, agentName: e.agent_name ?? null,
+        // Only a draft is an agent's words; the rest of a history is the owner's.
+        ...(e.kind === 'draft' ? { scripted: h.scriptedTask(e.task_id) } : {}) }));
     return { ...c, entries, entryCount: h.get('SELECT COUNT(*) AS n FROM crm_entries WHERE contact_id=?', c.id).n };
   }
 

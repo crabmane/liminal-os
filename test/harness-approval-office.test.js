@@ -84,11 +84,11 @@ test('the command line lists what waits and what was decided', async (t) => {
   await cli('task', 'add', '--project', 'atlas', '--agent', 'ada', '--title', 'Field note', '--goal', 'Write notes.md');
   assert.equal((await cli('run')).code, 3);
   const r = await cli('approvals');
-  const id = /^([0-9a-f-]{36}) {2}Ada \(level 5\) wants to write_file · Field note/m.exec(r.text)?.[1];
+  const id = /^([0-9a-f-]{36}) {2}Ada \(scripted, not AI\) \(level 5\) wants to write_file · Field note/m.exec(r.text)?.[1];
   assert.ok(id, r.text);
   assert.equal((await cli('approve', id)).code, 0);
   assert.equal((await cli('run')).code, 0);
   assert.match((await cli('approvals')).text, /Nothing is waiting for you\./);
-  assert.match((await cli('approvals', 'history')).text, /used\s+Ada · write_file · Field note/);
+  assert.match((await cli('approvals', 'history')).text, /used\s+Ada \(scripted, not AI\) · write_file · Field note/);
   await assert.rejects(cli('approvals', 'nonsense'), /Use: approvals \[history\]/);
 });
