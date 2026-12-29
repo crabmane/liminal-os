@@ -69,7 +69,8 @@ const { server: sink, egress } = createEgressSink();
 // No Discord application ID unless a step gives one, whatever the shell has set.
 const launch = (env = {}) => _electron.launch({
   executablePath: TARGET.exe,
-  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
+  // A machine without a graphics card draws the 3D colony map with Chromium's software WebGL.
+  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port, '--enable-unsafe-swiftshader',
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
@@ -297,6 +298,66 @@ let app;
     panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === start.stage,
     { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(start), scaleOf(zoomed)],
       archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: start.stage, attempt: cam.attempt, windowHeldStill: cam.held });
+  }
+  // The same map in 3D, once the owner asks for it: the switch on the map draws the twelve districts
+  // with the graphics card, a press on an island is the flat map's own selection, a drag turns the
+  // colony, H puts it back, and V returns to the flat map with nothing 3D left on the page.
+  {
+    const lens = () => p.evaluate(() => {
+      const canvas = document.querySelector('.map3d-canvas'), box = canvas?.getBoundingClientRect();
+      const labels = [...document.querySelectorAll('.map3d-label')].map((l) => {
+        const r = l.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        return { id: l.dataset.district, at: [x, y].map((n) => Math.round(n * 10) / 10), hit: document.elementFromPoint(x, y)?.closest('.map3d-label')?.dataset.district ?? null };
+      });
+      return { on: document.body.dataset.map3d ?? null, size: box ? [Math.round(box.width), Math.round(box.height)] : null, labels,
+        selected: document.querySelector('.map3d-label.current')?.dataset.district ?? null, flat: document.querySelector('#mall-map .district.selected')?.getAttribute('data-district') ?? null,
+        heading: document.querySelector('#panel h2')?.textContent ?? '', pressed: document.getElementById('map3d-toggle')?.getAttribute('aria-pressed') ?? null };
+    });
+    // How many colours the canvas itself shows, with everything else on the page left out.
+    const colours = async () => {
+      const png = await p.locator('.map3d-canvas').screenshot({ style: 'body *{visibility:hidden!important} .map3d-canvas{visibility:visible!important}' });
+      return app.evaluate(({ nativeImage }, b64) => {
+        const bits = nativeImage.createFromBuffer(Buffer.from(b64, 'base64')).resize({ width: 240 }).toBitmap(), seen = new Set();
+        for (let i = 0; i < bits.length; i += 4) seen.add((bits[i] >> 4) << 8 | (bits[i + 1] >> 4) << 4 | bits[i + 2] >> 4);
+        return seen.size;
+      }, png.toString('base64'));
+    };
+    const moved = (a, b) => (a.labels.length && a.labels.length === b.labels.length ? Math.max(...a.labels.map((l, i) => Math.hypot(l.at[0] - b.labels[i].at[0], l.at[1] - b.labels[i].at[1]))) : NaN);
+    const before = await lens();
+    await p.locator('#map3d-toggle').click({ timeout: 10000 });
+    await p.waitForFunction(() => document.body.dataset.map3d === 'on' && document.querySelector('.map3d-label')?.style.transform, null, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const up = await lens(), seen = up.on === 'on' ? await colours() : 0;
+    await shot(p, 'accept-0-colony-3d');
+    // A hosted Windows or Mac machine may have no WebGL2 at all: then the flat map has to stay and say why.
+    const noCard = up.on === 'off' && process.platform !== 'linux' && /cannot draw the 3D map/.test(await p.evaluate(() => document.getElementById('notice')?.textContent ?? '')) && !!before.flat;
+    let picked = up, turned = up, home = up, flat = up;
+    if (noCard) await p.evaluate(() => window.mall.call('displaySet', { map: 'flat' }));
+    else {
+      const isle = up.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
+      await p.mouse.click(isle[0], isle[1] - 34);
+      await p.waitForTimeout(300);
+      picked = await lens();
+      await p.mouse.move(isle[0], isle[1] - 34);
+      await p.mouse.down();
+      await p.mouse.move(isle[0] + 160, isle[1] - 10, { steps: 8 });
+      await p.mouse.up();
+      await p.waitForTimeout(1500);
+      turned = await lens();
+      await shot(p, 'accept-0-colony-3d-turned');
+      await p.keyboard.press('h');
+      await p.waitForTimeout(1500);
+      home = await lens();
+      await p.keyboard.press('v');
+      await p.waitForFunction(() => document.body.dataset.map3d === 'off', null, { timeout: 10000 }).catch(() => {});
+      flat = await lens();
+    }
+    await click(p, '01 The Nexus');
+    check('The colony map turns 3D and back: twelve districts drawn by the graphics card, a press on an island selects it on both maps, a drag turns the colony and H puts it back',
+      noCard || (before.on === 'off' && before.size === null && up.on === 'on' && up.pressed === 'true' && up.labels.length === 12 && up.labels.every((l) => l.hit === l.id) && seen >= 60 &&
+      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 &&
+      flat.on === 'off' && flat.size === null && flat.labels.length === 0 && flat.flat === 'engineering'),
+      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], colours: seen, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
   }
   // A district opens its existing tool over the colony map and goes back to it; E goes inside
   // where the district has a room, and C comes back out to that district.

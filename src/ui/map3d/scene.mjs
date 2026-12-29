@@ -7,7 +7,7 @@
 import { KIND, MESH } from '../city/gl.mjs';
 import { hexRgb } from '../city/math.mjs';
 import { figure } from '../city/figure.mjs';
-import { DISTRICTS, BRIDGES, SERVICES, GATES, CASE_AT } from '../colony-map.mjs';
+import { HIDDEN_DOORS, DISTRICTS, BRIDGES, SERVICES, GATES, CASE_AT } from '../colony-map.mjs';
 
 // The flat map draws at most this many crew members on an island (its own PAWN_MAX); so does this one.
 export const PAWN_MAX = 6;
@@ -88,6 +88,8 @@ const half = (id) => spot(id).r / Math.SQRT2; // half the side of an island
 const GATE_R = 7.2;
 const GATE_SPOTS = new Map(GATES.map((g) => [g.side, Object.freeze({ x: g.at[0] / 4, y: spot(g.from).y - 1, z: g.at[1] / 2 })]));
 export const gateSpot = (side) => GATE_SPOTS.get(side) ?? null;
+// Where a hidden room's door stands: where the flat map draws it, at the height of its district.
+export const doorSpot = (id) => { const d = HIDDEN_DOORS.find((x) => x.id === id); return d ? { x: d.at[0] * 0.25, y: spot(d.in).y - 1, z: d.at[1] * 0.5 } : null; };
 const DEEP = 21;  // the longest rock ends this far below its island
 const SEA = -29;  // where the cloud sea lies
 export const EXTENT = (() => {
@@ -813,7 +815,32 @@ function sea(lists, k, phase, effects) {
 // --- The whole map ----------------------------------------------------------------------------------
 const PHASES = ['night', 'dawn', 'day', 'dusk'];
 const LAMPS = { night: 0.6, dusk: 0.66, dawn: 0.8, day: 0.86 }; // the renderer brightens lights at night
-export function buildMap({ phase = 'night', effects = 'full' } = {}) {
+// The service deck under a walkway: a water pipe and a power conduit on hangers, with a junction box
+// halfway. Scenery, like the flat map's: it says nothing about the work.
+const PIPE = paint('#3f8f86'), CONDUIT = glow('#5ce0c6', 0.55), HANGER = paint('#5b5488');
+function serviceDeck(lists, k, a, b) {
+  const [p, q] = bridgeEnds(a, b), dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / (PANEL * 2))), yaw = Math.atan2(dx, dz);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, long = l / n, P = pen(lists, lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t), yaw, k);
+    P.box(-0.62, -2.3, 0, 0.52, 0.52, long + 0.02, PIPE); P.box(0.62, -2.16, 0, 0.24, 0.24, long * 0.9, CONDUIT);
+    P.box(0, -1.86, -long / 2, 1.7, 0.2, 0.22, HANGER);
+    for (const u of [-0.62, 0.62]) P.box(u, -1.9, -long / 2, 0.12, 1.2, 0.12, HANGER);
+    if (i === n >> 1) { P.box(0, -2.77, 0, 2.3, 0.9, 1.5, HANGER); P.box(0, -2.5, 0.78, 1.2, 0.34, 0.06, CONDUIT); }
+  }
+}
+// A door to a hidden room: a small floating step with a lit doorway, and dashes from its district.
+function hiddenDoor(lists, k, door) {
+  const s = doorSpot(door.id), from = spot(door.in), P = pen(lists, s.x, s.y, s.z, TURN, k), m = glow(door.color), stone = paint('#4b4378'), dark = paint('#2c2650');
+  P.box(0, -0.4, 0, 5, 0.4, 5, stone); P.drum(0, -1.7, 0, 4.2, 1.3, 4.2, dark, 0.4); P.spike(0, -1.6, 0, 3.2, 3.8, tone(dark, 0.8));
+  const D = P.at(-0.3, 0, -0.3, FRONT);
+  for (const u of [-1.05, 1.05]) D.box(u, 0, 0, 0.36, 3.6, 0.5, tone(paint(door.color), 0.7));
+  D.box(0, 3.6, 0, 2.5, 0.36, 0.6, tone(paint(door.color), 0.7)); D.box(0, 0.1, 0, 1.7, 3.5, 0.14, m); D.box(0, 0, 0.9, 1.7, 0.12, 1.2, stone); D.box(0.5, 1.6, 0.12, 0.16, 0.16, 0.12, dark);
+  const dx = s.x - from.x, dz = s.z - from.z, t0 = from.r / (Math.abs(dx) + Math.abs(dz)) + 0.03, n = 6;
+  for (let i = 0; i < n; i++) { const t = lerp(t0, 0.86, (i + 0.5) / n); if (t < 0.9 && t0 < 0.86) pen(lists, from.x + dx * t, lerp(from.y, s.y, t) - 0.1, from.z + dz * t, Math.atan2(dx, dz), k).box(0, 0, 0, 0.24, 0.12, 0.6, m); }
+}
+// layers: the ids of the system layers (LAYERS of the flat map) that are drawn. As there, the service
+// deck starts switched off.
+export function buildMap({ phase = 'night', effects = 'full', layers = ['concourse', 'transit', 'hidden'] } = {}) {
   const ph = PHASES.includes(phase) ? phase : 'night', k = LAMPS[ph], full = effects !== 'low', lists = [[], [], [], []];
   sea(lists, k, ph, effects);
   for (const d of DISTRICTS) {
@@ -822,8 +849,11 @@ export function buildMap({ phase = 'night', effects = 'full' } = {}) {
     LANDMARKS[d.id](P, { ...base, rand, full });
   }
   const lines = SERVICES.filter((s) => s.kind !== 'lift'), joined = (s, a, b) => trackOf(s.id, a, b) !== null;
-  for (const [a, b] of BRIDGES) bridge(lists, k, a, b, lines.filter((s) => joined(s, a, b)).map((s) => ({ side: -sideOf(a, b), up: RAIL_UP[s.id] })));
-  for (const s of SERVICES) if (s.kind === 'lift') lift(lists, k, s); else rails(lists, k, s);
+  const on = (id) => layers.includes(id);
+  if (on('concourse')) for (const [a, b] of BRIDGES) bridge(lists, k, a, b, (on('transit') ? lines : []).filter((s) => joined(s, a, b)).map((s) => ({ side: -sideOf(a, b), up: RAIL_UP[s.id] })));
+  if (on('service')) for (const [a, b] of BRIDGES) serviceDeck(lists, k, a, b);
+  if (on('transit')) for (const s of SERVICES) if (s.kind === 'lift') lift(lists, k, s); else rails(lists, k, s);
+  if (on('hidden')) for (const d of HIDDEN_DOORS) hiddenDoor(lists, k, d);
   for (const g of GATES) gate(lists, k, g);
   return { lists };
 }

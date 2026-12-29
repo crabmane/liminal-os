@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STRIDE, MESH } from '../src/ui/city/gl.mjs';
 import { figure } from '../src/ui/city/figure.mjs';
-import { DISTRICTS, BRIDGES, SERVICES, GATES } from '../src/ui/colony-map.mjs';
-import { EXTENT, PAWN_MAX, bridgeEnds, buildLive, buildMap, gateSpot, skyFor, spot, trackOf } from '../src/ui/map3d/scene.mjs';
+import { DISTRICTS, BRIDGES, SERVICES, GATES, HIDDEN_DOORS, LAYERS } from '../src/ui/colony-map.mjs';
+import { EXTENT, PAWN_MAX, bridgeEnds, buildLive, buildMap, doorSpot, gateSpot, skyFor, spot, trackOf } from '../src/ui/map3d/scene.mjs';
 
 // The scenery of the 3D colony map is lists of numbers, so it is checked as numbers: where things
 // stand, how many there are and what they rest on. How it looks is judged from pictures.
@@ -155,4 +155,27 @@ test('each light has its own sky, with a sun of length one', () => {
   }
   assert.equal(new Set(PHASES.map((p) => JSON.stringify(skyFor(p)))).size, 4);
   assert.deepEqual(skyFor('noon'), skyFor('night'));
+});
+
+test('the four system layers are drawn when they are on, as on the flat map', () => {
+  const every = LAYERS.map((l) => l.id), of = (...layers) => count(buildMap({ layers }).lists), islands = of();
+  assert.equal(count(map.lists), of('concourse', 'transit', 'hidden'), 'the service deck starts switched off');
+  for (const id of every) assert.ok(of(id) > islands, id);
+  assert.equal(of('no-such-layer'), islands);
+  // The deck costs something on top of the usual budget, and stays within a small one of its own.
+  for (const effects of EFFECTS) { const { lists } = buildMap({ effects, layers: every }); sound(lists, effects); assert.ok(count(lists) <= MOST_STATIC + 450, `${effects}: ${count(lists)}`); }
+  // The deck hangs under a bridge, never through it.
+  const [a, b] = BRIDGES[0], [p, q] = bridgeEnds(a, b), mid = between(p, q, 0.31), have = new Set(boxes.map((o) => JSON.stringify(o)));
+  const under = solids(buildMap({ layers: every }).lists[MESH.box]).filter((o) => !have.has(JSON.stringify(o)) && over(o, mid[0], mid[2], 0.8));
+  assert.ok(under.length >= 2 && under.every((o) => o.y + o.sy < mid[1] - 0.6), JSON.stringify(under));
+});
+
+test('a hidden door stands free of every island, where the flat map draws it', () => {
+  assert.equal(doorSpot('no-such-door'), null);
+  for (const d of HIDDEN_DOORS) {
+    const s = doorSpot(d.id);
+    assert.deepEqual([s.x, s.z], [d.at[0] * 0.25, d.at[1] * 0.5]);
+    for (const id of ids) assert.ok(out(id, s.x, s.z) > spot(id).r + 3, d.id + ' and ' + id);
+    assert.ok(s.x > EXTENT.x0 && s.x < EXTENT.x1 && s.z > EXTENT.z0 && s.z < EXTENT.z1);
+  }
 });
