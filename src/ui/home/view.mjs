@@ -53,7 +53,9 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     ui.say = node('p', '', { class: 'home-say', role: 'status', 'aria-live': 'polite' });
     ui.help = node('p', '', { class: 'home-help', id: 'home-help' });
     ui.pcRoot = node('div', null, { class: 'home-pc', hidden: true });
-    layer.append(ui.stage, ui.bar, ui.tools, ui.card, ui.use, ui.say, ui.help, ui.pcRoot);
+    ui.all = node('div', null, { class: 'home-ui' });
+    ui.all.append(ui.stage, ui.bar, ui.tools, ui.card, ui.use, ui.say, ui.help);
+    layer.append(ui.all, ui.pcRoot);
     ui.stage.addEventListener('pointerdown', down); ui.stage.addEventListener('pointermove', move); ui.stage.addEventListener('pointerup', up); ui.stage.addEventListener('pointercancel', up);
     ui.stage.addEventListener('pointerleave', () => { if (hand && !drag) { hand.at = null; dirty = stale = true; } });
     ui.stage.addEventListener('wheel', (e) => { e.preventDefault(); if (look === '3d' && !inside) { cam.zoom = Math.min(S.ZOOM[1], Math.max(S.ZOOM[0], cam.zoom * Math.exp(-e.deltaY * 0.0012))); dirty = true; } }, { passive: false });
@@ -113,7 +115,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
       if (!on) return false;
       state = null; room = null;
       const again = button('Start over', async () => { try { state = await call('homeStartOver'); damaged?.remove(); damaged = null; begin(); loop(); } catch (x) { tell(x.message); } });
-      damaged?.remove(); damaged = node('div', null, { class: 'home-damaged', role: 'alert' }); damaged.append(node('p', e.message), again, button('Leave the room', () => close())); layer.append(damaged);
+      damaged?.remove(); damaged = node('div', null, { class: 'home-damaged', role: 'alert' }); damaged.append(node('p', e.message), again, button('Leave the room', () => close())); ui.all.append(damaged);
       return false;
     }
     if (!on) return false;
@@ -131,7 +133,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   function close() {
     if (!on) return;
-    on = false; keys.clear(); pc?.hide(); ui.pcRoot.hidden = true; win.cancelAnimationFrame?.(frame); frame = 0;
+    on = false; keys.clear(); leavePc(); win.cancelAnimationFrame?.(frame); frame = 0;
     stop3d(); hand = drag = null; decorating = false; damaged?.remove(); damaged = null;
     layer.hidden = true; delete layer.dataset.ready;
     returnTo?.isConnected && returnTo.focus?.(); closed();
@@ -320,10 +322,10 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     if (part(t.part).switch && (t.on ?? part(t.part).on) === false) void ask({ do: 'change', id: t.id, on: true });
     const [fx, fz] = R.spot(t, 0, 0.75), chair = room.things.filter((o) => part(o.part).use === 'sit').map((o) => [Math.hypot(o.x - fx, o.z - fz), o]).sort((a, b) => a[0] - b[0])[0];
     if (chair && chair[0] < 0.9) settleOn(chair[1]); else { const [x, z] = before(t); if (freeAt(x, z)) { getUp(); me.x = x; me.z = z; me.yaw = Math.atan2(t.x - x, -(t.z - z)); } }
-    const enter = () => { keys.clear(); ui.pcRoot.hidden = false; layer.dataset.pc = 'on'; pc.show(app ?? undefined); };
+    const enter = () => { keys.clear(); ui.pcRoot.hidden = false; ui.all.setAttribute('inert', ''); layer.dataset.pc = 'on'; pc.show(app ?? undefined); };
     if (look === '3d' && renderer && !still()) { seat = { thing: t, at: 0, from: null, done: enter }; dirty = true; } else enter();
   }
-  function leavePc() { seat = null; if (!layer.dataset.pc) return; delete layer.dataset.pc; pc.hide(); ui.pcRoot.hidden = true; touch(); }
+  function leavePc() { seat = null; if (!layer.dataset.pc) return; delete layer.dataset.pc; pc.hide(); ui.pcRoot.hidden = true; ui.all.removeAttribute('inert'); touch(); }
   function standUp(back = true) { leavePc(); getUp(); if (back && on) ui.stage.focus?.({ preventScroll: true }); touch(); if (room) draw(); }
 
   // ---- arranging -------------------------------------------------------------------------------------------------------

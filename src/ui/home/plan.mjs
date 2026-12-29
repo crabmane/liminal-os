@@ -170,7 +170,10 @@ export function drawPlan(room, { scale = 32, turn = 0, pictures = null, screen =
     const a = at(t), hx = (a.rot % 2 ? p.size[2] : p.size[0]) / 2, hz = (a.rot % 2 ? p.size[0] : p.size[2]) / 2;
     for (let r = Math.max(0, from(a.z - hz, s.oy, S)), e = Math.min(h, from(a.z + hz + 0.1, s.oy, S)); r < e; r++) for (let x = Math.max(0, from(a.x - hx - 0.03, s.ox, S)), g = Math.min(w, from(a.x + hx + 0.09, s.ox, S)); x < g; x++) shade[r * w + x] = 1;
   }
-  things.forEach((t, i) => { for (const [mesh, x, y, z, sx, sy, sz, hex, glow, ridge] of solidsOf(at(t), lv.get(t.id).y, { pictures, view: room.view, screen })) solid(s, [mesh, x, y, z, sx, sy, sz, rgbOf(hex), glow ? 1 : 0, ridge], i); });
+  things.forEach((t, i) => {
+    const a = at(t), cut = part(t.part).sits === 'wall' && a.rot === 2 && t.id !== chosen && t.id !== 'ghost'; // it hangs on the near wall, which is cut low
+    for (const [mesh, x, y, z, sx, sy, sz, hex, glow, ridge] of solidsOf(a, lv.get(t.id).y, { pictures, view: room.view, screen })) if (!cut || y < LOW) solid(s, [cut ? 'box' : mesh, x, y, z, sx, cut ? Math.min(sy, LOW + 0.03 - y) : sy, sz, rgbOf(hex), glow ? 1 : 0, ridge], i);
+  });
   if (owner) {
     const [x, z] = turnPoint(room.size, q, owner.x, owner.z), r = (owner.rot + q) % 4;
     for (const [, ox, oy, oz, sx, sy, sz, hex] of ownerSolids(room.me, owner.pose, owner.stride)) { const [rx, rz] = turned(ox, oz, r); solid(s, ['box', x + rx, (owner.y ?? 0) + oy, z + rz, r % 2 ? sz : sx, sy, r % 2 ? sx : sz, rgbOf(hex), 0, 0], OWNER); }
