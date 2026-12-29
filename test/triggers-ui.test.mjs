@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import tempdir from './tempdir.js';
 import { parseHTML } from 'linkedom';
 import { HarnessHub } from '../src/harness/desktop.js';
 import { automationPanel, howItStarts, scheduleFrom, schedulePicks } from '../src/ui/automation-panel.mjs';
 import { keepGlobals, useDocument } from './dom.mjs';
+
+const { removeLater } = tempdir;
 
 // What starts a workflow, from the window. The harness is real; its clock is moved by hand, so no
 // test waits for a look. A workflow here is one archive station: such a run is over as it starts.
@@ -25,9 +28,9 @@ function choose(document, el, value) {
 // press goes to the real action, and a draw replaces the section before it as the window's does.
 // Every draw checks that no two controls are heard the same.
 function stage(t, prefix) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   const hub = new HarnessHub();
-  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { hub.closeAll(); });
   const api = hub.actions(() => ({ id: 'w', root, paused: true }));
   const { harness } = hub.open('w', root, { paused: true });
   const clock = { now: T0 };
@@ -270,13 +273,13 @@ test('a watched folder says its last look, what it noticed and what is wrong, an
 
 test('the secret of a call is shown once on its own page, and is nowhere else', async (t) => {
   keepGlobals(t, 'window', 'document');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-hook-'));
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-hook-')));
   const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
   Object.assign(globalThis, { window, document: window.document });
   let listener = () => {}, before = null;
   const sent = [], notices = [];
   const hub = new HarnessHub({ send: (worldId, event) => { sent.push(event); listener({ worldId, event }); } });
-  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { hub.closeAll(); });
   const actions = hub.actions(() => ({ id: 'w4', root, paused: true })), made = [];
   window.mall = {
     call: async (name, ...args) => {

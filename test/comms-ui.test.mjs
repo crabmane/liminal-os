@@ -14,6 +14,7 @@ import { approvalsPanel } from '../src/ui/approvals-panel.mjs';
 import { fill, readingIn, showsOnce, typingIn } from '../src/ui/mount.mjs';
 
 const require = createRequire(import.meta.url);
+const { removeLater } = require('./tempdir.js');
 const { Harness } = require('../src/harness');
 const mcpServer = require('../src/harness/mcp-server.js');
 const { CAPABILITIES } = require('../src/harness/comms.js');
@@ -42,9 +43,9 @@ function native(harness, { root = '' } = {}) {
 // checks that no two controls on the page are heard the same.
 function stage(t, prefix) {
   keepGlobals(t, 'document');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   const hub = new HarnessHub();
-  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { hub.closeAll(); });
   const place = { id: 'w', root, paused: true }, api = hub.actions(() => place);
   const { harness, tail } = hub.open('w', root, { paused: true }), dialog = native(harness, { root });
   api.harnessMcpGrant = dialog.grant; // the main process adds this action to the ones of the hub
@@ -152,8 +153,8 @@ test('nothing is chosen for the owner in the form, a wrong form is refused befor
   await p.press('Give access…');
   assert.deepEqual(s.called.filter(c => c[0] === 'harnessMcpGrant').at(-1)[1], { name: 'Helper', capabilities: ['tasks.read'], allProjects: true });
   // Another world starts clean: nothing typed in one is offered in the other.
-  const second = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-second-'));
-  t.after(() => { s.hub.close('v'); fs.rmSync(second, { recursive: true, force: true }); });
+  const second = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-second-')));
+  t.after(() => { s.hub.close('v'); });
   Object.assign(s.place, { id: 'v', root: second });
   p = await s.draw();
   assert.deepEqual([p.field('Name of the new access').value, p.field('Tasks').checked, s.picked(p.field('What the new access covers'))], ['', false, 'Choose what it covers']);
@@ -347,8 +348,7 @@ test('every connection says what it is and what is missing, and a button is ther
   // What only the window knows is handed in, and the page's list is the register's own.
   const told = new HarnessHub({ presence: () => ({ available: true, prefs: { on: true, world: false }, state: 'shown' }) });
   t.after(() => told.closeAll());
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-told-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-told-')));
   const of = told.actions(() => ({ id: 'x', root, paused: true })).harnessConnections().items.find(i => i.id === 'discord-status');
   assert.equal(of.state, 'works');
 });
@@ -498,9 +498,9 @@ test('giving access is asked in the system’s own dialog, with all that it open
 });
 
 test('what a client does in a process of its own reaches the window once, and nothing of the window’s own is told twice', async t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-tail-')), sent = [];
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-tail-'))), sent = [];
   const hub = new HarnessHub({ send: (id, e) => sent.push([id, e.type, e.data.outcome ?? e.data.state ?? null]) });
-  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { hub.closeAll(); });
   const w = hub.open('w', root, { paused: true }), other = new Harness(path.join(root, 'harness'), { attach: true });
   t.after(() => other.close());
   const { grant: { id } } = w.harness.comms.create({ name: 'Helper', capabilities: ['projects.read', 'propose'], allProjects: true });
@@ -563,13 +563,13 @@ test('from the page to a real client and back: given, read, suggested, approved,
 // The same screen in the app itself: from the Hypernet, with the app's own page helpers.
 test('the app opens the Communications Center from the Hypernet, hears a client of another process, and holds still while a secret is on the page', async t => {
   keepGlobals(t, 'window', 'document');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-app-'));
+  const root = removeLater(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-comms-app-')));
   const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
   Object.assign(globalThis, { window, document: window.document });
   let live = null, looks = 0;
   const hub = new HarnessHub({ send: (worldId, event) => live?.({ worldId, event }) }), api = hub.actions(() => ({ id: 'w', root, paused: true }));
   const { harness, tail } = hub.open('w', root, { paused: true }), other = new Harness(path.join(root, 'harness'), { attach: true });
-  t.after(() => { other.close(); hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { other.close(); hub.closeAll(); });
   api.harnessMcpGrant = native(harness, { root }).grant;
   const summary = { worldId: 'w', worldLabel: 'Mall', projects: [], receipts: [], jobs: [], events: [], paused: true };
   window.mall = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); if (key === 'harnessComms') looks++; return key === 'summary' ? { ...summary } : api[key](...args); }, onUpdate() {}, onHarness(fn) { live = fn; } };
