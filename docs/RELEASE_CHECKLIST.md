@@ -7,6 +7,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 ## 1. The version
 
 - [ ] `package.json`, both versions in `package-lock.json` and the top `## v…` heading of [BUILD_STATUS.md](BUILD_STATUS.md) say the same version: `node scripts/release-check.js versions`.
+- [ ] The `[application]` section of `editions/godot/project.godot` has the same unprefixed `config/version` before export. The release collector refuses a mismatch.
 - [ ] BUILD_STATUS.md says, for this version, what changed and what was and was not verified.
 - [ ] [DREAM_COLONY.md](DREAM_COLONY.md) names this version's milestones and their known issues.
 
@@ -57,7 +58,10 @@ Test on an otherwise clean OS account or disposable test machine, never on the o
 ## 5. Release (the owner only)
 
 - [ ] Merge the pull request.
-- [ ] Tag the merge commit `v<version>` and, if wanted, make a GitHub release with the archives from that commit's CI run and their SHA-256 hashes.
+- [ ] Once only: in the repository's Settings, under Environments, make `release` and name yourself as its only required reviewer. "Publish a release" refuses without it.
+- [ ] `docs/releases/v<version>.md` is in that commit and says what this version is, what changed, and what was not verified.
+- [ ] The Linux, Windows, macOS and Godot runs of that commit on main are finished. If the merge changed no Godot file, start "Godot preview builds" by hand on main while that commit is still its newest.
+- [ ] On the Actions page run "Publish a release" on main, type the version, and approve it when it asks. It takes the archives those runs made and tested, checks them again, makes the tag `v<version>` and publishes them with `SHA256SUMS.txt`. Do not make the tag by hand: it refuses a tag that is already there.
 - [ ] Publish the exact archive names produced by the packagers (not outer CI artifact ZIPs), and check the public release API's asset SHA-256 digest and byte count match the archived bytes. If a digest is absent the Electron Update Center will say it cannot verify that asset. See [SYSTEM_UPDATE.md](SYSTEM_UPDATE.md); no automatic installation is provided.
 - [ ] Keep the previous release's packages for rollback.
 

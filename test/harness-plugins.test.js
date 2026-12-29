@@ -306,3 +306,26 @@ test('API reads plugins and can turn one off; the desktop refuses to try a tool 
   api.harnessPluginInstall('night-shift-pack', api.harnessPlugins().catalog.find(x => x.catalogId === 'night-shift-pack').digest);
   assert.equal(api.harnessState().professions.Cartographer, 'mapping codebases');
 });
+
+test('a plugin may add city buildings: plain data checked by the city contract, offered only while switched on', (t) => {
+  const { h } = world(t);
+  const depot = { id: 'depot', name: 'Acme Depot', style: 'warehouse', floors: 2, about: 'Spare parts.', opens: { panel: 'market' } };
+  const cityPack = (edit = (b) => b, caps = ['city-buildings']) => pkg(PACK, m => ({ ...m, id: 'city-pack', name: 'City Pack', capabilities: caps, contributes: { cityBuildings: [edit({ ...depot })] } }));
+  const good = P.validate(cityPack());
+  assert.deepEqual(good.contributes.cityBuildings, [depot]);
+  assert.deepEqual(good.permissions, [], 'a building type needs no permission');
+  assert.throws(() => P.validate(cityPack(b => b, [])), /capabilities must list exactly what the plugin contributes: city-buildings/);
+  assert.throws(() => P.validate(cityPack(b => ({ ...b, style: 'castle' }))), /needs a style/);
+  assert.throws(() => P.validate(cityPack(b => ({ ...b, opens: { panel: 'shell' } }))), /one of the app's own panels/);
+  assert.throws(() => P.validate(cityPack(b => ({ ...b, opens: { action: 'finder' } }))), /own panels/);
+  assert.throws(() => P.validate(cityPack(b => ({ ...b, module: 'x.wasm' }))), /has no "module"/);
+  assert.throws(() => P.validate(pkg(PACK, m => ({ ...m, id: 'city-pack', capabilities: ['city-buildings'], contributes: { cityBuildings: [depot, depot] } }))), /The id/);
+  assert.deepEqual(h.plugins.cityBuildings(), []);
+  const files = cityPack();
+  const r = h.plugins.install(files, { digest: P.digestOf(files), source: 'folder' });
+  assert.equal(r.enabled, true);
+  assert.deepEqual(h.plugins.cityBuildings(), [{ id: 'plugin.city-pack.depot', label: 'Acme Depot', style: 'warehouse', floors: 2, opens: { panel: 'market' }, about: 'Spare parts.', plugin: 'city-pack' }]);
+  assert.deepEqual(h.plugins.info('city-pack').contributes.cityBuildings, [{ id: 'depot', name: 'Acme Depot', style: 'warehouse', floors: 2, opens: 'market' }]);
+  h.plugins.enable('city-pack', false);
+  assert.deepEqual(h.plugins.cityBuildings(), [], 'switched off, its building types are not offered');
+});

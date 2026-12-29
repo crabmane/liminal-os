@@ -1,13 +1,17 @@
 'use strict';
 const { request } = require('node:http');
+const { layoutOf } = require('./model-fit');
 const TARGET = Object.freeze({ host: '127.0.0.1', port: 11434 });
 const MAX_RESPONSE = 192 * 1024;
+const MAX_DETAILS = 2 * 1024 * 1024; // one model's details list its tensors and licence texts
 const ML = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,50}$/;
 const CLOUD = /(?:^|[-_.:])(?:cloud|remote)(?:$|[-_.:])/i;
+const MAX_CATALOG = 24, SPEED_TOKENS = 64;
 function localTag(name) { return typeof name === 'string' && ML.test(name) && !CLOUD.test(name); }
 
 function loopback(route, payload, signal) {
-  const map = { tags: ['/api/tags', 'GET', 3500], chat: ['/api/chat', 'POST', 90000] };
+  const map = { tags: ['/api/tags', 'GET', 3500], chat: ['/api/chat', 'POST', 90000],
+    ps: ['/api/ps', 'GET', 3500], show: ['/api/show', 'POST', 5000] };
   if (!Object.hasOwn(map,route)) throw Error('Unapproved local model request.');
   const [path, method, ms] = map[route];
   const body = payload == null ? '' : JSON.stringify(payload);
@@ -26,7 +30,7 @@ function loopback(route, payload, signal) {
       const chunks=[];
       res.on('data',(buf)=>{
         n+=buf.length;
-        if(n>MAX_RESPONSE){req.destroy(Error('Ollama exceeded the response limit.'));return;}
+        if(n>(route==='show'?MAX_DETAILS:MAX_RESPONSE)){req.destroy(Error('Ollama exceeded the response limit.'));return;}
         chunks.push(buf);
       });
       res.on('error',reject);
@@ -44,15 +48,50 @@ function loopback(route, payload, signal) {
     req.end(body || undefined);
   });
 }
-function installed(data) {
+function verified(data) {
   if (!Array.isArray(data?.models) || data.models.length > 1024) throw Error('The installed model list could not be verified.');
   return data.models.filter((m)=> m && localTag(m.name) && m.model === m.name && m.details?.format === 'gguf' &&
-      /^([a-f0-9]{64})$/i.test(m.digest||'') && !m.remote_host && !m.remote_model)
-    .map((m)=>({name:m.name, digest:m.digest}));
+      /^([a-f0-9]{64})$/i.test(m.digest||'') && !m.remote_host && !m.remote_model);
 }
+const installed = (data) => verified(data).map((m)=>({name:m.name, digest:m.digest}));
+const whole = (n) => Number.isSafeInteger(n) && n > 0 ? n : null;
+const word = (v) => typeof v === 'string' && /^[\w.+-]{1,24}$/.test(v) ? v : null;
 class Ollama {
   constructor(transport = loopback){ this.transport=transport; }
   async models(signal){ return installed(await this.transport('tags',null,signal)); }
+  // What each installed model weighs and how it is built, as Ollama reports it. A detail it does
+  // not report is null; one model without details never hides the others.
+  async catalog(signal){
+    const list=verified(await this.transport('tags',null,signal)).slice(0,MAX_CATALOG);
+    return Promise.all(list.map(async(m)=>{
+      let shown=null;
+      try{shown=await this.transport('show',{model:m.name},signal);}
+      catch(error){if(signal?.aborted)throw error;}
+      return {name:m.name,digest:m.digest,size:whole(m.size),parameters:word(m.details.parameter_size),
+        quantization:word(m.details.quantization_level),layout:layoutOf(shown?.model_info),
+        canChat:Array.isArray(shown?.capabilities)?shown.capabilities.includes('completion'):null};
+    }));
+  }
+  // The models Ollama holds in memory now, and how much of each sits in graphics memory.
+  async loaded(signal){
+    const data=await this.transport('ps',null,signal);
+    if(!Array.isArray(data?.models))throw Error('The list of loaded models could not be verified.');
+    return data.models.filter((m)=>m&&localTag(m.name)&&whole(m.size)).slice(0,MAX_CATALOG).map((m)=>({name:m.name,size:m.size,
+      graphics:Number.isSafeInteger(m.size_vram)&&m.size_vram>=0?Math.min(m.size_vram,m.size):null,context:whole(m.context_length)}));
+  }
+  // One short fixed prompt, timed by Ollama itself. The text is thrown away; only the counts are kept.
+  // The model stays in memory for half a minute, long enough to ask where Ollama put it.
+  async speed({model,signal}){
+    if(!localTag(model)) throw Error('Choose an installed local model. Cloud routes are not supported.');
+    if(!(await this.models(signal)).some((m)=>m.name===model)) throw Error('That model is not installed as a verified local GGUF tag.');
+    const r=await this.transport('chat',{model,stream:false,keep_alive:'30s',options:{num_predict:SPEED_TOKENS,temperature:0},
+      messages:[{role:'user',content:'Count from one to fifty in words, separated by commas.'}]},signal);
+    if(signal?.aborted)throw Error('The local model run was stopped.');
+    if(r?.done!==true||r.model!==model||!whole(r.eval_count)||!whole(r.eval_duration))
+      throw Error('Ollama did not report how long the answer took, so there is no speed to show.');
+    return {model,tokens:r.eval_count,seconds:r.eval_duration/1e9,tokensPerSecond:Math.round(r.eval_count/(r.eval_duration/1e9)*10)/10,
+      loadSeconds:whole(r.load_duration)?Math.round(r.load_duration/1e8)/10:null};
+  }
   async propose({ model, missing, guides, signal }){
     if(!localTag(model)) throw Error('Choose an installed local model. Cloud routes are not supported.');
     const meta=(await this.models(signal)).find((m)=>m.name===model);

@@ -24,6 +24,15 @@ const release=(assets=[asset()])=>({tag_name:'v'+v,html_url:RELEASES+'/tag/v'+v,
   published_at:'2026-12-24T05:00:00Z',body:'<img src="https://malicious.invalid" onerror="oops">\nReal notes.',assets});
 const until=async(ok,label)=>{for(let i=0;i<400;i++){const x=ok();if(x)return x;await new Promise(r=>setTimeout(r,5));}assert.fail(label);};
 
+test('the city opens the offline Update Center and preserves access to Staff Tower', async () => {
+  const city = await import('../src/core/city/index.mjs');
+  const named = city.directory(city.DEFAULT_SEED);
+  const target = id => city.opensOf(named.find(b => b.id === id)).panel;
+  assert.equal(target('technology.diagnostics-lab'), 'updates');
+  assert.equal(target('agent.staff-tower'), 'staff');
+  assert.equal(city.TYPES.diagnostics_lab.opens.panel, 'staff', 'other labs keep their default');
+});
+
 test('latest release view selects exact official versioned Electron artifacts only on all supported targets',()=>{
   const targets=[['win32','x64','LIMINAL-OS-Closing-Shift-0.49.0-win-x64.zip'],['linux','x64','LIMINAL-OS-Closing-Shift-0.49.0-linux-x64.tar.gz'],['linux','arm64','LIMINAL-OS-Closing-Shift-0.49.0-linux-arm64.tar.gz'],['darwin','x64','LIMINAL-OS-0.49.0-macos-x64.zip'],['darwin','arm64','LIMINAL-OS-0.49.0-macos-arm64.zip']];
   const fixtures=release(targets.map(([p,a])=>asset(p,a)));

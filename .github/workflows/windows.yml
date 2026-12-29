@@ -17,7 +17,10 @@ jobs:
   windows-x64:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     runs-on: windows-2025
-    timeout-minutes: 20
+    # The window runs took 18 of 20 minutes before the packaged city run below was added, and the
+    # Enterprise District's tests bring the test step alone to about 13 minutes on this machine:
+    # the job took 20 minutes with those tests and without the packaged city run.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -32,6 +35,8 @@ jobs:
         run: node scripts/install-electron.js
       - name: M1 acceptance through the real app window
         run: npm run accept:ui
+      - name: The Infinite City through the real app window
+        run: npm run accept:city
       # The window run above answers Save As with a stand-in; this one works the real Windows dialog.
       - name: Real Windows Save As dialog for Export patch
         run: npm run accept:native
@@ -59,6 +64,13 @@ jobs:
           if (!$package) { throw 'The portable package was not created.' }
           node scripts/accept-native.js --package $package
           if ($LASTEXITCODE -ne 0) { throw 'The Save As run against the packaged build failed.' }
+      - name: The Infinite City in the packaged build's own window
+        shell: pwsh
+        run: |
+          $package = (Get-ChildItem release -Directory | Select-Object -First 1).FullName
+          if (!$package) { throw 'The portable package was not created.' }
+          node scripts/accept-city.js --package $package
+          if ($LASTEXITCODE -ne 0) { throw 'The city run against the packaged build failed.' }
       # The read-me tells people to run the self-check with Windows PowerShell and -File, from inside
       # the package folder and without naming the folder. The step above never takes that route. This
       # one runs the read-me's own command under a process execution policy of Restricted, because the

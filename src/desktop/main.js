@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Notification } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -14,6 +14,10 @@ const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
+const { CityStore } = require('../core/city-store');
+const { readChosen } = require('../core/chosen-file');
+const cityPrefs = require('../core/city-prefs');
+const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -32,6 +36,10 @@ const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {scoutApi}=require('./scout-api');
+const {localModels}=require('./local-models');
+const {stationApi}=require('./station-api');
+const {sealApi}=require('./seal-api');
+const {Departure}=require('./departure');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -45,6 +53,8 @@ let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
 const scout=scoutApi();
+const localAi=localModels({os,fs,execFile:require('node:child_process').execFile,env:process.env,gpuInfo:()=>app.getGPUInfo('basic'),
+  ollama:()=>mall().ollama,folder:()=>PROFILE,isPaused:()=>mall().isPaused(),isBusy:()=>!!chatAbort});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -70,7 +80,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -87,12 +97,39 @@ async function pickStaffTranscript(provider){
 }
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
-  send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
+  send:(worldId,event)=>{
+    if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
+    const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
+  },
   claudeExecutable:()=>tools().staff.find('claude',true),
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
     return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+});
+// Building types of the plugins switched on in the active world, told to the city contract before a city call that reads or checks a type.
+const cityTypes=()=>{try{cityContract.setPluginTypes(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.plugins.cityBuildings());}catch{cityContract.setPluginTypes([]);}};
+const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
+// The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
+const seal=sealApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  alarm:(worldId)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,seal:'broken'});},
+});
+// A notice is kept here until it is gone, or the system may drop its events with it.
+const notices=new Set();
+const station=stationApi({
+  world:()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);},
+  away:()=>!(win&&!win.isDestroyed()&&win.isFocused()),
+  notify:({title,body},done)=>{
+    if(!Notification.isSupported())return done(false,'This computer does not offer desktop notices.');
+    const notice=new Notification({title,body});
+    notices.add(notice);if(notices.size>20)notices.delete(notices.values().next().value);
+    notice.once('show',()=>done(true));
+    notice.once('failed',(_event,why)=>{notices.delete(notice);done(false,String(why).slice(0,200));});
+    notice.once('close',()=>notices.delete(notice));
+    notice.once('click',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus();}});
+    notice.show();
   },
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
@@ -123,6 +160,9 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   ...scout.actions,
+  ...station.actions,
+  ...seal.actions,
+  ...localAi.actions,
   weatherGet: () => weather.view(),
   weatherEnable: (lat, lon) => weather.enable(lat, lon),
   weatherDisable: () => weather.disable(),
@@ -132,6 +172,9 @@ const api = {
   displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change, lowPower)); applyScale(); return displayView(); },
   cinematicGet: () => cinematicPrefs,
   cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
+  departureStart: () => departure.start(),
+  departureQuit: () => departure.now(),
+  departureSummary: () => departure.summary(),
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -144,16 +187,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();scout.clear();hub.close(id);
+    chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -245,6 +288,7 @@ const api = {
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{
     if(chatAbort)throw Error('A crew reply is already on its way.');
+    if(localAi.running)throw Error('A local model speed check is running. Wait for it to finish.');
     const scoped=mall(), t=tools(), epoch=dispatchEpoch, controller=new AbortController();
     chatAbort=controller;
     try{
@@ -289,6 +333,97 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
+  // before anything is saved; files are chosen in the system's own dialogs and never by path.
+  // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
+  cityPrefsGet:()=>cityView,
+  cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
+  cityState:()=>{cityTypes();return tools().city.state();},
+  cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
+  cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
+  cityRemove:(id)=>tools().city.remove(id),
+  cityMove:(id,to)=>tools().city.move(id,to),
+  cityAssign:(agentId,buildingId)=>tools().city.assign(agentId,buildingId),
+  cityHome:(agentId,buildingId)=>tools().city.house(agentId,buildingId),
+  cityWear:(agentId,wear)=>tools().city.dress(agentId,wear),
+  cityDistrict:(id,change)=>tools().city.nameDistrict(id,change),
+  cityBlock:(cx,cz,change)=>tools().city.landscape(cx,cz,change),
+  cityTheme:(id)=>tools().city.setTheme(id),
+  // One of the example layouts that ship with the app (src/core/city/templates.mjs), grown on this city's own seed.
+  cityExample:(id)=>{const e=cityContract.exampleOf(id);if(!e)throw Error('No such example layout.');const store=tools().city;cityTypes();return store.import(JSON.stringify({...e.layout,seed:store.read().seed}));},
+  // The owner's own 3D models. The file is chosen in a native dialog and read here, never by the window;
+  // the city's guarded reader checks it before anything is kept (src/core/city/glb.mjs).
+  cityModels:()=>tools().city.models(),
+  cityModelImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    // One opened handle answers for the file's kind, size and bytes (src/core/chosen-file.js).
+    const file=selected.filePaths[0], bytes=readChosen(file,cityContract.LIMITS.assetBytes);
+    if(!bytes)throw Error('Choose a .glb file of at most 2 MB.');
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
+  },
+  cityFound:(id)=>tools().city.found(id),
+  cityModelMesh:(id)=>tools().city.modelMesh(id),
+  cityModelRemove:(id)=>tools().city.removeModel(id),
+  cityModelPlace:(input)=>tools().city.placeModel(input),
+  cityModelUnplace:(id)=>tools().city.unplaceModel(id),
+  cityProp:(input)=>tools().city.addProp(input),
+  cityPropRemove:(id)=>tools().city.removeProp(id),
+  cityRoomAdd:(id,piece)=>tools().city.furnish(id,piece),
+  cityRoomMove:(id,ref,to)=>tools().city.refurnish(id,ref,to),
+  cityRoomRemove:(id,ref)=>tools().city.unfurnish(id,ref),
+  cityRoomClear:(id)=>tools().city.clearRoom(id),
+  cityRestore:(id)=>tools().city.restore(id),
+  citySeed:(seed)=>tools().city.setSeed(seed),
+  cityUndo:()=>tools().city.undo(),
+  cityReset:()=>tools().city.reset(),
+  cityLog:()=>tools().city.log(50),
+  cityExport:async()=>{
+    const store=tools().city, text=store.export();
+    const selected=await dialog.showSaveDialog(win,{title:'Export this city layout',defaultPath:`liminal-city-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the city layout.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  cityImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.importBytes);
+    if(!bytes)throw Error('Choose a city layout file under 512 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.import(text);
+  },
+  // One building with its room as a file of its own. Written only where the owner chose, never over a file that is there.
+  cityBuildingExport:async(id)=>{
+    cityTypes();
+    const text=tools().city.exportBuilding(id);
+    const selected=await dialog.showSaveDialog(win,{title:'Save this building as a template',defaultPath:`liminal-building-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not save the building template.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  // A template is a file from outside: sized and read through one opened handle, decoded strictly, and checked by the city contract before anything is placed.
+  cityBuildingImport:async(at)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Place a building from a template',properties:['openFile'],filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.templateBytes);
+    if(!bytes)throw Error('Choose a building template file under 64 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and place the building again.');
+    cityTypes();
+    return tools().city.placeTemplate(text,at);
+  },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a
     // previously unopened runner as a side effect of labeling a fictional building.
@@ -484,7 +619,19 @@ const weather = require('../core/weather').weatherStation(PROFILE, {
   },
 });
 let shown = display.load(PROFILE);
+let cityView = cityPrefs.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
+// "End shift and quit" only. Every other way of closing the app goes straight to 'will-quit' below.
+const departure = new Departure({
+  enabled: () => cinematicPrefs.closing === true,
+  read: {
+    running: () => [...hub.worlds.values()].reduce((n, w) => n + w.runner.status().running.length, 0),
+    approvals: () => hub.worlds.get(worlds.activeId)?.harness.get("SELECT COUNT(*) n FROM approvals WHERE status='pending'").n,
+    night: () => worlds.list().worlds.filter((w) => !w.archived).reduce((n, w) => n + worlds.get(w.id).jobs().filter((j) => j.status === 'queued').length, 0),
+  },
+  quit: () => app.quit(),
+  force: () => { if (win && !win.isDestroyed()) win.destroy(); app.quit(); },
+});
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
 const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
@@ -512,12 +659,15 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['updateInfo','updateCheck','updateVerify','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    catch (err) { return { error: err.code ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    // An error with a code is usually the system's (a file, the database) and may name a path, so only
+    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
+    // path and says how to recover, so its words are passed on as they are.
+    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
   });
   nightTimer = setInterval(() => {
     try {
@@ -537,10 +687,13 @@ else app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', (event) => {
+  departure.leaving();
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.closeAll();
+  clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
+  for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
+  hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

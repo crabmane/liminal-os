@@ -29,7 +29,7 @@ const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,a
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
   D('nexus','01','The Nexus','THE NEXUS',[0,8],6,'#7fe9ff','#4b447f','Colony administration: AI agents, projects, tasks, approvals and settings.',
-    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Comfort and display','settings'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
+    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Executive Headquarters','hq']),freeze(['Comfort and display','settings']),freeze(['City Hall','city'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
     {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
@@ -37,11 +37,11 @@ export const DISTRICTS=freeze([
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
-    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Research Lab','research']),freeze(['Scout tools','scout'])])}),
+    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Treasury','treasury']),freeze(['Research Lab','research']),freeze(['Scout tools','scout']),freeze(['Station Board','station'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
   D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
-    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['HR Department','hr']),freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
+    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['HR Department','hr']),freeze(['Training Academy','academy']),freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',

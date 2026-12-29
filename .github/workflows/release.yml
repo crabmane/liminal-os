@@ -1,0 +1,101 @@
+name: Publish a release
+
+# Started by hand, from the Actions page. No push, tag, schedule or other workflow starts it. GitHub lets
+# anyone who can write to the repository start it, so the job that publishes waits in the environment
+# `release` for the owner's approval, and the first job refuses unless that environment names the owner,
+# and only the owner, as the person who approves. It builds nothing. It takes the archives that the
+# hosted runs of this exact commit of main made and tested, checks them again, and publishes them.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Type the version to publish, for example 0.49.0'
+        required: true
+        type: string
+      unrun_ok:
+        description: 'Publish even if some checks were cancelled before a machine was assigned (the notes will name them)'
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  # Reads only. A failed, stopped or unfinished check ends the whole workflow here.
+  gather:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Publishing waits for the owner's approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approves="$(gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]? | .reviewer.login // .reviewer.slug] | join(" ")')" || approves=
+          test "$approves" = "$GITHUB_REPOSITORY_OWNER" || { echo "::error::The environment 'release' must name the owner as its only required reviewer (Settings, Environments)."; exit 1; }
+      - name: The typed version is this commit's version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$VERSION" = "$(node -p 'require("./package.json").version')" || { echo "::error::The version typed is not the version of this commit."; exit 1; }
+          node scripts/release-check.js versions
+      - name: Take the tested archives of this commit and check them again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNRUN_OK: ${{ inputs.unrun_ok }}
+        run: |
+          flag=(); if [ "$UNRUN_OK" = true ]; then flag=(--unrun-ok); fi
+          node scripts/release-assets.js "$GITHUB_SHA" "$RUNNER_TEMP/release" "${flag[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job here that may write, and it runs no code from the repository.
+  publish:
+    needs: gather
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ inputs.version }}
+    steps:
+      - name: Fetch the checked files
+        run: gh run download "$GITHUB_RUN_ID" --name release-files --dir release
+      - name: Publish them
+        run: |
+          cd release
+          sha256sum --check --strict SHA256SUMS.txt
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "::error::$TAG is already released."; exit 1; fi
+          # A tag that is there already would be released as it stands, whatever commit it names.
+          tags="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')"
+          if grep -Fxq "refs/tags/$TAG" <<< "$tags"; then echo "::error::The tag $TAG is already there. This makes the tag itself."; exit 1; fi
+          mapfile -t files < <(cut -c67- SHA256SUMS.txt)
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "LIMINAL OS $TAG" --notes-file RELEASE_NOTES.md "${files[@]}" SHA256SUMS.txt
+      - name: Read the release back and compare every file
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          mkdir back && gh release download "$TAG" --dir back
+          cmp release/SHA256SUMS.txt back/SHA256SUMS.txt
+          (cd back && sha256sum --check --strict SHA256SUMS.txt)
+          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

@@ -111,8 +111,8 @@ test('actual merged registry keeps Scout, Update, sealed receipts, scoped IPC an
   for(const name of ['updateInfo','updateCheck','updateVerify'])assert.match(main,new RegExp(name+':'));
   assert.match(main,/if\(value\)\{[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);hub\.stopAll\(\)/);
   assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);/);
-  assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);hub\.close\(id\)/);
-  assert.match(main,/app\.on\('will-quit'[\s\S]*?sealedReceipts\.clear\(\);scout\.clear\(\);hub\.closeAll\(\)/);
+  assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);seal\.forget\(stationWorld\(id\)\);hub\.close\(id\);station\.forget\(id\)/);
+  assert.match(main,/app\.on\('will-quit'[\s\S]*?sealedReceipts\.clear\(\);scout\.clear\(\);\s*for\(const id of hub\.worlds\.keys\(\)\)seal\.forget\(stationWorld\(id\)\);\s*hub\.closeAll\(\)/);
   assert.equal((main.match(/scout\.clear\(\)/g)||[]).length,4);
   const roots=main.match(/const rootActions=\[([^\n]*)\]/)[1];
   assert.doesNotMatch(roots,/scout/i);
@@ -123,5 +123,5 @@ test('actual merged registry keeps Scout, Update, sealed receipts, scoped IPC an
   assert.match(app,/button\('Scout tools',\(\)=>openPanel\('scout'\)\)/);
   const {DISTRICTS}=await import('../src/ui/colony-map.mjs');
   const observatory=DISTRICTS.find(d=>d.id==='observatory');
-  assert.deepEqual(observatory.more,[['Research Lab','research'],['Scout tools','scout']]);
+  assert.deepEqual(observatory.more,[['Treasury','treasury'],['Research Lab','research'],['Scout tools','scout'],['Station Board','station']]);
 });

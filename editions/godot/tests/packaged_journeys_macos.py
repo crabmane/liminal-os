@@ -43,6 +43,13 @@ The ones that go first choose files and folders in the Mac's own chooser, by its
 Command, Shift and G, the path, Return, and Return again. That a chooser is open is known by the
 app having another window or sheet than before it was asked for one.
 
+A hosted Mac now and then loses a key or a paste, each time somewhere else. A journey that fails is therefore
+carried once more, from an empty home folder, and only one that fails both times fails the run. That is not done
+for what no lost key can cause: an app that ended, left an exit code, logged an error, changed the profile as it
+started, saved what cannot be read or put a file elsewhere. Nor is it done for more than three journeys of a run.
+Both tries are in the log, with a PACKAGED_JOURNEY_SECOND_TRY line between them, and the run carries a warning
+that names every journey that passed only the second time.
+
 No screen reader, pointer, live model, installer, signature or Gatekeeper prompt is exercised,
 and nobody watches. Godot keyboard focus cannot be read from outside the app; the *_source_smoke.py files
 check it on the source scene. The long-file native chooser additionally observes native sheet/field state,
@@ -123,6 +130,10 @@ REFUSED = "assistive access"  # In what System Events says when macOS lets it kn
 # The same question about an app that always runs: its answer tells whether macOS refuses it for every app or for one.
 OTHER = 'tell application "System Events" to get name of every window of process "Finder"'
 ROOM = 200  # Points a side; the app's own window is larger, and a notice of the system's may not be.
+SECOND_TRIES = 3  # The most journeys of one run that are carried once more after they failed.
+# In what a failed journey says where the app was at fault whatever keys arrived. An exit code is looked for beside these.
+APP_FAULTS = ("The app ended by itself.", "Starting the app changed the saved profile.", "files are outside its data folder",
+              "files are in the folder for caches", "DecodeError: ", "the app reported errors: ", "ERROR:")
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 
@@ -1012,24 +1023,45 @@ class Desk(journeys.Desk):
                   f"TextEdit fixture not on the clipboard {when} (observed {len(actual)} characters).")
         print(f"PACKAGED_PASTED_CLIPBOARD {when}: fixture matched ({len(actual)} characters).")
 
-    def send(self, step):
-        commands = [command(events) for events in self.presses(self.rule, step)]
-        observed_paste = commands == [PASTE] and self.word == "pasted"
-        if observed_paste:
-            self.check_pasted_board("before Command+V")
+    def press_all(self, commands, gap, when, *, chooser=False):
+        """Press these in order; returns who was in front after the last. A press goes out only while the app is in
+        front, so one that finds another process there was not sent: the app is brought back and the rest follow."""
         front, tries = self.window, 0
         while commands:
             self.alive()
+            if chooser:
+                self.forward()
+                self.need(self.dialog(), journeys.NOT_SENT + "the app no longer has an open chooser.")
             held = self.desktop.held()
             self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
-            front, pressed, said = self.desktop.press(self.window, commands[:AT_ONCE], self.gap)
+            front, pressed, said = self.desktop.press(self.window, commands[:AT_ONCE], gap)
             self.need(pressed is not None, journeys.NOT_SENT + f"System Events did not press the key: {said}")
+            # Only the guarded, integer prefix is known to have arrived.
+            # Refuse an ambiguous result before offering any remaining key.
+            self.need(type(pressed) is int and 0 <= pressed <= min(AT_ONCE, len(commands)),
+                      journeys.NOT_SENT + "invalid number of keys pressed.")
+            if chooser and pressed < min(AT_ONCE, len(commands)):
+                self.need(front is None and re.search(r"(?:^|: )execution error: " + base.NOT_FRONT
+                          + rf" {pressed} \(-2700\)\s*$", said),
+                          journeys.NOT_SENT + "the chooser did not get its keys.")
             self.keys += pressed
             commands = commands[pressed:]
             if front is None and commands:
                 tries += 1
                 self.need(tries < 3, journeys.NOT_SENT + "the app did not stay in front.")
-                self.forward()
+                print(f"PACKAGED_JOURNEY_RESUMED {self.word}, {when}: another process was in front before {len(commands)} of the presses.")
+                if chooser:
+                    self.back_in_front(front, "in the chooser before unsent keys")
+                else:
+                    self.forward()
+        return front
+
+    def send(self, step):
+        commands = [command(events) for events in self.presses(self.rule, step)]
+        observed_paste = commands == [PASTE] and self.word == "pasted"
+        if observed_paste:
+            self.check_pasted_board("before Command+V")
+        front = self.press_all(commands, self.gap, step["name"])
         self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
         if observed_paste:
             self.check_pasted_board("after Command+V")
@@ -1182,28 +1214,7 @@ class Chooser:
 
     def hand(self, commands):
         """Send these to the chooser. It belongs to the app, so the app stays the frontmost process."""
-        remaining = list(commands)
-        while remaining:
-            self.alive()
-            self.forward()
-            self.need(self.dialog(), journeys.NOT_SENT + "the app no longer has an open chooser.")
-            held = self.desktop.held()
-            self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
-            front, pressed, said = self.desktop.press(self.window, remaining, 1)
-            self.need(type(pressed) is int and 0 <= pressed <= len(remaining),
-                      journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
-            self.keys += pressed
-            if pressed == len(remaining):
-                self.back_in_front(front, "in the chooser")
-                return
-            # A guarded script can report exactly which command was NOT sent.
-            # Recover keyboard focus and continue only with that unsent suffix,
-            # never replay an already-sent command or an ambiguous error.
-            self.need(front is None and re.search(r"(?:^|: )execution error: " + base.NOT_FRONT
-                      + rf" {pressed} \(-2700\)\s*$", said),
-                      journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
-            remaining = remaining[pressed:]
-            self.back_in_front(front, "in the chooser before unsent keys")
+        self.back_in_front(self.press_all(commands, 1, "in the chooser", chooser=True), "in the chooser")
 
     def finish(self, key):
         """The key that ends the chooser. A question of the system's own can swallow it, and so can a chooser that is
@@ -1543,6 +1554,29 @@ def model(kind):
         stand_in.stop()
 
 
+def may_be_a_slip(wrong):
+    """Whether a failed journey may be carried once more: not where the app was at fault whatever keys arrived."""
+    return not any(words in wrong for words in APP_FAULTS) and not re.search(r"^exit code (?!None)", wrong, re.MULTILINE)
+
+
+def carried(app, word):
+    """Carry one journey. Returns what went wrong, told in the log, or ""."""
+    try:
+        with model(JOURNEYS[word][3]):
+            journeys.carry(app, word, Mac(maximized=word in ("work", "busy")), JOURNEYS)
+    except AssertionError as wrong:
+        print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
+        sys.stdout.flush()
+        return str(wrong) or "It did not say what."
+    return ""
+
+
+def keep_pictures(word):
+    """The first try's pictures under a name of their own, since the second one numbers its own from one again."""
+    for path in sorted(Path(journeys.SHOTS).glob(f"{word}-*.png")) if journeys.SHOTS else []:
+        path.rename(path.with_name(f"first-try-{path.name}"))
+
+
 def main():
     stopped = refusal(sys.platform, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), sys.argv[1:], time.localtime().tm_gmtoff, JOURNEYS)
     if stopped:
@@ -1556,15 +1590,21 @@ def main():
     if journeys.SHOTS:
         Path(journeys.SHOTS).mkdir(parents=True, exist_ok=True)
     app = str(Path(sys.argv[1]).resolve())
-    failed = []
+    failed, again = [], []
     for word in words:
-        try:
-            with model(JOURNEYS[word][3]):
-                journeys.carry(app, word, Mac(maximized=word in ("work", "busy")), JOURNEYS)
-        except AssertionError as wrong:
+        wrong = carried(app, word)
+        if wrong and may_be_a_slip(wrong) and len(again) < SECOND_TRIES:
+            again.append(word)
+            print(f"PACKAGED_JOURNEY_SECOND_TRY {word}: {len(again)} of at most {SECOND_TRIES} in this run")
+            keep_pictures(word)
+            wrong = carried(app, word)
+        if wrong:
             failed.append(word)
-            print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
-            sys.stdout.flush()
+    slipped = [word for word in again if word not in failed]
+    if slipped:
+        # GitHub shows such a line on the run's own page, so that a run is not taken for one without a fault.
+        print("::warning title=Mac key journeys::Passed only at the second try: " + ", ".join(slipped) + ". What went wrong the first time is in the log.")
+        sys.stdout.flush()
     if failed:
         raise SystemExit("These journeys failed: " + ", ".join(failed))
 

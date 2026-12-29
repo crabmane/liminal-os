@@ -6,6 +6,7 @@ This package collects proposals across eight development phases. For verified pr
 | --- | --- |
 | [Roadmap](ROADMAP.md) | Explore 32 categories of improvements and the priority ranking. |
 | [Master prompt](MASTER_PROMPT.md) | Plan a scoped implementation in Claude Code or Codex. |
+| [Gap analysis](GAP_ANALYSIS.md) | See what exists, what is partial and what is missing, with the files that show it. |
 | [Acceptance criteria](ACCEPTANCE.md) | Record test evidence, platform coverage and release blockers. |
 | [Project Photoreality](PHOTOREALITY.md) | Compare the first rendered environment with the remaining graphics and weather goals. |
 | [Art direction](ART_DIRECTION.md) | Review written environment and asset briefs. |

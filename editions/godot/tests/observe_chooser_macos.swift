@@ -347,7 +347,16 @@ func selectedBandEvidence(_ after:CGImage,_ modal:CGImage) throws -> [[String:An
         // detected row, using the existing relative geometry contract.
         let toolbar=CGRect(x:(left-0.09)*w,y:(1-top-0.24)*h,
                            width:(right-left+0.16)*w,height:0.225*h)
-        let titles=try localizedLabels(after,toolbar,["Files","files"],false,2)
+        var titles=try localizedLabels(after,toolbar,["Files","files"],false,2)
+        // Vision sometimes groups the folder icon and title on the wide
+        // toolbar. Only on an empty observation isolate the text beside
+        // the icon in the SAME frame. Preserve all ambiguous observations.
+        // The receiving code still requires one exact, positioned label.
+        if titles.isEmpty {
+            let inset=CGRect(x:row.midX-0.019*w,y:row.minY-0.145*h,
+                             width:0.070*w,height:0.116*h).intersection(toolbar)
+            titles=try localizedLabels(after,inset,["Files","files"],false,3)
+        }
         band["names"]=names; band["titles"]=titles
         // Both filename passes and the title pass completed; a true empty
         // filename result may now be distinguished from failed capture/OCR.

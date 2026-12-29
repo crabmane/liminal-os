@@ -26,7 +26,11 @@ export function updateLighting(now = new Date()) {
 export function applyDisplay(next) {
   if (next && typeof next === 'object') prefs = next;
   const d = globalThis.document?.documentElement?.dataset;
-  if (d) { d.motion = prefs.motion; d.effects = prefs.effects; }
+  if (d) {
+    d.motion = prefs.motion; d.effects = prefs.effects;
+    if (prefs.oledMinutes) d.oled = 'on';
+    else { delete d.oled; delete d.oledDim; }
+  }
   updateLighting();
   return prefs;
 }

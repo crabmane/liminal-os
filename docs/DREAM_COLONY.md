@@ -4,6 +4,22 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## OLED mode · Electron desktop
+
+Open **Comfort and display → OLED mode**. Select 1, 3 or 5 minutes to darken fixed panels, dim the window after 30 idle seconds and go black at the selected time. **Preview black screen** tests the cover. Move the pointer, tap or press a key to return. The first gesture on black only wakes the desk. **Off** is the default and restores the separate Palm Court timer. Preferences are local to this installation.
+
+The cover applies to the app content, including the classic desktop. It leaves the OS taskbar, window frame, other applications and monitor settings alone. Pending approvals, orientation and busy interactions can keep the desk visible. This can reduce static exposure but cannot guarantee against burn-in. Keep the display's own safeguards enabled.
+
+[Build prompt](prompts/OLED-MODE.md) · Tests cover local preference validation, inactivity, approvals and input. Electron acceptance checks the rendered black pixels, keyboard focus and restoration of Palm Court settings. Physical panel wear has not been measured.
+
+Integration on 2026-12-29 incorporates main `7a5da79` (Enterprise Headquarters, Academy, Treasury and departure controls preserved). Source display and idle focused tests passed 14/14, and the offline rehearsal passed. In the restricted local environment, the exact main baseline was 584 pass, 67 fail, 1 skip; the synchronized candidate was 588 pass, 67 fail, 1 skip with identical failed test names (missing cached linkedom and Unix socket restrictions). Native Electron CI on the synchronized head is required before merge; the prior passing hosted OLED checks are not proof for this head.
+
+## System Update Center · pending hosted acceptance
+
+The Electron desktop, Midnight District, Maintenance and the Infinite City's System Diagnostics Laboratory open the [manual checker](SYSTEM_UPDATE.md). Staff Tower remains available for tool and transcript diagnostics. The two Godot previews have an explicit metadata check and cancellation. The release collector checks the 2D version against the release tag. No automatic installation or polling.
+
+The integration of main `36d4ca3` and OLED `c195e9f` passed 77 focused Node tests, the offline rehearsal, the full npm audit and the city contract and kit checks on Linux x64. Godot 4.8 headless passed the 224 Update Center checks in 2D and 26 in 3D, the 3D city checks, and two launches of the exported Linux 3D build. The Mac keyboard test suite passed 117 source tests. A native Mac run still has to confirm the folder title in the chooser. The test reads the same screen again in a smaller region only when the first title search was empty. A partial key sequence requires a confirmed unsent suffix and an open chooser. The workspace denied local Unix sockets, so hosted Discord and graphical checks remain required. No release was published.
+
 ## Project Photoreality · first environment and desktop
 
 [Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.
@@ -481,3 +497,19 @@ The desktop [project territory selector](INDUSTRIAL_DISTRICT.md#project-territor
 Open Comfort and display → Dream Radio, or search Station Finder for a genre. Choose Commercial Vaporwave, Mallsoft, Weatherwave, Synthwave, Eccojams, Broken Transmission, Slushwave, Frutiger Aero, Dreampunk or Bossa Nova. Use Add music to select your own audio files, then press Play. Each genre has its own looping queue. Changing stations stops playback. Leaving settings keeps audio running. Clear station drops that queue and quitting clears every queue.
 
 No bundled tracks or streams. Playback uses a local blob URL for one selected file at a time. No file paths, uploads, new IPC methods or profile writes. Notification settings are independent. Queue and settings behavior are covered by `test/dream-radio.test.mjs` using a stand-in audio device. Native audio output still needs device verification.
+
+## Local models in the Server Room
+
+The Server Room (v0.32.0) also says which installed Ollama models this computer can hold, and measures one model's speed on request. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#local-models-in-the-server-room). Tests: `test/local-models.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Station Board
+
+Quests, focus sessions, recorded commands, activity by place, opening hours and optional desktop notices, all read from the open world's own events. Nothing in it starts work or changes the harness; it adds no table. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#station-board). Tests: `test/station-tools.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Record seal
+
+A hash chain over each world's own events, with its newest value in a small file beside the database and a code the user can keep elsewhere. It only reads the event log; it adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#record-seal). Tests: `test/record-seal.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Departure
+
+An optional closing scene for **End shift and quit** in Settings. The main process holds a five-second limit, and no other way of closing the app waits for it. A task under way goes back to the queue on the next start, as after any close. It adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#departure). Tests: `test/departure.test.js`, `test/departure-ui.test.mjs`, and four window checks in `scripts/accept-departure.js`.

@@ -13,6 +13,7 @@
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
 const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-arrival');
+const { tryDeparture } = require('./accept-departure');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
@@ -736,6 +737,14 @@ let app;
   await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
   const room = await p.evaluate(() => document.getElementById('panel').innerText);
   await shot(p, 'accept-2c3-server-room');
+  await click(p, 'Check local models');
+  await p.waitForFunction(() => /Checked \d/.test(document.getElementById('panel').innerText), null, { timeout: 20000 });
+  const local = await p.evaluate(() => document.getElementById('panel').innerText);
+  await shot(p, 'accept-2c4-local-models');
+  // A machine with Ollama lists its models; one without says so and shows no model.
+  check('The Server Room reads this computer for local models and says plainly when Ollama is not running',
+    /Disk that holds this app’s data: [\d.]+ GB free of [\d.]+ GB/.test(local) && /graphics card|No graphics card was reported|graphics memory/.test(local) &&
+    (/Ollama is not running locally on port 11434\./.test(local) ? !/Measure the speed of/.test(local) : /Estimate:|In memory now:|no local model installed/.test(local)), local.slice(0, 900));
   await click(p, 'Back to the wing');
   const wingAgain = await p.evaluate(() => document.getElementById('panel').innerText);
   check('A Server Room built in a wing stands on the map and opens measured numbers', !!plot && raised.on.includes(plot + ' server_room') && /This wing has a Server Room/.test(raised.said) &&
@@ -1076,6 +1085,66 @@ let app;
     boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
   await shot(p, 'accept-2d-engineering-lab');
 
+  // The Station Board: a quest put up now is finished by the next real run of that check and by
+  // nothing else, and the Black Box shows the command with the exit code the run recorded.
+  const noticeBoard = p.locator('section[aria-label="Station Board"]'), boardSays = async (what) => {
+    await p.waitForFunction((w) => document.querySelector('section[aria-label="Station Board"]')?.innerText.includes(w), what, { timeout: 10000 });
+    return noticeBoard.innerText();
+  };
+  let station;
+  try {
+    const go = async () => { await click(p, 'Back to Atrium'); await click(p, 'Station Board'); await noticeBoard.waitFor({ timeout: 10000 }); };
+    await go();
+    const off = await noticeBoard.getByRole('button', { name: /^Turn on: / }).count();
+    await noticeBoard.getByLabel('Quest', { exact: true }).fill('Garden stays green');
+    await noticeBoard.getByLabel('Which one', { exact: true }).selectOption('test');
+    await noticeBoard.getByRole('button', { name: 'Put up the quest', exact: true }).click();
+    const open = await boardSays('Garden stays green');
+    await noticeBoard.getByLabel('Goal', { exact: true }).fill('Watch the garden check');
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).waitFor({ timeout: 10000 });
+    await p.click('#command-open');
+    await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await p.waitForFunction(() => document.querySelectorAll('.engineering-lab [data-run-status="passed"]').length === 2, null, { timeout: 20000 });
+    await go();
+    await noticeBoard.getByRole('button', { name: 'End it, goal met', exact: true }).click();
+    await noticeBoard.getByRole('button', { name: 'Start a focus session', exact: true }).waitFor({ timeout: 10000 });
+    await shot(p, 'accept-2d2-station-board');
+    station = { off, open, done: await noticeBoard.innerText(), wide: await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; }) };
+  } catch (error) { station = { failure: String(error.message).slice(0, 800), panel: (await p.locator('#panel').innerText()).slice(0, 1200) }; }
+  check('A Station Board quest is finished only by the next real check run, and the Black Box shows its exit code',
+    !station.failure && station.off === 3 && /Open · Garden stays green/.test(station.open) && /Done · Garden stays green [^\n]*event \d+/.test(station.done) &&
+    /exit code 0/.test(station.done) && /Watch the garden check[^\n]*goal met/i.test(station.done) && /Dream Radio[^\n]*unknown/i.test(station.done) && station.wide <= 0, station);
+
+  // The Record Seal on the same board: the record is whole, a code copied now still matches after more is
+  // recorded, and the same code with one digit changed does not.
+  const seal = {};
+  try {
+    const said = (what) => p.waitForFunction((w) => document.body.innerText.includes(w), what, { timeout: 10000 }).then(() => true, () => false);
+    seal.first = await boardSays('Whole when last compared');
+    const code = await noticeBoard.getByLabel('Code to keep outside this computer', { exact: true }).inputValue();
+    seal.shape = /^\d+\.[0-9a-f]{64}$/.test(code);
+    // The answer is on screen before the action ends, and a press while one is still running is dropped.
+    // The board is drawn again when it ends, so the next press waits until the field used here is gone.
+    const compare = async (text, answer) => {
+      const field = await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).elementHandle();
+      await field.fill(text);
+      await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click();
+      const heard = await said(answer);
+      await p.waitForFunction((x) => !x.isConnected, field, { timeout: 10000 });
+      return heard;
+    };
+    seal.same = await compare(code, 'Same: the record up to event');
+    seal.different = await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0'), 'Different: the record up to event');
+    await noticeBoard.getByRole('button', { name: 'Check the whole record now', exact: true }).click(); seal.whole = await said('The whole record matches its seal.');
+    await p.evaluate(() => document.getElementById('seal-code')?.scrollIntoView({ block: 'center' })); // the panel may be drawn again meanwhile
+    await shot(p, 'accept-2d3-record-seal');
+    seal.wide = await p.evaluate(() => { const x = document.getElementById('panel'); return x.scrollWidth - x.clientWidth; });
+  } catch (error) { seal.failure = String(error.message).slice(0, 800); }
+  check('The activity record is sealed: a code copied from the board matches the record, and a changed code does not',
+    !seal.failure && seal.shape && seal.same && seal.different && seal.whole && seal.wide <= 0, seal);
+
   // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
   // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
@@ -1100,6 +1169,18 @@ let app;
   check('The Plugin Store installs a catalog plugin, runs its sandboxed tool and applies a plugin theme',
     reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
     themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
+  // Every button on the page, and one of each kind that this page may not show, against its own background.
+  const dim = await p.evaluate(() => {
+    const light = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((n) => { const v = n / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const probes = ['', 'primary', 'stop'].map((kind) => { const b = document.createElement('button'); b.className = kind; b.textContent = 'probe ' + kind; document.body.append(b); return b; });
+    const low = [...document.querySelectorAll('button')].map((b) => {
+      const s = getComputedStyle(b), [x, y] = [light(s.color), light(s.backgroundColor)].sort((m, n) => n - m);
+      return { name: b.textContent.trim().slice(0, 40), opaque: s.backgroundColor.startsWith('rgb('), ratio: Math.round((x + 0.05) / (y + 0.05) * 10) / 10 };
+    }).filter((b) => b.opaque && b.ratio < 4.5);
+    probes.forEach((b) => b.remove());
+    return low;
+  });
+  check('Every button stays readable under a plugin theme', themed.on && dim.length === 0, dim);
   await shot(p, 'accept-2e-plugin-store');
 
   // M10 Relay Tower: open the worker link on this computer, make a one-time join code, enroll a real
@@ -1462,6 +1543,42 @@ let app;
   check('Palm Court draws the mall, respects motion and consumes the wake key before the desk',
     returned && startCourt.colors > 10 && (startCourt.row === endCourt.row) === stillCourt,
     { returned, stillCourt, width: startCourt.width, moved: startCourt.row !== endCourt.row });
+  await p.check('#display-oledMinutes-1');
+  await p.waitForSelector('html[data-oled]');
+  const blackPreview = p.getByRole('button', { name: 'Preview black screen', exact: true });
+  await blackPreview.press('Enter');
+  const black = p.locator('#idle-court[open][data-black]');
+  await black.waitFor({ state: 'visible', timeout: 5000 });
+  const blank = await black.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.width >= innerWidth && rect.height >= innerHeight &&
+      getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)' &&
+      getComputedStyle(el.querySelector('canvas')).display === 'none';
+  });
+  // The DOM can report the new colour while capturePage still sees the
+  // previous compositor frame. Require two consecutive opaque black frames.
+  let blackFrames = 0, samples = 0;
+  const deadline = Date.now() + 3000;
+  do {
+    await p.waitForTimeout(100);
+    const allBlack = await app.evaluate(async ({ BrowserWindow }) => {
+      const image = await BrowserWindow.getAllWindows()[0].webContents.capturePage();
+      const pixels = image.toBitmap();
+      if (!pixels.length) return false;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] || pixels[i + 1] || pixels[i + 2] || pixels[i + 3] !== 255) return false;
+      }
+      return true;
+    });
+    samples++;
+    blackFrames = allBlack ? blackFrames + 1 : 0;
+  } while (blackFrames < 2 && Date.now() < deadline);
+  await p.keyboard.press('Escape');
+  const restored = await blackPreview.evaluate(el => document.activeElement === el);
+  await p.check('#display-oledMinutes-0');
+  await p.waitForSelector('html[data-oled]', { state: 'detached' });
+  check('OLED covers the window in black, restores focus and keeps the Palm Court interval',
+    blank && blackFrames === 2 && restored && await p.isChecked('#display-idleMinutes-5'), { blank, blackFrames, samples, restored });
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
     if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
@@ -1632,6 +1749,135 @@ let app;
     hired?.name === 'Ren' && hired.profession === 'Oracle' && crew.agents.some(a => a.id === hired.leadId) && keptHire &&
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
+
+  // Opens a form that sits in a disclosure, whichever way the page drew it. Waits for the
+  // disclosure itself, then reads whether it is open, so a slow first draw cannot be mistaken for a closed form.
+  const openForm = async (cls) => {
+    const d = p.locator('#panel details.' + cls);
+    await d.waitFor({ state: 'attached', timeout: 10000 });
+    if (!(await d.evaluate(el => el.open))) await d.locator('summary').click({ timeout: 10000 });
+  };
+
+  // Enterprise District: Ren's personnel file in the same HR Department. Four commendations support
+  // the first rank; promoting changes the name on the file and nothing about what Ren may do.
+  try {
+    const book = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPersonnel'));
+    const renBefore = (await hrState()).agents.find(a => a.id === chosenHire), tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#panel [data-personnel="' + chosenHire + '"] summary').click({ timeout: 10000 });
+    const lockedAtFirst = await p.getByRole('button', { name: 'Promote Ren to Junior Associate', exact: true }).isDisabled();
+    for (let i = 0; i < 4; i++) {
+      await p.fill('[aria-label="Review note for Ren"]', 'Checked in a real window, ' + (i + 1) + '.', { timeout: 10000 });
+      await click(p, 'Commend Ren');
+    }
+    await click(p, 'Promote Ren to Junior Associate');
+    const file = (await book()).files[chosenHire], renAfter = (await hrState()).agents.find(a => a.id === chosenHire), shownFile = await p.locator('#panel [data-personnel="' + chosenHire + '"]').innerText();
+    const parts = {
+      lockedAtFirst,
+      counted: file.xp.total === 60 && file.xp.count.commendations === 4 && file.reviews.length === 4,
+      promoted: file.rank.index === 1 && file.rank.name === 'Junior Associate',
+      shown: /junior associate/i.test(shownFile) && /change no tool, approval, budget or permission/i.test(shownFile),
+      // The owner lowers how far Ren may go from the same file; the harness holds the new level.
+      levelSet: await (async () => {
+        await p.selectOption('[aria-label="Autonomy level for Ren"]', '2');
+        await click(p, 'Set level for Ren');
+        const set = (await book()).files[chosenHire].autonomy;
+        return set.level === 2 && set.name === 'Drafting and local preparation' && !set.suspended;
+      })(),
+      grantedNothing: JSON.stringify([renAfter.provider, renAfter.departmentId, renAfter.leadId, renAfter.profession]) === JSON.stringify([renBefore.provider, renBefore.departmentId, renBefore.leadId, renBefore.profession]) &&
+        (await hrState()).tasks.length === tasksBefore,
+    };
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', false, String(e));
+  }
+
+  // Enterprise District: the Training Academy, from the same HR Department. An instruction is saved
+  // and then retired again, so the checks after this one run as they did before.
+  try {
+    const academy = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessAcademy'));
+    await click(p, 'Training Academy');
+    await openForm('academy-add');
+    await p.fill('[aria-label="New instruction title"]', 'Dates first', { timeout: 10000 });
+    await p.fill('[aria-label="New instruction words"]', 'Start every note with the date.');
+    await click(p, 'Save instruction');
+    const saved = (await academy()).instructions.find(x => x.title === 'Dates first'), shownAcademy = await p.locator('#panel').innerText();
+    await shot(p, 'training-academy');
+    await click(p, 'Retire Dates first');
+    const after = await academy();
+    const parts = {
+      saved: !!saved && saved.scope === 'colony' && saved.version === 1 && saved.status === 'active',
+      shown: /dates first/i.test(shownAcademy) && /no model is trained or tuned/i.test(shownAcademy),
+      retired: after.instructions.length === 0 && after.retired.some(x => x.title === 'Dates first'),
+    };
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', false, String(e));
+  }
+
+  // Enterprise District: the Treasury, from the Observatory's menu. A limit far above anything this
+  // run records is set and removed again, so no check after this one is held back by it.
+  try {
+    const treasury = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessTreasury'));
+    const usageSeen = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessUsage'));
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Treasury');
+    await p.locator('#panel table.treasury-use').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await treasury(), shownTreasury = await p.locator('#panel').innerText();
+    // The organization's row as the page draws it: today, this month, in total, each from the record,
+    // and nothing after the last figure on that row.
+    const shownRow = new RegExp('the organization\\s+' + ['day', 'month', 'total'].map(k => Number(before.report.organization[k].tokens).toLocaleString('en-US') + (before.report.organization[k].estimated ? ' \\(est\\.\\)' : '')).join('[ \\t]+') + '[ \\t]*(\\n|$)', 'i');
+    await openForm('treasury-add');
+    await p.fill('[aria-label="New limit in tokens"]', '900000000', { timeout: 10000 });
+    await click(p, 'Save new limit');
+    const set = (await treasury()).limits.find(l => l.scope === 'organization' && l.period === 'month');
+    await shot(p, 'treasury');
+    await click(p, 'Remove limit for The organization, each month');
+    const after = await treasury(), recorded = await usageSeen();
+    const total = Object.values(recorded.agents).reduce((n, a) => n + (a.tokensIn ?? 0) + (a.tokensOut ?? 0), 0);
+    const parts = {
+      shown: /cost: unknown/i.test(shownTreasury) && /no amount of money is shown/i.test(shownTreasury),
+      matchesTheRecord: before.report.organization.total.tokens === total,
+      pageShowsTheRecord: shownRow.test(shownTreasury),
+      set: !!set && set.tokens === 900000000 && set.reached === false && set.used === before.report.organization.month.tokens,
+      removed: after.limits.length === before.limits.length,
+    };
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', Object.values(parts).every(Boolean), { ...parts, total, shownTotal: before.report.organization.total.tokens });
+  } catch (e) {
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
+  // Founding the organization and writing a record go through the real window, bridge and harness.
+  try {
+    const orgNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessOrg'));
+    const workBefore = await hrState();
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Executive Headquarters');
+    const wasFounded = (await orgNow()).founded;
+    if (!wasFounded) {
+      await p.fill('[aria-label="Organization name"]', 'Acceptance Works', { timeout: 10000 });
+      await p.fill('[aria-label="Mission"]', 'Checked in a real window.');
+      await click(p, 'Found organization');
+    }
+    await p.locator('#panel summary', { hasText: 'Add to policies' }).click({ timeout: 10000 });
+    await p.fill('[aria-label="New policy title"]', 'Nothing ships unreviewed', { timeout: 10000 });
+    await click(p, 'Save new policy');
+    await shot(p, 'executive-headquarters');
+    const org = await orgNow(), workAfter = await hrState(), shown = await p.locator('#panel').innerText();
+    const policy = org.records.find(r => r.kind === 'policy' && r.title === 'Nothing ships unreviewed');
+    // The page's headings are drawn in capitals, so what is shown is compared without regard to case.
+    const seen = (x) => shown.toLowerCase().includes(String(x).toLowerCase());
+    const parts = {
+      founded: org.founded && /^[0-9a-f-]{36}$/.test(org.id) && (wasFounded || org.name === 'Acceptance Works'),
+      saved: !!policy && policy.revision === 1,
+      shown: seen(org.name) && seen('Nothing ships unreviewed') && seen('Policies (' + org.counts.records.policy + ')'),
+      startedNothing: workAfter.tasks.length === workBefore.tasks.length && workAfter.agents.length === workBefore.agents.length,
+    };
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work',
+      Object.values(parts).every(Boolean), { ...parts, wasFounded, tasks: [workBefore.tasks.length, workAfter.tasks.length] });
+  } catch (e) {
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work', false, String(e));
+  }
 
   // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As
   // above, only the system's file dialog is stood in for; the panel, the bridge and the harness are real.
@@ -1828,6 +2074,8 @@ let app;
       cleared?.body?.cmd === 'SET_ACTIVITY' && !('activity' in cleared.body.args) && gone?.gone === true, { cleared, gone, quitMs: Date.now() - quitAt });
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
+
+  await tryDeparture({ launch, closeForRelaunch, check, shot, errors, onApp: (opened) => { app = opened; } });
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);

@@ -2,7 +2,7 @@
 
 For other editions see [Godot 2D](../editions/godot/UPDATE_CENTER.md) and [Godot 3D](../editions/godot-3d/README.md).
 
-Open **Desktop → System Update Center**, the Midnight district, or Maintenance. The current installed edition/version/platform/architecture are shown. There is no background check, auto-download, installer, auto-restart or auto-publish workflow. Existing offline use remains the default.
+Open **Desktop → System Update Center**, the Midnight District, Maintenance, or the Technology District’s System Diagnostics Laboratory in the Infinite City. The laboratory still links to Staff Tower for tool and transcript diagnostics. The current installed edition/version/platform/architecture are shown. There is no background check, auto-download, installer, auto-restart or auto-publish workflow. Existing offline use remains the default.
 
 1. **Check official GitHub release**, followed by approval in the native Cancel-default confirmation dialog, explicitly requests public metadata from `https://api.github.com/repos/crabmane/liminal-os/releases/latest` with no authentication, cookies, profile data, project files or prompts. Ordinary GitHub/network service metadata such as your IP address may be visible. TLS certificate verification is explicitly required even if the ambient Node.js setting defaults to insecure verification. The request has an eight-second overall deadline and 1 MiB response cap, and does not follow redirects or retry automatically. A missing public stable release (HTTP 404) offers nothing; drafts, prereleases, unknown tag shapes, invalid responses and unavailable network states never offer an update. The source may be ahead of published stable versions without needing a downgrade.
 

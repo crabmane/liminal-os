@@ -74,6 +74,7 @@ export async function updatePanel({call,open,node,button,text,row,box}){
     row(check),status,detail,
     node('h3','Before manually upgrading'),text('Use Maintenance to back up each world. Save the separate project workspaces and a private copy of the old profile while the app and workers are closed. Keep the old app and backup. Unpack a verified package beside the old version, do not overwrite it.'),
     text('Try the new app with a disposable profile first. A newer version can migrate your profile; do not open migrated data with the old app. Normal platform security must stay enabled. Unsigned previews and matching checksums are not proof of authenticity.',true),
-    row(button('Open Maintenance for world backup',()=>open('maintenance'))));
+    row(button('Open Maintenance for world backup',()=>open('maintenance')),
+      button('Open Staff Tower for tool and transcript diagnostics',()=>open('staff'))));
   return out;
 }

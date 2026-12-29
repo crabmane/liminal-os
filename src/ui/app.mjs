@@ -6,6 +6,9 @@ import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { hrPanel } from './hr-panel.mjs';
+import { hqPanel } from './hq-panel.mjs';
+import { academyPanel } from './academy-panel.mjs';
+import { treasuryPanel } from './treasury-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
@@ -27,7 +30,7 @@ import { weatherDesk } from './weather.mjs';
 import { settingsPanel } from './settings-panel.mjs';
 import { idleCourt } from './idle-court.mjs';
 import { createArrival } from './cinematic.mjs';
-import { applyDisplay, currentDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
+import { applyDisplay, currentDisplay, currentSky, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -39,6 +42,9 @@ import { ecosystemPanel } from './ecosystem-panel.mjs';
 import { mountWorlds } from './worlds-panel.mjs';
 import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
 import { scoutPanel } from './scout-panel.mjs';
+import { cityView } from './city/view.mjs';
+import { cityPanel } from './city/panel.mjs';
+import { stationPanel } from './station-panel.mjs';
 
 const $ = (id) => document.getElementById(id);
 const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
@@ -91,6 +97,15 @@ let mode='colony', chosen='nexus', cview={x:0,y:0,zoom:1}, cfit=null;
 const layers=new Set(['concourse','transit','hidden']);
 const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
 const HOOD_DOOR=[8,13];
+// The Infinite City: a 3D view over the map area. It opens the same panels as everything else.
+const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,saidAgo:()=>performance.now()-(say.at??-Infinity),world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
+  room:(id)=>{cityDesk.close();enterPlace(id);},closed:()=>{$('city-open')?.setAttribute('aria-pressed','false');}}):null;
+// A city building opens a panel the same way a district does; an expansion gate also says which side.
+function openCityApp(id,arg=null){
+  if(id==='expansion'){const g=GATES.find((x)=>x.side===arg)??GATES[0];expansion={side:g.side,station:g.from};}
+  openPanel(id);
+}
+$('city-open')?.addEventListener('click',()=>{const on=!cityDesk?.active();$('city-open').setAttribute('aria-pressed',String(on));void cityDesk?.toggle();});
 const near=(a,b,r)=>Math.abs(a[0]-b[0])<=r&&Math.abs(a[1]-b[1])<=r;
 
 function node(tag,text,attrs={}) {
@@ -224,7 +239,9 @@ tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
 clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)resumeDesk();});
 court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();});
-function say(msg=''){ notes.textContent=msg; }
+// say.at is when the notice line last changed: a part that speaks unasked (the city's hint to a slow
+// device) waits for a quiet moment instead of replacing what an action just said.
+function say(msg=''){ notes.textContent=msg; say.at=performance.now(); }
 async function refresh(){
   const prior=data.worldId, priorPaused=data.paused;
   data=await call('summary');
@@ -238,6 +255,7 @@ async function refresh(){
   data.crew=await crewFor(selected);
   data.casebook=await caseFor();
   try{data.research=await call('researchList');}catch{data.research=[];}
+  void cityDesk?.refresh();
 }
 // The optional case is fiction kept in the colony save; if it cannot load, nothing else changes.
 async function caseFor(){
@@ -857,11 +875,12 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony','automation','lab','market','relay','hr'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
 function closeOverlay(){
+  if(cityDesk?.active()){overlay=null;say('');render();void cityDesk.open();return;}
   if(mode==='colony'){overlay=null;say('');render();focusTitle();return;}
   if(locate(...pos)){overlay=null;room='passage';say('');render();focusTitle();}
   else go('atrium');
@@ -873,7 +892,7 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   if(id==='scout'){
     // A passive refresh can install the next world's summary before the
     // old panel is replaced. Never let the old controls acquire that scope.
@@ -901,7 +920,7 @@ function mountSection(holder,id){
       });
     };
   }
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,updates:updatePanel,scout:scoutPanel};
+  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,updates:updatePanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -976,6 +995,9 @@ async function sourceShare(host,r){
       say('Summary offered. Open World Directory in the destination and approve it there.');
     }),true)));
 }
+// Every panel the console can show, by id. A city building opens one of these or says it is not built yet.
+const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',updates:'System Update Center · manual releases',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+const hasPanel=(id)=>Object.hasOwn(captions,id);
 function render(live=false){
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
@@ -987,14 +1009,13 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',updates:'System Update Center · manual releases',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
     const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
-    const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
+    const way=cityDesk?.active()?'Back to the city':mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
     // back as they are when neither has changed, so the keyboard stays there; anything else draws
     // them again.
@@ -1017,9 +1038,9 @@ function render(live=false){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Station desktop',()=>openPanel('desktop'),true)),row(button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Station desktop',()=>openPanel('desktop'),true)),row(button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Executive Headquarters',()=>openPanel('hq')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
-      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance')),button('Scout tools',()=>openPanel('scout'))));
+      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance')),button('Scout tools',()=>openPanel('scout')),button('Station Board',()=>openPanel('station'))));
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
       row(button('Claim sample',()=>act(async()=>{selected=(await call('claim','single')).id; say('Storefront claimed.');}),true),
@@ -1191,6 +1212,7 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
+  if(message?.seal){if(message.worldId===data.worldId)say('This world\u2019s activity record does not match its seal. The Station Board says where.');return;}
   if(message&&message.worldId===data.worldId){
     const cue=cueFor(message.event);
     if(cue)playCue(cue);
@@ -1199,6 +1221,9 @@ window.mall?.onHarness?.((message)=>{
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
+    // The city shows recorded state: an event of this world is the moment to read it again,
+    // so a window lights or an agent sits down now and not at the city's next look.
+    if(cityDesk?.active())void cityDesk.readLive?.();
     if(busy)return;
     const d=data, project=selected;
     try{
@@ -1240,6 +1265,8 @@ window.addEventListener('keydown',(e)=>{
   }
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
+  // Inside the city view its own keys apply; only the app-wide ones pass.
+  if(cityDesk?.active()&&e.target?.closest?.('#city-layer')&&!['F6','Escape','?'].includes(k))return;
   if(k==='F6'){e.preventDefault();cycleRegion(e.shiftKey?-1:1);return;}
   if(k==='Escape'&&!typing(e.target)){
     if(picked){picked=null;renderMap();renderShell();return;}
@@ -1321,12 +1348,13 @@ fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   await refresh(); render(); fit();
-  const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
+  const interrupted = () => arrival.active() || busy || !!drag ||
     !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+  const blocked = () => interrupted() || finder.active();
   retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
     snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
       receipts:data.receipts.length, paused:data.paused}) });
-  screensaver = idleCourt(window, () => retro?.active() || blocked());
+  screensaver = idleCourt(window, () => currentDisplay().oledMinutes ? interrupted() : retro?.active() || blocked());
   await arrival.start();
 }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }
