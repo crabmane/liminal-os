@@ -73,3 +73,44 @@ test('rounded travel-time ties preserve the existing walking then subway prefere
   assert.equal(subway.subway.minutes, subway.monorail.minutes);
   assert.equal(subway.best, 'subway');
 });
+
+test('one-change monorail planning offers two selectable monotonic legs, not an unavailable direct ride', () => {
+  const edits = { ...city.emptyEdits(), districts: { outer_8_1: { name: 'Transfer Yard' } } };
+  for (const [a, b, via, direction] of [[5, 10, 8, 'east'], [-5, -10, -8, 'west'], [0, 6, 3, 'east'], [3995, 4000, 3998, 'east'], [-3995, -4000, -3998, 'west']]) {
+    const from = stop(a, edits), to = stop(b, edits);
+    const route = city.routeTo(SEED, edits, at(from), building(to));
+    assert.equal(route.best, 'monorail-transfer');
+    assert.equal(route.monorail, null);
+    const transfer = route.monorailTransfer;
+    assert.deepEqual([transfer.from.grid, transfer.via.grid, transfer.to.grid], [a, via, b]);
+    const firstMenu = city.monorailStops(SEED, edits, a);
+    assert.ok(!firstMenu.some(s => s.grid === b));
+    assert.ok(firstMenu.some(s => s.grid === via));
+    assert.ok(city.monorailStops(SEED, edits, via).some(s => s.grid === b));
+    assert.equal(transfer.rideMinutes, Math.round((3 + Math.abs(to.x - from.x) / 13 / 60) * 10) / 10);
+    assert.match(route.words, /^By monorail with one change:/);
+    assert.ok(route.words.includes('Board again at its lift'));
+    assert.ok(route.words.includes('stops ' + direction));
+    if (via === 8) assert.ok(route.words.includes('Transfer Yard'));
+    assert.deepEqual(city.routeTo(SEED, edits, at(from), building(to)), route);
+  }
+});
+
+test('one-change planning refuses impossible legs, preserves direct routes and prefers faster alternatives', () => {
+  for (const [a,b] of [[5,12],[-5,-12],[3990,4000],[-3990,-4000]]) {
+    const route = city.routeTo(SEED, null, at(stop(a)), building(stop(b)));
+    assert.equal(route.monorail, null);
+    assert.equal(route.monorailTransfer, null);
+    assert.notEqual(route.best, 'monorail-transfer');
+  }
+  // The real menu deliberately includes finite core stops even from remote stations.
+  const direct = city.routeTo(SEED, null, at(stop(10)), building(stop(5)));
+  assert.equal(direct.best, 'monorail');
+  assert.equal(direct.monorailTransfer, null);
+  const from = { x: stop(5).x, z: stop(5).door.z + 900 };
+  const to = { door: [stop(10).x, stop(10).door.z + 900] };
+  const slower = city.routeTo(SEED, null, from, to);
+  assert.ok(slower.monorailTransfer);
+  assert.ok(slower.subway.minutes < slower.monorailTransfer.minutes);
+  assert.notEqual(slower.best, 'monorail-transfer');
+});

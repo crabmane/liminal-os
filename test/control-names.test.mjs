@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
+import { awaitPassedCheck } from './check-fixture.mjs';
 import { HarnessHub } from '../src/harness/desktop.js';
 import { namer, nameAll } from '../src/ui/names.mjs';
 import { hqPanel } from '../src/ui/hq-panel.mjs';
@@ -281,7 +282,10 @@ async function world(t) {
   api.harnessRepoInit(projectId);
   for (const name of ['test', 'lint']) {
     const check = harness.dev.saveCheck(null, { projectId, name, program: 'node', args: ['--version'], timeoutSeconds: 60, ask: true });
-    for (let i = 0; i < 2; i++) { api.harnessCheckRun(check.id); await new Promise((r) => setTimeout(r, 150)); }
+    for (let i = 0; i < 2; i++) {
+      const { id } = api.harnessCheckRun(check.id);
+      await awaitPassedCheck(api, id);
+    }
   }
   assert.equal(api.harnessState().tasks.filter((x) => x.status === 'queued' && x.goal === 'Later.').length, 2, 'two tasks wait in the queue');
   // A check with two runs still going, and two workers of one name, each both enrolled and revoked.

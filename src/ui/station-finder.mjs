@@ -75,14 +75,17 @@ export function matches(entries, query, recent = []) {
 export function stationFinder({ node, snapshot, navigate }) {
   const get = id => document.getElementById('finder-' + id);
   const dialog = get('dialog'), input = get('query'), list = get('results');
-  const route = get('route'), preview = get('preview'), clear = get('clear');
+  const route = get('route'), action = get('action'), preview = get('preview'), clear = get('clear');
   let recent = [], entries = [], results = [], index = 0, origin;
-  let calculated = false, command = null;
+  let calculated = false, command = null, drawnQuery = null;
+  function clearAction() { action.hidden = true; action.textContent = ''; }
   function reset() {
     if (dialog.open) dialog.close();
     entries = results = [];
     calculated = false;
     command = null;
+    clearAction();
+    drawnQuery = null;
     route.textContent = 'Show boarding card';
     origin = null;
     list.replaceChildren();
@@ -96,6 +99,11 @@ export function stationFinder({ node, snapshot, navigate }) {
     index = next;
     const item = results[index];
     route.hidden = !item?.plan;
+    clearAction();
+    if (item) {
+      action.hidden = false;
+      action.textContent = ({ App: 'Open ', Crew: 'Inspect ', District: 'Visit ' })[item.kind] + item.label;
+    }
     if (!item) {
       input.removeAttribute('aria-activedescendant');
       preview.textContent = 'No matches. Try an app code, district number or crew name.';
@@ -111,7 +119,7 @@ export function stationFinder({ node, snapshot, navigate }) {
       item.stop ? 'At this station · ' + item.stop.name : 'Available directly from the desktop.';
   }
   function choose(item, trip = false) {
-    if (!dialog.open || !item) return;
+    if (!dialog.open || !item || drawnQuery !== input.value) return;
     const now = snapshot();
     if (now.world !== origin.world) { forget(); return; }
     // A ride might have ended, or a person moved or left, since typing began.
@@ -125,6 +133,8 @@ export function stationFinder({ node, snapshot, navigate }) {
     navigate(fresh, trip);
   }
   function draw(keep) {
+    drawnQuery = input.value;
+    clearAction();
     const calculation = commandCalculation(input.value);
     const phrase = panelCommand(input.value);
     command = null;
@@ -178,7 +188,7 @@ export function stationFinder({ node, snapshot, navigate }) {
   function refresh() {
     if (!dialog.open) return;
     const next = snapshot();
-    if (command && next.world !== command.world) { forget(); return; }
+    if (origin && next.world !== origin.world) { forget(); return; }
     origin = next;
     entries = directory(origin);
     draw(results[index]?.key);
@@ -191,6 +201,9 @@ export function stationFinder({ node, snapshot, navigate }) {
   get('close').addEventListener('click', reset);
   dialog.addEventListener('cancel', e => { e.preventDefault(); reset(); });
   clear.addEventListener('click', () => { recent = []; draw(); input.focus(); });
+  action.addEventListener('click', () => {
+    if (!calculated && !command && !action.hidden) choose(results[index]);
+  });
   route.addEventListener('click', () => {
     if (!command) { choose(results[index], true); return; }
     if (!dialog.open || command.query !== input.value) return;

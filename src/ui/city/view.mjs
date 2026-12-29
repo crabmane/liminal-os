@@ -17,13 +17,14 @@ import { hexRgb } from './math.mjs';
 import { drawFolk } from './folk.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { padThroughCover } from './pad.mjs';
+import { streetSpotAt, monorailLanding } from './street-stop.mjs';
 import { travelMenu, buildingCard, personCard } from './hud.mjs';
 import { lampGame } from './game.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries, buildingById, roomPieces,
-  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
+  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busLine, busLineName, traffic,
   MONORAIL, monorailStop, monorailNear, monorailStops, monorailWords, monorailEntries, monorailCars, monorailRide,
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
   scenesOf, scenesAt, overlayOf, OVERLAYS, OVERLAY_WORDS,
@@ -529,14 +530,14 @@ export function cityView(ctx) {
       const here = spot.stop;
       rideList = monorailStops(saved.seed, saved.edits, here.grid).filter((s) => s.id !== here.id).sort((a, b) => Math.abs(a.grid - here.grid) - Math.abs(b.grid - here.grid) || a.grid - b.grid).map((s) => { const words = monorailWords(here, s);
         return { kind: 'monorail', label: `${s.name} · ${words}`, hay: s.name + ' monorail stop', go: () => startRide(monorailRide(here.x, s.x, MONORAIL.z + (s.x >= here.x ? MONORAIL.side : -MONORAIL.side), MONORAIL.top + 0.8), `Monorail to ${s.name}`,
-          () => { [player.x, player.z] = settle(ground, s.door.x, s.door.z + 1.5); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudNow(); ctx.say(`You rode the monorail ${words} to ${s.name}. A ride is a change of place; no time passed.`); }) }; });
+          () => { [player.x, player.z] = monorailLanding(world, ground, saved.seed, saved.edits, s); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudNow(); ctx.say(`You rode the monorail ${words} to ${s.name}. A ride is a change of place; no time passed.`); }) }; });
       rides.show();
     }
   }
   // Fast travel to a monorail stop: in front of its lift, on the walk under the line.
   function goToMonorail(stop) {
     dropRide(); leave(true);
-    [player.x, player.z] = settle(world, stop.door.x, stop.door.z + 1.5);
+    [player.x, player.z] = monorailLanding(world, ground, saved.seed, saved.edits, stop);
     player.yaw = 0; player.pitch = 0; view.pan = [0, 0];
     if (mode() === 'free') setMode('first');
     hudNow(); focusView();
@@ -844,18 +845,7 @@ export function cityView(ctx) {
     return best;
   }
   // The transit thing within reach on the street, if any: a station's stairs (in front of them) or a bus stop.
-  function spotNear() {
-    const cx = chunkOf(player.x), cz = chunkOf(player.z), block = world.block(cx, cz);
-    if (block.entrance) {
-      const d = Math.hypot(block.entrance.x - player.x, block.entrance.z + 5 - player.z);
-      if (d <= 4) { const st = stationNear(saved.seed, saved.edits, player.x, player.z); return { kind: 'stairs', id: st.id, station: st, distance: d, label: `Stairs down to ${st.name} station` }; }
-    }
-    const stop = block.props.some((p) => p.part === 'bus_stop' && !p.owner && Math.hypot(p.x - player.x, p.z - player.z) <= 3.5) ? busStop(saved.seed, saved.edits, cx, cz) : null;
-    if (stop && !stop.closed) return { kind: 'bus', id: stop.id, stop, distance: Math.hypot(stop.x - player.x, stop.z - player.z), label: `Take ${busLineName(stop.line)} from this stop` };
-    const mono = monorailNear(saved.seed, saved.edits, player.x, player.z);
-    if (mono) return { kind: 'monorail', id: mono.id, stop: mono, distance: Math.hypot(mono.door.x - player.x, mono.door.z - player.z), label: `Take the monorail from ${mono.name}` };
-    return null;
-  }
+  function spotNear() { return streetSpotAt(world, saved.seed, saved.edits, player.x, player.z); }
   function refreshHud(now) {
     // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
     const sound = ctx.display?.()?.sound ?? null;

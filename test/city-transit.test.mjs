@@ -308,3 +308,33 @@ test('the building card offers a real direct bus route from a generated stop', a
   assert.match(ui.layer.querySelector('.city-card-route').textContent, /^By bus:.*Bus W3 south/);
   assert.equal(ui.layer.querySelector('.city-card-route').textContent, city.routeTo(SEED, null, ui.view.where(), far).words);
 });
+
+test('the building card plans a one-change monorail journey and both rides are offered at their lifts', async () => {
+  const ui = open3d();
+  ui.layer.ownerDocument.documentElement.dataset.motion = 'reduce';
+  const start = city.monorailStop(SEED, null, 0), end = city.monorailStop(SEED, null, 6);
+  const building = city.blockOf(SEED, ...end.block, null).buildings[0];
+  await ui.view.open(); ui.tick(2);
+  assert.equal(ui.view.stand(start.door.x, start.door.z + 1.5), true); ui.tick(2);
+  const route = city.routeTo(SEED, null, ui.view.where(), building);
+  assert.equal(route.best, 'monorail-transfer');
+  ui.view.card.show(building);
+  assert.equal(ui.layer.querySelector('.city-card-route').textContent, route.words);
+  ui.view.card.close();
+  assert.equal(ui.layer.dataset.near, start.id, 'the first lift is the real interaction target');
+  ui.key('e'); ui.tick(2);
+  assert.equal(ui.menu().hidden, false, 'first boarding menu opens');
+  assert.ok(!ui.stops().some(s => s.startsWith(end.name + ' ·')));
+  ui.pick(route.monorailTransfer.via.name + ' ·');
+  const via = route.monorailTransfer.via;
+  const where = () => ui.view.where();
+  assert.ok(Math.hypot(where().x - via.door.x, where().z - via.door.z) < 3.5);
+  assert.equal(ui.menu().hidden, true, 'the first menu closed');
+  assert.equal(ui.layer.dataset.near, via.id, 'the transfer lift wins over a nearby shop door');
+  ui.key('e'); ui.tick(2);
+  assert.equal(ui.menu().hidden, false, 'second lift really opens its boarding menu');
+  ui.pick(end.name + ' ·');
+  assert.ok(Math.hypot(where().x - end.door.x, where().z - end.door.z) < 3.5);
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
+  ui.view.close();
+});

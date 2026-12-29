@@ -32,7 +32,7 @@ test('role presets are editable drafts; explicit hire records class without new 
   const lead=api.harnessAgentCreate({name:'Lead',profession:'Architect',provider:{kind:'scripted'}});
   api.harnessAutonomySet(lead.id,0,api.harnessPersonnel().files[lead.id].revision);
   const state=api.harnessState(),registry=api.harnessClasses();
-  const app=hiringApplication(page(api),state,registry,[lead],true),nodes=walk(app);
+  const app=hiringApplication(page(api),state,registry,[lead],true,api.harnessUsage()),nodes=walk(app);
   const field=label=>nodes.find(n=>n.attrs['aria-label']===label);
   const template=field('Hiring role template'),job=field('Sub-agent profession'),cls=field('Hiring professional class'),name=field('Sub-agent name');
   assert.equal(template.children.length,10);
@@ -61,4 +61,38 @@ test('role presets are editable drafts; explicit hire records class without new 
   assert.throws(()=>api.harnessHire({leadId:lead.id,name:'Bad',profession:'Oracle',classId:'unknown'}),/listed professional class/);
   assert.throws(()=>api.harnessHire({leadId:lead.id,name:'Bad',profession:'Oracle',classId:'researcher',provider:{kind:'scripted'}}),/Choose a lead/);
   assert.equal(api.harnessState().agents.length,before);
+});
+
+test('hire lead choices show actual team open tasks, independent of the capped recent list', async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-hire-workload-'));
+  const hub=new HarnessHub();
+  t.after(()=>{hub.closeAll();fs.rmSync(root,{recursive:true,force:true});});
+  const api=hub.actions(()=>({id:'workload-world',root,paused:true}));
+  const lead=api.harnessAgentCreate({name:'Busy Lead',profession:'Architect',provider:{kind:'scripted'}});
+  const other=api.harnessAgentCreate({name:'Quiet Lead',profession:'Oracle',provider:{kind:'scripted'}});
+  const staff=api.harnessHire({name:'Report',profession:'Oracle',leadId:lead.id});
+  const former=api.harnessHire({name:'Former',profession:'Oracle',leadId:lead.id});
+  const p=api.harnessProjectCreate({name:'Work'});
+  const make=(a,n)=>api.harnessTaskCreate({agentId:a.id,projectId:p.id,title:'Task '+n,goal:'Private task goal'});
+  for(let i=0;i<52;i++)make(staff,i);
+  make(lead,'lead');
+  const cancelled=make(lead,'cancelled');
+  await api.harnessCancel(cancelled.id);
+  make(former,'former');
+  api.harnessFire(api.harnessReviewFiring(former.id));
+  const snapshot=api.harnessState(),usage=api.harnessUsage();
+  assert.equal(snapshot.tasks.length,50);
+  const app=hiringApplication(page(api),snapshot,api.harnessClasses(),[lead,other],true,usage);
+  const nodes=walk(app);
+  const chooser=nodes.find(n=>n.attrs['aria-label']==='Lead agent');
+  const readout=nodes.find(n=>Object.hasOwn(n.attrs,'data-hr-workload'));
+  assert.match(chooser.children[0].text,/53 team open/);
+  assert.match(chooser.children[1].text,/0 team open/);
+  assert.equal(readout.textContent,'Recorded open tasks: 1 for lead; 52 for 1 active direct report(s).');
+  chooser.value=other.id; chooser.listeners.change();
+  assert.equal(readout.textContent,'Recorded open tasks: 0 for lead; 0 for 0 active direct report(s).');
+  assert.ok(!JSON.stringify(nodes).includes('Private task goal'));
+  assert.equal(api.harnessState().agents.length,3);
+  assert.deepEqual(api.harnessUsage(),usage);
+  assert.equal(api.harnessState().tasks.length,50);
 });

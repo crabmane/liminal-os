@@ -27,7 +27,7 @@ export async function hrPanel(ctx) {
   const use=await call('harnessUsage');
   const registry=await call('harnessClasses');
   const book=await call('harnessPersonnel');
-  out.append(hiringApplication(ctx,state,registry,leads,!staff.length));
+  out.append(hiringApplication(ctx,state,registry,leads,!staff.length,use));
   out.append(node('h3','Lead professional classes'));
   for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),personnelFile(ctx,book,a,true)));
   const actionsFor=(a,card)=>{

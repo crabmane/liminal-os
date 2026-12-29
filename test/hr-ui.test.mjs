@@ -34,6 +34,8 @@ test('Residential HR desk hires, assigns, confirms firing and rehires on the act
   document.querySelector('#district-strip [data-district="residential"]').click();
   btn('HR Department').click();
   await until(() => btn('Hire sub-agent'));
+  assert.match(panel.querySelector('[aria-label="Lead agent"]').textContent,/0 team open/);
+  assert.match(panel.querySelector('[data-hr-workload]').textContent,/Recorded open tasks: 0 for lead; 0 for 0 active direct report/);
   const preset = panel.querySelector('[aria-label="Hiring role template"]');
   for (const opt of preset.querySelectorAll('option[selected]')) opt.removeAttribute('selected');
   preset.querySelector('option[value="researcher"]').setAttribute('selected','');
