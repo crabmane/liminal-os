@@ -73,7 +73,7 @@ function drive(source, profile) {
     const { LayoutStore } = core('layout'), { StaffDesk } = core('staff'), { Ecosystem } = core('ecosystem');
     const { ConstructionStore } = core('construction'), { Colony } = core('colony'), { CrewLife } = core('crew-life');
     const { Casebook } = core('casebook'), { ColonyExpansion } = core('colony-expansion'), { ColonyResearch } = core('colony-research');
-    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph');
+    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph'), { CityStore } = core('city-store');
     if (!LayoutStore) return {};
     const layout = new LayoutStore(world.root);
     const staff = new StaffDesk(world.root, {
@@ -85,6 +85,7 @@ function drive(source, profile) {
     const colony = Colony ? new Colony(world.root) : null;
     const set = { layout, staff, eco, colony,
       build: ConstructionStore ? new ConstructionStore(layout) : null,
+      city: CityStore ? new CityStore(layout) : null,
       life: CrewLife ? new CrewLife(colony.db) : null,
       casebook: Casebook ? new Casebook(colony.db) : null,
       expansion: ColonyExpansion ? new ColonyExpansion(colony.db) : null,
@@ -113,6 +114,35 @@ function drive(source, profile) {
   step('wing', can(m.layout, 'wingSet'), () => { m.layout.wingSet(SEED, [3, -2], 'sofa'); m.layout.wingSet(SEED, [4, -2], 'lamp'); });
   step('wing-many', can(m.layout, 'wingSetMany'), () => m.layout.wingSetMany(SEED, [[5, -2], [6, -2], [3, -2]], 'plant'));
   step('building', !!m.build, () => { m.build.build(SEED, [7, 3], { kind: 'server_room' }); m.build.build(SEED, [8, 3], { kind: 'commons' }); });
+  step('city', !!m.city, () => { m.city.alter('central.city-hall', { name: 'Town Hall' }); m.city.place({ name: 'Annex', type: 'vacant', style: 'house', floors: 2, x: 212, z: -236, w: 8, d: 8 }); });
+  // City building tools: a placed building turned, an agent given a workplace, an outer district named, a block
+  // laid out, a theme, a street part, and one imported model standing in the street (a part of the app's own kit).
+  step('city-build', can(m.city, 'addModel'), () => {
+    m.city.move(m.city.state().edits.buildings[0].id, { rot: 1 });
+    m.city.assign('agent-sample', 'central.city-hall');
+    m.city.nameDistrict('outer_4_0', { name: 'Harbour', color: '#7fb8d9' });
+    m.city.landscape(8, -3, { pattern: 'park', street: 'walk' });
+    m.city.setTheme('dusk');
+    m.city.addProp({ part: 'bench', x: 232, z: -216, rot: 1 });
+    const model = m.city.addModel('Awning', new Uint8Array(fs.readFileSync(path.join(source, 'assets', 'city', 'kit', 'awning.glb'))));
+    m.city.placeModel({ asset: model.id, x: 236, z: -226 });
+  });
+  // The city past its first plan: an outer district zoned by its owner, and one unmarked passage found.
+  step('city-expand', can(m.city, 'found'), () => {
+    m.city.nameDistrict('outer_4_0', { name: 'Harbour', color: '#7fb8d9', zone: 'suburb' });
+    const contract = require(path.join(source, 'src', 'core', 'city', 'index.mjs')), now = m.city.state();
+    m.city.found([...contract.passagesOf(now.seed, now.edits, 0, 0).keys()][0]);
+  });
+  // A room furnished by its owner: one piece of the kit stood in it and one generated piece taken out.
+  step('city-rooms', can(m.city, 'furnish'), () => {
+    m.city.furnish('central.user-settings', { part: 'sofa', x: 4, z: 15, rot: 1 });
+    m.city.unfurnish('central.user-settings', 'desk@6,6');
+  });
+  // An agent with a home of the owner's choosing and clothing chosen for its character.
+  step('city-persons', can(m.city, 'dress'), () => {
+    m.city.house('agent-1', 'central.user-settings');
+    m.city.dress('agent-1', { top: 2, bottom: 4, hat: 'cap' });
+  });
 
   step('pack', can(m.eco, 'install'), () => {
     for (const version of ['1.0.0', '1.1.0']) {

@@ -14,6 +14,10 @@ const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
+const { CityStore } = require('../core/city-store');
+const { readChosen } = require('../core/chosen-file');
+const cityPrefs = require('../core/city-prefs');
+const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
@@ -75,7 +79,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -103,6 +107,8 @@ const hub=new HarnessHub({
     return selected.canceled?null:selected.filePaths?.[0]??null;
   },
 });
+// Building types of the plugins switched on in the active world, told to the city contract before a city call that reads or checks a type.
+const cityTypes=()=>{try{cityContract.setPluginTypes(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.plugins.cityBuildings());}catch{cityContract.setPluginTypes([]);}};
 const stationWorld=(id)=>{const w=hub.worlds.get(id);return w&&{id,root:path.dirname(w.harness.folder),harness:w.harness,runner:w.runner};};
 // The activity record's seal: a changed or missing event is told to the window once, then shown on the Station Board.
 const seal=sealApi({
@@ -304,6 +310,97 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
+  // before anything is saved; files are chosen in the system's own dialogs and never by path.
+  // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
+  cityPrefsGet:()=>cityView,
+  cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
+  cityState:()=>{cityTypes();return tools().city.state();},
+  cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
+  cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
+  cityRemove:(id)=>tools().city.remove(id),
+  cityMove:(id,to)=>tools().city.move(id,to),
+  cityAssign:(agentId,buildingId)=>tools().city.assign(agentId,buildingId),
+  cityHome:(agentId,buildingId)=>tools().city.house(agentId,buildingId),
+  cityWear:(agentId,wear)=>tools().city.dress(agentId,wear),
+  cityDistrict:(id,change)=>tools().city.nameDistrict(id,change),
+  cityBlock:(cx,cz,change)=>tools().city.landscape(cx,cz,change),
+  cityTheme:(id)=>tools().city.setTheme(id),
+  // One of the example layouts that ship with the app (src/core/city/templates.mjs), grown on this city's own seed.
+  cityExample:(id)=>{const e=cityContract.exampleOf(id);if(!e)throw Error('No such example layout.');const store=tools().city;cityTypes();return store.import(JSON.stringify({...e.layout,seed:store.read().seed}));},
+  // The owner's own 3D models. The file is chosen in a native dialog and read here, never by the window;
+  // the city's guarded reader checks it before anything is kept (src/core/city/glb.mjs).
+  cityModels:()=>tools().city.models(),
+  cityModelImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a 3D model',properties:['openFile'],filters:[{name:'Binary glTF',extensions:['glb']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    // One opened handle answers for the file's kind, size and bytes (src/core/chosen-file.js).
+    const file=selected.filePaths[0], bytes=readChosen(file,cityContract.LIMITS.assetBytes);
+    if(!bytes)throw Error('Choose a .glb file of at most 2 MB.');
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.addModel(path.basename(file).replace(/\.glb$/i,'').replace(/[^A-Za-z0-9 _.-]/g,' ').trim().slice(0,60)||'Model',bytes);
+  },
+  cityFound:(id)=>tools().city.found(id),
+  cityModelMesh:(id)=>tools().city.modelMesh(id),
+  cityModelRemove:(id)=>tools().city.removeModel(id),
+  cityModelPlace:(input)=>tools().city.placeModel(input),
+  cityModelUnplace:(id)=>tools().city.unplaceModel(id),
+  cityProp:(input)=>tools().city.addProp(input),
+  cityPropRemove:(id)=>tools().city.removeProp(id),
+  cityRoomAdd:(id,piece)=>tools().city.furnish(id,piece),
+  cityRoomMove:(id,ref,to)=>tools().city.refurnish(id,ref,to),
+  cityRoomRemove:(id,ref)=>tools().city.unfurnish(id,ref),
+  cityRoomClear:(id)=>tools().city.clearRoom(id),
+  cityRestore:(id)=>tools().city.restore(id),
+  citySeed:(seed)=>tools().city.setSeed(seed),
+  cityUndo:()=>tools().city.undo(),
+  cityReset:()=>tools().city.reset(),
+  cityLog:()=>tools().city.log(50),
+  cityExport:async()=>{
+    const store=tools().city, text=store.export();
+    const selected=await dialog.showSaveDialog(win,{title:'Export this city layout',defaultPath:`liminal-city-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the city layout.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  cityImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a city layout',properties:['openFile'],filters:[{name:'LIMINAL city layout',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.importBytes);
+    if(!bytes)throw Error('Choose a city layout file under 512 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and import again.');
+    return tools().city.import(text);
+  },
+  // One building with its room as a file of its own. Written only where the owner chose, never over a file that is there.
+  cityBuildingExport:async(id)=>{
+    cityTypes();
+    const text=tools().city.exportBuilding(id);
+    const selected=await dialog.showSaveDialog(win,{title:'Save this building as a template',defaultPath:`liminal-building-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not save the building template.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  // A template is a file from outside: sized and read through one opened handle, decoded strictly, and checked by the city contract before anything is placed.
+  cityBuildingImport:async(at)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Place a building from a template',properties:['openFile'],filters:[{name:'LIMINAL building template',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const bytes=readChosen(selected.filePaths[0],cityContract.LIMITS.templateBytes);
+    if(!bytes)throw Error('Choose a building template file under 64 KB.');
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('That file is not text. Nothing was changed.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open City Hall and place the building again.');
+    cityTypes();
+    return tools().city.placeTemplate(text,at);
+  },
   claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
     // The property selector has already read this world's HR directory. Never open a
     // previously unopened runner as a side effect of labeling a fictional building.
@@ -499,6 +596,7 @@ const weather = require('../core/weather').weatherStation(PROFILE, {
   },
 });
 let shown = display.load(PROFILE);
+let cityView = cityPrefs.load(PROFILE);
 let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // "End shift and quit" only. Every other way of closing the app goes straight to 'will-quit' below.
 const departure = new Departure({
@@ -538,12 +636,15 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    catch (err) { return { error: err.code ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    // An error with a code is usually the system's (a file, the database) and may name a path, so only
+    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
+    // path and says how to recover, so its words are passed on as they are.
+    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
   });
   nightTimer = setInterval(() => {
     try {

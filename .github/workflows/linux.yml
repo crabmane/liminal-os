@@ -54,6 +54,10 @@ jobs:
           fi
       - name: Acceptance through the real app window, with the outbound request check
         run: xvfb-run -a npm run accept:ui
+      - name: The Infinite City through the real app window (3D with software WebGL2)
+        run: xvfb-run -a npm run accept:city
+      - name: The Infinite City as the 2D map of a device without WebGL2
+        run: ACCEPT_CITY_2D=1 xvfb-run -a npm run accept:city
       - name: Make the portable folder
         run: npm run package:linux
       - name: Check the portable folder, then drive its own window
@@ -61,6 +65,7 @@ jobs:
           package=$(find release -mindepth 1 -maxdepth 1 -type d -name '*-linux-${{ matrix.arch }}')
           node scripts/package-linux.js --verify "$package"
           xvfb-run -a npm run accept:ui -- --package "$package"
+          xvfb-run -a npm run accept:city -- --package "$package"
           node scripts/release-check.js archive "$package"
       - name: Release checks (versions, licences, the package made twice gives the same bytes)
         run: npm run release:check
