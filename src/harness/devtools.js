@@ -167,7 +167,13 @@ class DevTools {
     for (const d of names(objects).filter(n => /^(?:[0-9a-f]{2}|pack)$/.test(n))) for (const n of names(path.join(objects, d))) {
       if (!/^tmp_(?:obj|pack|idx)_/.test(n)) continue;
       const f = path.join(objects, d, n);
-      try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); } catch {} // still held: git's own gc takes it later
+      // On Windows a file can stay held for a moment after the program that wrote it has ended.
+      for (let tries = 0; tries < 10; tries++) {
+        try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); break; } catch (e) {
+          if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) break;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        }
+      } // still held after that: git's own gc takes it later
     }
   }
   // Runs fn with an index in which these tracked files count as unchanged. status and commit read

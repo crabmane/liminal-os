@@ -7,12 +7,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const { tempDir } = require('./tempdir');
 const { LayoutStore } = require('../src/core/layout');
 const { HomeStore, STEPS } = require('../src/core/home-store');
 const { CATALOG } = require('../src/core/home/catalog.mjs');
 
 const ID = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
-const temp = (t) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'home-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true })); return dir; };
+const temp = () => tempDir('home-'); // removed at the end of the file: Windows cannot remove a folder whose database is still open
 function open(t, dir = temp(t)) { const layout = new LayoutStore(dir); t.after(() => { try { layout.close(); } catch {} }); return { dir, layout, home: new HomeStore(layout) }; }
 const lamp = (x) => ({ do: 'add', part: 'lamp_floor', x, z: 3 });
 

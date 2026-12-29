@@ -211,8 +211,13 @@ test('a git that is stopped for its time leaves nothing half made', { skip: noGi
   fs.writeFileSync(other, 'x');
   fs.utimesSync(other, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
   d.git = slow;
+  // As on Windows, where the file git was writing can stay held for a moment after git has ended.
+  const rm = fs.rmSync; let held = 0;
+  const busy = t.mock.method(fs, 'rmSync', (f, ...rest) => { if (path.basename(String(f)).startsWith('tmp_obj_') && held++ < 2) throw Object.assign(Error('held'), { code: 'EBUSY' }); return rm(f, ...rest); });
   assert.throws(() => d.commit(project.id, 'Too slow'), /took too long and was stopped/);
+  busy.mock.restore();
   assert.deepEqual(left(), [path.join('pack', 'tmp_pack_other')], 'only what this call wrote is removed');
+  assert.ok(held > 2, `${held} tries`);
 });
 
 test('the git that may be stopped for its time is the real one and not the starter Git for Windows puts on PATH', (t) => {
