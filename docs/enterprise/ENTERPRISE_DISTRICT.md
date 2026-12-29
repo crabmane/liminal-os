@@ -640,16 +640,22 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
   refused at its next call, and what the client suggested and the owner did not decide is set aside.
 - **The page hears another process.** A client's server writes in a process of its own, so the
   window looks every two seconds for what such a process recorded and draws the page again. It
-  passes on only entries of outside clients, each once.
+  passes on only entries of outside clients, each once, and a call that made no entry of its own.
 - **What they did** lists the last calls: when, which access, which tool, whether it was answered
   or refused, and how large the answer was. What was asked and what was answered is not kept.
+  "Last tried" counts a try that was refused, so it can be later than the end of an access.
+- **A client cannot flood a world.** An access makes at most 120 calls in any 60 seconds, however
+  many servers it has open. A call past that runs nothing and is told in how many seconds to try
+  again. The list holds the newest 2000 calls. The activity record, which is kept for good, gets one
+  entry an hour for each way the calls of an access end, and at most 200 a day for all of them.
 - **Connections** is one list of everything the app works with or could: what is set up, and what
   is missing. It is worked out from this world and this computer, with nothing asked over the
   network. An entry has a button only when there is a page that it opens.
 
 Refused, always with the same sentences whether a thing is hidden or does not exist: a task that
 holds a contact's record, with everything above and below it; another project's records for an
-access to one project; an agent's or a department's own memory; anything not on the list.
+access to one project; an agent's or a department's own memory; anything not on the list. A file that
+such a task wrote starts no workflow either, because a run is told the file's name.
 
 Screen: **Communications Center**, on the Hypernet menu (district 12, "Links to other machines and
 other worlds": a client is outside this world, while Engineering's repository, checks and plugins

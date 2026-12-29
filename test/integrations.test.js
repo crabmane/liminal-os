@@ -304,9 +304,9 @@ test('outside AI clients: off without that part, and only access that is live is
   h.comms = { grants: () => [grant(false, at + HOUR)] };
   assert.deepEqual([w.of('clients').state, w.of('clients').now], ['off', 'No outside AI client has access to this world; 1 earlier access is over.']);
   h.comms = { grants: () => [grant(false, at + HOUR), grant(true), grant(true, at)] };
-  assert.deepEqual([w.of('clients').state, w.of('clients').now], ['ready', '2 outside AI clients have access to this world that you gave, and the last use was at 2026-12-28 08:30 UTC.']);
+  assert.deepEqual([w.of('clients').state, w.of('clients').now], ['ready', '2 outside AI clients have access to this world that you gave, and the last try was at 2026-12-28 08:30 UTC.']);
   h.comms = { grants: () => [grant(true)] };
-  assert.equal(w.of('clients').now, '1 outside AI client has access to this world that you gave, and none has used it yet.');
+  assert.equal(w.of('clients').now, '1 outside AI client has access to this world that you gave, and none has tried it yet.');
 });
 
 test('Discord status: what it shares, whether it is on, and never that Discord took it unless it did', (t) => {

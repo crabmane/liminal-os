@@ -53,7 +53,7 @@ export async function commsPanel(ctx){
   for(const g of live){
     const name=named.get(g.id);
     const parts=[node('strong',name),text('It covers '+covers(g)+'.'),
-      text((g.lastUsedAt?'Last used '+when(g.lastUsedAt):'Not used yet')+' · '+(g.expiresAt===null?'no end until you revoke it':'ends '+when(g.expiresAt))+' · given '+when(g.createdAt),true),
+      text((g.lastUsedAt?'Last tried '+when(g.lastUsedAt):'Not tried yet')+' · '+(g.expiresAt===null?'no end until you revoke it':'ends '+when(g.expiresAt))+' · given '+when(g.createdAt),true),
       fold(g.id,ITEM.may(name),list(g.capabilities.map(c=>(can.get(c)?.label??c)+': '+(can.get(c)?.words??''))))];
     if(ui.confirm===g.id)parts.push(text('The program that has this access is refused from its next call on, and what it suggested that you did not decide is set aside. This cannot be undone; you can only give a new access.'),
       row(press(g.id,'revokeNow',ITEM.revokeNow(name),()=>act(async()=>{await call('harnessMcpRevoke',g.id);ui.confirm=null;say('Revoked. Its next call is refused.');}),true),
@@ -61,7 +61,7 @@ export async function commsPanel(ctx){
     else parts.push(row(press(g.id,'revoke',ITEM.revoke(name),()=>act(async()=>{ui.confirm=g.id;}))));
     out.append(box(...parts));
   }
-  if(over.length)out.append(fold('over',FIXED.over+' ('+over.length+')',list(over.map(g=>named.get(g.id)+' · '+(g.status==='revoked'?'you revoked it '+when(g.revokedAt):'it ended by itself '+when(g.expiresAt))+' · '+(g.lastUsedAt?'last used '+when(g.lastUsedAt):'never used')))));
+  if(over.length)out.append(fold('over',FIXED.over+' ('+over.length+')',list(over.map(g=>named.get(g.id)+' · '+(g.status==='revoked'?'you revoked it '+when(g.revokedAt):'it ended by itself '+when(g.expiresAt))+' · '+(g.lastUsedAt?'last tried '+when(g.lastUsedAt):'never tried')))));
 
   // The form for a new access. Nothing is ticked and nothing is covered until the owner chooses it.
   const keep=(part,el,event,read=()=>el.value)=>{el.addEventListener(event,()=>ui.typed.set(part,read()));return at(el,'new',part);};

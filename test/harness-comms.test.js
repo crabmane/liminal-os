@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { Harness } = require('../src/harness');
-const { CAPABILITIES, TOOLS, RESULT_MAX, KEEP_CALLS, MAX_LIVE } = require('../src/harness/comms');
+const { CAPABILITIES, TOOLS, RESULT_MAX, KEEP_CALLS, MAX_LIVE, CALLS_MAX, CALLS_MS, TELL_MS, TELL_DAY } = require('../src/harness/comms');
 const { exportBackup, restoreBackup } = require('../src/core/backup');
 const { Multiverse } = require('../src/core/multiverse');
 const { removeLater } = require('./tempdir');
@@ -386,7 +386,7 @@ test('arguments are checked against what the tool takes, and a wrong one is not 
   try { assert.equal(said('list_projects'), 'ERROR That could not be read.'); } finally { w.h.all = real; }
 });
 
-test('each call leaves one record and one event: which access, which tool, how it ended, and nothing of what was said', (t) => {
+test('each call leaves one record, and an event for each way it ended: which access, which tool, how it ended, and nothing of what was said', (t) => {
   const w = world(t), h = w.h, { grant } = w.open(null, ['tasks.read', 'files.read']), id = grant.id;
   w.clock.now += 1000;
   w.ask(id, 'list_tasks', {});
@@ -399,7 +399,7 @@ test('each call leaves one record and one event: which access, which tool, how i
   assert.deepEqual(calls.map((c) => [c.tool, c.outcome, c.projectId]).reverse(), [['list_tasks', 'ok', null], ['read_task', 'error', null], ['list_files', 'ok', w.atlas.id], ['(unknown)', 'refused', null], ['usage_report', 'refused', null], ['list_tasks', 'refused', null]]);
   assert.deepEqual(calls.at(-1), { n: 1, grantId: id, grantName: 'Helper', tool: 'list_tasks', outcome: 'ok', projectId: null, bytes: 'There are no such tasks.'.length, at: w.clock.now });
   assert.deepEqual(h.all("SELECT data FROM events WHERE type LIKE 'mcp.%' ORDER BY id").map((e) => JSON.parse(e.data)), [{ grantId: id, state: 'created' },
-    ...[['list_tasks', 'ok'], ['read_task', 'error'], ['list_files', 'ok'], ['(unknown)', 'refused'], ['usage_report', 'refused']].map(([tool, outcome]) => ({ grantId: id, tool, outcome })), { grantId: id, state: 'revoked' }, { grantId: id, tool: 'list_tasks', outcome: 'refused' }]);
+    ...[['list_tasks', 'ok'], ['read_task', 'error'], ['(unknown)', 'refused']].map(([tool, outcome]) => ({ grantId: id, tool, outcome })), { grantId: id, state: 'revoked' }], 'one event an hour for each way a call ends');
   assert.equal(JSON.stringify([h.all('SELECT * FROM mcp_calls'), h.all("SELECT * FROM events WHERE type LIKE 'mcp.%'")]).includes('MARK'), false);
   assert.equal(h.comms.grant(id).lastUsedAt, w.clock.now);
   for (const bad of ['nope', 'x'.repeat(500)]) assert.throws(() => h.comms.call(bad, 'list_tasks', {}));
@@ -413,6 +413,112 @@ test('the newest two thousand calls are kept', (t) => {
   w.h.run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<${KEEP_CALLS + 5}) INSERT INTO mcp_calls(grant_id,tool,outcome,at) SELECT ?,'list_tasks','ok',1 FROM n`, id);
   w.ask(id, 'list_tasks', {});
   assert.deepEqual({ ...w.h.get('SELECT COUNT(*) AS n, MIN(n) AS low, MAX(n) AS high FROM mcp_calls') }, { n: KEEP_CALLS, low: 7, high: KEEP_CALLS + 6 });
+});
+
+const told = (h) => h.all("SELECT data FROM events WHERE type='mcp.call' ORDER BY id").map((e) => JSON.parse(e.data)).map((d) => [d.tool, d.outcome]);
+const LIMITED = (s) => ({ text: `This access made ${CALLS_MAX} calls in the last minute, and that is the limit. Nothing was run. Try again in ${s} second${s === 1 ? '' : 's'}.`, isError: true });
+const tries = (h, id, n, step = () => {}) => { for (let i = 0; i < n; i++) { step(); assert.throws(() => h.comms.call(id, 'list_projects', {}), { code: 'refused', message: GONE }); } };
+
+test('a client that never stops makes one event an hour for each way its calls end, while it is let in and after it was revoked', (t) => {
+  const w = world(t), h = w.h, id = w.open(null, ['projects.read']).grant.id, step = () => { w.clock.now += 1000; };
+  for (let i = 0; i < 1300; i++) { step(); w.ask(id, 'list_projects', {}); }
+  assert.deepEqual(told(h), [['list_projects', 'ok']]);
+  w.clock.now += TELL_MS - 1300 * 1000;
+  for (let i = 0; i < 100; i++) { step(); w.ask(id, 'list_projects', {}); }
+  assert.deepEqual(told(h), [['list_projects', 'ok'], ['list_projects', 'ok']], 'one that goes on is told of again after an hour');
+  h.comms.revoke(id);
+  tries(h, id, 1, step);
+  assert.deepEqual(told(h).slice(2), [['list_projects', 'refused']], 'the first call after a revoke is told at once');
+  tries(h, id, 1300, step);
+  assert.deepEqual(told(h).slice(2), [['list_projects', 'refused']]);
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM mcp_calls').n, KEEP_CALLS, 'the list of calls has each of them, the newest two thousand');
+  const { n, low, high } = h.get('SELECT COUNT(*) AS n, MIN(id) AS low, MAX(id) AS high FROM events');
+  assert.deepEqual([low, high], [1, n], 'no saved event was taken away');
+});
+
+test('all accesses together make at most two hundred events in a day, and the list of calls still has every one', (t) => {
+  const w = world(t), h = w.h, ids = Array.from({ length: 45 }, () => w.open(null, ['projects.read']).grant.id);
+  for (let hour = 0; hour < 6; hour++) { w.clock.now += TELL_MS; for (const id of ids) w.ask(id, 'list_projects', {}); }
+  assert.deepEqual([told(h).length, h.comms.calls(KEEP_CALLS).length], [TELL_DAY, 6 * 45]);
+  w.clock.now += DAY;
+  w.ask(ids[0], 'list_projects', {});
+  assert.equal(told(h).length, TELL_DAY + 1, 'a day later there is room again');
+});
+
+test('an access makes 120 calls in any minute; the next one is told when to try again, runs nothing and is on record once a minute', (t) => {
+  const w = world(t), h = w.h, id = w.open().grant.id, other = w.open().grant.id, may = w.open(w.atlas.id, ['propose']).grant.id, half = CALLS_MAX / 2;
+  assert.deepEqual([CALLS_MAX, CALLS_MS], [120, 60000]);
+  const go = (n) => { for (let i = 0; i < n; i++) assert.equal(h.comms.call(id, 'list_projects', {}).isError, undefined); }, notes = () => h.comms.calls(KEEP_CALLS).filter((c) => c.tool === '(too many calls)');
+  go(half); w.clock.now += 30000; go(half);
+  for (let i = 0; i < 50; i++) assert.deepEqual(h.comms.call(id, i % 2 ? 'list_projects' : 'no_such_tool', {}), LIMITED(30));
+  assert.deepEqual([h.comms.calls(KEEP_CALLS).length, notes().map((c) => [c.grantId, c.outcome, c.bytes])], [CALLS_MAX + 1, [[id, 'refused', 0]]]);
+  assert.equal(w.ask(other, 'list_projects', {}).includes('Atlas'), true, 'another access has a limit of its own');
+  w.clock.now += 29001;
+  assert.deepEqual(h.comms.call(id, 'list_projects', {}), LIMITED(1));
+  w.clock.now += 999;
+  go(half); // the first sixty are a minute old, the second sixty are not
+  assert.deepEqual(h.comms.call(id, 'list_projects', {}), LIMITED(30));
+  assert.equal(notes().length, 1, 'within a minute of the last note');
+  w.clock.now += 30000; go(half);
+  assert.deepEqual(h.comms.call(id, 'list_projects', {}), LIMITED(30));
+  assert.equal(notes().length, 2);
+  for (let i = 0; i < CALLS_MAX; i++) h.comms.call(may, 'proposal_status', { id: 'nope' });
+  assert.deepEqual(h.comms.call(may, 'propose_task', { project_id: w.atlas.id, title: 'Tide', goal: 'x' }), LIMITED(60), 'calls that end in an error count too');
+  assert.equal(h.comms.requests().length, 0);
+  // Over: the answer is the refusal it always was, and a flood of them is not written down either.
+  w.clock.now += 10 * CALLS_MS; h.comms.revoke(id);
+  const before = h.comms.calls(KEEP_CALLS).length;
+  tries(h, id, 3 * CALLS_MAX);
+  assert.equal(h.comms.calls(KEEP_CALLS).length, before + CALLS_MAX + 1);
+});
+
+test('two servers of one access share its limit, also when both reach for the last call, and a flood of others takes no count away', (t) => {
+  const w = world(t), h = w.h, id = w.open(null, ['projects.read']).grant.id, second = new Harness(w.dir, { now: () => w.clock.now, attach: true });
+  t.after(() => second.close());
+  for (let i = 0; i < CALLS_MAX - 1; i++) assert.equal((i % 2 ? h : second).comms.call(id, 'list_projects', {}).isError, undefined);
+  // The other server takes the last one after this one has looked and before it has written.
+  const tx = h.events.transaction; let theirs;
+  h.events.transaction = function (fn) { h.events.transaction = tx; theirs = second.comms.call(id, 'list_projects', {}); return tx.call(this, fn); };
+  assert.deepEqual(h.comms.call(id, 'list_projects', {}), LIMITED(60));
+  assert.equal(theirs.isError, undefined);
+  for (const x of [h, second]) assert.deepEqual(x.comms.call(id, 'list_projects', {}), LIMITED(60));
+  for (let k = 0; k < 18; k++) { const more = w.open(null, ['projects.read']).grant.id; for (let i = 0; i < CALLS_MAX; i++) h.comms.call(more, 'list_projects', {}); }
+  assert.deepEqual(second.comms.call(id, 'list_projects', {}), LIMITED(60), 'more than two thousand calls later');
+  w.clock.now += CALLS_MS;
+  assert.equal(h.comms.call(id, 'list_projects', {}).isError, undefined);
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM mcp_calls').n, KEEP_CALLS, 'and the list is short again');
+});
+
+test('a document’s passage is masked as the whole document is, also where a key runs over the edge of a part', (t) => {
+  const w = world(t), id = w.open().grant.id, lines = Array.from({ length: 60 }, () => crypto.randomBytes(48).toString('base64'));
+  const doc = w.h.library.file({ scope: 'project', ownerId: w.atlas.id, name: 'Harbour keys', text: ['The harbour office opens at six.', '', '-----BEGIN ' + 'PRIVATE KEY-----', ...lines].join('\n') });
+  w.h.library.file({ scope: 'project', ownerId: w.atlas.id, name: 'Long tide note', text: `The tide is low.\n\n${'x'.repeat(1500)}\n\n\nThe lantern is lit at nine.\n \n\nIt burns oil.` });
+  assert.ok(w.h.get('SELECT COUNT(*) AS n FROM memories WHERE document_id=?', doc.id).n > 1, 'it has parts that hold the middle of the key and nothing else');
+  const words = [...new Set(lines.flatMap((l) => l.split(/[^A-Za-z0-9]+/)).filter((x) => x.length > 5))];
+  const said = [w.ask(id, 'search_library', { query: 'harbour' }), w.ask(id, 'read_document', { id: doc.id }), ...words.slice(0, 100).map((q) => w.ask(id, 'search_library', { query: q }))];
+  assert.ok(said.slice(2).some((x) => x.includes(doc.id)), 'a part of the key is found by its words');
+  for (const x of said) for (const l of lines) assert.equal(x.includes(l.slice(0, 20)), false);
+  assert.match(said[0], /The harbour office opens at six\./);
+  assert.match(w.ask(id, 'search_library', { query: 'lantern' }), /\nThe lantern is lit at nine\.\n\nIt burns oil\.$/, 'the passage is still the part that was found');
+});
+
+test('a note that a scripted agent saved says so, and the owner’s own note does not', (t) => {
+  const w = world(t), id = w.open().grant.id, task = w.task('Tide'), save = (title, more) => w.h.memory.create({ scope: 'project', ownerId: w.atlas.id, title, body: 'About the harbour.', ...more });
+  save('Tide note', { source: 'agent', agentId: w.agent.id, taskId: task });
+  save('Own note', { source: 'user' });
+  const said = w.ask(id, 'search_memory', { query: 'harbour' });
+  assert.match(said, /^Tide note  \(.*, scripted \(not AI\)\)$/m);
+  assert.match(said, /^Own note  \(note, project Atlas, saved [\d-]+ [\d:]+ UTC\)$/m);
+});
+
+test('the words the owner ticks for tasks name everything a list of tasks shows', (t) => {
+  const w = world(t), id = w.open(null, ['tasks.read']).grant.id, words = CAPABILITIES.find((c) => c.id === 'tasks.read').words;
+  w.task('Tide');
+  for (const name of ['list_tasks', 'read_task']) {
+    const said = w.ask(id, name, name === 'read_task' ? { id: w.h.get('SELECT id FROM tasks').id } : {});
+    assert.ok(said.includes('Ada') && said.includes('Atlas'), name);
+  }
+  assert.equal(words, 'Tasks, with their goals, their final reports, and the names of the agent and the project of each.');
 });
 
 test('a restored world opens to no one: accesses are revoked without a hash, waiting proposals are void, foreign rows are dropped', (t) => {
@@ -451,5 +557,32 @@ test('a restored world opens to no one: accesses are revoked without a hash, wai
     assert.ok(now[asked.pending].decided_at > 0);
     assert.equal(Object.keys(now).length, 6, 'a proposal this app would not have written is dropped');
     assert.deepEqual(r.comms.calls().filter((c) => c.outcome === 'ok').map((c) => c.grantId), [open.grant.id]);
+  } finally { r.close(); }
+});
+
+test('a backup with numbers no world would have is still a world that lists its accesses and takes calls', (t) => {
+  const root = temp(), worlds = new Multiverse(path.join(root, 'source')), h = new Harness(path.join(worlds.active.root, 'harness'));
+  t.after(() => worlds.close());
+  const { grant: { id } } = h.comms.create({ name: 'Open', capabilities: ['org.read'], allProjects: true });
+  h.comms.call(id, 'organization_overview', {});
+  const made = (more) => { const r = { id: crypto.randomUUID(), revision: 1, created_at: 5, last_used_at: null, expires_at: null, ...more };
+    h.db.exec(`INSERT INTO mcp_grants(id,name,capabilities,status,revision,created_at,last_used_at,expires_at) VALUES('${r.id}','Odd','["org.read"]','active',${r.revision},${r.created_at},${r.last_used_at},${r.expires_at})`); };
+  const SAFE = '9007199254740991', LAST = '8640000000000000', PAST = '8640000000000001', BIG = '9223372036854775807';
+  for (const more of [{ created_at: PAST }, { created_at: SAFE }, { last_used_at: PAST }, { expires_at: SAFE }, { revision: SAFE }]) made(more);
+  made({ created_at: LAST, last_used_at: LAST });
+  for (const [n, at] of [['100', PAST], ['101', SAFE], ['102', LAST], [SAFE, '7'], [BIG, '8']]) h.db.exec(`INSERT INTO mcp_calls(n,grant_id,tool,outcome,at) VALUES(${n},'${id}','${n === BIG ? '(too many calls)' : 'list_tasks'}','refused',${at})`);
+  h.close();
+  const to = path.join(root, 'restored');
+  restoreBackup(exportBackup(worlds.active, root).folder, to);
+  const r = new Harness(path.join(to, 'harness'));
+  try {
+    assert.deepEqual(r.comms.grants().map((g) => [g.name, new Date(g.createdAt).toISOString().slice(0, 7), g.revision]), [['Odd', '+275760', 2], ['Open', new Date().toISOString().slice(0, 7), 2]]);
+    assert.deepEqual(r.comms.calls().slice(0, 3).map((c) => [c.n, c.tool, c.at]), [[4, '(too many calls)', 8], [3, 'list_tasks', 7], [2, 'list_tasks', Number(LAST)]], 'they are numbered anew, in their order');
+    assert.deepEqual(r.comms.calls().slice(3).map((c) => [c.n, c.tool]), [[1, 'organization_overview']]);
+    assert.equal(r.comms.view().grants.length, 2);
+    const fresh = r.comms.create({ name: 'New', capabilities: ['org.read'], allProjects: true }).grant.id;
+    assert.equal(r.comms.call(fresh, 'organization_overview', {}).isError, undefined);
+    assert.throws(() => r.comms.call(id, 'organization_overview', {}), { code: 'refused' });
+    assert.deepEqual(r.comms.calls(2).map((c) => [c.n, c.outcome]), [[6, 'refused'], [5, 'ok']]);
   } finally { r.close(); }
 });

@@ -236,7 +236,7 @@ test('an access is revoked with a second press, and one that you revoked reads u
   s.harness.comms.call(a.grant.id, 'list_projects', {});
   let p = await s.draw();
   assert.ok(p.lines.includes('It covers the project “Atlas”.') && p.lines.includes('It covers all projects, also those made later.'));
-  assert.ok(p.lines.some(l => /^Last used .+ · no end until you revoke it · given /.test(l)) && p.lines.some(l => /^Not used yet · ends .+ · given /.test(l)));
+  assert.ok(p.lines.some(l => /^Last tried .+ · no end until you revoke it · given /.test(l)) && p.lines.some(l => /^Not tried yet · ends .+ · given /.test(l)));
   assert.ok(p.items.includes('Projects: The names of the projects this access covers.'));
   const id = s.suggest(a.grant.id, 'propose_task', { title: 'Tide note', goal: 'Write down the tide.' });
   // The box that is open and the access that waits for a second press stay with their own record, through every draw.
@@ -253,7 +253,13 @@ test('an access is revoked with a second press, and one that you revoked reads u
   p = await s.draw();
   assert.deepEqual(p.names.filter(n => n.startsWith('Revoke ')), ['Revoke Long']);
   const over = [...p.fold('Accesses that are over (2)').querySelectorAll('li')].map(x => x.textContent);
-  assert.ok(over.some(x => /^Desk · you revoked it .+ · last used /.test(x)) && over.some(x => /^Short · it ended by itself .+ · never used$/.test(x)), over.join('\n'));
+  assert.ok(over.some(x => /^Desk · you revoked it .+ · last tried /.test(x)) && over.some(x => /^Short · it ended by itself .+ · never tried$/.test(x)), over.join('\n'));
+  // A refused try is kept as the last try, and is not called a use: the access had ended by then.
+  assert.throws(() => s.harness.comms.call(b.grant.id, 'list_projects', {}), /This access does not open that\./);
+  p = await s.draw();
+  const tried = [...p.fold('Accesses that are over (2)').querySelectorAll('li')].map(x => x.textContent);
+  assert.ok(tried.some(x => /^Short · it ended by itself .+ · last tried /.test(x)), tried.join('\n'));
+  assert.equal(p.lines.concat(tried).some(x => /last used|used yet|never used/i.test(x)), false);
   assert.ok(b.grant.id && [...p.fold('Proposals that are over (1)').querySelectorAll('li')][0].textContent.includes('Desk'));
   assert.equal(s.harness.comms.requests({ status: 'decided' })[0].id, id);
 });
@@ -416,7 +422,10 @@ test('what a client does in a process of its own reaches the window once, and no
   t.mock.timers.tick(1999);
   assert.equal(sent.length, 2);
   t.mock.timers.tick(1);
-  assert.deepEqual(sent.slice(2), [['w', 'mcp.call', 'ok']]);
+  assert.deepEqual(sent.slice(2), [['w', 'mcp.call', 'ok']], 'also when the hour has its event already: every call is a row, not every call an event');
+  assert.equal(other.get("SELECT COUNT(*) AS n FROM events WHERE type='mcp.call'").n, 1);
+  t.mock.timers.tick(6000);
+  assert.equal(sent.length, 3, 'and it is told once');
 });
 
 test('from the page to a real client and back: given, read, suggested, approved, revoked, refused', async t => {

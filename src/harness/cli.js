@@ -1639,7 +1639,7 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
       if (!list.length) out('No other program has access. "mcp grant" makes one.');
       for (const g of list) {
         out(`${short(g.id)}  ${state(g).padEnd(8)} ${g.name} · ${covers(g)} · ${g.capabilities.join(', ')}`);
-        out(`          made ${when(g.createdAt)} · ${g.expiresAt === null ? 'no end date' : `ends ${when(g.expiresAt)}`} · ${g.lastUsedAt === null ? 'never used' : `last used ${when(g.lastUsedAt)}`}${g.revokedAt === null ? '' : ` · revoked ${when(g.revokedAt)}`}`);
+        out(`          made ${when(g.createdAt)} · ${g.expiresAt === null ? 'no end date' : `ends ${when(g.expiresAt)}`} · ${g.lastUsedAt === null ? 'never tried' : `last tried ${when(g.lastUsedAt)}`}${g.revokedAt === null ? '' : ` · revoked ${when(g.revokedAt)}`}`);
       }
       return 0;
     }

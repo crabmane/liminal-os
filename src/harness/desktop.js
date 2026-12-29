@@ -118,15 +118,21 @@ class HarnessHub {
   }
   // An outside client is served by a process of its own (“harness mcp serve”), and an event is told only
   // inside the process that wrote it. So what a client did is read from the log here and passed on as if
-  // it had happened in this window: only the entries about clients, and each one once.
+  // it had happened in this window: only the entries about clients, and each one once. Not every call
+  // makes an event (comms.js), but every call that ended is a row, so a new row without one is passed on too.
   tail(worldId, harness) {
-    const mine = new Set(), of = (e) => e.type.startsWith('mcp.');
-    let last = Number(harness.get('SELECT COALESCE(MAX(id),0) AS n FROM events').n);
+    const mine = new Set(), of = (e) => e.type.startsWith('mcp.'), MOST = 1000;
+    // One statement, so that the last event and the last call are those of the same moment.
+    const newest = () => harness.get("SELECT (SELECT COALESCE(MAX(id),0) FROM events) AS event, c.n, c.grant_id, c.tool, c.outcome FROM (SELECT 1) LEFT JOIN (SELECT * FROM mcp_calls WHERE NOT (outcome='error' AND bytes=0) ORDER BY n DESC LIMIT 1) c");
+    let { event: last, n: call } = newest(), told = false;
     const off = harness.events.on((e) => { if (of(e)) mine.add(e.id); });
     const look = () => {
-      let found;
-      try { found = harness.events.list({ after: last, limit: 1000 }); } catch { return; } // a busy or closing store: the next look finds them
-      for (const e of found) { last = e.id; if (of(e) && !mine.delete(e.id)) this.send(worldId, e); }
+      let now, found;
+      try { now = newest(); found = harness.events.list({ after: last, limit: MOST }).filter((e) => e.id <= now.event); } catch { return; } // a busy or closing store: the next look finds them
+      for (const e of found) { last = e.id; told ||= e.type === 'mcp.call'; if (of(e) && !mine.delete(e.id)) this.send(worldId, e); }
+      if (last < now.event) return; // more than one look can read: the next one goes on
+      if (now.n !== null && now.n !== call && !told) this.send(worldId, { type: 'mcp.call', data: { grantId: now.grant_id, tool: now.tool, outcome: now.outcome } });
+      call = now.n; told = false;
     };
     const timer = setInterval(look, TAIL_MS);
     timer.unref();

@@ -19,6 +19,56 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) {
 const REMOTE = { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true };
 const MARA = { name: 'Mara Voss', company: 'Harbour Charts', email: 'mara@example.com', phone: '+1 555 0100', value: 1200, currency: 'EUR', tags: ['charts', 'north'], notes: 'Met at the fair.\nWants tide tables.' };
 
+test('a file that a contact draft wrote starts no workflow, so no run carries its name to an outside client', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-file-')), clock = { now: Date.UTC(2027, 0, 20, 12) };
+  removeLater(dir);
+  const h = new Harness(dir, { now: () => clock.now }), NAME = 'letter-to-mara-voss.md';
+  const r = new Runner(h, { chat: async (config, request) => {
+    const goal = String(request.messages.find((x) => x.role === 'user').content), said = request.messages.some((x) => x.role === 'assistant');
+    return { text: 'Seen.', toolCalls: /^Write a short draft/.test(goal) && !said ? [{ id: 'c1', name: 'write_file', arguments: { path: './' + NAME, content: 'Dear Mara, hello.' } }] : [], model: 'qwen3:8b', usage: { input: 10, output: 5, estimated: false } };
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Sales' }), folder = h.project(project.id).workspace;
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  h.autonomy.set(ada.id, 5, h.autonomy.of(ada.id).revision);
+  const flow = h.automation.create({ name: 'On change', projectId: project.id, trigger: { on: 'file.changed', path: '.' }, steps: [{ id: 'look', kind: 'agent', agentId: ada.id, goal: 'Look at what changed.\n{{input}}' }, { id: 'keep', kind: 'archive', after: ['look'] }] });
+  const id = h.comms.create({ name: 'Helper', capabilities: ['files.read', 'tasks.read', 'memory.read', 'workflows.read'], projectId: project.id }).grant.id;
+  const turn = () => { for (let k = 0; k < 4; k++) { clock.now += 15000; for (let i = 0; i < 4; i++) h.automation.tick(); } }, runs = () => h.automation.runs({ workflowId: flow.id });
+  const everything = () => { const ask = (name, args = {}) => h.comms.call(id, name, args).text;
+    return [ask('list_files'), ask('list_tasks'), ask('list_workflows'), ...['letter', 'mara', 'voss', 'changed'].map((query) => ask('search_memory', { query })),
+      ...h.all('SELECT id FROM tasks').map((x) => ask('read_task', { id: x.id }))].join('\n===\n'); };
+  turn();
+  const asking = h.crm.draft(h.crm.add(MARA).id, { agentId: ada.id, projectId: project.id, ask: 'A short hello.' });
+  await until(() => h.approvals().length === 1);
+  h.decide(h.approvals()[0].id, 'approved');
+  await until(() => h.task(asking.taskId).status === 'done');
+  assert.equal(fs.existsSync(path.join(folder, NAME)), true);
+  turn();
+  assert.equal(runs().length, 0, 'the draft’s file starts nothing');
+  assert.equal(h.get("SELECT COUNT(*) AS n FROM events WHERE type='workflow.trigger' AND json_extract(data,'$.state')='noticed'").n, 0, 'and the page does not wait for a run that never comes');
+  assert.doesNotMatch(everything(), /mara|voss|letter/i);
+  // The same change beside a file that anyone may see: one run, and it names the other file only.
+  fs.writeFileSync(path.join(folder, NAME), 'Dear Mara, hello again.');
+  fs.writeFileSync(path.join(folder, 'tides.md'), 'Low at six.');
+  turn();
+  await until(() => runs()[0]?.status === 'done');
+  assert.equal(runs().length, 1);
+  const said = everything();
+  assert.match(said, /Started because 1 file changed in the project folder\./);
+  assert.match(said, /^tides\.md \(new\)$/m);
+  assert.doesNotMatch(said, /mara|voss|letter/i);
+  // A task that is filed on a contact after its file was noticed: nothing is started for it then.
+  const later = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Plain', goal: 'Say when low tide is.' });
+  await until(() => h.task(later.id).status === 'done');
+  fs.writeFileSync(path.join(folder, 'voss-notes.md'), 'x');
+  h.run("INSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,output,created_at,updated_at) VALUES('later',?,99,'write_file',?,'d','write','done',NULL,1,1)", later.id, JSON.stringify({ path: 'voss-notes.md', content: 'x' }));
+  h.run("UPDATE workflow_watch SET pending_at=?, pending_note=? WHERE workflow_id=?", clock.now, JSON.stringify({ count: 1, files: { 'voss-notes.md': 'new' } }), flow.id);
+  h.run('INSERT INTO crm_draft_tasks(task_id) VALUES(?)', later.id);
+  turn();
+  assert.equal(runs().length, 1);
+  assert.doesNotMatch(everything(), /voss/i);
+});
 function world(t, { now } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-'));
   removeLater(dir);

@@ -25,7 +25,7 @@ test('mcp grant says what is opened, shows the secret once, and prints settings 
   assert.equal(r.code, 0);
   const g = w.inside((h) => h.comms.grants()[0]);
   assert.deepEqual([g.name, g.capabilities, g.projectId, g.expiresAt - g.createdAt], ['Desk helper', ['projects.read', 'tasks.read'], w.project, 3 * 86400000]);
-  assert.match(r.text, new RegExp(`^Access “Desk helper” is open for project Atlas, until \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC\\. ID: ${g.id}\\n  Projects: The names of the projects this access covers\\.\\n  Tasks: Tasks, with their goals and final reports\\.\\n`));
+  assert.match(r.text, new RegExp(`^Access “Desk helper” is open for project Atlas, until \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC\\. ID: ${g.id}\\n  Projects: The names of the projects this access covers\\.\\n  Tasks: Tasks, with their goals, their final reports, and the names of the agent and the project of each\\.\\n`));
   assert.match(r.text, /What it reads goes to the other program, and from there wherever that program sends it\./);
   assert.match(r.text, /The secret is shown only now\. Whoever has it can read what is listed above:/);
   const secret = /^ {2}(lmcp_[A-Za-z0-9_-]{43})$/m.exec(r.text)[1];
@@ -62,8 +62,8 @@ test('mcp grants, revoke and calls show who has access, end one for good, and wh
   w.inside((h) => { h.comms.create({ name: 'Short', capabilities: ['org.read'], allProjects: true, days: 1 }); }, () => Date.now() - 2 * 86400000);
   w.inside((h) => { h.comms.call(ids[0], 'list_tasks', {}); assert.throws(() => h.comms.call(ids[0], 'usage_report', {})); });
   let text = (await w.cli('mcp', 'grants')).text;
-  assert.match(text, new RegExp(`^${ids[0].slice(0, 8)}  open     One · project Atlas · tasks\\.read\\n +made .* · no end date · last used `, 'm'));
-  assert.match(text, /  ended    Short · all projects · org\.read\n +made .* · ends .* · never used/);
+  assert.match(text, new RegExp(`^${ids[0].slice(0, 8)}  open     One · project Atlas · tasks\\.read\\n +made .* · no end date · last tried `, 'm'));
+  assert.match(text, /  ended    Short · all projects · org\.read\n +made .* · ends .* · never tried/);
   text = (await w.cli('mcp', 'calls')).text;
   assert.match(text, /^\d{4}-\d\d-\d\d \d\d:\d\d UTC  refused  usage_report +One\n\d{4}-\d\d-\d\d \d\d:\d\d UTC  ok       list_tasks +One · 24 bytes$/);
   await assert.rejects(w.cli('mcp', 'revoke'), /Use: mcp revoke <id or name>/);

@@ -128,7 +128,7 @@ function clients(h) {
   if (typeof h.comms?.grants !== 'function') return absent('This build has no part that gives an outside AI client access to this world.');
   const all = h.comms.grants(), live = all.filter((g) => g.live === true), used = Math.max(...live.map((g) => g.lastUsedAt ?? -Infinity));
   if (!live.length) return { state: 'off', now: `No outside AI client has access to this world${all.length ? `; ${count(all.length, 'earlier access is', 'earlier accesses are')} over` : ''}.`, blocker: 'Access that you give to one client. Give it in the Communications Center.' };
-  return { state: 'ready', now: `${count(live.length, 'outside AI client has', 'outside AI clients have')} access to this world that you gave, and ${Number.isFinite(used) ? `the last use was at ${when(used)}` : 'none has used it yet'}.` };
+  return { state: 'ready', now: `${count(live.length, 'outside AI client has', 'outside AI clients have')} access to this world that you gave, and ${Number.isFinite(used) ? `the last try was at ${when(used)}` : 'none has tried it yet'}.` };
 }
 
 // The app keeps the two switches in its own folder: a world's records are in <folder>/harness, or in

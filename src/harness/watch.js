@@ -19,6 +19,7 @@ const path = require('node:path');
 const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const tools = require('./tools');
 const { keptTokens } = require('./auth');
+const { flat, hiddenFiles } = require('./comms-text');
 
 const KIND = Object.freeze({ 'file.changed': 'file', 'repo.commit': 'commit', webhook: 'webhook' });
 const EVERY_MS = Object.freeze({ file: 10000, commit: 15000 });
@@ -174,6 +175,14 @@ function readFiles(workspace, rel, known, mask) {
   }
   return { seen: Object.fromEntries(seen), problem: unread ? PROBLEM.name : null };
 }
+// What changed, without the files that a hidden task wrote (comms-text.js): the draft of a letter can
+// be named after the person it is for. A run is told the names, and what a run is told, its tasks and
+// what it files are not hidden, so a client could read them there. Null when no other file changed.
+function tellable(h, w, note) {
+  const mask = masker(h), off = new Set(hiddenFiles(h, w.project_id).map((p) => flat(filed(mask, p))));
+  const files = Object.entries(note.files ?? {}).filter(([p]) => !off.has(flat(p)));
+  return files.length ? { count: files.length, files: Object.fromEntries(files) } : null;
+}
 // How each kind looks. read() gives what is there now, same() compares two of those, and note()
 // says what changed, or null when nothing that may start a run did.
 const LOOK = Object.freeze({
@@ -181,8 +190,7 @@ const LOOK = Object.freeze({
     read: (h, w, known) => readFiles(h.project(w.project_id).workspace, JSON.parse(w.trigger).path, known.map(entries), masker(h)),
     same: (a, b) => changedFiles(a, b).size === 0,
     note(h, w, before, after) {
-      const files = changedFiles(before, after);
-      return { count: files.size, files: Object.fromEntries(files) };
+      return tellable(h, w, { files: Object.fromEntries(changedFiles(before, after)) });
     },
     join(a, b) { const files = { ...a.files, ...b.files }; return { count: Object.keys(files).length, files }; },
   },
@@ -394,11 +402,13 @@ class Watches {
     const taken = () => h.run('UPDATE workflow_watch SET pending_at=NULL, pending_note=NULL WHERE workflow_id=?', id);
     try {
       h.events.transaction(() => {
-        const x = this.row(id), note = parse(x?.pending_note);
+        const x = this.row(id);
+        let note = parse(x?.pending_note);
         w = this.flow(id);
         if (!w?.enabled || x?.pending_at == null) return;
         taken();
-        if (!note) return; // a note that cannot be read
+        if (note && x.kind === 'file') note = tellable(h, w, note); // a task may have become a hidden one since the look
+        if (!note) return; // a note that cannot be read, or nothing in it that a run may be told
         this.tell(w, x.kind, 'started', { count: note.count ?? note.calls });
         this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path, masker(h)), 'event');
       });
