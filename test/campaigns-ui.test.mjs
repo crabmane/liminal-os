@@ -31,7 +31,8 @@ function stage(t, prefix) {
   };
   const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
   const said = []; // every notice the page gave, in order
-  const ctx = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return api[key](...args); }, act: fn => fn(), say(m) { said.push(m); }, open() {}, node,
+  let acting = null; // a press is over when its action is: one that reads a file takes longer than a pause
+  const ctx = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return api[key](...args); }, act: fn => (acting = fn()), say(m) { said.push(m); }, open() {}, node,
     button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; },
     row: group, box: group, text: s => node('p', s) };
   const draw = async () => {
@@ -41,7 +42,7 @@ function stage(t, prefix) {
     const said = names.map(heard);
     assert.deepEqual(said.filter((n, i) => said.indexOf(n) !== i), [], 'no two controls on the screen are heard the same');
     return { el, names, count: name => names.filter(n => n === name).length,
-      press: async name => { const b = [...el.querySelectorAll('button')].filter(x => x.textContent === name); assert.equal(b.length, 1, name); b[0].dispatchEvent(new document.defaultView.Event('click')); await pause(); } };
+      press: async name => { const b = [...el.querySelectorAll('button')].filter(x => x.textContent === name); assert.equal(b.length, 1, name); acting = null; b[0].dispatchEvent(new document.defaultView.Event('click')); await acting; await pause(); } };
   };
   return { api, harness, draw, said };
 }
@@ -173,7 +174,7 @@ test('the Campaign Desk names who is writing apart from who wrote what waits, le
 
   // A published record kept from a restored backup shows the note that says so.
   api.harnessPieceApprove(piece().id, piece().revision);
-  api.harnessPiecePublished(piece().id, { url: 'https://example.com/news/1' }, piece().revision);
+  await api.harnessPiecePublished(piece().id, { url: 'https://example.com/news/1' }, piece().revision); // attached files are read first, so this is over later
   harness.run('UPDATE campaign_pieces SET note=? WHERE id=?', 'This record came from a restored backup. Its approval cannot be checked here.', piece().id);
   page = await draw();
   assert.ok(lines().includes('This record came from a restored backup. Its approval cannot be checked here.'));
@@ -191,6 +192,105 @@ test('the Campaign Desk names who is writing apart from who wrote what waits, le
   assert.deepEqual([said.at(-1), harness.task(writing).status], ['Piece removed. 1 task that was writing a draft for it was cancelled.', 'cancelled']);
   page = await draw();
   await page.press('Close Spring charts');
+});
+
+// Enterprise District, phase 6d: a piece carries files that the owner approved in the Media Studio.
+test('a piece carries approved files of its own project, and is recorded as published only with the files that were approved', async t => {
+  const { api, harness, draw, said } = stage(t, 'liminal-ui-campaign-files-');
+  const project = name => { api.harnessProjectCreate({ name }); return harness.project(api.harnessState().projects.find(p => p.name === name).id); };
+  const launch = project('Launch'), other = project('Other');
+  // A PNG's real header with one more letter after it: another letter is another file.
+  const png = letter => Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d', 'hex'), Buffer.from('IHDR'), Buffer.from('000000010000000108060000001f15c489', 'hex'), Buffer.from(letter)]);
+  let age = 0;
+  const put = (p, rel, letter) => { const abs = path.join(p.workspace, rel); fs.writeFileSync(abs, png(letter)); age += 60; fs.utimesSync(abs, 1700000000 + age, 1700000000 + age); return abs; };
+  const newest = x => api.harnessMediaItem(x.id);
+  const approve = async x => { x = newest(x); const sha = x.kind === 'script' ? x.sha : x.assets[0].sha256; await api.harnessMediaSubmit(x.id, { sha }, x.revision); return api.harnessMediaApprove(x.id, { sha }, newest(x).revision); };
+  const image = async (p, name, rel, letter) => { put(p, rel, letter); const x = api.harnessMediaCreate({ projectId: p.id, kind: 'image', name }); await pause(); return api.harnessMediaRegister(x.id, { path: rel }, x.revision); };
+  const camp = api.harnessCampaignCreate({ projectId: launch.id, name: 'Spring' }); await pause();
+  for (const title of ['Tide', 'Detach file 1 from Tide']) { api.harnessPieceAdd(camp.id, { kind: 'post', title, body: 'Words.' }); await pause(); }
+  const piece = () => api.harnessCampaign(camp.id).list[0];
+  let page, lines;
+  const redraw = async () => { page = await draw(); lines = [...page.el.querySelectorAll('p')].map(p => p.textContent); };
+  const option = label => [...[...page.el.querySelectorAll('select')].find(s => s.getAttribute('aria-label') === label).querySelectorAll('option')];
+  const refused = async name => { const before = said.length; await assert.rejects(page.press(name)); assert.equal(said.length, before); };
+  await redraw();
+  await page.press('Open Spring');
+
+  // Nothing approved yet: the screen says so and offers no attaching.
+  const cover = await image(launch, 'Cover <b>x</b>', 'cover\u202egnp.png', 'a'), draft = await image(launch, 'Not approved', 'draft.png', 'b');
+  await redraw();
+  assert.ok(lines.includes('A piece can carry files that you approved in the Media Studio for this project. None is approved now.'));
+  assert.deepEqual(page.names.filter(n => /attach/i.test(n) && !/ Detach file 1 from Tide/.test(n)), []);
+
+  // Offered: the approved files of this project. A text is not a file, a draft is not approved, and another project's file is not this one's.
+  await approve(cover); await approve(await image(other, 'Foreign', 'foreign.png', 'c'));
+  const words = api.harnessMediaCreate({ projectId: launch.id, kind: 'script', name: 'Words' });
+  await approve(api.harnessMediaUpdate(words.id, { body: 'Come and see.' }, words.revision));
+  await redraw();
+  assert.deepEqual(option('File to attach to Tide').map(o => o.textContent), ['Cover <b>x</b> \u00b7 Image']);
+  assert.equal(page.el.querySelectorAll('b, img, svg').length, 0, 'a name is written as it is, never as markup');
+  assert.equal(api.harnessMediaItem(draft.id).state, 'draft');
+
+  // Attaching ends an approval: what was approved did not carry this file.
+  api.harnessPieceSubmit(piece().id, piece().revision); api.harnessPieceApprove(piece().id, piece().revision);
+  await redraw();
+  await page.press('Attach the picked file to Tide');
+  assert.deepEqual([said.at(-1), piece().state, piece().attachments.length], ['Attached, version 1: it was read whole just now. The piece is a draft again.', 'draft', 1]);
+  await redraw();
+  assert.ok(lines.includes('File 1: Cover <b>x</b> \u00b7 Image \u00b7 version 1 \u00b7 PNG image \u00b7 cover?gnp.png \u00b7 approved \u00b7 as registered, by its size and date'), lines.join('\n'));
+  assert.equal(page.count('Attach the picked file to Tide'), 0, 'there is no second file to attach');
+  assert.deepEqual([page.count('Detach file 1 from Tide'), page.count('Reword Detach file 1 from Tide (2)') + page.count('Reword Detach file 1 from Tide')], [1, 1]);
+  // While the piece is being reworded its files are listed and stay as they are.
+  await page.press('Reword Tide'); await redraw();
+  assert.deepEqual([page.count('Detach file 1 from Tide'), lines.some(s => s.startsWith('File 1: '))], [0, true]);
+  await page.press('Leave Tide as it is'); await redraw();
+  await page.press('Detach file 1 from Tide');
+  assert.deepEqual([said.at(-1), piece().attachments.length, api.harnessMediaItem(cover.id).state], ['Detached. The file and its production stay as they are.', 0, 'approved']);
+  await redraw();
+  await page.press('Attach the picked file to Tide');
+  assert.equal(said.at(-1), 'Attached, version 1: it was read whole just now.', 'a draft stays a draft, and nothing says otherwise');
+
+  // The file goes missing after the piece was approved: no record can be made, and the screen says why.
+  api.harnessPieceSubmit(piece().id, piece().revision); api.harnessPieceApprove(piece().id, piece().revision);
+  const file = path.join(launch.workspace, 'cover\u202egnp.png');
+  fs.renameSync(file, file + '.away');
+  await redraw();
+  assert.ok(lines.includes('It cannot be recorded as published with \u201cCover <b>x</b>\u201d: that file is not there now. Detach it, or see to it in the Media Studio.'), lines.join('\n'));
+  assert.equal(page.count('Record Tide as published by me'), 0);
+  fs.renameSync(file + '.away', file);
+
+  // Other contents in the file, of the same size: the button is there, and the record is refused when the file is read.
+  put(launch, 'cover\u202egnp.png', 'z');
+  await redraw();
+  assert.ok(lines.some(s => s.startsWith('File 1: ') && s.endsWith('approved \u00b7 not as registered')), lines.join('\n'));
+  await refused('Record Tide as published by me');
+  assert.equal(piece().state, 'approved');
+  put(launch, 'cover\u202egnp.png', 'a');
+
+  // The approval of the file ends in the Media Studio: the piece can no longer be recorded with it.
+  put(launch, 'cover-2.png', 'd');
+  await api.harnessMediaRegister(cover.id, { path: 'cover-2.png' }, newest(cover).revision);
+  await redraw();
+  assert.ok(lines.some(s => s.startsWith('File 1: ') && s.includes(' \u00b7 no longer approved \u00b7 ')), lines.join('\n'));
+  assert.ok(lines.includes('It cannot be recorded as published with \u201cCover <b>x</b>\u201d: that file is no longer approved. Detach it, or see to it in the Media Studio.'));
+  assert.equal(page.count('Record Tide as published by me'), 0);
+
+  // Version 2 is approved and goes in the place of version 1; then the record is made, after each file was read again.
+  await approve(cover);
+  await redraw();
+  await page.press('Detach file 1 from Tide');
+  assert.equal(said.at(-1), 'Detached. The file and its production stay as they are. The piece is a draft again.');
+  await redraw();
+  await page.press('Attach the picked file to Tide');
+  assert.equal(said.at(-1), 'Attached, version 2: it was read whole just now.');
+  api.harnessPieceSubmit(piece().id, piece().revision); api.harnessPieceApprove(piece().id, piece().revision);
+  await redraw();
+  await page.press('Record Tide as published by me');
+  assert.deepEqual([said.at(-1), piece().state], ['Recorded as published by you. The app published nothing. Each attached file was read again and is the approved one.', 'published']);
+  await redraw();
+  assert.ok(lines.some(s => s.startsWith('File 1: Cover <b>x</b> \u00b7 Image \u00b7 version 2 ')), 'what went out is kept as it went out');
+  assert.equal(page.count('Detach file 1 from Tide'), 0);
+  await page.press('Close Spring');
 });
 
 // Enterprise District, phase 6c: the Campaign Desk screen, driven through the page's own controls
