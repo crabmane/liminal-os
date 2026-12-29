@@ -242,3 +242,34 @@ test('the command line shows the ladder and a file, and records a title, a revie
   assert.equal(JSON.parse(await run('hr', 'file', 'ada', '--json')).rank.index, 1);
   await assert.rejects(run('hr', 'nonsense'), /Use: hr file/);
 });
+
+test('review choices are bounded per employee and old linked feedback survives reopen without task contents', t => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-review-history-'));
+  removeLater(dir);
+  let h=new Harness(dir);
+  t.after(()=>h.close());
+  const project=h.createProject({name:'Task feedback'});
+  const a=h.createAgent({name:'Reviewer A',provider:{kind:'scripted',script:[{say:'ok'}]}});
+  const b=h.createAgent({name:'Reviewer B',provider:{kind:'scripted',script:[{say:'ok'}]}});
+  const create=(who,title)=>h.createTask({projectId:project.id,agentId:who.id,title,goal:'Private task body'});
+  const old=create(a,'Old task');
+  h.cancelTask(old.id);
+  h.personnel.review(a.id,{rating:'corrected', note:'Check the dates',taskId:old.id});
+  for(let i=0;i<55;i++){
+    const task=create(a,'New '+i);
+    h.cancelTask(task.id);
+  }
+  const queued=create(a,'Not finished');
+  const foreign=create(b,'Other employee');
+  h.cancelTask(foreign.id);
+  const read=()=>h.personnel.file(a.id);
+  assert.equal(read().reviewTasks.length,50);
+  assert.ok(read().reviewTasks.every(task=>![old.id,queued.id,foreign.id].includes(task.id)));
+  assert.ok(read().reviewTasks.every(task=>Object.keys(task).sort().join(',')==='finishedAt,id,status,title'));
+  assert.equal(read().reviews[0].task.title,'Old task');
+  assert.equal(read().reviews[0].taskId,old.id);
+  assert.throws(()=>h.personnel.review(a.id,{rating:'noted',taskId:foreign.id}),/not one of this agent/);
+  const expected=read();
+  h.close();h=new Harness(dir);
+  assert.deepEqual(read(),expected);
+});
