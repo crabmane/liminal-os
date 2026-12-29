@@ -259,7 +259,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     return [address,
       text(at.listening?'This window answers calls on port '+at.port+', on this computer only, until you stop it, change the world or close the app.':'Nothing answers calls now. Press “Listen for calls” to have this window answer them, on this computer only. Or close the app and start “harness serve”, which prints its port: only one of the two can run a world.'),
       at.listening?row(button('Stop listening',()=>act(async()=>{await call('harnessHooksStop');say('The window no longer answers calls.');}))):row(field('Port for calls',port),button('Listen for calls',()=>act(async()=>{const y=await call('harnessHooksListen',auto.hookPort.trim());say('The window answers calls on port '+y.port+'.');}))),
-      text('The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run gets at most 4,000 characters of it, as quoted data and never as instructions.',true),
+      text('The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run keeps at most 4,000 characters of it and an agent is shown at most the first 1,500, as quoted data and never as instructions.',true),
       slot,row(button('Make a new secret',()=>act(async()=>{
         // The page may have been drawn again, or left, while the harness made it: it goes where the page is now.
         const {secret}=await call('harnessWorkflowHookSecret',w.id), s=secretSlot(w.id);

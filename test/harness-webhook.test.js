@@ -11,11 +11,14 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+const { createHash } = require('node:crypto');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const { serve } = require('../src/harness/server');
 const { routes, observerRoutes, hookRoute } = require('../src/harness/api');
 const { WRONG_MAX } = require('../src/harness/watch');
+const { ensureToken } = require('../src/harness/auth');
+const { SECRET_FILE } = require('../src/harness/workers');
 const { HarnessHub } = require('../src/harness/desktop');
 const { Multiverse } = require('../src/core/multiverse');
 const { exportBackup } = require('../src/core/backup');
@@ -215,6 +218,19 @@ test('only a POST of JSON up to 64 KB is taken', async (t) => {
   assert.equal(w.runs(id)[0].input.length, 4000, 'and what it sent is cut to 4000 characters');
 });
 
+test('a body of more than 64 levels is refused in words, and a call after it is noted', async (t) => {
+  const w = await world(t);
+  const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
+  const lists = (n) => '['.repeat(n) + ']'.repeat(n), records = (n) => '{"a":'.repeat(n) + '1' + '}'.repeat(n);
+  for (const body of [lists(65), lists(4000), lists(32000), records(65), records(5200), JSON.stringify({ a: [1, 'x'], b: { c: JSON.parse(lists(63)) } })]) {
+    const r = await w.call(id, secret, body);
+    assert.deepEqual([r.status, r.body.error], [400, 'The body holds more than 64 levels of lists and records.'], `${body.length} characters`);
+  }
+  assert.equal(w.row(id).pending_at, null, 'none of these is noted');
+  for (const body of [lists(64), records(64), '7', 'null', '"words"']) assert.equal((await w.call(id, secret, body)).status, 202, body.slice(0, 20));
+  assert.equal(JSON.parse(w.row(id).pending_note).calls, 5);
+});
+
 test('Stop All holds a call until it is lifted', async (t) => {
   const w = await world(t);
   const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
@@ -303,6 +319,40 @@ test('the secret is in no answer, row, event, export, backup or log', async (t) 
     }
   }
   assert.ok(read > 4);
+});
+
+// What a run may be told is masked before it is kept: the note of a call is a row of the database.
+test('another workflow\'s secret and the tokens of this world are masked in what a call sent', async (t) => {
+  const w = await world(t);
+  const a = w.flow('Hook'), b = w.flow('Other'), { secret } = w.h.automation.hookSecret(a.id), other = w.h.automation.hookSecret(b.id).secret;
+  const tokens = [undefined, 'observer-token', SECRET_FILE].map((name) => ensureToken(w.h.folder, name).token);
+  const sum = createHash('sha256').update('a file').digest('hex');
+  const said = async (body) => { assert.equal((await w.call(a.id, secret, body)).status, 202); return w.row(a.id).pending_note; };
+  for (const s of [secret, other, ...tokens]) {
+    const body = { plain: s, deep: [{ url: `http://127.0.0.1/?key=${s}&next=1` }], [`name ${s}`]: 1, lines: `one\n${s}\b${s}`, again: JSON.stringify({ x: `\n${s}` }), form: `a%3D${s}`, loud: s.toUpperCase(), sum };
+    const note = await said(body);
+    assert.ok(!note.toLowerCase().includes(s), note);
+    assert.equal(JSON.parse(note).text.split('[redacted secret]').length - 1, 8);
+    assert.ok(note.includes(sum), 'a checksum is no secret and stays readable');
+  }
+  for (const s of [secret, other, ...tokens]) assert.ok(!(await said(JSON.stringify(`one line\n${s}`))).includes(s), 'a body that is only words');
+  w.h.automation.tick();
+  const [run] = w.runs(a.id), events = JSON.stringify(w.h.events.list({ limit: 1000 }));
+  for (const s of [secret, other, ...tokens]) { assert.ok(!run.input.includes(s)); assert.ok(!events.includes(s)); }
+  assert.match(run.input, /\[redacted secret\]/);
+});
+
+test('a key is masked wherever it stands in a body, and before the body is cut', async (t) => {
+  const w = await world(t), key = 'ghp_' + 'a1B2'.repeat(9);
+  const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
+  const said = async (body) => { assert.equal((await w.call(id, secret, body)).status, 202); return JSON.parse(w.row(id).pending_note).text; };
+  assert.equal(await said({ note: `token:\n${key}` }), '{\n  "note": "token:\\n[redacted secret]"\n}');
+  assert.equal(await said({ [`a\n${key}`]: `\b${key}`, [`b\t${key}`]: 2 }), '{\n  "a\\n[redacted secret]": "\\b[redacted secret]",\n  "b\\t[redacted secret]": 2\n}');
+  assert.equal(await said({ payload: JSON.stringify({ x: `\n${key}` }) }), '{\n  "payload": "{\\"x\\":\\"\\\\n[redacted secret]\\"}"\n}');
+  assert.equal(await said(['-----BEGIN PRIVATE KEY-----', 'MIIE', '-----END PRIVATE KEY-----']), '[\n  "[redacted secret]"\n]');
+  const text = await said(JSON.stringify('x'.repeat(3970) + ' ' + key)); // the cut at 4000 falls inside the key
+  assert.equal(text.length, 3971 + '[redacted secret]'.length);
+  assert.doesNotMatch(text, /ghp_/);
 });
 
 // ---- the window that has the world open --------------------------------------------------------

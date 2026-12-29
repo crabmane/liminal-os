@@ -108,7 +108,7 @@ function eventText(e,names,titles){
     // Only how many and a plain reason: no file name, commit subject or call reaches this record.
     case 'workflow.trigger':{
       const [one,many]={file:['changed file','changed files'],commit:['new commit','new commits'],webhook:['call','calls']}[d.kind]??['event','events'];
-      const what=d.kind==='commit'&&d.count===0?'a rewritten history':(d.count??1)+' '+((d.count??1)===1?one:many), who='Workflow “'+d.workflow+'” ';
+      const what=d.kind==='commit'&&d.count===0?'another branch or a rewritten history':(d.count??1)+' '+((d.count??1)===1?one:many), who='Workflow “'+d.workflow+'” ';
       return who+(d.state==='armed'?(d.kind==='webhook'?'can be started by a call to its address':'watches for '+many+'; its next look is the starting point')
         :d.state==='noticed'?'noticed '+what:d.state==='started'?'was started by '+what:'has a problem with what starts it · '+d.reason);
     }

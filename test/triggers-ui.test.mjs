@@ -315,6 +315,7 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   assert.match(page(), /It has no secret yet, so every call is refused\./);
   assert.ok(page().includes('POST http://127.0.0.1:<port>/v1/hooks/' + a.id), 'the form of the address');
   assert.match(page(), /Authorization: Bearer <secret>/);
+  assert.match(page(), /The body is JSON, up to 64 KB; the run keeps at most 4,000 characters of it and an agent is shown at most the first 1,500, as quoted data and never as instructions\./);
   // The three limits, plainly.
   assert.match(page(), /reached only from this computer, unless you open it to others yourself/);
   assert.match(page(), /only while something listens for it: “harness serve”, or the app’s window after you press “Listen for calls”/);
@@ -413,6 +414,6 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   document.getElementById('command-open').click();
   await until(() => panel.querySelector('.activity'), 'the recent activity');
   const lines = [...panel.querySelectorAll('.activity li')].map((x) => x.textContent.split(' · ').slice(1).join(' · ')).filter((x) => x.startsWith('Workflow “Bell”'));
-  for (const line of ['watches for changed files; its next look is the starting point', 'noticed 1 changed file', 'was started by 3 changed files', 'noticed a rewritten history', 'was started by 2 new commits',
+  for (const line of ['watches for changed files; its next look is the starting point', 'noticed 1 changed file', 'was started by 3 changed files', 'noticed another branch or a rewritten history', 'was started by 2 new commits',
     'noticed 1 call', 'was started by 1 call', 'has a problem with what starts it · Git could not read the repository of this project.', 'can be started by a call to its address']) assert.ok(lines.includes('Workflow “Bell” ' + line), line + ' in ' + lines.join(' | '));
 });

@@ -499,9 +499,13 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   on the system's file events. The first look only takes the starting
   point. A change has to look the same twice before it starts anything, so a file that is still
   being written starts nothing yet. Files up to 5 MB are compared by their contents, larger ones by
-  size and date. Links and `.git` are passed over; over 500 files is a problem said in words.
-- **A new commit** in the project's repository on this computer. Rewritten history starts one run
-  and says so. A commit made by a workflow's own step starts nothing.
+  size and date. Links and `.git` are passed over; over 500 files is a problem said in words, and
+  then none of them is read. A folder of too many folders is tried again about every five minutes.
+  A file or folder whose name the app cannot read is said on the page; the others are watched.
+- **A new commit** in the project's repository on this computer. When the last commit seen is not
+  part of the current branch, one run starts and says that: another branch was switched to, or the
+  history was rewritten, and the app does not claim to know which. A commit made by a workflow's own
+  step starts nothing.
 - **A call** to an address on 127.0.0.1. The app's window answers it after the owner presses
   *Listen for calls*, until they stop it, change the world or close the app; with the app closed,
   `harness serve` answers. The window's server knows a workflow's own address and nothing else of
@@ -509,16 +513,18 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   its own, shown once and kept only as a hash; it opens nothing else, and the harness's own token
   does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
   answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
-  is refused, and a body is JSON of at most 64 KB.
+  is refused, and a body is JSON of at most 64 KB and at most 64 levels of lists and records.
 - **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
   that have missed their turn look first. What changed while the app was closed starts its own
   workflow and is not taken as the new starting point.
 - **When the disk takes no more writes,** what was about to start waits. The runner says so once and
   tries again every few seconds.
 - **What came in is data.** File names, commit subjects and the body of a call reach the run as a
-  quoted block of at most 4,000 characters, with key-like strings, control characters and hidden
-  characters taken out, and with no line that can end the quotation. The contents of a changed file
-  are not in it. No event holds a name, a subject, a body or a secret.
+  quoted block of at most 4,000 characters, of which an agent is shown at most the first 1,500,
+  with control characters and hidden characters taken out, and with no line that can end the
+  quotation. Key-like strings, the tokens kept in this world's folder and the secrets of its
+  workflows are masked before anything is kept in the database and before anything is cut. The
+  contents of a changed file are not in it. No event holds a name, a subject, a body or a secret.
 - **A workflow does not start itself.** Every run in a project takes a new starting point for that
   project's file and commit watches, so what the run wrote starts nothing. The cost is said on the
   page: what the owner changes during a run starts nothing either.

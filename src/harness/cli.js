@@ -1381,7 +1381,7 @@ function line(h, e) {
     'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
     'workflow.trigger': () => {
       const [one, many] = { file: ['changed file', 'changed files'], commit: ['new commit', 'new commits'], webhook: ['call', 'calls'] }[d.kind] ?? ['event', 'events'];
-      const what = d.count > 1 ? `${d.count} ${many}` : `a ${one}`;
+      const what = d.kind === 'commit' && d.count === 0 ? 'another branch or a rewritten history' : d.count > 1 ? `${d.count} ${many}` : `a ${one}`;
       return `workflow "${d.workflow}" ${{ armed: `now waits for a ${one}`, noticed: `noticed ${what}`, started: `started because of ${what}`, problem: `cannot look for a ${one}: ${d.reason}` }[d.state] ?? d.state}`;
     },
     'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,

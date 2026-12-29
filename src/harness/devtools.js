@@ -318,10 +318,11 @@ class DevTools {
     return this.commits(p.workspace, [`-n${n}`]);
   }
   commits(ws, args) {
-    return this.git(ws, ['log', '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e', ...args]).out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => {
-      const [sha, short, author, at, subject] = s.split('\x1f');
-      return { sha, short, author, at: Number(at) * 1000, subject };
-    });
+    // Split at NUL, the one character that neither a subject nor a name can hold: with any other, a
+    // commit could write a second line of the log, or have its own left out.
+    const f = this.git(ws, ['log', '-z', '--format=%H%x00%h%x00%an%x00%at%x00%s', ...args]).out.split('\0'), out = [];
+    for (let i = 0; i + 5 <= f.length; i += 5) out.push({ sha: f[i], short: f[i + 1], author: f[i + 2], at: Number(f[i + 3]) * 1000, subject: f[i + 4] });
+    return out;
   }
   // The last commit, or null while the repository has none.
   head(projectId) {

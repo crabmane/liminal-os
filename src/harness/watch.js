@@ -12,14 +12,17 @@
 // once for the owner's change, one after the other, and neither sees what the other wrote: the
 // second keeps the change it had noticed, and starts for that.
 // File names, commit subjects and what a caller sends are untrusted: they reach a run only as
-// quoted data, and never an event, a problem or a log.
+// quoted data, and never an event, a problem or a log. Secrets in them are masked before anything
+// is kept or cut (masker, below).
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const tools = require('./tools');
+const { keptTokens } = require('./auth');
 
 const KIND = Object.freeze({ 'file.changed': 'file', 'repo.commit': 'commit', webhook: 'webhook' });
 const EVERY_MS = Object.freeze({ file: 10000, commit: 15000 });
+const DEEP_EVERY_MS = 300000; // a folder that is given up on costs a whole walk, so it is tried less often
 const TICK_MS = 1500; // how often the runner ticks, and so the most often anything looks
 const INPUT_MAX = 4000; // what a run accepts as its input (Automation.begin checks it)
 const MAX_FILES = 500;
@@ -27,6 +30,7 @@ const MAX_ENTRIES = 20000; // folders and other entries passed on the way to tho
 const HASH_MAX = 5 * 1024 * 1024; // of one file
 const LOOK_MAX = 32 * 1024 * 1024; // hashed in one look; the rest is hashed by the looks after it
 const MAX_COMMITS = 20;
+const DEPTH_MAX = 64; // of the lists and records in the body of a call
 const WRONG_MAX = 60; // wrong calls in a minute, before every call is refused for a minute
 const MINUTE = 60000;
 const PROBLEM = Object.freeze({
@@ -36,6 +40,7 @@ const PROBLEM = Object.freeze({
   kind: 'The watched path is not a file or a folder.',
   many: `The watched folder holds more than ${MAX_FILES} files, so nothing is started. Watch a smaller folder.`,
   deep: 'The watched folder holds too many folders to look through, so nothing is started. Watch a smaller folder.',
+  name: 'A file or folder in the watched place has a name this app cannot read, so its changes are not noticed. The other files are watched.',
   denied: 'This computer did not allow every watched file to be looked at.',
   repo: 'This project has no repository yet, so there is no commit to look for.',
   git: 'Git could not read the repository of this project.',
@@ -54,8 +59,47 @@ const sha256 = (s) => createHash('sha256').update(s).digest();
 const parse = (s) => { try { return s == null ? null : JSON.parse(s); } catch { return null; } };
 const gone = (e) => e.code === 'ENOENT' || e.code === 'ENOTDIR';
 const text = (s) => String(s).replace(/\r\n?/g, '\n').replace(HIDDEN, '').replace(CTRL, '');
-const name = (s) => clip(text(s).replace(/\s+/g, ' ').trim(), 200);
 class Problem extends Error {}
+
+// ---- what is masked ------------------------------------------------------------------------
+// The one rule for what comes from outside, a file name, a commit subject or the body of a call.
+// It is applied before anything is kept or handed on, and before anything is cut: half a key is no
+// longer known as one. Masked are key-like strings, the secret this call was made with, the tokens
+// of this world, and the secret of any workflow. Of those only the hash is kept, so a run of 64
+// hexadecimal characters is compared by its hash, and the checksum of a file stays readable.
+const MASK = '[redacted secret]';
+const HEX = /[0-9a-f]{64}/i;
+const HEXES = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/gi;
+// A line break written as \n or %0A inside data ends in a letter, which hides where a key begins, so
+// what stands between two of these is looked at on its own as well.
+const ESCAPED = /(\\+(?:u[0-9a-f]{4}|[bfnrt])?|%[0-9a-f]{2})/i;
+function masker(h, own = null) {
+  let clear = null, hashes = null;
+  const known = (part) => {
+    const s = tools.redact(part);
+    if (!HEX.test(s)) return s;
+    clear ??= [own, ...keptTokens(h.folder)].filter(Boolean);
+    hashes ??= new Set([...clear.map((v) => sha256(v).toString('hex')), ...h.all('SELECT secret_sha FROM workflow_watch WHERE secret_sha IS NOT NULL').map((r) => r.secret_sha)]);
+    return clear.reduce((t, v) => t.split(v).join(MASK), s).replace(HEXES, (v) => (hashes.has(sha256(v.toLowerCase()).toString('hex')) ? MASK : v));
+  };
+  const once = (s) => { const parts = s.split(ESCAPED); return known(parts.length > 1 ? parts.map(known).join('') : s); };
+  // Once as it came and, if tidying changes it, once more: a character that is taken out hides no
+  // key, and joins none to the word before it.
+  return (s) => { const a = once(String(s)), b = text(a); return a === b ? a : once(b); };
+}
+const line = (s) => clip(s.replace(/\s+/g, ' ').trim(), 200);
+// The name a file is remembered by. A name that holds a secret is kept masked, with a mark that
+// tells two such files apart; no file name holds a \0, so shown() finds the mark again.
+const filed = (mask, p) => { const m = mask(p); return m === text(p) ? p : `${m}\0${sha256(p).toString('hex').slice(0, 12)}`; };
+const shown = (mask, p) => line(mask(p.split('\0')[0]));
+// The body of a call as a run is told it, or null when it is nested too deeply: laid out in lines,
+// what it takes grows with the square of its depth.
+function written(body) {
+  if (body === null || typeof body !== 'object') return String(body ?? '');
+  let level = [body];
+  for (let n = 0; level.length && n < DEPTH_MAX; n++) level = level.flatMap((v) => Object.values(v)).filter((v) => v && typeof v === 'object');
+  return level.length ? null : JSON.stringify(body, null, 2);
+}
 
 // ---- what a look reads ---------------------------------------------------------------------
 // Files are kept as path to [size, time, sha256]. Only a file whose size or time moved is read
@@ -80,21 +124,18 @@ function hashFile(abs) {
     return hash.digest('hex');
   } finally { fs.closeSync(fd); }
 }
-function readFiles(workspace, rel, known) {
-  const seen = new Map();
-  let passed = 0, room = LOOK_MAX;
+function readFiles(workspace, rel, known, mask) {
+  const seen = new Map(), found = [];
+  let passed = 0, room = LOOK_MAX, unread = false;
+  // A name that is not UTF-8 is listed with a mark in it, and nothing is found under that name.
+  const lost = (abs) => { if (path.basename(abs).includes('\ufffd')) unread = true; };
+  // Nothing is read before all of it is found: a folder with too many files is not read for nothing.
   const add = (abs, p) => {
     let st;
-    try { st = fs.lstatSync(abs); } catch (e) { if (gone(e)) return; throw e; }
+    try { st = fs.lstatSync(abs); } catch (e) { if (gone(e)) return lost(abs); throw e; }
     if (!st.isFile()) return;
-    if (seen.size >= MAX_FILES) throw new Problem(PROBLEM.many);
-    const old = known.map((k) => k.get(p)).find((x) => x && x[0] === st.size && x[1] === st.mtimeMs && x[2]);
-    let sha = old ? old[2] : null;
-    if (!sha && st.size <= HASH_MAX && st.size <= room) {
-      room -= st.size;
-      try { sha = hashFile(abs); } catch (e) { if (gone(e)) return; } // unreadable: size and time decide
-    }
-    seen.set(p, [st.size, st.mtimeMs, sha]);
+    if (found.length >= MAX_FILES) throw new Problem(PROBLEM.many);
+    found.push([abs, filed(mask, p), st]);
   };
   let root, target, st;
   try { root = fs.realpathSync(workspace); } catch (e) { if (gone(e)) throw new Problem(PROBLEM.project); throw e; }
@@ -110,7 +151,7 @@ function readFiles(workspace, rel, known) {
     while (folders.length) {
       const at = folders.pop();
       let dir;
-      try { dir = fs.opendirSync(at); } catch (e) { if (gone(e) && at !== target.abs) continue; throw e; }
+      try { dir = fs.opendirSync(at); } catch (e) { if (gone(e) && at !== target.abs) { lost(at); continue; } throw e; }
       try {
         for (let e; (e = dir.readSync());) {
           if (++passed > MAX_ENTRIES) throw new Problem(PROBLEM.deep);
@@ -122,13 +163,22 @@ function readFiles(workspace, rel, known) {
       } finally { dir.closeSync(); }
     }
   }
-  return { seen: Object.fromEntries(seen), problem: null };
+  for (const [abs, p, st] of found) {
+    const old = known.map((k) => k.get(p)).find((x) => x && x[0] === st.size && x[1] === st.mtimeMs && x[2]);
+    let sha = old ? old[2] : null;
+    if (!sha && st.size <= HASH_MAX && st.size <= room) {
+      room -= st.size;
+      try { sha = hashFile(abs); } catch (e) { if (gone(e)) continue; } // unreadable: size and time decide
+    }
+    seen.set(p, [st.size, st.mtimeMs, sha]);
+  }
+  return { seen: Object.fromEntries(seen), problem: unread ? PROBLEM.name : null };
 }
 // How each kind looks. read() gives what is there now, same() compares two of those, and note()
 // says what changed, or null when nothing that may start a run did.
 const LOOK = Object.freeze({
   file: {
-    read: (h, w, known) => readFiles(h.project(w.project_id).workspace, JSON.parse(w.trigger).path, known.map(entries)),
+    read: (h, w, known) => readFiles(h.project(w.project_id).workspace, JSON.parse(w.trigger).path, known.map(entries), masker(h)),
     same: (a, b) => changedFiles(a, b).size === 0,
     note(h, w, before, after) {
       const files = changedFiles(before, after);
@@ -149,27 +199,27 @@ const LOOK = Object.freeze({
       // A commit step's own commit only moves the starting point.
       const own = new Set(since.commits.length ? h.all("SELECT json_extract(data,'$.sha') sha FROM events WHERE type='git.commit' AND json_extract(data,'$.by')='workflow'").map((r) => r.sha) : []);
       const commits = since.commits.filter((c) => !own.has(c.sha.slice(0, 12)));
-      const count = since.count - (since.commits.length - commits.length);
-      return count > 0 || since.rewritten ? { count, rewritten: since.rewritten, commits: commits.map((c) => [c.short, name(c.subject)]) } : null;
+      const count = since.count - (since.commits.length - commits.length), mask = masker(h);
+      return count > 0 || since.rewritten ? { count, rewritten: since.rewritten, commits: commits.map((c) => [c.short, line(mask(c.subject))]) } : null;
     },
     join: (a, b) => ({ count: a.count + b.count, rewritten: a.rewritten || b.rewritten, commits: [...b.commits, ...a.commits].slice(0, MAX_COMMITS) }),
   },
 });
 
 // ---- what a run is told --------------------------------------------------------------------
-// The first line says in plain words why it started. The rest is quoted: redacted, and with no
+// The first line says in plain words why it started. The rest is quoted: masked, and with no
 // line of its own that could end the quotation. It always fits, closing mark included.
-function inputFor(kind, note, at) {
-  const quote = (s) => tools.unmark(tools.redact(s));
+function inputFor(kind, note, at, mask) {
+  const quote = (s) => tools.unmark(mask(s));
   let head, what, lines;
   if (kind === 'file') {
-    const files = Object.entries(note.files), where = name(tools.redact(at));
-    head = files.length === 1 && files[0][0] === at ? `Started because 1 file changed: ${where}.`
+    const files = Object.entries(note.files), where = line(mask(at));
+    head = files.length === 1 && files[0][0] === filed(mask, at) ? `Started because 1 file changed: ${where}.`
       : `Started because ${plural(note.count, 'file')} changed in ${at === '.' ? 'the project folder' : where + '/'}.`;
     what = 'the names of the files';
-    lines = files.map(([p, how]) => name(p) + (how ? ` (${how})` : ''));
+    lines = files.map(([p, how]) => shown(mask, p) + (how ? ` (${how})` : ''));
   } else if (kind === 'commit') {
-    head = note.rewritten ? `Started because the history of the project repository was rewritten: the last commit seen is no longer part of it.${note.count ? ` ${plural(note.count, 'commit')} on it now ${note.count === 1 ? 'was' : 'were'} not there before.` : ''}`
+    head = note.rewritten ? `Started because the last commit seen is not part of the current branch: another branch was switched to, or the history was rewritten.${note.count ? ` The current branch has ${plural(note.count, 'commit')} that the last look did not find.` : ''}`
       : `Started because the project repository has ${plural(note.count, 'new commit')}.`;
     what = 'the subjects of the commits, newest first';
     lines = note.commits.map(([short, subject]) => `${subject} (${short})`);
@@ -196,7 +246,7 @@ function inputFor(kind, note, at) {
 function brief(kind, note) {
   if (kind === 'file') return `${plural(note.count, 'file')} changed`;
   if (kind === 'webhook') return `${plural(note.calls, 'call')} came in`;
-  return note.rewritten ? 'the history was rewritten' : plural(note.count, 'new commit');
+  return note.rewritten ? 'the last commit seen is not part of the current branch' : plural(note.count, 'new commit');
 }
 
 // ---- the watches of one harness ------------------------------------------------------------
@@ -255,19 +305,21 @@ class Watches {
   unseen(x, w) { return x.kind !== 'webhook' && !!x.based && x.pending_at == null && x.id !== w.id && x.project === w.project_id && x.checked_at < w.next_run_at; }
   // A due schedule waits for those looks. Every look, a failed one too, moves checked_at, so it ends.
   holds(w) { return this.rows().some((x) => this.unseen(x, w)); }
+  every(x) { return x.problem === PROBLEM.deep ? DEEP_EVERY_MS : EVERY_MS[x.kind]; }
   // A run started by hand or by a finished task does not wait: each watch there that has missed its
   // turn looks now. Between two turns nothing is owed: the page says those seconds start nothing.
   catchUp(w) {
     if (this.busy().has(w.project_id)) return;
-    for (const x of this.rows()) if (this.unseen(x, { ...w, next_run_at: this.h.now() - 2 * EVERY_MS[x.kind] })) this.look(x.id);
+    for (const x of this.rows()) if (this.unseen(x, { ...w, next_run_at: this.h.now() - 2 * this.every(x) })) this.look(x.id);
   }
   // No starting point yet: a new watch, or a run just ended. It looks at once, unless the last look
-  // failed: that one waits its turn. A file that is not there is a look that worked.
-  fresh(x) { return !x.based && (!x.problem || x.problem === PROBLEM.missing); }
+  // failed: that one waits its turn. A file that is not there, or a name that cannot be read among
+  // others that can, is a look that worked.
+  fresh(x) { return !x.based && (!x.problem || x.problem === PROBLEM.missing || x.problem === PROBLEM.name); }
   due(x, now, busy, rows, planned) {
     if (x.kind === 'webhook' || x.pending_at != null || busy.has(x.project)) return false;
     if (this.fresh(x)) return true;
-    return x.checked_at == null || x.checked_at > now || now - x.checked_at >= EVERY_MS[x.kind]
+    return x.checked_at == null || x.checked_at > now || now - x.checked_at >= this.every(x)
       || rows.some((r) => r.pending_at != null && this.looksFirst(x, r)) || planned.some((w) => this.unseen(x, w));
   }
   // One look at most, the one that has waited longest, then a run for everything that is ready.
@@ -348,7 +400,7 @@ class Watches {
         taken();
         if (!note) return; // a note that cannot be read
         this.tell(w, x.kind, 'started', { count: note.count ?? note.calls });
-        this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path), 'event');
+        this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path, masker(h)), 'event');
       });
     } catch (e) {
       if (!w) throw e; // the database itself could not be read
@@ -390,10 +442,11 @@ class Watches {
   // waiting: a second call replaces what the first one sent, and says so.
   hook(id, secret, body) {
     this.hookCheck(id, secret);
-    const h = this.h, before = parse(this.row(id).pending_note), calls = (before?.calls ?? 0) + 1;
-    const sent = tools.redact(text(typeof body === 'string' ? body : body == null ? '' : JSON.stringify(body, null, 2))).split(secret).join('[redacted secret]');
+    const h = this.h, sent = written(body);
+    if (sent === null) throw Object.assign(Error(`The body holds more than ${DEPTH_MAX} levels of lists and records.`), { status: 400 });
+    const before = parse(this.row(id).pending_note), calls = (before?.calls ?? 0) + 1, said = clip(masker(h, secret)(sent), INPUT_MAX);
     h.events.transaction(() => {
-      h.run('UPDATE workflow_watch SET pending_at=COALESCE(pending_at,?), pending_note=? WHERE workflow_id=?', h.now(), JSON.stringify({ calls, text: clip(sent, INPUT_MAX) }), id);
+      h.run('UPDATE workflow_watch SET pending_at=COALESCE(pending_at,?), pending_note=? WHERE workflow_id=?', h.now(), JSON.stringify({ calls, text: said }), id);
       if (!before) this.tell(this.automation.row(id), 'webhook', 'noticed');
     });
     h.changed();
@@ -428,7 +481,7 @@ class Watches {
             : !x?.state ? 'There is no starting point yet. The first look takes it and starts nothing.' : 'Nothing had changed at the last look.';
     // One look a tick: with many watches a round takes longer than a watch's own interval.
     const armed = this.rows().filter((r) => r.kind !== 'webhook').length;
-    out.notes = [`It looks about every ${Math.round(Math.max(EVERY_MS[kind], armed * TICK_MS) / 1000)} seconds while the app is open and Stop All is off, and a change starts it once two looks agree.`,
+    out.notes = [`It looks about every ${out.problem === PROBLEM.deep ? `${DEEP_EVERY_MS / MINUTE} minutes` : `${Math.round(Math.max(EVERY_MS[kind], armed * TICK_MS) / 1000)} seconds`} while the app is open and Stop All is off, and a change starts it once two looks agree.`,
       'What changes while a workflow of this project runs, or in the seconds before one starts, becomes the new starting point and starts nothing. That includes your own edits.'];
     if (out.bySize) out.notes.push(`${plural(out.bySize, 'file')} over ${HASH_MAX / 1048576} MB: only the size and the time are compared.`);
     return out;

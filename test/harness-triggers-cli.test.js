@@ -190,6 +190,9 @@ test('the event lines say what was noticed, never which file or what was sent', 
   const one = (data) => w.inside((h) => line(h, { type: 'workflow.trigger', at: 0, data: { workflow: 'X', ...data } })).replace(/^.*? (?=workflow)/, '');
   assert.equal(one({ kind: 'commit', state: 'noticed', count: 1 }), 'workflow "X" noticed a new commit');
   assert.equal(one({ kind: 'commit', state: 'started', count: 3 }), 'workflow "X" started because of 3 new commits');
+  // A count of 0 is a branch that no longer holds the last commit seen, with nothing new on it.
+  assert.equal(one({ kind: 'commit', state: 'noticed', count: 0 }), 'workflow "X" noticed another branch or a rewritten history');
+  assert.equal(one({ kind: 'commit', state: 'started', count: 0 }), 'workflow "X" started because of another branch or a rewritten history');
 });
 
 test('the help names the new commands', async () => {
