@@ -111,6 +111,11 @@ const TYPES = Object.freeze({
   'site.checked': { siteId: 's', pages: 'i', findings: 'i' },
   'site.previewed': { siteId: 's', width: 'i', blank: 'b' },
   'site.exported': { siteId: 's', files: 'i' },
+  // The Media Studio: a production, a version of its file and an agent's proposal, by id and state.
+  // No name, brief, wording, file name or path.
+  'media.production': { productionId: 's', state: ['created', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'removed'] },
+  'media.asset': { productionId: 's', assetId: 's', state: ['registered', 'moved', 'attached', 'detached'] },
+  'media.proposal': { productionId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
   // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
   'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
   'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },

@@ -32,6 +32,7 @@ const { Crm } = require('./crm');
 const { Ledger } = require('./ledger');
 const { Campaigns } = require('./campaigns');
 const { WebStudio } = require('./web-studio');
+const { Media } = require('./media');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -173,6 +174,7 @@ class Harness {
     this.ledger = new Ledger(this);
     this.campaigns = new Campaigns(this);
     this.sites = new WebStudio(this);
+    this.media = new Media(this);
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     if (expire) this.memory.expire();
@@ -428,9 +430,9 @@ class Harness {
       }
       // A task that was handed a contact's record files its report on the contact: not in project
       // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
-      // The same for a draft asked at the Campaign Desk: its report is kept beside the piece, and the
-      // owner may drop it. Both hold for a sub-task too.
-      const kept = this.crm.holds(id) || this.campaigns.holds(id);
+      // The same for a draft asked at the Campaign Desk or in the Media Studio: its report is kept
+      // beside the piece or the production, and the owner may drop it. All hold for a sub-task too.
+      const kept = this.crm.holds(id) || this.campaigns.holds(id) || this.media.holds(id);
       if (status === 'done' && !kept) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
@@ -441,6 +443,7 @@ class Harness {
       this.crm.taskFinished({ ...t, status, result, error });
       this.campaigns.taskFinished({ ...t, status, result, error });
       this.sites.taskFinished({ ...t, status, result, error });
+      this.media.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
