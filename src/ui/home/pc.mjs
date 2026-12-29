@@ -368,8 +368,12 @@ export function createPc(host) {
     draggable(corner, () => shown(id), (from, dx, dy) => reshape(id, from, dx, dy, true));
     open.set(id, entry); order.push(id);
     ui.windows.append(node); ui.tasks.append(task);
+    // A program belongs to the world it was opened in: what it asks for after the world changed is
+    // refused here, so a late save never lands in another world's room.
+    const now = () => host.data?.()?.worldId ?? null, born = now(), mine = Object.create(wrapped);
+    mine.call = async (name, ...args) => { if (now() !== born) throw Error('You are in another world now, so nothing was saved or sent. What you made is kept until the app closes.'); return host.call(name, ...args); };
     const api = {
-      doc, body, host: wrapped, el, button,
+      doc, body, host: mine, el, button, world: String(born ?? host.data?.()?.worldLabel ?? ''),
       title: (text) => { name.textContent = text ? app.name + ' - ' + text : app.name; },
       // A refusal is also said aloud by the room, wherever the owner is looking.
       say: (text, bad) => { status.textContent = text ?? ''; status.classList.toggle('pc-bad', !!bad); if (bad && text) host.say(text); },

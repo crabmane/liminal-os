@@ -2202,17 +2202,19 @@ let app;
     await p.locator('.home-pc button', { hasText: who.name }).first().click({ timeout: 10000 });
     const warned = await p.locator('.home-pc', { hasText: 'it plays a fixed demo and does not read your words' }).count();
     const words = 'Good evening from <b>my room</b>';
-    await p.locator('.home-pc textarea').fill(words);
+    await p.locator('.home-pc [data-app="chat"] textarea').fill(words);
     await p.keyboard.press('Enter');
     const answer = p.locator('.home-pc [role="log"]', { hasText: 'No model was used' }), yes = p.locator('.home-pc button', { hasText: 'Approve this write' });
     for (let i = 0; i < 100 && !(await answer.count()); i++) { if (await yes.count()) await yes.first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(200); }
     const said = await p.locator('.home-pc [role="log"]').innerText();
     await shot(p, 'your-room-chat');
     const after = await hrState(), task = after.tasks.find(t => t.title.startsWith('Room chat: Good evening'));
+    // The button that had the focus is gone with the question; Escape still closes the chat.
     await p.keyboard.press('Escape');
+    const chatClosed = await p.locator('.home-pc [data-app="chat"]').count() === 0;
     await p.locator('.home-pc .pc-icon', { hasText: 'Notes' }).dblclick({ timeout: 10000 });
-    await p.locator('.home-pc textarea').fill('Water the plant.');
-    await p.locator('.home-pc input[type="text"]').first().fill('To do');
+    await p.locator('.home-pc [data-app="notes"] textarea').fill('Water the plant.');
+    await p.locator('.home-pc [data-app="notes"] input[aria-label="Title"]').fill('To do');
     await p.waitForFunction(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'homeState')).notes.some(n => n.title === 'To do' && n.text === 'Water the plant.'), null, { timeout: 10000 });
     await p.locator('.home-pc button', { hasText: 'Stand up' }).last().click();
     await p.locator('.home-bar .home-leave').click({ timeout: 10000 });
@@ -2223,6 +2225,7 @@ let app;
       labelled: warned > 0,
       asked: said.includes(words),
       answered: /No model was used/.test(said) && task?.status === 'done' && task.agentId === who.id,
+      chatClosed,
       stationBack: await p.evaluate(() => !document.querySelector('main.station > [inert]') && document.activeElement?.id === 'home-open'),
     };
     check('Your Room takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', Object.values(parts).every(Boolean), { ...parts, firstLook });

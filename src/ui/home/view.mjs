@@ -76,7 +76,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   function act(does, done) {
     waiting++;
     const mine = world;
-    busy = busy.then(async () => { try { const got = await does(); if (on && mine === world) { take2(got); if (done) tell(done); } } catch (e) { if (on && mine === world) { tell(e.message); touch(); } } finally { waiting--; } });
+    busy = busy.then(async () => { try { if ((data().worldId ?? null) !== mine) return; const got = await does(); if (on && mine === world) { take2(got); if (done) tell(done); } } catch (e) { if (on && mine === world) { tell(e.message); touch(); } } finally { waiting--; } });
     return busy;
   }
   const ask = (ops, done) => act(() => call('homeChange', ops), done);
@@ -110,6 +110,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     return true;
   }
   async function load() {
+    decorating = false; hand = drag = chosen = seat = null; ui.tools.hidden = ui.card.hidden = true;
     try { state = await call('homeState'); }
     catch (e) {
       if (!on) return false;
@@ -236,7 +237,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
 
   // ---- walking ---------------------------------------------------------------------------------------------------
   // Things the owner already stands in do not hold them: a sofa put down on top of you is walked out of.
-  const stuckIn = () => { const ids = new Set(); let r = room; for (let i = 0; i < 12; i++) { const hit = R.blocked(r, me.x, me.z, R.WALKER * 0.8); if (!hit || hit === 'wall') break; ids.add(hit); r = { ...r, things: r.things.filter((t) => t.id !== hit) }; } return ids; };
+  const stuckIn = () => { const ids = new Set(); let r = room; for (let i = 0; i < 12; i++) { const hit = R.blocked(r, me.x, me.z); if (!hit || hit === 'wall') break; ids.add(hit); r = { ...r, things: r.things.filter((t) => t.id !== hit) }; } return ids; };
   function freeAt(x, z, past = null, r = R.WALKER) { const view = past?.size ? { ...room, things: room.things.filter((t) => !past.has(t.id)) } : room; return R.blocked(view, x, z, r) === null; }
   function freeNear(x, z) { for (let r = 0; r <= 6; r += 0.25) for (let a = 0; a < (r ? 16 : 1); a++) { const px = x + Math.cos(a / 8 * Math.PI) * r, pz = z + Math.sin(a / 8 * Math.PI) * r; if (freeAt(px, pz)) return [px, pz]; } return [x, z]; }
   // The way over the floor to a place, or to the nearest one that can be reached: steps of a quarter metre.
@@ -413,10 +414,11 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     void ask(op).then(() => { if (room && room.things.length > last && !again) { chosen = room.things.at(-1).id; touch(); draw(); } });
   }
   function turnIt(by = 1) {
-    if (hand) { hand.rot = (hand.rot + by + 4) % 4; if (hand.at && part(hand.part).sits !== 'wall') hand.at.rot = hand.rot; touch(); return; }
+    if (hand) { hand.rot = ((hand.at?.rot ?? hand.rot) + by + 4) % 4; if (hand.at) hand.at.rot = hand.rot; touch(); return; }
     const t = thing(); if (!t) return;
     // A thing on a wall turns to the next wall, keeping its place along it.
-    void ask({ do: 'move', id: t.id, rot: (t.rot + by + 4) % 4 });
+    const rot = (t.rot + by + 4) % 4, { w, d } = room.size;
+    void ask({ do: 'move', id: t.id, rot, ...(part(t.part).sits !== 'wall' ? {} : rot % 2 ? { z: t.x / w * d } : { x: t.z / d * w }) });
   }
   // One step in the directions of the screen: right, down.
   function nudge(dx, dy, g = STEP) {
@@ -443,7 +445,12 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
       if (k === 'r') { e.preventDefault(); turnIt(e.shiftKey ? -1 : 1); return; }
       if (arrows[k]) {
         e.preventDefault(); const g = e.altKey ? 0.01 : e.shiftKey ? 0.5 : STEP;
-        if (hand) { const a = hand.at ?? { x: room.size.w / 2, z: room.size.d / 2, rot: hand.rot }, q = look === '2d' ? turn : ((Math.round(cam.yaw / (Math.PI / 2)) % 4) + 4) % 4, [x, z] = turnBack({ w: 0, d: 0 }, q, arrows[k][0] * g, arrows[k][1] * g); hand.at = { ...a, x: Math.min(room.size.w, Math.max(0, a.x + x)), z: Math.min(room.size.d, Math.max(0, a.z + z)) }; touch(); }
+        if (hand) { const a = hand.at ?? { x: room.size.w / 2, z: room.size.d / 2, rot: hand.rot }, q = look === '2d' ? turn : ((Math.round(cam.yaw / (Math.PI / 2)) % 4) + 4) % 4, [x, z] = turnBack({ w: 0, d: 0 }, q, arrows[k][0] * g, arrows[k][1] * g); const p = part(hand.part), [, ay] = arrows[k];
+          // On a wall, left and right go along it and up and down are its height.
+          if (p.sits === 'wall') { const rot = a.rot ?? hand.rot; hand.at = { ...a, rot, ...(rot % 2 ? { z: a.z + (z || x) } : { x: a.x + (x || z) }), y: Math.max(0, (a.y ?? p.y ?? 1.2) - ay * g) }; if (ay) hand.at = { ...hand.at, x: a.x, z: a.z }; }
+          else hand.at = { ...a, x: Math.min(room.size.w, Math.max(0, a.x + x)), z: Math.min(room.size.d, Math.max(0, a.z + z)) };
+          touch();
+        }
         else nudge(...arrows[k], g);
         return;
       }
@@ -464,6 +471,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   let drawnTools = '', held = null;
   function draw() {
     if (!room || !built) return;
+    const had = ui.all.contains(doc.activeElement) ? doc.activeElement : null;
     layer.dataset.look = look; layer.dataset.mode = decorating ? 'decorate' : 'live'; layer.dataset.inside = inside ? 'yes' : 'no';
     ui.name.textContent = room.name; layer.setAttribute('aria-label', room.name);
     ui.two.setAttribute('aria-pressed', String(look === '2d')); ui.three.setAttribute('aria-pressed', String(look === '3d')); ui.three.disabled = !!no3d; ui.three.title = no3d ?? '';
@@ -475,12 +483,14 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     ui.tools.hidden = !decorating;
     if (decorating) drawTools();
     drawCard();
+    // Whoever was on a control that is gone or switched off is back on the room itself, never on the page behind it.
+    if (had && had !== ui.stage && (!had.isConnected || had.disabled || had.closest('[hidden]')) && !(ui.all.contains(doc.activeElement) && doc.activeElement !== had)) ui.stage.focus?.({ preventScroll: true });
   }
   const row = (...items) => { const r = node('div', null, { class: 'home-row' }); r.append(...items); return r; };
   const field = (label, control) => { const l = node('label', null, { class: 'home-field' }); l.append(node('span', label), control); return l; };
-  function colour(label, value, change) { const i = node('input', null, { type: 'color', value, 'aria-label': label }); i.addEventListener('change', () => change(i.value)); return i; }
-  function pick(label, options, value, change) { const s = node('select', null, { 'aria-label': label }); for (const [id, name] of options) s.append(node('option', name, { value: id, selected: String(id) === String(value) })); s.addEventListener('change', () => change(s.value)); return s; }
-  function text(label, value, max, change) { const i = node('input', null, { type: 'text', 'aria-label': label, value, maxlength: String(max), autocomplete: 'off', spellcheck: 'false' }); i.addEventListener('change', () => change(i.value)); return i; }
+  function colour(label, value, change) { const i = node('input', null, { type: 'color', value, 'aria-label': label, 'data-key': label }); i.addEventListener('change', () => change(i.value)); return i; }
+  function pick(label, options, value, change) { const s = node('select', null, { 'aria-label': label, 'data-key': label }); for (const [id, name] of options) s.append(node('option', name, { value: id, selected: String(id) === String(value) })); s.addEventListener('change', () => change(s.value)); return s; }
+  function text(label, value, max, change) { const i = node('input', null, { type: 'text', 'aria-label': label, 'data-key': label, value, maxlength: String(max), autocomplete: 'off', spellcheck: 'false' }); i.addEventListener('change', () => change(i.value)); return i; }
   // A small picture of a piece, drawn once for each of its colours.
   const thumbs = new Map();
   function thumb(id, c = null) {

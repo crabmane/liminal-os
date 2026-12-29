@@ -878,6 +878,7 @@ let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null;
 function openPanel(name){
+  if(homeDesk?.active())homeDesk.close(); // a panel lies under the room
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){

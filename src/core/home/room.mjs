@@ -40,8 +40,8 @@ export function validMe(v) {
 export function validSize(v) {
   keysOf(v, ['w', 'd', 'h'], 'a room size');
   const [w0, w1] = LIMITS.w, [d0, d1] = LIMITS.d;
-  if (!(v.w >= w0 && v.w <= w1 && Number.isInteger(v.w * 2))) throw Error(`A room is ${w0} to ${w1} metres wide, in half metres.`);
-  if (!(v.d >= d0 && v.d <= d1 && Number.isInteger(v.d * 2))) throw Error(`A room is ${d0} to ${d1} metres deep, in half metres.`);
+  if (!(typeof v.w === 'number' && v.w >= w0 && v.w <= w1 && Number.isInteger(v.w * 2))) throw Error(`A room is ${w0} to ${w1} metres wide, in half metres.`);
+  if (!(typeof v.d === 'number' && v.d >= d0 && v.d <= d1 && Number.isInteger(v.d * 2))) throw Error(`A room is ${d0} to ${d1} metres deep, in half metres.`);
   if (!LIMITS.heights.includes(v.h)) throw Error('Choose a listed ceiling height.');
   return { w: v.w, d: v.d, h: v.h };
 }

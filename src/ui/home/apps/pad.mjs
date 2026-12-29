@@ -105,7 +105,7 @@ function fresh(picture) {
 
 function start(win, arg) {
   const { host, el, button } = win;
-  const world = host.data?.()?.worldLabel ?? '';
+  const { world } = win;
   const pictures = () => host.state()?.pictures ?? [];
   let state = kept.get(world);
   if (!state) kept.set(world, state = { history: steps(fresh()), tool: 'pen', ink: '5', mirror: false, grid: true, cursor: null });

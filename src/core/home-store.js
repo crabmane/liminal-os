@@ -68,7 +68,11 @@ class HomeStore {
     this.tx(() => {
       const { step, room } = this.read(), pictures = new Set(this.db.prepare('SELECT id FROM home_pictures').all().map((p) => 'p' + p.id));
       const next = list.reduce((r, op) => { if (op?.pic && !pictures.has(op.pic)) throw Error('That picture is not in your room\'s album any more.'); return contract.change(r, op); }, room);
-      if (JSON.stringify(next) !== JSON.stringify(room)) this.keep(step, next, list.every(contract.isQuiet));
+      if (JSON.stringify(next) === JSON.stringify(room)) return;
+      const quiet = list.every(contract.isQuiet);
+      this.keep(step, next, quiet);
+      // A lamp switched after an undo is still switched after the redo: the steps ahead get it too, where it is there.
+      if (quiet) for (const s of this.db.prepare('SELECT id,room FROM home_steps WHERE id>?').all(step)) { try { this.db.prepare('UPDATE home_steps SET room=? WHERE id=?').run(JSON.stringify(list.reduce(contract.change, contract.validRoom(JSON.parse(s.room)))), s.id); } catch { /* it is not in that step */ } }
     });
     return this.brief();
   }
@@ -81,9 +85,11 @@ class HomeStore {
   }
   step(back) {
     this.tx(() => {
-      const { step } = this.row() ?? {}, to = this.db.prepare(back ? 'SELECT id,room FROM home_steps WHERE id<? ORDER BY id DESC LIMIT 1' : 'SELECT id,room FROM home_steps WHERE id>? ORDER BY id LIMIT 1').get(step ?? 0);
-      if (!to) throw Error(back ? 'There is nothing to undo.' : 'There is nothing to redo.');
-      contract.validRoom(JSON.parse(to.room));
+      const { step } = this.row() ?? {}, ways = this.db.prepare(back ? 'SELECT id,room FROM home_steps WHERE id<? ORDER BY id DESC' : 'SELECT id,room FROM home_steps WHERE id>? ORDER BY id').all(step ?? 0);
+      if (!ways.length) throw Error(back ? 'There is nothing to undo.' : 'There is nothing to redo.');
+      // A step that cannot be read (a room that was damaged and started over) is passed by.
+      const to = ways.find((s) => { try { contract.validRoom(JSON.parse(s.room)); return true; } catch { return false; } });
+      if (!to) throw Error(back ? 'No earlier room can be read.' : 'No later room can be read.');
       this.db.prepare('UPDATE home_state SET step=?, revision=revision+1 WHERE singleton=1').run(to.id);
     });
     return this.brief();

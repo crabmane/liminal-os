@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { createPc } from '../src/ui/home/pc.mjs';
+import { honesty } from '../src/ui/home/apps/chat.mjs';
 import { goalOf, titleOf } from '../src/core/home/talk.mjs';
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -14,7 +15,7 @@ function room(over = {}) {
   const root = document.querySelector('.home-pc');
   const agent = (id, name, o = {}) => ({ id, name, profession: 'Archivist', state: 'idle', providerLabel: 'Claude Code', provider: { kind: 'claude-code' }, scripted: false, avatar: {}, ...o });
   const h = {
-    doc: document, root, window, calls: [], said: [], opened: [], closedCount: 0, fail: {},
+    doc: document, root, window, calls: [], said: [], opened: [], closedCount: 0, fail: {}, hold: {},
     agents: [agent('a1', 'June'), agent('a2', 'Moss', { scripted: true, providerLabel: 'Scripted demo', provider: { kind: 'scripted' } })],
     projects: [{ id: 'pr', name: 'Room chats' }], approvals: [], tasks: {}, talks: {}, lines: [],
     st: { desk: { name: 'NIGHTDESK', paper: 'skyline', accent: 'amber', scan: true, picture: null, icons: {} }, pictures: [], notes: [{ id: 'n1', title: 'First', text: 'one' }] },
@@ -23,6 +24,7 @@ function room(over = {}) {
     async call(name, ...args) {
       h.calls.push([name, ...args]);
       if (h.fail[name]) throw Error(h.fail[name]);
+      if (h.hold[name]) await h.hold[name](args);
       if (name === 'harnessState') return { agents: h.agents, projects: h.projects, approvals: h.approvals };
       if (name === 'homeTalks') return [...(h.talks[args[0]] ?? [])];
       if (name === 'harnessTask') { if (!h.tasks[args[0]]) throw Error('No such task.'); return { task: { ...h.tasks[args[0]] }, messages: [], calls: [] }; }
@@ -254,4 +256,74 @@ test('the control panel saves through homeDesk and tells the room', async () => 
   await until(() => h.sent('homeDesk').length === 2, 'tidied');
   assert.deepEqual(h.sent('homeDesk')[1][1], { icons: {} });
   h.pc.hide();
+});
+
+// A door a test holds shut until it lets the answer through.
+const gate = () => { let let_; const p = new Promise((r) => { let_ = r; }); return { wait: () => p, open: let_ }; };
+
+test('a late answer never shows in another agent\'s conversation, and a send is not covered by an older read', async () => {
+  const h = room(); h.pc.show();
+  h.talks.a2 = [{ taskId: 'm1', message: 'Moss, hello', sentAt: '2001-01-01T09:00:00Z' }]; h.tasks.m1 = { id: 'm1', status: 'done', result: 'Moss here.' };
+  const box = await chatOpen(h, 'a1'), log = () => h.$('.pc-log').textContent;
+  // June's message is on its way while Moss's conversation is being read.
+  const task = gate(), talks = gate();
+  h.hold.harnessTaskCreate = task.wait; h.type(box, 'For June'); h.fire(h.button('Send'), 'click');
+  await until(() => h.sent('harnessTaskCreate').length, 'asked');
+  h.hold.homeTalks = (args) => (args[0] === 'a2' ? talks.wait() : null);
+  h.fire(h.$('[data-contact="a2"]'), 'click'); task.open();
+  await until(() => h.sent('homeTalkKeep').length, 'kept'); await tick(5);
+  assert.doesNotMatch(log(), /For June/); talks.open();
+  await until(() => /Moss here/.test(log()), 'Moss'); assert.doesNotMatch(log(), /For June/);
+  h.fire(h.$('[data-contact="a1"]'), 'click'); await until(() => /For June/.test(log()), 'June has it');
+  // An old reading that ends after a send does not take the message away again.
+  const old = gate(); h.hold = { homeTalks: old.wait };
+  h.fire(h.$('[data-contact="a2"]'), 'click'); h.fire(h.$('[data-contact="a1"]'), 'click'); await tick(5); old.open(); h.hold = {};
+  await until(() => /For June/.test(log()), 'read again'); h.pc.hide();
+});
+
+test('a crew message on its way is not sent twice from a window opened again, and leaves the box when it is answered', async () => {
+  const h = room(); h.pc.show(); let box = await chatOpen(h, 'a1');
+  h.fire(h.$('[data-contact="c1"]'), 'click'); const route = h.$('[aria-label="Model route"]'); Object.defineProperty(route, 'value', { value: 'claude-code' }); h.fire(route, 'change');
+  const reply = gate(); h.hold.crewChat = reply.wait; h.type(box, 'Still there?'); h.fire(h.button('Approve and send to Claude Code'), 'click');
+  await until(() => h.sent('crewChat').length, 'sent');
+  h.fire(h.$('[aria-label="Close Switchboard"]'), 'click'); h.pc.show('chat', 'c1');
+  await until(() => h.$('.pc-log')?.textContent.includes('Say hello'), 'open again');
+  box = h.$('[data-app="chat"] textarea'); assert.equal(box.value, 'Still there?'); assert.equal(h.button('Approve and send to Claude Code').disabled, true);
+  h.fire(box, 'keydown', { key: 'Enter' }); reply.open();
+  await until(() => h.$('.pc-log').textContent.includes('Lamps held.'), 'answered'); assert.equal(box.value, ''); assert.equal(h.sent('crewChat').length, 1); h.pc.hide();
+});
+
+test('a program never saves into another world: the note is kept for its own', async () => {
+  const h = room(); h.d.worldId = 'one'; h.pc.show('notes');
+  h.type(h.$('[data-app="notes"] textarea'), 'only for one'); h.d.worldId = 'two'; h.pc.hide(); await tick(5);
+  assert.equal(h.sent('homeNoteSave').length, 0); assert.match(h.said.join(' '), /another world now/);
+  h.pc.show('notes'); assert.equal(h.$('[data-app="notes"] textarea').value, 'one', 'world two has its own note n1'); h.pc.hide();
+  h.d.worldId = 'one'; h.pc.show('notes'); assert.equal(h.$('[data-app="notes"] textarea').value, 'only for one');
+  await until(() => h.sent('homeNoteSave').length, 'saved at home'); assert.equal(h.sent('homeNoteSave')[0][1].text, 'only for one'); h.pc.hide();
+});
+
+test('the chat says where a message goes', () => {
+  const of = (provider, providerLabel = 'x') => honesty({ provider, providerLabel });
+  assert.match(of({ kind: 'ollama', model: 'q', endpoint: 'http://127.0.0.1:11434' }), /Ollama on this computer/);
+  assert.match(of({ kind: 'magnitude', model: 'q' }), /Magnitude on this computer/);
+  assert.match(of({ kind: 'openai-compatible', endpoint: 'http://127.0.0.1:8080/v1', remote: false }), /127\.0\.0\.1:8080 on this computer/);
+  assert.match(of({ kind: 'openai-compatible', endpoint: 'https://models.example/v1', remote: true }), /go to models\.example, which is not this computer/);
+  assert.match(of({ kind: 'claude-code', model: '' }), /Anthropic under your sign-in/);
+  const far = of({ kind: 'worker', provider: { kind: 'ollama', model: 'q', endpoint: 'http://127.0.0.1:11434' } }); assert.match(far, /another machine/); assert.doesNotMatch(far, /this computer/);
+  assert.match(honesty({ scripted: true }), /not AI/);
+});
+
+test('an approval names what is asked for, rings once, and focus stays on a control that is drawn again', async () => {
+  const h = room(); h.pc.show(); const box = await chatOpen(h, 'a1');
+  h.type(box, 'Run it'); h.fire(h.button('Send'), 'click'); await until(() => h.sent('homeTalkKeep').length, 'sent'); const id = h.sent('homeTalkKeep')[0][1];
+  h.fire(h.$('[data-contact="a2"]'), 'click'); h.fire(h.$('[data-start="station"]'), 'click');
+  h.tasks[id].status = 'approval'; h.approvals = [{ id: 'ap', taskId: id, agentId: 'a1', tool: 'run_command', summary: 'npm test' }]; event(h, id);
+  const chat = () => h.$('[data-task="chat"]').classList; await until(() => chat().contains('pc-alert'), 'it rings');
+  h.fire(h.$('[data-task="chat"]'), 'click'); assert.equal(chat().contains('pc-alert'), false); h.fire(h.$('[data-start="station"]'), 'click');
+  event(h, id); await tick(320); assert.equal(chat().contains('pc-alert'), false, 'the same question does not ring again');
+  h.fire(h.$('[data-task="chat"]'), 'click'); h.fire(h.$('[data-contact="a1"]'), 'click'); await until(() => h.button('Approve run command'), 'the question');
+  let held = h.button('Stop'); Object.defineProperty(h.doc, 'activeElement', { configurable: true, get: () => held }); h.window.HTMLElement.prototype.focus = function () { held = this; };
+  h.fire(h.button('Approve run command'), 'click'); await until(() => h.sent('harnessDecide').length, 'decided');
+  h.tasks[id].status = 'running'; h.approvals = []; event(h, id); await until(() => /is thinking/.test(h.$('.pc-log').textContent), 'goes on');
+  assert.ok(held.isConnected && held.textContent === 'Stop', 'focus is on the new Stop button'); assert.match(h.$('[data-app="chat"] .pc-status').textContent, /Use of run command approved/); h.pc.hide();
 });

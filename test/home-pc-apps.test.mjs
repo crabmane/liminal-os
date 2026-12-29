@@ -34,7 +34,7 @@ function setup(t, program, { world = t.name, pictures = [], crew = [], notes = [
   const body = document.querySelector('.home-pc').appendChild(el('div'));
   const titles = [];
   const win = { doc: document, body, host, el, button: (label, go, attrs) => { const b = el('button', label, { type: 'button', ...attrs }); b.addEventListener('click', go); return b; },
-    title: (s) => titles.push(s), say: (s, bad) => said.push([s, !!bad]), alert() {}, front: () => true, close() {} };
+    world, title: (s) => titles.push(s), say: (s, bad) => said.push([s, !!bad]), alert() {}, front: () => true, close() {} };
   const made = program.start(win, arg) ?? {};
   t.after(() => made.close?.());
   const $ = (q) => body.querySelector(q);

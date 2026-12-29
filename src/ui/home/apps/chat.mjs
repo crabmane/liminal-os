@@ -10,22 +10,33 @@ const CREW_MAX = 600, ROUTES = { ollama: 'Local Ollama', 'claude-code': 'Claude 
 const OPEN = ['queued', 'running', 'approval', 'waiting'];
 const ROOM_PROJECT = 'Room chats';
 // Kept while the app runs, so a draft or a choice survives closing the window.
-const memo = { who: null, drafts: new Map(), route: 'ollama', models: [], model: '', claudeModel: '', project: '' };
+// `going` holds each message on its way, by its contact: a second window must not send it again.
+const memo = { who: null, drafts: new Map(), going: new Map(), route: 'ollama', models: [], model: '', claudeModel: '', project: '' };
 
 const when = (at) => { const d = new Date(at ?? ''); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 
-// Where a message to this agent goes, in one honest line.
-function honesty(agent) {
+let live = null; // the window that is open now, if any
+
+// Where a message to this agent goes, in one or two honest lines.
+const PROGRAMS = { ollama: 'Ollama', magnitude: 'Magnitude' };
+export function honesty(agent) {
   if (agent.scripted) return 'Scripted (not AI): it plays a fixed demo and does not read your words.';
-  const p = agent.provider, claude = (p?.kind === 'worker' ? p.provider?.kind : p?.kind) === 'claude-code' || /claude code/i.test(agent.providerLabel ?? '');
-  return 'Answered by ' + agent.providerLabel + '.' + (claude ? ' Your message and what the agent reads go to Anthropic under your sign-in.' : '');
+  const far = agent.provider?.kind === 'worker', p = far ? agent.provider.provider : agent.provider, said = ['Answered by ' + agent.providerLabel + '.'];
+  let at = ''; try { at = new URL(p.endpoint).host; } catch { /* this kind has no address */ }
+  if (far) said.push('It runs on another machine, the worker you enrolled, so your message and what the agent reads go there.');
+  if (p?.kind === 'claude-code') said.push('Your message and what the agent reads go to Anthropic under your sign-in.');
+  else if (p?.remote) said.push('Your message and what the agent reads go to ' + at + ', which is not this computer.');
+  else if (p) said.push('Your message goes to ' + (PROGRAMS[p.kind] ?? 'the program at ' + at) + ' on ' + (far ? 'that machine.' : 'this computer.'));
+  return said.join(' ');
 }
+// What an agent asks leave for: the words for the question, the button and the answer.
+const leave = (tool) => (!tool || tool === 'write_file' ? { asks: 'write a file', it: 'this write' } : { asks: 'use ' + tool.replaceAll('_', ' '), it: tool.replaceAll('_', ' ') });
 
 function start(win, arg) {
   const { doc, el, button, host } = win;
-  let state = { agents: [], projects: [], approvals: [] }, closed = false, ready = false, sending = false, armed = null, later = null;
+  let state = { agents: [], projects: [], approvals: [] }, closed = false, ready = false, armed = null, later = null, asked = 0, updating = null, again = false;
   let turns = [], turnsOf = null, lines = [], linesOf = null; // the open conversation
-  const sent = new Map(); // task id -> agent id, for answers still on the way
+  const sent = new Map(); // task id -> { agent, told }, for answers still on the way and what was last said of them
   const bubbles = new Map();
   if (typeof arg === 'string') memo.who = arg;
 
@@ -61,7 +72,8 @@ function start(win, arg) {
     const m = crew().find((x) => x.id === memo.who);
     return m ? { kind: 'crew', ...m } : null;
   };
-  const key = (id) => (data().worldLabel ?? '') + '/' + id;
+  const key = (id) => win.world + '/' + id;
+  const going = (id) => memo.going.has(key(id));
   const projects = () => state.projects ?? [];
   const project = () => projects().find((p) => p.id === memo.project) ?? projects().find((p) => p.name === ROOM_PROJECT) ?? projects()[0];
   const fail = (e) => { if (!closed) win.say(String(e?.message ?? e), true); };
@@ -75,7 +87,7 @@ function start(win, arg) {
 
   function able() {
     const w = who(), text = box.value.trim();
-    let ok = !!w && !!text && !sending;
+    let ok = !!w && !!text && !going(w.id);
     if (w?.kind === 'agent') ok = ok && !!project() && ready;
     if (w?.kind === 'crew') ok = ok && !!data().projectId && !data().paused && (memo.route !== 'ollama' || !!memo.model);
     send.disabled = !ok;
@@ -135,6 +147,7 @@ function start(win, arg) {
     const sig = JSON.stringify([w?.kind, ready, memo.route, memo.models.map((m) => m.name), w?.kind === 'agent' ? [projects().map((p) => [p.id, p.name]), project()?.id] : data().paused]);
     if (sig === drawnTools) return;
     drawnTools = sig;
+    const held = tools.contains(doc.activeElement) ? called(doc.activeElement) : null;
     tools.replaceChildren();
     const pick = (label, options, current, chosen) => {
       const s = el('select', null, { 'aria-label': label });
@@ -159,7 +172,12 @@ function start(win, arg) {
       }
     }
     tools.hidden = !tools.children.length;
+    if (held) (named(tools, held) ?? box).focus?.();
   }
+
+  // Whoever stands on a control that is drawn again stands on the new one.
+  const called = (node) => node.getAttribute('aria-label') ?? node.textContent;
+  const named = (within, label) => [...within.querySelectorAll('button, select, input')].find((n) => called(n) === label && !n.disabled);
 
   // ---- the conversation -----------------------------------------------------------------------------
   const bubble = (mine, author, at, text, extra = '') => {
@@ -174,7 +192,7 @@ function start(win, arg) {
     if (task.status === 'failed') return bubble(false, w.label, task.updatedAt, w.label + ' could not finish: ' + (task.error || 'no reason was recorded.'), ' pc-state pc-bad');
     if (task.status === 'cancelled') return bubble(false, w.label, task.updatedAt, 'Cancelled.', ' pc-state');
     const approval = (state.approvals ?? []).find((a) => a.taskId === t.taskId);
-    const words = task.status === 'approval' ? w.label + ' asks to ' + (!approval || approval.tool === 'write_file' ? 'write a file' : 'use ' + approval.tool.replaceAll('_', ' '))
+    const words = task.status === 'approval' ? w.label + ' asks to ' + leave(approval?.tool).asks
       : task.status === 'running' ? w.label + ' is thinking'
         : task.status === 'waiting' ? w.label + ' is waiting for help from another agent. Command Mode shows anything that needs you.'
           : data().paused ? 'Queued. Dispatch is stopped, so it waits.' : 'Queued. ' + w.label + ' will start soon.';
@@ -182,7 +200,7 @@ function start(win, arg) {
     const row = el('div', null, { class: 'pc-row' });
     if (task.status === 'approval' && approval) {
       b.append(el('pre', approval.summary));
-      row.append(button('Approve this write', () => void decide(approval.id, 'approved'), { class: 'pc-primary' }), button('Deny', () => void decide(approval.id, 'denied')));
+      row.append(button('Approve ' + leave(approval.tool).it, () => void decide(approval, 'approved'), { class: 'pc-primary' }), button('Deny', () => void decide(approval, 'denied')));
     }
     row.append(button('Stop', () => void cancel(t.taskId), { class: 'pc-danger' }));
     b.append(row);
@@ -202,15 +220,20 @@ function start(win, arg) {
       if (!items.length) items = [['empty', w.id, () => el('p', 'No messages yet. Say hello to ' + w.label + '.', { class: 'pc-muted' })]];
     }
     // A bubble that has not changed stays the same element, so focus on its buttons stays too.
-    let changed = false;
+    let changed = false, refocus = null;
     const keep = new Set();
     items.forEach(([id, sig, make], i) => {
       keep.add(id);
       let b = bubbles.get(id);
-      if (!b || b.sig !== sig) { const node = make(); b?.node.replaceWith(node); b = { node, sig }; bubbles.set(id, b); changed = true; }
+      if (!b || b.sig !== sig) {
+        const node = make(), held = b?.node.contains(doc.activeElement) ? called(doc.activeElement) : null;
+        b?.node.replaceWith(node); b = { node, sig }; bubbles.set(id, b); changed = true;
+        if (held) refocus = () => (named(node, held) ?? log).focus?.({ preventScroll: true });
+      }
       if (log.children[i] !== b.node) log.insertBefore(b.node, log.children[i] ?? null);
     });
     for (const [id, b] of bubbles) if (!keep.has(id)) { b.node.remove(); bubbles.delete(id); changed = true; }
+    refocus?.();
     if (changed && atEnd) log.scrollTop = log.scrollHeight;
   }
   const draw = () => { if (closed) return; drawSide(); drawHead(); drawLog(); };
@@ -220,17 +243,18 @@ function start(win, arg) {
   async function readTurns(id) {
     const talks = await host.call('homeTalks', id);
     const read = await Promise.all(talks.map(async (t) => ({ ...t, task: await readTask(t.taskId) })));
-    for (const t of read) if (OPEN.includes(t.task?.status)) sent.set(t.taskId, id);
+    for (const t of read) if (OPEN.includes(t.task?.status) && !sent.has(t.taskId)) sent.set(t.taskId, { agent: id, told: t.task.status });
     return read;
   }
+  // Only the newest question counts: an answer that comes late never covers what was sent since.
   async function readOpen() {
-    const w = who();
+    const w = who(), n = ++asked;
     if (w?.kind === 'agent') {
       const read = await readTurns(w.id);
-      if (memo.who === w.id) { turns = read; turnsOf = w.id; }
+      if (n === asked) { turns = read; turnsOf = w.id; }
     } else if (w?.kind === 'crew' && data().projectId) {
       const read = await host.call('crewChatLog', data().projectId, w.id);
-      if (memo.who === w.id) { lines = read; linesOf = w.id; }
+      if (n === asked) { lines = read; linesOf = w.id; }
     } else { lines = []; linesOf = w?.id ?? null; }
   }
   async function load() {
@@ -259,19 +283,26 @@ function start(win, arg) {
     later = setTimeout(() => { later = null; void update(); }, 250);
     later?.unref?.();
   }
-  async function update() {
+  // One look at a time; what is heard during it is looked at right after.
+  function update() {
+    if (updating) { again = true; return updating; }
+    return updating = (async () => { do { again = false; await look(); } while (again && !closed); })().finally(() => { updating = null; });
+  }
+  async function look() {
+    if (closed) return;
     try {
       const next = await host.call('harnessState');
       if (closed) return;
       state = next; ready = true;
-      for (const [taskId, agentId] of sent) {
+      for (const [taskId, on] of sent) {
         const task = await readTask(taskId);
         if (closed) return;
-        const turn = turns.find((t) => t.taskId === taskId), before = turn?.task?.status;
+        const turn = turns.find((t) => t.taskId === taskId), before = on.told;
         if (turn && task) turn.task = task;
         if (!task) { sent.delete(taskId); continue; }
+        on.told = task.status;
         const asks = task.status === 'approval' && before !== 'approval';
-        if (asks || !OPEN.includes(task.status)) { if (!win.front() || memo.who !== agentId) win.alert(); }
+        if (asks || !OPEN.includes(task.status)) { if (!win.front() || memo.who !== on.agent) win.alert(); }
         if (!OPEN.includes(task.status)) sent.delete(taskId);
       }
       draw();
@@ -283,9 +314,10 @@ function start(win, arg) {
     try { await what(); } catch (e) { fail(e); }
     draw();
   }
-  const decide = (id, decision) => act(async () => {
+  const decide = ({ id, tool }, decision) => act(async () => {
     await host.call('harnessDecide', id, decision);
-    win.say(decision === 'approved' ? 'Write approved. The agent goes on.' : 'Write denied. The agent is told.');
+    const what = !tool || tool === 'write_file' ? 'Write' : 'Use of ' + leave(tool).it;
+    win.say(decision === 'approved' ? what + ' approved. The agent goes on.' : what + ' denied. The agent is told.');
     await update();
   });
   const cancel = (id) => act(async () => { await host.call('harnessCancel', id); win.say('Stopped.'); await update(); });
@@ -306,23 +338,24 @@ function start(win, arg) {
     await act(async () => {
       await host.call('homeTalkForget', w.id);
       if (memo.who === w.id) turns = [];
-      for (const [t, a] of sent) if (a === w.id) sent.delete(t);
+      for (const [t, on] of sent) if (on.agent === w.id) sent.delete(t);
       win.say('Cleared here. Command Mode still keeps the tasks.');
     });
   }
-  // What was typed leaves the box only once it has been taken.
+  // What was typed leaves the box only once it has been taken, also from a window opened since.
   function taken(id, text) {
     const k = key(id);
-    if ((memo.drafts.get(k) ?? '').trim() === text) { memo.drafts.delete(k); if (memo.who === id && !closed) box.value = ''; }
+    if ((memo.drafts.get(k) ?? '').trim() === text) { memo.drafts.delete(k); live?.emptied(k); }
   }
   async function submit() {
     const w = who(), text = box.value.trim();
-    if (!w || !text || sending) return;
-    sending = true; able(); win.say('');
+    if (!w || !text || going(w.id)) return;
+    memo.going.set(key(w.id), text); able(); win.say('');
     try {
       if (w.kind === 'agent') await toAgent(w, text); else await toCrew(w, text);
     } catch (e) { fail(e); }
-    sending = false; draw();
+    memo.going.delete(key(w.id)); draw();
+    if (closed) live?.arrived(key(w.id));
     if (!closed && memo.who === w.id) log.scrollTop = log.scrollHeight;
   }
   async function toAgent(w, message) {
@@ -330,12 +363,14 @@ function start(win, arg) {
     if (!p) throw Error('Make a place for our chats first.');
     const earlier = (await readTurns(w.id)).filter((t) => t.task?.status === 'done').map((t) => ({ message: t.message, reply: t.task.result }));
     const task = await host.call('harnessTaskCreate', { projectId: p.id, agentId: w.id, title: titleOf(message), goal: goalOf(message, earlier) });
-    sent.set(task.id, w.id);
+    sent.set(task.id, { agent: w.id, told: task.status });
     taken(w.id, message);
     const turn = { taskId: task.id, message, sentAt: new Date().toISOString(), task };
-    if (memo.who === w.id) { turns = [...turns, turn]; turnsOf = w.id; }
+    const shown = memo.who === w.id && turnsOf === w.id;
+    if (shown) { asked++; turns = [...turns.filter((t) => t.taskId !== task.id), turn]; }
     try { await host.call('homeTalkKeep', task.id, w.id, message); }
     catch (e) { throw Error('Sent, and Command Mode has the task, but this chat could not keep it: ' + (e.message ?? e)); }
+    if (!shown && memo.who === w.id) await readOpen();
     await update();
   }
   async function toCrew(w, message) {
@@ -343,18 +378,22 @@ function start(win, arg) {
     win.say('Waiting for ' + w.label + '’s reply through ' + ROUTES[route] + '. Stop All cancels it.');
     const r = await host.call('crewChat', projectId, w.id, { text: message, route, model: route === 'ollama' ? memo.model : memo.claudeModel.trim(), approved: true });
     taken(w.id, message);
-    if (memo.who === w.id) { lines = r.log ?? await host.call('crewChatLog', projectId, w.id); linesOf = w.id; }
+    if (memo.who === w.id) { asked++; lines = r.log ?? await host.call('crewChatLog', projectId, w.id); linesOf = w.id; }
     if (!closed) win.say(w.label + ' replied through ' + (ROUTES[r.route] ?? r.route) + ' (' + r.model + ').');
     if (!win.front() || memo.who !== w.id) win.alert();
   }
 
+  const here = live = {
+    emptied: (k) => { if (memo.who && key(memo.who) === k) { box.value = ''; able(); } },
+    arrived: (k) => { if (memo.who && key(memo.who) === k) readOpen().then(draw, fail); },
+  };
   draw();
   void load();
   return {
     show: (id) => { if (typeof id === 'string' && id !== memo.who) choose(id); },
     refresh: () => { if (!closed) { draw(); heard(); } },
     heard,
-    close: () => { closed = true; clearTimeout(later); later = null; },
+    close: () => { closed = true; if (live === here) live = null; clearTimeout(later); later = null; },
   };
 }
 

@@ -117,3 +117,24 @@ test('the console page tells what the room holds and leads into it', async () =>
   const page = await homePanel({ call: v.call, enterHome: (w) => went.push(w ?? {}), node: el, button, row, text: (t) => el('p', t) }); assert.match(page.textContent, /0 things, 0 pictures and 0 notes/);
   for (const b of page.querySelectorAll('button')) b.dispatchEvent(new v.window.Event('click')); assert.deepEqual(went, [{}, { atPc: true }]);
 });
+
+test('a wall thing keeps its place along the wall when it is turned, and in the hand the arrows move it along and up', async () => {
+  const v = setup({ look: '2d' }), sign = CATALOG.find((p) => p.text && p.sits === 'wall'); v.store.change([{ do: 'setting', size: { w: 8, d: 4 } }, { do: 'add', part: sign.id, x: 6, z: 0, y: 1.5 }]);
+  await v.view.show(); await v.run(1); v.key('b'); v.layer.querySelector('[data-thing="t1"]').dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(1);
+  v.key('r'); await v.run(1); let t = v.things()[0]; assert.equal(t.rot, 1); assert.ok(Math.abs(t.z - 3) < 0.3, JSON.stringify(t)); for (let i = 0; i < 3; i++) { v.key('r'); await v.run(1); } t = v.things()[0]; assert.equal(t.rot, 0); assert.ok(Math.abs(t.x - 6) < 0.5, JSON.stringify(t));
+  v.key('Escape'); v.layer.querySelector('[type=search]').value = sign.name; v.layer.querySelector('[type=search]').dispatchEvent(new v.window.Event('input', { bubbles: true })); await v.run(1); v.layer.querySelector(`[data-part="${sign.id}"]`).dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(1);
+  v.key('r'); v.key('ArrowUp'); v.key('ArrowUp'); v.key('Enter'); await v.run(2); const [, a] = v.things(); assert.equal(a.rot, 1); assert.ok(a.y > (sign.y ?? 1.2), JSON.stringify(a)); v.view.close();
+});
+test('a control that is drawn again keeps its focus, and one that is gone gives it to the room', async () => {
+  const v = setup({ look: '2d' }), sign = CATALOG.find((p) => p.text && p.sits === 'wall'); v.store.change({ do: 'add', part: sign.id, x: 3, z: 0, y: 1.5 });
+  await v.view.show(); await v.run(1); v.key('b'); v.layer.querySelector('[data-thing="t1"]').dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(1);
+  const i = v.layer.querySelector('.home-card [aria-label="Main"]'); i.focus(); i.value = '#224466'; i.dispatchEvent(new v.window.Event('change', { bubbles: true })); await v.run(2);
+  assert.equal(v.document.activeElement.getAttribute('aria-label'), 'Main'); assert.ok(v.document.activeElement.isConnected);
+  const b = [...v.layer.querySelectorAll('.home-card button')].find((o) => /put away/i.test(o.textContent)); b.focus(); b.dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(2);
+  assert.equal(v.things().length, 0); assert.ok(v.document.activeElement.isConnected && v.layer.contains(v.document.activeElement), 'focus is still in the room'); v.view.close();
+});
+test('what was asked for in one world is never done in the next, and its room opens clean', async () => {
+  const v = setup({ look: '2d' }); await v.view.show(); await v.run(1); v.press('Decorate'); v.press('Lights'); v.layer.querySelector('[data-part="lamp_floor"]').dispatchEvent(new v.window.Event('click', { bubbles: true })); await v.run(1); assert.equal(v.view.look().hand, 'lamp_floor');
+  v.world.id = 'w2'; v.point('pointermove', ...at2d(v, 3, 0, 3)); v.point('pointerdown', ...at2d(v, 3, 0, 3)); v.point('pointerup', ...at2d(v, 3, 0, 3)); await v.view.refresh(); await v.run(2);
+  assert.equal(v.things().length, 0); assert.equal(v.log.filter((c) => c[0] === 'homeChange').length, 0); const { hand, decorating, chosen } = v.view.look(); assert.deepEqual([hand, decorating, chosen], [null, false, null]); v.view.close();
+});

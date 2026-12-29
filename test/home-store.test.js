@@ -28,7 +28,10 @@ test('changes are undone and redone one at a time, a list together, a switch not
   const id = home.state().room.things.at(-1).id; home.change({ do: 'change', id, on: false });
   assert.equal(home.undo().room.things.length, n); assert.throws(() => home.undo(), /nothing to undo/);
   const back = home.redo(); assert.equal(back.room.things.length, n + 2); assert.equal(back.room.things.at(-1).on, false, 'the switch is kept'); assert.throws(() => home.redo(), /nothing to redo/);
-  home.undo(); home.change(lamp(4)); assert.equal(home.state().canRedo, false);
+  // A lamp switched between an undo and a redo stays switched, and the redo is still there.
+  home.undo(); const first = home.change(lamp(5)).room.things.at(-1).id; home.change(lamp(6)); home.undo(); home.change({ do: 'change', id: first, on: false });
+  assert.equal(home.state().canRedo, true); assert.equal(home.redo().room.things.find((x) => x.id === first).on, false); home.undo(); home.undo();
+  home.change(lamp(4)); assert.equal(home.state().canRedo, false);
   for (let i = 0; i < STEPS + 10; i++) home.change({ do: 'setting', name: 'Room ' + i });
   let steps = 0; while (home.state().canUndo) { home.undo(); steps++; } assert.equal(steps, STEPS - 1);
 });
@@ -63,5 +66,7 @@ test('a room that cannot be read is refused, left as it is, and can be started o
   const again = open(t, dir).home; assert.throws(() => again.state(), /could not be read.*Start over/s); assert.throws(() => again.change(lamp(2)), /could not be read/);
   assert.equal(again.db.prepare('SELECT room FROM home_steps WHERE id=1').get().room, '{"name":');
   assert.equal(again.startOver().room.things.length, 0); again.change(lamp(2)); assert.equal(again.state().room.things.length, 1);
+  // The damaged room is passed by, never shown and never the end of undo.
+  again.undo(); assert.throws(() => again.undo(), /No earlier room can be read/); assert.equal(again.redo().room.things.length, 1);
   assert.ok(home);
 });

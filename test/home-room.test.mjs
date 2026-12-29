@@ -19,6 +19,7 @@ test('a thing is kept inside the walls, a wall thing flat on its wall, and nothi
   assert.deepEqual([a.x, a.z], [part('desk_night').size[0] / 2, room.size.d - part('desk_night').size[2] / 2]);
   assert.deepEqual([b.x, b.z], [c.x, c.z]);
   assert.equal(f.x, room.size.w - w[2] / 2); assert.equal(f.y, Math.round((room.size.h - w[1]) * 100) / 100);
+  for (const size of [{ w: '5', d: 4 }, { w: 5, d: '4' }, { w: NaN, d: 4 }]) assert.throws(() => R.change(room, { do: 'setting', size }), /metres/);
   const small = R.change(room, { do: 'setting', size: { w: 4, d: 4 } });
   for (const t of small.things) { const [x0, z0, x1, z1] = R.footprint(t); assert.ok(x0 > -0.01 && z0 > -0.01 && x1 < 4.01 && z1 < 4.01, t.id); }
 });

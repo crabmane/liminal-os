@@ -8,7 +8,7 @@ const unsaved = new Map(); // world/id -> { title, text }
 function start(win, arg) {
   const { el, button, host } = win;
   let notes = host.state()?.notes ?? [], doc = null, timer = null, closed = false, armed = false;
-  const k = (id) => (host.data()?.worldLabel ?? '') + '/' + (id ?? 'new');
+  const k = (id) => win.world + '/' + (id ?? 'new');
 
   const root = el('div', null, { class: 'pc-split' });
   const side = el('div', null, { class: 'pc-side' });
@@ -85,7 +85,7 @@ function start(win, arg) {
     } catch (e) { armed = false; remove.textContent = 'Remove'; if (!closed) win.say(String(e.message ?? e), true); }
   }
 
-  openNote(notes.some((n) => n.id === arg) ? arg : unsaved.has(k(null)) ? null : notes[0]?.id ?? null);
+  openNote(notes.some((n) => n.id === arg) ? arg : unsaved.has(k(null)) ? null : (notes.find((n) => unsaved.has(k(n.id))) ?? notes[0])?.id ?? null);
   return {
     show: (id) => { if (id && id !== doc.id) { flush(); openNote(id); } },
     refresh: () => { if (closed) return; notes = host.state()?.notes ?? notes; drawList(); },
