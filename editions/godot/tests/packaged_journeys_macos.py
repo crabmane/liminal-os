@@ -122,7 +122,7 @@ ROOM = 200  # Points a side; the app's own window is larger, and a notice of the
 SECOND_TRIES = 3  # The most journeys of one run that are carried once more after they failed.
 # In what a failed journey says where the app was at fault whatever keys arrived. An exit code is looked for beside these.
 APP_FAULTS = ("The app ended by itself.", "Starting the app changed the saved profile.", "files are outside its data folder",
-              "files are in the folder for caches", "DecodeError: ", "ERROR:")
+              "files are in the folder for caches", "DecodeError: ", "the app reported errors: ", "ERROR:")
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 

@@ -60,7 +60,7 @@ class Events:
         lease = self.home / WHERE / (work.PROFILE + ".writer")
         lease.mkdir(parents=True, exist_ok=True)
         (lease / "owner").write_text("4321", encoding="utf-8")
-        stdout.write(b"ERROR: made up\n" if self.fault == "error" else b"started\n")
+        stdout.write({"error": b"ERROR: made up\n", "error long ago": b"ERROR: made up\n" + b"started\n" * 500}.get(self.fault, b"started\n"))
         return self.process
 
     def __call__(self, *lines, patience=30):
@@ -473,7 +473,7 @@ class Carried(unittest.TestCase):
 
     def test_an_app_at_fault_fails_the_run_at_the_first_try(self):
         # Each as a journey of the made-up app says it, not as this test would.
-        for fault, kept in (("error", False), ("strays", False), ("deaf to every quit", True), ("covered", True), ("refused", True), ("swallows", True), ("barred", True)):
+        for fault, kept in (("error", False), ("error long ago", False), ("strays", False), ("deaf to every quit", True), ("covered", True), ("refused", True), ("swallows", True), ("barred", True)):
             with self.subTest(fault), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(AssertionError) as wrong:
                 carried(fault)
             self.assertEqual(mac.may_be_a_slip(str(wrong.exception)), kept, fault)
@@ -487,6 +487,7 @@ class Carried(unittest.TestCase):
         for message, code, log, slip in (("Nothing was saved.", None, "started", True), ("Something else was saved: {}", None, "", True), ("The saved profile changed: {}", None, "", True),
                                          ("The chooser did not close.", None, "", True), ("The app did not exit cleanly after its window was asked to close: None", None, "", True),
                                          ("Nothing was saved.", 0, "", False), ("Nothing was saved.", -11, "", False), ("Nothing was saved.", None, "ERROR: made up", False),
+                                         ("Nothing was saved.", None, "ERROR: made up\n" + "started\n" * 500, False),
                                          ("The app ended by itself.", None, "", False), ("Starting the app changed the saved profile.", None, "", False),
                                          ("The closed app left its writer lease.", 0, "", False), ("Closing the app changed the saved profile.", 0, "", False),
                                          ("JSONDecodeError: Expecting value", None, "", False), ("UnicodeDecodeError: bad", None, "", False)):
