@@ -97,6 +97,22 @@ for a design, which is in [SECURITY.md](SECURITY.md), and for it to stay off). *
 or a machine:** a scripted run on a Raspberry Pi, a machine with a graphics card, a real controller, a real screen
 reader, sound by ear, and a full independent security review.
 
+### M16 follow-up: the building card plans direct monorail trips (2026-12-29)
+
+Source implementation: the existing route planner compares grid-distance walking, subway
+and the nearest lift pair for a direct monorail ride. It shares the existing boarding range,
+so the plan never points to an unavailable direct stop. Lift names follow the owner’s saved
+district names. The estimate uses 13 m/s plus the existing 1.5-minute ride-wait assumption,
+not the compressed animation or a live timetable. The stop list is clamped at its existing
+±4000-column bounds (no null rows). No persisted data, app calls, contracts or geometry changed.
+
+Verification in the offline Linux source checkout: five pure route tests pass (both directions,
+walking/subway choice, named outer districts and unavailable direct rides, boundary stops and
+nearest-lift geometry, stable ties); CORE rehearsal, city-contract and city-kit checks passed. The existing
+mounted-city test now checks the actual building card text from the Agent lift; it could not run
+locally without the locked `linkedom` dependency. Native/window and hosted verification remain
+required. No new full acceptance gate is claimed.
+
 ## Where the brief stands
 
 The owner's brief ends with a definition of completion and asks that completion be counted from
@@ -121,7 +137,7 @@ in; "hosted" means this repository's GitHub Actions runners.
 **Asked for in the brief and not built.** By its section:
 
 - *Districts (4).* More than one game (there is one, Lamp Round, since M16); the monorail is one
-  line and is not in the route planner (M16); the Forgotten District's corridor that goes on and
+  line (M16), and the route planner does not handle transfers between monorail rides; the Forgotten District's corridor that goes on and
   its mall levels are rooms joined by doors (M16), not impossible geometry in one space. Travel
   between LIMINAL OS worlds goes through the World Directory's building, not by train.
 - *Population (5).* A schedule (an agent has no timetable: it is where its recorded state puts
