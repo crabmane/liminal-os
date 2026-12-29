@@ -27,7 +27,7 @@ const SPELLINGS = ['.git', '.GIT', '.Git', 'git~1', 'GIT~1', '.g\u200cit', '.gi\
 
 test('no file tool writes into a repository folder, however its name is spelled', () => {
   const ws = workspace();
-  const before = fs.readFileSync(path.join(ws, '.git', 'config'), 'utf8');
+  const before = fs.readFileSync(path.join(ws, '.git', 'config'), 'utf8'), names = fs.readdirSync(ws, { recursive: true }).map(String).sort();
   const driver = '[filter "x"]\n\tclean = touch ran-a-program\n';
   for (const name of SPELLINGS) {
     for (const rel of [`${name}/config`, `${name}/hooks/pre-commit`, `site/${name}/config`, `./${name}/info/attributes`, `${name}\\config`]) {
@@ -37,7 +37,8 @@ test('no file tool writes into a repository folder, however its name is spelled'
   assert.equal(fs.readFileSync(path.join(ws, '.git', 'config'), 'utf8'), before, 'the repository settings are as they were');
   assert.equal(fs.existsSync(path.join(ws, '.git', 'hooks', 'pre-commit')), false);
   assert.equal(fs.existsSync(path.join(ws, '.git', 'info')), false, 'no folder was made on the way to a refusal');
-  for (const name of SPELLINGS.filter(n => !['.git', '.GIT', '.Git'].includes(n))) assert.equal(fs.existsSync(path.join(ws, name)), false, 'no look-alike folder was made');
+  // The names as the folder lists them: on Windows git~1 is there already, as the short name of .git.
+  assert.deepEqual(fs.readdirSync(ws, { recursive: true }).map(String).sort(), names, 'no look-alike folder was made');
 });
 
 test('the repository folder is not read, listed or searched either, and ordinary files still are', () => {

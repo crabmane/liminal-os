@@ -245,7 +245,9 @@ test('a file that changes while it is read gives no hash', async (t) => {
     'it is written over, at the same length': (abs) => { const fd = fs.openSync(abs, 'r+'); fs.writeSync(fd, 'X', 100); fs.closeSync(fd); fs.utimesSync(abs, 1700000100, 1700000100); },
     'it grows after its last byte was read, and its time is put back': { at: 4, change: (abs) => { fs.appendFileSync(abs, 'more'); fs.utimesSync(abs, 1700000000, 1700000000); } },
     'it is short for a moment, and its size and time are put back': { at: 3, first: (abs) => fs.truncateSync(abs, 300 * 1024), change: (abs) => { fs.truncateSync(abs, size); fs.utimesSync(abs, 1700000000, 1700000000); } },
-    'another file takes its place': (abs) => { fs.writeFileSync(abs + '.new', Buffer.alloc(size)); fs.renameSync(abs + '.new', abs); },
+    // Windows does not let a file be put over one that is open. There the open one is moved aside first.
+    ...(process.platform === 'win32' ? {} : { 'another file takes its place': (abs) => { fs.writeFileSync(abs + '.new', Buffer.alloc(size)); fs.renameSync(abs + '.new', abs); } }),
+    'it is moved aside and another file takes its place': (abs) => { fs.renameSync(abs, abs + '.old'); fs.writeFileSync(abs, Buffer.alloc(size)); fs.utimesSync(abs, 1700000000, 1700000000); },
     'it is removed': (abs) => fs.rmSync(abs),
   };
   for (const [what, change] of Object.entries(changes)) await t.test(what, async (t2) => {

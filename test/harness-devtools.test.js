@@ -12,7 +12,7 @@ const { spawnSync } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
-const { resolveProgram, scrubbedEnv, AUTHOR_EMAIL, COMMIT_FILE_MAX } = require('../src/harness/devtools');
+const { resolveProgram, realGit, scrubbedEnv, AUTHOR_EMAIL, COMMIT_FILE_MAX } = require('../src/harness/devtools');
 const mediaFiles = require('../src/harness/media-files');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
@@ -213,6 +213,15 @@ test('a git that is stopped for its time leaves nothing half made', { skip: noGi
   d.git = slow;
   assert.throws(() => d.commit(project.id, 'Too slow'), /took too long and was stopped/);
   assert.deepEqual(left(), [path.join('pack', 'tmp_pack_other')], 'only what this call wrote is removed');
+});
+
+test('the git that may be stopped for its time is the real one and not the starter Git for Windows puts on PATH', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m8-'));
+  removeLater(dir);
+  const file = (...parts) => { const f = path.join(dir, ...parts); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ''); return f; };
+  const starter = file('Git', 'cmd', 'git.exe'), other = file('Git', 'bin', 'git.exe'), real = file('Git', 'mingw64', 'bin', 'git.exe'), arm = file('Arm', 'clangarm64', 'bin', 'git.exe'), alone = file('Other', 'cmd', 'git.exe');
+  assert.deepEqual([starter, other, real, file('Arm', 'cmd', 'git.exe'), alone, null].map((f) => realGit(f, true)), [real, real, real, arm, alone, null]);
+  assert.equal(realGit(starter, false), starter, 'elsewhere there is no starter');
 });
 
 test('git never reaches a repository above the workspace, runs no hooks and keeps no remote', { skip: noGit }, async (t) => {
