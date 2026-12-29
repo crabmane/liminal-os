@@ -31,6 +31,13 @@ The owner's directive of 2026-12-29 asks to extend the app in 21 areas and eight
 
 Checked on Linux x64 under a virtual display: 1,277 tests, 1,276 passed, none failed, one skipped; the window run passed all 103, the city's window run all 77 and its 2D run all 43. Each part was reviewed by someone who did not write it: 21 findings, all fixed. Not tried: a real Ollama server, a real graphics card, a network address that goes away and comes back.
 
+## Furnished city rooms in Godot 3D · pending native checks
+
+The [city ledger](city/IMPLEMENTATION_ROADMAP.md) records M22. A City Hall layout now
+changes both the furniture you see and what you can walk past. The existing layout format
+and save files are unchanged. The weather test now compares valid local times on days
+when daylight saving time skips an hour.
+
 ## v0.50.0 · Your Room: a private room in 2D, 3D and first person, with a PC to chat with your agents
 
 Asked for by the owner on 2026-12-29 ("a 2d/3d personal customisable room that the user can do whatever in like decorate and have a pc with the built in desktop like hypernet explorer that the user can chat with their ai agents"). Design and contract: [docs/home/YOUR_ROOM.md](home/YOUR_ROOM.md). Not a published release. The saved world gained five tables (`home_*` in `housing.db`), so the upgrade rehearsal has a profile saved by this version.
