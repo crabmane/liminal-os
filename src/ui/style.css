@@ -196,6 +196,10 @@ pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;over
 .automation-plant textarea,.automation-step>input{width:100%;box-sizing:border-box}
 .automation-after{border:1px solid #445;padding:4px 8px;margin:6px 0}
 .automation-after label{display:inline-block;margin-right:10px}
+.automation-plant [hidden]{display:none}
+.automation-when label{display:grid;gap:2px;font-size:12px}
+.automation-watch{border-left:3px solid #6b7d3a;padding:4px 8px;margin:6px 0;background:rgba(255,255,255,.03)}
+.automation-watch code{overflow-wrap:anywhere}
 .wf-station strong{font-size:13px;line-height:1.2}
 
 /* Colony overseer layout (Dream Colony): the map fills the window and you look down on the colony.

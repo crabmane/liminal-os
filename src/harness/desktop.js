@@ -443,6 +443,10 @@ class HarnessHub {
         return id == null ? a.create(input) : a.update(id, input);
       },
       harnessWorkflowDelete: (id) => use().harness.automation.remove(id),
+      // What starts it from outside a run: the last look, what is waiting and any problem, in words.
+      harnessWorkflowWatch: (id) => use().harness.automation.watch(id),
+      // Makes a new secret for calls and returns it, this once. The record keeps only its hash.
+      harnessWorkflowHookSecret: (id) => use().harness.automation.hookSecret(id),
       harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
       harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
       harnessRecoverBlueprint: (request) => use().harness.automation.recoverBlueprint(request),
