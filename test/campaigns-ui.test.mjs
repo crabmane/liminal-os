@@ -450,19 +450,19 @@ test('two approved files that were named alike are told apart where one is picke
   await d.add('One');
   await d.redraw();
   const hash = x => x.assets[0].sha256.slice(0, 8), options = d.options('File to attach to One').map(o => o.textContent);
-  assert.deepEqual([...options].sort(), ['Cover · Image', 'Poster · Image · version 1, hash ' + hash(a), 'poster (2) · Image · version 1, hash ' + hash(b)]);
+  assert.deepEqual([...options].sort(), ['Cover · Image', 'Poster (' + a.id.slice(0, 6) + ') · Image · version 1, hash ' + hash(a), 'poster (' + b.id.slice(0, 6) + ') · Image · version 1, hash ' + hash(b)]);
   assert.notEqual(hash(a), hash(b));
   d.pick('File to attach to One', hash(b));
   await press('Attach the picked file to One');
   assert.deepEqual(piece('One').attachments.map(x => x.sha256 ?? api.harnessMediaItem(x.productionId).sha), [b.assets[0].sha256]);
-  assert.ok(lines().some(l => l.startsWith('File 1: poster (2) · Image · version 1')));
+  assert.ok(lines().some(l => l.startsWith('File 1: poster (' + b.id.slice(0, 6) + ') · Image · version 1')));
   // What is no longer there to be used is called the same.
   let p = piece('One');
   api.harnessPieceSubmit(p.id, p.revision); p = piece('One');
   await api.harnessPieceApprove(p.id, p.revision);
   fs.rmSync(path.join(d.project.workspace, 'b.png'));
   await d.redraw();
-  assert.ok(lines().includes('It cannot be recorded as published with “poster (2)”: that file is not there now. Detach it, or see to it in the Media Studio.'));
+  assert.ok(lines().includes('It cannot be recorded as published with “poster (' + b.id.slice(0, 6) + ')”: that file is not there now. Detach it, or see to it in the Media Studio.'));
 });
 
 test('the Campaign Desk plans a campaign, shows an agent’s draft as a proposal, and holds an approval to the exact wording', async t => {

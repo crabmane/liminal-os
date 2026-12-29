@@ -95,7 +95,7 @@ test('a write that would put the mask over a real value is refused and leaves th
 test('the file tool cannot write into .git, however the folder is spelled', () => {
   const root = tempDir('scan-');
   for (const name of ['.git/config', 'a/.GIT/hooks/x', 'git~1/config', '.g\u200cit/config'])
-    assert.throws(() => run('write_file', { path: name, content: 'x' }, root), /belong to Git/, name);
+    assert.throws(() => run('write_file', { path: name, content: 'x' }, root), /not reached through file tools|belong to Git/, name);
   assert.deepEqual(fs.readdirSync(root), []);
   run('write_file', { path: '.gitignore', content: 'x\n' }, root);
 });

@@ -13,9 +13,9 @@ function electron() {
   }
   return { held, events, fake: {
     BrowserWindow, Notification: { isSupported: () => false },
-    app: { on: (name, fn) => { events[name] = fn; }, whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true, getPath: () => profile,
+    app: { commandLine: { appendSwitch: nothing }, on: (name, fn) => { events[name] = fn; }, whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true, getPath: () => profile,
       getVersion: () => '0', getGPUInfo: async () => ({}), getAppMetrics: () => [], getGPUFeatureStatus: () => ({}), disableHardwareAcceleration: nothing, quit: nothing },
-    ipcMain: { handle: (_name, fn) => { held.call = fn; } },
+    protocol: { registerSchemesAsPrivileged: nothing }, ipcMain: { handle: (_name, fn) => { held.call = fn; } },
     session: { defaultSession: { setSpellCheckerLanguages: nothing, setPermissionRequestHandler: nothing, setPermissionCheckHandler: nothing, webRequest: { onBeforeRequest: nothing } } },
     dialog: { showSaveDialog: async () => ({ canceled: false, filePath: report }) },
   } };
