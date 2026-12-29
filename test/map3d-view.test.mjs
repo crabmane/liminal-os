@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { DISTRICTS, GATES, SERVICES } from '../src/ui/colony-map.mjs';
 import { project } from '../src/ui/city/math.mjs';
-import { spot } from '../src/ui/map3d/scene.mjs';
+import { PAWN_MAX, spot } from '../src/ui/map3d/scene.mjs';
 import { HOME, LIMITS, cameraOf, corners, createMap3d, fitDistance, inside } from '../src/ui/map3d/view.mjs';
 
 // The 3D colony map without a graphics card: a stand-in renderer writes down what it was asked to
@@ -16,12 +16,12 @@ function stage({ make, still = false, wanted = () => true, area = () => null, di
   Object.defineProperty(document, 'defaultView', { configurable: true, value: { requestAnimationFrame: (fn) => { frames.push(fn); return frames.length; }, cancelAnimationFrame() { frames.length = 0; } } });
   const renderer = { lost: false, disposed: false, stats: { draws: 0 }, upload: (mesh, data, count, at) => uploads.push({ mesh, count, layer: at, ok: data.every(Number.isFinite) }), draw: (f) => { drawn.push(f); return true; }, dispose() { this.disposed = true; } };
   const map = createMap3d({ layer, display: () => display, still: () => still, wanted, area,
-    on: { district: (id) => calls.push(['district', id]), enter: (id) => calls.push(['enter', id]), crew: (id) => calls.push(['crew', id]), lost: (why) => calls.push(['lost', why]) },
+    on: { district: (id) => calls.push(['district', id]), enter: (id) => calls.push(['enter', id]), crew: (id) => calls.push(['crew', id]), lost: (why, focused) => calls.push(['lost', why, focused]) },
     make: make ?? (() => renderer) });
   let now = 0;
   const tick = (ms = 40) => { now += ms; for (const fn of frames.splice(0)) fn(now); };
   const up = () => { const why = map.show(); const c = map.canvas(); if (c) c.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }); return why; };
-  const send = (type, x, y, over = {}) => { const e = new window.Event(type, { bubbles: true }); Object.assign(e, { pointerId: 1, button: 0, clientX: x, clientY: y, ...over }); map.canvas().dispatchEvent(e); };
+  const send = (type, x, y, over = {}) => { const e = new window.Event(type, { bubbles: true }); Object.assign(e, { pointerId: 1, button: 0, clientX: x, clientY: y, ...over }); (over.on ?? map.canvas()).dispatchEvent(e); return e; };
   return { document, layer, map, renderer, frames, calls, drawn, uploads, tick, up, send, window };
 }
 const status = Object.fromEntries(DISTRICTS.map((d) => [d.id, { short: d.id + ' line', alert: d.id === 'industrial' }]));
@@ -74,7 +74,7 @@ test('the map shows the state it is handed: names, live words, the selection and
   assert.deepEqual(labels.filter((l) => l.classList.contains('current')).map((l) => l.dataset.district), ['archive']);
   assert.deepEqual(labels.filter((l) => l.classList.contains('alert')).map((l) => l.dataset.district), ['industrial']);
   assert.equal(s.layer.querySelector('.map3d-labels').getAttribute('aria-hidden'), 'true', 'the district list under the map is the way in for a keyboard and a screen reader');
-  assert.match(s.map.canvas().getAttribute('aria-label'), /twelve districts/);
+  assert.match(s.map.canvas().getAttribute('aria-label'), /twelve districts.*four gates lead to plots where nothing is built yet/);
   assert.ok(s.uploads.length && s.uploads.every((u) => u.ok), 'every number handed to the renderer is a number');
   assert.deepEqual([...new Set(s.uploads.map((u) => u.layer))].sort(), [0, 1]);
   assert.equal(s.drawn.length, 1);
@@ -237,6 +237,69 @@ test('a layer that is switched off is not drawn, and takes its signs with it', (
   assert.ok(count() > open, 'the service deck hangs under the walkways');
 });
 
+test('a wheel or a drag that begins on a label is meant for the map, and a plain press stays the label\'s own', () => {
+  const s = stage({ still: true }); s.up(); s.map.set(state); s.tick();
+  let held = null, focused = 0; s.map.canvas().setPointerCapture = (id) => { held = id; }; s.map.canvas().focus = () => { focused++; };
+  const label = s.layer.querySelector('.map3d-label[data-district="mall"]'), on = label.querySelector('strong');
+  s.send('wheel', 400, 300, { on, deltaY: -1 });
+  assert.ok(s.map.camera().zoom > 1, 'the wheel zooms');
+  s.map.reset(); s.tick();
+  s.send('pointerdown', 400, 300, { on });
+  assert.equal(held, null, 'the label keeps the pointer until it is dragged, or it would never be clicked');
+  s.send('pointermove', 402, 301, { on }); assert.equal(s.map.camera().yaw, 0);
+  s.send('pointermove', 500, 300, { on }); assert.equal(held, 1);
+  s.send('pointermove', 560, 300); s.send('pointerup', 560, 300);
+  assert.notEqual(s.map.camera().yaw, 0, 'the drag turns the colony');
+  assert.deepEqual([s.calls.length, focused], [0, 1], 'and picks nothing; the map has the keyboard now');
+  s.send('pointerdown', 400, 300, { on }); s.send('pointerup', 400, 300, { on });
+  assert.equal(s.calls.length, 0, 'the picture leaves a press to the label');
+  label.dispatchEvent(new s.window.Event('click'));
+  assert.deepEqual(s.calls, [['district', 'mall']]);
+});
+
+test('a district pressed on the picture stays under the pointer, so a double press goes into that one', () => {
+  const s = stage({ still: true }); s.up(); s.map.set(state); s.tick();
+  s.map.zoom(2.5); s.tick();
+  const from = s.map.camera(), pick = (id) => { s.map.set({ ...state, selected: id }); s.tick(); };
+  s.layer.querySelector('.map3d-label[data-district="hypernet"]').dispatchEvent(new s.window.Event('click'));
+  pick('hypernet');
+  assert.deepEqual(s.map.camera(), from);
+  // A press on the island itself, wherever it lies now.
+  let hit = null; for (let y = 5; y < H && !hit; y += 10) for (let x = 5; x < W && !hit; x += 10) if (s.map.under(x, y)?.district && s.map.under(x, y).district !== 'hypernet') hit = [x, y, s.map.under(x, y).district];
+  s.send('pointerdown', hit[0], hit[1]); s.send('pointerup', hit[0], hit[1]);
+  assert.deepEqual(s.calls.at(-1), ['district', hit[2]]);
+  pick(hit[2]);
+  assert.deepEqual(s.map.camera(), from);
+  // The list and the arrow keys still bring their choice to the middle, the same district too.
+  pick('archive'); assert.deepEqual([s.map.camera().x, s.map.camera().z], [spot('archive').x, spot('archive').z]);
+  pick(hit[2]); assert.deepEqual([s.map.camera().x, s.map.camera().z], [spot(hit[2]).x, spot(hit[2]).z]);
+});
+
+test('a computer that was only busy for a moment gets its good picture back, and a slow one is asked less and less often', () => {
+  const s = stage(); s.up(); s.map.set(state);
+  const run = (ms, step) => { for (let i = 0; i < ms / step; i++) s.tick(step); }, level = () => s.map.stats().level;
+  const slow = () => { for (let i = 0; i < 40 && level() < 3; i++) s.tick(120); };
+  slow(); assert.equal(level(), 3);
+  run(2000, 40); assert.equal(level(), 3, 'not at once');
+  run(29000, 40); assert.equal(level(), 2);
+  run(62000, 40); assert.equal(level(), 0, 'one level at a time, back to the best');
+  // One that is slow again after each try waits twice as long for the next.
+  slow(); const waits = [];
+  for (let n = 0; n < 4; n++) { let ms = 0; while (level() === 3 && ms < 1e6) { s.tick(40); ms += 40; } waits.push(Math.round(ms / 1000)); slow(); }
+  assert.deepEqual(waits.map((w, i) => (i ? Math.round(w / waits[i - 1] * 10) / 10 : 1)), [1, 2, 2, 2], waits.join());
+});
+
+test('a crew member on the 3D map is called what the flat map calls them, and more than fit are a number', () => {
+  const many = Array.from({ length: PAWN_MAX + 3 }, (_, i) => ({ id: 'm' + i, title: 'Crew ' + i + ' · active', district: 'mall', color: null, status: 'active' }));
+  const s = stage({ still: true }); s.up(); s.map.set({ ...state, crew: [...many, { id: 'solo', title: 'Solo · idle', district: 'archive', color: null }] }); s.tick();
+  const more = (id) => s.layer.querySelector(`.map3d-label[data-district="${id}"] .map3d-more`).textContent;
+  assert.deepEqual([more('mall'), more('archive'), more('nexus')], ['+3 crew', '', '']);
+  const seen = new Set();
+  for (let y = 4; y < H; y += 8) for (let x = 4; x < W; x += 8) if (s.map.under(x, y)?.crew) { s.send('pointermove', x, y); seen.add(s.map.canvas().title); }
+  assert.ok(seen.has('Solo · idle') && seen.has('Crew 0 · active'), [...seen].join());
+  s.map.set(state); assert.equal(more('mall'), '');
+});
+
 test('where names lie over each other the farther one steps back', () => {
   const s = stage({ still: true }); s.up(); s.map.set(state); s.tick();
   for (const l of s.layer.querySelectorAll('.map3d-label')) Object.defineProperty(l, 'offsetWidth', { configurable: true, value: 120 });
@@ -248,15 +311,20 @@ test('where names lie over each other the farther one steps back', () => {
   assert.ok(behind().length < low.length, 'from above there is room for all');
 });
 
-test('without WebGL2, or when the graphics card drops it, the map steps aside with a reason', () => {
-  for (const make of [() => null, () => { throw Error('no context'); }]) {
+test('without WebGL2, or when the graphics card drops it, the map steps aside with a reason', (t) => {
+  // No WebGL2 is one thing; a fault on the way to the first picture is another, and is written down.
+  const said = t.mock.method(console, 'error', () => {});
+  for (const [make, why, faults] of [[() => null, /cannot draw the 3D map \(no WebGL2\), so the flat map stays/, 0], [() => { throw Error('City shader: line 3'); }, /^The 3D map could not start on this computer, so the flat map stays\.$/, 1]]) {
     const s = stage({ make });
-    assert.match(s.map.show(), /cannot draw the 3D map \(no WebGL2\), so the flat map stays/);
-    assert.deepEqual([s.map.active(), s.layer.children.length, s.frames.length], [false, 0, 0]);
+    assert.match(s.map.show(), why);
+    assert.deepEqual([s.map.active(), s.layer.children.length, s.frames.length, said.mock.callCount()], [false, 0, 0, faults]);
   }
+  assert.match(String(said.mock.calls[0].arguments[1]), /City shader: line 3/);
   const s = stage(); s.up(); s.map.set(state); s.tick();
+  Object.defineProperty(s.document, 'activeElement', { configurable: true, value: s.map.canvas() });
   s.renderer.lost = true; s.tick();
   assert.match(s.calls.at(-1)[1], /dropped the 3D map, so the flat map is back/);
+  assert.equal(s.calls.at(-1)[2], true, 'the page is told that the picture had the keyboard');
   assert.deepEqual([s.map.active(), s.layer.children.length, s.renderer.disposed], [false, 0, true]);
   // Turned off by the owner: everything it put on the page is gone, and it can come back.
   const off = stage(); off.up(); off.tick(); off.map.hide();

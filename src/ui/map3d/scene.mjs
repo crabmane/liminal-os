@@ -7,10 +7,9 @@
 import { KIND, MESH } from '../city/gl.mjs';
 import { hexRgb } from '../city/math.mjs';
 import { figure } from '../city/figure.mjs';
-import { HIDDEN_DOORS, DISTRICTS, BRIDGES, SERVICES, GATES, CASE_AT } from '../colony-map.mjs';
+import { HIDDEN_DOORS, DISTRICTS, BRIDGES, SERVICES, GATES, CASE_AT, PAWN_BADGE, PAWN_MAX } from '../colony-map.mjs';
 
-// The flat map draws at most this many crew members on an island (its own PAWN_MAX); so does this one.
-export const PAWN_MAX = 6;
+export { PAWN_MAX }; // both maps draw the same number of crew members on an island
 
 // --- Paint -----------------------------------------------------------------------------------------
 // A material is a colour and what the renderer does with it: nothing, lamps behind windows (cells of
@@ -863,12 +862,17 @@ export function buildMap({ phase = 'night', effects = 'full', layers = ['concour
 const PLACES = [[4.6, 0], [4.6, -2.3], [4.6, 2.3], [6.9, 0], [6.9, -2.3], [6.9, 2.3]];
 const CREW = { skin: hexRgb('#f2c9a0'), bottom: hexRgb('#2c2750'), hair: hexRgb('#3b2a44'), base: paint('#3a3168'), plain: '#8f86c9' };
 const CHOSEN = glow('#ffe7a8'), ALERT = glow('#ffc04d');
+// The marks are pale on the flat map; a light that pale is only white here, so its colour is made deeper.
+const badge = (hex) => { const m = glow(hex); return { ...m, rgb: m.rgb.map((c) => 0.72 * c ** 2.6) }; };
 function pawn(lists, k, person, s, S, i, picked) {
   const [back, aside] = PLACES[i], c = Math.SQRT1_2, P = pen(lists, s.x, s.y, s.z, TURN, k), u = S - (back - aside) * c, v = S - (back + aside) * c;
   const x = s.x + (u - v) * c, z = s.z + (u + v) * c, y = s.y + 0.34, top = hexRgb(/^#[0-9a-f]{6}$/i.test(person.color) ? person.color : CREW.plain);
   P.drum(u, 0, v, 1.5, 0.34, 1.5, picked ? CHOSEN : { ...CREW.base, rgb: CREW.base.rgb.map((n, j) => n * 0.6 + top[j] * 0.3) });
   figure(lists[MESH.box], x, y, z, 0, { ...CREW, top }, 0, 1.7);
-  if (picked) { P.drum(u, 0, v, 2.3, 0.28, 2.3, tone(CHOSEN, 0.6)); P.spike(u, 5, v, 0.9, 1.1, CHOSEN); }
+  // Someone at work, stuck, in review or waiting has the flat map's mark over the head; someone idle has none.
+  const mark = Object.hasOwn(PAWN_BADGE, person.status ?? '') ? PAWN_BADGE[person.status] : null;
+  if (mark) P.box(u, 3.9, v, 0.85, 0.85, 0.85, badge(mark));
+  if (picked) { P.drum(u, 0, v, 2.3, 0.28, 2.3, tone(CHOSEN, 0.6)); P.spike(u, mark ? 6.1 : 5, v, 0.9, 1.1, CHOSEN); }
   return { id: person.id, x, y, z };
 }
 // A ring of light round the edge of the chosen island.

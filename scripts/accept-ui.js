@@ -313,9 +313,16 @@ let app;
         selected: document.querySelector('.map3d-label.current')?.dataset.district ?? null, flat: document.querySelector('#mall-map .district.selected')?.getAttribute('data-district') ?? null,
         heading: document.querySelector('#panel h2')?.textContent ?? '', pressed: document.getElementById('map3d-toggle')?.getAttribute('aria-pressed') ?? null };
     });
-    // How many colours the canvas itself shows, with everything else on the page left out.
+    // How many colours the canvas itself shows, with everything else on the page left out. The page's
+    // content policy refuses a style handed to the screenshot, so the sheet is one the page made itself.
     const colours = async () => {
-      const png = await p.locator('.map3d-canvas').screenshot({ style: 'body *{visibility:hidden!important} .map3d-canvas{visibility:visible!important}' });
+      const alone = (on) => p.evaluate((on) => {
+        const sheet = new CSSStyleSheet(); sheet.replaceSync('body *{visibility:hidden!important} .map3d-canvas{visibility:visible!important}');
+        document.adoptedStyleSheets = on ? [sheet] : [];
+        return getComputedStyle(document.querySelector('.tabbar')).visibility;
+      }, on);
+      const hidden = await alone(true), png = await p.locator('.map3d-canvas').screenshot().finally(() => alone(false));
+      if (hidden !== 'hidden') return -1; // the rest of the page would be counted too
       return app.evaluate(({ nativeImage }, b64) => {
         const bits = nativeImage.createFromBuffer(Buffer.from(b64, 'base64')).resize({ width: 240 }).toBitmap(), seen = new Set();
         for (let i = 0; i < bits.length; i += 4) seen.add((bits[i] >> 4) << 8 | (bits[i + 1] >> 4) << 4 | bits[i + 2] >> 4);
@@ -330,8 +337,9 @@ let app;
     const up = await lens(), seen = up.on === 'on' ? await colours() : 0;
     await shot(p, 'accept-0-colony-3d');
     // A hosted Windows or Mac machine may have no WebGL2 at all: then the flat map has to stay and say why.
-    const noCard = up.on === 'off' && process.platform !== 'linux' && /cannot draw the 3D map/.test(await p.evaluate(() => document.getElementById('notice')?.textContent ?? '')) && !!before.flat;
-    let picked = up, turned = up, home = up, flat = up;
+    const said = await p.evaluate(() => ({ notice: document.getElementById('notice')?.textContent ?? '', webgl2: !!document.createElement('canvas').getContext('webgl2') }));
+    const noCard = up.on === 'off' && process.platform !== 'linux' && !said.webgl2 && /cannot draw the 3D map/.test(said.notice) && !!before.flat;
+    let picked = up, turned = up, home = up, flat = up, onLabel = up;
     if (noCard) await p.evaluate(() => window.mall.call('displaySet', { map: 'flat' }));
     else {
       const isle = up.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
@@ -348,16 +356,27 @@ let app;
       await p.keyboard.press('h');
       await p.waitForTimeout(1500);
       home = await lens();
+      // The wheel and a drag work on a name too, for the names lie over the picture.
+      const name = home.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
+      await p.mouse.move(...name);
+      await p.mouse.wheel(0, -300);
+      await p.mouse.down();
+      await p.mouse.move(name[0] + 120, name[1], { steps: 6 });
+      await p.mouse.up();
+      await p.waitForTimeout(1500);
+      onLabel = await lens();
+      await p.keyboard.press('h');
+      await p.waitForTimeout(600);
       await p.keyboard.press('v');
       await p.waitForFunction(() => document.body.dataset.map3d === 'off', null, { timeout: 10000 }).catch(() => {});
       flat = await lens();
     }
     await click(p, '01 The Nexus');
     check('The colony map turns 3D and back: twelve districts drawn by the graphics card, a press on an island selects it on both maps, a drag turns the colony and H puts it back',
-      noCard || (before.on === 'off' && before.size === null && up.on === 'on' && up.pressed === 'true' && up.labels.length === 12 && up.labels.every((l) => l.hit === l.id) && seen >= 60 &&
-      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 &&
+      noCard || (before.on === 'off' && before.size === null && up.on === 'on' && up.pressed === 'true' && up.labels.length === 12 && up.labels.every((l) => l.hit === l.id) && seen >= 100 &&
+      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 && moved(home, onLabel) > 40 && onLabel.selected === 'engineering' &&
       flat.on === 'off' && flat.size === null && flat.labels.length === 0 && flat.flat === 'engineering'),
-      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], colours: seen, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
+      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], said, colours: seen, onLabel: up.on === 'on' ? Math.round(moved(home, onLabel)) : null, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
   }
   // A district opens its existing tool over the colony map and goes back to it; E goes inside
   // where the district has a room, and C comes back out to that district.
@@ -1379,6 +1398,12 @@ let app;
       return job ? { job: job.textContent, state: job.dataset.job, offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null } : null;
     }, null, { timeout: 3000 }).then((found) => found.jsonValue()).then((card) => ({ ...card, presses })).catch(() => ({ job: null, state: null, offDuty: null, presses }));
   }
+  // Nothing of the map lies over the card's own buttons: each is what a press on its middle and on its foot would reach.
+  const cardReach = await p.evaluate(() => ({ map: document.body.dataset.map, buttons: [...document.querySelectorAll('#inspect button')].map((b) => {
+    const r = b.getBoundingClientRect(), hit = (y) => b.contains(document.elementFromPoint(r.x + r.width / 2, y));
+    return [b.textContent, hit(r.y + r.height / 2) && hit(r.bottom - 2)];
+  }) })).catch((e) => ({ error: String(e), buttons: [] }));
+  check('Every button of a crew member\'s card on the colony map can be pressed', cardReach.map === 'colony' && cardReach.buttons.some(([name]) => name === 'Close') && cardReach.buttons.every(([, ok]) => ok), cardReach);
   const juneApproved = await approveFor(crewSetup.june), mossApproved = await approveFor(crewSetup.moss);
   const crewReview = await p.evaluate(async (flowId) => {
     const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);

@@ -6,7 +6,7 @@
 import { createRenderer, STRIDE } from '../city/gl.mjs';
 import { mat4, perspective, lookAt, multiply, project, clamp } from '../city/math.mjs';
 import { DISTRICTS, GATES, HIDDEN_DOORS } from '../colony-map.mjs';
-import { buildMap, buildLive, doorSpot, gateSpot, skyFor, spot } from './scene.mjs';
+import { PAWN_MAX, buildMap, buildLive, doorSpot, gateSpot, skyFor, spot } from './scene.mjs';
 
 const FOV = 26 * Math.PI / 180; // a long lens: the colony keeps the proportions of the flat map
 // The flat map is drawn as if seen from 30 degrees up; from about there the 3D one lies the same way.
@@ -19,6 +19,7 @@ const TALL = 15;     // how high a landmark stands over its island, for fitting 
 const LEVELS = Object.freeze([{ sharp: 2, moving: 2 }, { sharp: 1.5, moving: 1.5 }, { sharp: 1, moving: 1 }, { sharp: 1.5, moving: 0.66, still: true }]);
 const EVERY_MS = 33;                 // the lights and the cube move about 30 times a second
 const SLOW_MS = 55, SLOW_FRAMES = 6; // this many pictures in a row that took so long go one level down
+const RETRY_MS = 30000, RETRY_MAX = 960000; // so long after a step down one level up is tried again, twice as long after each try that failed
 const GLIDE_MS = 90;                 // how fast the camera closes in on where it was sent
 const SETTLE_MS = 260;               // the camera has come to rest when it was not moved for this long
 const CLOSE = 1.25;                  // from this near on, a district that is selected is brought to the middle
@@ -68,7 +69,7 @@ export function inside(points, x, y) {
 }
 
 // layer: the element the picture and its labels are put in. on: { district(id), enter(id), crew(id),
-// lost(reason) }. display() gives the comfort choices, still() whether anything may move,
+// lost(reason, focused) }; focused says whether the picture had the keyboard. display() gives the comfort choices, still() whether anything may move,
 // wanted() whether the map is on screen now, area() the part no window covers in the layer's own
 // pixels ({ x0, x1, y0, y1 }, or null for all of it). make is the renderer, handed in by tests.
 export function createMap3d({ layer, on, display, still, wanted, area, make = createRenderer }) {
@@ -77,6 +78,8 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
   // `goal` is where the camera was sent, `cam` where it is on its way there.
   let cam = { ...HOME }, goal = { ...HOME }, state = {}, phase = null, effects = null, layers = null, fit = null, size = { w: 0, h: 0 };
   let frame = 0, dirty = true, last = 0, tickAt = 0, drew = false, slow = 0, level = 0, movedAt = -Infinity, rough = false, pawns = [], shot = null, drag = null, signs = [];
+  let changedAt = 0, retry = RETRY_MS, climbed = false; // when the level last changed, and how long until the next try upwards
+  let pressed = null; // the district a press on the picture asked for: it is under the pointer, so the camera stays
 
   const phaseNow = () => doc.documentElement?.dataset?.lighting || 'night';
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -84,12 +87,13 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
   function chip(d) {
     // The same words as the flat map's label. The district list under the map is the keyboard's and
     // the screen reader's way to a district, so these are pictures of names, not more controls.
-    const c = el('div', 'map3d-label'), num = el('span', 'map3d-num', d.n), name = el('strong', null, d.short), status = el('span', 'map3d-status');
+    const c = el('div', 'map3d-label'), num = el('span', 'map3d-num', d.n), name = el('span'), more = el('span', 'map3d-more'), status = el('span', 'map3d-status');
     num.style.background = d.color; c.style.setProperty('--district', d.color); c.dataset.district = d.id;
+    name.append(el('strong', null, d.short), more);
     c.append(num, name, status);
-    c.addEventListener('click', () => on.district(d.id));
+    c.addEventListener('click', () => press(d.id));
     c.addEventListener('dblclick', () => on.enter(d.id));
-    return { root: c, status };
+    return { root: c, status, more };
   }
   // Starts drawing. Returns null when the map is up, or a sentence on why it cannot be.
   function show() {
@@ -97,9 +101,15 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     canvas = el('canvas', 'map3d-canvas');
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'The Dream Colony in 3D: twelve districts on floating islands around the Nexus, joined by bridges and two rail lines. The district list below the map names them all.');
-    try { renderer = make(canvas); } catch { renderer = null; }
-    if (!renderer) { canvas = null; return 'This computer cannot draw the 3D map (no WebGL2), so the flat map stays.'; }
+    canvas.setAttribute('aria-label', 'The Dream Colony in 3D: twelve districts on floating islands around the Nexus, joined by bridges and two rail lines. The four gates lead to plots where nothing is built yet. The district list below the map names them all.');
+    let fault = null;
+    try { renderer = make(canvas); } catch (e) { renderer = null; fault = e; }
+    if (!renderer) {
+      canvas = null;
+      if (!fault) return 'This computer cannot draw the 3D map (no WebGL2), so the flat map stays.';
+      console.error('The 3D map could not start:', fault);
+      return 'The 3D map could not start on this computer, so the flat map stays.';
+    }
     labels = el('div', 'map3d-labels');
     labels.setAttribute('aria-hidden', 'true');
     chips = new Map(DISTRICTS.map((d) => [d.id, chip(d)]));
@@ -109,7 +119,7 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     // Right over the flat map, and under whatever else is laid over it (the city, the colonist bar).
     const flat = layer.querySelector('svg');
     if (flat) flat.after(canvas, labels); else layer.append(canvas, labels);
-    phase = null; dirty = true; tickAt = 0; drew = false; slow = 0; level = 0; fit = null; cam = { ...goal };
+    phase = null; dirty = true; tickAt = 0; drew = false; slow = 0; level = 0; changedAt = 0; retry = RETRY_MS; climbed = false; pressed = null; fit = null; cam = { ...goal };
     listen();
     frame = win.requestAnimationFrame(tick);
     return null;
@@ -121,14 +131,22 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     canvas.remove(); labels.remove();
     canvas = labels = renderer = null; chips = new Map(); signs = []; drag = null; shot = null;
   }
-  // The caller's state: { selected, status: { [id]: { short, alert } }, crew: [{ id, name, district, color }], picked, ride, caseMark,
+  // The caller's state: { selected, status: { [id]: { short, alert } }, crew: [{ id, title, district, color, status }], picked, ride, caseMark,
   // layers: the ids of the system layers (LAYERS of colony-map.mjs) that are switched on }.
   function set(next) {
-    if (next.selected && next.selected !== state.selected && goal.zoom > CLOSE) { const s = spot(next.selected); if (s) send({ x: s.x, z: s.z }); }
+    if (next.selected !== state.selected) {
+      const s = next.selected !== pressed && goal.zoom > CLOSE && spot(next.selected);
+      if (s) send({ x: s.x, z: s.z });
+      pressed = null;
+    }
     state = next;
+    const here = new Map();
+    for (const c of next.crew ?? []) here.set(c.district, (here.get(c.district) ?? 0) + 1);
     for (const [id, c] of chips) {
       const s = next.status?.[id] ?? {}, words = String(s.short ?? '').toUpperCase().slice(0, 26);
       if (c.status.textContent !== words) c.status.textContent = words;
+      const rest = (here.get(id) ?? 0) - PAWN_MAX, more = rest > 0 ? '+' + rest + ' crew' : '';
+      if (c.more.textContent !== more) c.more.textContent = more;
       c.root.classList.toggle('current', next.selected === id);
       c.root.classList.toggle('alert', !!s.alert);
     }
@@ -193,14 +211,16 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
   function tick(now) {
     if (!canvas) return;
     frame = win.requestAnimationFrame(tick);
-    if (renderer.lost) { hide(); on.lost('The graphics card dropped the 3D map, so the flat map is back.'); return; }
+    if (renderer.lost) { const held = doc.activeElement === canvas; hide(); on.lost('The graphics card dropped the 3D map, so the flat map is back.', held); return; }
     const step = tickAt ? now - tickAt : 0;
     tickAt = now;
     if (!wanted()) { drew = false; return; }
     if (phase !== null && (phaseNow() !== phase || display().effects !== effects)) dirty = true;
     // A picture that kept the next moment waiting was a slow one. A computer that cannot keep up
     // gets a smaller picture before it gets a slow one.
-    if (drew) { slow = step > SLOW_MS ? slow + 1 : 0; if (slow >= SLOW_FRAMES && level < LEVELS.length - 1) { level++; slow = 0; dirty = true; } }
+    if (drew) { slow = step > SLOW_MS ? slow + 1 : 0; if (slow >= SLOW_FRAMES && level < LEVELS.length - 1) { level++; slow = 0; dirty = true; changedAt = now; if (climbed) retry = Math.min(RETRY_MAX, retry * 2); climbed = false; } }
+    // It may only have been busy for a moment, so the better picture is tried again after a while.
+    if (level && now - changedAt > retry) { level--; slow = 0; dirty = true; changedAt = now; climbed = true; }
     drew = false;
     const calm = quiet();
     glide(still() ? Infinity : step, now);
@@ -234,16 +254,21 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     return hit ? { district: hit.id } : null;
   }
   const at = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const press = (id) => { pressed = id; on.district(id); };
+  // The labels lie over the picture, and a wheel or a drag that begins on one is meant for the map too.
+  // A label keeps its own click and double click: the picture takes the pointer only once it is dragged.
   function listen() {
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('pointerdown', (e) => {
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: { ...(goal = { ...cam }) }, move: e.button === 2 || e.button === 1 || e.shiftKey, moved: false };
-      canvas.setPointerCapture?.(e.pointerId);
+    const both = (type, fn, how) => { for (const part of [canvas, labels]) part.addEventListener(type, fn, how); };
+    both('contextmenu', (e) => e.preventDefault());
+    both('pointerdown', (e) => {
+      drag = { label: !!e.target.closest?.('.map3d-label'), id: e.pointerId, x: e.clientX, y: e.clientY, cam: { ...(goal = { ...cam }) }, move: e.button === 2 || e.button === 1 || e.shiftKey, moved: false };
+      if (!drag.label) canvas.setPointerCapture?.(e.pointerId);
     });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.id) { const hit = under(...at(e)); canvas.style.cursor = hit ? 'pointer' : 'grab'; canvas.title = hit?.crew ? (state.crew ?? []).find((c) => c.id === hit.crew)?.name ?? '' : ''; return; }
+    both('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) { if (e.target !== canvas) return; const hit = under(...at(e)); canvas.style.cursor = hit ? 'pointer' : 'grab'; canvas.title = hit?.crew ? (state.crew ?? []).find((c) => c.id === hit.crew)?.title ?? '' : ''; return; }
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return; // a press that hardly moves is still a press
+      if (!drag.moved) canvas.setPointerCapture?.(e.pointerId);
       drag.moved = true; canvas.style.cursor = 'grabbing';
       if (drag.move) { goal = { ...drag.cam }; slide(-dx, -dy); } else turnTo(drag.cam.yaw - dx * 0.006, drag.cam.tilt + dy * 0.005);
       cam = { ...goal }; // a hand on the map holds it: nothing lags behind
@@ -251,13 +276,14 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     const end = (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const was = drag; drag = null; canvas.style.cursor = 'grab';
-      if (was.moved || e.type === 'pointercancel' || was.move) return;
+      if (was.label) canvas.focus?.({ preventScroll: true }); // a label takes no focus, and the map's keys are for whoever has it in hand
+      if (was.moved || e.type === 'pointercancel' || was.move || was.label) return;
       const hit = under(...at(e));
-      if (hit?.crew) on.crew(hit.crew); else if (hit) on.district(hit.district);
+      if (hit?.crew) on.crew(hit.crew); else if (hit) press(hit.district);
     };
-    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    both('pointerup', end); both('pointercancel', end);
     canvas.addEventListener('dblclick', (e) => { const hit = under(...at(e)); if (hit?.district) on.enter(hit.district); });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, ...at(e)); }, { passive: false });
+    both('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, ...at(e)); }, { passive: false });
   }
   const send = (to) => { goal = { ...goal, ...to }; movedAt = tickAt; dirty = true; };
   function turnTo(yaw, tilt = goal.tilt) { send({ yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), tilt: clamp(tilt, ...LIMITS.tilt) }); }

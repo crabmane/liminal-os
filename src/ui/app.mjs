@@ -2,7 +2,7 @@ import { researchPanel } from './research-panel.mjs';
 import { expansionPanel } from './expansion-panel.mjs';
 import { createMap3d } from './map3d/view.mjs';
 import { ROOMS, drawMap, stationWorld, toggleMinimap, viewMap, fitMap, describeTile, crewTile, still } from './map.mjs';
-import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM, LAYERS, GATES, BRIDGES, ROUTES, planRide, rideCard, moveTrain } from './colony-map.mjs';
+import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM, LAYERS, GATES, BRIDGES, ROUTES, crewTitle, crewTone, planRide, rideCard, moveTrain } from './colony-map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
@@ -476,19 +476,21 @@ function showColony(){const f=viewColony(picture,cview,colonyArea());if(f){cfit=
 let map3d=null, map3dTrain=null, map3dStatus, map3dNo=null; // map3dNo: why the 3D map is not shown although it was asked for
 const map3dOn=()=>!!map3d?.active();
 const mapFocus=()=>map3dOn()?map3d.canvas():picture;
+const mapHeld=()=>{const a=document.activeElement;return !!a&&(a===picture||a===map3d?.canvas());};
 function map3dState(status=districtStatus()){
   return {selected:chosen,status,picked,layers:[...layers],ride:map3dTrain,caseMark:data.casebook?.mark??null,
-    crew:(data.crew??[]).map((m)=>({id:m.id,name:m.name,district:districtOf(m),color:m.color??null}))};
+    crew:(data.crew??[]).map((m)=>({id:m.id,title:crewTitle(m),district:districtOf(m),color:crewTone(m),status:m.status??null}))};
 }
-function syncMap3d(status){
+// held: whether the map had the keyboard. Whichever map is showing afterwards then has it.
+function syncMap3d(status,held=mapHeld()){
   const wants=mode==='colony'&&currentDisplay().map==='3d'&&!currentDisplay().lowPower;
   if(wants&&!map3dOn()&&!map3dNo){
     map3d??=createMap3d({layer:document.querySelector('.canvas'),display:currentDisplay,still:()=>still()||currentDisplay().effects==='balanced',
-      wanted:()=>mode==='colony'&&!cityDesk?.active()&&!retro?.active()&&!document.hidden,
+      wanted:()=>mode==='colony'&&!cityDesk?.active()&&!retro?.active()&&!court?.open&&!document.hidden,
       area:()=>{const o=colonyArea(),r=picture.getBoundingClientRect?.(),vb=picture.viewBox?.baseVal;if(!o||!r?.width||!vb?.width)return null;
         const k=r.width/vb.width;return {x0:(o.x0-vb.x)*k,x1:(o.x1-vb.x)*k,y0:(o.y0-vb.y)*k,y1:(o.y1-vb.y)*k};},
       on:{district:(id)=>chooseDistrict(id),enter:(id)=>{if(id!==chosen)chooseDistrict(id);enterDistrict(id);},crew:(id)=>pickCrew(id),
-        lost:(why)=>{map3dNo=why;syncMap3d();say(why);}}});
+        lost:(why,had)=>{map3dNo=why;syncMap3d(undefined,had);say(why);}}});
     const why=map3d.show();
     if(why){map3dNo=why;say(why);}
   }
@@ -496,7 +498,8 @@ function syncMap3d(status){
   if(!wants)map3dNo=null;
   if(map3dOn())map3d.set(map3dState(status));
   if(document.body)document.body.dataset.map3d=map3dOn()?'on':'off';
-  map3dBar();
+  if(held&&document.activeElement!==mapFocus())mapFocus().focus?.({preventScroll:true});
+  map3dBar();if(mode==='colony')renderMapHint();
 }
 // The switch, and while the 3D map is up the same moves as its keys, for a hand on a mouse or a screen.
 function map3dBar(){
@@ -505,7 +508,7 @@ function map3dBar(){
   const on=map3dOn(), low=!!currentDisplay().lowPower, key=[on,low,bar.hidden].join();
   if(bar.dataset.drawn===key)return;
   bar.dataset.drawn=key;
-  const flip=button(on?'Flat map':'3D map',toggleMap3d);flip.id='map3d-toggle';flip.setAttribute('aria-pressed',String(on));flip.disabled=low;
+  const flip=button('3D map',toggleMap3d);flip.id='map3d-toggle';flip.setAttribute('aria-pressed',String(on));flip.disabled=low;
   flip.title=low?'A low-power session keeps the flat map.':on?'Back to the flat map (V)':'See the colony in 3D: turn, tilt and zoom (V)';
   const small=(label,name,fn)=>{const b=button(label,fn);b.setAttribute('aria-label',name);b.title=name;return b;};
   const had=document.activeElement?.closest?.('#map3d-bar')?document.activeElement.id||document.activeElement.getAttribute('aria-label'):null;
@@ -519,7 +522,7 @@ async function toggleMap3d(){
   const on=map3dOn();
   map3dNo=null;
   try{applyDisplay((await call('displaySet',{map:on?'flat':'3d'})).prefs);}catch(e){say(e.message);return;}
-  syncMap3d();renderMapHint();
+  syncMap3d();
   if(map3dOn())say('The colony map is in 3D. Drag to turn it.');
   else if(on)say('The colony map is flat again.');
 }
@@ -809,7 +812,7 @@ function renderMap(){
       const it=findDistrict(id);b.title=it.n+' '+it.name+': '+it.role+' '+(status[id]?.long??'');
     }
     put('floor-context','DREAM COLONY / '+d.n+' '+d.name.toUpperCase());
-    map3dStatus=status;syncMap3d(status);renderMapHint();
+    map3dStatus=status;syncMap3d(status);
     renderInspect();
     return;
   }
@@ -1314,7 +1317,7 @@ window.addEventListener('keydown',(e)=>{
     else if(k==='-'||k==='_'){e.preventDefault();zoomColony(1/1.25);}
     else if(k==='v'){e.preventDefault();void toggleMap3d();}
     else if(map3dOn()&&(k==='q'||k==='r')){e.preventDefault();map3d.turn(k==='q'?-.2:.2);}
-    else if(map3dOn()&&(k==='PageUp'||k==='PageDown')){e.preventDefault();map3d.tilt(k==='PageUp'?.12:-.12);}
+    else if(map3dOn()&&(k==='PageUp'||k==='PageDown')&&(e.target===mapFocus()||e.target.closest?.('#map3d-bar'))){e.preventDefault();map3d.tilt(k==='PageUp'?.12:-.12);}
     else if(k==='h'||k==='Home'){map3d?.reset();cview={x:0,y:0,zoom:1};showColony();say('Camera back over the whole colony.');}
     else if(k==='t'){e.preventDefault();if(overlay){overlay=null;render();}showDesk();($('ride-to')??$('ride-arrive'))?.focus?.();}
     else if(k==='m')say('The station map belongs to the local view. Press C to switch.');

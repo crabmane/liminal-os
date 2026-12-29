@@ -715,6 +715,7 @@ body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:
 .map3d-label{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;padding:3px 8px 3px 4px;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;color:#f3eeff;background:rgba(18,13,44,.9);border:1px solid var(--district);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;user-select:none}
 .map3d-label[hidden]{display:none}
 .map3d-label strong{font-size:10px}
+.map3d-more{margin-left:6px;font-size:8.5px;opacity:.85}.map3d-more:empty{display:none}
 .map3d-num{grid-row:span 2;padding:4px 5px;border-radius:2px;font-weight:700;color:#0d0a22}
 .map3d-status{font-size:8.5px;color:var(--district);min-height:1em}
 .map3d-label.behind:not(.current){opacity:.32}
@@ -726,3 +727,6 @@ body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:
 .map3d-bar{position:absolute;left:12px;bottom:calc(var(--bar-h,54px) + 26px);z-index:2;display:flex;gap:6px}
 .map3d-bar[hidden]{display:none}
 .map3d-bar button{min-height:30px;padding:4px 10px;font:700 12px var(--pixel)}
+.map3d-bar button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
+/* The card of a picked crew member stands on the switch, not over it. */
+body[data-map="colony"] .inspect{bottom:calc(var(--bar-h,54px) + 62px)}

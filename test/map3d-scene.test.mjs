@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STRIDE, MESH } from '../src/ui/city/gl.mjs';
 import { figure } from '../src/ui/city/figure.mjs';
-import { DISTRICTS, BRIDGES, SERVICES, GATES, HIDDEN_DOORS, LAYERS } from '../src/ui/colony-map.mjs';
+import { DISTRICTS, BRIDGES, SERVICES, GATES, HIDDEN_DOORS, LAYERS, PAWN_BADGE } from '../src/ui/colony-map.mjs';
 import { EXTENT, PAWN_MAX, bridgeEnds, buildLive, buildMap, doorSpot, gateSpot, skyFor, spot, trackOf } from '../src/ui/map3d/scene.mjs';
 
 // The scenery of the 3D colony map is lists of numbers, so it is checked as numbers: where things
@@ -91,6 +91,17 @@ test('the train stands on its track at the start, half way and at the end of eve
   assert.deepEqual([train(-3), train(9), train(NaN)], [train(0), train(1), train(0)], 'a ride never leaves its track');
 });
 
+test('someone at work, stuck, in review or waiting has the flat map\'s mark over the head, and someone idle has none', () => {
+  const solids = (over) => { const { lists } = buildLive({ still: true, crew: [{ id: 'ada', district: 'mall', color: null, ...over }] }); return lists.reduce((n, l) => n + l.length / STRIDE, 0); };
+  const plain = solids({}), marks = new Set();
+  for (const status of ['idle', null, 'nonsense', 'constructor']) assert.equal(solids({ status }), plain, String(status));
+  for (const status of Object.keys(PAWN_BADGE)) {
+    assert.equal(solids({ status }), plain + 1, status);
+    marks.add(buildLive({ still: true, crew: [{ id: 'ada', district: 'mall', color: null, status }] }).lists[MESH.box].join());
+  }
+  assert.equal(marks.size, Object.keys(PAWN_BADGE).length, 'each in its own colour');
+});
+
 test('there is one figure for each crew member listed, on the top of the island it is on, and none otherwise', () => {
   const parts = []; figure(parts, 0, 0, 0, 0, { skin: [1, 1, 1], top: [1, 1, 1], bottom: [1, 1, 1], hair: [1, 1, 1] }, 0, 1.7);
   const figures = (crew) => added({ crew })[MESH.box].length / (parts.length / STRIDE);
@@ -128,7 +139,7 @@ test('a selection and an alert change the live lists only, and only at their own
 
 test('the live lists stay sound and within their budget with everything on', () => {
   for (const ride of [null, ...rides]) for (const caseMark of [null, 'silver', 'market', 'garden']) {
-    const { lists } = buildLive({ crew: crewOf(PAWN_MAX), picked: 'mall1', selected: 'nexus', alerts: ids, ride: ride && { ...ride, p: 0.3, ahead: ride.to }, caseMark, time: 12.3 });
+    const { lists } = buildLive({ crew: crewOf(PAWN_MAX).map((c) => ({ ...c, status: 'active' })), picked: 'mall1', selected: 'nexus', alerts: ids, ride: ride && { ...ride, p: 0.3, ahead: ride.to }, caseMark, time: 12.3 });
     sound(lists, `${ride?.service.id} ${caseMark}`);
     assert.ok(count(lists) <= MOST_LIVE, `${count(lists)} live solids`);
   }

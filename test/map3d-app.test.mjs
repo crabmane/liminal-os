@@ -17,7 +17,7 @@ const card = () => new Proxy({}, { get: (_, name) => {
   return () => ({});
 } });
 
-async function open(t, tag, { gl = card, prefs: first = {}, lowPower = false } = {}) {
+async function open(t, tag, { gl = card, prefs: first = {}, lowPower = false, agents = [] } = {}) {
   keepGlobals(t, 'window', 'document');
   const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
   const { document } = window;
@@ -27,7 +27,7 @@ async function open(t, tag, { gl = card, prefs: first = {}, lowPower = false } =
   Object.defineProperty(document, 'activeElement', { configurable: true, get: () => focused });
   const make = document.createElement.bind(document);
   document.createElement = (name) => { const el = make(name); if (name === 'canvas') el.getContext = (kind) => (kind === 'webgl2' ? gl() : null); return el; };
-  const frames = [];
+  const frames = []; let clock = 0;
   window.requestAnimationFrame = (fn) => frames.push(fn);
   window.cancelAnimationFrame = () => {};
   Object.defineProperty(document, 'defaultView', { configurable: true, value: window });
@@ -38,6 +38,7 @@ async function open(t, tag, { gl = card, prefs: first = {}, lowPower = false } =
     call: async (name, ...args) => {
       if (name === 'summary') return { worldId: 'w1', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
       if (name === 'displayGet') return view();
+      if (name === 'harnessState' && agents.length) return { agents, tasks: [], plugins: null };
       if (name === 'displaySet') { sets.push(args[0]); saved = display.merge(saved, args[0], lowPower); return view(); }
       throw Error('unexpected ' + name);
     },
@@ -49,11 +50,13 @@ async function open(t, tag, { gl = card, prefs: first = {}, lowPower = false } =
     const e = new window.Event('keydown', { bubbles: true, cancelable: true });
     Object.defineProperty(e, 'key', { value: key }); Object.defineProperty(e, 'shiftKey', { value: false });
     target.dispatchEvent(e);
+    return e.defaultPrevented;
   };
   const $ = (id) => document.getElementById(id);
   await until(() => $('map3d-toggle'), 'the switch is on the map');
   await until(() => !document.body.dataset.starting && $('district-strip').querySelector('button'), 'the page is up');
-  return { document, $, until, press, sets, saved: () => saved, at: () => focused, frames, words: () => document.body.textContent,
+  const draw = () => { const c = document.querySelector('.map3d-canvas'); if (c) c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1180, height: 720 }); for (let i = 0; i < 3; i++) for (const fn of frames.splice(0)) fn(clock += 40); };
+  return { document, window, draw, $, until, press, sets, saved: () => saved, at: () => focused, frames, words: () => document.body.textContent,
     names: () => [...$('map3d-bar').querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent) };
 }
 
@@ -68,7 +71,7 @@ test('the colony map opens flat; the switch and V turn it to 3D and back, and th
   assert.equal(p.document.querySelectorAll('.map3d-label').length, 12);
   assert.ok(p.$('mall-map').querySelector('.district'), 'the flat map stays drawn underneath');
   assert.equal(p.$('map3d-toggle').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(p.names(), ['Flat map', 'Turn left (Q)', 'Turn right (R)', 'Closer (+)', 'Farther (−)', 'Whole colony (H)']);
+  assert.deepEqual(p.names(), ['3D map', 'Turn left (Q)', 'Turn right (R)', 'Closer (+)', 'Farther (−)', 'Whole colony (H)']);
   assert.match(p.$('map-instructions').textContent, /Drag to turn.*V flat map/);
   // The same state on both: the selection moves with the arrow keys, the district list and a press on a label.
   p.press('ArrowRight');
@@ -125,4 +128,57 @@ test('a computer without WebGL2 is told so and keeps a working flat map', async 
   assert.ok(p.$('mall-map').querySelector('.district.selected'));
   p.press('ArrowRight');
   assert.notEqual(p.$('mall-map').querySelector('.district.selected').getAttribute('data-district'), 'nexus', 'the flat map still answers');
+});
+
+test('the keyboard stays on the map when it changes, and Page Up is the map\'s only while the map has it', async (t) => {
+  const p = await open(t, 'focus');
+  p.$('mall-map').focus();
+  p.press('v');
+  await p.until(() => p.document.body.dataset.map3d === 'on', 'V turns it to 3D');
+  assert.equal(p.at(), p.document.querySelector('.map3d-canvas'), 'from the flat map to the 3D one');
+  assert.equal(p.press('PageUp', p.at()), true);
+  assert.equal(p.press('PageUp', p.$('map3d-toggle')), true, 'its own buttons count as the map');
+  assert.equal(p.press('PageUp', p.$('panel')), false, 'the console keeps its own Page Up');
+  assert.equal(p.press('PageDown', p.$('panel')), false);
+  p.press('v', p.at());
+  await p.until(() => p.document.body.dataset.map3d === 'off', 'and back');
+  assert.equal(p.at(), p.$('mall-map'));
+  // Someone who is elsewhere is left where they are.
+  const list = p.$('district-strip').querySelector('button'); list.focus();
+  p.$('map3d-toggle').click();
+  await p.until(() => p.document.body.dataset.map3d === 'on', 'on again');
+  assert.equal(p.at(), list);
+});
+
+test('when the graphics card drops the picture the flat map is back with its own hint and the keyboard', async (t) => {
+  const p = await open(t, 'lost', { prefs: { map: '3d' } });
+  await p.until(() => p.document.body.dataset.map3d === 'on', 'it is up');
+  assert.match(p.$('map-instructions').textContent, /V flat map/, 'the hint is right from the start');
+  const canvas = p.document.querySelector('.map3d-canvas'); canvas.focus();
+  canvas.dispatchEvent(new p.window.Event('webglcontextlost', { cancelable: true }));
+  p.draw();
+  assert.equal(p.document.body.dataset.map3d, 'off');
+  assert.match(p.words(), /dropped the 3D map, so the flat map is back/);
+  assert.match(p.$('map-instructions').textContent, /V 3D map/);
+  assert.equal(p.at(), p.$('mall-map'));
+});
+
+test('a crew member has one name on both maps, and nothing is drawn behind the Palm Court', async (t) => {
+  let draws = 0;
+  const gl = () => new Proxy(card(), { get: (g, name) => (/^draw/.test(String(name)) ? () => { draws++; } : g[name]) });
+  const p = await open(t, 'crew', { gl, prefs: { map: '3d' }, agents: [{ id: 'nova', name: 'Nova', profession: 'Engineer', state: 'working', scripted: true, avatar: { outfit: '#5a86c9' } }] });
+  await p.until(() => p.document.body.dataset.map3d === 'on', 'it is up');
+  const flat = (await p.until(() => p.$('mall-map').querySelector('[data-colony-crew="h:nova"] title'), 'the agent is on the flat map')).textContent;
+  p.draw();
+  const canvas = p.document.querySelector('.map3d-canvas'), seen = new Set();
+  assert.equal(flat, 'Nova · AI agent · active');
+  for (let y = 3; y < 720; y += 9) for (let x = 3; x < 1180; x += 9) { const e = new p.window.Event('pointermove'); Object.assign(e, { pointerId: 1, clientX: x, clientY: y }); canvas.dispatchEvent(e); if (canvas.title) seen.add(canvas.title); }
+  assert.deepEqual([...seen], [flat]);
+  p.press('ArrowRight'); draws = 0; p.draw();
+  assert.ok(draws > 0);
+  p.$('idle-court').open = true;
+  p.press('ArrowRight'); draws = 0; p.draw();
+  assert.equal(draws, 0);
+  p.$('idle-court').open = false; p.draw();
+  assert.ok(draws > 0, 'and it goes on afterwards');
 });

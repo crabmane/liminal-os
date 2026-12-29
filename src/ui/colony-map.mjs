@@ -704,12 +704,15 @@ function gateChip(gate){
   return g;
 }
 const PAWN_TONE={Coordinator:'#c98a5a',Builder:'#5a86c9',Reviewer:'#b85a7a',Researcher:'#5aa87a'};
-const PAWN_BADGE={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
-const PAWN_MAX=6;
+// What a crew member is called and how their state is marked, on this map and on the 3D one.
+export const crewTitle=(m)=>m.label+(m.agent?' · AI agent':'')+' · '+(m.status||'idle');
+export const crewTone=(m)=>/^#[0-9a-f]{6}$/i.test(m.color??'')?m.color:PAWN_TONE[m.role]??'#8f86c9';
+export const PAWN_BADGE={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
+export const PAWN_MAX=6; // figures drawn on one island; the rest are a number
 function pawn(member,[x,y],picked){
   const g=el('g',{class:'colony-pawn'+(picked?' picked':''),'data-colony-crew':member.id});
-  const title=el('title',{},member.label+(member.agent?' · AI agent':'')+' · '+(member.status||'idle'));
-  const tone=/^#[0-9a-f]{6}$/i.test(member.color??'')?member.color:PAWN_TONE[member.role]??'#8f86c9';
+  const title=el('title',{},crewTitle(member));
+  const tone=crewTone(member);
   g.append(title);
   oval(g,x,y,5,2.2,'#05030f',{opacity:.5});
   if(picked)oval(g,x,y,7,3.2,'none',{stroke:'#ffe7a8','stroke-width':1.4,class:'pick-ring'});
