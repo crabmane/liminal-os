@@ -26,7 +26,8 @@ function read(state) {
   if (!plain(state) || state.version !== 1 || ![state.quests, state.focus, state.topics].every(Array.isArray)
     || state.quests.length > QUESTS || state.focus.length > SESSIONS || !state.quests.every(quest) || new Set(state.quests.map((q) => q.id)).size !== state.quests.length || !state.focus.every(session)
     || !state.topics.every((t) => Object.hasOwn(board.TOPICS, t))) throw Error('The Station Board file is damaged.');
-  return { version: 1, quests: state.quests, focus: state.focus, topics: [...new Set(state.topics)] };
+  return { version: 1, quests: state.quests, focus: state.focus, topics: [...new Set(state.topics)],
+    ...(Number.isSafeInteger(state.next) && state.next > 0 ? { next: state.next } : {}) };
 }
 
 // world() is the world on screen: { id, root, harness, runner }. notify(notice, done) shows one notice on
@@ -83,8 +84,9 @@ function stationApi({ world, notify, away = () => true, now = Date.now, fs = nod
       const title = text(input.title, 'A quest', 120), subject = input.subject == null ? null : text(input.subject, 'The name', 200);
       return change((s, w) => {
         if (s.quests.length >= QUESTS) throw Error(`The board holds ${QUESTS} quests. Take one down first.`);
-        const id = Math.max(0, ...s.quests.map((q) => q.id)) + 1;
-        return { ...s, quests: [...s.quests, { id, title, kind: input.kind, subject, after: lastEvent(w.harness), done: null }] };
+        // Never a number a quest had before: the name it is heard by goes with it.
+        const id = Math.max(s.next ?? 1, ...s.quests.map((q) => q.id + 1));
+        return { ...s, next: id + 1, quests: [...s.quests, { id, title, kind: input.kind, subject, after: lastEvent(w.harness), done: null }] };
       });
     },
     // The title must match too, so a screen drawn before a change cannot take down another quest.
@@ -136,6 +138,8 @@ function stationApi({ world, notify, away = () => true, now = Date.now, fs = nod
         post(d, letter.topic, letter.body);
       } catch { /* a notice never gets in the way of the work it is about */ }
     },
+    // A Security Center alert, as a notice only if the owner chose that kind.
+    raise(w, body) { try { const d = desk(w); if (d.state.topics.includes('security') && away()) post(d, 'security', body); } catch { /* as above */ } },
     forget(id) { desks.delete(id); },
   };
 }

@@ -20,11 +20,12 @@ test('graph controls preview the rule, stop at the approval gate, then collect t
     return e;
   };
   const append=(tag,...children)=>{const e=node(tag);e.append(...children);return e;};
-  let work=Promise.resolve();
+  let work=Promise.resolve(),drawing=false;
   const ctx={projectId:p.id,call:(name,...args)=>Promise.resolve(graphs[route[name]](...args)),
-    say:()=>{},act:(fn)=>()=>{work=fn().then(render);return work;},node,text:(v)=>node('p',v),
+    say:()=>{},act:(fn)=>{if(drawing)throw Error('drawing the page ran an action');work=fn().then(render);return work;},node,text:(v)=>node('p',v),
     button:(label,fn)=>{const e=node('button',label);e.addEventListener('click',fn);return e;},row:(...x)=>append('div',...x),box:(...x)=>append('section',...x)};
-  async function render(){host.replaceChildren(await graphPanel(ctx));}
+  // The app's act runs what it is given at once, so a button must be handed a function that calls it.
+  async function render(){drawing=true;const page=await graphPanel(ctx);drawing=false;host.replaceChildren(page);}
   async function click(label){
     const target=[...host.querySelectorAll('button')].find(x=>x.textContent===label);
     assert.ok(target,label);

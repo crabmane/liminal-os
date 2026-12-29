@@ -16,7 +16,7 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
     const select = node('select', null, { id, 'aria-label': label });
     for (const [v, name] of options) { const o = node('option', name, { value: v }); if (v === value) o.setAttribute('selected', ''); select.append(o); }
     try { select.value = value; } catch { /* a document without live form controls keeps the attribute */ }
-    select.addEventListener('change', () => onChange(select.value));
+    select.addEventListener('change', () => onChange(select.value, select));
     return row(node('label', label + ' ', { for: id }), select);
   };
   const slide = (label, id, field, lo, hi) => {
@@ -34,7 +34,12 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
   };
   out.append(box(node('h3', 'City view on this computer'),
     text('These choices are kept for this computer, not for a world. The 2D map needs no graphics card.', true),
-    pick('Graphics', 'city-set-preset', PRESET_IDS.map((id) => [id, PRESET_LABEL(id)]), prefs.preset, (v) => city.setPreset(v)),
+    pick('Graphics', 'city-set-preset', PRESET_IDS.map((id) => [id, PRESET_LABEL(id)]), prefs.preset, async (v, select) => {
+      // What is in use afterwards, which is not the pick when the app or the device refused it.
+      prefs = { ...prefs, preset: (await city.setPreset(v)).preset };
+      for (const o of select.querySelectorAll('option')) o.toggleAttribute('selected', o.getAttribute('value') === prefs.preset);
+      try { select.value = prefs.preset; } catch { /* a document without live form controls keeps the attribute */ }
+    }),
     pick('Camera', 'city-set-mode', MODE_IDS.map((id) => [id, MODES.find((m) => m[0] === id)[1]]), prefs.mode, (v) => city.setMode(v)),
     slide('Field of view', 'city-set-fov', 'fov', 50, 100),
     slide('Look speed', 'city-set-sensitivity', 'sensitivity', 1, 10),

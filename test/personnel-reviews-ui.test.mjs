@@ -13,6 +13,10 @@ function page(api) {
     tag, attrs, text:text??'', children:[], value:attrs.value??'',
     append(...children){this.children.push(...children);},
     addEventListener(){},
+    get textContent(){return this.text;},
+    setAttribute(k,v){this.attrs[k]=v;},
+    getAttribute(k){return this.attrs[k];},
+    querySelectorAll(sel){return this.children.flatMap(c=>[c,...c.querySelectorAll(sel)]).filter(c=>c.tag===sel);},
   });
   const group=(...children)=>{const n=node('div');n.append(...children);return n;};
   const button=(label, press)=>Object.assign(node('button',label),{press});

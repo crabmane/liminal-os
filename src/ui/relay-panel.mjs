@@ -2,6 +2,7 @@
 // read from the harness (the link, enrolled workers, their heartbeats and recent jobs); nothing is
 // drawn as a worker that did not connect. A network address is opened only behind a native
 // confirmation in the main process. State lives at module scope because every action re-renders.
+import { nameAll, heardAs } from './names.mjs';
 const relay={join:null,host:'127.0.0.1',port:'',confirm:null};
 
 // The harness records times as epoch milliseconds.
@@ -60,7 +61,10 @@ export async function relayPanel({call,act,say,node,button,row,text,box}){
     const s=node('section',null,{class:'relay-workers'});
     s.append(node('h3','Workers ('+v.workers.filter((w)=>w.status==='active').length+')'));
     if(!v.workers.length)s.append(text('No workers enrolled yet.',true));
+    // Two machines may share a name, and each card has the same controls.
+    const named=nameAll(v.workers,{label:(w)=>w.name});
     for(const w of v.workers){
+      const about=named.get(w.id);
       const card=node('article',null,{class:'relay-card','data-worker':w.id,'data-online':w.online?'yes':'no','data-status':w.status});
       const state=w.status==='revoked'?'revoked':w.online?'online':'offline';
       card.append(node('h4',w.name+' · '+state),
@@ -69,10 +73,10 @@ export async function relayPanel({call,act,say,node,button,row,text,box}){
           :w.status==='revoked'?'Revoked '+when(w.revokedAt)+'. Its key no longer works.':(w.lastSeenAt?'Last seen '+when(w.lastSeenAt)+(w.address?' from '+w.address:''):'Never connected after joining.'),true));
       const controls=[];
       if(w.status==='active'){
-        if(relay.confirm===w.id)controls.push(button('Revoke '+w.name,()=>act(async()=>{relay.confirm=null;await call('harnessWorkerRevoke',w.id);say(w.name+' is revoked and disconnected.');}),true),
+        if(relay.confirm===w.id)controls.push(heardAs(button('Revoke '+w.name,()=>act(async()=>{relay.confirm=null;await call('harnessWorkerRevoke',w.id);say(w.name+' is revoked and disconnected.');}),true),'Revoke '+about),
           button('Keep it',()=>act(async()=>{relay.confirm=null;})));
-        else controls.push(button('Revoke…',()=>act(async()=>{relay.confirm=w.id;})));
-      }else controls.push(button('Remove from the list',()=>act(async()=>{await call('harnessWorkerForget',w.id);say(w.name+' removed.');})));
+        else controls.push(heardAs(button('Revoke…',()=>act(async()=>{relay.confirm=w.id;})),'Revoke… '+about));
+      }else controls.push(heardAs(button('Remove from the list',()=>act(async()=>{await call('harnessWorkerForget',w.id);say(w.name+' removed.');})),'Remove from the list: '+about));
       card.append(row(...controls));
       s.append(card);
     }

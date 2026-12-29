@@ -10,7 +10,7 @@ const { createMallHours } = require('./mall-hours');
 
 const DAY = 86400000;
 const KINDS = Object.freeze({ check: 'A check passes', commit: 'A commit is made', task: 'A crew member finishes a task' });
-const TOPICS = Object.freeze({ approvals: 'Someone needs your answer', finished: 'A task finished', trouble: 'Something failed' });
+const TOPICS = Object.freeze({ approvals: 'Someone needs your answer', finished: 'A task finished', trouble: 'Something failed', security: 'Security needs a look' });
 // Which recorded events belong to which place. A place with no events of its own is not covered.
 const PLACES = Object.freeze([
   ['crew', 'Crew floor', ['agent', 'task', 'step', 'crew', 'hr', 'office', 'department']],

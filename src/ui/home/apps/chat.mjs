@@ -5,6 +5,7 @@ import { LIMITS } from '../../../core/home/room.mjs';
 import { goalOf, titleOf } from '../../../core/home/talk.mjs';
 import { avatar } from '../../staff-panel.mjs';
 import { avatarSprite } from '../../sprites.mjs';
+import { nameAll, heardAs } from '../../names.mjs';
 
 const CREW_MAX = 600, ROUTES = { ollama: 'Local Ollama', 'claude-code': 'Claude Code' };
 const OPEN = ['queued', 'running', 'approval', 'waiting'];
@@ -90,6 +91,7 @@ function start(win, arg) {
     if (!send.disabled) void submit();
   });
 
+  const held = () => data().hold?.words ?? '';
   function able() {
     const w = who(), text = box.value.trim();
     let ok = !!w && !!text && !going(w.id);
@@ -140,10 +142,10 @@ function start(win, arg) {
     compose.hidden = !w;
     box.setAttribute('aria-label', w ? 'Message to ' + w.label : 'Message');
     box.setAttribute('maxlength', String(w?.kind === 'crew' ? CREW_MAX : LIMITS.message));
-    note.textContent = w?.kind === 'crew' && data().paused ? 'Dispatch is stopped. Resume dispatch to talk with the crew.'
+    note.textContent = w?.kind === 'crew' && data().paused ? held()
       : w?.kind === 'crew' && !data().projectId ? 'Claim a storefront first, so the crew have a place to talk from.'
         : w?.kind === 'crew' && memo.route === 'ollama' && !memo.model ? 'Find an installed local model first.'
-          : w?.kind === 'agent' && data().paused ? 'Dispatch is stopped. Your message waits in the queue until you resume it.'
+          : w?.kind === 'agent' && data().paused ? held() + ' Your message waits in the queue.'
             : w?.kind === 'agent' && ready && !project() ? 'Your agents work inside a project, and there is none yet.' : '';
     note.hidden = !note.textContent;
     drawTools(w); able();
@@ -200,15 +202,18 @@ function start(win, arg) {
     const words = task.status === 'approval' ? w.label + ' asks to ' + leave(approval?.tool).asks
       : task.status === 'running' ? w.label + ' is thinking'
         : task.status === 'waiting' ? w.label + ' is waiting for help from another agent. Command Mode shows anything that needs you.'
-          : data().paused ? 'Queued. Dispatch is stopped, so it waits.'
+          : data().paused ? 'Queued. ' + held()
             : w.state === 'blocked' ? 'Queued, and held: a spending limit is reached, or the recorded use could not be read. Treasury shows which.' : 'Queued. ' + w.label + ' will start soon.';
     const b = bubble(false, w.label, null, words, ' pc-state pc-' + task.status);
+    // Several messages can wait at once, so each one's buttons are heard with its own words.
+    const about = nameAll(turns, { id: (x) => x.taskId, label: (x) => x.message.slice(0, 40) }).get(t.taskId);
+    const named = (control) => heardAs(control, control.textContent + ': ' + about);
     const row = el('div', null, { class: 'pc-row' });
     if (task.status === 'approval' && approval) {
       b.append(el('pre', approval.summary));
-      row.append(button('Approve ' + leave(approval.tool).it, () => void decide(approval, 'approved'), { class: 'pc-primary' }), button('Deny', () => void decide(approval, 'denied')));
+      row.append(named(button('Approve ' + leave(approval.tool).it, () => void decide(approval, 'approved'), { class: 'pc-primary' })), named(button('Deny', () => void decide(approval, 'denied'))));
     }
-    row.append(button('Stop', () => void cancel(t.taskId), { class: 'pc-danger' }));
+    row.append(named(button('Stop', () => void cancel(t.taskId), { class: 'pc-danger' })));
     b.append(row);
     return b;
   }
@@ -218,7 +223,7 @@ function start(win, arg) {
     if (w?.kind === 'agent' && turnsOf === w.id) {
       items = turns.flatMap((t) => [
         ['m' + t.taskId, t.message, () => bubble(true, 'You', t.sentAt, t.message)],
-        ['a' + t.taskId, JSON.stringify([t.task?.status, t.task?.result, t.task?.error, data().paused, t.task?.status === 'queued' && w.state, (state.approvals ?? []).find((a) => a.taskId === t.taskId)?.id]), () => answer(t, w)],
+        ['a' + t.taskId, JSON.stringify([t.task?.status, t.task?.result, t.task?.error, data().paused, held(), t.task?.status === 'queued' && w.state, (state.approvals ?? []).find((a) => a.taskId === t.taskId)?.id]), () => answer(t, w)],
       ]);
       if (!items.length) items = [['empty', w.id, () => el('p', 'No messages yet. Say hello to ' + w.label + '.', { class: 'pc-muted' })]];
     } else if (w?.kind === 'crew' && linesOf === w.id) {
