@@ -1009,17 +1009,28 @@ names a program that Git then runs. `tools.inside()` now refuses the folder in e
 file system reads as the same name, for reading, listing and writing, and a search no longer
 walks into it (`test/harness-file-tools-repo.test.js`, which fails with the change set aside).
 
-Checked: `test/site-rules.test.js` (every rule with a page that passes and one that does not),
-`test/site-files.test.js`, `test/site-preview.test.js` (stand-in session and window objects),
-`test/harness-web-studio.test.js` (8 tests; the agent is the scripted provider, and the function
-that draws is a stand-in), `test/sites-ui.test.mjs`, `test/enterprise-restore.test.js`,
+Checked: `test/site-rules.test.js` (58 tests: every rule with a page that passes and one that
+does not, the stylesheet and SVG readers, a page cut at the limit), `test/site-files.test.js`
+(25), `test/site-preview.test.js` (10, stand-in session and window objects),
+`test/harness-web-studio.test.js` (13; the agent is the scripted provider, and the function that
+draws is a stand-in), `test/sites-ui.test.mjs` (5), `test/desktop-offline-names.test.js`,
+`test/harness-approval-office.test.js`, `test/enterprise-restore.test.js`,
 `test/enterprise-launch-site.test.js` (the second half of the launch run with a stand-in model:
 an approved wording, a page written under approval, checked, approved as files, copied out and
-priced), the schema 23 fixture, and a real-window step in accept:ui: a scripted (not AI) agent
-writes the page with each write approved first; a second page full of remote images, scripts, a
-frame, a form and a refresh is drawn by the real hidden window; the picture is read pixel by
-pixel (the script's red is absent, the no-script block is there) and the run's network sink heard
-nothing. SITETOTALS
+priced), and the schema 23 fixture. Each fix of the review was taken out in turn and a test
+failed every time: 61 in the records, screen and command line, 46 in the rules, 5 in the files.
+
+In the real window (`accept:ui`, Linux, 2026-12-29, on the tree with the Infinite City: 101
+checks, all passed; `npm run check` 1,114 tests, none failed, 1 skipped; `accept:city` 43 of 43):
+a scripted (not AI) agent writes the page with each write approved first; a second page full of
+remote images, scripts, a frame, a form, a refresh and the two hint lines is drawn by the real
+hidden window; the picture is read pixel by pixel (the script's red is absent, the no-script
+block is there); the run's network sink heard nothing; the preview session's own network log
+holds no resolver job and no DNS transaction; and the window's Copy button, with the folder
+dialog stood in for, copies nothing when the dialog is closed and then exactly the approved
+files. With the name-lookup switch taken out of `src/desktop/main.js`, the same run fails that
+step: the log shows a resolver job and a DNS transaction for the page's hint, and the sink hears
+a request of Chromium's own that followed it.
 Picture: [evidence/web-studio.png](evidence/web-studio.png).
 
 #### Review of 7c: one round, 34 findings, all confirmed, all closed (2026-12-29)
