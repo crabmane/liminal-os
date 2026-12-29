@@ -3,8 +3,6 @@
 // memory of its tasks, a damaged row, and that a world backup carries all of it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { tempDir } = require('./tempdir');
@@ -13,7 +11,7 @@ const { HomeStore, STEPS } = require('../src/core/home-store');
 const { CATALOG } = require('../src/core/home/catalog.mjs');
 
 const ID = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
-const temp = () => tempDir('home-'); // removed at the end of the file: Windows cannot remove a folder whose database is still open
+const temp = () => tempDir('home-');
 function open(t, dir = temp(t)) { const layout = new LayoutStore(dir); t.after(() => { try { layout.close(); } catch {} }); return { dir, layout, home: new HomeStore(layout) }; }
 const lamp = (x) => ({ do: 'add', part: 'lamp_floor', x, z: 3 });
 
