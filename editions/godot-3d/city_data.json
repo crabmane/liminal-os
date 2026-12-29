@@ -759,11 +759,15 @@
   "hq": "the Executive Headquarters",
   "treasury": "the Treasury",
   "marketing": "Marketing",
-  "crm": "Customer records",
+  "crm": "the Sales Floor",
   "approvals": "the Approval Office",
   "academy": "the Training Academy",
   "library": "the Knowledge Library",
-  "studio": "the Media Studio"
+  "studio": "the Media Studio",
+  "planning": "the Planning Room",
+  "models": "the Model Lab",
+  "ledger": "the Ledger",
+  "campaigns": "the Campaign Desk"
  },
  "actions": {
   "finder": "the Station Finder",
@@ -5091,9 +5095,9 @@
    "style": "hall",
    "floors": 4,
    "opens": {
-    "panel": "workflows"
+    "panel": "graphs"
    },
-   "about": "Your saved workflows.",
+   "about": "Workflow graphs: plan, preview and replay.",
    "binds": null,
    "live": "tasks",
    "fiction": false,
@@ -5105,9 +5109,9 @@
    "style": "glass",
    "floors": 5,
    "opens": {
-    "panel": "graphs"
+    "panel": "planning"
    },
-   "about": "Workflow graphs: plan, preview and replay.",
+   "about": "Plans: an objective in ordered steps that become real tasks.",
    "binds": null,
    "live": "tasks",
    "fiction": false,
@@ -5133,9 +5137,23 @@
    "style": "studio",
    "floors": 5,
    "opens": {
-    "panel": "marketing"
+    "panel": "campaigns"
    },
-   "about": "Campaigns and content.",
+   "about": "Campaigns and their pieces. Nothing is published from the app.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
+  "ledger_office": {
+   "label": "Ledger Office",
+   "style": "brutalist",
+   "floors": 3,
+   "opens": {
+    "panel": "ledger"
+   },
+   "about": "The organization's own entries of money in and out, and an estimate of model cost from your prices.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5149,7 +5167,7 @@
    "opens": {
     "panel": "crm"
    },
-   "about": "Customer records and follow-ups.",
+   "about": "The organization's own contacts and follow-ups. Nothing is sent to a contact.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5329,11 +5347,11 @@
    "style": "lab",
    "floors": 3,
    "opens": {
-    "panel": "lab"
+    "panel": "models"
    },
-   "about": "Repositories, diffs and the checks agents may run.",
+   "about": "Each agent's model, its fallbacks and a reachability check.",
    "binds": null,
-   "live": "lab",
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -6058,6 +6076,19 @@
       0,
       1,
       2
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "ledger-office",
+     "type": "ledger_office",
+     "at": [
+      0,
+      1,
+      3
      ],
      "name": null,
      "style": null,

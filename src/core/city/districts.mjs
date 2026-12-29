@@ -66,6 +66,7 @@ export const DISTRICTS = Object.freeze([
       L('hr-department', 'hr_department', [0, 1, 0]),
       L('workflow-hall', 'workflow_hall', [0, 1, 1]),
       L('planning-rooms', 'planning_rooms', [0, 1, 2]),
+      L('ledger-office', 'ledger_office', [0, 1, 3]),
       L('treasury', 'treasury', [1, 1, 0]),
       L('marketing-agency', 'marketing_agency', [1, 1, 1]),
       L('customer-service', 'customer_service', [1, 1, 2]),

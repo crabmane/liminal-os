@@ -20,6 +20,7 @@ const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
+const { decodeCsv } = require('../harness/crm');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
@@ -425,6 +426,27 @@ const api = {
     let data;try{data=JSON.parse(fs.readFileSync(file,'utf8'));}catch{throw Error('That file is not a memory archive.');}
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the memory archive and import again.');
     return api.harnessMemoryImportData(data);
+  },
+  // Sales Floor contacts as CSV: same rules (native dialogs, no overwrite, size cap). The file is
+  // the owner's own; it is read as text and never run.
+  harnessCrmExport:async()=>{
+    const data=api.harnessCrmExportData();
+    const selected=await dialog.showSaveDialog(win,{title:'Export the Sales Floor contacts',defaultPath:`contacts-${new Date().toISOString().slice(0,10)}.csv`,
+      filters:[{name:'Contacts',extensions:['csv']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,data.csv,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the contacts.');}
+    return {count:data.count};
+  },
+  harnessCrmImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import contacts from a CSV file',properties:['openFile'],filters:[{name:'Contacts',extensions:['csv']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>256*1024)throw Error('Choose a CSV file of at most 256 KB.');
+    const text=decodeCsv(fs.readFileSync(file));
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Sales Floor and import again.');
+    return api.harnessCrmImportData(text);
   },
   // Workflow files: same rules as the memory archive (native dialogs, no overwrite, size cap).
   harnessWorkflowExport:async(id)=>{

@@ -1,0 +1,246 @@
+'use strict';
+// Enterprise District, phases 6b and 6c: what a restored backup may bring into the Ledger and the
+// Campaign Desk. A backup is a folder of files, and anyone can edit a file. Each test makes a real
+// world, exports it, edits the exported harness.db by hand, puts the manifest's hash right (as the
+// other backup tests do) and restores it. The model here is a stand-in function handed to the
+// real runner (a test fixture, not inference).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const { Multiverse } = require('../src/core/multiverse');
+const { exportBackup, restoreBackup } = require('../src/core/backup');
+const { Harness } = require('../src/harness');
+const { Runner } = require('../src/harness/runner');
+const { restoreLedger, LIMITS } = require('../src/harness/ledger');
+const { restoreCampaigns, wording } = require('../src/harness/campaigns');
+
+const D = (y, m, d) => Date.UTC(y, m - 1, d);
+const NOON = Date.UTC(2027, 0, 20, 12);
+const HUGE = '9223372036854775807'; // SQLite keeps it; no JavaScript number can hold it
+const GHOST = '77777777-7777-4777-8777-777777777777';
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) throw Error('timed out'); await new Promise((r) => setTimeout(r, 10)); } };
+const change = (db, table, sets, id, ...args) => assert.equal(Number(db.prepare(`UPDATE ${table} SET ${sets} WHERE id=?`).run(...args, id).changes), 1, sets);
+
+// Makes a world with `build`, exports it, lets `edit` change the exported harness.db, and restores it.
+async function roundTrip(t, options, build, edit) {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'enterprise-restore-')));
+  const worlds = new Multiverse(path.join(parent, 'source'));
+  const open = [];
+  t.after(() => { try { for (const x of open.reverse()) { try { x.close(); } catch {} } worlds.close(); } finally { fs.rmSync(parent, { recursive: true, force: true }); } });
+  const mall = worlds.active, h = new Harness(path.join(mall.root, 'harness'), options);
+  open.push(h);
+  const made = await build(h, open);
+  h.close();
+  const archive = exportBackup(mall, parent);
+  const exported = path.join(archive.folder, 'harness', 'harness.db'), db = new DatabaseSync(exported);
+  try { db.exec('PRAGMA foreign_keys=OFF'); edit(db, made); } finally { db.close(); }
+  const data = fs.readFileSync(exported), manifest = path.join(archive.folder, 'manifest.json'), m = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  Object.assign(m.entries.find((e) => e.file === 'harness/harness.db'), { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') });
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  const to = path.join(parent, 'restored'), file = path.join(to, 'harness', 'harness.db');
+  restoreBackup(archive.folder, to);
+  const reopen = () => { const r = new Harness(path.join(to, 'harness'), options); open.push(r); return r; };
+  // The restore rule once more, straight on the restored file: what a second restore would do to it.
+  const again = (rule) => { const d = new DatabaseSync(file); try { rule(d); } finally { d.close(); } };
+  return { made, reopen, again };
+}
+
+// ---- 6b · the Ledger
+
+const CLOCK = { now: () => NOON };
+const EVER = { from: D(2020, 1, 1), to: D(2030, 1, 1) };
+// What the Ledger page asks for in one go (harnessLedger in src/harness/desktop.js).
+const page = (h, q = EVER) => { const l = h.ledger; return { list: l.list(q), summary: l.summary(q), recurring: l.recurring(), prices: l.prices(), costs: l.modelCosts(q) }; };
+const MEMOS = ['huge amount', 'huge revision', 'huge stamp', 'fraction', 'over the limit', 'small letters', 'off day', 'two lines', 'words', 'orphan'];
+
+function ledgerWorld(h) {
+  const l = h.ledger, charts = h.createProject({ name: 'Charts' }), sales = h.createDepartment({ name: 'Sales' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Hello.' }] } });
+  const e = {}, r = {};
+  e.hosting = l.add({ kind: 'expense', amount: 1999, currency: 'EUR', category: 'Hosting', memo: 'hosting', day: D(2027, 1, 5), projectId: charts.id, departmentId: sales.id, agentId: ada.id });
+  e.sale = l.add({ kind: 'revenue', amount: 50000, currency: 'EUR', memo: 'sale', day: D(2027, 1, 6) });
+  MEMOS.forEach((memo, i) => { e[memo] = l.add({ kind: 'expense', amount: 100 * (i + 1), currency: 'EUR', memo, day: D(2027, 1, 7) }); });
+  for (const [memo, amount] of [['rent', 80000], ['tea', 900], ['huge rent', 70000], ['half anchor', 600]]) {
+    r[memo] = l.addRecurring({ kind: 'expense', amount, currency: 'EUR', memo, every: 'month', nextDay: D(2027, 1, 5), projectId: charts.id, departmentId: sales.id });
+  }
+  // Two of them are recorded once, so two entries name the item they came from.
+  for (const memo of ['rent', 'tea']) e[memo] = l.post(r[memo].id, r[memo].revision).entry;
+  for (const model of ['qwen3:8b', 'huge', 'small letters']) l.setPrice({ provider: 'ollama', model, inputPerMillion: 300, outputPerMillion: 1500, currency: 'USD' });
+  return { e, r, before: page(h) };
+}
+const eur = (p) => p.summary.totals.find((x) => x.currency === 'EUR');
+const sum = (list) => list.reduce((n, x) => n + x.amount, 0);
+
+test('a restored backup with a number no number can hold still opens the Ledger: that row is gone and the rest is as it was', async (t) => {
+  const { made, reopen } = await roundTrip(t, CLOCK, ledgerWorld, (db, m) => {
+    change(db, 'ledger_entries', `amount=${HUGE}`, m.e['huge amount'].id);
+    change(db, 'ledger_entries', `revision=${HUGE}`, m.e['huge revision'].id);
+    change(db, 'ledger_entries', `created_at=${HUGE}`, m.e['huge stamp'].id);
+    change(db, 'ledger_recurring', `amount=${HUGE}`, m.r['huge rent'].id);
+    assert.equal(Number(db.prepare(`UPDATE model_prices SET output_per_million=${HUGE} WHERE model='huge'`).run().changes), 1);
+  });
+  const r = reopen(), { e, before } = made;
+  const after = page(r); // with the rule set aside this read stops with ERR_OUT_OF_RANGE, as the page and the command line did
+  const gone = [e['huge amount'], e['huge revision'], e['huge stamp']];
+  assert.deepEqual(after.list.entries, before.list.entries.filter((x) => !gone.some((g) => g.id === x.id)), 'every other entry is as the owner wrote it');
+  assert.equal(after.list.total, before.list.total - 3);
+  assert.deepEqual(eur(after), { ...eur(before), expense: eur(before).expense - sum(gone), net: eur(before).net + sum(gone), entries: eur(before).entries - 3 });
+  assert.deepEqual(after.recurring, before.recurring.filter((x) => x.memo !== 'huge rent'));
+  assert.deepEqual(after.prices, before.prices.filter((p) => p.model !== 'huge'));
+  assert.deepEqual(after.costs, before.costs);
+  assert.deepEqual(page(r, { from: D(2020, 1, 1), to: D(2020, 12, 31) }).list.entries, [], 'and it opens for any range of days');
+  // The owner can go on keeping it.
+  assert.deepEqual(r.ledger.remove(e.hosting.id, e.hosting.revision), { removed: true });
+  const rent = after.recurring.find((x) => x.memo === 'rent');
+  assert.equal(r.ledger.endRecurring(rent.id, rent.revision).endedAt, NOON);
+});
+
+test('a restored backup keeps only the ledger rows this app would have written, and takes off a project, department or agent that is not there', async (t) => {
+  const flood = D(2026, 6, 1);
+  const { made, reopen, again } = await roundTrip(t, CLOCK, ledgerWorld, (db, m) => {
+    change(db, 'ledger_entries', 'amount=12.5', m.e.fraction.id);
+    change(db, 'ledger_entries', `amount=${LIMITS.amount + 1}`, m.e['over the limit'].id);
+    change(db, 'ledger_entries', "currency='eur'", m.e['small letters'].id);
+    change(db, 'ledger_entries', 'on_day=on_day+5', m.e['off day'].id);
+    change(db, 'ledger_entries', "memo='two' || char(10) || 'lines'", m.e['two lines'].id);
+    change(db, 'ledger_entries', "amount='a lot'", m.e.words.id);
+    change(db, 'ledger_entries', 'project_id=?, department_id=?, agent_id=?', m.e.orphan.id, GHOST, GHOST, GHOST);
+    change(db, 'ledger_recurring', 'next_day=next_day+5', m.r.tea.id);
+    change(db, 'ledger_recurring', 'anchor=1.5', m.r['half anchor'].id);
+    assert.equal(Number(db.prepare("UPDATE model_prices SET currency='usd' WHERE model='small letters'").run().changes), 1);
+    // Many entries of the largest amount the Ledger takes: their sum is still a number it can show.
+    const add = db.prepare("INSERT INTO ledger_entries(id,kind,amount,currency,memo,on_day,revision,created_at,updated_at) VALUES(?,'revenue',?,'JPY','flood',?,1,?,?)");
+    for (let i = 0; i < 905; i++) add.run(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, LIMITS.amount, flood, NOON + 1 + i, NOON + 1 + i);
+  });
+  let r = reopen();
+  const { e, before } = made, after = page(r);
+  const gone = [e.fraction, e['over the limit'], e['small letters'], e['off day'], e['two lines'], e.words];
+  const expected = before.list.entries.filter((x) => !gone.some((g) => g.id === x.id)).map((x) => (
+    x.id === e.orphan.id ? { ...x, projectId: null, departmentId: null, agentId: null } : x.id === e.tea.id ? { ...x, recurringId: null } : x));
+  assert.equal(expected.find((x) => x.id === e.rent.id).recurringId, made.r.rent.id, 'an entry keeps the item it came from while that item is kept');
+  assert.deepEqual(after.list.entries.filter((x) => x.currency === 'EUR'), expected, 'six rows are gone, one lost who it was for, one lost the item it came from');
+  assert.deepEqual(eur(after), { ...eur(before), expense: eur(before).expense - sum(gone), net: eur(before).net + sum(gone), entries: eur(before).entries - 6 }, 'no half cent is summed');
+  assert.deepEqual(after.summary.byProject.concat(after.summary.byDepartment, after.summary.byAgent).map((x) => x.name), ['Charts', 'Sales', 'Ada'], 'no sum is filed under something that is not there');
+  assert.deepEqual(after.recurring, before.recurring.filter((x) => !['tea', 'half anchor'].includes(x.memo)));
+  assert.deepEqual(after.prices, before.prices.filter((p) => p.model !== 'small letters'));
+  assert.deepEqual(page(r, { from: flood, to: flood }).summary.totals, [{ currency: 'JPY', revenue: 905 * LIMITS.amount, expense: 0, net: 905 * LIMITS.amount, entries: 905 }],
+    'entries inside the limits are all kept, and their sum is exact');
+  assert.equal(Number.isSafeInteger(LIMITS.entries * LIMITS.amount), true, 'the most entries of the largest amount still add up exactly');
+  // The entry that lost its project can be changed again, and a second restore finds nothing more to do.
+  const orphan = after.list.entries.find((x) => x.id === e.orphan.id);
+  assert.equal(r.ledger.update(orphan.id, { memo: 'mine again' }, orphan.revision).memo, 'mine again');
+  const settled = page(r);
+  r.close();
+  again(restoreLedger);
+  r = reopen();
+  assert.deepEqual(page(r), settled);
+});
+
+// ---- 6c · the Campaign Desk
+
+const NOTE = 'This record came from a restored backup. Its approval cannot be checked here.';
+const WORDS = 'Words nobody approved, all free forever.';
+const PIECES = [['Approved', 'approved'], ['Out', 'published'], ['Rehashed', 'published'], ['Stale', 'published'], ['Invented', 'draft'], ['Script', 'published'], ['Half', 'draft'], ['Long', 'draft'],
+  ['Lines', 'draft'], ['Off day', 'draft'], ['Planted', 'review'], ['Borrowed', 'draft'], ['Loose', 'draft'], ['Unreadable', 'review']];
+
+async function campaignWorld(h, open) {
+  const runner = new Runner(h, { chat: async () => ({ text: 'The new tide charts are in. Come and see.', toolCalls: [], model: 'm', usage: { input: 10, output: 5, estimated: false } }) });
+  open.push(runner);
+  const c = h.campaigns, launch = h.createProject({ name: 'Launch' }), elsewhere = h.createProject({ name: 'Elsewhere' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  const camp = c.create({ projectId: launch.id, name: 'Spring charts', goal: 'Sell the new tide charts.', audience: 'Harbour masters', startsOn: D(2027, 3, 1), endsOn: D(2027, 3, 31) });
+  const make = (title, upTo) => {
+    let p = c.addPiece(camp.id, { kind: 'post', channel: 'Harbour board', title, body: title + ' text.', dueDay: D(2027, 3, 9) });
+    if (upTo !== 'draft') p = c.submit(p.id, p.revision);
+    if (upTo === 'approved' || upTo === 'published') p = c.approve(p.id, p.revision);
+    return upTo === 'published' ? c.recordPublished(p.id, { url: 'https://example.com/' + title.toLowerCase() }, p.revision) : p;
+  };
+  for (const [title, upTo] of PIECES) make(title, upTo);
+  // One piece sent back with a word on why, and one with an agent's finished draft beside it.
+  const returned = make('Returned', 'review');
+  c.sendBack(returned.id, { note: 'Shorter, please.' }, returned.revision);
+  runner.start();
+  const drafted = c.addPiece(camp.id, { kind: 'post', title: 'Drafted' });
+  const asked = c.askDraft(drafted.id, { agentId: ada.id, ask: 'Warm and short.' }, drafted.revision);
+  const stray = h.createTask({ projectId: elsewhere.id, agentId: ada.id, title: 'Stray', goal: 'Say hello.' });
+  await until(() => h.task(asked.taskId).status === 'done' && h.task(stray.id).status === 'done');
+  runner.close();
+  const backwards = c.create({ projectId: launch.id, name: 'Backwards' });
+  c.addPiece(backwards.id, { kind: 'post', title: 'Backwards piece' });
+  const before = Object.fromEntries(c.get(camp.id).list.map((p) => [p.title, p]));
+  assert.deepEqual([before.Drafted.proposal, before.Drafted.proposalTaskStatus, before.Returned.note], ['The new tide charts are in. Come and see.', 'done', 'Shorter, please.']);
+  return { camp, ada, stray, backwards, before };
+}
+// What a restore makes of a piece nobody edited: an approval is asked again, and a record of
+// publishing says where it came from.
+const asRestored = (p) => (p.state === 'approved' ? { ...p, state: 'review', approvedAt: null, approvalHolds: false }
+  : p.state === 'published' ? { ...p, approvedAt: null, approvalHolds: false, note: NOTE } : p);
+const byTitle = (h, id) => Object.fromEntries(h.campaigns.get(id).list.map((p) => [p.title, p]));
+
+test('no piece stands approved by a hash a restored backup carries, and a record of publishing says its approval cannot be checked here', async (t) => {
+  const { made, reopen, again } = await roundTrip(t, {}, campaignWorld, (db, m) => {
+    const id = (title) => m.before[title].id;
+    // Other words, with the hash worked out again for them: the hash has no key, so anyone can.
+    change(db, 'campaign_pieces', 'body=?, approved_sha=?', id('Rehashed'), WORDS, wording('Rehashed', WORDS));
+    change(db, 'campaign_pieces', 'body=?', id('Stale'), 'Words nobody approved.');
+    // A draft nobody reviewed, written up as published at an address the app refuses.
+    change(db, 'campaign_pieces', "state='published', approved_sha=?, approved_at=1, published_at=1, published_url='http://evil.example/x'", id('Invented'), wording('Invented', 'Invented text.'));
+    change(db, 'campaign_pieces', "published_url='javascript:alert(1)'", id('Script'));
+  });
+  let r = reopen();
+  const { before, camp } = made, after = byTitle(r, camp.id);
+  assert.deepEqual(Object.values(after).filter((p) => p.approvalHolds || p.state === 'approved' || p.approvedAt !== null), [], 'no approval came back');
+  assert.deepEqual(after.Approved, asRestored(before.Approved), 'the owner approves it again in this app');
+  assert.deepEqual(after.Out, { ...before.Out, approvedAt: null, approvalHolds: false, note: NOTE }, 'what the owner said went out stays a record, and says what it is');
+  assert.deepEqual(after.Rehashed, { ...before.Rehashed, body: WORDS, approvedAt: null, approvalHolds: false, note: NOTE }, 'a matching hash is no approval: the record says so');
+  for (const title of ['Stale', 'Invented', 'Script']) {
+    assert.deepEqual([after[title].state, after[title].publishedUrl, after[title].publishedAt, after[title].note], ['review', '', null, ''], title + ' is no record of anything: it waits for the owner');
+  }
+  for (const title of Object.keys(before).filter((x) => !['Rehashed', 'Stale', 'Invented', 'Script'].includes(x))) assert.deepEqual(after[title], asRestored(before[title]), title);
+  // The owner's decision is taken in this app, and a record is kept as it is.
+  assert.deepEqual([r.campaigns.approve(after.Approved.id, after.Approved.revision).approvalHolds, r.campaigns.approve(after.Invented.id, after.Invented.revision).state], [true, 'approved']);
+  assert.throws(() => r.campaigns.updatePiece(after.Out.id, { body: 'New words.' }, after.Out.revision), /kept as it went out/);
+  // A second restore keeps the records it marked, and asks for the new approvals again.
+  r.close();
+  again(restoreCampaigns);
+  r = reopen();
+  const twice = byTitle(r, camp.id);
+  assert.deepEqual([twice.Out, twice.Rehashed], [after.Out, after.Rehashed]);
+  assert.deepEqual([twice.Approved.state, twice.Approved.approvalHolds, twice.Invented.state], ['review', false, 'review']);
+});
+
+test('a restored backup keeps only the campaigns and pieces this app would have written, and a proposal only with its task', async (t) => {
+  const { made, reopen } = await roundTrip(t, {}, campaignWorld, (db, m) => {
+    const id = (title) => m.before[title].id;
+    change(db, 'campaign_pieces', 'revision=1.5', id('Half'));
+    change(db, 'campaign_pieces', 'body=?', id('Long'), 'x'.repeat(50000));
+    change(db, 'campaign_pieces', 'title=?', id('Lines'), 'line one\nline two\u0001');
+    change(db, 'campaign_pieces', 'due_day=12345', id('Off day'));
+    change(db, 'campaign_pieces', `updated_at=${HUGE}`, id('Unreadable'));
+    // Fields that are reset, with the piece kept: a proposal no task wrote, one lent from a task of another project, and stamps of an approval that never was.
+    change(db, 'campaign_pieces', "proposal='PLANTED PROPOSAL'", id('Planted'));
+    change(db, 'campaign_pieces', "proposal='BORROWED WORDS', proposal_task_id=?, proposal_agent_id=?", id('Borrowed'), m.stray.id, m.ada.id);
+    change(db, 'campaign_pieces', `approved_sha='x', approved_at=${HUGE}, published_at=${HUGE}, published_url='https://example.com/never', note=?`, id('Loose'), 'x'.repeat(301));
+    // A campaign whose last day is before its first, and one in a project that is not there; each has a piece.
+    change(db, 'campaigns', 'starts_on=?, ends_on=?', m.backwards.id, D(2027, 3, 9), D(2027, 3, 1));
+    db.prepare("INSERT INTO campaigns(id,project_id,name,run,revision,created_at,updated_at) VALUES('66666666-6666-4666-8666-666666666666',?,'Nowhere','planned',1,1,1)").run(GHOST);
+    db.prepare("INSERT INTO campaign_pieces(id,campaign_id,kind,title,body,state,revision,created_at,updated_at) VALUES('55555555-5555-4555-8555-555555555555','66666666-6666-4666-8666-666666666666','post','Nowhere piece','x','draft',1,1,1)").run();
+  });
+  const r = reopen(), { before, camp } = made;
+  const after = byTitle(r, camp.id); // with the rule set aside this read stops with ERR_OUT_OF_RANGE
+  assert.deepEqual(r.campaigns.list().map((c) => c.name), ['Spring charts']);
+  assert.equal(r.get('SELECT COUNT(*) AS n FROM campaign_pieces WHERE campaign_id<>?', camp.id).n, 0, 'a campaign goes with its pieces');
+  const gone = ['Half', 'Long', 'Lines', 'Off day', 'Unreadable'];
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(before).filter((x) => !gone.includes(x)).sort());
+  // Planted, Borrowed and Loose are as they were before the file was edited; Drafted keeps the draft its own task wrote.
+  for (const title of Object.keys(after)) assert.deepEqual(after[title], asRestored(before[title]), title);
+  assert.deepEqual([after.Drafted.proposal, after.Drafted.proposalBy, after.Drafted.proposalTaskStatus], ['The new tide charts are in. Come and see.', 'Ada', 'done']);
+  assert.equal(r.campaigns.calendar({}).pieces.length, Object.keys(after).length - 1, 'the calendar reads too: every kept piece with a day');
+  // The owner can go on working with what is left.
+  assert.equal(r.campaigns.updatePiece(after.Loose.id, { body: 'Loose, reworded.' }, after.Loose.revision).body, 'Loose, reworded.');
+  assert.deepEqual(r.campaigns.removePiece(after.Planted.id, after.Planted.revision), { removed: true, cancelled: 0 });
+});

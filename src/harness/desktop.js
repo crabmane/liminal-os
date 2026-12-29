@@ -10,7 +10,7 @@ const { Runner } = require('./runner');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
-const { INGEST_MAX } = require('./memory');
+const { INGEST_MAX, KINDS: MEMORY_KINDS } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
@@ -18,6 +18,9 @@ const { assignClass, classView } = require('./classes');
 const ORG = require('./org');
 const ACADEMY = require('./academy');
 const TREASURY = require('./treasury');
+const CRM = require('./crm');
+const LEDGER = require('./ledger');
+const CAMPAIGNS = require('./campaigns');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -226,7 +229,8 @@ class HarnessHub {
         const { harness } = use();
         const task = harness.task(id);
         const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
-        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+        // sources: the memories this task was really given, at its start and by its own recall.
+        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls, sources: harness.library.cited(id) };
       },
       // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
       harnessEvents: (query = {}) => {
@@ -255,16 +259,16 @@ class HarnessHub {
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
       harnessMemories: (query = {}) => {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
-        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
+        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, kind: query.kind ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
       },
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
-        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });
+        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body, ...(input.kind == null ? {} : { kind: input.kind }) });
       },
       harnessMemoryUpdate: (id, input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory change.');
-        return use().harness.memory.update(id, { title: input.title, body: input.body });
+        return use().harness.memory.update(id, { title: input.title, body: input.body, ...(input.kind == null ? {} : { kind: input.kind }) });
       },
       harnessMemoryDelete: (id) => use().harness.memory.remove(id),
       harnessMemoryIngest: (input) => {
@@ -277,6 +281,114 @@ class HarnessHub {
         if (!st || !st.isFile()) throw Error('Choose a file in the project workspace.');
         if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
         return harness.memory.ingest({ scope: input.scope ?? 'project', ownerId: input.ownerId ?? project.id, name: rel, text: fs.readFileSync(abs, 'utf8') });
+      },
+      // Knowledge Library: documents on shelves (memory layers), their earlier wordings, and the
+      // record of what each task was given. A file is read only from inside a project's workspace.
+      harnessLibrary: (query) => {
+        if (query != null && typeof query !== 'object') throw Error('Invalid library query.');
+        const l = use().harness.library;
+        return { ...l.list({ scope: query?.scope ?? null, ownerId: query?.ownerId ?? null, kind: query?.kind ?? null }), recent: l.recent(20) };
+      },
+      harnessLibraryDocument: (id, revision) => { const l = use().harness.library; return revision == null ? l.get(id) : l.wording(id, revision); },
+      harnessLibraryAdd: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document.');
+        const { harness } = use();
+        if (input.file == null) return harness.library.add({ scope: input.scope, ownerId: input.ownerId ?? null, name: input.name, kind: input.kind, text: input.text });
+        const project = harness.project(input.projectId);
+        const { abs, rel } = tools.inside(project.workspace, input.file);
+        const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+        if (!st || !st.isFile()) throw Error('Choose a file in the project workspace.');
+        if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
+        return harness.library.add({ scope: input.scope ?? 'project', ownerId: input.scope && input.scope !== 'project' ? input.ownerId ?? null : input.ownerId ?? project.id,
+          name: input.name || rel, kind: input.kind, text: fs.readFileSync(abs, 'utf8') });
+      },
+      harnessLibraryRevise: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document change.');
+        return use().harness.library.revise(id, { ...(input.name === undefined ? {} : { name: input.name }), ...(input.kind === undefined ? {} : { kind: input.kind }), ...(input.text === undefined ? {} : { text: input.text }) });
+      },
+      harnessLibraryRemove: (id) => use().harness.library.remove(id),
+      harnessLibraryAdopt: () => use().harness.library.adopt(),
+      harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
+      // Campaign Desk: campaigns and their pieces. Nothing here publishes; an approval is for one exact wording.
+      harnessCampaigns: () => { const c = use().harness.campaigns; return { campaigns: c.list(), kinds: CAMPAIGNS.KINDS, states: CAMPAIGNS.STATES, runs: CAMPAIGNS.RUNS, limits: CAMPAIGNS.LIMITS }; },
+      harnessCampaign: (id) => use().harness.campaigns.get(id),
+      harnessCampaignCreate: (input) => use().harness.campaigns.create(input),
+      harnessCampaignUpdate: (id, patch, revision) => use().harness.campaigns.update(id, patch, revision),
+      harnessCampaignRemove: (id, revision) => use().harness.campaigns.remove(id, revision),
+      harnessCampaignCalendar: (q) => use().harness.campaigns.calendar(q ?? {}),
+      harnessPieceAdd: (campaignId, input) => use().harness.campaigns.addPiece(campaignId, input),
+      harnessPieceUpdate: (id, patch, revision) => use().harness.campaigns.updatePiece(id, patch, revision),
+      harnessPieceRemove: (id, revision) => use().harness.campaigns.removePiece(id, revision),
+      harnessPieceSubmit: (id, revision) => use().harness.campaigns.submit(id, revision),
+      harnessPieceApprove: (id, revision) => use().harness.campaigns.approve(id, revision),
+      harnessPieceSendBack: (id, input, revision) => use().harness.campaigns.sendBack(id, input, revision),
+      harnessPiecePublished: (id, input, revision) => use().harness.campaigns.recordPublished(id, input, revision),
+      harnessPieceAskDraft: (id, input, revision) => use().harness.campaigns.askDraft(id, input, revision),
+      harnessPieceUseProposal: (id, revision) => use().harness.campaigns.useProposal(id, revision),
+      harnessPieceDropProposal: (id, revision) => use().harness.campaigns.dropProposal(id, revision),
+      // Ledger: the owner's record of money in and out, and an estimate of model cost at the
+      // owner's own prices. Nothing here moves money or asks a provider what it charged.
+      harnessLedger: (q) => { const l = use().harness.ledger, range = q ?? {}; return { ...l.list(range), summary: l.summary({ from: range.from, to: range.to }), recurring: l.recurring(), prices: l.prices(), costs: l.modelCosts({ from: range.from, to: range.to }), kinds: LEDGER.KINDS, every: LEDGER.EVERY, limits: LEDGER.LIMITS }; },
+      harnessLedgerAdd: (input) => use().harness.ledger.add(input),
+      harnessLedgerUpdate: (id, patch, revision) => use().harness.ledger.update(id, patch, revision),
+      harnessLedgerRemove: (id, revision) => use().harness.ledger.remove(id, revision),
+      harnessLedgerRecurringAdd: (input) => use().harness.ledger.addRecurring(input),
+      harnessLedgerRecurringPost: (id, revision) => use().harness.ledger.post(id, revision),
+      harnessLedgerRecurringEnd: (id, revision) => use().harness.ledger.endRecurring(id, revision),
+      harnessLedgerPrice: (input, revision) => use().harness.ledger.setPrice(input, revision),
+      harnessLedgerUnprice: (provider, model, revision) => use().harness.ledger.removePrice(provider, model, revision),
+      // Sales Floor: the organization's contacts. Nothing here sends anything to a contact.
+      harnessCrm: (filter) => { const c = use().harness.crm; return { ...c.list(filter ?? {}), summary: c.summary(), stages: CRM.STAGES, open: CRM.OPEN, consents: CRM.CONSENTS, logs: CRM.LOGS, limits: CRM.LIMITS }; },
+      harnessCrmContact: (id) => { const c = use().harness.crm, x = c.get(id); return { ...x, drafts: x.entries.filter((e) => e.kind === 'draft').length }; },
+      harnessCrmAdd: (input) => use().harness.crm.add(input),
+      harnessCrmUpdate: (id, patch, revision) => use().harness.crm.update(id, patch, revision),
+      harnessCrmMove: (id, stage, revision) => use().harness.crm.move(id, stage, revision),
+      harnessCrmConsent: (id, input, revision) => use().harness.crm.setConsent(id, input, revision),
+      harnessCrmLog: (id, input) => use().harness.crm.log(id, input),
+      harnessCrmArchive: (id, revision) => use().harness.crm.archive(id, revision),
+      harnessCrmRestore: (id, revision) => use().harness.crm.restore(id, revision),
+      harnessCrmRemove: (id, revision) => use().harness.crm.remove(id, revision),
+      harnessCrmDraft: (id, input) => use().harness.crm.draft(id, input),
+      harnessCrmExportData: () => use().harness.crm.exportCsv(),
+      harnessCrmImportData: (text) => use().harness.crm.importCsv(text),
+      // Model Lab: an agent's own model and the fallbacks the owner chose. A check sends no prompt.
+      harnessModels: () => { const m = use().harness.models; return { routes: m.routes(), moved: m.moved(20) }; },
+      // At most three arguments cross from the window, so the list and the owner's allowance travel together.
+      harnessModelsFallbacks: (agentId, input, revision) => {
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['list', 'allowOffDevice'].includes(k))) throw Error('A route change holds the list of fallbacks and whether one may leave this computer.');
+        if (!Array.isArray(input.list)) throw Error('A route change holds the list of fallbacks.');
+        // The window may keep or drop a fallback already on the route, and may add one an agent
+        // could be given from the window: never a remote endpoint or the name of a key variable.
+        // Those are set with the command line, where the owner types them.
+        const m = use().harness.models, canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+        const kept = new Set(m.fallbacks(agentId).map(canon));
+        return m.setFallbacks(agentId, input.list.map((c) => (kept.has(canon(c)) ? c : desktopProvider(c))), revision, { allowOffDevice: input.allowOffDevice === true });
+      },
+      harnessModelsCheck: (agentId) => use().harness.models.check(agentId, { env: this.options.env ?? process.env }),
+      // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.
+      harnessApprovalOffice: () => use().harness.office.view(),
+      // Planning Room: the owner's objectives broken into steps that become real tasks in order.
+      harnessPlans: () => use().harness.planning.list(),
+      harnessPlan: (id) => use().harness.planning.get(id),
+      harnessPlanCreate: (input) => use().harness.planning.create(input),
+      harnessPlanUpdate: (id, input, revision) => use().harness.planning.update(id, input, revision),
+      harnessPlanStepAdd: (id, input, revision) => use().harness.planning.addStep(id, input, revision),
+      harnessPlanStepRemove: (id, revision) => use().harness.planning.removeLastStep(id, revision),
+      harnessPlanPropose: (id, agentId, revision) => use().harness.planning.propose(id, agentId, revision),
+      harnessPlanAccept: (id, revision) => use().harness.planning.accept(id, revision),
+      harnessPlanStart: (id, revision) => use().harness.planning.start(id, revision),
+      harnessPlanStop: (id, revision) => use().harness.planning.stop(id, revision),
+      harnessPlanGo: (id, revision) => use().harness.planning.go(id, revision),
+      harnessPlanRetry: (id, seq, revision) => use().harness.planning.retry(id, seq, revision),
+      // Memory Bank: kinds of memory, the owner's retention rules, and a summary asked of an agent.
+      harnessMemoryBank: () => ({ kinds: MEMORY_KINDS, ...use().harness.memory.retention() }),
+      harnessMemoryRetentionSet: (input, revision) => use().harness.memory.setRetention(input, revision),
+      harnessMemoryRetentionRemove: (id, revision) => use().harness.memory.removeRetention(id, revision),
+      harnessMemoryExpire: () => use().harness.memory.expire(),
+      harnessMemorySummarize: (input) => {
+        if (!input || typeof input !== 'object') throw Error('A summary names an agent, a project and a memory layer.');
+        const r = use().harness.memory.summarize({ agentId: input.agentId, projectId: input.projectId, scope: input.scope });
+        return { taskId: r.task.id, title: r.task.title, count: r.count };
       },
       harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
       harnessMemoryExportData: () => use().harness.memory.export(),

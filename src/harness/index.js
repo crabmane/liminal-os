@@ -24,8 +24,15 @@ const { Personnel } = require('./personnel');
 const { Autonomy } = require('./autonomy');
 const { Academy } = require('./academy');
 const { Treasury } = require('./treasury');
+const { Library } = require('./library');
+const { Planning } = require('./planning');
+const { ApprovalOffice } = require('./approval-office');
+const { Models } = require('./models');
+const { Crm } = require('./crm');
+const { Ledger } = require('./ledger');
+const { Campaigns } = require('./campaigns');
 
-const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
+const NAME = /^[^\x00-\x1f\x7f]+$/; // no control characters; how long a name may be is each caller's own limit
 const IDENTITY_FORMAT = 'liminal-identity/1';
 // A crew file written by the Godot edition: who a traveler is there, and nothing else.
 const CARD_LIMIT = 64 * 1024, CARD_ROWS = 16, CARD_NAME = 64;
@@ -136,7 +143,9 @@ function rank(p) {
 }
 
 class Harness {
-  constructor(folder, { now = Date.now } = {}) {
+  // expire: false opens the world without applying the owner's retention rules, for a one-shot
+  // command that only looks at or changes them.
+  constructor(folder, { now = Date.now, expire = true } = {}) {
     fs.mkdirSync(folder, { recursive: true });
     this.folder = fs.realpathSync(folder);
     this.now = now;
@@ -155,7 +164,16 @@ class Harness {
     this.autonomy = new Autonomy(this);
     this.academy = new Academy(this);
     this.treasury = new Treasury(this);
+    this.library = new Library(this);
+    this.planning = new Planning(this);
+    this.office = new ApprovalOffice(this);
+    this.models = new Models(this);
+    this.crm = new Crm(this);
+    this.ledger = new Ledger(this);
+    this.campaigns = new Campaigns(this);
     this.recover();
+    // The owner's retention rules are kept when a world opens and after each finished task.
+    if (expire) this.memory.expire();
     this.dev.recover();
     this.workers.recover();
   }
@@ -235,6 +253,12 @@ class Harness {
     if (input.provider !== undefined && this.get("SELECT 1 FROM tasks WHERE agent_id=? AND status NOT IN ('done','failed','cancelled')", id)) throw Error('Finish or cancel this agent\'s open tasks before changing its provider.');
     this.events.transaction(() => {
       this.run('UPDATE agents SET name=?, profession=?, provider=?, avatar=?, updated_at=? WHERE id=?', next.name, next.profession, JSON.stringify(next.provider), JSON.stringify(next.avatar), this.now(), id);
+      // Fallbacks were chosen for the model the agent had: what may leave this computer was judged
+      // against it. With another model they are removed, and the owner sets them again.
+      if (JSON.stringify(next.provider) !== JSON.stringify(a.provider) && this.models.fallbacks(id).length) {
+        this.run("UPDATE agents SET fallbacks='[]', file_revision=file_revision+1 WHERE id=?", id);
+        this.events.append('route.saved', { fallbacks: 0, offDevice: false }, { agentId: id });
+      }
       this.events.append('agent.updated', { fields: Object.fromEntries(Object.keys(input).map(k => [k, k === 'provider' ? providers.label(next.provider) : next[k]])) }, { agentId: id });
     });
     this.changed();
@@ -334,19 +358,31 @@ class Harness {
       const agent = this.activeAgent(input.agentId);
       const held = this.autonomy.taskRefusal(agent.id);
       if (held) throw Error(held);
+      // A sub-task of a draft about a contact stays with models on this computer unless the owner allowed otherwise.
+      const kept = input.parentId != null ? this.crm.handOffRefusal(input.parentId, agent) : null;
+      if (kept) throw Error(kept);
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
-      const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
-      if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      const recalled = this.memory.brief(agent.id, project.id, title + '\n' + goal);
+      if (recalled) {
+        this.addMessage(id, { role: 'user', content: recalled.text });
+        this.library.record(id, agent.id, recalled.hits, 'context');
+      }
       // The owner's standing instructions for this agent, its department, this project and everyone.
       this.academy.apply(id, agent, project);
-      this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
+      // A sub-task of a Sales Floor draft is named by its model, which was handed the contact's
+      // record. The task keeps that title; the event log names the draft it belongs to instead.
+      const draft = input.parentId != null ? this.crm.holds(input.parentId) : null;
+      this.events.append('task.created', { title: draft ? `Sub-task of draft ${draft.taskId.slice(0, 8)}` : title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
     return this.task(id);
   }
+  // Whether what a task wrote is a script's line (scripted, not AI). The task's own record decides,
+  // not what its agent runs today: it is a script's unless the record says it was made for a model.
+  scriptedTask(id) { return !this.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", id); }
   task(id) {
     const r = this.get('SELECT * FROM tasks WHERE id=?', id);
     if (!r) throw Error('No such task.');
@@ -391,11 +427,20 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      if (status === 'done') this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      // A task that was handed a contact's record files its report on the contact: not in project
+      // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
+      // The same for a draft asked at the Campaign Desk: its report is kept beside the piece, and the
+      // owner may drop it. Both hold for a sub-task too.
+      const kept = this.crm.holds(id) || this.campaigns.holds(id);
+      if (status === 'done' && !kept) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      this.automation.taskFinished({ ...t, status, result, error });
+      if (!kept) this.automation.taskFinished({ ...t, status, result, error });
+      this.planning.taskFinished({ ...t, status, result, error });
+      this.crm.taskFinished({ ...t, status, result, error });
+      this.campaigns.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
@@ -460,7 +505,9 @@ class Harness {
     this.events.transaction(() => {
       this.run('UPDATE tool_calls SET state=?, output=?, updated_at=? WHERE id=?', state, text, this.now(), call.id);
       this.addMessage(call.taskId, { role: 'tool', content: text, toolCallId: call.ref, toolName: call.tool });
-      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary: text.slice(0, 200) }, { agentId: t.agent_id, taskId: call.taskId });
+      // In a task that holds a contact's record, a result's words stay in the task.
+      const summary = this.crm.holds(call.taskId) ? `${text.length} characters, kept in the task` : text.slice(0, 200);
+      this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary }, { agentId: t.agent_id, taskId: call.taskId });
     });
   }
 
@@ -473,7 +520,10 @@ class Harness {
         const id = randomUUID(), summary = this.dev.summary(call, t) ?? this.plugins.approvalText(call) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
         approval = { id };
-        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: summary.slice(0, 700) }, { agentId: t.agentId, taskId: t.id });
+        // The request itself is kept whole for the owner to read; the event log says only that
+        // one waits, when the task holds a contact's record.
+        const said = this.crm.holds(t.id) ? `${call.tool.replaceAll('_', ' ')} in a task that holds a contact's record. Read the request in the Approval Office.` : summary.slice(0, 700);
+        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said }, { agentId: t.agentId, taskId: t.id });
       }
       this.callState(call.id, 'pending');
       if (t.status !== 'approval') this.setStatus(t.id, 'approval');
@@ -546,6 +596,10 @@ class Harness {
     if (standing) throw Error(`${d.name} still has ${standing} standing ${standing === 1 ? 'instruction' : 'instructions'}. Retire ${standing === 1 ? 'it' : 'them'} in the Training Academy first.`);
     this.events.transaction(() => {
       this.run('UPDATE agents SET department_id=NULL WHERE department_id=?', d.id);
+      // The Ledger is the owner's record and is kept: an entry or a recurring item (ended or not)
+      // that named this department names none afterwards.
+      this.run('UPDATE ledger_entries SET department_id=NULL WHERE department_id=?', d.id);
+      this.run('UPDATE ledger_recurring SET department_id=NULL WHERE department_id=?', d.id);
       this.run('DELETE FROM departments WHERE id=?', d.id);
       this.events.append('department.removed', { name: d.name });
     });

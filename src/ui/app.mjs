@@ -8,6 +8,13 @@ import { staffPanel, avatar } from './staff-panel.mjs';
 import { hrPanel } from './hr-panel.mjs';
 import { hqPanel } from './hq-panel.mjs';
 import { academyPanel } from './academy-panel.mjs';
+import { libraryPanel } from './library-panel.mjs';
+import { planningPanel } from './planning-panel.mjs';
+import { approvalsPanel } from './approvals-panel.mjs';
+import { modelsPanel } from './models-panel.mjs';
+import { crmPanel } from './crm-panel.mjs';
+import { ledgerPanel } from './ledger-panel.mjs';
+import { campaignsPanel } from './campaigns-panel.mjs';
 import { treasuryPanel } from './treasury-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
@@ -845,7 +852,7 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury','library','planning','approvals','models','crm','ledger','campaigns'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
@@ -863,7 +870,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -939,7 +946,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 // Every panel the console can show, by id. A city building opens one of these or says it is not built yet.
-const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',library:'Knowledge Library',planning:'Planning Room',approvals:'Approval Office',models:'Model Lab',crm:'Sales Floor',ledger:'Ledger',campaigns:'Campaign Desk',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
 const hasPanel=(id)=>Object.hasOwn(captions,id);
 function render(live=false){
   mount?.destroy?.();mount=null;

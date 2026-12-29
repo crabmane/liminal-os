@@ -16,6 +16,7 @@ const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
+const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -64,12 +65,65 @@ Commands
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
   usage                           recorded task use and historical dispatch-department ledger
-  memory add --layer L [--owner N] --title T --body B
+  memory add --layer L [--owner N] --title T --body B [--kind K]
                                   L is agent, department, project or colony (no owner)
-  memory list [--layer L] [--owner N] [--search words]
+                                  K: note, preference, decision, outcome, correction, summary
+  memory list [--layer L] [--owner N] [--kind K] [--search words]
+  memory retention                the owner's retention rules and what is past them now
+  memory retain --source S --days N [--layer L]   S: task, agent, user, import; one layer or all
+  memory unretain <rule id> | memory expire       remove a rule (deletes nothing) | apply the rules now
+  memory summarize --agent N --project N --layer L   ask one agent for a summary (a real task)
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
+  crm [list] [--stage S] [--search words] [--due] [--none]   contacts; --due: to follow up now; --none: put away
+  crm show <id> | crm summary     one contact with its history | counts by stage and consent
+  crm add --name N [--company C] [--email E] [--phone P] [--stage S] [--consent C] [--note N]
+          [--value N --currency EUR] [--tags a;b] [--follow-up YYYY-MM-DD] [--owner AGENT] [--body NOTES]
+  crm edit <id> [the same fields] | crm move <id> --stage S | crm consent <id> --consent C [--note N]
+                                  S: lead, contacted, qualified, proposal, won, lost; C: unknown, granted, refused
+  crm log <id> --kind K --body B  K: note, call, meeting, message (a record; nothing is sent)
+  crm draft <id> --agent N --project N --body REQUEST [--allow-off-device]
+                                  ask an agent for a draft (a real task); it is filed on the contact, never sent
+  crm archive <id> | crm restore <id> | crm remove <id>   put away | bring back | delete for good
+  crm export --out F | crm import --file F   contacts as CSV; an import adds all rows or none
+  campaign [list] | campaign show <campaign or piece id> [--json] | campaign calendar [--from D --to D]
+                                  show prints each piece's revision and text, and any proposal (marked, with who wrote it);
+                                  the calendar lists at most 500 pieces and says when a range holds more
+  campaign new --project N --name T [--goal G] [--audience A] [--from D] [--to D]
+  campaign edit <id> [--name T] [--goal G] [--audience A] [--from D] [--to D] [--state planned|running|finished] | campaign remove <id>
+  campaign piece <campaign id> --kind K --title T [--channel C] [--body TEXT] [--day D]   K: post, email, article, ad, page, other
+  campaign reword <piece id> [--title T] [--body TEXT] [--channel C] [--day D] [--kind K]   new wording after approval goes back to draft
+  campaign submit|approve <piece id> --revision N   N is the revision "campaign show" printed beside the words you read:
+                                  your approval is for that exact wording, and a wording that changed since is refused
+  campaign back <piece id> [--note WHY] | campaign unpiece <piece id>
+  campaign published <piece id> [--url https://...]   your record that you put it out; the app publishes nothing
+  campaign draft <piece id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
+  campaign use <piece id> --revision N | campaign drop <piece id>   use takes the proposal you read as the text; it stays a draft
+  ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
+  ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
+             [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
+  ledger edit <id> [--amount A] [--currency C] [--category C] [--note M] [--day D] | ledger remove <id>
+  ledger summary [--from D --to D]   sums per currency, by category, project, department and agent
+  ledger recurring                   what comes round; ledger repeat --kind K --amount A --currency C --every week|month|year [--day D] ...
+  ledger post <id> | ledger end <id> record the occurrence that is due (never by itself) | end a recurring item
+  ledger price --provider P --model M --in-price A --out-price A --currency C   your price per million tokens
+  ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate; calls are counted by UTC day)
+  models [show <agent>]           each agent's own model and its fallbacks, with the last health check
+  models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
+                                  add a model to fall back to (at most 3); off this computer only if you say so
+  models unfallback <agent> | models check <agent>   remove the last fallback | ask each provider if it can be reached
+  plan list | plan show <id> | plan new --project N --title T --body OBJECTIVE [--max-tokens N]
+  plan step <id> --title T --goal G --agent N [--after 1,2] [--max-tokens ESTIMATE] | plan unstep <id>
+  plan propose <id> --agent N | plan accept <id>   ask an agent for a breakdown (a real task); use it
+  plan start <id> | plan stop <id> | plan go <id> | plan retry <id> <step>   (then: run)
+                                  a step's task is made when the steps it follows are done
+  library list [--layer L] [--owner N] [--kind K] | library show <id> [--revision N]
+  library add --file F --layer L [--owner N] [--kind K] [--title T]   file a text document on a shelf
+                                  K: reference, policy, procedure, report, research, contract, brand, note
+  library revise <id> [--file F] [--title T] [--kind K]   a new wording; the last 5 are kept
+  library remove <id> | library adopt (file documents taken in before the library)
+  library cited <task id> | library recent   which memories a task was really given
   memory export --out F | memory import --file F
   workflow list | templates | show <name> | runs [<name>] | status <run id>
   workflow new --template T --project N --agent N [--name N]   from a template
@@ -77,7 +131,7 @@ Commands
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
   workflow on|off <name> | workflow delete <name>
-  workflow schedule <name> --every MIN | --daily HH:MM | --none
+  workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none
                                   schedules and the task.done trigger fire while
                                   'run --watch' or 'serve' keeps the world running
   repo status|init|log|diff <project> [--file F]   the project's own Git repository
@@ -102,6 +156,7 @@ Commands
   workers revoke <name> | workers remove <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
+  approvals [history]             everything that waits for you, longest wait first; or what was decided
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
@@ -124,6 +179,11 @@ const OPTIONS = {
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
+  cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
+  company: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, stage: { type: 'string' }, consent: { type: 'string' }, note: { type: 'string' },
+  value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
+  amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
+  audience: { type: 'string' }, channel: { type: 'string' }, url: { type: 'string' }, state: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -177,9 +237,9 @@ function memoryCommand(h, sub, rest, o, out) {
   };
   const brief = (x) => `${short(x.id)}  ${x.title}  · ${x.attribution}`;
   switch (sub) {
-    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body }); out(`Saved ${brief(x)}`); return 0; }
+    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body, ...(o.kind === undefined ? {} : { kind: o.kind }) }); out(`Saved ${brief(x)}`); return 0; }
     case 'list': {
-      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, q: o.search ?? '', limit: 200 });
+      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, kind: o.kind ?? null, q: o.search ?? '', limit: 200 });
       if (!r.memories.length) out('No memories.');
       for (const x of r.memories) out(brief(x));
       return 0;
@@ -190,7 +250,30 @@ function memoryCommand(h, sub, rest, o, out) {
       for (const v of m.history(id).slice(1)) out(`\n--- version ${v.version} (${new Date(v.at).toISOString().slice(0, 16).replace('T', ' ')})\n${v.title}\n${v.body}`);
       return 0;
     }
-    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }), ...(o.kind === undefined ? {} : { kind: o.kind }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'retention': {
+      const r = m.retention();
+      if (!r.rules.length) out('No retention rules: memories are kept until you delete them.');
+      for (const x of r.rules) out(`${short(x.id)}  ${x.source.padEnd(7)} ${(x.scope ?? 'every layer').padEnd(12)} kept ${x.days} day(s)  ${x.due} past it now`);
+      out(`${r.due} ${r.due === 1 ? 'memory is' : 'memories are'} past a rule now. Rules are applied when the app opens a world, when \`run\` starts, after each finished task, and by: memory expire. Library documents are never covered.`);
+      return 0;
+    }
+    case 'retain': {
+      if (o.owner !== undefined || o.kind !== undefined) throw Error('A retention rule covers a whole layer, every owner and every kind: --owner and --kind do not apply.');
+      const scope = o.layer ?? null, cur = m.retention().rules.find(x => x.source === o.source && x.scope === scope);
+      const x = m.setRetention({ source: o.source, scope, days: whole(o.days, 'days') }, cur ? cur.revision : null);
+      out(`Rule ${short(x.id)}: ${x.source} in ${x.scope ? `every ${x.scope === 'colony' ? 'colony' : x.scope + "'s"} memory` : 'every layer'} kept ${x.days} day(s). ${x.due} past it now; nothing was deleted by saving.`); return 0;
+    }
+    case 'unretain': {
+      const hits = m.retention().rules.filter(x => rest[0] && x.id.startsWith(rest[0]));
+      if (hits.length !== 1) throw Error(hits.length ? `"${rest[0]}" matches ${hits.length} rules; give more of the id.` : `No retention rule "${rest[0] || ''}".`);
+      m.removeRetention(hits[0].id, hits[0].revision); out('Rule removed. Nothing was deleted.'); return 0;
+    }
+    case 'expire': { const r = m.expire(); out(`${r.removed} ${r.removed === 1 ? 'memory' : 'memories'} removed by the retention rules.`); return 0; }
+    case 'summarize': {
+      const r = m.summarize({ agentId: byName(h.agents(), o.agent, 'agent').id, projectId: byName(h.projects(), o.project, 'project').id, scope: o.layer });
+      out(`Queued ${r.task.id}  "${r.task.title}" from ${r.count} ${r.count === 1 ? 'memory' : 'memories'}. Then: run. The report is filed in the project as a summary.`); return 0;
+    }
     case 'delete': { m.remove(pick(rest[0])); out('Deleted.'); return 0; }
     case 'ingest': {
       if (!o.file) throw Error('Use: memory ingest --file F --layer L [--owner N]');
@@ -217,7 +300,7 @@ function memoryCommand(h, sub, rest, o, out) {
       out(`Imported ${r.added}, skipped ${r.skipped} (already here, or no owner of that name in this world).`);
       return 0;
     }
-    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import (see help).');
+    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import|retention|retain|unretain|expire|summarize (see help).');
   }
 }
 
@@ -272,6 +355,355 @@ function academyCommand(h, sub = 'list', rest, o, out) {
     case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
     case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
     default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
+// The Model Lab: an agent's own model, the fallbacks the owner chose, and whether they can be reached.
+function crmCommand(h, sub = 'list', rest, o, out) {
+  const c = h.crm;
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM crm_contacts WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one contact; give more of its id.` : `No contact with id ${prefix || '(none)'}.`);
+    return c.get(ids[0].id);
+  };
+  const day = (at) => (at == null ? '' : new Date(at).toISOString().slice(0, 10));
+  const date = (raw) => { const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error('--follow-up is a day of the calendar like 2027-03-31, or "none".'); return at; };
+  const fields = () => ({
+    ...(o.name === undefined ? {} : { name: o.name }), ...(o.company === undefined ? {} : { company: o.company }), ...(o.email === undefined ? {} : { email: o.email }),
+    ...(o.phone === undefined ? {} : { phone: o.phone }), ...(o.value === undefined ? {} : { value: o.value === 'none' ? null : whole(o.value, 'value') }),
+    ...(o.currency === undefined ? {} : { currency: o.currency }), ...(o.tags === undefined ? {} : { tags: o.tags.split(/[,;]/).map((x) => x.trim()).filter(Boolean) }),
+    ...(o['follow-up'] === undefined ? {} : { followUpAt: o['follow-up'] === 'none' ? null : date(o['follow-up']) }),
+    ...(o.owner === undefined ? {} : { ownerAgentId: o.owner === 'none' ? null : byName(h.agents(), o.owner, 'agent').id }), ...(o.body === undefined ? {} : { notes: o.body }),
+  });
+  const row = (x) => `${short(x.id)}  ${x.stage.padEnd(9)} ${x.name}${x.company ? ' · ' + x.company : ''}${x.value != null ? ` · ${x.value} ${x.currency}` : ''}${x.followUpAt ? ` · follow up ${day(x.followUpAt)}${x.due ? ' (due)' : ''}` : ''} · consent ${x.consent}${x.archivedAt ? ' · put away' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = c.list({ ...(o.stage === undefined ? {} : { stage: o.stage }), ...(o.search === undefined ? {} : { q: o.search }), ...(o.due ? { due: true } : {}), ...(o.none ? { archived: true } : {}) });
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      if (!r.contacts.length) out('No contacts.');
+      for (const x of r.contacts) out(row(x));
+      if (r.total > r.contacts.length) out(`${r.total - r.contacts.length} more not shown.`);
+      return 0;
+    }
+    case 'summary': {
+      const s = c.summary();
+      if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+      out(`${s.total} contact(s), ${s.open} open, ${s.due} to follow up now, ${s.archived} put away.`);
+      out('By stage: ' + Object.entries(s.byStage).map(([k, n]) => `${k} ${n}`).join(', '));
+      out('Consent: ' + Object.entries(s.byConsent).map(([k, n]) => `${k} ${n}`).join(', '));
+      for (const v of s.value) out(`Value in ${v.currency || '(no currency)'}: open ${v.open}, won ${v.won} (your own figures)`);
+      return 0;
+    }
+    case 'show': {
+      const x = pick(rest[0]);
+      if (o.json) { out(JSON.stringify(x, null, 2)); return 0; }
+      out(row(x));
+      if (x.email || x.phone) out(`  ${[x.email, x.phone].filter(Boolean).join(' · ')}`);
+      if (x.tags.length) out('  tags: ' + x.tags.join(', '));
+      if (x.ownerName) out('  looked after by ' + x.ownerName);
+      if (x.consentNote) out('  consent note: ' + x.consentNote);
+      if (x.notes) out('  notes: ' + x.notes.replace(/\n/g, '\n         '));
+      for (const e of x.entries) out(`  ${day(e.at)} ${e.kind.padEnd(8)} ${e.kind === 'draft' ? `[${e.agentName ?? 'agent'}${e.scripted ? ' (scripted, not AI)' : ''}, task ${short(e.taskId)} ${e.taskStatus ?? 'gone'}] ` : ''}${e.body.replace(/\n/g, '\n                      ')}`);
+      return 0;
+    }
+    case 'add': { const x = c.add({ ...fields(), ...(o.stage === undefined ? {} : { stage: o.stage }), ...(o.consent === undefined ? {} : { consent: o.consent }), ...(o.note === undefined ? {} : { consentNote: o.note }) }); out(`Added contact ${short(x.id)} (${x.name}), stage ${x.stage}.`); return 0; }
+    case 'edit': { const x = pick(rest[0]); const y = c.update(x.id, fields(), x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved ${y.name}.`); return 0; }
+    case 'move': { const x = pick(rest[0]); const y = c.move(x.id, o.stage, x.revision); out(`${y.name} is now ${y.stage}.`); return 0; }
+    case 'consent': { const x = pick(rest[0]); const y = c.setConsent(x.id, { state: o.consent, ...(o.note === undefined ? {} : { note: o.note }) }, x.revision); out(`Consent for ${y.name} is recorded as ${y.consent}. Nothing was sent.`); return 0; }
+    case 'log': { const x = pick(rest[0]); c.log(x.id, { kind: o.kind, body: o.body }); out(`Entry added to ${x.name}'s history.`); return 0; }
+    case 'draft': {
+      const x = pick(rest[0]);
+      if (!o.agent || !o.project) throw Error('Use: crm draft <id> --agent N --project N --body REQUEST [--allow-off-device]');
+      const r = c.draft(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, projectId: byName(h.projects(), o.project, 'project').id, ask: o.body, ...(o['allow-off-device'] ? { allowOffDevice: true } : {}) });
+      out(`Asked for a draft: task ${short(r.taskId)}. It is filed on the contact when the task ends. Nothing is sent to the contact.`); return 0;
+    }
+    case 'archive': { const x = pick(rest[0]); c.archive(x.id, x.revision); out(`${x.name} is put away.`); return 0; }
+    case 'restore': { const x = pick(rest[0]); c.restore(x.id, x.revision); out(`${x.name} is back.`); return 0; }
+    case 'remove': { const x = pick(rest[0]); const r = c.remove(x.id, x.revision); out(`Deleted ${x.name} and its history.${r.cancelled.length ? ` ${r.cancelled.length} task(s) for it that had not ended were cancelled.` : ''}${r.tasks.length ? ` ${r.tasks.length} task(s) written for it keep their own record: ${r.tasks.map(short).join(', ')}.` : ''}`); return 0; }
+    case 'export': {
+      if (!o.out) throw Error('Use: crm export --out F');
+      const r = c.exportCsv({ archived: !!o.none });
+      try { fs.writeFileSync(o.out, r.csv, { encoding: 'utf8', flag: 'wx', mode: 0o600 }); } catch (e) { throw Error(e.code === 'EEXIST' ? 'Choose a new file name; nothing was overwritten.' : 'Could not write that file.'); }
+      out(`${r.count} contact(s) written.`); return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: crm import --file F');
+      if (fs.statSync(o.file).size > CRM_LIMITS.importBytes) throw Error(`Choose a CSV file of at most ${CRM_LIMITS.importBytes / 1024} KB.`);
+      const r = c.importCsv(decodeCsv(fs.readFileSync(o.file)));
+      out(`${r.added} contact(s) added, ${r.skipped} left out (e-mail address already on file).${r.ignored.length ? ` Columns not read: ${r.ignored.join(', ')}.` : ''}`); return 0;
+    }
+    default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');
+  }
+}
+function campaignCommand(h, sub = 'list', rest, o, out) {
+  const c = h.campaigns;
+  const date = (raw, name) => { if (raw === 'none') return null; const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31, or "none".`); return at; };
+  const day = (at) => (at == null ? 'no day' : new Date(at).toISOString().slice(0, 10));
+  const named = (prefix, table) => (typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : []);
+  const pick = (prefix, table, what) => {
+    const ids = named(prefix, table);
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const camp = () => c.get(pick(rest[0], 'campaigns', 'campaign'));
+  const piece = () => c.pieceMap(c.piece(pick(rest[0], 'campaign_pieces', 'piece')));
+  const fields = () => ({ ...(o.name === undefined ? {} : { name: o.name }), ...(o.goal === undefined ? {} : { goal: o.goal }), ...(o.audience === undefined ? {} : { audience: o.audience }),
+    ...(o.from === undefined ? {} : { startsOn: date(o.from, 'from') }), ...(o.to === undefined ? {} : { endsOn: date(o.to, 'to') }) });
+  const words = () => ({ ...(o.kind === undefined ? {} : { kind: o.kind }), ...(o.channel === undefined ? {} : { channel: o.channel }), ...(o.title === undefined ? {} : { title: o.title }),
+    ...(o.body === undefined ? {} : { body: o.body }), ...(o.day === undefined ? {} : { dueDay: date(o.day, 'day') }) });
+  const row = (x) => `${short(x.id)}  ${x.run.padEnd(8)} ${x.name}  [${x.projectName}]  ${x.pieces} piece(s): ${Object.entries(x.counts).map(([k, n]) => `${k} ${n}`).join(', ')}`;
+  // Who wrote a proposal. A script's line always carries its label: it is not AI.
+  const by = (p) => (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
+  const writer = (p) => (p.writingBy ?? 'an agent') + (p.writingScripted ? ' (scripted, not AI)' : '');
+  const stopped = (r) => (r.cancelled ? ` ${r.cancelled} task(s) writing a draft for it were cancelled.` : '');
+  // The exact words, each line under a mark, so that text cannot pass for anything else on the screen.
+  const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
+  const exact = (title, body) => { out(`      title: ${title}`); if (body) quoted(body, '|'); else out('      (no text yet)'); };
+  // What the owner reads before deciding: the revision to give back, the text, and any proposal, marked as one.
+  const shown = (p) => {
+    out(`      revision ${p.revision}, the text:`);
+    if (p.body) quoted(p.body, '|'); else out('      (no text yet)');
+    if (p.proposal) { out(`      PROPOSAL by ${by(p)}. It is not the piece until you use it:`); quoted(p.proposal, '?'); }
+  };
+  // The piece as the owner read it. --revision is the number "campaign show" printed beside those words;
+  // any other number is refused with the sentence the window uses.
+  const read = (verb) => {
+    const n = whole(o.revision, 'revision');
+    if (n === undefined) throw Error(`Use: campaign ${verb} <piece id> --revision N. N is the revision "campaign show" prints beside the words, so that you ${verb} the words you read and no others.`);
+    return c.pieceMap(c.fresh(c.piece(pick(rest[0], 'campaign_pieces', 'piece')), n));
+  };
+  const closing = 'Nothing is published from here. An approval is for the exact wording; "published" is your own record.';
+  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : ''}${p.writingBy ? `  · ${writer(p)} is writing a draft` : ''}${p.note ? (p.state === 'published' ? `  · ${p.note}` : `  · sent back: ${p.note}`) : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
+  switch (sub) {
+    case 'list': { const list = c.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No campaigns.'); for (const x of list) out(row(x)); return 0; }
+    case 'show': {
+      if (!named(rest[0], 'campaigns').length && named(rest[0], 'campaign_pieces').length) { // one piece, by its own id
+        const p = piece();
+        if (o.json) { out(JSON.stringify(p, null, 2)); return 0; }
+        out(line(p) + `  [${c.get(p.campaignId).name}]`); shown(p); out(closing);
+        return 0;
+      }
+      const x = camp();
+      if (o.json) { out(JSON.stringify(x, null, 2)); return 0; }
+      out(row(x));
+      if (x.goal) out('  goal: ' + x.goal.replace(/\n/g, '\n        '));
+      if (x.audience) out('  audience: ' + x.audience.replace(/\n/g, '\n            '));
+      out(`  from ${day(x.startsOn)} to ${day(x.endsOn)}`);
+      for (const p of x.list) { out(line(p)); shown(p); }
+      out(closing);
+      return 0;
+    }
+    case 'calendar': {
+      const { pieces, total } = c.calendar({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) });
+      if (!pieces.length) out('No piece has a day in that range.');
+      for (const p of pieces) out(line(p) + `  [${p.campaign}]`);
+      if (total > pieces.length) out(`These are the first ${pieces.length} of ${total} pieces, the earliest days first. Give a shorter range with --from and --to to see the rest.`);
+      return 0;
+    }
+    case 'new': { const x = c.create({ projectId: byName(h.projects(), o.project, 'project').id, ...fields() }); out(`Campaign ${short(x.id)} “${x.name}” is planned.`); return 0; }
+    case 'edit': { const x = camp(); const y = c.update(x.id, { ...fields(), ...(o.state === undefined ? {} : { run: o.state }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved “${y.name}” (${y.run}).`); return 0; }
+    case 'remove': { const x = camp(); const r = c.remove(x.id, x.revision); out(`Removed “${x.name}” and its ${x.pieces} piece(s).${stopped(r)}`); return 0; }
+    case 'piece': { const x = camp(); const p = c.addPiece(x.id, words()); out(`Added piece ${short(p.id)} “${p.title}”, a draft.`); return 0; }
+    case 'reword': { const p = piece(); const y = c.updatePiece(p.id, words(), p.revision); out(y.revision === p.revision ? 'Nothing changed.' : `Saved “${y.title}”. It is ${y.state === 'review' ? 'in review' : y.state}${p.state !== y.state ? ': new wording is a new thing to approve' : ''}.`); return 0; }
+    case 'unpiece': { const p = piece(); const r = c.removePiece(p.id, p.revision); out(`Removed “${p.title}”.${stopped(r)}`); return 0; }
+    case 'submit': { const p = read('submit'); const y = c.submit(p.id, p.revision); out(`“${p.title}” is in review. It is now revision ${y.revision}. The title and text you sent, as worded at revision ${p.revision}:`); exact(p.title, p.body); return 0; }
+    case 'approve': { const p = read('approve'); const y = c.approve(p.id, p.revision); out(`Approved “${p.title}” as worded at revision ${p.revision}. Nothing was published. It is now revision ${y.revision}. The title and text you approved:`); exact(p.title, p.body); return 0; }
+    case 'back': { const p = piece(); c.sendBack(p.id, o.note === undefined ? {} : { note: o.note }, p.revision); out(`“${p.title}” is a draft again.`); return 0; }
+    case 'published': { const p = piece(); const y = c.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}. The app published nothing.`); return 0; }
+    case 'draft': {
+      const p = piece();
+      if (!o.agent) throw Error('Use: campaign draft <piece id> --agent N [--body REQUEST]');
+      const y = c.askDraft(p.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, p.revision);
+      out(`Asked ${by(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
+    }
+    case 'use': { const p = read('use'); const y = c.useProposal(p.id, p.revision); out(`The proposal by ${by(p)} that you read at revision ${p.revision} is now the text of “${p.title}”. It is still a draft. It is now revision ${y.revision}. The title and text:`); exact(p.title, p.proposal); return 0; }
+    case 'drop': { const p = piece(); c.dropProposal(p.id, p.revision); out('Proposal dropped.'); return 0; }
+    default: throw Error('Use: campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|draft|use|drop (see help)');
+  }
+}
+function ledgerCommand(h, sub = 'list', rest, o, out) {
+  const l = h.ledger;
+  const money = (n, cur) => `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 100)}.${String(Math.abs(n) % 100).padStart(2, '0')}${cur ? ' ' + cur : ''}`;
+  const cents = (raw, name) => { const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(String(raw ?? '')); if (!m) throw Error(`--${name} is an amount like 12.50.`); return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')); };
+  const date = (raw, name) => { const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31.`); return at; };
+  const day = (at) => new Date(at).toISOString().slice(0, 10);
+  const range = () => ({ ...(o.from === undefined ? {} : { from: date(o.from, 'from') }), ...(o.to === undefined ? {} : { to: date(o.to, 'to') }) });
+  const refs = () => ({ ...(o.project === undefined ? {} : { projectId: o.project === 'none' ? null : byName(h.projects(), o.project, 'project').id }),
+    ...(o.department === undefined ? {} : { departmentId: o.department === 'none' ? null : byName(h.departments(), o.department, 'department').id }),
+    ...(o.agent === undefined ? {} : { agentId: o.agent === 'none' ? null : byName(h.agents(), o.agent, 'agent').id }) });
+  const fields = () => ({ ...(o.amount === undefined ? {} : { amount: cents(o.amount, 'amount') }), ...(o.currency === undefined ? {} : { currency: o.currency }), ...(o.category === undefined ? {} : { category: o.category }),
+    ...(o.note === undefined ? {} : { memo: o.note }), ...refs() });
+  const pick = (prefix, table, what) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id, revision FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
+    return ids[0];
+  };
+  const row = (e) => `${short(e.id)}  ${day(e.day)}  ${e.kind.padEnd(7)} ${money(e.amount, e.currency).padStart(16)}  ${e.category || '-'}${e.memo ? '  ' + e.memo : ''}${[e.projectName, e.departmentName, e.agentName].filter(Boolean).length ? '  [' + [e.projectName, e.departmentName, e.agentName].filter(Boolean).join(', ') + ']' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = l.list({ ...range(), ...(o.kind === undefined ? {} : { kind: o.kind }) });
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      out(`Entries from ${day(r.from)} to ${day(r.to)}`);
+      if (!r.entries.length) out('None.');
+      for (const e of r.entries) out(row(e));
+      if (r.total > r.entries.length) out(`${r.total - r.entries.length} more not shown.`);
+      return 0;
+    }
+    case 'add': { const e = l.add({ kind: o.kind, ...fields(), ...(o.day === undefined ? {} : { day: date(o.day, 'day') }) }); out(`Recorded ${row(e)}`); out('This is your own record. Nothing was paid or charged.'); return 0; }
+    case 'edit': { const x = pick(rest[0], 'ledger_entries', 'entry'); const e = l.update(x.id, { ...fields(), ...(o.day === undefined ? {} : { day: date(o.day, 'day') }) }, x.revision); out(e.revision === x.revision ? 'Nothing changed.' : `Now ${row(e)}`); return 0; }
+    case 'remove': { const x = pick(rest[0], 'ledger_entries', 'entry'); l.remove(x.id, x.revision); out('Entry removed.'); return 0; }
+    case 'summary': {
+      const s = l.summary(range());
+      if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+      out(`From ${day(s.from)} to ${day(s.to)}. Currencies are never added together.`);
+      if (!s.totals.length) out('No entries.');
+      for (const t of s.totals) out(`${t.currency}: revenue ${money(t.revenue)}, expenses ${money(t.expense)}, net ${money(t.net)} (${t.entries} entr${t.entries === 1 ? 'y' : 'ies'})`);
+      for (const [title, list] of [['By category', s.byCategory], ['By project', s.byProject], ['By department', s.byDepartment], ['By agent', s.byAgent]]) {
+        if (!list.length) continue;
+        out(title + ':');
+        for (const x of list) out(`  ${String(x.name).padEnd(24)} ${x.currency}  revenue ${money(x.revenue)}  expenses ${money(x.expense)}`);
+      }
+      return 0;
+    }
+    case 'recurring': {
+      const list = l.recurring();
+      if (!list.length) out('No recurring items.');
+      for (const r of list) out(`${short(r.id)}  ${r.kind.padEnd(7)} ${money(r.amount, r.currency).padStart(16)}  every ${r.every}  ${r.endedAt ? 'ended' : 'next ' + day(r.nextDay) + (r.due ? ' (due: ledger post ' + short(r.id) + ')' : '')}  ${r.category || '-'}${r.memo ? '  ' + r.memo : ''}`);
+      out('A recurring item is never recorded by itself: post each occurrence when it is due.');
+      return 0;
+    }
+    case 'repeat': { const r = l.addRecurring({ kind: o.kind, ...fields(), every: o.every, ...(o.day === undefined ? {} : { nextDay: date(o.day, 'day') }) }); out(`Recurring item ${short(r.id)}: ${r.kind} ${money(r.amount, r.currency)} every ${r.every}, next ${day(r.nextDay)}. Nothing was recorded yet.`); return 0; }
+    case 'post': { const x = pick(rest[0], 'ledger_recurring', 'recurring item'); const r = l.post(x.id, x.revision); out(`Recorded ${row(r.entry)}`); out(`Next occurrence: ${day(r.recurring.nextDay)}.`); return 0; }
+    case 'end': { const x = pick(rest[0], 'ledger_recurring', 'recurring item'); l.endRecurring(x.id, x.revision); out('Recurring item ended. Its recorded entries are kept.'); return 0; }
+    case 'price': {
+      const have = l.prices().find((p) => p.provider === o.provider && p.model === o.model);
+      const p = l.setPrice({ provider: o.provider, model: o.model, inputPerMillion: cents(o['in-price'], 'in-price'), outputPerMillion: cents(o['out-price'], 'out-price'), currency: o.currency }, have ? have.revision : null);
+      out(`Your price for ${p.provider} ${p.model}: ${money(p.inputPerMillion)} in, ${money(p.outputPerMillion)} out, ${p.currency} per million tokens.`); return 0;
+    }
+    case 'unprice': { const have = l.prices().find((p) => p.provider === o.provider && p.model === o.model); if (!have) throw Error('No price for that model.'); l.removePrice(have.provider, have.model, have.revision); out('Price removed.'); return 0; }
+    case 'costs': {
+      const c = l.modelCosts(range());
+      if (o.json) { out(JSON.stringify(c, null, 2)); return 0; }
+      out(`Model calls recorded from ${day(c.from)} to ${day(c.to)}, counted by UTC day`);
+      if (!c.models.length) out('None.');
+      for (const m of c.models) out(`  ${(m.provider + ' ' + m.model).padEnd(34)} ${String(m.calls).padStart(5)} call(s)  ${m.tokensIn} in / ${m.tokensOut} out${m.tokensEstimated ? ' (partly estimated)' : ''}  ${m.priced ? '~' + money(m.cost, m.currency) : 'no price written'}`);
+      for (const t of c.totals) out(`Estimated: ~${money(t.cost, t.currency)}`);
+      if (c.unpriced) out(`${c.unpriced} model(s) have no price and are in no total.`);
+      out(c.note); return 0;
+    }
+    default: throw Error('Use: ledger list|add|edit|remove|summary|recurring|repeat|post|end|price|unprice|costs (see help)');
+  }
+}
+async function modelsCommand(h, sub = 'show', rest, o, out) {
+  const m = h.models;
+  const who = () => byName(h.agents(), rest[0], 'agent').id;
+  const line = (p, i) => `  ${i === 0 ? 'uses    ' : `then ${i}  `} ${p.label} ${p.place}${p.scripted ? ' (scripted, not AI)' : ''}${p.problem ? `  REFUSED: ${p.problem}` : ''}${p.health ? `  · ${p.health.ok === true ? 'reachable' : p.health.ok === false ? 'NOT reachable' : 'not asked'}: ${p.health.message}` : ''}`;
+  const show = (r) => { out(`${r.name}`); [r.primary, ...r.fallbacks].forEach((p, i) => out(line(p, i))); };
+  switch (sub) {
+    case 'show': { const list = rest[0] ? [m.route(who())] : m.routes(); if (!list.length) out('No agents.'); for (const r of list) show(r); out('A fallback is used only when the model before it cannot be reached. The record says which model answered.'); return 0; }
+    case 'fallback': { const id = who(), r = m.route(id); const next = m.setFallbacks(id, [...m.fallbacks(id), providerFrom(o, h)], r.revision, { allowOffDevice: !!o['allow-off-device'] }); out(`${next.name} now falls back to ${next.fallbacks.length} model(s).`); return 0; }
+    case 'unfallback': { const id = who(), r = m.route(id), cur = m.fallbacks(id); if (!cur.length) throw Error(`${r.name} has no fallback to remove.`); const next = m.setFallbacks(id, cur.slice(0, -1), r.revision, { allowOffDevice: true }); out(`${next.name} now falls back to ${next.fallbacks.length} model(s).`); return 0; }
+    case 'check': { const r = await m.check(who(), { env: process.env }); show(r); out('A check asks a provider which models it has. No prompt and no task text is sent.'); return 0; }
+    default: throw Error('Use: models [show <agent>] | models fallback|unfallback|check <agent> (see help)');
+  }
+}
+
+// The Planning Room: an objective broken into steps that become real tasks in order.
+function planCommand(h, sub = 'list', rest, o, out) {
+  const pl = h.planning;
+  const pick = (prefix) => {
+    const hits = pl.list().filter(p => prefix && p.id.startsWith(prefix));
+    if (hits.length !== 1) throw Error(hits.length ? `"${prefix}" matches ${hits.length} plans; give more of the id.` : `No plan "${prefix || ''}".`);
+    return pl.get(hits[0].id);
+  };
+  const count = (n) => (n == null ? '-' : String(n));
+  const show = (p) => {
+    out(`${short(p.id)}  ${p.status.padEnd(7)} ${p.done} of ${p.steps.length} step(s) done  ${p.projectName}  ${p.title}`);
+    out(`Objective: ${p.objective}`);
+    if (p.risks) out(`Risks: ${p.risks}`);
+    out(`Tokens: estimate ${count(p.totals.estimateTokens)}, recorded ${p.totals.actualTokens}${p.totals.estimated ? ' (partly estimated)' : ''}, budget ${count(p.budgetTokens)}. An estimate is a figure someone wrote; recorded use is the tasks' own.`);
+    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${((s.agentName ?? '(agent)') + (s.scripted ? ' (scripted, not AI)' : '')).padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.attempts > 1 ? ` over ${s.attempts} tries` : ''}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
+    if (p.proposal) out(`Proposal by ${p.proposal.agentName}${p.proposal.scripted ? ' (scripted, not AI)' : ''}: ${p.proposal.steps ? `${p.proposal.steps.length} step(s), not used until you accept it (plan accept)` : p.proposal.problem ?? p.proposal.status}`);
+  };
+  switch (sub) {
+    case 'list': { const list = pl.list(); if (!list.length) out('No plans.'); for (const p of list) out(`${short(p.id)}  ${p.status.padEnd(7)} ${p.done} of ${p.steps} step(s) done  ${p.projectName}  ${p.title}`); return 0; }
+    case 'show': { const p = pick(rest[0]); if (o.json) out(JSON.stringify(p, null, 2)); else show(p); return 0; }
+    case 'new': { const p = pl.create({ projectId: byName(h.projects(), o.project, 'project').id, title: o.title, objective: o.body, ...(o['max-tokens'] === undefined ? {} : { budgetTokens: whole(o['max-tokens'], 'max-tokens') }) }); out(`Saved ${short(p.id)}  "${p.title}" as a draft.`); return 0; }
+    case 'step': {
+      const p = pick(rest[0]);
+      const after = o.after === undefined || o.after === '' ? [] : String(o.after).split(',').map(x => (/^\s*\d{1,3}\s*$/.test(x) ? Number(x) : NaN));
+      const next = pl.addStep(p.id, { title: o.title, goal: o.goal, agentId: byName(h.agents(), o.agent, 'agent').id, after, ...(o['max-tokens'] === undefined ? {} : { estimateTokens: whole(o['max-tokens'], 'max-tokens') }) }, p.revision);
+      out(`Step ${next.steps.length} added to "${next.title}".`); return 0;
+    }
+    case 'unstep': { const p = pick(rest[0]); const next = pl.removeLastStep(p.id, p.revision); out(`"${next.title}" has ${next.steps.length} step(s).`); return 0; }
+    case 'propose': { const p = pick(rest[0]); const next = pl.propose(p.id, byName(h.agents(), o.agent, 'agent').id, p.revision); out(`Queued ${next.proposal.taskId}  a breakdown asked of ${next.proposal.agentName}${next.proposal.scripted ? ' (scripted, not AI)' : ''}. Then: run, plan show, plan accept.`); return 0; }
+    case 'accept': { const p = pick(rest[0]); const next = pl.accept(p.id, p.revision); out(`"${next.title}" now has ${next.steps.length} step(s). Nothing has started.`); return 0; }
+    case 'start': { const p = pick(rest[0]); const next = pl.start(p.id, p.revision); out(`"${next.title}" is ${next.status}. ${next.steps.filter(s => s.taskId).length} of ${next.steps.length} step(s) have a task. Then: run.`); return 0; }
+    case 'stop': { const p = pick(rest[0]); pl.stop(p.id, p.revision); out('Stopped. No further step will be dispatched; tasks already made go on.'); return 0; }
+    case 'go': { const p = pick(rest[0]); const next = pl.go(p.id, p.revision); out(`${next.dispatched} step(s) dispatched.`); return 0; }
+    case 'retry': { const p = pick(rest[0]); const next = pl.retry(p.id, whole(rest[1], 'step'), p.revision); out(`Step ${rest[1]} has a new task. Then: run.`); void next; return 0; }
+    default: throw Error('Use: plan list|show|new|step|unstep|propose|accept|start|stop|go|retry (see help)');
+  }
+}
+
+// The Knowledge Library: documents on shelves (memory layers) and what each task was given.
+function libraryCommand(h, sub = 'list', rest, o, out) {
+  const l = h.library;
+  const owner = (layer) => {
+    if (layer === 'colony' || layer === undefined) return null;
+    const list = { agent: h.agents(), department: h.departments(), project: h.projects() }[layer];
+    if (!list) throw Error('--layer is agent, department, project or colony.');
+    return byName(list, o.owner, layer).id;
+  };
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM library_documents WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one document; give more of its id.` : `No document with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const text = () => {
+    if (fs.statSync(o.file).size > INGEST_MAX) throw Error(`A document may be at most ${INGEST_MAX / 1024} KB.`);
+    return fs.readFileSync(o.file, 'utf8');
+  };
+  const row = (d) => `${short(d.id)}  ${d.kind.padEnd(10)} ${(d.scope === 'colony' ? 'organization' : `${d.scope} ${d.ownerName ?? '(removed)'}`).padEnd(22)} r${d.revision}  ${d.parts} part(s)  given ${d.retrievals} time(s)  ${d.name}`;
+  const use = (u) => `${new Date(u.at).toISOString().slice(0, 16).replace('T', ' ')}  ${u.via === 'context' ? 'at the start' : u.via === 'summary' ? 'to summarize' : 'by recall  '}  ${u.agent ?? '(agent)'} · ${u.task ?? '(task)'}  ←  ${u.state === 'gone' ? 'a memory deleted since' : `“${u.title}” v${u.version}`}${u.documentId ? ` of ${u.document ? `${u.kind} “${u.document}”` : 'a document removed since'} r${u.revision}` : ''}${u.state === 'changed' ? ' (reworded since)' : ''}`;
+  switch (sub) {
+    case 'list': {
+      const r = l.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, kind: o.kind ?? null });
+      if (!r.documents.length) out('No documents.');
+      for (const d of r.documents) out(row(d));
+      if (r.loose) out(`${r.loose} part(s) taken in before the library have no document record: library adopt`);
+      out('A document is quoted data for the agents who may read its shelf. It grants nothing.');
+      return 0;
+    }
+    case 'show': {
+      const d = l.get(pick(rest[0]));
+      if (o.revision !== undefined) { const w = l.wording(d.id, whole(o.revision, 'revision')); out(`${w.name} · revision ${w.revision}\n\n${w.body}`); return 0; }
+      out(row(d)); out(`sha256 ${d.sha256} · ${d.bytes} bytes`);
+      for (const v of d.revisions) out(`  earlier r${v.revision}: ${v.name} · ${v.bytes} bytes · ${new Date(v.at).toISOString().slice(0, 10)}`);
+      out('\n' + d.body);
+      return 0;
+    }
+    case 'add': {
+      if (!o.file) throw Error('Use: library add --file F --layer L [--owner N] [--kind K] [--title T]');
+      const d = l.add({ scope: o.layer, ownerId: owner(o.layer), name: o.title ?? path.basename(o.file), kind: o.kind ?? 'reference', text: text() });
+      out(`Filed ${short(d.id)}  "${d.name}" as ${d.parts} part(s)${d.redacted ? ', secrets masked' : ''}.`); return 0;
+    }
+    case 'revise': {
+      const d = l.revise(pick(rest[0]), { ...(o.file === undefined ? {} : { text: text() }), ...(o.title === undefined ? {} : { name: o.title }), ...(o.kind === undefined ? {} : { kind: o.kind }) });
+      out(`${short(d.id)}  "${d.name}" is at revision ${d.revision}, ${d.parts} part(s).`); return 0;
+    }
+    case 'remove': { const r = l.remove(pick(rest[0])); out(`Removed, with ${r.parts} part(s).`); return 0; }
+    case 'adopt': { const r = l.adopt(); out(`Filed ${r.filed} document(s)${r.left ? `, left ${r.left} as they are` : ''}.`); return 0; }
+    case 'cited': {
+      const found = typeof rest[0] === 'string' && /^[0-9a-f-]{4,36}$/.test(rest[0]) ? h.all('SELECT id FROM tasks WHERE id LIKE ?', rest[0] + '%') : [];
+      if (found.length !== 1) throw Error(found.length ? `"${rest[0]}" matches more than one task; give more of its id.` : `No task with id ${rest[0] || '(none)'}. Use: library cited <task id>`);
+      const list = l.cited(found[0].id);
+      if (!list.length) out('This task was given no memory.');
+      for (const u of list) out(use(u));
+      return 0;
+    }
+    case 'recent': { const list = l.recent(20); if (!list.length) out('No memory was given to a task yet.'); for (const u of list) out(use(u)); return 0; }
+    default: throw Error('Use: library list|show|add|revise|remove|adopt|cited|recent (see help)');
   }
 }
 
@@ -430,7 +862,7 @@ function workflowCommand(h, sub, rest, o, out) {
     return ids[0].id;
   };
   const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
-  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
   switch (sub) {
     case 'list': {
       const list = a.list();
@@ -490,8 +922,8 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
-      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
-      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --none');
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : o.cron !== undefined ? { cron: o.cron } : undefined;
+      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none');
       const w = a.update(named(rest[0]).id, { schedule });
       out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
       return 0;
@@ -540,6 +972,32 @@ function line(h, e) {
     'memory.ingested': () => `ingested "${d.document}" as ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}${d.redacted ? ', secrets masked' : ''}`,
     'memory.consolidated': () => `consolidated memory: ${d.removed} duplicate(s) removed`,
     'memory.imported': () => `imported ${d.added} memories, skipped ${d.skipped}`,
+    'library.filed': () => `filed "${d.document}" in the library (${d.count} part(s) taken in earlier)`,
+    'library.revised': () => `"${d.document}" is at revision ${d.revision} (${d.kind}, ${d.count} part(s))${d.redacted ? ', secrets masked' : ''}`,
+    'library.removed': () => `removed "${d.document}" from the library with ${d.count} part(s)`,
+    'library.retrieved': () => `given ${d.count} ${d.count === 1 ? 'memory' : 'memories'} ${d.via === 'context' ? 'at the start' : d.via === 'summary' ? 'to summarize' : 'by recall'}${d.documents ? `, from ${d.documents} document(s)` : ''}`,
+    'memory.retention': () => d.removed ? `retention rule removed (${d.source} in ${d.scope ?? 'every layer'})` : `retention rule: ${d.source} in ${d.scope ?? 'every layer'} kept ${d.days} day(s)`,
+    'memory.expired': () => `${d.count} ${d.source} ${d.count === 1 ? 'memory' : 'memories'} in ${d.scope ?? 'every layer'} removed after ${d.days} day(s)`,
+    'route.saved': () => `route saved with ${d.fallbacks} fallback(s)${d.offDevice ? ', one off this computer' : ''}`,
+    'route.fallback': () => `moved from ${d.from} to ${d.to}: ${d.reason}`,
+    'provider.health': () => `${d.provider} ${d.model} ${d.ok === 'yes' ? 'reachable' : d.ok === 'no' ? 'NOT reachable' : 'not asked'} (${d.ms} ms): ${d.message}`,
+    'campaign.saved': () => `campaign ${short(d.campaignId)} ${d.state}`,
+    'campaign.piece': () => `campaign piece ${short(d.pieceId)} ${d.state.replace('_', ' ')}`,
+    'campaign.proposal': () => `draft proposal for piece ${short(d.pieceId)} ${d.state}`,
+    'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
+    'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
+    'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
+    'crm.contact': () => `contact ${short(d.contactId)} ${d.state}`,
+    'crm.stage': () => `contact ${short(d.contactId)} moved from ${d.from} to ${d.to}`,
+    'crm.consent': () => `consent for contact ${short(d.contactId)} recorded as ${d.state}`,
+    'crm.entry': () => `${d.kind} added to contact ${short(d.contactId)}`,
+    'crm.draft': () => (d.state === 'asked' ? `asked for a draft about contact ${short(d.contactId)}${d.offDevice ? ' (allowed off this computer)' : ''}` : d.state === 'filed' ? `draft filed on contact ${short(d.contactId)}` : `draft for contact ${short(d.contactId)} ended without a report`),
+    'crm.imported': () => `${d.added} contact(s) imported, ${d.skipped} left out`,
+    'plan.saved': () => `plan "${d.title}" saved with ${d.steps} step(s)`,
+    'plan.state': () => `plan ${short(d.planId)} is ${d.status}`,
+    'plan.step': () => `plan ${short(d.planId)} step ${d.seq} ${d.state}${d.state === 'held' && d.reason ? ': ' + d.reason : ''}`,
+    'plan.proposal': () => (d.state === 'asked' ? `asked for a breakdown of plan ${short(d.planId)}` : `breakdown accepted for plan ${short(d.planId)}`),
+    'memory.summary': () => `asked for a summary of ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
     'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
     'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
@@ -793,7 +1251,9 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
-  const h = new Harness(dir);
+  // Retention rules delete for good. A one-shot command does not apply them by opening the world:
+  // `run` does (it is the command that works, like the app), a finished task does, and `memory expire` does.
+  const h = new Harness(dir, { expire: cmd === 'run' });
   try {
     switch (cmd) {
       case 'status': {
@@ -870,6 +1330,21 @@ async function main(argv, out = console.log) {
       case 'hr': return hrCommand(h, sub, rest, o, out);
       case 'treasury': return treasuryCommand(h, sub, rest, o, out);
       case 'academy': return academyCommand(h, sub, rest, o, out);
+      case 'library': return libraryCommand(h, sub, rest, o, out);
+      case 'plan': return planCommand(h, sub, rest, o, out);
+      case 'models': return modelsCommand(h, sub, rest, o, out);
+      case 'crm': return crmCommand(h, sub, rest, o, out);
+      case 'ledger': return ledgerCommand(h, sub, rest, o, out);
+      case 'campaign': return campaignCommand(h, sub, rest, o, out);
+      case 'approvals': {
+        if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName}${d.scripted ? ' (scripted, not AI)' : ''} · ${d.tool} · ${d.taskTitle}`); return 0; }
+        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');
+        const q = h.office.queue();
+        if (!q.items.length) out('Nothing is waiting for you.');
+        for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName}${x.scripted ? ' (scripted, not AI)' : ''} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
+          : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
+        return 0;
+      }
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

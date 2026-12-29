@@ -1,0 +1,94 @@
+'use strict';
+// Enterprise District, phase 4b: the Approval Office. One queue of what waits for the owner, read
+// from the records that already exist. The model here is a stand-in function handed to the real
+// runner (a test fixture, not inference).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const providers = require('../src/harness/providers');
+const { Harness } = require('../src/harness');
+const { Runner } = require('../src/harness/runner');
+const { ApprovalOffice } = require('../src/harness/approval-office');
+const { main } = require('../src/harness/cli');
+const { removeLater } = require('./tempdir');
+
+const reply = (over = {}) => ({ text: 'ok', toolCalls: [], model: 'm', usage: { input: 10, output: 5, estimated: false }, ...over });
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) throw Error('timed out'); await new Promise((r) => setTimeout(r, 10)); } };
+
+test('the office lists every call and workflow step that waits, with who asks and under what, and deciding still goes through the harness', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-office-'));
+  removeLater(dir);
+  const h = new Harness(dir);
+  // Each task's first answer asks for a write; its second is the final report.
+  const seen = new Map();
+  const r = new Runner(h, { chat: async (config, request) => {
+    if (config.kind === 'scripted') return providers.chat(config, request);
+    const goal = request.messages.find((m) => m.role === 'user').content, n = (seen.get(goal) ?? 0) + 1;
+    seen.set(goal, n);
+    return n === 1 ? reply({ toolCalls: [{ id: 'c' + seen.size, name: 'write_file', arguments: { path: goal.split(' ')[1], content: 'Low tide at six.' } }] }) : reply({ text: 'Done.' });
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Garden' });
+  const model = providers.validate({ kind: 'ollama', model: 'qwen3:8b' });
+  const ada = h.createAgent({ name: 'Ada', provider: model }), bo = h.createAgent({ name: 'Bo', provider: model });
+  assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, history: [] });
+  assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'queue', 'view'], 'the office reads; it has no way to decide');
+
+  // One write asked by a plain task, one by a step of a plan.
+  const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Field note', goal: 'Write notes.md with the tide.' });
+  await until(() => h.office.queue().calls === 1);
+  let plan = h.planning.create({ projectId: project.id, title: 'Tide tables', objective: 'Publish the tide table.' });
+  plan = h.planning.addStep(plan.id, { title: 'Table', goal: 'Write table.md with the tide.', agentId: bo.id }, plan.revision);
+  plan = h.planning.start(plan.id, plan.revision);
+  await until(() => h.office.queue().calls === 2);
+  const q = h.office.queue();
+  assert.deepEqual(q.items.map((x) => [x.kind, x.agentName, x.tool, x.risk, x.level, x.taskTitle, x.projectName, x.plan && [x.plan.title, x.plan.seq]]),
+    [['call', 'Ada', 'write_file', 'write', 5, 'Field note', 'Garden', null], ['call', 'Bo', 'write_file', 'write', 5, 'Table', 'Garden', ['Tide tables', 1]]], 'longest wait first, each with its task and its plan step');
+  assert.match(q.items[0].summary, /notes\.md/);
+  assert.ok(q.items.every((x) => Number.isSafeInteger(x.waitingMs) && x.waitingMs >= 0));
+  assert.deepEqual(q.items.map((x) => x.id), h.approvals().map((a) => a.id), 'the same approvals the harness holds, no more');
+
+  // A workflow step that waits on a person is in the same queue.
+  const wf = h.automation.fromTemplate({ templateId: 'research-reviewed-intake-v1', name: 'Intake', projectId: project.id, agentId: h.createAgent({ name: 'Scout', provider: { kind: 'scripted', script: [{ say: 'Notes.' }] } }).id });
+  h.automation.start(wf.id, { input: 'tide tables for March' });
+  await until(() => h.office.queue().steps === 1);
+  const step = h.office.queue().items.find((x) => x.kind === 'step');
+  assert.deepEqual([step.workflow, typeof step.title, typeof step.summary, step.id], ['Intake', 'string', 'string', `${step.runId}:${step.stepId}`]);
+
+  // Decisions go through the harness, bound to the one call; the office then shows what happened.
+  h.decide(q.items[0].id, 'approved');
+  h.decide(q.items[1].id, 'denied');
+  await until(() => h.task(plain.id).status === 'done');
+  assert.equal(fs.readFileSync(path.join(h.project(project.id).workspace, 'notes.md'), 'utf8'), 'Low tide at six.');
+  assert.equal(fs.existsSync(path.join(h.project(project.id).workspace, 'table.md')), false, 'the denied write did not happen');
+  await until(() => h.office.queue().calls === 0);
+  assert.deepEqual(h.office.history().map((d) => [d.agentName, d.status, d.tool, d.taskTitle]).sort(), [['Ada', 'used', 'write_file', 'Field note'], ['Bo', 'denied', 'write_file', 'Table']]);
+  h.automation.decide(step.runId, step.stepId, 'denied');
+  assert.equal(h.office.queue().steps, 0);
+  assert.throws(() => h.decide(q.items[0].id, 'approved'), /already/, 'an approval cannot be used twice from anywhere');
+});
+
+test('the command line lists what waits and what was decided', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-office-cli-'));
+  removeLater(dir);
+  const cli = async (...args) => { const lines = []; const code = await main([...args, '--dir', dir], (line) => lines.push(String(line))); return { code, text: lines.join('\n') }; };
+  const script = path.join(dir, 'ada.json');
+  fs.writeFileSync(script, JSON.stringify([{ tool: { name: 'write_file', arguments: { path: 'notes.md', content: 'Low tide at six.' } } }, { say: 'Wrote notes.md.' }]));
+  assert.equal((await cli('agent', 'add', '--name', 'Ada', '--profession', 'Engineer', '--provider', 'scripted', '--script', script)).code, 0);
+  assert.equal((await cli('project', 'add', '--name', 'Atlas')).code, 0);
+  assert.match((await cli('approvals')).text, /Nothing is waiting for you\./);
+  assert.match((await cli('approvals', 'history')).text, /Nothing has been decided yet\./);
+  await cli('task', 'add', '--project', 'atlas', '--agent', 'ada', '--title', 'Field note', '--goal', 'Write notes.md');
+  assert.equal((await cli('run')).code, 3);
+  const r = await cli('approvals');
+  const id = /^([0-9a-f-]{36}) {2}Ada \(scripted, not AI\) \(level 5\) wants to write_file · Field note/m.exec(r.text)?.[1];
+  assert.ok(id, r.text);
+  assert.equal((await cli('approve', id)).code, 0);
+  assert.equal((await cli('run')).code, 0);
+  assert.match((await cli('approvals')).text, /Nothing is waiting for you\./);
+  assert.match((await cli('approvals', 'history')).text, /used\s+Ada \(scripted, not AI\) · write_file · Field note/);
+  await assert.rejects(cli('approvals', 'nonsense'), /Use: approvals \[history\]/);
+});
