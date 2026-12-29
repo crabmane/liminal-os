@@ -6,6 +6,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from unittest import mock
@@ -432,19 +433,81 @@ class Carried(unittest.TestCase):
                 carried(fault)
             self.assertIn(words, str(wrong.exception))
 
-    def test_one_failed_journey_does_not_keep_the_others_from_running(self):
-        ran = []
+    def run_all(self, wrongs, words=("work", "somnia", "ride")):
+        """main() on these journeys, each failing with its next message as long as it has one: (what was carried, how the run ended, what was printed)."""
+        ran, left, said, ended = [], {word: list(messages) for word, messages in wrongs.items()}, io.StringIO(), None
 
         def carry(_app, word, _desktop, _table):
             ran.append(word)
-            assert word != "somnia", "made up"
-        said = io.StringIO()
+            if left.get(word):
+                raise AssertionError(left[word].pop(0))
         with mock.patch.object(mac.journeys, "carry", carry), mock.patch.object(mac, "refusal", return_value=None), \
-                mock.patch.object(mac, "model", lambda _kind: contextlib.nullcontext()), mock.patch.object(sys, "argv", ["", "app", "work", "somnia", "ride"]), \
-                contextlib.redirect_stdout(said), self.assertRaises(SystemExit) as stopped:
-            mac.main()
-        self.assertEqual((ran, str(stopped.exception)), (["work", "somnia", "ride"], "These journeys failed: somnia"))
-        self.assertIn("PACKAGED_JOURNEY_FAILED somnia: made up", said.getvalue())
+                mock.patch.object(mac, "model", lambda _kind: contextlib.nullcontext()), mock.patch.object(sys, "argv", ["", "app", *words]), contextlib.redirect_stdout(said):
+            try:
+                mac.main()
+            except SystemExit as stopped:
+                ended = str(stopped)
+        return ran, ended, said.getvalue()
+
+    def test_a_clean_run_tries_nothing_twice_and_warns_of_nothing(self):
+        self.assertEqual(self.run_all({}), (["work", "somnia", "ride"], None, ""))
+
+    def test_a_journey_that_fails_twice_fails_the_run_and_the_others_still_run(self):
+        ran, ended, said = self.run_all({"somnia": ["Nothing was saved.", "The chooser did not close."]})
+        self.assertEqual((ran, ended), (["work", "somnia", "somnia", "ride"], "These journeys failed: somnia"))
+        self.assertEqual(said.splitlines(), ["PACKAGED_JOURNEY_FAILED somnia: Nothing was saved.", "PACKAGED_JOURNEY_SECOND_TRY somnia: 1 of at most 3 in this run",
+                                             "PACKAGED_JOURNEY_FAILED somnia: The chooser did not close."])
+
+    def test_a_journey_that_slipped_once_passes_with_a_warning_that_names_it(self):
+        ran, ended, said = self.run_all({"somnia": ["Nothing was saved.\nexit code None (None: still running); keyboard"], "ride": [""]})
+        self.assertEqual((ran, ended), (["work", "somnia", "somnia", "ride", "ride"], None))
+        self.assertEqual((said.count("PACKAGED_JOURNEY_FAILED"), said.count("PACKAGED_JOURNEY_SECOND_TRY")), (2, 2))
+        self.assertEqual([line for line in said.splitlines() if line.startswith("::")],
+                         ["::warning title=Mac key journeys::Passed only at the second try: somnia, ride. What went wrong the first time is in the log."])
+
+    def test_a_mac_that_fails_everywhere_is_not_taken_for_one_that_slips(self):
+        words = ["work", "somnia", "ride", "crew", "staff"]
+        ran, ended, said = self.run_all({word: ["Nothing was saved."] for word in words}, words)
+        self.assertEqual((ran, ended), (["work", "work", "somnia", "somnia", "ride", "ride", "crew", "staff"], "These journeys failed: crew, staff"))
+        self.assertIn("second try: work, somnia, ride.", said)
+
+    def test_an_app_at_fault_fails_the_run_at_the_first_try(self):
+        # Each as a journey of the made-up app says it, not as this test would.
+        for fault, kept in (("error", False), ("strays", False), ("deaf to every quit", True), ("covered", True), ("refused", True), ("swallows", True), ("barred", True)):
+            with self.subTest(fault), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(AssertionError) as wrong:
+                carried(fault)
+            self.assertEqual(mac.may_be_a_slip(str(wrong.exception)), kept, fault)
+            ran, ended, _said = self.run_all({"somnia": [str(wrong.exception)]})
+            self.assertEqual((ran.count("somnia"), ended), (2, None) if kept else (1, "These journeys failed: somnia"), fault)
+
+    def test_what_only_the_app_can_do_is_never_taken_for_a_slip(self):
+        desk = object.__new__(mac.Desk)
+        desk.word, desk.at, desk.sent, desk.shot, desk.picture = "tiny", "run 1, step 1, save", [], lambda _name: None, lambda: None
+        desk.desktop, desk.listing = types.SimpleNamespace(front=lambda: (7, "app"), held=lambda: []), lambda: []
+        for message, code, log, slip in (("Nothing was saved.", None, "started", True), ("Something else was saved: {}", None, "", True), ("The saved profile changed: {}", None, "", True),
+                                         ("The chooser did not close.", None, "", True), ("The app did not exit cleanly after its window was asked to close: None", None, "", True),
+                                         ("Nothing was saved.", 0, "", False), ("Nothing was saved.", -11, "", False), ("Nothing was saved.", None, "ERROR: made up", False),
+                                         ("The app ended by itself.", None, "", False), ("Starting the app changed the saved profile.", None, "", False),
+                                         ("The closed app left its writer lease.", 0, "", False), ("Closing the app changed the saved profile.", 0, "", False),
+                                         ("JSONDecodeError: Expecting value", None, "", False), ("UnicodeDecodeError: bad", None, "", False)):
+            desk.process, desk.logged = types.SimpleNamespace(poll=lambda code=code: code), lambda log=log: log
+            with self.subTest(message, code=code, log=log), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(AssertionError) as wrong:
+                desk.need(False, message)
+            self.assertEqual(mac.may_be_a_slip(str(wrong.exception)), slip, (message, code, log))
+
+    def test_every_wording_that_is_looked_for_is_one_the_desks_use(self):
+        said = "".join(Path(module.__file__).read_text(encoding="utf-8") for module in (journeys, work)) + Path(mac.__file__).read_text(encoding="utf-8").split("class Mac:")[1]
+        for words in mac.APP_FAULTS:
+            if words != "DecodeError: ":  # Python's own.
+                self.assertIn(words, said)
+
+    def test_the_first_trys_pictures_are_kept_beside_the_seconds(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(journeys, "SHOTS", tmp):
+            for name in ("somnia-01-a.png", "somnia-02-failed.png", "ride-01-a.png"):
+                (Path(tmp) / name).write_bytes(name.encode())
+            self.run_all({"somnia": ["Nothing was saved."]})
+            self.assertEqual({path.name: path.read_bytes().decode() for path in Path(tmp).iterdir()},
+                             {"first-try-somnia-01-a.png": "somnia-01-a.png", "first-try-somnia-02-failed.png": "somnia-02-failed.png", "ride-01-a.png": "ride-01-a.png"})
 
     def test_a_long_step_goes_out_in_parts(self):
         desk = object.__new__(mac.Desk)
