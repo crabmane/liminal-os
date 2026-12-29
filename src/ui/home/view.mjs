@@ -137,7 +137,8 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     on = false; keys.clear(); leavePc(); win.cancelAnimationFrame?.(frame); frame = 0;
     stop3d(); hand = drag = null; decorating = false; damaged?.remove(); damaged = null;
     layer.hidden = true; delete layer.dataset.ready;
-    returnTo?.isConnected && returnTo.focus?.(); closed();
+    closed(); // first: what lies under the room takes no focus until it is free again
+    (returnTo?.isConnected && returnTo !== doc.body ? returnTo : doc.getElementById('home-open'))?.focus?.();
   }
   // The app read its records again: another world means another room.
   async function refresh() { if (!on) return; if ((data().worldId ?? null) !== world) { world = data().worldId ?? null; leavePc(); tell(''); await load(); return; } pc?.refresh?.(); }

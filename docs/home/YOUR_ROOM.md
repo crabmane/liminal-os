@@ -68,7 +68,7 @@ A list of changes is kept and undone as one. Switching a lamp is kept but is no 
   root,                      // an element it may fill (class home-pc); hidden while the PC is off
   call(name, ...args),       // the window's allowlisted actions; at most three arguments; rejects with a plain sentence
   say(text),                 // one line for the owner, also read out
-  data(),                    // { worldLabel, projectId, projects: [{ id, label }], crew: [{ id, label, role, agent, status, color }], paused, receipts, jobs }
+  data(),                    // { worldId, worldLabel, projectId, projects: [{ id, label }], crew: [{ id, label, role, agent, status, color }], paused, receipts, jobs }
   state(),                   // the last homeState(): { room, desk, pictures: [{ id, name, side, dots }], notes: [{ id, title, text }], ... }
   changed(part),             // tell the room that desk, pictures or notes were saved: { desk } | { pictures } | { notes } (or several)
   hang(pictureId),           // put a picture on the wall (closes the PC and puts a frame in the owner's hand)
@@ -105,6 +105,7 @@ Each file in `src/ui/home/apps/` exports `app`:
 
 ```
 { doc, body, host,           // body is an empty element; host is the PC's own host
+  world,                     // the world the window was opened in: the key for whatever a program keeps by itself
   el(tag, text, attrs),      // an element; attrs with null or false are left out; never markup from text
   button(label, press, attrs),
   title(text),               // what stands in the title bar after the program's name
@@ -116,7 +117,8 @@ Each file in `src/ui/home/apps/` exports `app`:
 
 `win.say(text, true)` also tells the room (`host.say`), so a program does not do both. An element with `data-first` in a
 window gets the keyboard when the window opens. The front window's program sees a key first (`key(event)`); true keeps it.
-`win.host` is the host whose `changed()` also refreshes the desktop and whose `open()` switches the PC off first.
+`win.host` is the host whose `changed()` also refreshes the desktop and whose `open()` switches the PC off first. Its
+`call()` refuses once the owner is in another world, so a late save never lands in the wrong room; keep what was refused.
 
 `show(arg)` is called when a program that is open is opened again. `refresh()` runs after `host.state()` or `host.data()`
 changed. Timers a program sets are cleared in its `close()`; the shell closes every program when the PC is left.

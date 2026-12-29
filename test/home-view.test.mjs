@@ -27,15 +27,15 @@ function setup({ gl = true, still = false, look = '3d', broken = false, empty = 
   const call = async (name, ...args) => { log.push([name, ...args]); if (!names[name]) throw Error('No ' + name); return structuredClone(store[names[name]](...args)); };
   const renderer = { name: 'SwiftShader', fine: () => false, upload: () => { drawn.uploads++; }, draw: () => { drawn.frames++; return true; }, dispose() { this.gone = true; } };
   let host = null; const pc = { on: false, shown: [], show(...a) { pc.on = true; pc.shown.push(a); }, hide() { pc.on = false; }, active: () => pc.on, refresh() {}, heard() {} };
-  let left = 0; const opened = [], world = { id: 'w1' };
-  const view = homeView({ layer, call, say: (t) => said.push(t), still: () => still, hasPanel: () => true, open: (id) => opened.push(id), closed: () => { left++; }, data: () => ({ worldId: world.id }), make: () => (gl ? renderer : null), pc: (h) => { host = h; return pc; } });
+  let left = 0, atLeaving = null; const opened = [], world = { id: 'w1' };
+  const view = homeView({ layer, call, say: (t) => said.push(t), still: () => still, hasPanel: () => true, open: (id) => opened.push(id), closed: () => { left++; atLeaving = document.activeElement?.id ?? ''; }, data: () => ({ worldId: world.id }), make: () => (gl ? renderer : null), pc: (h) => { host = h; return pc; } });
   // What was asked for is saved, and then drawn once more, as the next picture on a screen would.
   const step = () => { now += 1000 / 60; for (const f of queue.splice(0)) f(now); }, run = async (n = 1) => { for (let i = 0; i < n; i++) step(); await view.settled(); await wait(); step(); };
   const key = (k, more = {}) => { const e = new window.Event('keydown', { bubbles: true, cancelable: true }); Object.assign(e, { key: k, ...more }); (more.on ?? layer.querySelector('.home-stage')).dispatchEvent(e); };
   const up = (k) => { const e = new window.Event('keyup', { bubbles: true }); e.key = k; layer.querySelector('.home-stage').dispatchEvent(e); };
   const point = (type, x, y, more = {}) => { const e = new window.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { clientX: x, clientY: y, button: 0, pointerId: 1, ...more }); layer.querySelector('.home-stage').dispatchEvent(e); };
   const press = (label) => { const b = [...layer.querySelectorAll('button')].find((o) => o.textContent === label || o.getAttribute('aria-label') === label); assert.ok(b, 'button ' + label); b.dispatchEvent(new window.Event('click', { bubbles: true })); };
-  return { document, window, layer, view, store, call, log, said, drawn, renderer, pc, run, key, up, point, press, opened, world, host: () => host, left: () => left, things: () => store.state().room.things };
+  return { document, window, layer, view, store, call, log, said, drawn, renderer, pc, run, key, up, point, press, opened, world, host: () => host, left: () => left, atLeaving: () => atLeaving, things: () => store.state().room.things };
 }
 // Where a place of the room is on the page.
 const at2d = (v, x, y, z) => { const { plan, planAt, room } = v.view.look(), [a, b] = turnPoint(room.size, plan.turn, x, z); return [planAt.x + (plan.ox + a * plan.scale) * planAt.dot, planAt.y + (plan.oy + (b - y * RISE) * plan.scale) * planAt.dot]; };
@@ -105,6 +105,10 @@ test('things near are used: a lamp switches, a chair is sat on, the PC is sat at
 test('without WebGL the room is shown in 2D and says so; a lost card does the same later', async () => {
   const v = setup({ gl: false }); await v.view.show(); await v.run(2); assert.equal(v.view.look().look, '2d'); assert.match(v.said.join(' '), /cannot draw the room in 3D/); assert.equal(v.store.state().desk.look, '3d', 'the choice is kept for another computer'); v.view.close();
   const w = setup(); await w.view.show(); await w.run(2); assert.ok(w.drawn.frames > 0); w.renderer.lost = true; await w.run(2); assert.equal(w.view.look().look, '2d'); assert.match(w.said.join(' '), /dropped the 3D room/); w.view.close();
+});
+test('leaving frees the page under the room first, and only then gives the focus back', async () => {
+  const v = setup({ look: '2d' }), from = v.document.getElementById('from'); from.focus(); await v.view.show(); await v.run(1); v.layer.querySelector('.home-stage').focus();
+  v.view.close(); assert.notEqual(v.atLeaving(), 'from'); assert.equal(v.document.activeElement, from);
 });
 test('nothing is drawn while nothing changes, and nothing at all after leaving', async () => {
   const v = setup({ still: true }); await v.view.show(); await v.run(40); const n = v.drawn.frames; await v.run(40); assert.equal(v.drawn.frames, n); v.view.close(); await v.run(5); assert.equal(v.drawn.frames, n);
