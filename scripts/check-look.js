@@ -50,7 +50,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${nam
     const began = Date.now();
     await p.waitForFunction(() => { const l = document.getElementById('city-layer').dataset; return l.look === 'fine' || (l.look !== 'making' && l.preset === 'modern' && Number(l.fps) > 0); }, null, { timeout: 600000 }).catch(() => {});
     const made = await data(), seconds = Math.round((Date.now() - began) / 100) / 10;
-    check('The look compiles and is made here', made.look === 'fine' && made.preset === 'cine', { seconds, look: made.look, preset: made.preset, said: said.slice(0, 6) });
+    check('The look compiles and is made here', made.look === 'fine' && made.preset === 'cine', { seconds, look: made.look, preset: made.preset, milliseconds: JSON.parse(made.made ?? 'null'), said: said.slice(0, 6) });
     if (made.look !== 'fine') return;
     // What stands on the screen: how bright, how many colours, its brightest dots.
     const look = async (name) => {

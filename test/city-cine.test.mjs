@@ -298,6 +298,11 @@ test('left to choose, the city is Cinematic on a graphics card, drawn plainly un
   ui.view.setPreset('ps1'); ui.up.length = 0; ui.tick(2); assert.equal(ui.data().look, 'plain'); assert.equal(ui.frames.at(-1).preset, PRESETS.ps1); assert.equal(ui.asked.at(-1), false); assert.ok(ui.up.every(([, mesh]) => mesh < 4)); assert.ok(ui.up.some(([layer, , n]) => layer === 0 && n > 20), 'the room goes up again in plain solids'); assert.equal(ui.frames.at(-1).lamps, undefined);
 });
 
+test('whoever waits long for the look is told once what is going on; a short wait passes in silence', async () => {
+  const long = await open({ name: CARD, fine: (n) => (n < 200 ? 'wait' : true) }); long.tick(40); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 0); long.tick(100); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 1); assert.equal(long.data().preset, 'ps2');
+  long.tick(70); assert.equal(long.data().preset, 'cine'); assert.equal(long.said.filter((m) => /being made ready/.test(m)).length, 1);
+});
+
 test('where the processor draws, "Automatic" stays Enhanced PS2 and never asks; Cinematic can still be asked for by name', async () => {
   for (const name of ['SwiftShader', 'V3D 7.1.10.2', undefined, '']) { const ui = await open({ name, fine: () => true }); ui.tick(4); assert.equal(ui.data().preset, 'ps2'); assert.deepEqual(ui.asked, []); }
   const ui = await open({ name: 'SwiftShader', fine: () => true, prefs: { preset: 'cine' } }); ui.tick(2);

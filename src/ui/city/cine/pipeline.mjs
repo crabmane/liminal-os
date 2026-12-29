@@ -55,15 +55,17 @@ export function createCine(gl, { tile = 1024 } = {}) {
   // The look is ready when every program is compiled and every surface is made. Asked once a frame;
   // each time it does a little, and the city keeps the look it had until then.
   const parallel = gl.getExtension('KHR_parallel_shader_compile'); let maker = null;
+  // How long the making took, in milliseconds since it began: each program, then the surfaces.
+  const began = performance.now(), took = {}, since = () => Math.round(performance.now() - began);
   function ready() {
     if (surfaces) return true;
     if (!maker) {
-      if (parallel && Object.values(asked).some(({ p }) => !gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) return false;
-      for (const [name, a] of Object.entries(asked)) { programs[name] = finish(gl, a, name); place.set(programs[name], new Map()); }
+      if (parallel) { let all = true; for (const [name, { p }] of Object.entries(asked)) if (took[name] === undefined) { if (gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)) took[name] = since(); else all = false; } if (!all) return false; }
+      for (const [name, a] of Object.entries(asked)) { programs[name] = finish(gl, a, name); place.set(programs[name], new Map()); took[name] ??= since(); }
       for (let i = 0; i < 16; i++) gl.bindSampler(i, null); maker = surfaceMaker(gl, programs.bake, tile); return false;
     }
     if (!maker.step()) return false;
-    surfaces = { color: maker.color, detail: maker.detail }; gl.deleteProgram(programs.bake); return true;
+    surfaces = { color: maker.color, detail: maker.detail }; took.surfaces = since(); gl.deleteProgram(programs.bake); return true;
   }
   const blank = gl.createVertexArray();
   const picture = (w, h, fmt, filter = gl.LINEAR, levels = 1, wrapX = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(T2, t); gl.texStorage2D(T2, levels, fmt, w, h); gl.texParameteri(T2, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : filter); gl.texParameteri(T2, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(T2, gl.TEXTURE_WRAP_S, wrapX); gl.texParameteri(T2, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return { t, w, h, levels }; };
@@ -139,7 +141,7 @@ export function createCine(gl, { tile = 1024 } = {}) {
   }
 
   return {
-    stats, ready, get level() { return level; },
+    stats, ready, took, get level() { return level; },
     upload(mesh, data, count, layer = 0) { const b = holds[layer][mesh]; gl.bindBuffer(gl.ARRAY_BUFFER, b.ibo); if (layer === 0 || count > b.room) { gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STRIDE), layer ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); b.room = count; } else if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * STRIDE)); b.count = count; if (layer === 0) cityChanged = true; },
     spans(list) { spans = list; cityChanged = true; },
     lamps(list) { cityLamps = list ?? []; },
