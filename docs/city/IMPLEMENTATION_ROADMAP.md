@@ -113,6 +113,12 @@ mounted-city test now checks the actual building card text from the Agent lift; 
 locally without the locked `linkedom` dependency. Native/window and hosted verification remain
 required. No new full acceptance gate is claimed.
 
+### M8 follow-up: direct bus planning (2026-12-29)
+
+Source implementation: the building card compares walking, subway, monorail and direct bus. The planner looks for nearby generated stops in three boarding columns and five rows at either end; the existing 12-block boarding range applies. Pedestrian-only street segments are refused. Grid walking estimates and an 8 m/s modeled ride plus 1.5-minute wait determine the suggestion; ties preserve previous preferences. No timetable, transfer planning, new service, write or state.
+
+Offline source validation: three bus route tests plus the five existing monorail planner tests passed. The new mounted building-card case awaits the locked DOM dependency and hosted validation. No acceptance gate is claimed.
+
 ## Where the brief stands
 
 The owner's brief ends with a definition of completion and asks that completion be counted from

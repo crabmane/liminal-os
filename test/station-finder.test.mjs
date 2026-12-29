@@ -105,6 +105,15 @@ test('real app opens panels, inspects crew, prepares trips and clears local hist
   key(input, 'Enter');
   assert.match($('panel').textContent, /^Memory Archive/);
   open();
+  type('open memory archive');
+  assert.match($('finder-preview').textContent, /Open Memory Archive/);
+  key(input, 'Enter');
+  assert.equal(dialog.open, true, 'command preview does not open on Enter in the search box');
+  assert.equal($('finder-route').textContent, 'Confirm open panel');
+  $('finder-route').click();
+  assert.equal(dialog.open, false);
+  assert.match($('panel').textContent, /^Memory Archive/);
+  open();
   type('@kit');
   world = 'two';
   await update();

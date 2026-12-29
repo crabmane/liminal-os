@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/infinity-manifest.js from MANIFEST.json. Do not edit by hand. -->
 
-Updated 2026-12-29. **45.4%** of the 289 features the directive asks for, and 43.9% with the 21 optional experiments counted.
+Updated 2026-12-29. **45.6%** of the 289 features the directive asks for, and 44.1% with the 21 optional experiments counted.
 
 A feature counts by its value, and inside it each acceptance criterion counts by its weight. A criterion is met only with a named proof. The number does not count pull requests or lines.
 
@@ -12,7 +12,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 
 | Area | Done | implemented | partial | missing | experimental | blocked | deprecated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2. Universal Command Center | 43% | 4 | 5 | 6 |  |  |  |
+| 2. Universal Command Center | 48% | 4 | 6 | 5 |  |  |  |
 | 3. Adaptive local AI | 47% | 3 | 12 | 3 |  |  |  |
 | 4. Agent civilization | 63% | 6 | 9 |  |  |  |  |
 | 5. Memory palace and knowledge graph | 39% | 3 | 6 | 5 |  |  |  |
@@ -38,7 +38,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | Phase | Features | Done |
 | --- | ---: | ---: |
 | 2. Security, reliability, backups and performance | 54 | 43% |
-| 3. Command center, AI runtime and knowledge graph | 47 | 44% |
+| 3. Command center, AI runtime and knowledge graph | 47 | 45% |
 | 4. Agents, automation and distributed computing | 62 | 46% |
 | 5. Personal cloud, creative studio and integrations | 44 | 12% |
 | 6. Worlds, graphics, accessibility and customization | 65 | 61% |
@@ -59,7 +59,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 
 | Feature | State | Done | Proved in | What works | What remains | Pull requests |
 | --- | --- | ---: | --- | --- | --- | --- |
-| Natural-language commands | missing | 0% | nothing yet | No command box acts on a plain sentence; the Station Finder only navigates. | Turning a sentence into an allowed action that the person confirms. |  |
+| Natural-language commands | partial | 58% | source tests | Station Finder previews four exact local open-panel phrases; an explicit confirmation opens only a catalogued panel. | General language matching and commands that change state (including pause dispatch). |  |
 | Application launching | partial | 55% | source tests | The Station Finder (Ctrl/Cmd K) and Station Desktop open the app's own panels. | Launching other programs installed on the computer. |  |
 | Universal file search | partial | 25% | source tests | Agents can search text lines inside one project folder; the person has no file search screen. | A user search by file name and content across folders they choose. |  |
 | Semantic document search | partial | 25% | source tests | Imported documents are stored as memories and searched by keyword (SQLite FTS5) only. | Search by meaning; there is no embedding or vector index. |  |

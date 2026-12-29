@@ -13,6 +13,20 @@ const apps = PANELS.map(app => ({
   // A gate is a way in too: the expansion wing is opened from one.
   stops: DISTRICTS.filter(d => [d.tool, ...d.more].some(tool => tool?.[1] === app.id) || routesFrom(d.id).gate?.panel === app.id),
 }));
+// Explicit, navigation-only local phrases. The destination is a constant from
+// this table, never a URL, task, shell argument or an arbitrary panel id.
+const openPhrases = new Map([
+  ['open treasury', 'treasury'],
+  ['open planning room', 'planning'],
+  ['open approval office', 'approvals'],
+  ['open memory archive', 'memory'],
+]);
+export function panelCommand(query) {
+  if (typeof query !== 'string' || !/^[ \t]*open(?:[ \t]|$)/i.test(query)) return null;
+  if (query.length > 100 || /[^A-Za-z \t]/.test(query)) return {};
+  const id = openPhrases.get(query.trim().toLowerCase().replace(/[ \t]+/g, ' '));
+  return id ? { id } : {};
+}
 const places = DISTRICTS.map(d => ({
   kind: 'District', id: d.id, label: d.name, code: d.n, stops: [d],
   detail: d.landmark, keywords: [d.role, ...d.enter.map(([name]) => name)].join(' '),
@@ -63,11 +77,13 @@ export function stationFinder({ node, snapshot, navigate }) {
   const dialog = get('dialog'), input = get('query'), list = get('results');
   const route = get('route'), preview = get('preview'), clear = get('clear');
   let recent = [], entries = [], results = [], index = 0, origin;
-  let calculated = false;
+  let calculated = false, command = null;
   function reset() {
     if (dialog.open) dialog.close();
     entries = results = [];
     calculated = false;
+    command = null;
+    route.textContent = 'Show boarding card';
     origin = null;
     list.replaceChildren();
     route.hidden = true;
@@ -110,6 +126,9 @@ export function stationFinder({ node, snapshot, navigate }) {
   }
   function draw(keep) {
     const calculation = commandCalculation(input.value);
+    const phrase = panelCommand(input.value);
+    command = null;
+    route.textContent = 'Show boarding card';
     calculated = calculation !== null;
     input.removeAttribute('aria-invalid');
     if (calculated) {
@@ -122,6 +141,25 @@ export function stationFinder({ node, snapshot, navigate }) {
       if (!calculation.ok) input.setAttribute('aria-invalid', 'true');
       get('count').textContent = 'Local calculator';
       preview.textContent = calculation.text;
+      return;
+    }
+    if (phrase !== null) {
+      results = [];
+      index = 0;
+      list.replaceChildren();
+      input.removeAttribute('aria-activedescendant');
+      clear.hidden = !recent.length;
+      const item = entries.find(e => e.kind === 'App' && e.id === phrase.id);
+      route.hidden = !item;
+      get('count').textContent = 'Local command preview';
+      if (item) {
+        command = { query: input.value, world: origin.world, id: item.id };
+        route.textContent = 'Confirm open panel';
+        preview.textContent = 'Open ' + item.label + '. Opens this panel only; no work is started. Select Confirm open panel to continue.';
+      } else {
+        input.setAttribute('aria-invalid', 'true');
+        preview.textContent = 'Unsupported command. Try open treasury, open planning room, open approval office or open memory archive.';
+      }
       return;
     }
     results = matches(entries, input.value, recent);
@@ -139,7 +177,9 @@ export function stationFinder({ node, snapshot, navigate }) {
   }
   function refresh() {
     if (!dialog.open) return;
-    origin = snapshot();
+    const next = snapshot();
+    if (command && next.world !== command.world) { forget(); return; }
+    origin = next;
     entries = directory(origin);
     draw(results[index]?.key);
   }
@@ -151,11 +191,22 @@ export function stationFinder({ node, snapshot, navigate }) {
   get('close').addEventListener('click', reset);
   dialog.addEventListener('cancel', e => { e.preventDefault(); reset(); });
   clear.addEventListener('click', () => { recent = []; draw(); input.focus(); });
-  route.addEventListener('click', () => choose(results[index], true));
+  route.addEventListener('click', () => {
+    if (!command) { choose(results[index], true); return; }
+    if (!dialog.open || command.query !== input.value) return;
+    const now = snapshot();
+    if (now.world !== command.world) { forget(); return; }
+    const item = directory(now).find(e => e.kind === 'App' && e.id === command.id);
+    if (!item) { refresh(); return; }
+    // Re-resolve against the same world's catalog and consume confirmation.
+    recent = [item.key, ...recent.filter(k => k !== item.key)].slice(0, 5);
+    reset();
+    navigate(item, false);
+  });
   input.addEventListener('input', () => draw());
   input.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (e.key === 'Enter') { e.preventDefault(); if (!calculated) choose(results[index]); }
+    if (e.key === 'Enter') { e.preventDefault(); if (!calculated && !command) choose(results[index]); }
     else if (results.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       select((index + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);

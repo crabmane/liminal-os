@@ -361,7 +361,7 @@ ride. It chooses the nearest actual lift at either end; walk legs use grid dista
 uses the existing scenery speed (13 m/s) plus a 1.5-minute modeled wait, and the whole journey
 is an estimate, not a timetable or the shortened ride animation. Walking wins ties, then
 subway. If a destination lift is not in the boarding menu's direct range, no direct monorail
-route is offered. There is no multi-ride transfer planner.
+route is offered. Direct bus routes also compare the existing generated north-south stops: three nearby columns and five rows at either end, at most 12 blocks directly rideable, omitting pedestrian-only road segments. The estimate uses an 8 m/s modeled bus speed plus the same 1.5-minute wait. Existing modes win rounded ties before bus. These are bounded suggestions, not a timetable or a transfer planner.
 
 Not built: more than one monorail line; buses on west-east streets; traffic that stops, turns, parks or
 queues; timetables; other riders. A bus ride shows the street, not the inside of a bus, a

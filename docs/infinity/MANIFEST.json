@@ -134,10 +134,10 @@
     }
   ],
   "features": [
-    {"id":"2-natural-language-commands","area":2,"phase":3,"name":"Natural-language commands","state":"missing","percent":0,"optional":false,"value":4,"effort":"L","needs":"fake-server","owner":"none","exists":"No command box acts on a plain sentence; the Station Finder only navigates.","remaining":"Turning a sentence into an allowed action that the person confirms.","evidence":[],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
-      {"text":"A typed sentence such as 'pause dispatch' or 'open treasury' shows the matching allowed action before anything runs","weight":5,"met":false,"proof":null},
+    {"id":"2-natural-language-commands","area":2,"phase":3,"name":"Natural-language commands","state":"partial","percent":58,"optional":false,"value":4,"effort":"L","needs":"nothing","owner":"none","exists":"Station Finder previews four exact local open-panel phrases; an explicit confirmation opens only a catalogued panel.","remaining":"General language matching and commands that change state (including pause dispatch).","evidence":["src/ui/station-finder.mjs","test/finder-command-preview.test.mjs"],"dependencies":[],"limits":"No model, no shell, no network, no state-changing actions and no arbitrary targets. Native validation remains outstanding.","pullRequests":[],"commits":[],"criteria":[
+      {"text":"A typed sentence such as 'pause dispatch' or 'open treasury' shows the matching allowed action before anything runs","weight":5,"met":true,"proof":"source: test/finder-command-preview.test.mjs"},
       {"text":"Only a fixed list of actions can result, and none that changes data runs without a confirm","weight":5,"met":false,"proof":null},
-      {"text":"Fixed phrases work with no model installed","weight":2,"met":false,"proof":null}]},
+      {"text":"Fixed phrases work with no model installed","weight":2,"met":true,"proof":"source: test/finder-command-preview.test.mjs"}]},
     {"id":"2-application-launching","area":2,"phase":3,"name":"Application launching","state":"partial","percent":55,"optional":false,"value":3,"effort":"M","needs":"nothing","owner":"none","exists":"The Station Finder (Ctrl/Cmd K) and Station Desktop open the app's own panels.","remaining":"Launching other programs installed on the computer.","evidence":["src/ui/station-finder.mjs:9","src/ui/desktop-panel.mjs:8","src/ui/app.mjs:1142"],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
       {"text":"An app panel opens from the finder by name or code","weight":3,"met":true,"proof":"source: test/station-finder.test.mjs"},
       {"text":"An app panel opens from the desktop launcher","weight":2,"met":true,"proof":"source: test/desktop-launcher.test.mjs"},
