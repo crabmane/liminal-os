@@ -286,7 +286,7 @@ test('in the window: the use key says hello to whoever stands near, the answer i
   // Switched off, the streets are the clockwork ones and nobody answers.
   await ui.view.setPrefs({ reactions: false }); ui.run(300); assert.equal(ui.view.folk().people.size, 0); assert.equal(ui.layer.dataset.folk, '0');
   ui.view.stand(busker.x + spot[0], busker.z + spot[1]); ui.run(300); assert.equal(prompt.hidden, true);
-  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'serverRoom']);
+  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'modelFit', 'serverRoom']);
 });
 
 test('in the window: a task that was open and is done makes the street clap, a first reading does not, and an umbrella is drawn', async () => {

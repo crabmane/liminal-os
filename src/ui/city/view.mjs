@@ -144,7 +144,7 @@ export function cityView(ctx) {
   // finished. felt is how the walker moves, as others see it; news is what was finished lately; honks
   // are the horns that sound now; met is the passer-by the use key would say hello to.
   const crowdOf = createCrowd(), brakes = createBrakes(), felt = { x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, still: 0 }, turns = new Map();
-  let news = [], honks = [], met = null, folkKey = '', shownFolk = 0, unfinished = null, hadCones = false, flown = 0, readAt = 0, moments = 0; // moments: seconds this view has been moving
+  let news = [], honks = [], met = null, folkKey = '', shownFolk = 0, unfinished = null, hadCones = false, flown = 0, readAt = 0, closings = 0, moments = 0; // moments: seconds this view has been moving
   const lively = () => prefs.passersBy && prefs.reactions && preset().props !== false && !!saved.seed && !isFlat();
   const forgetFolk = () => { crowdOf.clear(); folkKey = ''; met = null; }, forgetTraffic = () => { brakes.clear(); honks = []; };
   function feel(dt) {
@@ -369,7 +369,7 @@ export function cityView(ctx) {
   // keeps its scenery windows; a failed read leaves the last reading and never invents one.
   let reads = 0, drawnRead = 0;
   async function readLive() {
-    const turn = ++reads;
+    const turn = ++reads, sitting = closings;
     let state = null, machine = null;
     try { state = await ctx.call('harnessState'); } catch { /* no harness in this world, or it is closed */ }
     try { machine = await ctx.call('serverRoom'); } catch { /* no reading */ }
@@ -403,7 +403,8 @@ export function cityView(ctx) {
     const seen = Date.now(), fresh = seen - readAt < 60000; readAt = seen;
     const tasks = Array.isArray(state?.tasks) ? state.tasks : [], ended = unfinished && fresh ? tasks.filter((t) => t?.status === 'done' && unfinished.has(t.id)) : [];
     for (const t of ended) { const b = all.find((x) => x.id === people.find((p) => p.id === t.agentId)?.workId); if (b) news.push({ id: String(t.id), x: b.door[0], z: b.door[1], name: b.name, until: moments + 14 }); }
-    unfinished = pulse ? new Set(tasks.filter((t) => t && t.status !== 'done').map((t) => t.id)) : null;
+    // A reading asked for before the city was closed is no baseline either, however late it comes in.
+    unfinished = pulse && sitting === closings ? new Set(tasks.filter((t) => t && t.status !== 'done').map((t) => t.id)) : null;
     // The scenes and the overlay are read from the same state, each time it is read.
     scenes = scenesOf(state, Date.now()); sceneCache.clear();
     layer.dataset.scenes = String(all.reduce((n, b) => n + scenesFor(b).filter((s) => s.on).length, 0));
@@ -1140,7 +1141,7 @@ export function cityView(ctx) {
       endRide(); leave(true);
       // The look rests while the city is closed: its pictures are given back to the card, and the next opening looks afresh at how much detail this machine can carry.
       if (fineNow) { renderer.fine?.(false); fineNow = false; detail = null; beats = []; layer.dataset.look = 'plain'; apply(); }
-      unfinished = null; news = []; honks = []; // what ends while the city is closed is no news when it opens
+      closings++; unfinished = null; news = []; honks = []; // what ends while the city is closed is no news when it opens
       active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); person.close(); game.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;
