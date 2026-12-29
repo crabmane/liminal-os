@@ -130,6 +130,7 @@ Click **City** in the dock to explore a persistent 3D view of the same Electron 
 ![Actual Infinite City development capture: furnished room](docs/city/pictures/22-cinematic-room.jpg)
 
 - **Explore:** twelve central districts and reproducibly generated outer blocks, first-/third-person, isometric, top-down and free camera, fast travel, subway, bus, monorail, lifts and optional fictional hidden passages.
+- **Meet people:** passers-by look, wave, step aside, answer when you say hello and open umbrellas in the rain; pigeons go up and cars brake for you. They are scenery with written lines, not agents and not AI, and one switch turns it off.
 - **Customize:** City Hall lets you place and restyle buildings, arrange furnishings, import checked static GLB models, choose homes and clothing for employees, and export layouts and building templates. Original modular assets are tracked in the [kit](docs/city/KIT.md).
 - **See work:** recorded events drive agent poses, project/approval indicators and real usage overlays. Scenery and fictional events are labelled separately; idle agents do not pretend to run AI tasks.
 - **Choose the look:** Cinematic adds procedural material relief, sun shadows, sky and cloud effects, lit streets and windows, reflections and atmospheric haze. Automatic and lower-cost presets, reduced effects, and the 2D map preserve accessibility. Native driver and actual GPU performance validation are still being measured; no AAA frame-rate claim.

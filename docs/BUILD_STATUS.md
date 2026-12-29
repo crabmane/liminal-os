@@ -44,6 +44,18 @@ An optional second way to look at the colony map. Not a published release.
 
 Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,164 tests, 1,163 passed, none failed, one skipped; the window run passed 101 of its 102 checks, and the one that did not was a new check of the crew card that looked at the wrong floor: it was moved, passes in the real window, and fails there without the fix it is for; the city's window run passed all 76. An independent review found 13 things and a second look at the fixes five more, all fixed, each with a test that fails without its fix or a check in the real window. Not checked: a real graphics card, a real Raspberry Pi and a screen reader.
 
+## The Infinite City: folk who take notice (M21)
+
+Asked for by the owner on 2026-12-29 ("Add in reactive npcs to make the city more likely", read as "more lively"). Not a published release, and no version change: the city view's settings file gained one switch.
+
+- **The streets have more people on them.** Friends side by side, joggers, dog walkers, neighbours by a door, people on the benches; on the plazas and in the parks strollers, a busker with listeners, and pigeons. Fewer at night.
+- **They react to you.** They look, wave, step aside, jump when you run at them, stop when you stand in their way, and ask when you follow them. The use key says hello to whoever stands near, and the answer depends on the hour, the weather and how often you asked. The pigeons go up. Cars brake, queue and honk.
+- **They react to the city.** Umbrellas open in the rain. Two who meet stop for a word. When a task that was open in the record is done, people near that agent's workplace turn and clap; without such a record nobody does.
+- **Agents have manners.** One that is not at work turns to you; one that is waiting for you waves. Its label and light say its recorded state, as before.
+- **It is all scenery and says so.** Every line is written in advance, an answer is marked "(scenery)", nobody has a name sign, and nothing is asked of the app, saved or started. One switch in City controls turns all of it off. With motion reduced nobody moves.
+
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,297 tests, 1,296 passed, none failed, one skipped; the city's window run 81 of 81 and its 2D run 43 of 43; the app's window run 103 of 103. The window run found one fault, fixed and now held by a test: with motion reduced the busker's hand went on strumming. A review of the finished code by four readers, each checked by another, found 23 more, all fixed: somebody spoken to answered and walked on; two tasks finished together left the street turning from door to door; work finished while the owner was indoors was cheered as new; cars stopped on crossings and other cars drove through them; and smaller ones in what is drawn, said and saved. It costs this machine up to 6 frames in a hundred ([measured](city/PERFORMANCE.md)). Not checked: a graphics card, a Raspberry Pi, the horn and the wings by ear.
+
 ## v0.49.12 · The Infinite City: a Cinematic look, agents as individuals, the Godot city catches up, and blocks out of view are not drawn (M17 to M20)
 
 The fifth and sixth of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained two fields (`homes` and `wear`), so the upgrade rehearsal has a profile saved by this version.
