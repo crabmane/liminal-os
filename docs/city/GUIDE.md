@@ -94,6 +94,21 @@ recorded states, and the label says the recorded one all the way. Grey, unnamed 
 scenery and can be switched off. City Hall's **People** list has every agent with what is
 recorded and a way there.
 
+**About an agent.** Stand next to an agent and press **E**, or press **About** in City Hall's
+list. Its card says what is recorded right now, where it works and lives, what it wears, and its
+record as the app's own screens have it: department, lead, title and rank, class, how far it may
+go, what it has done, the tokens it used, and every spending limit that covers it with what is
+left. The card reads when it opens and changes nothing; **HR file** opens the HR screen.
+
+![An agent's card](pictures/18-agent-card.png)
+
+**A home and clothes of your choosing.** In City Hall's building tools, each agent has a
+workplace, a home and three lists: a top, trousers and a hat. Without a choice it lives where the
+city houses its staff and wears what its HR avatar has. A suspended agent stands by its home
+door. None of this changes what the agent is or may do.
+
+![An agent in a hard hat and a brick top](pictures/19-agent-dressed.png)
+
 ## Getting around
 
 - **Fast travel (T)** puts you at any door. It is a cut, never a ride.
@@ -147,7 +162,8 @@ recorded and a way there.
     the city's own streets.
   - *Your own 3D models*: import a `.glb` file (2 MB, 20,000 triangles and 60 m at most; checked
     before anything is kept) and stand it in the street.
-  - *Where the agents work*: seat an agent in a building of your choice.
+  - *Where the agents work and live, and what they wear*: seat an agent in a building of your
+    choice, give it a home, and pick a top, trousers and a hat.
   - *Layouts*: save your changes as a file, load one, load an example, grow a new city from
     another seed, or clear every change.
 - **City controls**: graphics, camera, field of view, look speed, switches for the minimap, names,

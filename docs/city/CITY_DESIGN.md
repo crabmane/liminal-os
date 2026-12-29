@@ -105,6 +105,25 @@ an Open button, so no tool needs walking to reach.
   between two recorded states: the label says the recorded state from the first step, nothing is
   written, and an agent seen for the first time, one more than 140 metres away, or any agent when
   motion is reduced, is simply where it belongs.
+- **An agent is an individual** (M17). Two things about its character are the owner's to choose,
+  and both are saved with the city: a home (`homes`, agent to building: any building that is
+  there, where the character stands when HR has it off duty) and clothing (`wear`, agent to a top
+  and trousers picked by index from fixed lists of eight and six colours, and one of four hats or
+  none). What is not chosen stays as the agent's HR avatar has it. A choice changes the look and
+  the home and nothing else: a test compares pose, sentence, task, workplace and seat with and
+  without it.
+- **Its card shows its record** (`records.mjs`). The use key next to an agent (when it is nearer
+  than any door or stop), or **About** in City Hall's list, opens a card: the recorded state,
+  where it works and lives, what it wears, and then eleven kinds of line read from the app's own
+  answers when the card opens: profession and what runs it, department, lead and whom it leads
+  (`harnessState`); title, rank, how far it may go and whether HR suspended it, and what it has
+  done (`harnessPersonnel`); its class (`harnessClasses`); tokens used today, this month and in
+  all, and every spending limit that covers it, its own, its department's and the
+  organization's, with what is used and left (`harnessTreasury`). The three extra reads happen
+  only then; the city keeps no copy. A read that fails is named on the card and its lines say
+  "Not read", never "none". The Treasury's building card says what is left under the
+  organization's limits the same way. The card shows records and changes none: "HR file" opens
+  the app's own HR screen.
 - **Passers-by are scenery.** `passersBy(seed, cx, cz)` makes up to two grey, unnamed walkers per
   block from the seed. They carry no state, are never listed with the people, can be switched off,
   and stand still under reduced motion.
@@ -150,11 +169,13 @@ one allowlisted operation; none is locked, and there is no currency.
 | This room (only while you stand in one) | Furniture of the kit stood a step and a half in front of you; any piece moved there, turned or taken out; the room given back as generated | Doors and agents' seats stay. A piece stays inside the walls and off other pieces, and the way in, every door, the terminal and every seat must still be reached on foot |
 | Place a building from a template file | A building you saved, with its room as it was furnished | The file is checked whole; it carries no id, place or app; the furniture must fit the room here or nothing is placed |
 | Where the agents work | A workplace for an agent other than its profession's | Only a building with a room; the character's pose still comes from recorded state |
+| Where an agent lives | A home other than the city's staff housing | Any building that is there; it is where the character stands off duty, and nothing else |
+| What an agent wears | A top, trousers and a hat | Picked from fixed lists; what is not picked stays as the HR avatar has it |
 | Layouts | Save your changes as a file, load one, start from one of three examples, grow the streets from another seed, clear every change | A loaded file is validated whole before anything is replaced; Undo brings your own changes back |
 
 The saved document grew with these, and stays one small JSON value: `buildings`, `overrides`,
-`removed`, and now `posts` (agent to building), `districts`, `blocks`, `props`, `models`, `rooms`
-and `theme`. A document saved by an earlier version has none of the new fields and reads as before; a
+`removed`, and now `posts` (agent to building), `homes` and `wear` (M17), `districts`, `blocks`,
+`props`, `models`, `rooms` and `theme`. A document saved by an earlier version has none of the new fields and reads as before; a
 layout file leaves out every field its owner never used, so it still opens in an earlier version.
 Imported model files are the one thing kept beside the document, in the table `city_assets`, as
 the checked file's own bytes.
@@ -406,7 +427,7 @@ with the same doors. It can also be chosen by hand. It is the "simplified 2D cit
 
 **The window stays unprivileged.** The renderer imports the generator and draws; it has no file,
 shell or network access. It reaches saved state through the one existing IPC entry
-(`liminal2d:call`), where 34 `city*` operations are allowlisted and world-scoped (a test counts
+(`liminal2d:call`), where 36 `city*` operations are allowlisted and world-scoped (a test counts
 them against this line). Layout files and 3D model files are chosen in the system's own dialogs by
 the main process; the window never sees a path.
 

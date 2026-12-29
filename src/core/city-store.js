@@ -89,6 +89,31 @@ class CityStore {
   // Growing the city from another seed makes other generated buildings under the same ids, so a room
   // furnished for the old one is given back wherever the furniture no longer fits.
   setSeed(seed) { return this.change('seed', null, { seed }, (old, edits) => { this.dropUnfit(city.validSeed(seed), edits); return { seed, edits }; }); }
+  // Give an agent a home of the owner's choosing (any building that is there), or (null) give the
+  // choice back. Where an agent's character stands when it is off duty, and nothing else.
+  house(agentId, buildingId) {
+    city.validAgentId(agentId);
+    if (buildingId !== null) city.validId(buildingId);
+    return this.change('house', agentId, { building: buildingId }, (seed, edits) => {
+      if (buildingId === null) { delete edits.homes[agentId]; return { edits }; }
+      if (!city.directory(seed, edits).some((x) => x.id === buildingId)) throw Error('Choose a named building or one you placed or changed.');
+      if (!edits.homes[agentId] && Object.keys(edits.homes).length >= city.LIMITS.homes) throw Error(`A city keeps at most ${city.LIMITS.homes} chosen homes.`);
+      edits.homes[agentId] = buildingId;
+      return { edits };
+    });
+  }
+  // Dress an agent's character: a top, trousers and a hat from the contract's fixed lists, or
+  // (null) back to what its HR avatar has. How it looks in the city, and nothing else.
+  dress(agentId, wear) {
+    city.validAgentId(agentId);
+    const clean = wear === null ? null : city.validWear(wear);
+    return this.change('dress', agentId, { wear: clean }, (seed, edits) => {
+      if (clean === null) { delete edits.wear[agentId]; return { edits }; }
+      if (!edits.wear[agentId] && Object.keys(edits.wear).length >= city.LIMITS.wear) throw Error(`A city keeps at most ${city.LIMITS.wear} dressed agents.`);
+      edits.wear[agentId] = clean;
+      return { edits };
+    });
+  }
   // Rename, restyle, retype or reassign any building. Generated and named buildings keep an
   // override; a placed building is changed in place.
   alter(id, change) {
@@ -440,7 +465,7 @@ class CityStore {
     const s = this.read();
     const layout = city.validLayout({ format: city.FORMAT, seed: s.seed, name, edits: s.edits }), blank = city.emptyEdits();
     // What the owner never used is left out, so a plain city still reads in an earlier version of the app.
-    for (const k of ['posts', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme']) if (JSON.stringify(layout.edits[k]) === JSON.stringify(blank[k])) delete layout.edits[k];
+    for (const k of ['posts', 'homes', 'wear', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme']) if (JSON.stringify(layout.edits[k]) === JSON.stringify(blank[k])) delete layout.edits[k];
     return JSON.stringify(layout, null, 2);
   }
   import(text) {

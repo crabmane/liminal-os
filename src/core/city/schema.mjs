@@ -6,11 +6,12 @@ import { PANELS, THEME_IDS } from './looks.mjs';
 import { ROOM_KINDS } from './interior.mjs';
 import { part, KIT } from './kit.mjs';
 import { CHUNK, ZONE_IDS } from './districts.mjs';
+import { WEAR, HAT_IDS } from './people.mjs';
 
 export const FORMAT = 'liminal-city/1';
 export const DEFAULT_SEED = 'liminal-city';
 export const LIMITS = Object.freeze({
-  buildings: 512, overrides: 2048, removed: 2048, importBytes: 512 * 1024, posts: 512, districts: 256, blocks: 1024, props: 512, models: 128, assets: 24, assetBytes: 2 * 1024 * 1024, assetTriangles: 20000, assetSide: 60,
+  buildings: 512, overrides: 2048, removed: 2048, importBytes: 512 * 1024, posts: 512, homes: 512, wear: 512, districts: 256, blocks: 1024, props: 512, models: 128, assets: 24, assetBytes: 2 * 1024 * 1024, assetTriangles: 20000, assetSide: 60,
   coord: 4096 * CHUNK, floors: 60, side: 52, name: 60,
   rooms: 256, furniture: 40, cleared: 60, templateBytes: 64 * 1024,
 });
@@ -171,14 +172,25 @@ export const validOuter = (id) => { if (typeof id !== 'string' || !OUTER.test(id
 export const validBlockKey = (key) => { if (typeof key !== 'string' || !BLOCK.test(key)) throw Error('That is not a block.'); return key; };
 export const validAgentId = (id) => { if (typeof id !== 'string' || !AGENT.test(id)) throw Error('That is not an agent.'); return id; };
 export const validTheme = (id) => { if (!THEME_IDS.includes(id)) throw Error('Unknown city theme.'); return id; };
-export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [], posts: {}, districts: {}, blocks: {}, props: [], models: [], rooms: {}, theme: 'standard' });
+// What an agent's character wears, by the owner's choice: an index into each palette and a hat.
+// At least one of the three; what is left out stays as the agent's HR avatar has it.
+export function validWear(v) {
+  only(v, ['top', 'bottom', 'hat'], 'Clothing');
+  const out = {};
+  if (v.top !== undefined) { if (!int(v.top, 0, WEAR.tops.length - 1)) throw Error('That is not one of the tops.'); out.top = v.top; }
+  if (v.bottom !== undefined) { if (!int(v.bottom, 0, WEAR.bottoms.length - 1)) throw Error('That is not one of the trousers.'); out.bottom = v.bottom; }
+  if (v.hat !== undefined) { if (!HAT_IDS.includes(v.hat)) throw Error('That is not one of the hats.'); out.hat = v.hat; }
+  if (!Object.keys(out).length) throw Error('Clothing names a top, trousers or a hat.');
+  return out;
+}
+export const emptyEdits = () => ({ buildings: [], overrides: {}, removed: [], posts: {}, homes: {}, wear: {}, districts: {}, blocks: {}, props: [], models: [], rooms: {}, theme: 'standard' });
 const table = (v, max, what, key, value) => {
   if (v === undefined) return {};
   if (!plain(v) || Object.keys(v).length > max) throw Error(`Too many ${what}.`);
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [key(k), value(x)]));
 };
 export function validEdits(v) {
-  only(v, ['buildings', 'overrides', 'removed', 'posts', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme'], 'City edits');
+  only(v, ['buildings', 'overrides', 'removed', 'posts', 'homes', 'wear', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme'], 'City edits');
   if (!Array.isArray(v.buildings) || v.buildings.length > LIMITS.buildings) throw Error(`A city keeps at most ${LIMITS.buildings} placed buildings.`);
   if (!plain(v.overrides) || Object.keys(v.overrides).length > LIMITS.overrides) throw Error('Too many building changes.');
   if (!Array.isArray(v.removed) || v.removed.length > LIMITS.removed) throw Error('Too many removed buildings.');
@@ -195,7 +207,8 @@ export function validEdits(v) {
   const models = (v.models ?? []).map(validModel);
   if (new Set(models.map((m) => m.id)).size !== models.length) throw Error('Two placed models share an id.');
   return { buildings, overrides, removed,
-    posts: table(v.posts, LIMITS.posts, 'placed agents', validAgentId, validId), districts: table(v.districts, LIMITS.districts, 'renamed districts', validOuter, validDistrict),
+    posts: table(v.posts, LIMITS.posts, 'placed agents', validAgentId, validId),
+    homes: table(v.homes, LIMITS.homes, 'chosen homes', validAgentId, validId), wear: table(v.wear, LIMITS.wear, 'dressed agents', validAgentId, validWear), districts: table(v.districts, LIMITS.districts, 'renamed districts', validOuter, validDistrict),
     blocks: table(v.blocks, LIMITS.blocks, 'changed blocks', validBlockKey, validBlock), props, models,
     rooms: table(v.rooms, LIMITS.rooms, 'furnished rooms', validId, validRoomEdit), theme: v.theme === undefined ? 'standard' : validTheme(v.theme) };
 }

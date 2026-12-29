@@ -62,6 +62,7 @@ const SINCE = {
   '0.49.5': ['city-build'],
   '0.49.6': ['city-expand'],
   '0.49.11': ['city-rooms'],
+  '0.49.12': ['city-persons'],
 };
 
 // ---- a saved profile as files again -----------------------------------------------------------
@@ -384,6 +385,10 @@ for (const app of versions) {
       assert.ok(m.research.overview().every((r) => !r.report && !r.kept));
     }
     assert.deepEqual(m.casebook.bureauView(() => null), has('midnight-folio') ? { enabled: true, phase: 'empty', source: null } : { enabled: false });
+    // The saved city: what a version could save is still there, and a table it did not have reads as empty.
+    const town = m.city.state().edits;
+    assert.equal(town.rooms['central.user-settings']?.added?.[0]?.part, has('city-rooms') ? 'sofa' : undefined);
+    assert.deepEqual([town.homes, town.wear], has('city-persons') ? [{ 'agent-1': 'central.user-settings' }, { 'agent-1': { top: 2, bottom: 4, hat: 'cap' } }] : [{}, {}]);
     const { motion, scale, sound } = display.load(root);
     assert.deepEqual([motion, scale, sound.on, sound.volume], has('display') ? ['reduce', 125, true, 30]
       : [display.DEFAULTS.motion, display.DEFAULTS.scale, display.DEFAULTS.sound.on, display.DEFAULTS.sound.volume]);

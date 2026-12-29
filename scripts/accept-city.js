@@ -582,6 +582,67 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   }
   await p.locator('.city-bar button', { hasText: 'Directory' }).click();
   await p.locator('#city-set-clock').waitFor({ timeout: 10000 });
+  // ---- M17: the hired agent as an individual. Its record on a card, clothing and a home from City Hall ----
+  {
+    const noticeHas = (text) => p.waitForFunction((t) => document.getElementById('notice').textContent.includes(t), text, { timeout: 15000 });
+    const personCard = p.locator('#city-layer .city-person');
+    await p.locator('#panel .city-staff li', { hasText: 'Mara' }).locator('button', { hasText: 'About' }).click();
+    await personCard.waitFor({ state: 'visible', timeout: 10000 });
+    await p.waitForFunction(() => document.querySelector('#city-layer .city-person').dataset.read !== 'reading', null, { timeout: 15000 });
+    const read = await personCard.getAttribute('data-read'), said = await personCard.locator('.city-person-status').textContent();
+    const lineOf = async (key) => (await personCard.locator(`dd[data-key="${key}"]`).textContent().catch(() => null));
+    const record = { department: await lineOf('department'), lead: await lineOf('lead'), title: await lineOf('title'), cls: await lineOf('class'), may: await lineOf('may'), done: await lineOf('done'), used: await lineOf('used'), limits: await lineOf('limits') };
+    await shot(p, 'city-09b-agent-card');
+    check('The hired agent\'s card shows its record as the app\'s own HR, class and Treasury answers have it: every part read, nothing made up',
+      read === 'read' && /read just now/.test(said) && record.department === 'In no department.' && /answers to you/.test(record.lead) && /^No title · /.test(record.title) && record.cls === 'No class chosen.'
+        && /^Level \d, /.test(record.may) && /^0 tasks, 0 subtasks, 0 approved writes, 0 passed checks\./.test(record.done) && /^0 today \(UTC\), 0 this month \(UTC\), 0 in all\./.test(record.used) && record.limits === 'No limit covers this agent.',
+      { read, said, record });
+    await personCard.locator('button', { hasText: 'Close' }).click();
+    await personCard.waitFor({ state: 'hidden', timeout: 5000 });
+    // A limit the owner sets in the Treasury is on the card the next time it is opened: the card reads, it keeps no copy.
+    const limit = await call(p, 'harnessTreasuryLimit', { scope: 'organization', ownerId: null, period: 'month', tokens: 50000 }, 0);
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    await p.locator('#panel .city-staff li', { hasText: 'Mara' }).locator('button', { hasText: 'About' }).click();
+    await p.waitForFunction(() => /organization/.test(document.querySelector('#city-layer .city-person dd[data-key="limits"]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {});
+    const limited = await lineOf('limits');
+    check('A spending limit set in the Treasury is on the agent\'s card when it is opened again, with what is used and what is left',
+      !limit.error && limited === 'The organization\'s: 50,000 tokens a month, 0 used, 50,000 left.', { limit: limit.error ?? 'set', limited });
+    await personCard.locator('button', { hasText: 'Close' }).click();
+    // Clothing and a home, from City Hall's tools: saved with the city, and undone like any change.
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    await tools.locator('select[aria-label="Hat of Mara"]').waitFor({ timeout: 10000 });
+    await tools.locator('select[aria-label="Top of Mara"]').selectOption({ label: 'Brick' });
+    await tools.locator('select[aria-label="Hat of Mara"]').selectOption('hard_hat');
+    // Every change redraws City Hall: the lists are marked, so the next choice is made in the new ones.
+    await p.evaluate(() => { document.querySelector('#panel select[aria-label="Home of Mara"]').dataset.before = '1'; });
+    await tools.locator('button', { hasText: 'Dress Mara' }).click();
+    await noticeHas('Mara is dressed as you chose.');
+    await p.waitForFunction(() => { const s = document.querySelector('#panel select[aria-label="Home of Mara"]'); return !!s && !s.dataset.before; }, null, { timeout: 10000 });
+    const shownHat = await tools.locator('select[aria-label="Hat of Mara"]').inputValue();
+    await tools.locator('select[aria-label="Home of Mara"]').selectOption('central.user-settings');
+    await tools.locator('button', { hasText: 'Set the home of Mara' }).click();
+    await noticeHas('Mara lives at User Settings now.');
+    const dressed = await call(p, 'cityState'), agentId = Object.keys(dressed.value?.edits?.wear ?? {})[0];
+    const refusedHat = await call(p, 'cityWear', agentId, { hat: 'crown' }), refusedHome = await call(p, 'cityHome', agentId, '../x');
+    check('City Hall dresses the agent and gives it a home: both are saved with the city, and the allowlist refuses a hat or a home that is not one',
+      !!agentId && shownHat === 'hard_hat' && JSON.stringify(dressed.value.edits.wear[agentId]) === JSON.stringify({ top: 1, hat: 'hard_hat' }) && dressed.value.edits.homes[agentId] === 'central.user-settings'
+        && /not one of the hats/.test(refusedHat.error ?? '') && !!refusedHome.error, { wear: dressed.value?.edits?.wear, homes: dressed.value?.edits?.homes, refused: [refusedHat.error, refusedHome.error] });
+    await p.locator('#panel .city-staff li', { hasText: 'Mara' }).locator('button', { hasText: 'About' }).click();
+    await personCard.waitFor({ state: 'visible', timeout: 10000 });
+    const whereWords = await personCard.locator('.city-person-where').allTextContents();
+    check('The card says where the agent lives and what it wears by the owner\'s choice', /Lives at User Settings \(your choice\)\./.test(whereWords[0] ?? '') && whereWords[1] === 'Wears, by your choice: brick top, hard hat.', { whereWords });
+    await personCard.locator('button', { hasText: 'Go there' }).click();
+    await p.waitForTimeout(900);
+    await shot(p, 'city-09c-agent-dressed');
+    await call(p, 'cityUndo'); await call(p, 'cityUndo');
+    const bare = await call(p, 'cityState');
+    check('Undo takes the home and the clothing away again', Object.keys(bare.value?.edits?.wear ?? {}).length === 0 && Object.keys(bare.value?.edits?.homes ?? {}).length === 0, { wear: bare.value?.edits?.wear, homes: bare.value?.edits?.homes });
+    // The limit set for this step is taken away again, so the steps below run as before.
+    const set = (await call(p, 'harnessTreasury')).value?.limits?.find((l) => l.scope === 'organization' && l.period === 'month');
+    if (set) await call(p, 'harnessTreasuryUnlimit', set.id, set.revision);
+    await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+    await p.locator('#city-set-clock').waitFor({ timeout: 10000 });
+  }
   // ---- M9: the hour, the season and the weather are choices in City controls; nothing is fetched ------
   await p.locator('#city-set-clock').selectOption('noon');
   await p.locator('#city-set-season').selectOption('autumn');

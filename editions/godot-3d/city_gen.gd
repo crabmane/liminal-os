@@ -219,7 +219,7 @@ func part_hits(id: String, px: float, pz: float, quarter: int, x: float, z: floa
 const LAYOUT_BYTES := 512 * 1024
 const KEEP := ["streetlight", "crosswalk", "bus_stop", "trash_bin"]
 const PLACEABLE := ["street", "nature", "vehicle"]
-const EDIT_KEYS := ["buildings", "overrides", "removed", "posts", "districts", "blocks", "props", "models", "rooms", "theme"]
+const EDIT_KEYS := ["buildings", "overrides", "removed", "posts", "homes", "wear", "districts", "blocks", "props", "models", "rooms", "theme"]
 const ENTRANCE := [36, 17]
 var _seed_rx := RegEx.create_from_string("^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$")
 var _id_rx := RegEx.create_from_string("^(g_-?\\d{1,5}_-?\\d{1,5}_\\d{1,2}|u_[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-z]{3,16}\\.[a-z0-9-]{2,40})$")
@@ -228,12 +228,13 @@ var _block_rx := RegEx.create_from_string("^-?\\d{1,5},-?\\d{1,5}$")
 var _prop_rx := RegEx.create_from_string("^k_[a-f0-9]{8}$")
 var _furniture_rx := RegEx.create_from_string("^f_[a-f0-9]{8}$")
 var _room_key_rx := RegEx.create_from_string("^[a-f0-9]{8}$")
+var _agent_rx := RegEx.create_from_string("^[A-Za-z0-9_-]{1,64}$")
 var _generated_rx := RegEx.create_from_string("^[a-z][a-z0-9_]{1,23}@\\d{1,2}(\\.\\d{1,2})?,\\d{1,2}(\\.\\d{1,2})?$")
 var _color_rx := RegEx.create_from_string("^#[0-9a-fA-F]{6}$")
 var _unsafe_rx := RegEx.create_from_string("[\\x00-\\x1f\\x7f\\x{202a}-\\x{202e}\\x{2066}-\\x{2069}]")
 
 static func empty_edits() -> Dictionary:
-	return {"buildings": [], "overrides": {}, "removed": [], "posts": {}, "districts": {}, "blocks": {}, "props": [], "models": [], "rooms": {}, "theme": "standard"}
+	return {"buildings": [], "overrides": {}, "removed": [], "posts": {}, "homes": {}, "wear": {}, "districts": {}, "blocks": {}, "props": [], "models": [], "rooms": {}, "theme": "standard"}
 
 ## A place in a room: on the half-metre grid, inside the largest room there is.
 func _half(v: Variant) -> bool:
@@ -317,6 +318,18 @@ func read_layout(text: String) -> Dictionary:
 		if not (_whole(p.get("x"), -coord, coord) and _whole(p.get("z"), -coord, coord) and _whole(p.get("rot", 0), 0, 3)): return {"error": "A street part stands where none can."}
 	if typeof(e.theme) != TYPE_STRING or not data.themes.has(e.theme): return {"error": "The layout has a theme this edition does not know."}
 	if typeof(e.models) != TYPE_ARRAY or e.models.size() > 128 or typeof(e.posts) != TYPE_DICTIONARY or e.posts.size() > 512: return {"error": "The layout lists too many models or workplaces."}
+	# Where each agent works and lives, and what it wears. This edition draws no agents: it checks
+	# these like the rest of the file, keeps them and says how many it does not show.
+	if typeof(e.homes) != TYPE_DICTIONARY or e.homes.size() > 512 or typeof(e.wear) != TYPE_DICTIONARY or e.wear.size() > 512: return {"error": "The layout lists too many homes or outfits."}
+	for table: Dictionary in [e.posts, e.homes]:
+		for agent: Variant in table.keys():
+			if typeof(agent) != TYPE_STRING or _agent_rx.search(agent) == null or typeof(table[agent]) != TYPE_STRING or _id_rx.search(table[agent]) == null: return {"error": "An agent's workplace or home is not valid."}
+	for agent: Variant in e.wear.keys():
+		var worn: Variant = e.wear[agent]
+		if typeof(agent) != TYPE_STRING or _agent_rx.search(agent) == null or not _only(worn, ["top", "bottom", "hat"]) or (worn as Dictionary).is_empty(): return {"error": "An agent's clothing is not valid."}
+		if worn.has("top") and not _whole(worn.top, 0, int(data.wear.tops) - 1): return {"error": "An agent's clothing has a top that is not one."}
+		if worn.has("bottom") and not _whole(worn.bottom, 0, int(data.wear.bottoms) - 1): return {"error": "An agent's clothing has trousers that are not one."}
+		if worn.has("hat") and not (typeof(worn.hat) == TYPE_STRING and data.wear.hats.has(worn.hat)): return {"error": "An agent's clothing has a hat that is not one."}
 	# Rooms an owner furnished. This edition has no rooms to walk into yet: it checks them like the
 	# rest of the file, keeps them and says how many it does not show.
 	if typeof(e.rooms) != TYPE_DICTIONARY or e.rooms.size() > 256: return {"error": "Too many furnished rooms."}
@@ -334,7 +347,7 @@ func read_layout(text: String) -> Dictionary:
 			if not (_half(f.get("x")) and _half(f.get("z")) and _whole(f.get("rot", 0), 0, 3)): return {"error": "A piece of furniture stands where none can."}
 		for key: Variant in taken:
 			if typeof(key) != TYPE_STRING or _generated_rx.search(key) == null: return {"error": "A piece taken out of a room is not named properly."}
-	return {"seed": String(v.seed), "name": String(v.get("name", "City layout")), "edits": e, "skipped": {"models": e.models.size(), "posts": e.posts.size(), "rooms": e.rooms.size()}}
+	return {"seed": String(v.seed), "name": String(v.get("name", "City layout")), "edits": e, "skipped": {"models": e.models.size(), "posts": e.posts.size(), "rooms": e.rooms.size(), "homes": e.homes.size(), "wear": e.wear.size()}}
 
 func zoning_of(edits: Dictionary, cx: int, cz: int) -> String:
 	var where := district_at(cx, cz)

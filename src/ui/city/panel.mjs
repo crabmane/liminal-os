@@ -44,7 +44,10 @@ export async function cityPanel({ call, act, say, node, button, row, text, box, 
       const where = all.find((b) => b.id === p.place.buildingId), li = node('li');
       li.dataset.agent = p.id; li.dataset.pose = p.pose;
       li.append(node('strong', p.name), node('span', ' · ' + p.line.slice(p.name.length + 2) + ' ' + (p.place.space === 'room' ? 'Inside ' : 'By the door of ') + (where?.name ?? 'its workplace') + '.'));
-      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goToPerson(p.id)); }); go.setAttribute('aria-label', 'Go to ' + p.name + ' in the city'); li.append(row(go)); }
+      const goes = [];
+      if (where) { const go = button('Go there', () => { void city.open().then(() => city.goToPerson(p.id)); }); go.setAttribute('aria-label', 'Go to ' + p.name + ' in the city'); goes.push(go); }
+      if (city.aboutPerson) { const card = button('About', () => { void city.open().then(() => city.aboutPerson(p.id)); }); card.setAttribute('aria-label', 'About ' + p.name + ': its record'); goes.push(card); }
+      if (goes.length) li.append(row(...goes));
       list.append(li);
     }
     tracker.append(list);

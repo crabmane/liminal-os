@@ -791,6 +791,17 @@
   "server_rack",
   "console_desk"
  ],
+ "wear": {
+  "tops": 8,
+  "bottoms": 6,
+  "hats": [
+   "none",
+   "cap",
+   "beanie",
+   "hard_hat",
+   "brim"
+  ]
+ },
  "slotDefaults": {
   "$wall": "#7b7873",
   "$trim": "#4f5a66",

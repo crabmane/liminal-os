@@ -23,6 +23,7 @@ function tables() {
     districtChunks: city.DISTRICT_CHUNKS, grid: city.GRID, origin: city.ORIGIN, spawn: city.SPAWN,
     patterns: city.PATTERNS, zones: city.ZONES, zoneIds: city.ZONE_IDS,
     looks: city.LOOKS, palette: city.PALETTE, themes: city.THEMES, panels: city.PANELS, actions: city.ACTIONS, roomParts: city.ROOM_PARTS,
+    wear: { tops: city.WEAR.tops.length, bottoms: city.WEAR.bottoms.length, hats: city.HAT_IDS },
     slotDefaults: city.SLOT_DEFAULTS, rooms: city.ROOMS, meshes: city.UNIT_MESHES,
     kit: city.KIT.map((p) => ({ id: p.id, category: p.category, name: p.name, size: p.size, solids: p.solids, collision: p.collision,
       round: p.round ?? 0, on: p.on ?? null, use: p.use ?? null, seat: p.seat ?? null })),
@@ -48,7 +49,7 @@ function layouts() {
     districts: { outer_4_0: { name: 'Harbour', color: '#7fb8d9', zone: 'office' } },
     blocks: { '9,-4': { pattern: 'park', street: 'walk' }, '8,-3': { pattern: 'plaza' }, '9,-3': { pattern: 'park' }, '1,0': { street: 'walk' } },
     props: [{ id: 'k_0000000a', part: 'bench', x: 40, z: 60, rot: 1 }, { id: 'k_0000000b', part: 'van', x: 9 * 64 + 30, z: -4 * 64 + 30, rot: 0 }],
-    models: [{ id: 'q_0000000a', asset: 'm_0123456789ab', x: 30, z: 40, rot: 0, scale: 100 }], posts: { a1: 'central.city-hall' }, theme: 'dusk',
+    models: [{ id: 'q_0000000a', asset: 'm_0123456789ab', x: 30, z: 40, rot: 0, scale: 100 }], posts: { a1: 'central.city-hall' }, homes: { a1: 'central.user-settings' }, wear: { a1: { top: 2, hat: 'cap' }, 'agent-2': { bottom: 0 } }, theme: 'dusk',
     rooms: { 'central.user-settings': { added: [{ id: 'f_0000000a', part: 'sofa', x: 4, z: 15, rot: 0 }, { id: 'f_0000000b', part: 'plant_pot', x: 8.5, z: 14.5, rot: 2 }], removed: ['desk@6,6', 'filing_cabinet@17.5,2'] } } };
   const layout = city.validLayout({ format: city.FORMAT, seed, name: 'Contract layout', edits });
   const at = [[0, 0], [0, -1], [-1, -1], [3, -4], [8, -4], [9, -4], [8, -3], [9, -3], [1, 0], [10, -4], [0, 3], [5, 1]];
@@ -62,6 +63,11 @@ function layouts() {
     ['a theme nobody knows', swap((v) => { v.edits.theme = 'neon'; })], ['zoning nobody knows', swap((v) => { v.edits.districts.outer_4_0.zone = 'casino'; })],
     ['a named district renamed', swap((v) => { v.edits.districts.central = { name: 'Mine' }; })],
     ['a room key that is not one', swap((v) => { v.edits.buildings[1].roomKey = '../key'; })],
+    ['a workplace for an agent id that is not one', swap((v) => { v.edits.posts['a b'] = 'central.city-hall'; })], ['a workplace that is not a building id', swap((v) => { v.edits.posts.a1 = '../x'; })],
+    ['a home for an agent id that is not one', swap((v) => { v.edits.homes['../x'] = 'central.city-hall'; })], ['a home that is not a building id', swap((v) => { v.edits.homes.a1 = 'C:\\x'; })],
+    ['clothing with a top that is not one', swap((v) => { v.edits.wear.a1.top = 99; })], ['clothing with a hat nobody knows', swap((v) => { v.edits.wear.a1.hat = 'crown'; })],
+    ['clothing with a field nobody knows', swap((v) => { v.edits.wear.a1.script = 'x'; })], ['clothing that chooses nothing', swap((v) => { v.edits.wear.a1 = {}; })],
+    ['clothing for an agent id that is not one', swap((v) => { v.edits.wear['a/1'] = { top: 1 }; })], ['trousers as a colour of its own', swap((v) => { v.edits.wear.a1.bottom = '#ff0000'; })],
     ['a street part stood in a room', swap((v) => { v.edits.rooms['central.user-settings'].added[0].part = 'bench'; })], ['furniture off the half-metre grid', swap((v) => { v.edits.rooms['central.user-settings'].added[0].x = 4.3; })],
     ['furniture with a field nobody knows', swap((v) => { v.edits.rooms['central.user-settings'].added[0].script = 'x'; })], ['furniture with an id that is not one', swap((v) => { v.edits.rooms['central.user-settings'].added[0].id = 'f_../x'; })],
     ['two pieces of furniture with one id', swap((v) => { v.edits.rooms['central.user-settings'].added[1].id = 'f_0000000a'; })], ['a furnished room that changes nothing', swap((v) => { v.edits.rooms['central.user-settings'] = { added: [], removed: [] }; })],

@@ -184,6 +184,24 @@ test('the lift is watched from the face of the building: up to the roof and down
   assert.deepEqual([ui.view.where().space, ui.view.where().inside], ['room', tower.id]);
 });
 
+test('the words on screen change in the same step as the place: no frame passes in which the state says one thing and the words another', async () => {
+  // On a slow machine a frame is tens of milliseconds, and a reader of the window (a screen reader, a
+  // check) that saw the state change used to find the place line still naming where the walker had been.
+  const ui = open3d(), tower = city.buildingById(SEED, null, 'central.user-settings'), room = city.roomOf(SEED, null, tower);
+  await ui.view.open(); ui.tick(2);
+  ui.view.enter(tower);
+  assert.deepEqual([ui.layer.dataset.space, ui.place()], ['room', 'User Settings · ' + room.name], 'inside, and said so, before any frame');
+  const lift = room.points.find((p) => p.id === 'lift');
+  assert.equal(ui.view.stand(lift.x, lift.z) || ui.view.stand(...Object.values(city.arrival(room, lift.to)).slice(0, 2)), true);
+  assert.equal(ui.prompt(), 'E · Lift to the roof', 'what is in reach is said as soon as the walker stands there');
+  ui.key('e');
+  assert.deepEqual([ui.layer.dataset.ride, ui.place(), ui.prompt()], ['lift', 'The lift up the face of User Settings', 'E · Skip the ride']);
+  ui.key('e');
+  assert.deepEqual([ui.layer.dataset.ride, ui.layer.dataset.space, ui.place()], [undefined, 'roof', 'Roof of User Settings'], 'skipped: on the roof, and said so');
+  ui.view.leave(true);
+  assert.deepEqual([ui.layer.dataset.space, ui.place()], [undefined, '01 Central District']);
+});
+
 test('a train ride: the carriage leaves with the rider, lamps pass in the tunnel, and the next platform is around it at the end', async () => {
   const ui = open3d(), central = city.station(SEED, null, 1, 1), here = city.platformOf(SEED, null, 1, 1), there = city.platformOf(SEED, null, 3, 0);
   await ui.view.open(); ui.tick(2);

@@ -16,6 +16,7 @@ export * from './interior.mjs';
 export * from './live.mjs';
 export * from './registry.mjs';
 export * from './people.mjs';
+export * from './records.mjs';
 export * from './walks.mjs';
 export * from './rides.mjs';
 export * from './furnish.mjs';

@@ -32,7 +32,7 @@ const lot = (cx, cz, x = 20, z = 20) => ({ name: 'Test Hall', type: 'vacant', st
 
 test('a city saved before these tools reads as one that uses none of them, and every new field is checked', () => {
   assert.deepEqual(city.validEdits({ buildings: [], overrides: {}, removed: [] }), city.emptyEdits());
-  assert.deepEqual(Object.keys(city.emptyEdits()), ['buildings', 'overrides', 'removed', 'posts', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme']);
+  assert.deepEqual(Object.keys(city.emptyEdits()), ['buildings', 'overrides', 'removed', 'posts', 'homes', 'wear', 'districts', 'blocks', 'props', 'models', 'rooms', 'theme']);
   const base = city.emptyEdits(), bad = (change, why) => assert.throws(() => city.validEdits({ ...base, ...change }), why);
   bad({ theme: 'neon' }, /Unknown city theme/);
   bad({ models: [{ id: 'q_00000001', asset: '../../etc/passwd', x: 1, z: 1 }] }, /not an imported model/);

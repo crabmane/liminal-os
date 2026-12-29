@@ -1,5 +1,19 @@
 # Build status
 
+## v0.49.12 · The Infinite City: agents as individuals (M17)
+
+The fifth of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained two fields (`homes` and `wear`), so the upgrade rehearsal has a profile saved by this version.
+
+- **An agent's card.** Stand next to an agent and press the use key, or press About in City Hall's list. The card says what is recorded right now, where the agent works and lives, what it wears, and its record as the app's own screens have it: profession and what runs it, department, lead and whom it leads, title and rank, class, how far it may go, what it has done, the tokens it used today, this month and in all, and every spending limit that covers it with what is used and left. Three reads happen when the card opens and at no other time. A read that fails is named and its lines say "Not read"; nothing is made up for a gap. The card changes no record.
+- **What is left under the limits.** The Treasury's building card says what the organization has used and has left under each of its limits, read from the Treasury when the card opens.
+- **A home of your choosing.** Any building can be an agent's home. Its character stands by that door when HR has it off duty. Without a choice it lives where the city houses its staff, as before.
+- **Clothes of your choosing.** A top from eight colours, trousers from six, and one of four hats or none, per agent, in City Hall. What is not chosen stays as the HR avatar has it. Saved as indexes into fixed lists: a colour or a file of your own is refused.
+- **Neither changes the agent.** A test compares every agent's pose, sentence, task, workplace and seat with and without a home and clothing: the same.
+- **The other edition reads it.** A layout that names homes and clothing opens in the Godot 3D edition, which checks both against the shared fixture (34 refused files now), keeps them and says it does not show them. It now checks agents' workplaces entry by entry too.
+- **Found by the first hosted runs of M13 to M16.** On slower machines the view's state changed a frame before its words did, so a check that read the window in between found the place line still naming where the walker had been (the lift and the corridor on hosted arm64 Linux, the train on an Apple-silicon Mac). The words are now written in the same step as the change of place, and a test holds it.
+
+CHECKS TO BE RECORDED
+
 ## v0.49.11 · The Infinite City: living streets, rooms you furnish, the city at work, more of the places (M13 to M16)
 
 The first four of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained one field (`rooms`), so the upgrade rehearsal has a profile saved by this version.

@@ -114,7 +114,59 @@ export function buildingCard(doc, { enter, inside, go, live, staff, route, close
       box.dataset.building = b.id; box.hidden = false;
       (why ? goButton : enterButton).focus?.();
     },
+    // One more sentence about what the app recorded, read after the card was opened (the Treasury's limits).
+    note(b, line) { if (shown !== b || !line) return; doing.hidden = false; doing.textContent = (doing.textContent ? doing.textContent + ' ' : '') + line; },
     close() { if (box.hidden) return; box.hidden = true; shown = null; closed?.(); },
+  };
+  return api;
+}
+
+// An agent's card (M17): who it is and what is recorded of it right now, where it works and lives,
+// what it wears, and under that the lines of its record (records.mjs), which arrive a moment later.
+// The card shows records; it changes none. "HR file" opens the app's own HR screen.
+export function personCard(doc, { go, file, closed }) {
+  const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // Classes of its own: the building card is found by `.city-card`, and a name has to mean one thing.
+  const box = el('div', 'city-person');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Agent'); box.hidden = true;
+  const name = el('h3'), now = el('p', 'city-person-now'), where = el('p', 'city-person-where'), worn = el('p', 'city-person-where'), status = el('p', 'city-person-status'), list = el('dl', 'city-person-record'), row = el('div', 'city-person-row');
+  status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+  const goButton = el('button', null, 'Go there'), fileButton = el('button', null, 'HR file'), close = el('button', null, 'Close');
+  for (const b of [goButton, fileButton, close]) b.type = 'button';
+  row.append(goButton, fileButton, close);
+  box.append(name, now, where, worn, status, list, row);
+  let shown = null;
+  goButton.addEventListener('click', () => { const p = shown; api.close(); if (p) go(p); });
+  fileButton.addEventListener('click', () => { const p = shown; api.close(); if (p) file?.(p); });
+  close.addEventListener('click', () => api.close());
+  box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); api.close(); } });
+  box.addEventListener('keyup', (e) => e.stopPropagation());
+  const api = {
+    element: box,
+    get person() { return shown; },
+    // p is one of peopleOf(...); about is { work, home, wears, canFile } in words.
+    show(p, about) {
+      shown = p;
+      name.textContent = p.name + (p.profession ? ' · ' + p.profession : '');
+      now.textContent = 'Now: ' + p.line; now.dataset.state = p.pose;
+      where.textContent = about.work + ' ' + about.home;
+      worn.textContent = about.wears;
+      status.textContent = 'Reading the records…';
+      list.replaceChildren(); list.hidden = true;
+      fileButton.hidden = !about.canFile;
+      box.dataset.agent = p.id; box.dataset.read = 'reading'; box.hidden = false;
+      close.focus?.();
+    },
+    // record is recordOf(...), or null when the agent is no longer on staff.
+    fill(p, record) {
+      if (shown !== p) return;
+      list.replaceChildren();
+      for (const line of record?.lines ?? []) { const dt = el('dt', null, line.label), dd = el('dd', null, line.text); dd.dataset.key = line.key; list.append(dt, dd); }
+      list.hidden = !record;
+      status.textContent = !record ? 'This agent is no longer on staff.' : record.unread.length ? 'From the app\'s records. Not read: ' + record.unread.join(', ') + '.' : 'From the app\'s records, read just now.';
+      box.dataset.read = record ? (record.unread.length ? 'partly' : 'read') : 'gone';
+    },
+    close() { if (box.hidden) return; box.hidden = true; shown = null; delete box.dataset.agent; closed?.(); },
   };
   return api;
 }

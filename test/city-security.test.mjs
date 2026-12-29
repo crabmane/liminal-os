@@ -208,7 +208,7 @@ test('the city in the window has no way out of the window: no network, no script
 test('only the owner changes a city: every city operation needs the active world, and no agent tool reaches the city store', () => {
   const main = source('../src/desktop/main.js');
   const ops = [...main.matchAll(/^\s{2}(city[A-Z]\w*):/gm)].map((m) => m[1]);
-  assert.equal(ops.length, 34, 'the city operations of the main process');
+  assert.equal(ops.length, 36, 'the city operations of the main process');
   const root = /const rootActions=\[([^\]]*)\]/.exec(main)[1].split(',').map((s) => s.replaceAll("'", '').trim());
   // The view's own settings belong to this computer, not to a world. Everything else is a world's.
   assert.deepEqual(ops.filter((op) => root.includes(op)).sort(), ['cityPrefsGet', 'cityPrefsSet']);

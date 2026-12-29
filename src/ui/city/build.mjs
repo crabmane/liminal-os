@@ -1,7 +1,7 @@
 // City Hall's building tools: everything an owner can arrange, as ordinary forms. Each button is
 // one allowlisted city operation checked by the city contract in the main process; nothing here
 // writes a file or runs anything. No tool is locked: there is no currency in the city.
-import { STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, ROOM_PARTS, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior,
+import { WEAR, STYLES, PANELS, ROOMS, ROOM_KINDS, THEMES, THEME_IDS, KIT, PLACEABLE, ROOM_PARTS, BUILDING_TEMPLATES, templateOf, EXAMPLE_LAYOUTS, pluginTypes, district, typeOf, opensOf, interior,
   ZONE_IDS, districtAt, outerName, zoneOf } from '../../core/city/index.mjs';
 
 const STEP = 2; // metres a placed building moves per press
@@ -160,13 +160,29 @@ export function cityBuild({ call, act, say, node, button, row, text, box, city }
 
   // ---- where the agents work ----------------------------------------------------------------------
   if (staff.length) {
-    const rooms = all.filter((b) => interior(b)), peopleBox = box(node('h3', 'Where the agents work'), text('Each agent has a workplace by its profession. You can give it another; that changes where its character stands and sits, and nothing about what the agent may do.', true));
+    const rooms = all.filter((b) => interior(b)), peopleBox = box(node('h3', 'Where the agents work and live, and what they wear'), text('Each agent has a workplace by its profession, a home where the city houses its staff, and the clothes of its HR avatar. You can give it another workplace, a home of its own, and a top, trousers and a hat. That changes where its character stands and how it looks, and nothing about what the agent is or may do.', true));
     const list = node('ul', null, { class: 'city-posts' });
     for (const p of staff) {
       const li = node('li'), where = select('Workplace of ' + p.name, [['', 'By its profession'], ...rooms.map((b) => [b.id, b.name])], state.edits.posts?.[p.id] ?? '');
       li.dataset.agent = p.id;
       li.append(node('strong', p.name), node('span', ` · ${p.profession} · now at ${all.find((b) => b.id === p.workId)?.name ?? 'its workplace'} `), where,
         button('Move ' + p.name, () => change(() => call('cityAssign', p.id, chosen(where) || null), chosen(where) ? `${p.name} works at ${all.find((b) => b.id === chosen(where))?.name} now.` : `${p.name} works where its profession puts it.`)));
+      // A home of its own: any building. Its character stands by that door when it is off duty.
+      const home = select('Home of ' + p.name, [['', 'Where the city houses its staff'], ...all.map((b) => [b.id, b.name])], state.edits.homes?.[p.id] ?? '');
+      li.append(row(node('span', 'Lives at '), home, button('Set the home of ' + p.name, () => change(() => call('cityHome', p.id, chosen(home) || null), chosen(home) ? `${p.name} lives at ${all.find((b) => b.id === chosen(home))?.name} now.` : `${p.name} lives where the city houses its staff.`))));
+      // Clothing: each of the three is a choice or stays as the HR avatar has it.
+      const worn = state.edits.wear?.[p.id] ?? {}, asIs = ['', 'As its avatar'];
+      const top = select('Top of ' + p.name, [asIs, ...WEAR.tops.map(([name], i) => [String(i), name])], worn.top === undefined ? '' : String(worn.top));
+      const bottom = select('Trousers of ' + p.name, [asIs, ...WEAR.bottoms.map(([name], i) => [String(i), name])], worn.bottom === undefined ? '' : String(worn.bottom));
+      const hat = select('Hat of ' + p.name, [asIs, ...WEAR.hats.map(([id, name]) => [id, name])], worn.hat ?? '');
+      li.append(row(node('span', 'Wears '), top, bottom, hat, button('Dress ' + p.name, () => {
+        const wear = {};
+        if (chosen(top) !== '') wear.top = Number(chosen(top));
+        if (chosen(bottom) !== '') wear.bottom = Number(chosen(bottom));
+        if (chosen(hat) !== '') wear.hat = chosen(hat);
+        const any = Object.keys(wear).length > 0;
+        return change(() => call('cityWear', p.id, any ? wear : null), any ? `${p.name} is dressed as you chose.` : `${p.name} is dressed as its HR avatar again.`);
+      })));
       list.append(li);
     }
     peopleBox.append(list);

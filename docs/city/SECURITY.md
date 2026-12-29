@@ -8,7 +8,7 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 
 | Part | May | May not |
 |---|---|---|
-| The city in the window (`src/ui/city`, `src/core/city`) | Draw. Ask the main process for one of 34 named `city*` operations through the app's one IPC entry. | Open a file, a socket or a web address; run text as script; keep storage of its own. A test reads every city source file for these. |
+| The city in the window (`src/ui/city`, `src/core/city`) | Draw. Ask the main process for one of 36 named `city*` operations through the app's one IPC entry. | Open a file, a socket or a web address; run text as script; keep storage of its own. A test reads every city source file for these. |
 | The main process (`src/desktop/main.js`, `src/core/city-store.js`) | Save the owner's edits in the active world's `housing.db`. Read a layout file or a `.glb` model the owner picked in a system dialog. Write a layout file to a new name the owner picked. | Take a path from the window. Overwrite a file. Reach another world. Make a network request. |
 | A plugin (capability `city-buildings`) | Declare building types as data: a name, a look, floors, one line of text and at most one of the app's own panels to open. | Bring code, a screen or a permission. |
 | The Godot 3D edition | Read the shared tables and a layout file the owner picked. Show task counts the owner read by hand in the Archive's report panel. | Open the Electron edition's data, listen on a port, or save anything about the city. |
@@ -41,6 +41,15 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 - **Text from a file in a message.** A field name quoted back in a refusal is cut to 30
   characters and stripped of control and direction-changing characters.
 - **A saved city that was changed behind the app's back.** It is checked on every read like a file.
+- **An agent's home and clothing.** A home is a building id by pattern, and the store takes only
+  a building that is there. Clothing is two indexes into fixed lists and one of five hat names;
+  a colour, a file or any other field is refused, in the window's call and in a layout file alike
+  (ten more refused files in the shared fixture, which the Godot reader is tested against).
+- **An agent's record on its card.** Read-only: when a card opens the view asks for the three
+  answers the HR, class and Treasury screens are drawn from, and for nothing that writes. Every
+  name and title is cut to length and stripped of control and direction-changing characters and
+  set as text. A test feeds the card 2,197 combinations of malformed answers: it never throws
+  and never prints "undefined".
 - **Names in recorded state.** A scene writes a project's name, an agent's name or a task's title
   on a sign, a card and a list. Each is cut to length and stripped of control and
   direction-changing characters before it is shown, and is set as text, never as markup.
@@ -59,7 +68,7 @@ Tests in `test/city-security.test.mjs`, `test/city-recovery.test.mjs` and `test/
 - Every store operation called with every hostile value: none is used before it is checked, and
   the city is unchanged afterwards.
 - The city sources contain no network call, no script from text, no storage and no `require`.
-- All 34 operations exist, only the two for the view's settings work without the active world,
+- All 36 operations exist, only the two for the view's settings work without the active world,
   and no file under `src/harness` names the city store.
 - Two worlds' cities do not see each other. An exported layout holds a format, a seed, a name and
   the edits, and nothing else.
