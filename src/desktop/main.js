@@ -203,9 +203,11 @@ const api = {
   worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
     chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
+    const root=worlds.list().worlds.some((w)=>w.id===id&&!w.archived)?worlds.get(id).root:null;
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
+    if(root)hub.shutOut(root);
     return next;
   },
   worldsRestore:(id)=>worlds.restore(id),

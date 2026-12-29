@@ -12,8 +12,8 @@ const { Harness } = require('../src/harness');
 const { CAPABILITIES } = require('../src/harness/comms');
 const { removeLater } = require('./tempdir');
 
-function world() {
-  const dir = path.join(removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-comms-cli-')))), 'world');
+function world(name = 'world') {
+  const dir = path.join(removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-comms-cli-')))), name);
   const w = { dir, inside(fn, now = Date.now) { const h = new Harness(dir, { now }); try { return fn(h); } finally { h.close(); } },
     async cli(...args) { const lines = []; const code = await main([...args, '--dir', dir], (l) => lines.push(String(l))); return { code, text: lines.join('\n') }; } };
   w.project = w.inside((h) => { h.createProject({ name: 'Zephyr Reach' }); return h.createProject({ name: 'Atlas' }).id; });
@@ -35,6 +35,14 @@ test('mcp grant says what is opened, shows the secret once, and prints settings 
   assert.equal(set.args.join(' ').includes(secret), false, 'the secret goes in the environment, never on a command line that others can list');
   // Never again, in any command.
   for (const args of [['mcp', 'grants'], ['mcp'], ['mcp', 'calls'], ['status'], ['events'], ['mcp', 'revoke', 'Desk helper'], ['mcp', 'grants']]) assert.equal((await w.cli(...args)).text.includes(secret.slice(5)), false, args.join(' '));
+});
+
+test('the settings are JSON that names the real folder, also when its name holds what a terminal obeys or does not show', async () => {
+  const w = world('left\u200eto\u009bright\u{e0041}é'), r = await w.cli('mcp', 'grant', '--name', 'Desk helper', '--can', 'projects.read', '--all-projects');
+  assert.equal(fs.existsSync(path.join(w.dir, 'harness.db')), true);
+  assert.doesNotMatch(r.text, /[\u200e\u009b\u{e0041}]/u);
+  assert.ok(r.text.includes('left\\u200eto\\u009bright\\udb40\\udc41é'));
+  assert.equal(JSON.parse(r.text.slice(r.text.indexOf('{\n'))).mcpServers['liminal-os'].args.at(-1), w.dir);
 });
 
 test('all projects is a choice of its own, and a wrong grant makes nothing', async () => {

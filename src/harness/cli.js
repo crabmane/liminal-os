@@ -1631,7 +1631,8 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
       out('The secret is shown only now. Whoever has it can read what is listed above:');
       out(`  ${secret}`);
       out('Settings for a program that starts tool servers itself:');
-      out(JSON.stringify({ mcpServers: { 'liminal-os': mcp.settings(h.folder, secret) } }, null, 2));
+      // As JSON writes it: what a terminal would obey stands in a folder's name as its code, and a program reads the same name.
+      print(JSON.stringify({ mcpServers: { 'liminal-os': mcp.settings(h.folder, secret) } }, null, 2).replace(HIDDEN, (c) => c.replace(/[^]/g, (u) => '\\u' + u.charCodeAt(0).toString(16).padStart(4, '0'))));
       return 0;
     }
     case 'grants': {

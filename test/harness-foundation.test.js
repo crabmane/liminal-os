@@ -6,8 +6,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const { DatabaseSync } = require('node:sqlite');
-const { openHarnessDb, migrate, SCHEMA } = require('../src/harness/db');
+const { openHarnessDb, migrate, MIGRATIONS, SCHEMA } = require('../src/harness/db');
 const { EventLog } = require('../src/harness/events');
 const { ensureToken, authorized } = require('../src/harness/auth');
 const { serve } = require('../src/harness/server');
@@ -54,6 +56,79 @@ test('a migration that fails part way is rolled back whole, schema number includ
   assert.deepEqual(tables(db), ['one']);
   assert.equal(migrate(db, [ok, (d) => d.exec('CREATE TABLE two(x)')]), 2);
   assert.deepEqual(tables(db), ['one', 'two']);
+});
+
+// Another process that opens the world in `dir`. `ready` is when it is about to: with `lock`, when it has
+// read which schema the file has and asks for the lock to update it. Its patience is set longer than the
+// real five seconds, so that a slow machine has time to start two of these.
+function opener(t, dir, { lock = false, attach = false } = {}) {
+  const p = spawn(process.execPath, ['-e', `
+    const { DatabaseSync } = require('node:sqlite'), { writeSync } = require('node:fs'), { exec } = DatabaseSync.prototype;
+    let told = false;
+    const tell = () => { if (!told) writeSync(1, 'ready\\n'); told = true; };
+    DatabaseSync.prototype.exec = function (sql) { if (sql === 'BEGIN IMMEDIATE') tell(); return exec.call(this, sql.replace('busy_timeout=5000', 'busy_timeout=60000')); };
+    const { Harness } = require(${JSON.stringify(require.resolve('../src/harness'))});
+    if (!${lock}) tell();
+    new Harness(${JSON.stringify(dir)}, { attach: ${attach} }).close();`],
+  { stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.toUpperCase().startsWith('GIT_'))) });
+  t.after(() => p.kill());
+  let err = '';
+  p.stderr.on('data', (d) => { err += d; });
+  const ended = once(p, 'close').then(([code]) => (code === 0 ? 'opened' : err.match(/Error: .*/)?.[0] ?? `ended with ${code}`));
+  return { ended, ready: Promise.race([once(p.stdout, 'data'), ended.then((how) => assert.fail(`it ended before: ${how}`))]) };
+}
+
+test('a world that another process holds for a moment opens as soon as that one lets go', async t => {
+  const dir = tmp(t), file = path.join(dir, 'harness.db');
+  openHarnessDb(file).close();
+  const other = new DatabaseSync(file);
+  t.after(() => { if (other.isOpen) other.close(); });
+  other.exec(`PRAGMA locking_mode=EXCLUSIVE; BEGIN IMMEDIATE; PRAGMA user_version=${SCHEMA}; COMMIT`);
+  const p = opener(t, dir);
+  await p.ready;
+  await new Promise(r => setTimeout(r, 500));
+  other.close();
+  assert.equal(await p.ended, 'opened');
+});
+
+for (const behind of [1, 6]) test(`two processes that open a world ${behind} schema${behind > 1 ? 's' : ''} back at once both open it, updated once`, async t => {
+  const dir = tmp(t), file = path.join(dir, 'harness.db');
+  openHarnessDb(file, { migrations: MIGRATIONS.slice(0, -behind) }).close();
+  const first = new DatabaseSync(file);
+  t.after(() => { if (first.isOpen) first.close(); });
+  first.exec('BEGIN IMMEDIATE');
+  // The app, and a tool server beside it: both have seen the older schema before either may write.
+  const both = [opener(t, dir, { lock: true }), opener(t, dir, { lock: true, attach: true })];
+  await Promise.all(both.map((p) => p.ready));
+  assert.equal(first.prepare('PRAGMA user_version').get().user_version, SCHEMA - behind);
+  first.exec('ROLLBACK');
+  assert.deepEqual(await Promise.all(both.map((p) => p.ended)), ['opened', 'opened']);
+  assert.equal(first.prepare('PRAGMA user_version').get().user_version, SCHEMA);
+  const fresh = openHarnessDb(path.join(tmp(t), 'harness.db'));
+  t.after(() => fresh.close());
+  assert.deepEqual(tables(first), tables(fresh));
+});
+
+test('a world opens while another process changes its schema, as an update beside it does', async t => {
+  const dir = tmp(t), file = path.join(dir, 'harness.db');
+  openHarnessDb(file).close();
+  const p = spawn(process.execPath, ['-e', `
+    const db = new (require('node:sqlite').DatabaseSync)(${JSON.stringify(file)});
+    db.exec('PRAGMA busy_timeout=60000');
+    for (let told = false, end = Date.now() + 60000; Date.now() < end; told = true) { db.exec('CREATE TABLE step(x)'); db.exec('DROP TABLE step'); if (!told) require('node:fs').writeSync(1, 'ready'); }`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const ended = once(p, 'close');
+  try {
+    await once(p.stdout, 'data');
+    for (let i = 0; i < 50; i++) openHarnessDb(file).close();
+  } finally { p.kill(); await ended; }
+});
+
+test('a newer app that updates the world while this one waits to is not written over', t => {
+  const file = path.join(tmp(t), 'h.db'), db = new DatabaseSync(file), newer = new DatabaseSync(file);
+  t.after(() => { db.close(); newer.close(); });
+  const late = { prepare: (sql) => db.prepare(sql), exec: (sql) => { if (sql === 'BEGIN IMMEDIATE') newer.exec('PRAGMA user_version=3'); db.exec(sql); } };
+  assert.throws(() => migrate(late, [(d) => d.exec('CREATE TABLE one(x)')]), /uses schema 3, newer than this app understands \(1\)/);
+  assert.deepEqual([tables(db), db.prepare('PRAGMA user_version').get().user_version], [[], 3]);
 });
 
 test('typed events are validated, persisted in order and read back by cursor', t => {

@@ -638,6 +638,7 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
   "From client <name>: <title>".
 - **Revoking is for good, from the next call on.** It takes a second press. An open session is
   refused at its next call, and what the client suggested and the owner did not decide is set aside.
+  Archiving a world revokes every access to it.
 - **The page hears another process.** A client's server writes in a process of its own, so the
   window looks every two seconds for what such a process recorded and draws the page again. It
   passes on only entries of outside clients, each once.
