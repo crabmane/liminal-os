@@ -2240,6 +2240,125 @@ let app;
     check(STUDIO, false, String(e));
   }
 
+  // Enterprise District: the Media Studio, opened from the Dreamscape menu. A script is drafted by a
+  // scripted agent as a real task and approved as one exact text; a real PNG picked in the system's
+  // file dialog (stood in for here) is copied into the project, hashed, approved as one exact file and
+  // attached to a campaign piece. When its bytes change, though not its size or date, the piece can no
+  // longer be recorded as published; with the approved bytes back, it can. The app makes no picture,
+  // video or voice and says so.
+  const MEDIA = 'The Media Studio has a scripted agent draft a script as a proposal, brings in a real picture, approves exactly that file, and a campaign piece that carries it is only recorded as published while the file is still the approved one, in the real window';
+  try {
+    const call = (key, ...args) => p.evaluate(async ([k, a]) => window.mall.scopedCall((await window.mall.call('summary')).worldId, k, ...a), [key, args]);
+    const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await p.waitForTimeout(150); } };
+    const button = (name) => p.getByRole('button', { name, exact: true });
+    const sha = (file) => require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+    const state0 = await hrState(), project = state0.projects[0];
+    const scribe = await call('harnessAgentCreate', { name: 'Mediawright', profession: 'Copywriter', provider: { kind: 'scripted', demo: 'log' } });
+    await p.locator('#district-strip [data-district="dreamscape"]').click({ timeout: 10000 });
+    await click(p, 'Media Studio');
+    await p.locator('#panel section.studio').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await call('harnessMedia');
+    const add = async (kind, name, brief) => {
+      const fold = p.locator('#panel details.studio-add').last();
+      if (!(await fold.evaluate((d) => d.open))) await fold.locator('summary').click({ timeout: 10000 });
+      await p.selectOption('[aria-label="New production project"]', project.id, { timeout: 10000 });
+      await p.selectOption('[aria-label="New production kind"]', kind);
+      await p.fill('[aria-label="New production name"]', name);
+      await p.fill('[aria-label="New production brief"]', brief);
+      await click(p, 'Save new production');
+      await button('Close ' + name).waitFor({ state: 'attached', timeout: 10000 });
+      return (await call('harnessMedia')).productions.find((x) => x.name === name).id;
+    };
+    const item = (id) => call('harnessMediaItem', id);
+
+    // The text: a real task, a proposal, then the owner's own two presses.
+    const script = await add('script', 'Acceptance script', 'Thirty seconds about the opening hour.');
+    await p.locator('#panel details.studio-ask summary').click({ timeout: 10000 });
+    await p.selectOption('[aria-label="Agent to draft Acceptance script"]', scribe.id, { timeout: 10000 });
+    const label = await p.locator('[aria-label="Agent to draft Acceptance script"] option:checked').innerText();
+    await click(p, 'Ask for a draft of Acceptance script');
+    const drafted = await waitFor(async () => {
+      const x = await item(script);
+      if (x.proposal) return x;
+      const asks = (await hrState()).approvals.find((q) => q.taskId === x.proposalTaskId);
+      if (asks) await call('harnessDecide', asks.id, 'approved');
+      return null;
+    });
+    await button('Use the proposal for Acceptance script').waitFor({ state: 'attached', timeout: 10000 });
+    const proposed = (await p.locator('#panel section.studio').innerText()).toLowerCase(), bodyBefore = (await item(script)).body;
+    await click(p, 'Use the proposal for Acceptance script');
+    await click(p, 'Send Acceptance script for review');
+    await click(p, 'Approve Acceptance script as this text');
+    const textDone = await waitFor(async () => { const x = await item(script); return x.state === 'approved' ? x : null; });
+
+    // The file: first the dialog closed without a pick, then a real picture from outside the project.
+    const poster = await add('image', 'Acceptance poster', 'The poster for the opening hour.');
+    const source = path.join(out, 'acceptance poster.png');
+    await p.screenshot({ path: source, clip: { x: 0, y: 0, width: 320, height: 200 } });
+    const mediaDir = path.join(project.workspace, 'media');
+    await app.evaluate(({ dialog }) => { globalThis.__mediaDialogs = []; dialog.showOpenDialog = async (_w, o) => { globalThis.__mediaDialogs.push(o); return { canceled: true, filePaths: [] }; }; });
+    await click(p, 'Bring in a file for Acceptance poster');
+    await waitFor(() => app.evaluate(() => globalThis.__mediaDialogs.length === 1));
+    await p.waitForTimeout(300);
+    const closed = { asked: await app.evaluate(() => globalThis.__mediaDialogs[0]), copied: fs.existsSync(mediaDir), assets: (await item(poster)).assets.length };
+    await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async (_w, o) => { globalThis.__mediaDialogs.push(o); return { canceled: false, filePaths: [file] }; }; }, source);
+    await click(p, 'Bring in a file for Acceptance poster');
+    const brought = await waitFor(async () => { const x = await item(poster); return x.assets.length ? x : null; });
+    const kept = path.join(project.workspace, ...(brought?.assets[0].path ?? 'none').split('/'));
+    await click(p, 'Send Acceptance poster for review');
+    await click(p, 'Approve Acceptance poster as this file');
+    const fileDone = await waitFor(async () => { const x = await item(poster); return x.state === 'approved' ? x : null; });
+    await button('Verify Acceptance poster, version 1').scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+    await shot(p, 'media-studio');
+    const shownStudio = (await p.locator('#panel section.studio').innerText()).toLowerCase();
+    const pictures = await p.locator('#panel section.studio :is(img, video, audio, canvas, iframe)').count();
+
+    // The campaign piece that carries it.
+    const campaign = await call('harnessCampaignCreate', { name: 'Media campaign', goal: 'Checked in a real window.', projectId: project.id });
+    const piece = await call('harnessPieceAdd', campaign.id, { kind: 'post', title: 'Media piece', body: 'Come by at noon.' });
+    const pieceNow = async () => (await call('harnessCampaign', campaign.id)).list.find((x) => x.id === piece.id);
+    await click(p, 'Campaign Desk');
+    await p.locator('#panel section.campaigns').waitFor({ state: 'attached', timeout: 10000 });
+    if (await button('Open Media campaign').count()) await click(p, 'Open Media campaign');
+    await p.selectOption('[aria-label="File to attach to Media piece"]', poster, { timeout: 10000 });
+    await click(p, 'Attach the picked file to Media piece');
+    await waitFor(async () => (await pieceNow()).attachments.length === 1);
+    await click(p, 'Send Media piece for review');
+    await click(p, 'Approve Media piece as worded');
+    await button('Record Media piece as published by me').waitFor({ state: 'attached', timeout: 10000 });
+    await shot(p, 'media-on-a-piece');
+    // One byte of the file changes, and its size and date are put back: only reading it whole can tell.
+    const good = fs.readFileSync(kept), st = fs.statSync(kept), bad = Buffer.from(good);
+    bad[bad.length - 20] ^= 1;
+    fs.writeFileSync(kept, bad); fs.utimesSync(kept, st.atime, st.mtime);
+    await click(p, 'Record Media piece as published by me');
+    await p.waitForTimeout(600);
+    const refused = await pieceNow(), whyNot = await p.evaluate(() => document.getElementById('notice')?.textContent ?? '');
+    fs.writeFileSync(kept, good); fs.utimesSync(kept, st.atime, st.mtime);
+    const verified = await call('harnessMediaVerify', brought.assets[0].id);
+    await waitFor(async () => (await button('Record Media piece as published by me').count()) === 1);
+    await click(p, 'Record Media piece as published by me');
+    const published = await waitFor(async () => { const x = await pieceNow(); return x.state === 'published' ? x : null; });
+    const events = JSON.stringify((await call('harnessEvents', { latest: 400 })).filter((e) => e.type.startsWith('media.')));
+    const parts = {
+      emptyAtStart: start.productions.length === 0,
+      scriptedLabel: /mediawright \(scripted, not ai\)/i.test(label) && /proposal by mediawright \(scripted, not ai\)/.test(proposed) && drafted?.proposalScripted === true,
+      proposalIsNotTheText: bodyBefore === '' && !!drafted?.proposal,
+      textApproved: textDone?.approvalHolds === true && textDone.body === drafted.proposal,
+      closedDialogCopiesNothing: closed.asked.properties.includes('openFile') && closed.asked.filters[0].extensions.includes('png') && !closed.copied && closed.assets === 0,
+      copiedAndHashed: brought?.assets[0].path === 'media/acceptance-poster.png' && brought.assets[0].type === 'png' && brought.assets[0].sha256 === sha(source) && fs.existsSync(source),
+      fileApproved: fileDone?.approvalHolds === true && fileDone.approvedSha === brought.assets[0].sha256,
+      saysWhatItIsNot: /the app makes no image, no video and no voice itself/.test(shownStudio) && /there is no preview/.test(shownStudio) && /not configured/.test(shownStudio) && pictures === 0,
+      changedBytesRefused: refused.state === 'approved' && /changed|not hold|another|no longer/i.test(whyNot),
+      sameBytesAgain: verified.state === 'same',
+      publishedByTheOwner: published?.state === 'published' && published.attachments.length === 1 && published.attachments[0].approved === true,
+      eventsNameNothing: !/Acceptance script|Acceptance poster|acceptance-poster|opening hour/.test(events) && ['media.production', 'media.asset', 'media.proposal'].every((t) => events.includes('"' + t + '"')),
+    };
+    check(MEDIA, Object.values(parts).every(Boolean), { ...parts, notice: String(whyNot).slice(0, 200), path: brought?.assets[0].path });
+  } catch (e) {
+    check(MEDIA, false, String(e));
+  }
+
   // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
   // agent's own model on the page is the one the record holds, and opening the screen records no
   // health check, because no provider is asked anything until the owner presses Check.

@@ -1,6 +1,6 @@
 'use strict';
-// Enterprise District, phases 4d, 6b, 6c and 7c: what a restored backup may bring into the Ledger, the
-// Campaign Desk, the Web Studio and what starts a workflow. A backup is a folder of files, and anyone can edit a file. Each test makes a real
+// Enterprise District, phases 4d, 6b, 6c, 6d and 7c: what a restored backup may bring into the Ledger, the
+// Campaign Desk, the Media Studio, the Web Studio and what starts a workflow. A backup is a folder of files, and anyone can edit a file. Each test makes a real
 // world, exports it, edits the exported harness.db by hand, puts the manifest's hash right (as the
 // other backup tests do) and restores it. The model here is a stand-in function handed to the
 // real runner (a test fixture, not inference).
@@ -18,6 +18,7 @@ const { Runner } = require('../src/harness/runner');
 const { restoreLedger, LIMITS } = require('../src/harness/ledger');
 const { restoreCampaigns, wording } = require('../src/harness/campaigns');
 const { restoreSites } = require('../src/harness/web-studio');
+const { restoreMedia } = require('../src/harness/media');
 const { restoreWatches, PROBLEM } = require('../src/harness/watch');
 
 const D = (y, m, d) => Date.UTC(y, m - 1, d);
@@ -316,6 +317,117 @@ test('a restored backup brings no approved site, no check and no picture: the fi
   again(restoreSites);
   const twice = reopen();
   assert.deepEqual(twice.all('SELECT * FROM sites ORDER BY id'), before, 'a second restore changes nothing');
+});
+
+// ---- 6d · the Media Studio
+
+// A small real PNG header; each letter after it is another file.
+const PNG = (letter) => Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex'), Buffer.from(letter)]);
+const MEDIA_TABLES = ['productions', 'production_assets', 'campaign_piece_assets', 'campaigns', 'campaign_pieces'];
+
+async function mediaWorld(h) {
+  const m = h.media, c = h.campaigns, p = h.createProject({ name: 'Quay' }), elsewhere = h.createProject({ name: 'Elsewhere' });
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Slide one.' }] } });
+  const put = (rel, body) => { const to = path.join(p.workspace, ...rel.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, body); };
+  const text = (name, body, kind = 'script') => { const x = m.create({ projectId: p.id, kind, name }); return body ? m.update(x.id, { body }, x.revision) : x; };
+  const submit = (x) => m.submit(x.id, { sha: x.sha }, x.revision), approve = (x) => m.approve(x.id, { sha: x.sha }, x.revision);
+  const script = await approve(await submit(text('Approved script', 'Open on the lighthouse.')));
+  const review = await submit(text('Script in review', 'Cut to the quay.'));
+  // An approved image of two versions, attached to pieces in every state.
+  put('media/poster.png', PNG('a'));
+  let poster = m.create({ projectId: p.id, kind: 'image', name: 'Poster' });
+  poster = await m.register(poster.id, { path: 'media/poster.png' }, poster.revision);
+  put('media/poster.png', PNG('b'));
+  poster = await approve(await submit(await m.register(poster.id, { path: 'media/poster.png' }, poster.revision)));
+  const file = poster.assets.find((a) => a.approved), camp = c.create({ projectId: p.id, name: 'Spring charts' });
+  const attached = async (title) => { const x = c.addPiece(camp.id, { kind: 'post', title, body: `${title} text.` }); return m.attach(x.id, file.id, { revision: x.revision }); };
+  const approvedPiece = async (title) => { const x = await attached(title); return c.approve(x.id, c.submit(x.id, x.revision).revision); };
+  const pieces = { drafted: await attached('Drafted'), approved: await approvedPiece('Approved') };
+  const out = await approvedPiece('Out');
+  pieces.out = await m.recordPublished(out.id, { url: 'https://example.com/out' }, out.revision);
+  // Two proposals an agent's finished task wrote; the second one's task will be changed for another in the edited file.
+  const proposed = (name) => { const x = text(name, '', 'carousel'); h.finish(m.askDraft(x.id, { agentId: ada.id, ask: '' }, x.revision).taskId, 'done', { result: 'Slide one.' }); return m.get(x.id); };
+  const own = proposed('Own proposal'), borrowed = proposed('Borrowed proposal');
+  const stray = h.createTask({ projectId: elsewhere.id, agentId: ada.id, title: 'Stray', goal: 'Say hello.' });
+  h.finish(stray.id, 'done', { result: 'Slide one.' });
+  const planted = text('Planted proposal', 'Mine.');
+  assert.deepEqual([script.approvalHolds, poster.approvalHolds, review.state, poster.assets.length, own.proposal, m.attachments(pieces.approved.id)[0].approved, pieces.out.state],
+    [true, true, 'review', 2, 'Slide one.', true, 'published'], 'the world holds what the restore must take back');
+  return { p, ada, script, review, poster, file, pieces, own, borrowed, planted, stray, put };
+}
+
+test('a restored backup brings no approved production and no attached file, and only the productions and versions this app would have written', async (t) => {
+  const { made, reopen, again } = await roundTrip(t, {}, mediaWorld, (db, m) => {
+    const uid = (i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+    const insert = (table, base) => (row) => { const r = { ...base, ...row }; db.prepare(`INSERT INTO ${table}(${Object.keys(r).join(',')}) VALUES(${Object.keys(r).map(() => '?').join(',')})`).run(...Object.values(r)); };
+    const production = insert('productions', { project_id: m.p.id, kind: 'script', name: 'Forged', body: 'Forged words.', state: 'approved', approved_sha: createHash('sha256').update('Forged words.').digest('hex'), approved_at: 1, revision: 1, created_at: 1, updated_at: 1 });
+    const version = insert('production_assets', { production_id: m.poster.id, path: 'media/forged.png', sha256: 'f'.repeat(64), bytes: 34, type: 'png', version: 9, seen_mtime: 1, registered_at: 1 });
+    // Productions this app would not have written.
+    production({ id: 'not-an-id' });
+    production({ id: uid(1), project_id: GHOST });
+    production({ id: uid(2), name: 'Two\nlines' });
+    production({ id: uid(3), kind: 'image' });
+    production({ id: uid(4), body: 'x'.repeat(100001) });
+    production({ id: uid(5), revision: 1.5 });
+    production({ id: uid(6), brief: 'a\u0001b' });
+    production({ id: uid(7), kind: 'video', body: '', project_id: GHOST });
+    // One whose hash was worked out for its words: anyone can, so it stays as a draft and no more.
+    production({ id: uid(20), name: 'Rehashed' });
+    // Versions this app would not have registered: outside the project, the repository folder, not a
+    // hash, no bytes, a sound file for an image, a number twice, a file for a text and for nothing.
+    version({ id: uid(101), path: '../outside.png', sha256: '1'.repeat(64) });
+    version({ id: uid(102), path: '/etc/outside.png', sha256: '2'.repeat(64), version: 10 });
+    version({ id: uid(103), path: '.git/config.png', sha256: '3'.repeat(64), version: 11 });
+    version({ id: uid(104), sha256: 'not a hash', version: 12 });
+    version({ id: uid(105), sha256: '5'.repeat(64), version: 13, bytes: 0 });
+    version({ id: uid(106), sha256: '6'.repeat(64), version: 14, type: 'wav' });
+    version({ id: uid(107), sha256: '7'.repeat(64), version: 1, registered_at: 9e12 });
+    version({ id: uid(108), sha256: '8'.repeat(64), production_id: m.script.id });
+    version({ id: uid(109), sha256: '9'.repeat(64), production_id: uid(7) });
+    // The approval moved to the version the owner did not approve, and a file attached by hand.
+    const older = m.poster.assets.find((a) => !a.approved);
+    change(db, 'productions', 'approved_sha=?', m.poster.id, older.sha256);
+    db.prepare('INSERT INTO campaign_piece_assets(piece_id,asset_id,sha256,attached_at) VALUES(?,?,?,1)').run(m.pieces.drafted.id, older.id, older.sha256);
+    // A proposal no task wrote, and one lent from a finished task of another project.
+    change(db, 'productions', "proposal='PLANTED WORDS'", m.planted.id);
+    change(db, 'productions', "proposal='BORROWED WORDS', proposal_task_id=?", m.borrowed.id, m.stray.id);
+  });
+  const h = reopen(), m = h.media, c = h.campaigns, { script, review, poster, pieces, own, borrowed, planted } = made;
+  const kept = m.list();
+  assert.deepEqual(kept.map((x) => x.name).sort(), ['Approved script', 'Borrowed proposal', 'Own proposal', 'Planted proposal', 'Poster', 'Rehashed', 'Script in review'], 'rows the app would not have written are gone');
+  for (const x of kept) { const full = m.get(x.id); assert.deepEqual([full.state, full.approvedAt, full.approvedSha, full.approvalHolds], ['draft', null, null, false], x.name); }
+  assert.deepEqual([m.get(script.id).body, m.get(review.id).body], ['Open on the lighthouse.', 'Cut to the quay.'], 'the words are kept');
+  // What was registered stays as a record; the files themselves are not in a backup, and it says so.
+  assert.deepEqual(m.get(poster.id).assets.map((a) => [a.id, a.version, a.sha256, a.now, a.approved, a.attached]), poster.assets.map((a) => [a.id, a.version, a.sha256, 'missing', false, 0]));
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM production_assets').n, 2);
+  // No file is attached, and a piece that had one is asked about again. What went out stays a record.
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM campaign_piece_assets').n, 0);
+  const now = (x) => { const y = c.pieceMap(c.piece(x.id)); return [y.state, y.approvedAt, y.approvalHolds]; };
+  assert.deepEqual([now(pieces.drafted), now(pieces.approved), now(pieces.out)], [['draft', null, false], ['draft', null, false], ['published', null, false]]);
+  assert.equal(c.pieceMap(c.piece(pieces.out.id)).publishedUrl, 'https://example.com/out');
+  // A proposal is kept only with the finished task that wrote it.
+  assert.deepEqual([own, borrowed, planted].map((x) => { const y = m.get(x.id); return [y.proposal, y.proposalBy, y.proposalScripted]; }), [['Slide one.', 'Ada', true], ['', null, false], ['', null, false]]);
+
+  const rows = (r) => Object.fromEntries(MEDIA_TABLES.map((n) => [n, r.all(`SELECT rowid AS rid, * FROM ${n} ORDER BY rowid`)]));
+  const before = rows(h);
+  h.close();
+  again(restoreMedia);
+  const twice = reopen();
+  assert.deepEqual(rows(twice), before, 'a second restore changes nothing');
+
+  // The owner's decision is taken in this app, on a file that is here: nothing is attached before that.
+  const n = twice.media, piece = twice.campaigns.pieceMap(twice.campaigns.piece(pieces.approved.id)), at = path.join(twice.projects().find((p) => p.name === 'Quay').workspace, 'media');
+  await assert.rejects(n.attach(piece.id, made.file.id, { revision: piece.revision }), /approve/i);
+  let x = n.get(poster.id);
+  await assert.rejects(n.submit(x.id, { sha: x.sha }, x.revision), /media\/poster\.png/, 'a file that is not here is not sent for review');
+  fs.mkdirSync(at, { recursive: true });
+  fs.writeFileSync(path.join(at, 'poster.png'), PNG('b'));
+  assert.equal(n.get(poster.id).assets[0].now, 'moved_on', 'a file that is back is not called registered before it was read');
+  assert.equal((await n.verify(made.file.id)).state, 'same');
+  x = n.get(poster.id);
+  x = await n.submit(x.id, { sha: x.sha }, x.revision);
+  x = await n.approve(x.id, { sha: x.sha }, x.revision);
+  assert.equal((await n.attach(piece.id, made.file.id, { revision: piece.revision })).attachments[0].approved, true);
 });
 
 // ---- 4d · what starts a workflow

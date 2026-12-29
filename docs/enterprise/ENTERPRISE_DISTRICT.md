@@ -1020,8 +1020,8 @@ an approved wording, a page written under approval, checked, approved as files, 
 priced), and the schema 23 fixture. Each fix of the review was taken out in turn and a test
 failed every time: 61 in the records, screen and command line, 46 in the rules, 5 in the files.
 
-In the real window (`accept:ui`, Linux, 2026-12-29, on the tree with the Infinite City: 101
-checks, all passed; `npm run check` 1,114 tests, none failed, 1 skipped; `accept:city` 43 of 43):
+In the real window (`accept:ui`, Linux, 2026-12-29, on the tree with the whole Infinite City: 101
+checks, all passed; `npm run check` 1,221 tests, none failed, 1 skipped; `accept:city` 72 of 72):
 a scripted (not AI) agent writes the page with each write approved first; a second page full of
 remote images, scripts, a frame, a form, a refresh and the two hint lines is drawn by the real
 hidden window; the picture is read pixel by pixel (the script's red is absent, the no-script

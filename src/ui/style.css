@@ -674,6 +674,15 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .sites .sites-findings li{overflow-wrap:anywhere;margin:.2rem 0}
 .sites p,.sites strong,.sites span{overflow-wrap:anywhere}
 
+/* Media Studio (Enterprise District) */
+.studio details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.studio label{display:grid;gap:.2rem;margin:.35rem 0}
+.studio textarea,.studio input[type=text],.studio select{max-width:100%}
+.studio pre.studio-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.studio pre.studio-proposal{border-style:dashed}
+.studio code.studio-hash{overflow-wrap:anywhere;font-size:.85em}
+.studio p,.studio strong,.studio span{overflow-wrap:anywhere}
+
 /* Ledger (Enterprise District) */
 .ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
 .ledger label{display:grid;gap:.2rem;margin:.35rem 0}

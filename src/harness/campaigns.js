@@ -245,6 +245,17 @@ class Campaigns {
     if (!TERMINAL.includes(t.status)) return h.cancelTask(taskId, reason).length;
     return h.all('SELECT id FROM tasks WHERE parent_id=? ORDER BY created_at', taskId).reduce((n, child) => n + this.stopDraft(child.id, reason), 0);
   }
+  // For a change to a piece that is not in its own row: a file the Media Studio attaches to it or
+  // takes off it. The owner looked at the piece with the files it had, so a piece in review or
+  // approved is a draft again and its approval ends. It runs inside the caller's change.
+  reopen(id, expected) {
+    this.h.events.transaction(() => {
+      const p = this.fresh(this.piece(id), expected), looked = p.state === 'approved' || p.state === 'review';
+      if (p.state === 'published') throw Error('This piece is recorded as published. It is kept as it went out.');
+      this.touch(p, looked ? 'state=\'draft\', approved_sha=NULL, approved_at=NULL' : 'state=state', [], looked ? 'reopened' : 'changed');
+    });
+    return this.pieceMap(this.piece(id));
+  }
   step(id, expected, from, fn) {
     const h = this.h;
     h.events.transaction(() => {
@@ -273,10 +284,14 @@ class Campaigns {
   }
   // Approved → published: the owner's record that they put it out themselves, and where. The app
   // publishes nothing. Refused unless the approval is for the wording as it stands.
-  recordPublished(id, input, expected) {
+  // This code reads no file. A piece with files attached is refused unless `files` names every one
+  // of them with the hash it was attached with: the Media Studio calls this with what it just read.
+  recordPublished(id, input, expected, { files = [] } = {}) {
     only(input ?? {}, ['url'], 'A record of publishing');
     return this.step(id, expected, 'approved', (p) => {
       if (p.approved_sha !== wording(p.title, p.body)) throw Error('The approval is not for this wording. Send it for review again.');
+      const unread = this.h.all('SELECT asset_id, sha256 FROM campaign_piece_assets WHERE piece_id=?', p.id).filter((a) => !files.some((f) => f.assetId === a.asset_id && f.sha256 === a.sha256));
+      if (unread.length) throw Error(`This piece has ${unread.length === 1 ? 'an attached file that was' : `${unread.length} attached files that were`} not read again just now. Record it through the Media Studio, which reads each file first.`);
       this.touch(p, 'state=\'published\', published_at=?, published_url=?', [this.h.now(), link(input?.url)], 'published');
     });
   }

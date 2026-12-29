@@ -136,6 +136,33 @@ try {
       cli('siteApprove', 'site', 'approve', site, ...seen());
       cli('siteNew2', 'site', 'new', '--project', 'atlas', '--name', 'Second site', '--folder', 'sites/second');
     }
+    // Media Studio: a text approved by its hash, one with a scripted (not AI) proposal waiting, and a
+    // picture registered from the project's folder, approved, and attached to a piece that is a draft.
+    const production = (label, kind, name) => found(/Production ([0-9a-f]{8})/, cli(label, 'media', 'new', '--project', 'atlas', '--kind', kind, '--name', name, '--body', 'One minute, calm.').out);
+    const film = production('mediaNew', 'script', 'Harbour film');
+    if (film) {
+      // The owner submits and approves the hash that "media show" printed for what is there.
+      const agree = (label, id) => {
+        for (const verb of ['submit', 'approve']) cli(`${label}_${verb}`, 'media', verb, id, '--sha', found(/hash of (?:this text|the newest file): ([0-9a-f]{64})/, cli(`${label}Read`, 'media', 'show', id).out) || '');
+      };
+      cli('mediaText', 'media', 'text', film, '--body', 'Open on the lighthouse. Cut to the quay.');
+      agree('film', film);
+      const slides = production('mediaNew2', 'carousel', 'Tide slides');
+      if (slides) { cli('mediaDraft', 'media', 'draft', slides, '--agent', 'bo', '--body', 'Three slides.'); cli('mediaRun', 'run'); }
+      const poster = production('mediaNew3', 'image', 'Poster');
+      if (poster) {
+        const media = path.join(world, 'workspaces', 'atlas', 'media');
+        fs.mkdirSync(media, { recursive: true });
+        // The start of a PNG of one pixel: enough for the studio to know what it is.
+        fs.writeFileSync(path.join(media, 'poster.png'), Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex'));
+        cli('mediaRegister', 'media', 'register', poster, '--path', 'media/poster.png');
+        agree('poster', poster);
+        const file = found(/^ {2}([0-9a-f]{8}) {2}version 1 /m, cli('mediaShow', 'media', 'show', poster).out);
+        const spring = /Campaign ([0-9a-f]{8})/.exec(cli('campaignNew2', 'campaign', 'new', '--project', 'atlas', '--name', 'Tide week').out)?.[1];
+        const goes = spring && /Added piece ([0-9a-f]{8})/.exec(cli('pieceWithFile', 'campaign', 'piece', spring, '--kind', 'post', '--title', 'The poster is here', '--body', 'See the poster.').out)?.[1];
+        if (file && goes) cli('mediaAttach', 'media', 'attach', file, '--piece', goes);
+      }
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

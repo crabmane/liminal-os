@@ -21,6 +21,8 @@ const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { decodeCsv } = require('../harness/crm');
+const { FILE: MEDIA_FILE, STALE: MEDIA_STALE } = require('../harness/media');
+const mediaFiles = require('../harness/media-files');
 const sitePreview = require('./site-preview');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
@@ -555,6 +557,25 @@ const api = {
     if(selected.canceled||!selected.filePaths?.[0])return null;
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Web Studio and copy the site again.');
     return harness.sites.exportTo(id,selected.filePaths[0],revision);
+  },
+  // Media Studio: a file made elsewhere is picked here, in the system's own dialog, copied into the
+  // project's workspace and registered. The window never names a path, and the file that was picked
+  // stays where it is.
+  harnessMediaBringIn:async(id,revision)=>{
+    const worldId=worlds.activeId;
+    const {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const item=harness.media.get(id);
+    if(!MEDIA_FILE.includes(item.kind))throw Error('This production is a text and takes no file. Write its text instead.');
+    if(item.revision!==revision)throw Error(MEDIA_STALE);
+    const type=mediaFiles.MEDIA_KINDS[item.kind], extensions=Object.values(mediaFiles.TYPES).filter(x=>x.kind===type).flatMap(x=>x.ext);
+    const selected=await dialog.showOpenDialog(win,{title:'Pick a file for “'+item.name+'”',buttonLabel:'Bring the file in',properties:['openFile'],filters:[{name:{image:'Images',video:'Videos',audio:'Sound files'}[type],extensions}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Media Studio and bring the file in again.');
+    // Asked again: the dialog may have been open for long, and nothing is copied for a production that moved on.
+    if(harness.media.get(id).revision!==revision)throw Error(MEDIA_STALE);
+    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind});
+    try{return await harness.media.register(id,{path:got.rel},revision);}
+    catch(err){if(!err.code)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});

@@ -22,6 +22,7 @@ const CRM = require('./crm');
 const LEDGER = require('./ledger');
 const CAMPAIGNS = require('./campaigns');
 const SITES = require('./web-studio');
+const MEDIA = require('./media');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -331,7 +332,8 @@ class HarnessHub {
       harnessLibraryCited: (taskId) => use().harness.library.cited(taskId),
       // Campaign Desk: campaigns and their pieces. Nothing here publishes; an approval is for one exact wording.
       harnessCampaigns: () => { const c = use().harness.campaigns; return { campaigns: c.list(), kinds: CAMPAIGNS.KINDS, states: CAMPAIGNS.STATES, runs: CAMPAIGNS.RUNS, limits: CAMPAIGNS.LIMITS }; },
-      harnessCampaign: (id) => use().harness.campaigns.get(id),
+      // A piece says which approved media files go with it.
+      harnessCampaign: (id) => { const { campaigns, media } = use().harness, c = campaigns.get(id); return { ...c, list: c.list.map((p) => ({ ...p, attachments: media.attachments(p.id) })) }; },
       harnessCampaignCreate: (input) => use().harness.campaigns.create(input),
       harnessCampaignUpdate: (id, patch, revision) => use().harness.campaigns.update(id, patch, revision),
       harnessCampaignRemove: (id, revision) => use().harness.campaigns.remove(id, revision),
@@ -342,7 +344,8 @@ class HarnessHub {
       harnessPieceSubmit: (id, revision) => use().harness.campaigns.submit(id, revision),
       harnessPieceApprove: (id, revision) => use().harness.campaigns.approve(id, revision),
       harnessPieceSendBack: (id, input, revision) => use().harness.campaigns.sendBack(id, input, revision),
-      harnessPiecePublished: (id, input, revision) => use().harness.campaigns.recordPublished(id, input, revision),
+      // Through the Media Studio: every file attached to the piece is read again first, and must still be the approved one.
+      harnessPiecePublished: (id, input, revision) => use().harness.media.recordPublished(id, input, revision),
       harnessPieceAskDraft: (id, input, revision) => use().harness.campaigns.askDraft(id, input, revision),
       harnessPieceUseProposal: (id, revision) => use().harness.campaigns.useProposal(id, revision),
       harnessPieceDropProposal: (id, revision) => use().harness.campaigns.dropProposal(id, revision),
@@ -361,6 +364,26 @@ class HarnessHub {
       harnessSiteApprove: (id, input, revision) => use().harness.sites.approve(id, input, revision),
       harnessSiteSendBack: (id, input, revision) => use().harness.sites.sendBack(id, input, revision),
       // A copy of an approved site is made by the main process alone, into a folder picked in the system's own dialog: no action here takes a path.
+      // Media Studio: scripts, subtitles and the files the owner made elsewhere, each approved for exactly
+      // one text or one file. Nothing here makes an image, a video or a voice, and nothing is published.
+      harnessMedia: () => { const m = use().harness.media; return { productions: m.list(), kinds: { text: MEDIA.TEXT, file: MEDIA.FILE }, states: MEDIA.STATES, limits: MEDIA.LIMITS }; },
+      harnessMediaItem: (id) => use().harness.media.get(id),
+      harnessMediaCreate: (input) => use().harness.media.create(input),
+      harnessMediaUpdate: (id, patch, revision) => use().harness.media.update(id, patch, revision),
+      harnessMediaRemove: (id, revision) => use().harness.media.remove(id, revision),
+      harnessMediaCandidates: (id) => use().harness.media.candidates(id),
+      harnessMediaRegister: (id, input, revision) => use().harness.media.register(id, input, revision),
+      harnessMediaVerify: (assetId) => use().harness.media.verify(assetId),
+      harnessMediaSubmit: (id, input, revision) => use().harness.media.submit(id, input, revision),
+      harnessMediaApprove: (id, input, revision) => use().harness.media.approve(id, input, revision),
+      harnessMediaSendBack: (id, input, revision) => use().harness.media.sendBack(id, input, revision),
+      harnessMediaAskDraft: (id, input, revision) => use().harness.media.askDraft(id, input, revision),
+      harnessMediaUseProposal: (id, revision) => use().harness.media.useProposal(id, revision),
+      harnessMediaDropProposal: (id, revision) => use().harness.media.dropProposal(id, revision),
+      harnessMediaAttach: (pieceId, input, revision) => use().harness.media.attach(pieceId, input?.assetId, { revision }),
+      harnessMediaDetach: (pieceId, input, revision) => use().harness.media.detach(pieceId, input?.assetId, { revision }),
+      harnessMediaTools: () => use().harness.media.tools(),
+      // A path here is always one inside the project's workspace. A file from anywhere else is brought in by the main process alone, from the system's own dialog.
       // Ledger: the owner's record of money in and out, and an estimate of model cost at the
       // owner's own prices. Nothing here moves money or asks a provider what it charged.
       harnessLedger: (q) => { const l = use().harness.ledger, range = q ?? {}; return { ...l.list(range), summary: l.summary({ from: range.from, to: range.to }), recurring: l.recurring(), prices: l.prices(), costs: l.modelCosts({ from: range.from, to: range.to }), kinds: LEDGER.KINDS, every: LEDGER.EVERY, limits: LEDGER.LIMITS }; },

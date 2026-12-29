@@ -283,6 +283,14 @@ test('the app opens on the colony map; districts open their tools and rooms; C a
   press('Escape');
   assert.equal(heading(), '04 The Archive', 'Escape closes the tool onto the selected district');
 
+  // The Media Studio stands in the Dreamscape too.
+  strip('dreamscape').click();
+  click('Media Studio');
+  for (let i = 0; i < 400 && heading() !== 'Media Studio'; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(heading(), 'Media Studio');
+  press('Escape');
+  assert.equal(heading(), '10 The Dreamscape');
+
   // Arrow keys move between districts; E goes in.
   strip('nexus').click();
   press('ArrowDown');
