@@ -216,6 +216,8 @@ const CARD = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_
 test('left to choose, the city is Cinematic on a graphics card, drawn plainly until that look is made', async () => {
   const ui = await open({ name: CARD, fine: (n) => (n < 4 ? 'wait' : true) });
   assert.deepEqual([...ui.pick.querySelectorAll('option')].map((o) => o.value), [AUTO, ...Object.keys(PRESETS), 'flat']);
+  // The list is as wide as its longest name, and "Close city" stands after it: a longer one pushed that button under the Comms desk on Windows.
+  for (const o of ui.pick.querySelectorAll('option')) assert.ok(o.textContent.length <= 'Modern atmospheric'.length, o.textContent);
   ui.tick(3); assert.equal(ui.data().look, 'making'); assert.equal(ui.data().preset, 'ps2'); assert.equal(ui.frames.at(-1).preset, PRESETS.ps2, 'the city is on screen while it waits'); assert.equal(ui.frames.length, 3);
   ui.up.length = 0; ui.tick(1); assert.equal(ui.data().look, 'fine'); assert.equal(ui.data().preset, 'cine');
   assert.equal(new Set(ui.up.filter(([layer]) => layer === 0).map(([, mesh]) => mesh)).size, SHAPES.length, 'the city goes up again in the new look\'s shapes');

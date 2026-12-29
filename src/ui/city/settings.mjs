@@ -6,7 +6,7 @@ import { PRESETS, AUTO, AUTO_LABEL } from './scene.mjs';
 import { MODES } from './walk.mjs';
 import { PAD_HELP } from './pad.mjs';
 
-const PRESET_LABEL = (id) => (id === AUTO ? AUTO_LABEL : PRESETS[id]?.label ?? '2D map (lightest)');
+const PRESET_LABEL = (id) => (id === AUTO ? AUTO_LABEL + ' (best for this device)' : PRESETS[id]?.label ?? '2D map (lightest)');
 
 export function citySettings({ node, button, row, text, box, say, city }, start) {
   let prefs = start;

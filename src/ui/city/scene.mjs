@@ -13,7 +13,7 @@ export const PRESETS = Object.freeze({
   lite: Object.freeze({ id: 'lite', label: 'Ultra-lightweight', height: 180, snap: false, dither: false, smooth: false, windows: false, props: false, radius: 1, fog: 2.4, labels: 4 }),
 });
 // Left to choose for itself, the city is Cinematic where a graphics card draws it and Enhanced PS2 elsewhere.
-export const AUTO = 'auto', AUTO_LABEL = 'Automatic (best for this device)';
+export const AUTO = 'auto', AUTO_LABEL = 'Automatic'; // short: the list in the city's bar is as wide as its longest entry
 export const DEFAULT_PRESET = 'ps2';
 
 // The shared look table (src/core/city/looks.mjs) as renderer colours.

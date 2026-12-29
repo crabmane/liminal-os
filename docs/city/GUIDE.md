@@ -179,7 +179,7 @@ city's log. Nothing costs anything.
 
 | Preset | For |
 |---|---|
-| Automatic (best for this device) | the default: Cinematic on a graphics card, Enhanced PS2 without one and on a Raspberry Pi |
+| Automatic | the default: Cinematic on a graphics card, Enhanced PS2 without one and on a Raspberry Pi |
 | Cinematic | sun shadows, sky and clouds, real surfaces, lamps that light the street, reflections; wants a graphics card, and steps its own detail up and down to suit it |
 | Retro PS1 | 240 lines, snapped vertices, dithered colour |
 | Enhanced PS2 | 448 lines |
