@@ -97,21 +97,21 @@ reader, sound by ear, and a full independent security review.
 
 The owner's brief ends with a definition of completion and asks that completion be counted from
 verified criteria, never claimed at 100% while something is unfinished or unchecked. This is that
-count, as of M11 (v0.49.10). "Checked here" means the Linux x64 cloud container this was built
+count, as of M19 (v0.49.12). "Checked here" means the Linux x64 cloud container this was built
 in; "hosted" means this repository's GitHub Actions runners.
 
 | The brief's criterion | Where it stands | Evidence |
 |---|---|---|
 | Users can explore a persistent 3D city | Met | `accept:city`: walk, five cameras, rooms, roof, service level, subway, in the real window. |
 | Existing applications are accessible through physical buildings | Met | `test/city-core.test.mjs`: every panel the app has is opened by a named building. `accept:city` opens Command Mode and the Executive Headquarters from their buildings. |
-| Real AI employees are represented by persistent characters | Met in part | Each agent has a workplace, a seat and a state label from recorded state (`test/city-people.test.mjs`), and walks between the door and the seat when that state changes (`test/city-walks.test.mjs`, M13). Clothing, schedules and a residence are not in the city. |
+| Real AI employees are represented by persistent characters | Met in part | Each agent has a workplace, a seat and a state label from recorded state (`test/city-people.test.mjs`), walks between the door and the seat when that state changes (`test/city-walks.test.mjs`, M13), and has a card with its record, a home and clothing of the owner's choosing (`test/city-persons.test.mjs`, M17). An agent has no schedule: it is where its recorded state puts it. |
 | Users can customize and expand the city | Met in part | Buildings, parks, plazas, pedestrian streets, outer districts, themes, kit parts, imported models, layouts (`test/city-build.test.mjs`, `test/city-expand.test.mjs`), furnished rooms and building template files (`test/city-rooms.test.mjs`, M14). Roads cannot be drawn and the first twelve districts cannot be redrawn. |
 | City modifications survive application restarts | Met | `accept:city` relaunches the app and finds the rename, the settings and the remapped key. |
 | Actual operational events update the environment | Met | Windows, labels and seats follow recorded state, read when the city opens, every 15 seconds, and at once when the app announces an event of this world (`accept:city`: a hired agent is in the city within five seconds; 182 ms here). Scenes stand for recorded events since M15: a meeting, an open project office, a failed-task alert, the memory counter, the token board (`test/city-scenes.test.mjs`). Agents are not walked into the meeting room. |
 | Both conventional and spatial interfaces remain functional | Met | `accept:ui` 91 of 91; City Hall lists every building and tool. |
-| Existing functionality passes regression testing | Met here and on hosted Linux and Windows | `npm test` 952 tests here on the M16 tree; hosted Linux and Windows ran the M0 to M10 tree (880 tests); hosted macOS runs of this work had not finished when this was written. |
+| Existing functionality passes regression testing | Met here and hosted | `npm test` 982 tests here on the M19 tree (981 pass, 1 skipped by design), `accept:ui` 91 of 91. Hosted Linux x64 and arm64, Windows and both Macs ran the M11 to M17 tree green (968 tests there); M18, M19 and the review fixes are this pull request's hosted run to watch. |
 | Security and permission boundaries are enforced | Met, by the author's own review | [SECURITY.md](SECURITY.md) and its tests. A second reader covered two files of the boundary and stopped; no full independent review. |
-| Supported platforms have documented validation evidence | Met in part | Linux x64 and arm64: the city's window run from source and on the packaged folder, and the 2D city (hosted). Windows x64: from source (hosted). The packaged Windows build and macOS: the hosted jobs run the city from v0.49.10 on, and had not reported when this was written. Raspberry Pi: never run; the 2D rehearsal on hosted arm64 Linux is the nearest thing. |
+| Supported platforms have documented validation evidence | Met in part | Hosted, on the M11 to M17 tree: the city's window run passed on Linux x64 and arm64 (from source, as the 2D city, and on the packaged folder), on Windows x64 (from source and on the packaged build) and on macOS, Apple silicon and Intel (on the packaged app). Raspberry Pi: never run; the 2D rehearsal on hosted arm64 Linux is the nearest thing. No machine with a graphics card. |
 | No critical feature depends on fabricated data or simulated execution | Met | Buildings and people show recorded state or say they are scenery; tests assert the view reads nothing else and that fiction saves nothing. |
 
 **Asked for in the brief and not built.** By its section:
