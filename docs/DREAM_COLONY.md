@@ -20,6 +20,9 @@ This synchronization brings in main `259967d` without losing the Enterprise Libr
 
 Local offline direct Node regression: exact main 833 reported, 739 passed, 93 failed, 1 skipped; synchronized candidate 840 reported, 746 passed, 93 failed, 1 skipped, identical failed names. Missing cached linkedom and restricted Unix socket access remain; the mounted city/controller tests are not locally verified. Focused 17/17, CORE rehearsal, city contract and city kit freshness passed. Hosted acceptance on this exact head is required before merge. No physical display wear, Godot OLED implementation, signed package or stable release is claimed.
 
+Main `a901ecf` then added the optional 3D colony map. The synchronized candidate retains both map and OLED preferences, the low-power override, both sets of settings controls and assertions, and the map's existing rule that skips drawing while the saver dialog is open. Added a profile/restart/low-power combined-settings regression. Local focused 18/18, CORE rehearsal passed; exact baseline 848 reported/752 pass/95 fail/1 skip, candidate 856 reported/760 pass/95 fail/1 skip, identical failed names (missing linkedom and local Unix socket restrictions). App UI and native pixel checks must run on this new exact head. Earlier hosted head `bd212b1` is still running; this candidate is preserved without interrupting those jobs.
+
+
 
 ## Project Photoreality · first environment and desktop
 
@@ -514,3 +517,7 @@ A hash chain over each world's own events, with its newest value in a small file
 ## Departure
 
 An optional closing scene for **End shift and quit** in Settings. The main process holds a five-second limit, and no other way of closing the app waits for it. A task under way goes back to the queue on the next start, as after any close. It adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#departure). Tests: `test/departure.test.js`, `test/departure-ui.test.mjs`, and four window checks in `scripts/accept-departure.js`.
+
+## Colony map · the optional 3D view
+
+The owner's ask (2026-12-29 03:49Z), with a ring drawn around the colony map in a picture of the app: "Give me an optional 3d space". Read as a second way to look at that map, not as another place: the walkable 3D city is its own feature. It draws the state the flat map draws and owns none of it. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#the-colony-map-in-3d). Tests: `test/map3d-scene.test.mjs`, `test/map3d-view.test.mjs`, `test/map3d-app.test.mjs`, and one window check in `scripts/accept-ui.js`.
