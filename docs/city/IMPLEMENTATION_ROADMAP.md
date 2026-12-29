@@ -206,3 +206,7 @@ real screen reader, ambient sound by ear, the observer between two running editi
 - Every city tool is also reachable from an ordinary menu without walking.
 - Performance numbers are measured and dated, with the machine named. No target is reported as a result.
 - A finished milestone merges when its hosted checks are green (the owner's standing choice of 28 December 2026). No release and no spend without the owner.
+
+### One-change boarding follow-up (PR #286)
+
+Hosted mounted tests on `89dbcfd` found that Creative's old 1.5 m arrival position is 0.5 m from a generated vacant building door but 1.5 m from the monorail lift. The usual nearest-interaction rule correctly selected the building, so pressing E did not reopen the ride menu. The ride and fast-travel landing now prefer the old position when it actually selects the lift, otherwise use a bounded set of clear approach points checked by the same street interaction rules and the existing collision checks. If all approaches are obstructed, the normal collision-aware fallback remains. The 33 default-seed stops, Creative's reproduced competing-door geometry and blocked-approach fallback passed pure real-geometry tests. The mounted regression still boards both legs, now also requiring the actual transfer lift target and visible second menu. Native/mounted validation remains pending; no locked dependency was downloaded locally.
