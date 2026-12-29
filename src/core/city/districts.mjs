@@ -71,6 +71,7 @@ export const DISTRICTS = Object.freeze([
       L('marketing-agency', 'marketing_agency', [1, 1, 1]),
       L('customer-service', 'customer_service', [1, 1, 2]),
       L('executive-suite', 'executive_suite', [1, 1, 3]),
+      L('web-studio', 'web_studio', [2, 1, 0]),
     ]),
   D('agent', '03', 'Agent District', [0, 1], 'residential', 'housing', '#ffd27a', '#46524c',
     'Where AI agents live and work: apartments, offices, recruitment, training and team rooms.',

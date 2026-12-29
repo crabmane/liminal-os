@@ -28,6 +28,7 @@ export const TYPES = Object.freeze({
   treasury: T('Treasury', 'brutalist', 7, panel('treasury'), 'Budgets, usage and costs.'),
   marketing_agency: T('Marketing Agency', 'studio', 5, panel('campaigns'), 'Campaigns and their pieces. Nothing is published from the app.'),
   ledger_office: T('Ledger Office', 'brutalist', 3, panel('ledger'), 'The organization\'s own entries of money in and out, and an estimate of model cost from your prices.'),
+  web_studio: T('Web Studio', 'studio', 4, panel('web'), 'Websites as folders of files: checked, drawn with scripts off, and approved as exactly those files. Nothing is published.'),
   customer_service: T('Customer Service Center', 'glass', 4, panel('crm'), 'The organization\'s own contacts and follow-ups. Nothing is sent to a contact.'),
   executive_suite: T('Executive Approval Office', 'tower', 12, panel('approvals'), 'Approval queue and autonomy levels.', { live: 'approvals' }),
   training_academy: T('AI Training Academy', 'lab', 4, panel('academy'), 'Instructions, corrections and evaluations.', { live: 'agents' }),
