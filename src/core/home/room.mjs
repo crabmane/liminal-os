@@ -213,11 +213,15 @@ export function validPicture(v) {
 // ---- the PC's own look ----------------------------------------------------------------------------
 export const PAPERS = Object.freeze([['skyline', 'Night skyline'], ['dunes', 'Ember dunes'], ['grid', 'Horizon grid'], ['rain', 'Window rain'], ['static', 'Soft static'], ['plain', 'Plain']].map(([id, name]) => Object.freeze({ id, name })));
 export const ACCENTS = Object.freeze([['amber', 'Amber', '#f2c14e'], ['mint', 'Mint', '#7fe0b0'], ['orchid', 'Orchid', '#e08ae6'], ['ice', 'Ice', '#8fc7f7'], ['ember', 'Ember', '#f4805a'], ['bone', 'Bone', '#e8dcc6']].map(([id, name, hex]) => Object.freeze({ id, name, hex })));
-export const DEFAULT_DESK = Object.freeze({ name: 'NIGHTDESK', paper: 'skyline', accent: 'amber', scan: true, picture: null, icons: Object.freeze({}) });
+// look and light are the room's own: seen in 3D or 2D, and how richly the 3D view is lit.
+export const LOOKS = Object.freeze(['3d', '2d']), LIGHTS = Object.freeze(['auto', 'fine', 'simple']);
+export const DEFAULT_DESK = Object.freeze({ name: 'NIGHTDESK', paper: 'skyline', accent: 'amber', scan: true, picture: null, icons: Object.freeze({}), look: '3d', light: 'auto' });
 export function validDesk(v) {
   keysOf(v, Object.keys(DEFAULT_DESK), 'the PC\'s settings');
   one(PAPERS, v.paper, 'wallpaper'); one(ACCENTS, v.accent, 'colour');
   if (typeof v.scan !== 'boolean') throw Error('The screen lines are on or off.');
+  if (!LOOKS.includes(v.look)) throw Error('The room is seen in 3D or in 2D.');
+  if (!LIGHTS.includes(v.light)) throw Error('Choose a listed kind of light.');
   if (v.picture !== null && (typeof v.picture !== 'string' || !PIC_ID.test(v.picture))) throw Error('Choose one of your pictures.');
   keysOf(v.icons, Object.keys(v.icons ?? {}), 'the icon places');
   const icons = {};
@@ -225,7 +229,7 @@ export function validDesk(v) {
     if (!/^[a-z][a-z0-9:]{0,19}$/.test(id) || Object.keys(icons).length >= 120 || !Array.isArray(at) || at.length !== 2 || !at.every((n) => Number.isInteger(n) && n >= 0 && n < 100)) throw Error('An icon has a place on the desktop.');
     icons[id] = [at[0], at[1]];
   }
-  return { name: line(v.name, 'The PC\'s name', 16), paper: v.paper, accent: v.accent, scan: v.scan, picture: v.picture, icons };
+  return { name: line(v.name, 'The PC\'s name', 16), paper: v.paper, accent: v.accent, scan: v.scan, picture: v.picture, icons, look: v.look, light: v.light };
 }
 // ---- notes ----------------------------------------------------------------------------------------
 export function validNote(v) {

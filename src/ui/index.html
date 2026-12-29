@@ -6,6 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none';">
 <title>LIMINAL OS</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home/home.css">
+<link rel="stylesheet" href="home/pc.css">
+<link rel="stylesheet" href="home/apps.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -50,6 +53,7 @@
   <button id="stop" class="stop">Stop new jobs</button>
 </header>
 <main class="station">
+  <section id="home-layer" class="home-layer" hidden></section>
   <section class="world" aria-labelledby="world-title">
     <h1 id="world-title" class="sr-only">Liminal Station</h1>
     <button hidden id="sky-badge" title="Weather"></button><div class="canvas"><div id="sky-layer" hidden aria-hidden="true"></div><svg id="mall-map" viewBox="0 0 720 460" tabindex="0" role="img" aria-label="The Dream Colony seen from above. The colony map shows twelve districts around the Nexus, joined by skybridges and two rail lines; the local view shows the floor you can walk: the atrium, the Crew Neighborhood and the generated wings. Drag or use WASD to pan, the wheel or plus and minus to zoom, arrow keys to move the selection, E to go in and C to switch between the two. The directory below reaches every district and building."></svg><section id="city-layer" class="city-layer" hidden aria-label="The Infinite City"></section></div>
@@ -62,6 +66,7 @@
       <div class="tabs">
         <button id="map-toggle" type="button" class="dock-button">Local view</button>
         <button id="city-open" type="button" class="dock-button" aria-pressed="false">City</button>
+        <button id="home-open" type="button" class="dock-button" aria-pressed="false">My room</button>
         <button id="desktop-open" type="button" class="dock-button">Desktop</button>
         <button id="command-open" type="button" class="dock-button">Command Mode</button>
         <button id="colony-open" type="button" class="dock-button">Colony</button>
