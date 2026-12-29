@@ -50,7 +50,7 @@ export function createCine(gl, { tile = 1024 } = {}) {
   const use = (name) => { cur = programs[name]; gl.useProgram(cur); unit = 0; };
   const f1 = (n, v) => gl.uniform1f(at(cur, n), v), i1 = (n, v) => gl.uniform1i(at(cur, n), v), f2 = (n, a, b) => gl.uniform2f(at(cur, n), a, b), f3 = (n, v) => gl.uniform3f(at(cur, n), v[0], v[1], v[2]), f4 = (n, a, b, c, d) => gl.uniform4f(at(cur, n), a, b, c, d), m4 = (n, v) => gl.uniformMatrix4fv(at(cur, n), false, v);
   const tex = (n, t, target = T2, sampler = null) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, t); gl.bindSampler(unit, sampler); gl.uniform1i(at(cur, n), unit); unit++; };
-  make('bake', BAKE.vs, BAKE.fs); make('solid', SOLID_VS, SOLID_FS); make('depth', DEPTH_VS, DEPTH_FS); make('drops', passes.DROPS_VS, passes.DROPS_FS);
+  for (const [n, fs] of Object.entries(BAKE)) make(n, quad.vs, fs); make('solid', SOLID_VS, SOLID_FS); make('depth', DEPTH_VS, DEPTH_FS); make('drops', passes.DROPS_VS, passes.DROPS_FS);
   for (const [n, fs] of [['air', passes.AIR_FS], ['panorama', passes.PANORAMA_FS], ['irradiance', passes.IRRADIANCE_FS], ['hollow', passes.HOLLOW_FS], ['smooth', passes.SMOOTH_FS], ['haze', passes.HAZE_FS], ['light', passes.LIGHT_FS], ['settle', passes.SETTLE_FS], ['down', passes.DOWN_FS], ['up', passes.UP_FS], ['meter', passes.METER_FS], ['film', passes.FILM_FS]]) make(n, quad.vs, fs);
   // The look is ready when every program is compiled and every surface is made. Asked once a frame;
   // each time it does a little, and the city keeps the look it had until then.
@@ -62,10 +62,10 @@ export function createCine(gl, { tile = 1024 } = {}) {
     if (!maker) {
       if (parallel) { let all = true; for (const [name, { p }] of Object.entries(asked)) if (took[name] === undefined) { if (gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)) took[name] = since(); else all = false; } if (!all) return false; }
       for (const [name, a] of Object.entries(asked)) { programs[name] = finish(gl, a, name); place.set(programs[name], new Map()); took[name] ??= since(); }
-      for (let i = 0; i < 16; i++) gl.bindSampler(i, null); maker = surfaceMaker(gl, programs.bake, tile); return false;
+      for (let i = 0; i < 16; i++) gl.bindSampler(i, null); maker = surfaceMaker(gl, programs, tile); return false;
     }
     if (!maker.step()) return false;
-    surfaces = { color: maker.color, detail: maker.detail }; took.surfaces = since(); gl.deleteProgram(programs.bake); return true;
+    surfaces = { color: maker.color, detail: maker.detail }; took.surfaces = since(); for (const n of Object.keys(BAKE)) { gl.deleteProgram(programs[n]); delete programs[n]; } return true;
   }
   const blank = gl.createVertexArray();
   const picture = (w, h, fmt, filter = gl.LINEAR, levels = 1, wrapX = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(T2, t); gl.texStorage2D(T2, levels, fmt, w, h); gl.texParameteri(T2, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : filter); gl.texParameteri(T2, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(T2, gl.TEXTURE_WRAP_S, wrapX); gl.texParameteri(T2, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return { t, w, h, levels }; };
