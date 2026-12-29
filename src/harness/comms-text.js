@@ -33,5 +33,7 @@ function hiddenFiles(h, projectId) {
   }
   return out;
 }
+// The commits that hidden tasks made. A commit's subject can say whom a task was about, like a file's name.
+const hiddenCommits = (h) => h.all(`${HIDDEN} SELECT json_extract(data,'$.sha') AS sha FROM events WHERE type='git.commit' AND task_id IN (SELECT id FROM hidden)`).map((r) => r.sha);
 
-module.exports = { say, clean, whole, oneLine, NO_PROJECT, HIDDEN, flat, hiddenFiles };
+module.exports = { say, clean, whole, oneLine, NO_PROJECT, HIDDEN, flat, hiddenFiles, hiddenCommits };

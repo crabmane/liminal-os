@@ -19,7 +19,7 @@ const path = require('node:path');
 const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const tools = require('./tools');
 const { keptTokens } = require('./auth');
-const { flat, hiddenFiles } = require('./comms-text');
+const { flat, hiddenFiles, hiddenCommits } = require('./comms-text');
 
 const KIND = Object.freeze({ 'file.changed': 'file', 'repo.commit': 'commit', webhook: 'webhook' });
 const EVERY_MS = Object.freeze({ file: 10000, commit: 15000 });
@@ -183,6 +183,12 @@ function tellable(h, w, note) {
   const files = Object.entries(note.files ?? {}).filter(([p]) => !off.has(flat(p)));
   return files.length ? { count: files.length, files: Object.fromEntries(files) } : null;
 }
+// The same for the subject of a commit that a hidden task made. The commit itself still counts.
+const UNSAID = '(subject kept back: made by a task that holds a contact\'s record)';
+function veiled(h, note) {
+  const off = note.commits?.length ? hiddenCommits(h) : [];
+  return off.length ? { ...note, commits: note.commits.map(([short, subject]) => [short, off.some((sha) => sha.startsWith(short)) ? UNSAID : subject]) } : note;
+}
 // How each kind looks. read() gives what is there now, same() compares two of those, and note()
 // says what changed, or null when nothing that may start a run did.
 const LOOK = Object.freeze({
@@ -208,7 +214,7 @@ const LOOK = Object.freeze({
       const own = new Set(since.commits.length ? h.all("SELECT json_extract(data,'$.sha') sha FROM events WHERE type='git.commit' AND json_extract(data,'$.by')='workflow'").map((r) => r.sha) : []);
       const commits = since.commits.filter((c) => !own.has(c.sha.slice(0, 12)));
       const count = since.count - (since.commits.length - commits.length), mask = masker(h);
-      return count > 0 || since.rewritten ? { count, rewritten: since.rewritten, commits: commits.map((c) => [c.short, line(mask(c.subject))]) } : null;
+      return count > 0 || since.rewritten ? veiled(h, { count, rewritten: since.rewritten, commits: commits.map((c) => [c.short, line(mask(c.subject))]) }) : null;
     },
     join: (a, b) => ({ count: a.count + b.count, rewritten: a.rewritten || b.rewritten, commits: [...b.commits, ...a.commits].slice(0, MAX_COMMITS) }),
   },
@@ -408,6 +414,7 @@ class Watches {
         if (!w?.enabled || x?.pending_at == null) return;
         taken();
         if (note && x.kind === 'file') note = tellable(h, w, note); // a task may have become a hidden one since the look
+        if (note && x.kind === 'commit') note = veiled(h, note);
         if (!note) return; // a note that cannot be read, or nothing in it that a run may be told
         this.tell(w, x.kind, 'started', { count: note.count ?? note.calls });
         this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path, masker(h)), 'event');

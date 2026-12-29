@@ -69,6 +69,48 @@ test('a file that a contact draft wrote starts no workflow, so no run carries it
   assert.equal(runs().length, 1);
   assert.doesNotMatch(everything(), /voss/i);
 });
+test('the subject of a commit that a contact draft made is kept back from the run it starts', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-commit-')), clock = { now: Date.UTC(2027, 0, 20, 12) };
+  removeLater(dir);
+  const h = new Harness(dir, { now: () => clock.now }), asks = [['write_file', { path: 'letter.md', content: 'Dear Mara, hello.' }], ['git_commit', { message: 'Letter to Mara Voss' }]];
+  const r = new Runner(h, { chat: async (config, request) => {
+    const goal = String(request.messages.find((x) => x.role === 'user').content), next = /^Write a short draft/.test(goal) ? asks[request.messages.filter((x) => x.role === 'assistant').length] : null;
+    return { text: 'Seen.', toolCalls: next ? [{ id: 'c' + next[0], name: next[0], arguments: next[1] }] : [], model: 'qwen3:8b', usage: { input: 10, output: 5, estimated: false } };
+  } });
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Sales' }), folder = h.project(project.id).workspace;
+  h.dev.init(project.id);
+  const ada = h.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  h.autonomy.set(ada.id, 5, h.autonomy.of(ada.id).revision);
+  const flow = h.automation.create({ name: 'On commit', projectId: project.id, trigger: { on: 'repo.commit' }, steps: [{ id: 'look', kind: 'agent', agentId: ada.id, goal: 'Look at what was committed.\n{{input}}' }] });
+  const turn = () => { for (let k = 0; k < 4; k++) { clock.now += 20000; for (let i = 0; i < 4; i++) h.automation.tick(); } }, runs = () => h.automation.runs({ workflowId: flow.id });
+  turn();
+  const asking = h.crm.draft(h.crm.add(MARA).id, { agentId: ada.id, projectId: project.id, ask: 'A short hello.' });
+  for (let i = 0; i < 2; i++) { await until(() => h.approvals().length === 1); h.decide(h.approvals()[0].id, 'approved'); await until(() => !h.approvals().length); }
+  await until(() => h.task(asking.taskId).status === 'done');
+  assert.equal(h.dev.log(project.id, { limit: 1 })[0].subject, 'Letter to Mara Voss');
+  assert.equal(h.get("SELECT task_id AS id FROM events WHERE type='git.commit' ORDER BY id DESC LIMIT 1").id, asking.taskId, 'a commit names the task it came from');
+  fs.writeFileSync(path.join(folder, 'tides.md'), 'Low at six.');
+  h.dev.commit(project.id, 'Tide table for June');
+  turn();
+  await until(() => runs()[0]?.status === 'done');
+  const said = JSON.stringify([h.automation.productionReport(runs()[0].id), h.tasks().filter((x) => x.id !== asking.taskId)]);
+  assert.match(said, /2 new commits/);
+  assert.match(said, /Tide table for June/);
+  assert.match(said, /subject kept back/);
+  assert.doesNotMatch(said, /Mara|Voss/);
+  // A task that is filed on a contact only after its commit was noticed.
+  const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Plain', goal: 'Say when low tide is.' });
+  await until(() => h.task(plain.id).status === 'done');
+  fs.writeFileSync(path.join(folder, 'more.md'), 'x');
+  const c = h.dev.commit(project.id, 'Call Voss back', { by: 'agent', author: 'Ada (agent)', agentId: ada.id, taskId: plain.id });
+  h.run('UPDATE workflow_watch SET pending_at=?, pending_note=? WHERE workflow_id=?', clock.now, JSON.stringify({ count: 1, rewritten: false, commits: [[c.short, 'Call Voss back']] }), flow.id);
+  h.run('INSERT INTO crm_draft_tasks(task_id) VALUES(?)', plain.id);
+  turn();
+  await until(() => runs().length === 2 && runs()[0].status === 'done');
+  assert.doesNotMatch(JSON.stringify(h.automation.productionReport(runs()[0].id)), /Voss/);
+});
 function world(t, { now } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crm-'));
   removeLater(dir);

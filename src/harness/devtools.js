@@ -342,7 +342,7 @@ class DevTools {
     return { commits: this.commits(ws, [`-n${Math.max(1, Math.min(100, limit | 0 || 20))}`, range]), count, rewritten: kin === 1 };
   }
   // Stages everything and commits. The author is the agent, the workflow or the user's own Git name.
-  commit(projectId, message, { by = 'user', author = null } = {}) {
+  commit(projectId, message, { by = 'user', author = null, agentId = null, taskId = null } = {}) {
     const p = this.repoOf(projectId);
     if (typeof message !== 'string' || !MESSAGE.test(message.trim())) throw Error('Write a commit message (1–500 characters).');
     const tooBig = this.stage(p.workspace), big = new Set(tooBig.map(f => f.path));
@@ -356,7 +356,7 @@ class DevTools {
     this.unread(p.workspace, big.size ? this.moved(p.workspace).filter(f => big.has(f)) : [], this.gitEnv(), (env) =>
       this.git(p.workspace, ['-c', `user.name=${name.replace(/[<>\n]/g, '')}`, '-c', `user.email=${email.replace(/[<>\n\s]/g, '')}`, 'commit', '-q', '--no-verify', '-m', message.trim()], { env }));
     const sha = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
-    this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by });
+    this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by }, { agentId, taskId });
     return { sha, short: sha.slice(0, 7), files, message: message.trim(), tooBig };
   }
   // The commits since the repository started (or was imported) as one mailbox patch, for
@@ -573,7 +573,7 @@ class DevTools {
     }
     if (name === 'git_commit') {
       const agent = this.h.agent(t.agentId);
-      const c = this.commit(t.projectId, args.message, { by: 'agent', author: `${agent.name} (agent)` });
+      const c = this.commit(t.projectId, args.message, { by: 'agent', author: `${agent.name} (agent)`, agentId: t.agentId, taskId: t.id });
       return `Committed ${c.short}: ${c.message} (${count(c.files)}).${c.tooBig.length ? '\n' + tools.redact(leftOut(c.tooBig)) : ''}`;
     }
     throw Error(`${name} does not run here.`);

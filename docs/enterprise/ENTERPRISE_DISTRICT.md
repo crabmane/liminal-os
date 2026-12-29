@@ -705,7 +705,8 @@ owner, which the protocol allows. The high one and the ones that changed how it 
   now has a limit of calls a minute, and the log gets one entry an hour for each way its calls end, up
   to a limit a day.
 - **The name of a file from a contact's draft reached a client** through a workflow that starts when a
-  file changes. Such a file starts no workflow.
+  file changes. Such a file starts no workflow. A commit that such a task makes still starts one, and
+  its subject is kept back from the run.
 - **An archived world was still open to clients.** Archiving now revokes every access to it, and two
   processes can open one older world at the same moment.
 - **An approval on the command line did not check what had been read.** It now needs the mark that the
