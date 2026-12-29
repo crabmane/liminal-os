@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { HomeStore } = require('../core/home-store');
 const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
@@ -83,7 +84,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),home:new HomeStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -274,6 +275,22 @@ const api = {
   factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
   factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
   factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
+  // The owner's own room and its PC: furniture, pictures, notes and settings of the active world. A message
+  // written to an agent there is made with harnessTaskCreate like any other task; homeTalkKeep only remembers it.
+  homeState:()=>tools().home.state(),
+  homeChange:(ops)=>tools().home.change(ops),
+  homeIdea:(id)=>tools().home.idea(id),
+  homeUndo:()=>tools().home.undo(),
+  homeRedo:()=>tools().home.redo(),
+  homeStartOver:()=>tools().home.startOver(),
+  homeDesk:(change)=>tools().home.setDesk(change),
+  homePictureSave:(picture)=>tools().home.savePicture(picture),
+  homePictureRemove:(id)=>tools().home.removePicture(id),
+  homeNoteSave:(note)=>tools().home.saveNote(note),
+  homeNoteRemove:(id)=>tools().home.removeNote(id),
+  homeTalks:(agentId)=>tools().home.talks(agentId),
+  homeTalkKeep:(taskId,agentId,message)=>tools().home.keepTalk(taskId,agentId,message),
+  homeTalkForget:(agentId)=>tools().home.forgetTalks(agentId),
   // Crew Quarters: real job records and saved pairings from the harness, beside the off-duty story from the colony save.
   crewQuarters:()=>crewDesk().crewQuarters(),
   crewPair:(input)=>crewDesk().crewPair(input),

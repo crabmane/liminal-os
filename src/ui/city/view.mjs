@@ -829,6 +829,8 @@ export function cityView(ctx) {
   function frame(now) {
     if (!active) return;
     raf = win.requestAnimationFrame?.(frame) ?? 0;
+    // Something lies over the whole view (the owner's room): nothing moves or is drawn until it is gone.
+    if (ctx.covered?.()) { last = -1; return; }
     // A slow frame still covers its real time (up to a quarter second), so a weak device walks
     // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
     if (last < 0) { last = now; fpsAt = now; }
