@@ -1943,7 +1943,7 @@ let app;
     const parts = {
       waiting: new RegExp('waiting for you \\(' + office.items.length + '\\)', 'i').test(shownOffice),
       decided: new RegExp('decided \\(' + office.history.length + '\\)', 'i').test(shownOffice),
-      newestShown: !newest || shownOffice.toLowerCase().includes((newest.agentName + ' · ' + newest.tool.replaceAll('_', ' ') + ' · task “' + newest.taskTitle + '”').toLowerCase()),
+      newestShown: !newest || shownOffice.toLowerCase().includes((newest.agentName + (newest.scripted ? ' (scripted, not AI)' : '') + ' · ' + newest.tool.replaceAll('_', ' ') + ' · task “' + newest.taskTitle + '”').toLowerCase()),
       rule: /it cannot be reused, and it grants nothing beyond it/i.test(shownOffice),
     };
     check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', Object.values(parts).every(Boolean), { ...parts, waitingCount: office.items.length, decidedCount: office.history.length });
