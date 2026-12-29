@@ -499,6 +499,9 @@ class Automation {
     if (s.kind === 'agent') {
       let task;
       try {
+        // A run that a schedule or a trigger started may only use agents the owner cleared for that.
+        const held = r.trigger === 'manual' ? null : h.autonomy.scheduledRefusal(s.agentId);
+        if (held) throw Error(held);
         task = h.createTask({ projectId: def.projectId, agentId: s.agentId, title: clip(`${def.name} · ${s.title}`, 80), goal: this.render(s.goal, r, def, rows),
           priority: s.priority, budget: s.timeoutMinutes ? { maxMs: s.timeoutMinutes * 60000 } : undefined });
       } catch (e) {

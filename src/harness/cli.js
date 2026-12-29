@@ -41,6 +41,26 @@ Commands
   task context <task id>          what the next model call would hold, part by part (estimates)
   priority <task id> low|normal|high   move a queued task in the queue
   department add --name N | department list
+  hr file <agent> | hr ranks | hr title <agent> [--title T]
+  hr review <agent> commended|noted|corrected [--message NOTE] [--task ID]
+  hr rank <agent> <0-9>             the owner names a rank, up to what verified work supports; it grants nothing
+  hr levels | hr level <agent> <0-5>   autonomy: how far an agent may go; only you change it
+  hr suspend <agent> | hr reinstate <agent>   a suspended agent takes no new task and starts none it has queued
+  academy list [--none] | academy show <id> | academy corrections
+  academy add <instruction|procedure|correction> --layer L [--owner N] --title T --body B
+                                  L is colony, department, project or agent; later tasks are given it to read
+  academy edit <id> [--title T] [--body B] | academy retire <id> | academy restore <id> | academy from-review <review id>
+                                  reading only: no model is trained or tuned, and no permission changes
+  treasury report | treasury limits
+  treasury limit --layer agent|department|organization [--owner N] --every day|month|total --max-tokens N
+  treasury unlimit <limit id>     limits are in tokens and pause work before the next model call; no price is known
+  org show | org found --name N [--body MISSION] [--input IDENTITY_JSON]
+  org set [--name N] [--body MISSION] [--input IDENTITY_JSON]
+  org add <kind> --title T [--body B] [--input DATA_JSON] [--department N] [--project N]
+                                  kind: objective, product, customer, brand, procedure, policy, kpi, budget
+  org list [kind] [--none]        records of the organization (--none: the archived ones)
+  org edit <record id> [--title T] [--body B] [--input DATA_JSON] | org archive <record id> | org restore <record id>
+                                  figures are the owner's own entries; a budget here is a plan, not a cap
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
   usage                           recorded task use and historical dispatch-department ledger
@@ -202,6 +222,128 @@ function memoryCommand(h, sub, rest, o, out) {
 }
 
 // repo status|init|import|diff|log|commit|patch <project>
+// The Treasury: recorded token use, and the owner's limits that pause work.
+function treasuryCommand(h, sub = 'report', rest, o, out) {
+  const t = h.treasury;
+  const row = (l) => `${short(l.id)}  ${(l.scope === 'organization' ? 'organization' : `${l.scope} ${l.ownerName ?? '(removed)'}`).padEnd(24)} ${l.period.padEnd(6)} ${l.used} of ${l.tokens} tokens${l.estimated ? ' (partly estimated)' : ''}${l.reached ? '  PAUSING WORK' : ''}`;
+  switch (sub) {
+    case 'report': {
+      const r = t.report();
+      if (o.json) { out(JSON.stringify(r, null, 2)); return 0; }
+      const line = (name, x) => out(`  ${name.padEnd(22)} today ${String(x.day.tokens).padStart(9)}   this month ${String(x.month.tokens).padStart(10)}   in total ${String(x.total.tokens).padStart(11)}`);
+      out('Recorded tokens'); line('Organization', r.organization);
+      for (const d of r.departments) line('Dept ' + d.name, d);
+      for (const a of r.agents) line(a.name + (a.onStaff ? '' : ' (former)'), a);
+      out('Cost: unknown. ' + r.note); return 0;
+    }
+    case 'limits': { const list = t.limits(); if (!list.length) out('No limits.'); for (const l of list) out(row(l)); return 0; }
+    case 'limit': {
+      const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments() }[o.layer];
+      if (o.layer === 'organization' && o.owner !== undefined) throw Error('--owner does not go with --layer organization: that limit covers everyone.');
+      const input = { scope: o.layer, ownerId: owners ? byName(owners, o.owner, o.layer).id : null, period: o.every, tokens: whole(o['max-tokens'], 'max-tokens') };
+      const cur = t.limits().find(l => l.scope === input.scope && l.ownerId === input.ownerId && l.period === input.period);
+      out(row(t.setLimit(input, cur?.revision))); return 0;
+    }
+    case 'unlimit': { const hits = t.limits().filter(l => rest[0] && l.id.startsWith(rest[0])); if (hits.length !== 1) throw Error(`No single limit "${rest[0] || ''}".`); t.removeLimit(hits[0].id, hits[0].revision); out('Removed.'); return 0; }
+    default: throw Error('Use: treasury report|limits|limit|unlimit (see help)');
+  }
+}
+
+// The Training Academy: standing instructions that later tasks are given to read.
+function academyCommand(h, sub = 'list', rest, o, out) {
+  const a = h.academy;
+  const pick = (id) => {
+    const hits = [...a.list(), ...a.list({ retired: true })].filter(x => id && x.id.startsWith(id));
+    if (hits.length !== 1) throw Error(hits.length ? `"${id}" matches ${hits.length} instructions; give more of the id.` : `No instruction "${id || ''}".`);
+    return hits[0];
+  };
+  const row = (x) => `${short(x.id)}  ${x.kind.padEnd(11)} ${(x.scope === 'colony' ? 'everyone' : `${x.scope} ${x.ownerName ?? '(removed)'}`).padEnd(22)} v${x.version}  given to ${x.uses} task(s)  ${x.title}${x.status === 'retired' ? '  (retired)' : ''}`;
+  switch (sub) {
+    case 'list': { const list = a.list({ retired: !!o.none }); if (!list.length) out('No instructions.'); for (const x of list) out(row(x)); out('Agents read these at the start of each task. No model is trained or tuned.'); return 0; }
+    case 'show': { const x = a.get(pick(rest[0]).id); if (o.json) { out(JSON.stringify(x, null, 2)); return 0; } out(row(x)); out(x.body); for (const v of x.versions) out(`  earlier v${v.version}: ${v.title}`); return 0; }
+    case 'corrections': { const list = a.corrections(); if (!list.length) out('No corrections with a note.'); for (const c of list) out(`${c.reviewId}  ${c.agentName}: ${c.note.split('\n')[0]}${c.instructionId ? '  (already an instruction)' : ''}`); return 0; }
+    case 'add': {
+      const owners = { agent: h.all('SELECT id, name FROM agents ORDER BY created_at'), department: h.departments(), project: h.projects() }[o.layer];
+      if (o.layer === 'colony' && o.owner !== undefined) throw Error('--owner does not go with --layer colony: that instruction is for everyone.');
+      const x = a.add({ kind: rest[0], scope: o.layer, ownerId: o.layer === 'colony' ? null : owners ? byName(owners, o.owner, o.layer).id : undefined, title: o.title, body: o.body });
+      out(`Saved ${short(x.id)}  "${x.title}".`); return 0;
+    }
+    case 'edit': { const cur = pick(rest[0]); const x = a.update(cur.id, { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }, cur.version); out(`Saved ${short(x.id)} (version ${x.version}).`); return 0; }
+    case 'retire': case 'restore': { const cur = pick(rest[0]); const x = a.retire(cur.id, cur.version, sub === 'retire'); out(`${short(x.id)} is ${x.status}.`); return 0; }
+    case 'from-review': { const x = a.fromReview(rest[0]); out(`Saved ${short(x.id)}  "${x.title}" for ${x.ownerName}.`); return 0; }
+    default: throw Error('Use: academy list|show|corrections|add|edit|retire|restore|from-review (see help)');
+  }
+}
+
+// Personnel files. Experience is counted from finished, approved and checked work; a rank is only a name.
+function hrCommand(h, sub = 'ranks', rest, o, out) {
+  const p = h.personnel;
+  const who = () => byName(h.all('SELECT id, name FROM agents ORDER BY created_at'), rest[0], 'agent').id;
+  const show = (f) => {
+    out(`${f.name} · ${f.title || f.profession} · ${f.rank.name}${f.onStaff ? '' : ' · former staff'}`);
+    out(`Experience ${f.xp.total} from verified work: ${Object.entries(f.xp.count).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    if (f.xp.scriptedTasks) out(`${f.xp.scriptedTasks} scripted (not AI) task(s) earn no experience.`);
+    out(f.next ? `Supports ${f.eligible.name}; ${f.next.name} needs ${f.next.short} more.` : `Supports ${f.eligible.name}, the top of the ladder.`);
+    for (const r of f.reviews.slice(0, 10)) out(`  ${new Date(r.at).toISOString().slice(0, 10)} ${r.rating}${r.note ? ': ' + r.note : ''}`);
+    out(`Autonomy level ${f.autonomy.level}: ${f.autonomy.name}. ${f.autonomy.allows}${f.autonomy.suspended ? ' SUSPENDED.' : ''}`);
+    out('A title and a rank are names on this file. They change no tool, approval, budget or permission.');
+  };
+  switch (sub) {
+    case 'ranks': { const l = p.ladder(); for (const r of l.ranks) out(`${r.index}  ${r.name.padEnd(20)} ${r.needs}`); out('Points: ' + Object.entries(l.points).map(([k, n]) => `${k} ${n}`).join(', ')); return 0; }
+    case 'file': { const f = p.file(who()); if (o.json) out(JSON.stringify(f, null, 2)); else show(f); return 0; }
+    case 'title': { const id = who(); show(p.setTitle(id, o.title ?? '', p.file(id).revision)); return 0; }
+    case 'review': { const id = who(); show(p.review(id, { rating: rest[1], note: o.message, ...(o.task ? { taskId: o.task } : {}) })); return 0; }
+    case 'rank': { const id = who(); show(p.setRank(id, /^\d$/.test(rest[1] ?? '') ? Number(rest[1]) : -1, p.file(id).revision)); return 0; }
+    case 'levels': { for (const l of h.autonomy.ladder()) out(`${l.level}  ${l.name}. ${l.allows}`); return 0; }
+    case 'level': { const id = who(); h.autonomy.set(id, /^\d$/.test(rest[1] ?? '') ? Number(rest[1]) : -1, p.file(id).revision); show(p.file(id)); return 0; }
+    case 'suspend': case 'reinstate': { const id = who(); h.autonomy.suspend(id, p.file(id).revision, sub === 'suspend'); show(p.file(id)); return 0; }
+    default: throw Error('Use: hr file|ranks|title|review|rank|levels|level|suspend|reinstate (see help)');
+  }
+}
+
+// The organization this world runs as: its profile and what it has written down about itself.
+function orgCommand(h, sub = 'show', rest, o, out) {
+  const g = h.org;
+  const json = (label) => { if (o.input === undefined) return undefined; try { return JSON.parse(o.input); } catch { throw Error(`--input is ${label} written as JSON.`); } };
+  const pick = (id) => {
+    const hits = [...g.records(), ...g.records({ archived: true })].filter(r => id && r.id.startsWith(id));
+    if (hits.length !== 1) throw Error(hits.length ? `"${id}" matches ${hits.length} records; give more of the id.` : `No organization record "${id || ''}".`);
+    return hits[0];
+  };
+  const row = (r) => `${short(r.id)}  ${r.kind.padEnd(9)} ${r.title}${Object.keys(r.data).length ? '  ' + JSON.stringify(r.data) : ''}${r.status === 'archived' ? '  (archived)' : ''}`;
+  switch (sub) {
+    case 'show': {
+      const v = g.view();
+      if (o.json) { out(JSON.stringify({ ...v, records: g.records() }, null, 2)); return 0; }
+      if (!v.founded) { out('This world has no organization yet. Use: org found --name N'); return 0; }
+      out(`${v.name}${v.identity.tagline ? ' — ' + v.identity.tagline : ''}`);
+      out(`Organization ${v.id} (revision ${v.revision})`);
+      if (v.mission) out(`Mission: ${v.mission}`);
+      out(`${v.counts.agents} agent(s), ${v.counts.departments} department(s), ${v.counts.projects} project(s)`);
+      out('Records: ' + Object.entries(v.counts.records).map(([k, n]) => `${k} ${n}`).join(', '));
+      return 0;
+    }
+    case 'found': { const v = g.found({ name: o.name, mission: o.body, ...(o.input === undefined ? {} : { identity: json('the identity') }) }); out(`Founded ${v.name} (${v.id}).`); return 0; }
+    case 'set': {
+      const v = g.update({ ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { mission: o.body }), ...(o.input === undefined ? {} : { identity: json('the identity') }) }, g.view().revision);
+      out(`Saved ${v.name} (revision ${v.revision}).`); return 0;
+    }
+    case 'add': {
+      const r = g.addRecord({ kind: rest[0], title: o.title, body: o.body, data: json('the record data'),
+        departmentId: o.department ? byName(h.departments(), o.department, 'department').id : null, projectId: o.project ? byName(h.projects(), o.project, 'project').id : null });
+      out(`Saved ${short(r.id)}  ${r.kind} "${r.title}".`); return 0;
+    }
+    case 'list': { const list = g.records({ kind: rest[0] ?? null, archived: !!o.none }); if (!list.length) out('No records.'); for (const r of list) out(row(r)); return 0; }
+    case 'edit': {
+      const cur = pick(rest[0]);
+      const r = g.updateRecord(cur.id, { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }), ...(o.input === undefined ? {} : { data: json('the record data') }) }, cur.revision);
+      out(`Saved ${short(r.id)} (revision ${r.revision}).`); return 0;
+    }
+    case 'archive': case 'restore': { const cur = pick(rest[0]); const r = g.archiveRecord(cur.id, cur.revision, sub === 'archive'); out(`${short(r.id)} is ${r.status}.`); return 0; }
+    default: throw Error('Use: org show|found|set|add|list|edit|archive|restore (see help)');
+  }
+}
+
 async function repoCommand(h, sub, rest, o, out) {
   const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
   switch (sub) {
@@ -365,6 +507,21 @@ function line(h, e) {
   const text = {
     'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.priority && d.priority !== 'normal' ? ` (${d.priority} priority)` : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
     'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
+    'hr.title': () => d.title ? `title set to "${d.title}"` : 'title cleared',
+    'hr.reviewed': () => `reviewed by the owner: ${d.rating}`,
+    'hr.autonomy': () => `autonomy level ${d.from} to ${d.to}, set by the owner`,
+    'hr.suspended': () => d.suspended ? 'suspended by the owner' : 'reinstated by the owner',
+    'hr.rank': () => `rank ${d.from} to ${d.to} at ${d.xp} experience`,
+    'academy.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}" (v${d.version})`,
+    'academy.retired': () => `${d.retired ? 'retired' : 'restored'} instruction "${d.title}"`,
+    'academy.applied': () => `given ${d.count} standing instruction(s) to read`,
+    'treasury.limit': () => d.removed ? `spending limit removed (${d.scope}, ${d.period})` : `spending limit set: ${d.tokens} tokens per ${d.period} (${d.scope})`,
+    'treasury.paused': () => `work paused at a spending limit: ${d.used} of ${d.tokens} tokens (${d.scope}, ${d.period})`,
+    'treasury.resumed': () => `spending limit no longer holds work (${d.scope}, ${d.period})`,
+    'org.created': () => `organization ${d.name} founded`,
+    'org.updated': () => `organization ${d.name} updated (${Object.keys(d.fields).join(', ')})`,
+    'org.record.saved': () => `${d.created ? 'wrote' : 'revised'} ${d.kind} "${d.title}"`,
+    'org.record.archived': () => `${d.archived ? 'archived' : 'restored'} ${d.kind} "${d.title}"`,
     'department.created': () => `department ${d.name} opened`,
     'department.removed': () => `department ${d.name} closed`,
     'agent.department': () => d.department ? `joined ${d.department}` : 'left its department',
@@ -709,6 +866,10 @@ async function main(argv, out = console.log) {
         out(`Added department ${h.createDepartment({ name: o.name }).name}.`);
         return 0;
       }
+      case 'org': return orgCommand(h, sub, rest, o, out);
+      case 'hr': return hrCommand(h, sub, rest, o, out);
+      case 'treasury': return treasuryCommand(h, sub, rest, o, out);
+      case 'academy': return academyCommand(h, sub, rest, o, out);
       case 'assign': {
         const a = byName(h.agents(), o.agent, 'agent');
         const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');

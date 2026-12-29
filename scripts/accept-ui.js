@@ -13,6 +13,7 @@
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
 const { completeFirstArrival, confirmArrivalDoesNotReplay } = require('./accept-arrival');
+const { tryDeparture } = require('./accept-departure');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { standInDiscord } = require('./stand-in-discord.js');
@@ -1740,6 +1741,135 @@ let app;
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
 
+  // Opens a form that sits in a disclosure, whichever way the page drew it. Waits for the
+  // disclosure itself, then reads whether it is open, so a slow first draw cannot be mistaken for a closed form.
+  const openForm = async (cls) => {
+    const d = p.locator('#panel details.' + cls);
+    await d.waitFor({ state: 'attached', timeout: 10000 });
+    if (!(await d.evaluate(el => el.open))) await d.locator('summary').click({ timeout: 10000 });
+  };
+
+  // Enterprise District: Ren's personnel file in the same HR Department. Four commendations support
+  // the first rank; promoting changes the name on the file and nothing about what Ren may do.
+  try {
+    const book = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPersonnel'));
+    const renBefore = (await hrState()).agents.find(a => a.id === chosenHire), tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#panel [data-personnel="' + chosenHire + '"] summary').click({ timeout: 10000 });
+    const lockedAtFirst = await p.getByRole('button', { name: 'Promote Ren to Junior Associate', exact: true }).isDisabled();
+    for (let i = 0; i < 4; i++) {
+      await p.fill('[aria-label="Review note for Ren"]', 'Checked in a real window, ' + (i + 1) + '.', { timeout: 10000 });
+      await click(p, 'Commend Ren');
+    }
+    await click(p, 'Promote Ren to Junior Associate');
+    const file = (await book()).files[chosenHire], renAfter = (await hrState()).agents.find(a => a.id === chosenHire), shownFile = await p.locator('#panel [data-personnel="' + chosenHire + '"]').innerText();
+    const parts = {
+      lockedAtFirst,
+      counted: file.xp.total === 60 && file.xp.count.commendations === 4 && file.reviews.length === 4,
+      promoted: file.rank.index === 1 && file.rank.name === 'Junior Associate',
+      shown: /junior associate/i.test(shownFile) && /change no tool, approval, budget or permission/i.test(shownFile),
+      // The owner lowers how far Ren may go from the same file; the harness holds the new level.
+      levelSet: await (async () => {
+        await p.selectOption('[aria-label="Autonomy level for Ren"]', '2');
+        await click(p, 'Set level for Ren');
+        const set = (await book()).files[chosenHire].autonomy;
+        return set.level === 2 && set.name === 'Drafting and local preparation' && !set.suspended;
+      })(),
+      grantedNothing: JSON.stringify([renAfter.provider, renAfter.departmentId, renAfter.leadId, renAfter.profession]) === JSON.stringify([renBefore.provider, renBefore.departmentId, renBefore.leadId, renBefore.profession]) &&
+        (await hrState()).tasks.length === tasksBefore,
+    };
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('A personnel file counts commendations, supports one rank and promotes in the real window, granting nothing', false, String(e));
+  }
+
+  // Enterprise District: the Training Academy, from the same HR Department. An instruction is saved
+  // and then retired again, so the checks after this one run as they did before.
+  try {
+    const academy = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessAcademy'));
+    await click(p, 'Training Academy');
+    await openForm('academy-add');
+    await p.fill('[aria-label="New instruction title"]', 'Dates first', { timeout: 10000 });
+    await p.fill('[aria-label="New instruction words"]', 'Start every note with the date.');
+    await click(p, 'Save instruction');
+    const saved = (await academy()).instructions.find(x => x.title === 'Dates first'), shownAcademy = await p.locator('#panel').innerText();
+    await shot(p, 'training-academy');
+    await click(p, 'Retire Dates first');
+    const after = await academy();
+    const parts = {
+      saved: !!saved && saved.scope === 'colony' && saved.version === 1 && saved.status === 'active',
+      shown: /dates first/i.test(shownAcademy) && /no model is trained or tuned/i.test(shownAcademy),
+      retired: after.instructions.length === 0 && after.retired.some(x => x.title === 'Dates first'),
+    };
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Training Academy saves and retires a standing instruction in the real window and says it trains no model', false, String(e));
+  }
+
+  // Enterprise District: the Treasury, from the Observatory's menu. A limit far above anything this
+  // run records is set and removed again, so no check after this one is held back by it.
+  try {
+    const treasury = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessTreasury'));
+    const usageSeen = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessUsage'));
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Treasury');
+    await p.locator('#panel table.treasury-use').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await treasury(), shownTreasury = await p.locator('#panel').innerText();
+    // The organization's row as the page draws it: today, this month, in total, each from the record,
+    // and nothing after the last figure on that row.
+    const shownRow = new RegExp('the organization\\s+' + ['day', 'month', 'total'].map(k => Number(before.report.organization[k].tokens).toLocaleString('en-US') + (before.report.organization[k].estimated ? ' \\(est\\.\\)' : '')).join('[ \\t]+') + '[ \\t]*(\\n|$)', 'i');
+    await openForm('treasury-add');
+    await p.fill('[aria-label="New limit in tokens"]', '900000000', { timeout: 10000 });
+    await click(p, 'Save new limit');
+    const set = (await treasury()).limits.find(l => l.scope === 'organization' && l.period === 'month');
+    await shot(p, 'treasury');
+    await click(p, 'Remove limit for The organization, each month');
+    const after = await treasury(), recorded = await usageSeen();
+    const total = Object.values(recorded.agents).reduce((n, a) => n + (a.tokensIn ?? 0) + (a.tokensOut ?? 0), 0);
+    const parts = {
+      shown: /cost: unknown/i.test(shownTreasury) && /no amount of money is shown/i.test(shownTreasury),
+      matchesTheRecord: before.report.organization.total.tokens === total,
+      pageShowsTheRecord: shownRow.test(shownTreasury),
+      set: !!set && set.tokens === 900000000 && set.reached === false && set.used === before.report.organization.month.tokens,
+      removed: after.limits.length === before.limits.length,
+    };
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', Object.values(parts).every(Boolean), { ...parts, total, shownTotal: before.report.organization.total.tokens });
+  } catch (e) {
+    check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.
+  // Founding the organization and writing a record go through the real window, bridge and harness.
+  try {
+    const orgNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessOrg'));
+    const workBefore = await hrState();
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Executive Headquarters');
+    const wasFounded = (await orgNow()).founded;
+    if (!wasFounded) {
+      await p.fill('[aria-label="Organization name"]', 'Acceptance Works', { timeout: 10000 });
+      await p.fill('[aria-label="Mission"]', 'Checked in a real window.');
+      await click(p, 'Found organization');
+    }
+    await p.locator('#panel summary', { hasText: 'Add to policies' }).click({ timeout: 10000 });
+    await p.fill('[aria-label="New policy title"]', 'Nothing ships unreviewed', { timeout: 10000 });
+    await click(p, 'Save new policy');
+    await shot(p, 'executive-headquarters');
+    const org = await orgNow(), workAfter = await hrState(), shown = await p.locator('#panel').innerText();
+    const policy = org.records.find(r => r.kind === 'policy' && r.title === 'Nothing ships unreviewed');
+    // The page's headings are drawn in capitals, so what is shown is compared without regard to case.
+    const seen = (x) => shown.toLowerCase().includes(String(x).toLowerCase());
+    const parts = {
+      founded: org.founded && /^[0-9a-f-]{36}$/.test(org.id) && (wasFounded || org.name === 'Acceptance Works'),
+      saved: !!policy && policy.revision === 1,
+      shown: seen(org.name) && seen('Nothing ships unreviewed') && seen('Policies (' + org.counts.records.policy + ')'),
+      startedNothing: workAfter.tasks.length === workBefore.tasks.length && workAfter.agents.length === workBefore.agents.length,
+    };
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work',
+      Object.values(parts).every(Boolean), { ...parts, wasFounded, tasks: [workBefore.tasks.length, workAfter.tasks.length] });
+  } catch (e) {
+    check('Executive Headquarters founds the organization and saves a record in the real window, starting no work', false, String(e));
+  }
+
   // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As
   // above, only the system's file dialog is stood in for; the panel, the bridge and the harness are real.
   const crewFile = path.join(out, 'godot-crew.json');
@@ -1881,6 +2011,8 @@ let app;
       cleared?.body?.cmd === 'SET_ACTIVITY' && !('activity' in cleared.body.args) && gone?.gone === true, { cleared, gone, quitMs: Date.now() - quitAt });
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
+
+  await tryDeparture({ launch, closeForRelaunch, check, shot, errors, onApp: (opened) => { app = opened; } });
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);

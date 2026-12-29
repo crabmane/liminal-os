@@ -336,10 +336,12 @@ class DevTools {
     const h = this.h, c = this.checkRow(checkId), p = h.project(c.project_id), args = JSON.parse(c.args);
     if (this.live.size >= MAX_RUNNING) throw Error(`${MAX_RUNNING} checks are already running. Wait for one to finish.`);
     const id = randomUUID(), started = h.now(), command = show(c.program, args);
+    // A check an agent's task ran is recorded against that task and agent, so the result stays traceable after old runs are pruned.
+    const owner = taskId ? { taskId, agentId: h.get('SELECT agent_id FROM tasks WHERE id=?', taskId)?.agent_id ?? null } : {};
     h.events.transaction(() => {
       h.run("INSERT INTO check_runs(id,check_id,project_id,name,command,by,task_id,run_id,step_id,status,pid,started_at) VALUES(?,?,?,?,?,?,?,?,?,'running',?,?)",
         id, c.id, p.id, c.name, command, by, taskId, runId, stepId, process.pid, started);
-      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by });
+      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by }, owner);
     });
     let settle;
     const done = new Promise(r => { settle = r; });
@@ -354,7 +356,7 @@ class DevTools {
         if (h.db.isOpen) {
           h.events.transaction(() => {
             h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
-            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms });
+            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms }, owner);
             this.prune(c.id);
             onDone?.(this.checkRun(id));
           });

@@ -63,7 +63,7 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation }) {
+export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation, endShift, replayDeparture }) {
   const out = node('div', null, { class: 'settings' });
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
@@ -152,7 +152,7 @@ export async function settingsPanel({ call, say, node, button, row, text, weathe
   out.append(gpu);
 
   const cinematic = node('fieldset', null, { 'data-setting': 'cinematics' });
-  cinematic.append(node('legend', 'Arrival and orientation'));
+  cinematic.append(node('legend', 'Arrival, orientation and departure'));
   const journeyInputs = {};
   const journeyNotice = text('Loading arrival preferences…', true);
   journeyNotice.setAttribute('role', 'status');
@@ -194,9 +194,9 @@ export async function settingsPanel({ call, say, node, button, row, text, weathe
     const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label)); return l;
   };
   cinematic.append(journeyCheck('cinematic-opening', 'Play the full arrival on first launch', 'opening'),
-    journeyCheck('cinematic-closing', 'Play the departure when supported', 'closing'),
+    journeyCheck('cinematic-closing', 'Play the departure when you choose End shift and quit', 'closing'),
     journeyCheck('cinematic-tutorial', 'Offer Employee Orientation', 'tutorial'),
-    journeyCheck('cinematic-reduced', 'Use the shortened, low-motion arrival', 'shortened'));
+    journeyCheck('cinematic-reduced', 'Use the shortened, low-motion arrival and departure', 'shortened'));
   const replay = button('Replay arrival', () => saveJourney({ openingSeen: false }, true));
   const resume = resumeOrientation ? button('Resume Employee Orientation', async () => {
     if (!out.isConnected || surface.saving || surface.loading || !surface.journey) return;
@@ -205,6 +205,10 @@ export async function settingsPanel({ call, say, node, button, row, text, weathe
   }) : null;
   cinematic.append(row(replay));
   if (resume) cinematic.append(row(resume));
+  if (endShift && replayDeparture) {
+    cinematic.append(row(button('End shift and quit', endShift), button('Replay departure', replayDeparture)),
+      text('End shift and quit closes the app. The departure takes about four seconds, can be cut short, and never runs past five. Closing the window or quitting from the system is always immediate. Text you typed but did not save is not kept, and running tasks stop.', true));
+  }
   cinematic.append(journeyNotice);
   surface.latest = out;
   surface.views.set(out, drawJourney);

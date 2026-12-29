@@ -156,6 +156,66 @@ const MIGRATIONS = Object.freeze([
     ALTER TABLE agents ADD COLUMN class_id TEXT;
     ALTER TABLE agents ADD COLUMN class_revision TEXT;
   `),
+  // 11: the organization this world runs as (Enterprise District). A world is already one
+  // organization's separate folder and database, so the profile is a single row, and its written
+  // records (objectives, products, customers, brand, procedures, policies, KPIs, budgets) live
+  // beside it. A removed department or project leaves the record and only clears its link.
+  (db) => db.exec(`
+    CREATE TABLE org_profile(
+      one INTEGER PRIMARY KEY CHECK(one=1), id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, mission TEXT NOT NULL DEFAULT '',
+      identity TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE org_records(
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL CHECK(kind IN ('objective','product','customer','brand','procedure','policy','kpi','budget')),
+      title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}',
+      department_id TEXT REFERENCES departments(id) ON DELETE SET NULL, project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX org_records_kind ON org_records(status, kind, created_at);
+  `),
+  // 12: the personnel file (Enterprise District). A job title and a rank are names on the file and
+  // grant nothing; reviews are the owner's own words. Experience is counted from the record and is
+  // never stored, so there is no column for it. The index serves that count.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN title TEXT;
+    ALTER TABLE agents ADD COLUMN rank INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE agents ADD COLUMN file_revision INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE agent_reviews(
+      id TEXT PRIMARY KEY, agent_id TEXT NOT NULL REFERENCES agents(id), task_id TEXT REFERENCES tasks(id),
+      rating INTEGER NOT NULL CHECK(rating IN (-1,0,1)), note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+    CREATE INDEX agent_reviews_by ON agent_reviews(agent_id, created_at);
+    CREATE INDEX events_agent ON events(agent_id, type, id);
+  `),
+  // 13: autonomy levels and suspension (Enterprise District). Level 5 is what every agent could
+  // already do, so a world saved earlier behaves as it did; only the owner changes a level.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN autonomy INTEGER NOT NULL DEFAULT 5 CHECK(autonomy BETWEEN 0 AND 5);
+    ALTER TABLE agents ADD COLUMN suspended_at INTEGER;
+  `),
+  // 14: the Training Academy (Enterprise District). Standing instructions with their earlier
+  // wordings, and which wording each task was given. Reading, not model training.
+  (db) => db.exec(`
+    CREATE TABLE instructions(
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN ('colony','department','project','agent')), owner_id TEXT,
+      kind TEXT NOT NULL CHECK(kind IN ('instruction','procedure','correction')),
+      title TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','retired')),
+      version INTEGER NOT NULL DEFAULT 1, review_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX instructions_scope ON instructions(status, scope, owner_id, updated_at);
+    CREATE TABLE instruction_versions(
+      instruction_id TEXT NOT NULL, version INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, changed_at INTEGER NOT NULL,
+      PRIMARY KEY(instruction_id, version));
+    CREATE TABLE instruction_uses(
+      task_id TEXT NOT NULL REFERENCES tasks(id), instruction_id TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(task_id, instruction_id));
+  `),
+  // 15: the Treasury's spending limits (Enterprise District), in tokens, for an agent, a department
+  // or the organization, over a day, a month or in total. The index serves the count of recorded use.
+  (db) => db.exec(`
+    CREATE TABLE spend_limits(
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN ('agent','department','organization')), owner_id TEXT,
+      period TEXT NOT NULL CHECK(period IN ('day','month','total')), tokens INTEGER NOT NULL CHECK(tokens>=0),
+      revision INTEGER NOT NULL DEFAULT 1, paused_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX events_type ON events(type, at);
+  `),
 ]);
 
 function refuseNewer(db, known) {
@@ -192,4 +252,22 @@ function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
   } catch (e) { try { db?.close(); } catch {} throw damaged(e); }
 }
 
-module.exports = { openHarnessDb, migrate, tx, MIGRATIONS, SCHEMA: MIGRATIONS.length };
+// Rows of a database that may have been edited by hand (a restored backup). SQLite can hold an
+// integer that JavaScript cannot represent exactly, and reading one as a number throws. Here such
+// a value becomes NaN and the row is marked bad, so the caller can reset or drop it instead of
+// failing the whole restore. `rid` (a rowid selected for a later UPDATE or DELETE) is left as read.
+const MAX_INT = BigInt(Number.MAX_SAFE_INTEGER);
+function untrusted(db, sql, ...args) {
+  const st = db.prepare(sql);
+  st.setReadBigInts(true);
+  return st.all(...args).map((r) => {
+    let bad = false;
+    for (const k of Object.keys(r)) {
+      if (typeof r[k] !== 'bigint' || k === 'rid') continue;
+      if (r[k] >= -MAX_INT && r[k] <= MAX_INT) r[k] = Number(r[k]); else { r[k] = NaN; bad = true; }
+    }
+    return Object.assign(r, { bad });
+  });
+}
+
+module.exports = { openHarnessDb, migrate, tx, untrusted, MIGRATIONS, SCHEMA: MIGRATIONS.length };

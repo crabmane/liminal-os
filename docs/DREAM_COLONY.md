@@ -12,6 +12,8 @@ The cover applies to the app content, including the classic desktop. It leaves t
 
 [Build prompt](prompts/OLED-MODE.md) · Tests cover local preference validation, inactivity, approvals and input. Electron acceptance checks the rendered black pixels, keyboard focus and restoration of Palm Court settings. Physical panel wear has not been measured.
 
+Integration on 2026-12-29 incorporates main `7a5da79` (Enterprise Headquarters, Academy, Treasury and departure controls preserved). Source display and idle focused tests passed 14/14, and the offline rehearsal passed. In the restricted local environment, the exact main baseline was 584 pass, 67 fail, 1 skip; the synchronized candidate was 588 pass, 67 fail, 1 skip with identical failed test names (missing cached linkedom and Unix socket restrictions). Native Electron CI on the synchronized head is required before merge; the prior passing hosted OLED checks are not proof for this head.
+
 ## Project Photoreality · first environment and desktop
 
 [Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.
@@ -501,3 +503,7 @@ Quests, focus sessions, recorded commands, activity by place, opening hours and 
 ## Record seal
 
 A hash chain over each world's own events, with its newest value in a small file beside the database and a code the user can keep elsewhere. It only reads the event log; it adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#record-seal). Tests: `test/record-seal.test.js`, and one window check in `scripts/accept-ui.js`.
+
+## Departure
+
+An optional closing scene for **End shift and quit** in Settings. The main process holds a five-second limit, and no other way of closing the app waits for it. A task under way goes back to the queue on the next start, as after any close. It adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#departure). Tests: `test/departure.test.js`, `test/departure-ui.test.mjs`, and four window checks in `scripts/accept-departure.js`.
