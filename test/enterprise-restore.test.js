@@ -1,6 +1,6 @@
 'use strict';
-// Enterprise District, phases 6b and 6c: what a restored backup may bring into the Ledger and the
-// Campaign Desk. A backup is a folder of files, and anyone can edit a file. Each test makes a real
+// Enterprise District, phases 6b, 6c and 7c: what a restored backup may bring into the Ledger, the
+// Campaign Desk and the Web Studio. A backup is a folder of files, and anyone can edit a file. Each test makes a real
 // world, exports it, edits the exported harness.db by hand, puts the manifest's hash right (as the
 // other backup tests do) and restores it. The model here is a stand-in function handed to the
 // real runner (a test fixture, not inference).
@@ -17,6 +17,7 @@ const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const { restoreLedger, LIMITS } = require('../src/harness/ledger');
 const { restoreCampaigns, wording } = require('../src/harness/campaigns');
+const { restoreSites } = require('../src/harness/web-studio');
 
 const D = (y, m, d) => Date.UTC(y, m - 1, d);
 const NOON = Date.UTC(2027, 0, 20, 12);
@@ -243,4 +244,72 @@ test('a restored backup keeps only the campaigns and pieces this app would have 
   // The owner can go on working with what is left.
   assert.equal(r.campaigns.updatePiece(after.Loose.id, { body: 'Loose, reworded.' }, after.Loose.revision).body, 'Loose, reworded.');
   assert.deepEqual(r.campaigns.removePiece(after.Planted.id, after.Planted.revision), { removed: true, cancelled: 0 });
+});
+
+// ---- 7c · the Web Studio
+
+test('a restored backup brings no approved site, no check and no picture: the files are not in a backup, so every site is a draft again', async (t) => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'src', 'harness', 'site-templates', 'plain', 'index.html'), 'utf8');
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('stand-in picture')]);
+  const { made, reopen, again } = await roundTrip(t, {}, async (h) => {
+    const s = h.sites, p = h.createProject({ name: 'Quay' });
+    const put = (folder) => { fs.mkdirSync(path.join(p.workspace, folder), { recursive: true }); fs.writeFileSync(path.join(p.workspace, folder, 'index.html'), page); };
+    // The drawing is a stand-in: the real one is the app window's.
+    s.render = async (req) => ({ png, width: req.width, height: 667, served: 1, blocked: 0, blank: false });
+    const through = async (name, folder, upTo) => {
+      let x = s.create({ projectId: p.id, name, folder });
+      put(folder);
+      if (upTo === 'draft') return x;
+      x = s.check(x.id);
+      const shot = await s.preview(x.id, { page: 'index.html', width: 375 });
+      x = s.submit(x.id, { sha: x.now.sha }, x.revision);
+      if (upTo === 'approved') x = s.approve(x.id, { sha: x.now.sha }, x.revision);
+      return { ...x, shot: shot.id };
+    };
+    const approved = await through('Approved site', 'site', 'approved'), review = await through('In review', 'sites/review', 'review'), draft = await through('Draft', 'sites/draft', 'draft');
+    const ada = h.createAgent({ name: 'Ada', profession: 'Web writer', provider: { kind: 'scripted', script: [{ say: 'Nothing to write.' }] } });
+    h.autonomy.set(ada.id, 2, h.autonomy.of(ada.id).revision);
+    const asked = s.askPage(draft.id, { agentId: ada.id, ask: '' }, draft.revision);
+    h.finish(asked.taskId, 'done', { result: 'Nothing to write.' });
+    const ghostTask = s.create({ projectId: p.id, name: 'Ghost task', folder: 'sites/ghost' });
+    assert.deepEqual([s.get(approved.id).approvalHolds, s.get(approved.id).check.current, s.get(approved.id).previews.length], [true, true, 1]);
+    return { project: p.id, approved, review, draft, task: asked.taskId, ghostTask };
+  }, (db, m) => {
+    const row = (id, name, folder, extra = {}) => db.prepare('INSERT INTO sites(id,project_id,name,folder,brief,state,approved_sha,approved_at,note,task_id,revision,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(id, extra.project ?? m.project, name, folder, '', extra.state ?? 'approved', 'a'.repeat(64), 1, '', null, 1, 9e12, 9e12);
+    // Rows this app would not have written: a folder outside the project, the repository folder,
+    // a name of two lines, a project that is not there, and second records of a folder already taken.
+    row('00000000-0000-4000-8000-000000000001', 'Outside', '../outside');
+    row('00000000-0000-4000-8000-000000000002', 'Repository', '.git');
+    row('00000000-0000-4000-8000-000000000003', 'Two\nlines', 'sites/lines');
+    row('00000000-0000-4000-8000-000000000004', 'No project', 'sites/none', { project: GHOST });
+    row('00000000-0000-4000-8000-000000000005', 'Same folder', 'sites/DRAFT');
+    row('00000000-0000-4000-8000-000000000006', 'Inside another', 'site/inner');
+    row('not-an-id', 'Bad id', 'sites/badid');
+    change(db, 'sites', 'task_id=?', m.ghostTask.id, GHOST);
+    // A forged picture and a forged check, for the site that will be kept.
+    db.prepare('INSERT INTO site_previews(id,site_id,page,content_sha,width,height,png_sha,bytes,served,blocked,blank,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(GHOST, m.draft.id, 'index.html', 'b'.repeat(64), 375, 667, 'c'.repeat(64), 10, 1, 0, 0, 1);
+    db.prepare('INSERT INTO site_checks(id,site_id,content_sha,rules_version,pages,findings,at) VALUES(?,?,?,?,?,?,?)').run(GHOST, m.draft.id, 'b'.repeat(64), 1, 1, 'not json', 1);
+  });
+  const h = reopen(), s = h.sites;
+  const kept = s.list();
+  assert.deepEqual(kept.map((x) => [x.name, x.folder, x.state, x.approvedSha, x.approvedAt]), [['Approved site', 'site', 'draft', null, null], ['In review', 'sites/review', 'draft', null, null],
+    ['Draft', 'sites/draft', 'draft', null, null], ['Ghost task', 'sites/ghost', 'draft', null, null]], 'no site stands approved or in review, and rows the app would not have written are gone');
+  for (const x of kept) {
+    const full = s.get(x.id);
+    assert.deepEqual([full.approvalHolds, full.check, full.previews], [false, null, []], x.name);
+    assert.match(full.now.problem, /There is no folder .* in this project yet\./, 'the files are not in a backup, and the page says the folder is not there');
+  }
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM site_checks').n + h.get('SELECT COUNT(*) AS n FROM site_previews').n, 0);
+  assert.throws(() => s.picture(made.approved.shot), /Unknown picture/);
+  assert.throws(() => s.picture(GHOST), /Unknown picture/);
+  // A finished page task is kept as the record of a task; a task that is not there is taken off.
+  assert.deepEqual([s.get(made.draft.id).task?.id, s.get(made.draft.id).task?.status, s.get(made.ghostTask.id).task], [made.task, 'done', null]);
+  // Nothing is copied out of a restored site until it is checked and approved here.
+  assert.throws(() => s.exportTo(made.approved.id, path.join(os.tmpdir(), 'never-made-' + made.approved.id), s.get(made.approved.id).revision), /Only an approved site is copied out/);
+  const before = h.all('SELECT * FROM sites ORDER BY id');
+  h.close();
+  again(restoreSites);
+  const twice = reopen();
+  assert.deepEqual(twice.all('SELECT * FROM sites ORDER BY id'), before, 'a second restore changes nothing');
 });

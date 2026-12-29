@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Notification, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -21,6 +21,7 @@ const cityContract = require('../core/city/index.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { decodeCsv } = require('../harness/crm');
+const sitePreview = require('./site-preview');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
@@ -95,8 +96,19 @@ async function pickStaffTranscript(provider){
     return selected.canceled?null:selected.filePaths[0]??null;
   }finally{staffPickerOpen=false;}
 }
+// Web Studio: a page of a site is drawn in a hidden window of its own, in its own in-memory session,
+// with scripts off. That window loads only the site's files through this scheme, which has to be
+// named before the app is ready; every other request is refused. See site-preview.js.
+protocol.registerSchemesAsPrivileged([sitePreview.privileged]);
+let sitePreviewer=null;
+const drawSite=(request)=>{
+  if(!app.isReady())throw Error('The app is still starting. Draw the page again in a moment.');
+  if(!sitePreviewer)sitePreviewer=sitePreview.createPreviewer({session,BrowserWindow});
+  return sitePreviewer.render(request);
+};
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
+  renderSite:drawSite,
   send:(worldId,event)=>{
     if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
     const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
@@ -522,6 +534,18 @@ const api = {
     await hub.listenWorkers(worldId,mall().root,opts,{host,port});
     return hub.workersView(worldId,mall().root,opts);
   },
+  // Web Studio: a copy of an approved site goes to a folder picked here, in the system's own dialog.
+  // The window never names a path, and nothing is uploaded: the app has no hosting.
+  harnessSiteExport:async(id,revision)=>{
+    const worldId=worlds.activeId;
+    const {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const site=harness.sites.get(id);
+    if(site.state!=='approved'||!site.approvalHolds)throw Error(site.state==='approved'?'The files changed after the approval. Send the site back to draft and approve the files as they are now.':'Only an approved site is copied out. Send it for review and approve it first.');
+    const selected=await dialog.showOpenDialog(win,{title:'Pick a new, empty folder for the copy of “'+site.name+'”',buttonLabel:'Copy the site here',properties:['openDirectory','createDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Web Studio and copy the site again.');
+    return harness.sites.exportTo(id,selected.filePaths[0],revision);
+  },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
     const data=harness.dev.patch(projectId);
@@ -692,6 +716,7 @@ app.on('will-quit', (event) => {
   presence?.close();
   clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
   for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
+  sitePreviewer?.close();
   hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();

@@ -661,6 +661,14 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .campaigns pre.campaigns-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
 .campaigns pre.campaigns-proposal{border-style:dashed}
 .campaigns p,.campaigns strong,.campaigns span{overflow-wrap:anywhere}
+.sites details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.sites label{display:grid;gap:.2rem;margin:.35rem 0}
+.sites textarea,.sites input[type=text],.sites select{max-width:100%}
+.sites pre.sites-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.sites code.sites-hash{overflow-wrap:anywhere;font-size:.85em}
+.sites img.sites-picture{display:block;max-width:100%;height:auto;border:1px solid #475b80;margin:.4rem 0;background:#fff}
+.sites .sites-findings li{overflow-wrap:anywhere;margin:.2rem 0}
+.sites p,.sites strong,.sites span{overflow-wrap:anywhere}
 
 /* Ledger (Enterprise District) */
 .ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}

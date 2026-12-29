@@ -125,6 +125,15 @@ try {
       const drafted = piece('pieceDrafted', 'Third note');
       if (drafted) { cli('pieceDraft', 'campaign', 'draft', drafted, '--agent', 'bo', '--body', 'Short.'); cli('pieceRun', 'run'); }
     }
+    // Web Studio: one site with the starter pages, checked and approved for exactly those files, and one left a draft.
+    const site = /Site ([0-9a-f]{8})/.exec(cli('siteNew', 'site', 'new', '--project', 'atlas', '--name', 'Harbour shop', '--body', 'One page for the shop.').out)?.[1];
+    if (site) {
+      cli('siteStarter', 'site', 'starter', site);
+      const seen = () => ['--sha', found(/hash of these files: ([0-9a-f]{64})/, cli('siteCheck', 'site', 'check', site).out) || ''];
+      cli('siteSubmit', 'site', 'submit', site, ...seen());
+      cli('siteApprove', 'site', 'approve', site, ...seen());
+      cli('siteNew2', 'site', 'new', '--project', 'atlas', '--name', 'Second site', '--folder', 'sites/second');
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

@@ -2088,6 +2088,125 @@ let app;
     check('The Ledger records an entry, shows the sums of the record and no model cost without a price, and removes on a second press, in the real window', false, String(e));
   }
 
+  // Enterprise District: the Web Studio, opened from the Engineering menu. A site is started in
+  // the real window; a scripted (not AI) agent writes its page as a real task, each write approved
+  // first; the page is checked by the named rules; and a second page, put in the folder by hand and
+  // full of things that reach for the network or run script, is drawn by the hidden preview window.
+  // The picture must be a real one, the script must not have run, and nothing may have left: this
+  // whole run sends Chromium's traffic to the loopback sink, which writes every attempt down.
+  const STUDIO = 'The Web Studio has a scripted agent write a page under approval, checks it, draws a hostile page with scripts off and nothing sent, and approves exactly those files, in the real window';
+  try {
+    const call = (key, ...args) => p.evaluate(async ([k, a]) => window.mall.scopedCall((await window.mall.call('summary')).worldId, k, ...a), [key, args]);
+    const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await p.waitForTimeout(150); } };
+    const state0 = await hrState(), project = state0.projects[0];
+    const wren = await call('harnessAgentCreate', { name: 'Sitewright', profession: 'Engineer', provider: { kind: 'scripted', demo: 'site' } });
+    await p.locator('#district-strip [data-district="engineering"]').click({ timeout: 10000 });
+    await click(p, 'Web Studio');
+    await p.locator('#panel section.sites').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await call('harnessSites');
+    if (!(await p.locator('#panel details.sites-add').last().evaluate(d => d.open))) await p.locator('#panel details.sites-add summary').last().click({ timeout: 10000 });
+    await p.selectOption('[aria-label="New site project"]', project.id, { timeout: 10000 });
+    await p.fill('[aria-label="New site name"]', 'Acceptance site');
+    await click(p, 'Save new site');
+    await p.getByRole('button', { name: 'Close Acceptance site', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const id = (await call('harnessSites')).sites.find(s => s.name === 'Acceptance site').id;
+    const siteNow = () => call('harnessSite', id);
+    const folder = path.join(project.workspace, 'site');
+
+    // The agent's part: a real task, two writes, each waiting for the owner.
+    await p.locator('#panel details.sites-ask summary').click({ timeout: 10000 });
+    await p.selectOption('[aria-label="Agent to write Acceptance site"]', wren.id, { timeout: 10000 });
+    const label = await p.locator('[aria-label="Agent to write Acceptance site"] option:checked').innerText();
+    await click(p, 'Ask for the pages of Acceptance site');
+    const waited = [];
+    for (const file of ['index.html', 'style.css']) {
+      const pending = await waitFor(async () => (await hrState()).approvals.find(a => a.summary.includes('to site/' + file + ':')));
+      waited.push(!!pending && !fs.existsSync(path.join(folder, file)));
+      if (pending) await call('harnessDecide', pending.id, 'approved');
+      await waitFor(() => fs.existsSync(path.join(folder, file)));
+    }
+    const written = await waitFor(async () => { const s = await siteNow(); return s.task && !s.task.open ? s : null; });
+    await click(p, 'Check the pages of Acceptance site');
+    const checked = await waitFor(async () => { const s = await siteNow(); return s.check?.current ? s : null; });
+
+    // The hostile page, put there by hand as an owner could. Every address is one the sink would hear.
+    const trap = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Trap</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+      + '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="http://trap-style.invalid/remote.css">\n<meta http-equiv="refresh" content="0;url=http://trap-refresh.invalid/away">\n'
+      + '<script src="http://trap-script.invalid/remote.js"></script>\n<script>document.documentElement.style.background="#ff0000";</script>\n</head><body><main><h1>Trap page</h1>\n'
+      + '<noscript><div style="width:200px;height:80px;background:#00ff00">scripts are off</div></noscript>\n<img src="http://trap-image.invalid/pixel.png" alt="remote" width="10" height="10">\n'
+      + '<img src="https://trap-secure.invalid/pixel.png" alt="remote" width="10" height="10">\n<iframe src="http://trap-frame.invalid/frame" title="frame"></iframe>\n'
+      + '<form action="http://trap-form.invalid/post"><label>Word <input name="w"></label><button>Send</button></form>\n<div id="box" style="width:120px;height:60px;background:#0000ff"></div>\n'
+      + '<script>document.getElementById("box").style.background="#ff0000";</script>\n</main></body></html>\n';
+    fs.writeFileSync(path.join(folder, 'trap.html'), trap);
+    await click(p, 'Check the pages of Acceptance site');
+    const trapped = await waitFor(async () => { const s = await siteNow(); return s.check?.current && s.check.pages.some(x => x.page === 'trap.html') ? s : null; });
+    const heardBefore = egress.length;
+    await p.selectOption('[aria-label="Page of Acceptance site to draw"]', 'trap.html', { timeout: 10000 });
+    await p.selectOption('[aria-label="Width to draw Acceptance site at"]', '375');
+    await click(p, 'Draw Acceptance site');
+    await p.locator('#panel img.sites-picture').waitFor({ state: 'attached', timeout: 30000 });
+    const inWindow = await p.locator('#panel img.sites-picture').evaluate(async (i) => { await i.decode().catch(() => {}); return { w: i.naturalWidth, h: i.naturalHeight, alt: i.alt }; });
+    const drawn = await siteNow(), shotOf = drawn.previews.find(x => x.page === 'trap.html' && x.width === 375);
+    const picture = shotOf ? await call('harnessSitePicture', shotOf.id) : null;
+    // The picture is read pixel by pixel in the main process: a red pixel is a script that ran.
+    const pixels = picture ? await app.evaluate(({ nativeImage }, b64) => {
+      const img = nativeImage.createFromBuffer(Buffer.from(b64, 'base64')), bmp = img.toBitmap(), size = img.getSize();
+      let red = 0, green = 0, blue = 0; const seen = new Set();
+      for (let i = 0; i + 3 < bmp.length; i += 4) {
+        const b = bmp[i], g = bmp[i + 1], r = bmp[i + 2];
+        if (r > 240 && g < 15 && b < 15) red++; else if (g > 240 && r < 15 && b < 15) green++; else if (b > 240 && r < 15 && g < 15) blue++;
+        if (seen.size < 64) seen.add((r << 16) | (g << 8) | b);
+      }
+      return { width: size.width, height: size.height, red, green, blue, colours: seen.size };
+    }, picture.data) : null;
+    await p.locator('#panel img.sites-picture').scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+    await shot(p, 'web-studio');
+    // The picture itself, as the hidden window drew it, kept beside the screenshots.
+    if (SHOTS && picture) fs.writeFileSync(path.join(SHOTS, 'web-studio-preview.png'), Buffer.from(picture.data, 'base64'));
+    const heard = egress.slice(heardBefore);
+    const shownStudio = (await p.locator('#panel section.sites').innerText()).toLowerCase();
+
+    // A changed file makes the picture and the check old; the approval is for the files checked again.
+    fs.appendFileSync(path.join(folder, 'trap.html'), '<!-- changed -->\n');
+    const stale = await siteNow();
+    await click(p, 'Check the pages of Acceptance site');
+    await waitFor(async () => (await siteNow()).check?.current);
+    await click(p, 'Send Acceptance site for review');
+    await click(p, 'Approve Acceptance site as these files');
+    const approved = await waitFor(async () => { const s = await siteNow(); return s.state === 'approved' ? s : null; });
+    fs.appendFileSync(path.join(folder, 'style.css'), '\n');
+    const moved = await siteNow();
+    // The site's own events carry ids, states and counts. (A task's title and a write's summary are in the task's own events, as for every task.)
+    const events = JSON.stringify((await call('harnessEvents', { latest: 400 })).filter(e => e.type.startsWith('site.')));
+    await click(p, 'Remove the record of Acceptance site');
+    await click(p, 'Remove the record of Acceptance site for good');
+    await p.getByRole('button', { name: 'Close Acceptance site', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+    const end = await call('harnessSites');
+    const rulesOf = (s, page) => (s?.check?.pages.find(x => x.page === page)?.findings ?? []).map(f => f.rule);
+    const parts = {
+      emptyAtStart: start.sites.length === 0,
+      scriptedLabel: /sitewright \(scripted, not ai\)/i.test(label) && written?.task?.scripted === true,
+      eachWriteWaited: waited.length === 2 && waited.every(Boolean),
+      taskDone: written?.task?.status === 'done' && written.now.pages.join() === 'index.html',
+      demoPagePasses: checked?.check?.findings === 0,
+      rulesNameTheTrap: ['external-resource', 'script', 'meta-refresh', 'form-action'].every(r => rulesOf(trapped, 'trap.html').includes(r)),
+      pictureInWindow: inWindow.w >= 375 && inWindow.h >= 667 && inWindow.alt === 'Picture of trap.html at 375 wide',
+      pictureOfTheseFiles: !!shotOf && shotOf.current === true && shotOf.blank === false && shotOf.served >= 2 && shotOf.blocked >= 1,
+      realPicture: !!pixels && pixels.colours > 3 && pixels.green > 1000 && pixels.blue > 1000,
+      scriptDidNotRun: !!pixels && pixels.red === 0,
+      nothingSent: heard.length === 0,
+      saysHow: /scripts off and no network/.test(shownStudio) && /nothing here publishes or uploads/.test(shownStudio) && /hosting: not built/.test(shownStudio),
+      changedFileMakesItOld: stale.previews.every(x => x.current === false) && stale.check.current === false,
+      approvedTheseFiles: approved?.approvalHolds === true && approved.approvedSha === approved.now.sha,
+      changeEndsApproval: moved.state === 'approved' && moved.approvalHolds === false,
+      siteEventsNameNothing: !/Acceptance site|trap\.html|index\.html|trap-image|scripted demo/.test(events) && ['site.saved', 'site.task', 'site.checked', 'site.previewed'].every(t => events.includes('"' + t + '"')),
+      recordGoneFilesKept: end.sites.length === 0 && fs.existsSync(path.join(folder, 'index.html')) && fs.existsSync(path.join(folder, 'trap.html')),
+    };
+    check(STUDIO, Object.values(parts).every(Boolean), { ...parts, pixels, inWindow, heard, blocked: shotOf?.blocked, served: shotOf?.served });
+  } catch (e) {
+    check(STUDIO, false, String(e));
+  }
+
   // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
   // agent's own model on the page is the one the record holds, and opening the screen records no
   // health check, because no provider is asked anything until the owner presses Check.

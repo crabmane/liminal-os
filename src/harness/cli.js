@@ -100,6 +100,13 @@ Commands
   campaign published <piece id> [--url https://...]   your record that you put it out; the app publishes nothing
   campaign draft <piece id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
   campaign use <piece id> --revision N | campaign drop <piece id>   use takes the proposal you read as the text; it stays a draft
+  site [list] | site show <id> [--json] | site rules   a website is a folder of files in a project; nothing is published
+  site new --project N --name T [--folder site] [--body BRIEF] | site edit <id> [--name T] [--body BRIEF] | site remove <id>
+  site starter <id>                  copy the starter pages into the folder, never over a file that is there
+  site ask <id> --agent N [--body REQUEST]   a real task; each file the agent writes waits for your approval
+  site check <id>                    run the named static rules over the files as they are now
+  site submit|approve <id> --sha HASH   HASH is what "site show" prints: you approve exactly the files you looked at
+  site back <id> [--note WHY] | site export <id> --out FOLDER   a copy of an approved site to a new folder on this computer
   ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
   ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
              [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
@@ -157,6 +164,7 @@ Commands
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   approvals [history]             everything that waits for you, longest wait first; or what was decided
+  approvals show <id>             the whole file a waiting write would write (the list shows its first 600 characters)
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
@@ -184,6 +192,7 @@ const OPTIONS = {
   value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
   amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
   audience: { type: 'string' }, channel: { type: 'string' }, url: { type: 'string' }, state: { type: 'string' },
+  folder: { type: 'string' }, sha: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -521,6 +530,84 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     default: throw Error('Use: campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|draft|use|drop (see help)');
   }
 }
+function siteCommand(h, sub = 'list', rest, o, out) {
+  const s = h.sites;
+  const pick = () => {
+    const prefix = rest[0], ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM sites WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one site; give more of its id.` : `No site with id ${prefix || '(none)'}.`);
+    return s.get(ids[0].id);
+  };
+  const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+  const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const state = (x) => (x.state === 'review' ? 'in review' : x.state);
+  const who = (t) => (t.agentName ?? 'an agent') + (t.scripted ? ' (scripted, not AI)' : '');
+  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.name}  [${x.projectName}]  ${x.folder}/${x.task?.open ? `  · ${who(x.task)} is working on it` : ''}`;
+  const closing = 'Nothing is published from here. An approval is for exactly the files with the hash shown; a copy goes only to a folder you name.';
+  // The hash of the files the owner looked at. "site show" prints it; any other is refused.
+  const seen = (verb) => {
+    if (typeof o.sha !== 'string' || !o.sha) throw Error(`Use: site ${verb} <id> --sha HASH. HASH is what "site show" prints for the files, so that you ${verb} the files you looked at and no others.`);
+    return { sha: o.sha };
+  };
+  const shown = (x) => {
+    out(row(x));
+    if (x.brief) for (const l of x.brief.split('\n')) out(`      brief | ${l}`);
+    if (x.note) out(`      sent back: ${x.note}`);
+    if (x.now.problem) out(`  files: ${x.now.problem}`);
+    else {
+      out(`  files: ${x.now.files.length} (${size(x.now.bytes)}), pages: ${x.now.pages.join(', ') || 'none yet'}`);
+      out(`  hash of these files: ${x.now.sha}`);
+      for (const k of x.now.skipped) out(`  not part of the site: ${k.rel} (${k.why})`);
+    }
+    if (x.state === 'approved') out(x.approvalHolds ? `  approved ${when(x.approvedAt)}, for these files.` : '  The files changed after the approval: these files are not approved. Send the site back to draft and approve them as they are.');
+    if (!x.check) out('  check: not checked yet (site check <id>).');
+    else {
+      out(`  check of ${when(x.check.at)}, rules version ${x.check.rulesVersion}, ${x.check.current ? 'for these files' : 'for OTHER files (old; check again)'}: ${x.check.findings} finding(s) on ${x.check.pages.length} page(s).`);
+      for (const p of x.check.pages) {
+        out(`    ${p.page}: ${p.findings.length + p.more} finding(s), ${p.passed.length} rule(s) with none`);
+        for (const f of p.findings) out(`      line ${f.line}  ${f.rule}  ${f.text}`);
+        if (p.more) out(`      and ${p.more} more not listed.`);
+        for (const l of p.limits) out(`      ${l}`);
+      }
+      out(`  ${s.rules().says}`);
+    }
+    for (const p of x.previews) out(`  picture: ${p.page} at ${p.width} wide, ${when(p.at)}, ${p.current ? 'of these files' : 'of OTHER files (old)'}${p.blank ? ', blank' : ''}; ${p.blocked} request(s) refused while it was drawn.`);
+    if (!x.previews.length) out('  pictures: none. A picture is drawn in the app window, with scripts off and no network.');
+    if (x.task) out(`  last page task: ${short(x.task.id)} ${x.task.status}, by ${who(x.task)}.`);
+  };
+  switch (sub) {
+    case 'list': { const list = s.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No sites.'); for (const x of list) out(row(x)); return 0; }
+    case 'show': { const x = pick(); if (o.json) { out(JSON.stringify(x, null, 2)); return 0; } shown(x); out(closing); return 0; }
+    case 'rules': { const r = s.rules(); out(`Rules version ${r.version}. ${r.says}`); for (const x of r.list) out(`  ${x.group.padEnd(13)} ${x.id.padEnd(24)} ${x.title}`); return 0; }
+    case 'new': {
+      const x = s.create({ projectId: byName(h.projects(), o.project, 'project').id, name: o.name, ...(o.folder === undefined ? {} : { folder: o.folder }), ...(o.body === undefined ? {} : { brief: o.body }) });
+      out(`Site ${short(x.id)} “${x.name}” is a draft. Its files go in ${x.folder}/ of the project's workspace.`); return 0;
+    }
+    case 'edit': { const x = pick(); const y = s.update(x.id, { ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { brief: o.body }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Site ${short(y.id)} saved.`); return 0; }
+    case 'remove': { const x = pick(); const r = s.remove(x.id, x.revision); out(`Site record removed. The files in ${x.folder}/ were left where they are.${r.cancelled ? ` ${r.cancelled} task(s) working on it were cancelled.` : ''}`); return 0; }
+    case 'starter': { const x = pick(); const y = s.starter(x.id, x.revision); out(y.written.length ? `Starter pages written: ${y.written.join(', ')}. They are a template with placeholder words.` : 'Nothing was written.'); if (y.kept.length) out(`Already there and left as they are: ${y.kept.join(', ')}.`); return 0; }
+    case 'ask': {
+      const x = pick();
+      if (!o.agent) throw Error('Use: site ask <id> --agent N [--body REQUEST]');
+      const y = s.askPage(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, x.revision);
+      out(`Asked ${who(y.task)} to write the pages: task ${short(y.taskId)}. Each file it writes waits for your approval (approvals).`); return 0;
+    }
+    case 'check': { const x = s.check(pick().id); shown(x); out(closing); return 0; }
+    case 'submit': { const x = pick(); const y = s.submit(x.id, seen('submit'), x.revision); out(`“${y.name}” is in review, for the files with hash ${y.now.sha}.`); return 0; }
+    case 'approve': { const x = pick(); const y = s.approve(x.id, seen('approve'), x.revision); out(`Approved “${y.name}” for exactly the files with hash ${y.approvedSha}. Nothing was published or copied.`); return 0; }
+    case 'back': { const x = pick(); s.sendBack(x.id, o.note === undefined ? {} : { note: o.note }, x.revision); out(`“${x.name}” is a draft again. Its approval, if it had one, has ended.`); return 0; }
+    case 'export': {
+      const x = pick();
+      if (!o.out) throw Error('Use: site export <id> --out FOLDER. FOLDER is a new folder on this computer.');
+      const r = s.exportTo(x.id, path.resolve(o.out), x.revision);
+      out(`Copied ${r.files} file(s), ${size(r.bytes)}, to ${path.resolve(o.out)}. The copy was read back and matches the approved files. Nothing was uploaded: the app has no hosting.`);
+      for (const k of r.skipped) out(`  not copied: ${k.rel} (${k.why})`);
+      return 0;
+    }
+    case 'preview': throw Error('A picture of a page is drawn by the app window (a hidden window with scripts off and no network). Open the Web Studio in the app and press Draw.');
+    default: throw Error('Use: site list|show|rules|new|edit|remove|starter|ask|check|submit|approve|back|export (see help)');
+  }
+}
+
 function ledgerCommand(h, sub = 'list', rest, o, out) {
   const l = h.ledger;
   const money = (n, cur) => `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 100)}.${String(Math.abs(n) % 100).padStart(2, '0')}${cur ? ' ' + cur : ''}`;
@@ -984,6 +1071,11 @@ function line(h, e) {
     'campaign.saved': () => `campaign ${short(d.campaignId)} ${d.state}`,
     'campaign.piece': () => `campaign piece ${short(d.pieceId)} ${d.state.replace('_', ' ')}`,
     'campaign.proposal': () => `draft proposal for piece ${short(d.pieceId)} ${d.state}`,
+    'site.saved': () => `site ${short(d.siteId)} ${d.state.replace('_', ' ')}`,
+    'site.task': () => `page task for site ${short(d.siteId)} ${d.state}`,
+    'site.checked': () => `site ${short(d.siteId)} checked: ${d.findings} finding(s) on ${d.pages} page(s)`,
+    'site.previewed': () => `site ${short(d.siteId)} drawn at ${d.width} wide${d.blank ? ' (blank)' : ''}`,
+    'site.exported': () => `site ${short(d.siteId)} copied out: ${d.files} file(s)`,
     'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
     'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
     'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
@@ -1336,9 +1428,17 @@ async function main(argv, out = console.log) {
       case 'crm': return crmCommand(h, sub, rest, o, out);
       case 'ledger': return ledgerCommand(h, sub, rest, o, out);
       case 'campaign': return campaignCommand(h, sub, rest, o, out);
+      case 'site': return siteCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
-        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');
+        if (sub === 'show') {
+          if (!rest[0]) throw Error('Use: approvals show <id>');
+          const w = h.office.whole(rest[0]);
+          out(`${w.status === 'pending' ? 'Waiting' : w.status}: write ${w.bytes} bytes (${w.characters} characters) to ${w.path}. The whole file, each line under a mark:`);
+          for (const l of w.content.split('\n')) out(`  | ${l}`);
+          return 0;
+        }
+        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history] | approvals show <id>');
         const q = h.office.queue();
         if (!q.items.length) out('Nothing is waiting for you.');
         for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`

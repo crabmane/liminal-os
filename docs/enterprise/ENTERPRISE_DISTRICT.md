@@ -908,6 +908,97 @@ before the review (`ledger.js`, `index.js`, `backup.js`, `campaigns.js`, `cli.js
 pages with `names.mjs`) and again for the two changes made while joining. Not run: Windows and
 macOS, which the hosted checks of the pull request run.
 
+### 7c · Web Studio: a site is a folder, and an approval is for exactly its files (done at source and window level, 2026-12-29)
+
+The launch run asks for a website preview. A website here is a folder of files in a project's
+workspace, with a record that names it (schema 23: `sites`, `site_checks`, `site_previews`).
+Nothing is published: the app has no hosting, and `src/harness/web-studio.js` reaches no network.
+
+- **One hash says which files.** What is checked, drawn and approved is the files as they are
+  now, known by one sha256 over every file's name and bytes, in the same order on every computer
+  (`src/harness/site-files.js`). A check, a picture and an approval each keep the hash they were
+  made for. A file that changes afterwards shows the check and the picture as old, and the
+  approval no longer holds, whatever the state says. A link, a pipe and a repository folder
+  inside the site are not followed and are listed as not part of it. A folder too large to read
+  whole (200 files, 20 MB, 5 MB a file, 50 pages) is refused in a sentence, never hashed in part.
+- **An agent writes the pages as a real task.** The owner asks one agent; it is handed the brief
+  and the three newest brand notes from headquarters as quoted data, with key-like strings taken
+  out, and it writes with `write_file`, so every file waits for the owner's approval. The task
+  changes files, never the record's state. An agent below autonomy level 2 is refused with the
+  reason. Only a draft is handed to an agent.
+- **The owner can read all of a write before approving it.** An approval card showed the first
+  600 characters of a file; a page is longer. The summary now says when it shows only the start,
+  and the Approval Office and `approvals show <id>` show the whole file exactly as the call
+  holds it. Reading decides nothing.
+- **Checks are a named list of static rules, version 1** (`src/harness/site-rules.js`, with a
+  small tokenizer of its own: the app ships no HTML parser). Accessibility: a language on the
+  page, alt text, names for controls, buttons and links, one h1, heading order, duplicate ids,
+  aria references, positive tabindex, a viewport that allows zoom, frame titles, table headers,
+  one main landmark. Search: a title and its length, a description and its length, canonical,
+  noindex, Open Graph title and description, local links, fragment targets, JSON-LD, image sizes.
+  Loads and scripts: anything loaded from another address, any script, a form that posts
+  elsewhere, a refresh. A finding names the rule and the line. The page and the command line say
+  with every result that passing these rules does not make a page accessible, and that contrast,
+  keyboard use, screen readers, speed and ranking are not measured.
+- **A picture is drawn by a hidden window with scripts off and no network**
+  (`src/desktop/site-preview.js`). It has its own in-memory session; it loads the site's files
+  through a scheme of its own, read-only, by a random name that lasts one drawing; every other
+  request is refused twice over, by the page's policy and by the session; navigation, new
+  windows, downloads and permissions are refused; the window has no preload and is destroyed
+  after every drawing, also on a time limit. The harness never imports Electron: the window hands
+  in the function that draws, and without it there is no picture and the caller is told so
+  (`site preview` on the command line says a picture needs the app window). Pictures are kept in
+  the world's own folder with their hash; a file that is not the one that was kept is not shown.
+  Three widths: 375, 768 and 1280.
+- **Approval, then a copy.** Draft, review, approved. Sending for review needs a check of exactly
+  these files. The owner approves by the hash that was shown, so an approval is never for files
+  the owner did not look at. Only an approved site whose files are still the approved ones is
+  copied out, into a new or empty folder the owner picks in the system's own dialog (no action
+  the window can call takes a path); the copy is read back and compared. Hosting is not built,
+  and the page says so.
+- **Starter pages** are a template with placeholder words, copied only on the owner's press and
+  never over a file that is there.
+- **Events** (`site.saved`, `site.task`, `site.checked`, `site.previewed`, `site.exported`) carry
+  ids, states and counts: no page text, file name or address. A page task's own events are
+  those of any task: its title names the site, and each write's summary shows the start of
+  the file.
+- **Restore.** A backup holds no workspace files and no pictures. A restored site is a draft
+  again, its checks and pictures are dropped and made again here, a record this app would not
+  have written (a folder outside the project, a second record of one folder) is left out, and
+  nothing is copied out until it is approved here.
+
+Screen: **Web Studio**, on the Engineering menu (panel id `studio`). Command line: `site list|
+show|rules|new|edit|remove|starter|ask|check|submit|approve|back|export`, and `approvals show`.
+
+Found on the way and closed in the same change: **file tools never reach a repository's own
+folder.** An approved `write_file` could reach `.git/config`, where a filter or a text conversion
+names a program that Git then runs. `tools.inside()` now refuses the folder in every spelling a
+file system reads as the same name, for reading, listing and writing, and a search no longer
+walks into it (`test/harness-file-tools-repo.test.js`, which fails with the change set aside).
+
+Checked: `test/site-rules.test.js` (every rule with a page that passes and one that does not),
+`test/site-files.test.js`, `test/site-preview.test.js` (stand-in session and window objects),
+`test/harness-web-studio.test.js` (8 tests; the agent is the scripted provider, and the function
+that draws is a stand-in), `test/sites-ui.test.mjs`, `test/enterprise-restore.test.js`,
+`test/enterprise-launch-site.test.js` (the second half of the launch run with a stand-in model:
+an approved wording, a page written under approval, checked, approved as files, copied out and
+priced), the schema 23 fixture, and a real-window step in accept:ui: a scripted (not AI) agent
+writes the page with each write approved first; a second page full of remote images, scripts, a
+frame, a form and a refresh is drawn by the real hidden window; the picture is read pixel by
+pixel (the script's red is absent, the no-script block is there) and the run's network sink heard
+nothing. SITETOTALS
+Picture: [evidence/web-studio.png](evidence/web-studio.png).
+
+Limits, said plainly: no hosting and no deployment; pages that need JavaScript or a build step
+are not drawn as a visitor would see them; no image generation, and an agent cannot write an
+image (file tools write text); the picture is the top of the page at three fixed sizes, not the
+whole length; the rules are static and are not a conformance check, and they read a page with a small
+tokenizer, not as a browser builds it, so a page written to mislead them can hide an element
+(in inline SVG, in a no-script block): they help with an honest page and guard nothing, and
+the guard is the preview window and the owner's approval of the files; the scripted site demo
+always writes the same two files; no live model has written a page here; the hidden window was
+tried on Linux, and Windows and macOS are covered only by the hosted runs of the pull request.
+
 ## The product-launch run, rehearsed end to end (2026-12-28)
 
 `test/enterprise-launch.test.js` runs the owner's whole scenario through the real harness, runner,

@@ -4,9 +4,14 @@
 const RISK={read:'reads',write:'changes a file or a record',delegate:'hands work to another agent',command:'runs a command',plugin:'calls a plugin'};
 const WAS={approved:'Approved',denied:'Denied',used:'Approved and carried out',void:'Ended before a decision'};
 
+// Kept between draws: the file write being read whole.
+const ui={whole:null};
+
 export async function approvalsPanel(ctx){
   const {call,act,say,open,node,button,row,text,box}=ctx;
   const office=await call('harnessApprovalOffice');
+  let whole=null;
+  if(ui.whole&&office.items.some(x=>x.id===ui.whole)){try{whole=await call('harnessApprovalWhole',ui.whole);}catch{ui.whole=null;}}else ui.whole=null;
   const out=node('section',null,{class:'approvals'});
   const ago=ms=>ms==null?'':ms<60000?'under a minute':ms<3600000?Math.floor(ms/60000)+' min':ms<86400000?Math.floor(ms/3600000)+' h':Math.floor(ms/86400000)+' d';
   const when=at=>new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC';
@@ -32,6 +37,9 @@ export async function approvalsPanel(ctx){
       out.append(box(node('strong',x.agentName+' wants to '+x.tool.replaceAll('_',' ')),
         text('This '+(RISK[x.risk]??x.risk)+' · task “'+x.taskTitle+'” in '+x.projectName+(x.plan?' · step '+x.plan.seq+' of the plan “'+x.plan.title+'”':'')+' · autonomy level '+x.level+' · waiting '+ago(x.waitingMs),true),
         node('pre',x.summary,{class:'approvals-call'}),
+        // A file longer than the summary is read whole here, before the decision: the approval is for all of it.
+        ...(x.more?(ui.whole===x.id&&whole?[text('The whole file, '+whole.characters+' characters, to be written to '+whole.path+':',true),node('pre',whole.content,{class:'approvals-call approvals-whole'}),
+          row(button('Fold away all of '+name,()=>act(async()=>{ui.whole=null;})))]:[row(button('Read all of '+name,()=>act(async()=>{ui.whole=x.id;})))]):[]),
         row(button('Approve '+name,()=>act(async()=>{await call('harnessDecide',x.id,'approved');say('Approved. The agent goes on with that one call.');}),true),
           button('Deny '+name,()=>act(async()=>{await call('harnessDecide',x.id,'denied');say('Denied. The agent is told.');})))));
     }else{

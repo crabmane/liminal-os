@@ -35,7 +35,7 @@ test('the office lists every call and workflow step that waits, with who asks an
   const model = providers.validate({ kind: 'ollama', model: 'qwen3:8b' });
   const ada = h.createAgent({ name: 'Ada', provider: model }), bo = h.createAgent({ name: 'Bo', provider: model });
   assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, history: [] });
-  assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'queue', 'view'], 'the office reads; it has no way to decide');
+  assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'length', 'queue', 'view', 'whole'], 'the office reads; it has no way to decide');
 
   // One write asked by a plain task, one by a step of a plan.
   const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Field note', goal: 'Write notes.md with the tide.' });
@@ -91,4 +91,37 @@ test('the command line lists what waits and what was decided', async (t) => {
   assert.match((await cli('approvals')).text, /Nothing is waiting for you\./);
   assert.match((await cli('approvals', 'history')).text, /used\s+Ada · write_file · Field note/);
   await assert.rejects(cli('approvals', 'nonsense'), /Use: approvals \[history\]/);
+});
+
+test('a file write longer than its summary says so, and the whole of it can be read before the decision', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-office-whole-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h);
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Quay' });
+  const long = '<!doctype html>\n' + Array.from({ length: 60 }, (_, i) => `<p>Line ${i + 1} of the page.</p>`).join('\n') + '\n<p>The last line, far past the summary.</p>\n';
+  const writer = (name, file, content) => h.createAgent({ name, provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: file, content } } }, { say: 'Done.' }] } });
+  const ada = writer('Ada', 'site/index.html', long), bo = writer('Bo', 'note.md', 'Short.');
+  h.createTask({ projectId: project.id, agentId: ada.id, title: 'Page', goal: 'Write the page.' });
+  h.createTask({ projectId: project.id, agentId: bo.id, title: 'Note', goal: 'Write the note.' });
+  const items = await until(() => (h.office.queue().items.length === 2 ? h.office.queue().items : null));
+  const page = items.find((x) => x.agentName === 'Ada'), note = items.find((x) => x.agentName === 'Bo');
+  assert.ok(long.length > 600);
+  assert.deepEqual([page.more, note.more], [true, false]);
+  assert.match(page.summary, new RegExp(`\\n\\[These are the first 600 of ${long.length} characters\\. Read the whole file before you approve`));
+  assert.equal(page.summary.includes('The last line, far past the summary.'), false);
+  assert.equal(note.summary, 'Write 6 bytes to note.md:\nShort.', 'a write that fits is shown whole, with nothing added');
+  assert.deepEqual(h.office.whole(page.id), { id: page.id, status: 'pending', path: 'site/index.html', content: long, characters: long.length, bytes: Buffer.byteLength(long) });
+  assert.throws(() => h.office.whole('nope'), /Unknown approval/);
+  assert.throws(() => h.office.whole(undefined), /Unknown approval/);
+  // Reading decided nothing.
+  assert.equal(h.approvals().length, 2);
+  assert.equal(fs.existsSync(path.join(project.workspace, 'site', 'index.html')), false);
+  const lines = [];
+  h.close();
+  assert.equal(await main(['approvals', 'show', page.id, '--dir', dir], (l) => lines.push(String(l))), 0);
+  assert.match(lines[0], new RegExp(`^Waiting: write ${Buffer.byteLength(long)} bytes \\(${long.length} characters\\) to site/index\\.html\\.`));
+  assert.deepEqual(lines.slice(1).map((l) => l.slice(4)), long.split('\n'), 'every line of the file, in order');
+  await assert.rejects(main(['approvals', 'show', '--dir', dir], () => {}), /Use: approvals show <id>/);
 });

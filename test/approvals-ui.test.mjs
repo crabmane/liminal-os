@@ -143,3 +143,39 @@ test('two steps of one run that read the same are told apart by their own step i
   await until(() => /Waiting for you \(0\)/.test(panel.textContent));
   assert.equal(steps().legal !== 'waiting' && steps().money === 'done', true);
 });
+
+test('a file write longer than its summary is read whole on the page before it is decided', async t => {
+  const { approvalsPanel } = await import('../src/ui/approvals-panel.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-approvals-whole-'));
+  const hub = new HarnessHub();
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const api = hub.actions(() => ({ id: 'w', root, paused: false }));
+  const { harness } = hub.open('w', root, { paused: false });
+  const { document } = parseHTML('<!doctype html><html><body></body></html>');
+  const node = (tag, text, attrs = {}) => { const el = document.createElement(tag); if (text != null) el.textContent = text; for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
+  const said = [];
+  const ctx = { call: async (key, ...args) => api[key](...args), act: fn => fn(), say(m) { said.push(m); }, open() {}, node,
+    button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; }, row: group, box: group, text: s => node('p', s) };
+  const long = Array.from({ length: 80 }, (_, i) => 'Line ' + (i + 1) + ' of the page.').join('\n') + '\nThe last line.';
+  const ada = harness.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: 'page.html', content: long } } }, { say: 'Done.' }] } });
+  const project = api.harnessProjectCreate({ name: 'Quay' });
+  api.harnessTaskCreate({ projectId: project.id, agentId: ada.id, title: 'Page', goal: 'Write the page.' });
+  for (let i = 0; i < 400 && api.harnessApprovalOffice().calls !== 1; i++) await new Promise(r => setTimeout(r, 5));
+  const name = 'Ada’s write file in “Page”';
+  const press = async (el, label) => { const b = [...el.querySelectorAll('button')].filter(x => x.textContent === label); assert.equal(b.length, 1, label); await b[0].dispatchEvent(new document.defaultView.Event('click')); await new Promise(r => setTimeout(r, 5)); };
+  let page = await approvalsPanel(ctx);
+  assert.match(page.textContent, /These are the first 600 of \d+ characters\. Read the whole file before you approve/);
+  assert.equal(page.textContent.includes('The last line.'), false, 'the summary alone does not hold the end of the file');
+  assert.equal(page.querySelector('pre.approvals-whole'), null);
+  await press(page, 'Read all of ' + name);
+  page = await approvalsPanel(ctx);
+  assert.equal(page.querySelector('pre.approvals-whole').textContent, long, 'the whole file, exactly as the call holds it');
+  assert.match(page.textContent, /The whole file, \d+ characters, to be written to page\.html:/);
+  assert.equal(api.harnessApprovalOffice().calls, 1, 'reading decided nothing');
+  await press(page, 'Fold away all of ' + name);
+  page = await approvalsPanel(ctx);
+  assert.equal(page.querySelector('pre.approvals-whole'), null);
+  await press(page, 'Approve ' + name);
+  assert.equal(said.at(-1), 'Approved. The agent goes on with that one call.');
+});

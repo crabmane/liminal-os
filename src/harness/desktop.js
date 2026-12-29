@@ -21,17 +21,18 @@ const TREASURY = require('./treasury');
 const CRM = require('./crm');
 const LEDGER = require('./ledger');
 const CAMPAIGNS = require('./campaigns');
+const SITES = require('./web-studio');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
 // CLI or the loopback API, never from the renderer.
 function desktopProvider(input) {
   if (!input || typeof input !== 'object') throw Error('Choose a provider.');
-  if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: DEMO_SCRIPT });
+  if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: demo(input.demo) });
   if (input.kind === 'worker') {
     const inner = input.provider;
     if (!inner || typeof inner !== 'object' || !providers.ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo.');
-    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: DEMO_SCRIPT } : inner });
+    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: demo(inner.demo) } : inner });
   }
   if (input.kind === 'openai-compatible' && (input.remote || input.keyEnv)) throw Error('Remote endpoints and key variables are set up with the harness command line, not from the window.');
   const p = providers.validate(input);
@@ -45,6 +46,22 @@ const DEMO_SCRIPT = Object.freeze([
   { say: 'I will leave a short log for the colony.', tool: { name: 'write_file', arguments: { path: 'colony-log.md', content: '# Colony log\n\nThis file was written by the scripted demo (not AI) after you approved it.\n' } } },
   { say: 'Scripted demo finished. No model was used.' },
 ]);
+// A second fixed walk, for the Web Studio: the same approval flow with a small page. Its words are
+// fixed here, it always writes site/index.html and site/style.css whatever it is asked, and it is
+// labelled scripted (not AI) like the first. The window cannot write a script; it can only name one of these.
+const SITE_TEMPLATE = path.join(__dirname, 'site-templates', 'plain');
+const SITE_DEMO_SCRIPT = Object.freeze([
+  { say: 'Looking at the site folder first.', tool: { name: 'list_files', arguments: { path: 'site' } } },
+  { say: 'I will write the page.', tool: { name: 'write_file', arguments: { path: 'site/index.html', content: fs.readFileSync(path.join(SITE_TEMPLATE, 'index.html'), 'utf8')
+    .replace('Say in one line what you offer', 'A page written by the scripted demo').replace('Starter page. Replace every line before you use it.', 'Written by the scripted demo (not AI) after you approved the write. Every word is fixed.') } } },
+  { say: 'And its style sheet.', tool: { name: 'write_file', arguments: { path: 'site/style.css', content: fs.readFileSync(path.join(SITE_TEMPLATE, 'style.css'), 'utf8') } } },
+  { say: 'Scripted demo finished: site/index.html and site/style.css. No model was used, and the words are fixed.' },
+]);
+const DEMOS = Object.freeze({ log: DEMO_SCRIPT, site: SITE_DEMO_SCRIPT });
+function demo(name = 'log') {
+  if (typeof name !== 'string' || !Object.hasOwn(DEMOS, name)) throw Error('The scripted demo is one of: log, site.');
+  return DEMOS[name];
+}
 
 // The starter crew of docs/dream-colony/WORLD_DESIGN.md: June the archivist, Kit the engineer and
 // Moss the reviewer. A world that already has agents keeps them; nothing is renamed.
@@ -62,8 +79,10 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, renderSite } = {}) {
     this.send = send;
+    // How a page of a site is drawn: the app's hidden preview window. Without it there is no picture.
+    this.renderSite = renderSite;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
@@ -76,6 +95,7 @@ class HarnessHub {
     let w = this.worlds.get(worldId);
     if (w) return w;
     const harness = new Harness(path.join(root, 'harness'));
+    if (this.renderSite) harness.sites.render = this.renderSite;
     const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
@@ -326,6 +346,21 @@ class HarnessHub {
       harnessPieceAskDraft: (id, input, revision) => use().harness.campaigns.askDraft(id, input, revision),
       harnessPieceUseProposal: (id, revision) => use().harness.campaigns.useProposal(id, revision),
       harnessPieceDropProposal: (id, revision) => use().harness.campaigns.dropProposal(id, revision),
+      // Web Studio: a site is a folder of a project's workspace. Nothing here publishes; an approval is for one exact set of files.
+      harnessSites: () => { const s = use().harness.sites; return { sites: s.list(), states: SITES.STATES, viewports: SITES.VIEWPORTS, limits: SITES.LIMITS, rules: s.rules() }; },
+      harnessSite: (id) => use().harness.sites.get(id),
+      harnessSiteCreate: (input) => use().harness.sites.create(input),
+      harnessSiteUpdate: (id, patch, revision) => use().harness.sites.update(id, patch, revision),
+      harnessSiteRemove: (id, revision) => use().harness.sites.remove(id, revision),
+      harnessSiteStarter: (id, revision) => use().harness.sites.starter(id, revision),
+      harnessSiteAsk: (id, input, revision) => use().harness.sites.askPage(id, input, revision),
+      harnessSiteCheck: (id) => use().harness.sites.check(id),
+      harnessSitePreview: (id, input) => use().harness.sites.preview(id, input),
+      harnessSitePicture: (id) => use().harness.sites.picture(id),
+      harnessSiteSubmit: (id, input, revision) => use().harness.sites.submit(id, input, revision),
+      harnessSiteApprove: (id, input, revision) => use().harness.sites.approve(id, input, revision),
+      harnessSiteSendBack: (id, input, revision) => use().harness.sites.sendBack(id, input, revision),
+      // A copy of an approved site is made by the main process alone, into a folder picked in the system's own dialog: no action here takes a path.
       // Ledger: the owner's record of money in and out, and an estimate of model cost at the
       // owner's own prices. Nothing here moves money or asks a provider what it charged.
       harnessLedger: (q) => { const l = use().harness.ledger, range = q ?? {}; return { ...l.list(range), summary: l.summary({ from: range.from, to: range.to }), recurring: l.recurring(), prices: l.prices(), costs: l.modelCosts({ from: range.from, to: range.to }), kinds: LEDGER.KINDS, every: LEDGER.EVERY, limits: LEDGER.LIMITS }; },
@@ -367,6 +402,7 @@ class HarnessHub {
       harnessModelsCheck: (agentId) => use().harness.models.check(agentId, { env: this.options.env ?? process.env }),
       // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.
       harnessApprovalOffice: () => use().harness.office.view(),
+      harnessApprovalWhole: (id) => use().harness.office.whole(id),
       // Planning Room: the owner's objectives broken into steps that become real tasks in order.
       harnessPlans: () => use().harness.planning.list(),
       harnessPlan: (id) => use().harness.planning.get(id),

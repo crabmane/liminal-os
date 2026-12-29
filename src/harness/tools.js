@@ -178,10 +178,16 @@ function run(name, args, workspace) {
 }
 
 // What the approval card shows: the tool, the file and the start of the content.
+const SUMMARY_MAX = 600;
 function summary(name, args) {
   if (name === 'remember') return `Save to ${String(args.scope || 'agent').slice(0, 20)} memory: “${String(args.title).slice(0, 120)}”\n${String(args.body || '').slice(0, 600)}`;
-  if (name === 'write_file') return `Write ${Buffer.byteLength(args.content || '', 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${String(args.content || '').slice(0, 600)}`;
+  if (name === 'write_file') {
+    const content = String(args.content || '');
+    // An approval is for the whole file. When only its start fits here, the summary says so, so that nobody approves the rest unread without knowing it.
+    return `Write ${Buffer.byteLength(content, 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${content.slice(0, SUMMARY_MAX)}`
+      + (content.length > SUMMARY_MAX ? `\n[These are the first ${SUMMARY_MAX} of ${content.length} characters. Read the whole file before you approve: the Approval Office shows it, and so does "approvals show".]` : '');
+  }
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, summary, OUT_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, summary, OUT_MAX, SUMMARY_MAX };

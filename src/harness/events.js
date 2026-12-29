@@ -105,6 +105,12 @@ const TYPES = Object.freeze({
   'campaign.saved': { campaignId: 's', state: ['created', 'changed', 'removed', 'planned', 'running', 'finished'] },
   'campaign.piece': { campaignId: 's', pieceId: 's', state: ['added', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'published', 'removed'] },
   'campaign.proposal': { pieceId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
+  // The Web Studio: a site by id and state, and counts. No page text, file name or address.
+  'site.saved': { siteId: 's', state: ['created', 'changed', 'removed', 'submitted', 'approved', 'sent_back'] },
+  'site.task': { siteId: 's', state: ['asked', 'ended'] },
+  'site.checked': { siteId: 's', pages: 'i', findings: 'i' },
+  'site.previewed': { siteId: 's', width: 'i', blank: 'b' },
+  'site.exported': { siteId: 's', files: 'i' },
   // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
   'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
   'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
