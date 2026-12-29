@@ -72,7 +72,10 @@ is for. App 0.49.12 from source with M20, a clear summer noon, 6 seconds per mea
 | Cinematic, lowest detail | 590×353 | 48 of 121 | 3,854 of 8,958 | 3.5 | 366.6 ms | 2.9 | 433.4 ms |
 | 2D map | no WebGL | | | 60 | 16.7 ms | 60 | 16.8 ms |
 
-Cinematic was made in 5.5 seconds and went to its lowest detail, as it should here. The four other
+Cinematic was made in 5.5 seconds and went to its lowest detail, as it should here. (On a hosted
+Windows machine without a card, where Direct3D's own compiler reads the shaders, it was first made in
+95 to 128 seconds. All but two of them went into one program that held every surface; since each
+surface is a small program of its own, it is made there in 4 seconds, 29 December 2026.) The four other
 looks are drawn by the same code as before M20; they are slower in this run than in the one below
 because the shared machine was (nothing they do changed). The report is
 [reports/bench-2026-12-29-linux-x64-software-m20.json](reports/bench-2026-12-29-linux-x64-software-m20.json).
@@ -188,8 +191,12 @@ no number. A report worth keeping goes in `docs/city/reports/`.
 
 ## Not measured
 
-- Any machine with a graphics card, Windows, macOS, and a Raspberry Pi 5. For Cinematic this is the
-  measurement that matters, and it is missing.
+- Any PC or Mac with a graphics card. For Cinematic this is the measurement that matters, and it is
+  missing. (A hosted job, `.github/workflows/city-look.yml`, draws Cinematic through Direct3D and
+  Metal with `scripts/check-look.js`; it shows that the look compiles there and what comes out, and
+  says nothing about speed.)
+- A Raspberry Pi, by a script. The owner ran the city on one on 28 December 2026 and read 60 frames a
+  second off its counter. The look was not noted; the one a Pi gets by default is Enhanced PS2.
 - The Godot 3D edition's frame rate (it runs without a window in this container).
 - Load on a city with hundreds of the owner's own buildings and models; the run above is the
   generated city with no edits.

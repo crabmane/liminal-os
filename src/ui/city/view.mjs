@@ -148,20 +148,26 @@ export function cityView(ctx) {
   // The look in use. "Automatic" is Cinematic where a graphics card draws and Enhanced PS2 where the
   // processor does. The Cinematic look takes a moment to be made, and a device may not be able to draw
   // it at all: until it is ready, or for good, the city is drawn in the look that stands in for it.
-  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
+  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], waited = 0, toldWait = false, eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
   const cannot = () => { if (prefs.preset !== AUTO) ctx.say('The Cinematic look cannot be drawn on this device, so the city is drawn as ' + PRESETS[look()].label + '.'); };
   const wanted = () => (prefs.preset === AUTO ? (worthTrying(renderer?.name) && !fineNo ? 'cine' : DEFAULT_PRESET) : prefs.preset);
   const look = () => { const id = wanted(); return id === 'cine' && !fineNow ? (prefs.preset === AUTO ? DEFAULT_PRESET : 'modern') : id; };
   const preset = () => PRESETS[look()] ?? PRESETS[DEFAULT_PRESET];
-  function readyLook() {
+  function readyLook(dt) {
     const broke = fineNow && !fineNo && !!renderer.whyNotFine; if (broke) fineNo = true; // it was given up in the middle of a frame
     const want = wanted() === 'cine' && !isFlat() && !fineNo;
     if (want === fineNow) return;
     if (!want) { renderer.fine?.(false); fineNow = false; beats = []; if (broke) cannot(); }
     else {
       const got = renderer.fine ? renderer.fine(true) : false;
-      if (got === 'wait') { layer.dataset.look = 'making'; return; }
+      if (got === 'wait') {
+        layer.dataset.look = 'making'; waited += dt;
+        // A few seconds as a rule; a slow processor or a slow shader compiler takes longer. Whoever waits is told, once.
+        if (waited > 5 && !toldWait) { toldWait = true; ctx.say('Cinematic is being made ready for this device. This can take a minute; the city stays as it is until then.'); }
+        return;
+      }
       if (!got) { fineNo = true; delete layer.dataset.look; cannot(); apply(); return; }
+      if (renderer.took) layer.dataset.made = JSON.stringify(renderer.took);
       fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0, screen: beatOf(beats) ?? undefined });
     }
     layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
@@ -830,7 +836,7 @@ export function cityView(ctx) {
     if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!world.ready) return;
     if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
-    if (renderer) readyLook();
+    if (renderer) readyLook(dt);
     if (ride) {
       ride.t += dt;
       if (ride.t >= ride.plan.seconds) endRide();
