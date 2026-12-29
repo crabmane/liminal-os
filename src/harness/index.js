@@ -432,6 +432,7 @@ class Harness {
   // Ends a task once. Pending approvals are voided, a waiting parent is woken.
   finish(id, status, { result = null, error = null } = {}) {
     let woke = false;
+    if (status === 'done') this.automation.beforeDone(this.task(id));
     this.events.transaction(() => {
       const t = this.task(id);
       if (TERMINAL.includes(t.status)) return;

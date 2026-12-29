@@ -495,7 +495,8 @@ makes a run bolder: a run that starts by itself asks for every approval that a r
 asks for, needs autonomy level 4 of each of its agents, and waits while Stop All is on.
 
 - **A changed file or folder** inside the project's own workspace. The app looks every ten seconds
-  or so; it does not depend on the system's file events. The first look only takes the starting
+  or so, less often when many workflows are watched (the page says how often); it does not depend
+  on the system's file events. The first look only takes the starting
   point. A change has to look the same twice before it starts anything, so a file that is still
   being written starts nothing yet. Files up to 5 MB are compared by their contents, larger ones by
   size and date. Links and `.git` are passed over; over 500 files is a problem said in words.
@@ -509,6 +510,11 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
   answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
   is refused, and a body is JSON of at most 64 KB.
+- **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
+  that have missed their turn look first. What changed while the app was closed starts its own
+  workflow and is not taken as the new starting point.
+- **When the disk takes no more writes,** what was about to start waits. The runner says so once and
+  tries again every few seconds.
 - **What came in is data.** File names, commit subjects and the body of a call reach the run as a
   quoted block of at most 4,000 characters, with key-like strings, control characters and hidden
   characters taken out, and with no line that can end the quotation. The contents of a changed file

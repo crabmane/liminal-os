@@ -1566,6 +1566,7 @@ async function workersCommand(h, sub = 'list', rest, o, out) {
 
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+  runner.onProblem = out;
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
@@ -1808,6 +1809,7 @@ async function main(argv, out = console.log) {
         if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         let api, observer, off;
+        runner.onProblem = out;
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);

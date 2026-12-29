@@ -48,6 +48,46 @@ test('the CLI queues work, stops for approval, and finishes once approved', asyn
   await assert.rejects(main(['status']), /--dir/);
 });
 
+// The commands that run a world, with a disk that takes no more writes from the moment they start.
+test('while writes are refused, run says so once and finishes later; serve still answers calls and the signal to stop', async t => {
+  const dir = tmp(t);
+  const h = new Harness(dir);
+  const agent = h.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'Done.' }] } });
+  const project = h.createProject({ name: 'Garden' });
+  const queue = () => h.createTask({ projectId: project.id, agentId: agent.id, title: 'T', goal: 'G' }).id;
+  t.after(() => h.close());
+  const said = (text) => text.split('This world could not save to its database').length - 1;
+
+  const start = Runner.prototype.start, first = queue();
+  t.after(() => { Runner.prototype.start = start; });
+  Runner.prototype.start = function () { const { db } = this.h; db.exec('PRAGMA query_only=1'); setTimeout(() => db.exec('PRAGMA query_only=0'), 200); return start.call(this); };
+  const run = await cli('run', '--dir', dir);
+  Runner.prototype.start = start;
+  assert.deepEqual([run.code, said(run.text), h.task(first).status], [0, 1, 'done'], run.text);
+
+  queue();
+  const at = (file) => JSON.stringify(path.resolve(__dirname, '../src/harness', file));
+  const code = `const { Runner } = require(${at('runner')}), start = Runner.prototype.start;
+    Runner.prototype.start = function () { this.h.db.exec('PRAGMA query_only=1'); return start.call(this); };
+    require(${at('cli')}).main(['serve', '--port', '0', '--dir', process.argv[1]]).then((c) => { process.exitCode = c; });`;
+  const child = require('node:child_process').spawn(process.execPath, ['-e', code, dir], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = ''; for (const s of [child.stdout, child.stderr]) s.on('data', (b) => { log += b; });
+  const ended = new Promise((resolve) => child.once('exit', (exit, signal) => resolve({ exit, signal })));
+  const late = setTimeout(() => child.kill('SIGKILL'), 20000);
+  t.after(() => { clearTimeout(late); child.kill('SIGKILL'); });
+  let port = null;
+  for (let i = 0; i < 200 && !(port = /127\.0\.0\.1:(\d+)\/v1\/state/.exec(log)?.[1]); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(port, log);
+  const answer = await fetch(`http://127.0.0.1:${port}/v1/state`, { headers: { authorization: `Bearer ${ensureToken(dir).token}` } });
+  assert.equal(answer.status, 200);
+  assert.match((await answer.json()).runner.problem, /could not save to its database/);
+  child.kill('SIGTERM');
+  const end = await ended;
+  // Windows has no signals: there the kill ends the process outright.
+  if (process.platform === 'win32') assert.equal(end.signal, 'SIGTERM'); else assert.deepEqual(end, { exit: 0, signal: null }, log);
+  assert.equal(said(log), 1, log);
+});
+
 test('the smoke test labels a scripted run and passes only on a tool read and a right answer', async t => {
   const dir = tmp(t), script = path.join(dir, 's.json');
   fs.writeFileSync(script, JSON.stringify([{ tool: { name: 'read_file', arguments: { path: 'notes.txt' } } }, { say: 'The first crop is moonbeans.' }]));

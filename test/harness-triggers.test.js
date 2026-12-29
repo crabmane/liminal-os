@@ -430,6 +430,187 @@ test('a run started by hand or by a schedule takes the changes of its project wi
   assert.deepEqual(w.runs(id).map((r) => r.trigger), ['manual', 'event']);
 });
 
+test('while a check that an agent of a run started is still stopping, there is no look; the owner\'s own check stops none', (t) => {
+  const w = world(t), { h } = w, a = w.agent('Rivet');
+  w.put('a.md');
+  const { id } = w.flow('Watch', { on: 'file.changed' });
+  const build = w.flow('Build', null, { steps: [{ id: 'build', kind: 'agent', agentId: a.id, goal: 'Run the build check.' }] });
+  h.dev.saveCheck(null, { projectId: w.project.id, name: 'build', program: 'node', args: ['build.js'], ask: false });
+  // What devtools records for a check that is running, without starting a program.
+  const check = (by, taskId) => h.run("INSERT INTO check_runs(id,check_id,project_id,name,command,by,task_id,status,pid,started_at) SELECT 'run-of-build',id,project_id,name,'node build.js',?,?,'running',?,? FROM checks", by, taskId, process.pid, h.now());
+  for (const below of [false, true]) {
+    w.turn(); w.turn();
+    const run = h.automation.start(build.id);
+    let task = h.get('SELECT task_id FROM workflow_tasks WHERE run_id=?', run.id).task_id;
+    h.setStatus(task, 'running');
+    const own = task;
+    if (below) task = h.createTask({ projectId: w.project.id, agentId: a.id, title: 'Handed on', goal: 'Run it.', parentId: own }).id;
+    check('agent', task);
+    if (below) h.finish(task, 'failed', { error: 'out of steps' });
+    h.finish(own, 'failed', { error: 'out of steps' });
+    h.automation.tick();
+    assert.equal(h.automation.run(run.id).status, 'failed', 'the run is over');
+    const at = w.row(id).checked_at;
+    w.put('build.log', `written while the check was stopping ${below}`);
+    w.turn(); w.turn();
+    assert.equal(w.row(id).checked_at, at, 'no look while the check runs');
+    assert.match(h.automation.watch(id).words, /There is no look until it is over/);
+    h.run('DELETE FROM check_runs');
+    w.turn(); w.turn(); w.turn();
+    assert.equal(w.runs(id).length, 0, 'what the check wrote is the new starting point');
+  }
+  check('user', null);
+  w.put('a.md', 'by the owner, beside a check of their own');
+  w.turn(); w.turn();
+  assert.equal(w.runs(id).length, 1);
+});
+
+test('what changed while the app was closed is not lost to a schedule that is due when it opens', { skip: noGit }, (t) => {
+  const w = world(t);
+  w.put('docs/a.md'); w.h.dev.init(w.project.id);
+  const ids = [w.flow('On commit', { on: 'repo.commit' }), w.flow('On file', { on: 'file.changed', path: 'docs' }), w.flow('Daily', null, { schedule: { daily: '08:00' } })].map((x) => x.id);
+  for (let i = 0; i < 20; i++) w.turn(1500, 1);
+  w.put('docs/a.md', 'evening work'); git(w.ws, w.root, 'commit', '-qam', 'evening work');
+  w.clock.now += 20 * 3600000;
+  w.reopen();
+  let waited = 0;
+  while (!w.runs(ids[2]).length && waited < 40) { w.turn(1500, 1); waited++; }
+  assert.ok(waited <= 4, `the schedule waits for one look of each watch, not longer (${waited} ticks)`);
+  for (let i = 0; i < 40; i++) w.turn(1500, 1);
+  assert.deepEqual(ids.map((id) => w.runs(id).length), [1, 1, 1]);
+});
+
+test('what changed while the app was closed is not lost to a run started by hand or by a finished task', (t) => {
+  for (const how of ['by hand', 'finished task']) {
+    const w = world(t), a = w.agent('Rivet');
+    w.put('a.md');
+    const { id } = w.flow('On file', { on: 'file.changed' }), other = w.flow('Other', how === 'by hand' ? null : { on: 'task.done' });
+    w.turn(); w.turn();
+    w.put('a.md', 'evening work');
+    w.clock.now += 20 * 3600000;
+    const h = w.reopen();
+    if (how === 'by hand') h.automation.start(other.id);
+    else {
+      const task = h.createTask({ projectId: w.project.id, agentId: a.id, title: 'First thing', goal: 'Look.' });
+      h.setStatus(task.id, 'running'); h.finish(task.id, 'done', { result: 'Seen.' });
+    }
+    assert.equal(w.runs(other.id).length, 1, how);
+    w.turn(); w.turn(); w.turn();
+    assert.equal(w.runs(id).length, 1, how);
+    assert.match(w.runs(id)[0].input, /1 file changed/);
+  }
+});
+
+// The command line and the API are other processes on the same database. Here one is another
+// Harness that acts at the exact moment between two statements of this one.
+const elsewhere = (t, w) => { const h = new Harness(path.join(w.root, 'colony'), { now: () => w.clock.now }); t.after(() => h.close()); return h; };
+// Notices a change, so that it starts at the second of two more looks.
+const noticed = (w, id) => { w.turn(); w.put('a.md', 'two'); w.turn(11000, 1); assert.match(w.h.automation.watch(id).words, /1 file changed/); };
+
+test('a workflow deleted or switched off elsewhere between the list and the look or the start stops nothing', (t) => {
+  for (const moment of ['look', 'start']) for (const what of ['deleted', 'off', 'call, off']) {
+    if (moment === 'look' && what === 'call, off') continue; // a call is never looked for
+    const w = world(t), cli = elsewhere(t, w), { automation } = w.h, W = automation.watches;
+    w.put('a.md');
+    const { id } = w.flow('Watch', { on: what === 'call, off' ? 'webhook' : 'file.changed' });
+    if (what === 'call, off') automation.hook(id, automation.hookSecret(id).secret, { n: 1 });
+    else { noticed(w, id); w.clock.now += 11000; }
+    const daily = w.flow('Beside it', null, { schedule: { every: 5 } });
+    w.clock.now += 300000;
+    let acted = false;
+    const rows = W.rows;
+    W.rows = function () {
+      const list = rows.call(this);
+      if (!acted && (moment === 'look' || list.some((x) => x.pending_at != null))) { acted = true; if (what === 'deleted') cli.automation.remove(id); else cli.automation.update(id, { enabled: false }); }
+      return list;
+    };
+    assert.doesNotThrow(() => { for (let i = 0; i < 3; i++) automation.tick(); }, `${moment}: ${what}`);
+    assert.equal(acted, true);
+    assert.equal(w.h.automation.runs({ workflowId: id }).length, 0, `${moment}: ${what}`);
+    assert.equal(w.runs(daily.id).length, 1, 'the schedule beside it ran');
+    assert.doesNotMatch(allEvents(w.h), /Cannot read properties|No such workflow/);
+  }
+});
+
+test('what a look found is dropped when the owner changed the watch or a run began meanwhile', (t) => {
+  // Runs once, in the middle of the next look at the project folder.
+  const during = (w, act) => {
+    const real = fs.opendirSync; let done = false;
+    t.after(() => { fs.opendirSync = real; });
+    fs.opendirSync = (...args) => { const dir = real(...args); if (!done && String(args[0]).startsWith(w.ws)) { done = true; fs.opendirSync = real; act(); } return dir; };
+    return () => done;
+  };
+  for (const what of ['another folder', 'off and on', 'a run by hand']) {
+    const w = world(t), cli = elsewhere(t, w);
+    w.put('docs/a.md'); w.put('src/x.js');
+    const { id } = w.flow('Watch', { on: 'file.changed', path: 'docs' });
+    w.turn();
+    if (what === 'off and on') { w.put('docs/a.md', 'two'); w.turn(11000, 1); }
+    const done = during(w, () => {
+      if (what === 'another folder') cli.automation.update(id, { trigger: { on: 'file.changed', path: 'src' } });
+      else if (what === 'off and on') { cli.automation.update(id, { enabled: false }); cli.automation.update(id, { enabled: true }); }
+      else { cli.automation.start(id); w.put('docs/report.md', 'written by the run'); }
+    });
+    for (let i = 0; i < 6; i++) w.turn(11000, 1);
+    assert.equal(done(), true, what);
+    assert.deepEqual(w.runs(id).map((r) => r.trigger), what === 'a run by hand' ? ['manual'] : [], what);
+    assert.equal(w.h.automation.watch(id).words, 'Nothing had changed at the last look.', what);
+  }
+});
+
+test('a start reads the workflow in the moment it starts it: off starts nothing, new steps are the ones that run', (t) => {
+  for (const what of ['off', 'steps']) {
+    const w = world(t), cli = elsewhere(t, w), W = w.h.automation.watches, { events } = w.h;
+    w.put('a.md');
+    const { id } = w.flow('Watch', { on: 'file.changed' });
+    noticed(w, id); w.clock.now += 11000;
+    let acted = false;
+    const start = W.start, transaction = events.transaction;
+    W.start = function (x) { // the owner is quicker, by the width of one statement
+      events.transaction = function (fn) {
+        events.transaction = transaction; acted = true;
+        cli.automation.update(id, what === 'off' ? { enabled: false } : { steps: [{ id: 'other', kind: 'archive' }] });
+        return transaction.call(this, fn);
+      };
+      return start.call(this, x);
+    };
+    for (let i = 0; i < 3; i++) w.h.automation.tick();
+    assert.equal(acted, true);
+    assert.deepEqual(w.runs(id).map((r) => r.steps.map((x) => x.id)), what === 'off' ? [] : [['other']], what);
+  }
+});
+
+test('the page says how often it really looks, with one watch and with twenty', (t) => {
+  const w = world(t);
+  w.put('a.md');
+  const { id } = w.flow('Watch', { on: 'file.changed' });
+  const said = () => Number(/about every (\d+) seconds/.exec(w.h.automation.watch(id).notes[0])[1]);
+  const gap = () => { // the longest wait between two looks, at the runner's own pace
+    const at = [];
+    for (let i = 0; i < 80; i++) { w.turn(1500, 1); const x = w.row(id).checked_at; if (at.at(-1) !== x) at.push(x); }
+    return Math.max(...at.slice(2).map((x, i) => x - at[i + 1])) / 1000;
+  };
+  assert.equal(said(), 10);
+  assert.ok(gap() <= 10.5, 'one tick more at most');
+  for (let i = 1; i < 20; i++) w.flow(`Watch ${i}`, { on: 'file.changed' });
+  w.flow('Call', { on: 'webhook' }); // nothing looks for a call, and nothing looks while it is off
+  w.h.automation.update(w.flow('Off', { on: 'file.changed' }).id, { enabled: false });
+  assert.equal(said(), 30);
+  assert.equal(gap(), 30);
+  assert.match(w.h.automation.watch(id).notes[0], /a change starts it once two looks agree\.$/);
+});
+
+test('the page says what the last look found, not what is true now, and promises no answer to a call', (t) => {
+  const w = world(t);
+  w.put('a.md');
+  const { id } = w.flow('Watch', { on: 'file.changed' }), hook = w.flow('Hook', { on: 'webhook' }).id;
+  w.turn();
+  w.put('a.md', 'two'); // and no look since
+  assert.equal(w.h.automation.watch(id).words, 'Nothing had changed at the last look.');
+  w.h.automation.hookSecret(hook);
+  assert.equal(w.h.automation.watch(hook).words, 'It has a secret. A call starts it while something listens for calls.');
+});
+
 test('switching off and on, or another path or project, takes a new starting point; a new name does not', (t) => {
   const w = world(t), { h } = w;
   w.put('a.md'); w.put('docs/b.md');

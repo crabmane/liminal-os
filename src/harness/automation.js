@@ -522,6 +522,7 @@ class Automation {
   start(workflowId, { input = '', trigger: how = 'manual' } = {}) {
     const w = this.row(workflowId);
     if (this.activeRun(w.id)) throw Error(`“${w.name}” already has a run in progress.`);
+    this.watches.catchUp(w);
     let id;
     this.h.events.transaction(() => { id = this.begin(w, input, how); });
     this.h.changed();
@@ -746,6 +747,12 @@ class Automation {
     }
     this.advance(r.id);
   }
+  // Harness.finish calls this before a task is recorded as done, outside its transaction: a look
+  // takes time. Only where the task can start a workflow, which is what taskDone below does.
+  beforeDone(t) {
+    if (t.parentId != null || this.h.get('SELECT 1 FROM workflow_tasks WHERE task_id=?', t.id)) return;
+    if (this.h.get("SELECT 1 FROM workflows WHERE enabled=1 AND json_extract(trigger,'$.on')='task.done' AND project_id=?", t.projectId)) this.watches.catchUp({ id: null, project_id: t.projectId });
+  }
   // Event trigger: a top-level task that is not a workflow's own finished in a workflow's project.
   // Workflow tasks never trigger, so one workflow cannot set off another in a loop.
   taskDone(t) {
@@ -771,6 +778,7 @@ class Automation {
     const h = this.h, now = h.now();
     let acted = this.watches.watchTick();
     for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
+      if (this.watches.holds(w)) continue; // a watch there looks first, so what it has not seen yet is not lost
       acted = true;
       h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
       try {

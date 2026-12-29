@@ -235,7 +235,7 @@ test('a watched folder says its last look, what it noticed and what is wrong, an
   s.turn();
   await s.press('Show the latest look');
   assert.ok(watch().includes('Last look: ' + new Date(s.clock.now).toLocaleString() + '.'), watch());
-  assert.match(watch(), /Nothing has changed since the last starting point\./);
+  assert.match(watch(), /Nothing had changed at the last look\./);
   assert.equal(s.runs(w.id), 0, 'what was there before starts nothing');
   fs.writeFileSync(path.join(s.workspace, 'docs', 'private-plan.txt'), 'two, longer');
   s.turn();
@@ -324,7 +324,7 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   const first = await mint();
   assert.match(first, /^[0-9a-f]{64}$/);
   assert.equal(shown(), first);
-  assert.match(page(), /Ready for a call\./);
+  assert.match(page(), /It has a secret\. A call starts it while something listens for calls\./);
   assert.match(notice.textContent, /A new secret is shown/);
   // A live event draws the page again: what was not copied yet is still there.
   const old = slot();

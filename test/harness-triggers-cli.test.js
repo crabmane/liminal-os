@@ -145,7 +145,7 @@ test('workflow hook prints a new secret once, and it is nowhere else', async (t)
   const later = [];
   for (const args of [['list'], ['status', 'hook'], ['show', 'hook'], ['runs'], ['export', 'hook', '--out', file]]) later.push((await w.cli('workflow', ...args)).text);
   later.push((await w.cli('events')).text, (await w.cli('status')).text, fs.readFileSync(file, 'utf8'));
-  assert.match(later[0], / {2}Ready for a call\./);
+  assert.match(later[0], / {2}It has a secret\. A call starts it while something listens for calls\./);
   assert.ok(!later.join('\n').includes(secret));
   assert.ok(!later.join('\n').includes(w.inside((h) => h.get('SELECT secret_sha FROM workflow_watch').secret_sha)));
   await w.cli('workflow', 'off', 'hook');

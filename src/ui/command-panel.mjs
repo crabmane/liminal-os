@@ -164,6 +164,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
 
   if(paused)out.append(box(text('Dispatch is stopped, so agents are stopped too. Queued tasks wait until you resume dispatch.')));
   if(!state.runner.active)out.append(box(text('Another LIMINAL harness process is running this world’s agents. This window shows what it records.')));
+  if(state.runner.problem)out.append(box(text(state.runner.problem)));
 
   // Approvals first: an agent is waiting on you.
   if(state.approvals.length){

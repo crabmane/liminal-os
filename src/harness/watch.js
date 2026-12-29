@@ -20,6 +20,7 @@ const tools = require('./tools');
 
 const KIND = Object.freeze({ 'file.changed': 'file', 'repo.commit': 'commit', webhook: 'webhook' });
 const EVERY_MS = Object.freeze({ file: 10000, commit: 15000 });
+const TICK_MS = 1500; // how often the runner ticks, and so the most often anything looks
 const INPUT_MAX = 4000; // what a run accepts as its input (Automation.begin checks it)
 const MAX_FILES = 500;
 const MAX_ENTRIES = 20000; // folders and other entries passed on the way to those files
@@ -229,11 +230,18 @@ class Watches {
     }
   }
 
-  // Projects with a workflow run in progress, or with a check of an ended run that is still being stopped.
+  // Projects with a workflow run in progress, or with a check of an ended run that is still being
+  // stopped: one the run started itself, or one an agent started in a task of the run or below it.
+  // A check the owner runs by hand is not a workflow's.
   busy() {
     return new Set(this.h.all(`SELECT json_extract(definition,'$.projectId') p FROM workflow_runs WHERE status IN ('running','waiting')
-      UNION SELECT project_id FROM check_runs WHERE status='running' AND run_id IS NOT NULL`).map((r) => r.p));
+      UNION SELECT c.project_id FROM check_runs c WHERE c.status='running' AND (c.run_id IS NOT NULL OR EXISTS (
+        WITH RECURSIVE up(id) AS (SELECT c.task_id UNION SELECT t.parent_id FROM tasks t JOIN up ON t.id=up.id WHERE t.parent_id IS NOT NULL)
+        SELECT 1 FROM up JOIN workflow_tasks k ON k.task_id=up.id))`).map((r) => r.p));
   }
+  // The workflow as it stands now. Another process (the command line, the API) may change, switch
+  // off or delete it at any moment, so whoever acts on it reads it again.
+  flow(id) { return this.h.get('SELECT * FROM workflows WHERE id=?', id); }
   // The rows of the workflows that are switched on, without the starting points (they can be large).
   rows() {
     return this.h.all(`SELECT x.workflow_id id, x.kind, x.checked_at, x.pending_at, x.problem, x.state IS NOT NULL based, w.project_id project
@@ -242,14 +250,25 @@ class Watches {
   // A run about to start clears the starting points of its project. The other watches there look
   // once more first, so a commit made just after a file was saved is not lost to them.
   looksFirst(x, ready) { return x.kind !== 'webhook' && !!x.based && x.pending_at == null && x.id !== ready.id && x.project === ready.project && x.checked_at < ready.pending_at; }
+  // The same for a run that no watch started. A watch of the project whose last look is older than
+  // the moment the workflow w was due has not seen what changed since, say while the app was closed.
+  unseen(x, w) { return x.kind !== 'webhook' && !!x.based && x.pending_at == null && x.id !== w.id && x.project === w.project_id && x.checked_at < w.next_run_at; }
+  // A due schedule waits for those looks. Every look, a failed one too, moves checked_at, so it ends.
+  holds(w) { return this.rows().some((x) => this.unseen(x, w)); }
+  // A run started by hand or by a finished task does not wait: each watch there that has missed its
+  // turn looks now. Between two turns nothing is owed: the page says those seconds start nothing.
+  catchUp(w) {
+    if (this.busy().has(w.project_id)) return;
+    for (const x of this.rows()) if (this.unseen(x, { ...w, next_run_at: this.h.now() - 2 * EVERY_MS[x.kind] })) this.look(x.id);
+  }
   // No starting point yet: a new watch, or a run just ended. It looks at once, unless the last look
   // failed: that one waits its turn. A file that is not there is a look that worked.
   fresh(x) { return !x.based && (!x.problem || x.problem === PROBLEM.missing); }
-  due(x, now, busy, rows) {
+  due(x, now, busy, rows, planned) {
     if (x.kind === 'webhook' || x.pending_at != null || busy.has(x.project)) return false;
     if (this.fresh(x)) return true;
     return x.checked_at == null || x.checked_at > now || now - x.checked_at >= EVERY_MS[x.kind]
-      || rows.some((r) => r.pending_at != null && this.looksFirst(x, r));
+      || rows.some((r) => r.pending_at != null && this.looksFirst(x, r)) || planned.some((w) => this.unseen(x, w));
   }
   // One look at most, the one that has waited longest, then a run for everything that is ready.
   // A watch that cannot look says so in its own row: it never stops a schedule or another watch.
@@ -258,8 +277,9 @@ class Watches {
     if (h.get('SELECT 1 FROM workflow_watch WHERE pending_at>?', now)) h.run('UPDATE workflow_watch SET pending_at=? WHERE pending_at>?', now, now); // the clock was set back
     let rows = this.rows(), acted = false;
     if (!rows.length) return false;
+    const planned = h.all('SELECT id, project_id, next_run_at FROM workflows WHERE enabled=1 AND next_run_at<=?', now);
     const busy = this.busy(), age = (x) => (this.fresh(x) ? -1 : x.checked_at ?? -1);
-    const next = rows.filter((x) => this.due(x, now, busy, rows)).sort((a, b) => age(a) - age(b))[0];
+    const next = rows.filter((x) => this.due(x, now, busy, rows, planned)).sort((a, b) => age(a) - age(b))[0];
     if (next) { acted = this.look(next.id); rows = this.rows(); }
     for (const x of rows.filter((r) => r.pending_at != null).sort((a, b) => a.pending_at - b.pending_at)) {
       const running = this.busy().has(x.project);
@@ -271,9 +291,12 @@ class Watches {
     return acted;
   }
 
-  // One look at one workflow's files or repository. True when it found something to show.
+  // One look at one workflow's files or repository. True when it found something to show. What it
+  // found is kept only if the watch still stands as it was read: a look takes time, and meanwhile
+  // the owner may have changed it or a run may have begun, and either takes a new starting point.
   look(id) {
-    const h = this.h, x = this.row(id), w = this.automation.row(id), kind = LOOK[x.kind];
+    const h = this.h, x = this.row(id), w = this.flow(id), kind = LOOK[x?.kind];
+    if (!kind || !w?.enabled) return false;
     const base = parse(x.state), seen = parse(x.candidate);
     const next = { problem: null, state: x.state, candidate: null, note: x.pending_note, ready: null };
     let noticed = null;
@@ -297,27 +320,38 @@ class Watches {
     } catch (e) {
       next.problem = e instanceof Problem ? e.message : e.code === 'EACCES' || e.code === 'EPERM' ? PROBLEM.denied : `The look failed (${/^[A-Z][A-Z0-9_]{1,30}$/.test(e.code) ? e.code : 'an unexpected error'}).`;
     }
-    h.events.transaction(() => {
+    return h.events.transaction(() => {
+      const y = this.row(id), v = this.flow(id);
+      if (!y || !v?.enabled || v.trigger !== w.trigger || v.project_id !== w.project_id
+        || ['state', 'candidate', 'pending_note', 'pending_at', 'checked_at'].some((k) => y[k] !== x[k])) return false;
       h.run('UPDATE workflow_watch SET state=?, candidate=?, pending_note=?, pending_at=?, problem=?, checked_at=? WHERE workflow_id=?',
         next.state, next.candidate, next.note, next.ready, next.problem, h.now(), id);
       if (noticed) this.tell(w, x.kind, 'noticed', { count: noticed.count });
       if (next.problem && next.problem !== x.problem) this.tell(w, x.kind, 'problem', { reason: next.problem });
+      return !!noticed || next.problem !== x.problem || next.ready != null;
     });
-    return !!noticed || next.problem !== x.problem || next.ready != null;
   }
 
   // Starts the workflow for what is waiting. It is an 'event' run, so its agents need the autonomy
   // level any triggered run needs, and every approval is asked as it is for a run started by hand.
+  // It is read inside the transaction that starts it: the run has the steps as they are saved now,
+  // and a workflow switched off, deleted or no longer waiting starts nothing.
   start(id) {
-    const h = this.h, x = this.row(id), w = this.automation.row(id), note = parse(x.pending_note);
+    const h = this.h;
+    let w;
     const taken = () => h.run('UPDATE workflow_watch SET pending_at=NULL, pending_note=NULL WHERE workflow_id=?', id);
     try {
       h.events.transaction(() => {
+        const x = this.row(id), note = parse(x?.pending_note);
+        w = this.flow(id);
+        if (!w?.enabled || x?.pending_at == null) return;
         taken();
+        if (!note) return; // a note that cannot be read
         this.tell(w, x.kind, 'started', { count: note.count ?? note.calls });
         this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path), 'event');
       });
     } catch (e) {
+      if (!w) throw e; // the database itself could not be read
       h.events.transaction(() => { taken(); h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: clip(String(e.message || e), 500) }); });
     }
   }
@@ -380,7 +414,7 @@ class Watches {
     if (!kind) { out.words = t ? 'Starts when a task in the project finishes.' : 'No event starts this workflow.'; return out; }
     if (kind === 'webhook') {
       out.words = !out.hasSecret ? 'It has no secret yet, so every call is refused.' : !enabled ? 'Off. Every call is refused.'
-        : note ? `Waiting to start: ${out.pending}.` : 'Ready for a call.';
+        : note ? `Waiting to start: ${out.pending}.` : 'It has a secret. A call starts it while something listens for calls.';
       out.notes = ['It can be reached only from this computer, unless you open it to others yourself.',
         'It is answered only while something listens for it: “harness serve”, or the app’s window after you press “Listen for calls”.',
         'A call made while it is off or not running is lost: the sender has to call again.'];
@@ -391,8 +425,10 @@ class Watches {
       : this.busy().has(w.project_id) ? 'A workflow of this project is running. There is no look until it is over; the next one takes a new starting point.' + (note ? ` Kept for after it: ${out.pending}.` : '')
         : note ? `Noticed: ${out.pending}. ${out.pendingAt == null ? 'It starts when two looks in a row agree.' : 'It starts next.'}`
           : out.problem ? out.problem
-            : !x?.state ? 'There is no starting point yet. The first look takes it and starts nothing.' : 'Nothing has changed since the last starting point.';
-    out.notes = [`It looks about every ${EVERY_MS[kind] / 1000} seconds while the app is open and Stop All is off.`,
+            : !x?.state ? 'There is no starting point yet. The first look takes it and starts nothing.' : 'Nothing had changed at the last look.';
+    // One look a tick: with many watches a round takes longer than a watch's own interval.
+    const armed = this.rows().filter((r) => r.kind !== 'webhook').length;
+    out.notes = [`It looks about every ${Math.round(Math.max(EVERY_MS[kind], armed * TICK_MS) / 1000)} seconds while the app is open and Stop All is off, and a change starts it once two looks agree.`,
       'What changes while a workflow of this project runs, or in the seconds before one starts, becomes the new starting point and starts nothing. That includes your own edits.'];
     if (out.bySize) out.notes.push(`${plural(out.bySize, 'file')} over ${HASH_MAX / 1048576} MB: only the size and the time are compared.`);
     return out;
@@ -403,4 +439,4 @@ class Watches {
 // and a secret made in another world must not open this one: switching on takes a new start.
 function restoreWatches(db) { db.exec('DELETE FROM workflow_watch'); }
 
-module.exports = { Watches, restoreWatches, KIND, EVERY_MS, INPUT_MAX, MAX_FILES, HASH_MAX, WRONG_MAX, PROBLEM };
+module.exports = { Watches, restoreWatches, KIND, EVERY_MS, TICK_MS, INPUT_MAX, MAX_FILES, HASH_MAX, WRONG_MAX, PROBLEM };

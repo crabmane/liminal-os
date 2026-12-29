@@ -141,6 +141,10 @@ test('the first N upgrade steps still build what the revision that wrote schema 
 for (const n of numbers.filter((x) => x <= SCHEMA)) {
   const fx = load(n);
   test(`a world saved at schema ${n} (app ${fx.app}, revision ${fx.revision}) opens, keeps its rows and keeps working`, async (t) => {
+    // It is opened a minute after it was saved, whatever day this test runs. A saved world has daily
+    // and weekly schedules, and by the clock of the machine they would be due on some days and not
+    // on others. The command line, a backup and a restore read the same clock, so all of it moves.
+    t.mock.timers.enable({ apis: ['Date'], now: fx.rows.events.at(-1).at + 60000 });
     const parent = fs.realpathSync(tempDir('liminal-harness-upgrade-'));
     const worlds = new Multiverse(path.join(parent, 'source'));
     t.after(() => worlds.close());
@@ -255,7 +259,7 @@ for (const n of numbers.filter((x) => x <= SCHEMA)) {
       if (fx.rows.workflow_watch) {
         const waits = h.automation.list().map((w) => ({ w, x: h.automation.watch(w.id) })).filter(({ x }) => x.kind);
         assert.deepEqual(waits.map(({ w, x }) => [x.kind, w.enabled, w.lastRun, x.hasSecret, x.words]).sort(),
-          [['file', true, null, false, 'Nothing has changed since the last starting point.'], ['webhook', true, null, true, 'Ready for a call.']]);
+          [['file', true, null, false, 'Nothing had changed at the last look.'], ['webhook', true, null, true, 'It has a secret. A call starts it while something listens for calls.']]);
         assert.ok(waits.find(({ x }) => x.kind === 'file').x.lastLook > fx.rows.workflow_watch.find((r) => r.kind === 'file').checked_at, 'this build looked');
       }
       assert.deepEqual(names(h.tasks({ limit: 50 }).filter((task) => task.status !== 'done'), 'title'), [], 'every task finished');
