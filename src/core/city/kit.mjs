@@ -33,6 +33,9 @@ export const KIT = Object.freeze([
   P('sign_post', 'street', 'Street sign', [1.2, 3, 0.13], [['cyl', 0, 0, 0, 0.12, 3, 0.12, 'pole'], ['box', 0, 2.3, 0.04, 1.2, 0.5, 0.06, '$accent', 'glow']], { collision: [[0, 0, 0, 0.2, 3, 0.2]], round: 0.12 }),
   P('kiosk_terminal', 'street', 'Public terminal', [4.5, 4.5, 4.5], [['box', 0, 0, 0, 4, 4, 4, 'kiosk'], ['box', 0, 4, 0, 4.5, 0.5, 4.5, 'pole'], ['box', 0, 1.2, 2.02, 2.2, 1.4, 0.06, '$screen', 'glow']], { use: 'terminal' }),
   P('crosswalk', 'street', 'Crosswalk', [6, 0.02, 3], [-2.4, -1.2, 0, 1.2, 2.4].map((x) => ['box', x, 0, 0, 0.6, 0.02, 3, 'marking']), { collision: [], on: 'road' }),
+  // Ground an owner lays inside a block, four metres square so that pieces laid side by side make a lane or a path.
+  P('road_piece', 'street', 'Road piece', [4, 0.05, 4], [['box', 0, 0, 0, 4, 0.04, 4, 'asphalt'], ['box', 0, 0.04, 0, 0.14, 0.01, 1.8, 'marking']], { collision: [] }),
+  P('walk_piece', 'street', 'Sidewalk piece', [4, 0.15, 4], [['box', 0, 0, 0, 4, 0.14, 4, 'paving'], ['box', 0, 0.14, 0, 3.8, 0.01, 0.06, 'concrete'], ['box', 0, 0.14, 0, 0.06, 0.01, 3.8, 'concrete']], { collision: [] }),
   // ---- nature ----------------------------------------------------------------------------------
   P('tree_small', 'nature', 'Small tree', [2.6, 4.7, 2.6], [['cyl', 0, 0, 0, 0.4, 1.6, 0.4, 'trunk'], ['cone', 0, 1.3, 0, 2.6, 3.4, 2.6, 'leaf']], { collision: [[0, 0, 0, 0.5, 4.7, 0.5]], round: 0.3 }),
   P('tree_medium', 'nature', 'Tree', [5.2, 9.4, 5.2], [['cyl', 0, 0, 0, 0.6, 3.2, 0.6, 'trunk'], ['cone', 0, 2.6, 0, 5.2, 6.8, 5.2, 'leaf']], { collision: [[0, 0, 0, 0.7, 9.4, 0.7]], round: 0.4 }),

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import * as city from '../src/core/city/index.mjs';
-import { cityView } from '../src/ui/city/view.mjs';
+import { cityView, labelClear } from '../src/ui/city/view.mjs';
 import { buildBlock, envAt, PRESETS } from '../src/ui/city/scene.mjs';
 import { MESH, STRIDE } from '../src/ui/city/gl.mjs';
 import { createAmbience, levels, LAYERS } from '../src/ui/city/ambience.mjs';
@@ -157,7 +157,7 @@ test('ambient sound is made here, plays only when sound is on, and falls silent 
   assert.equal(none.update({ on: true, volume: 60 }), 'unavailable'); assert.equal(none.state, 'unavailable');
 });
 
-function open3d({ prefs = {}, sky = null, sound = { on: false, volume: 50 }, audio = null } = {}) {
+function open3d({ prefs = {}, sky = null, sound = { on: false, volume: 50 }, audio = null, saidAgo = undefined } = {}) {
   const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
   if (audio) document.defaultView.AudioContext = audio;
   const said = [], calls = [], frames = [], drops = [];
@@ -166,7 +166,7 @@ function open3d({ prefs = {}, sky = null, sound = { on: false, volume: 50 }, aud
   const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, index) => { if (index === 3) drops.push(n); }, draw: (frame) => { frames.push(frame); return true; } });
   let kept = city.normalizePrefs(prefs);
   const call = async (name, ...args) => { calls.push([name, ...args]); if (name === 'cityPrefsSet') kept = city.normalizePrefs({ ...kept, ...args[0] }); return name.startsWith('cityPrefs') ? kept : state; };
-  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), sky: () => sky, display: () => ({ sound }), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
+  const view = cityView({ layer, renderer, call, say: (m) => said.push(m), saidAgo, sky: () => sky, display: () => ({ sound }), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
   let clock = 0;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };
   const key = (k) => { const e = new document.defaultView.Event('keydown', { bubbles: true, cancelable: true }); e.key = k; layer.querySelector('.city-canvas').dispatchEvent(e); };
@@ -238,3 +238,63 @@ test('the window plays ambient sound only with sound on in Comfort and display a
   heard.view.close();
   assert.equal(heard.data().ambience, 'off'); assert.equal(loud.made[0].state, 'suspended');
 });
+
+test('a device that stays slow is told once about the lighter presets, and nothing is switched for the owner', async () => {
+  // Frames 100 ms apart are 10 a second: under the mark for five seconds in a row.
+  const slow = open3d();
+  await slow.view.open(); slow.tick(45);
+  assert.equal(slow.said.filter((m) => /frames a second/.test(m)).length, 0, 'not before five slow seconds have passed');
+  slow.tick(30);
+  const told = slow.said.filter((m) => /frames a second/.test(m));
+  assert.equal(told.length, 1);
+  assert.match(told[0], /10 frames a second.*Ultra-lightweight.*2D map/);
+  slow.tick(100);
+  assert.equal(slow.said.filter((m) => /frames a second/.test(m)).length, 1, 'told once, not every second');
+  assert.equal(slow.data().preset, 'ps2', 'the preset is still the owner\'s choice');
+  assert.equal(slow.calls.filter(([name]) => name === 'cityPrefsSet').length, 0, 'and nothing was saved');
+  // The hint is nobody's answer, so it never replaces one: while the app's notice line changed in the
+  // last four seconds (an action was just confirmed there) it waits, and comes in the first quiet second.
+  // On a hosted Windows machine at 12 frames a second it used to land on top of "City theme: …".
+  let ago = 500;
+  const busy = open3d({ saidAgo: () => ago });
+  await busy.view.open(); busy.tick(120);
+  assert.equal(busy.said.filter((m) => /frames a second/.test(m)).length, 0, 'twelve slow seconds, and something was said half a second ago each time');
+  ago = 3900; busy.tick(20);
+  assert.equal(busy.said.filter((m) => /frames a second/.test(m)).length, 0, 'not quite four seconds');
+  ago = 4000; busy.tick(12);
+  assert.equal(busy.said.filter((m) => /frames a second/.test(m)).length, 1, 'quiet for four seconds: now');
+  ago = 9000; busy.tick(60);
+  assert.equal(busy.said.filter((m) => /frames a second/.test(m)).length, 1, 'and once');
+  // The lightest 3D preset has nothing lighter to offer but the map, and is left alone.
+  const lite = open3d({ prefs: { preset: 'lite' } });
+  await lite.view.open(); lite.tick(120);
+  assert.equal(lite.said.filter((m) => /frames a second/.test(m)).length, 0);
+});
+
+test('frames are timed against each other, whatever the process clock reads when the city opens', async () => {
+  // The hint above once came sooner or later with how long the process had been running, because the
+  // first second was counted from another clock. A process that has been up for hours must count the same.
+  const real = globalThis.performance.now;
+  for (const up of [0, 437, 9e6]) {
+    globalThis.performance.now = () => up;
+    try {
+      const ui = open3d();
+      await ui.view.open(); ui.tick(50);
+      assert.equal(ui.said.filter((m) => /frames a second/.test(m)).length, 0, `process clock ${up}: not before five seconds of frames`);
+      ui.tick(2);
+      assert.equal(ui.said.filter((m) => /frames a second/.test(m)).length, 1, `process clock ${up}: told after five seconds of frames`);
+    } finally { globalThis.performance.now = real; }
+  }
+});
+
+test('a name label keeps out of the minimap corner and the button row', () => {
+  const w = 1180, h = 700;
+  assert.equal(labelClear(600, 300, w, h), true, 'the middle of the picture is free');
+  assert.equal(labelClear(150, 270, w, h), false, 'over the minimap and the figures under it');
+  assert.equal(labelClear(280, 100, w, h), false, 'a label centred just right of the corner would still reach into it');
+  assert.equal(labelClear(150, 270, w, h, false), true, 'with the minimap switched off only the place name is kept clear');
+  assert.equal(labelClear(150, 40, w, h, false), false);
+  assert.equal(labelClear(600, h - 30, w, h), false, 'the buttons along the bottom');
+  assert.equal(labelClear(600, 10, w, h), false, 'a label is written above its anchor, so the top edge would cut it');
+});
+

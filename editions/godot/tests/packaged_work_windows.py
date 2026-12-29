@@ -318,9 +318,11 @@ class Desk:
             print(f"PACKAGED_WORK_SENT {self.word}, {line}")
         self.picture()
         sys.stdout.flush()
-        code = self.process.poll() if self.process else None
+        code, log = self.process.poll() if self.process else None, self.logged()
+        # Only the log's end is told, so an error before it is named here.
+        errors = "\nThe app's log has a line with ERROR:" if "ERROR:" in log else ""
         raise AssertionError(f"{self.word}, {self.at}: {message}\nexit code {code} (None: still running); keyboard is with "
-                             f"{self.desktop.front()!r}; held: {self.desktop.held()}\n{self.listing()}\n{self.logged()[-3000:]}")
+                             f"{self.desktop.front()!r}; held: {self.desktop.held()}\n{self.listing()}\n{log[-3000:]}{errors}")
 
     def alive(self):
         self.need(self.process.poll() is None, "The app ended by itself.")

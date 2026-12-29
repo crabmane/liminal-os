@@ -233,3 +233,21 @@ test('city buttons keep their own colours under a plugin theme', () => {
   }
   assert.ok(seen >= 8, 'the city colours its buttons in ' + seen + ' rules');
 });
+
+test('small text written over the 3D picture keeps its contrast over the brightest sky', () => {
+  // Each of these sits on a translucent dark backing. The worst case for light text is a white
+  // picture behind that backing; WCAG asks 4.5 to 1 for text of this size.
+  const css = fs.readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8');
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  for (const selector of ['.city-sky', '.city-stats', '.city-help', '.city-label', '.city-place']) {
+    const rule = new RegExp('(?:^|[},])' + selector.replace('.', '\\.') + '\\{([^}]*)\\}', 'm').exec(css)?.[1];
+    assert.ok(rule, selector + ' has a rule');
+    const color = /(?:^|;)color:#([0-9a-f]{6})/.exec(rule)?.[1], back = /background:rgba\((\d+),(\d+),(\d+),([.\d]+)\)/.exec(rule);
+    assert.ok(color && back, selector + ' has a text colour and a translucent backing');
+    const text = [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16)), alpha = Number(back[4]);
+    const behind = [1, 2, 3].map((i) => Number(back[i]) * alpha + 255 * (1 - alpha));
+    const ratio = (lum(text) + 0.05) / (lum(behind) + 0.05);
+    assert.ok(ratio >= 4.5, `${selector}: ${ratio.toFixed(2)} to 1 over a white picture`);
+  }
+});
+

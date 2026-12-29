@@ -117,7 +117,9 @@ export function buildRoom(room) {
   put(box, -t / 2, 0, room.d / 2, t, room.h, room.d, shade(wall, 0.9));
   put(box, room.w + t / 2, 0, room.d / 2, t, room.h, room.d, shade(wall, 0.9));
   put(box, room.w / 2, 0, 0.02, room.w, 0.12, 0.04, shade(wall, 0.5)); // a skirting line along the far wall
-  for (let x = 2.5; x < room.w - 1; x += 4) for (let z = 2.5; z < room.d - 1; z += 4) put(box, x, room.h - 0.06, z, 1.6, 0.06, 0.5, LAMP, 0, KIND.glow);
+  // Lit panels in the ceiling, every four metres unless the room asks for fewer (the depths are dim).
+  const step = room.lampStep ?? 4;
+  for (let x = 2.5; x < room.w - 1; x += step) for (let z = 2.5; z < room.d - 1; z += step) put(box, x, room.h - 0.06, z, 1.6, 0.06, 0.5, LAMP, 0, KIND.glow);
   const slots = { ...SLOT_RGB, $accent: rgb(room.slots.$accent), $wall: rgb(room.slots.$wall) };
   for (const p of room.parts) putPart(out, p.part, p.x, p.y, p.z, p.rot, slots);
   return out.map((list) => new Float32Array(list));

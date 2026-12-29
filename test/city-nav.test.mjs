@@ -120,7 +120,7 @@ function open(calls = {}) {
     return state();
   };
   const layer = document.getElementById('city-layer');
-  const view = cityView({ layer, call, say: (m) => said.push(m), hasPanel: (id) => id !== 'treasury', open: (id, arg) => opened.push([id, arg]), finder: () => opened.push(['finder']), room: (id) => opened.push(['room', id]) });
+  const view = cityView({ layer, call, gamepads: calls.gamepads, say: (m) => said.push(m), hasPanel: (id) => id !== 'treasury', open: (id, arg) => opened.push([id, arg]), finder: () => opened.push(['finder']), room: (id) => opened.push(['room', id]) });
   const key = (target, type, k) => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); e.key = k; target.dispatchEvent(e); return e; };
   return { document, layer, view, said, opened, saved, call, key, flat: () => layer.querySelector('.city-flat') };
 }
@@ -173,7 +173,8 @@ test('the fast-travel menu lists districts and buildings, filters, and puts the 
   const items = () => [...menu.querySelectorAll('li')].filter((li) => !li.hidden).map((li) => li.textContent);
   // Districts, named buildings and the apps behind them; agents and projects join from recorded state (test/city-live.test.mjs).
   // …and the twelve subway stations (test/city-transit.test.mjs).
-  assert.equal(items().length, city.cityIndex(city.directory(SEED)).length + city.stationEntries(SEED, null).length);
+  // …and the four monorail stops of the first plan (test/city-places.test.mjs).
+  assert.equal(items().length, city.cityIndex(city.directory(SEED)).length + city.stationEntries(SEED, null).length + city.monorailEntries(SEED, null).length);
   assert.ok(items().length > 12 + city.directory(SEED).length);
   assert.equal(items()[0], '01 Central District');
   const filter = menu.querySelector('input');
@@ -255,4 +256,55 @@ test('City Hall shows the view settings and changes a key the way a person would
   minimap.checked = false; minimap.dispatchEvent(new ui.document.defaultView.Event('change'));
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(ui.saved.at(-1), { minimap: false });
+});
+
+test('choices made in City Hall before the city was ever opened are kept, not taken for a device that cannot draw', async () => {
+  const ui = open();
+  // Nothing has been tried yet: no renderer exists, and that says nothing about this device.
+  ui.view.setPreset('ps1');
+  ui.view.setMode('third');
+  await Promise.resolve();
+  assert.deepEqual(ui.saved, [{ preset: 'ps1' }, { mode: 'third' }]);
+  assert.ok(ui.said.includes('City graphics: Retro PS1.') && ui.said.includes('Camera: Third person.'), ui.said.join(' | '));
+  assert.ok(!ui.said.some((m) => /no WebGL2/.test(m)), 'no claim about the device before it was tried');
+  // Once the city opens and the device really gives no WebGL2 (as here), it says so and stays a map.
+  await ui.view.open();
+  assert.equal(ui.view.where().preset, FLAT);
+  ui.view.setPreset('ps2');
+  assert.match(ui.said.at(-1), /no WebGL2/);
+});
+
+test('with sprint set to a switch, a controller\'s sprint button still sprints while it is held', async () => {
+  const distance = async (buttons) => {
+    const pad = { connected: true, axes: [0, -1, 0, 0], buttons };
+    const ui = open({ prefs: { toggleSprint: true }, gamepads: () => [pad] });
+    await ui.view.open();
+    const from = ui.view.where();
+    let clock = 0;
+    for (let i = 0; i < 20; i++) ui.view.frame(clock += 50);
+    const to = ui.view.where();
+    return Math.hypot(to.x - from.x, to.z - from.z);
+  };
+  const walking = await distance([]), sprinting = await distance([{ pressed: false }, { pressed: true }]);
+  assert.ok(walking > 1, 'the stick walks: ' + walking);
+  assert.ok(sprinting > walking * 1.5, `B held covers more ground (${sprinting.toFixed(2)} m against ${walking.toFixed(2)} m)`);
+});
+
+test('another world\'s city replaces this one even when both are at the same revision', async () => {
+  const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
+  const worlds = {
+    a: { ...state(), edits: { ...city.emptyEdits(), overrides: { 'central.city-hall': { name: 'Town Hall' } } } },
+    b: { ...state(), edits: { ...city.emptyEdits(), overrides: { 'central.city-hall': { name: 'Rathaus' } } } },
+  };
+  let current = 'a';
+  const call = async (name) => (name.startsWith('cityPrefs') ? city.normalizePrefs({}) : worlds[current]);
+  const layer = document.getElementById('city-layer');
+  const view = cityView({ layer, call, say: () => {}, world: () => current, hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
+  await view.open();
+  let clock = 0;
+  const shown = () => { view.goTo(city.directory(SEED, worlds[current].edits).find((b) => b.id === 'central.city-hall')); view.frame(clock += 200); view.frame(clock += 200); return layer.querySelector('.city-use').textContent; };
+  assert.match(shown(), /Town Hall/);
+  current = 'b';                       // the app switched worlds; both cities are at revision 1
+  await view.refresh();
+  assert.match(shown(), /Rathaus/, 'the new world\'s city is the one drawn');
 });

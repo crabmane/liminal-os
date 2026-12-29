@@ -117,12 +117,12 @@ building opens something, one terminal that opens exactly what the door opens.
 
 Run here on 28 December 2026 (Linux x64 cloud container):
 
-- `node scripts/city-assets.js --check`: current. 50 parts, about 3,000 triangles, 0.5 MB in all.
-- Blender 5.3.1 as the `bpy` module, `validate_kit.py` on `assets/city/kit`: 50 checked, 0 failed
+- `node scripts/city-assets.js --check`: current. 52 parts (the road piece and the sidewalk piece came with M16), about 3,000 triangles, 0.5 MB in all.
+- Blender 5.3.1 as the `bpy` module, `validate_kit.py` on `assets/city/kit`: 52 checked, 0 failed
   ([report](reports/blender-validate-kit.json)). Its first run failed 12 parts for sitting off
   their origin; three parts were recentred and the rule was set at 5 cm.
-- Blender 5.3.1, `build_kit.py`: 50 parts, 94 objects, one `.blend` ([report](reports/blender-build-kit.json)).
-  Blender's own exports then passed `validate_kit.py --kit` (50 of 50) and were read back by the
+- Blender 5.3.1, `build_kit.py`: 52 parts, 96 objects, one `.blend` ([report](reports/blender-build-kit.json)).
+  Blender's own exports then passed `validate_kit.py --kit` (52 of 52) and were read back by the
   app's reader with every part matching the kit (`city-assets.js --read`).
 
 Not done: the scripts were not run inside the Blender application with its window, only headless

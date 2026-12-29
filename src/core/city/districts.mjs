@@ -186,6 +186,7 @@ export function districtAt(cx, cz) {
 // its place and the seed, so it is the same in every edition and after every restart.
 const NAME_A = Object.freeze(['Lower', 'Upper', 'Old', 'New', 'North', 'South', 'East', 'West', 'Far', 'Inner', 'Outer', 'Long', 'High', 'Low', 'Grey', 'Quiet']);
 const NAME_B = Object.freeze(['Annex', 'Reach', 'Terrace', 'Quarter', 'Sidings', 'Arcade', 'Commons', 'Yards', 'Heights', 'Wharf', 'Causeway', 'Parade', 'Hollow', 'Crossing', 'Exchange', 'Meadow']);
+export const OUTER_NAMES = Object.freeze({ a: NAME_A, b: NAME_B });
 export function outerName(seed, dx, dz) {
   const h = mix(hashText(seed + ':district'), dx, dz);
   return NAME_A[h % NAME_A.length] + ' ' + NAME_B[(h >>> 8) % NAME_B.length];

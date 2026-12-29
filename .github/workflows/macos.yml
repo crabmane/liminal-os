@@ -21,7 +21,8 @@ jobs:
           - runner: macos-15-intel
             arch: x64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    # 25 until the city's window run was added to the packaged step.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -52,6 +53,9 @@ jobs:
           trap 'rm -rf "$smoke"' EXIT
           ditto -x -k "$package" "$smoke"
           node scripts/accept-ui.js --package "$smoke/LIMINAL OS.app"
+          # The Infinite City in the same extracted app: 3D where the runner gives WebGL2, the 2D map
+          # where it does not; the run says which.
+          node scripts/accept-city.js --package "$smoke/LIMINAL OS.app"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: macos-${{ matrix.arch }}

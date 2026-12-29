@@ -100,6 +100,62 @@ func _test() -> void:
 		_fail(12, "An oversized layout was accepted.")
 		return
 	print("CITY LAYOUT OK blocks=", laid, " refused=", refused)
+	# The air: the season and the generated weather on a spread of days, as the Electron edition has them.
+	for v: Dictionary in contract.air:
+		var at: Array = v.at
+		var season := Gen.season_of(int(at[1]), bool(v.south))
+		var made_sky := gen.sky_of(String(v.seed), int(at[0]), int(at[1]), int(at[2]), int(at[3]), season)
+		var want: Dictionary = v.sky
+		if season != String(v.season) or made_sky.kind != want.kind or made_sky.fall != want.fall or made_sky.words != want.words or int(made_sky.wind) != int(want.wind) \
+			or absf(float(made_sky.strength) - float(want.strength)) > 1e-9 or absf(float(made_sky.mist) - float(want.mist)) > 1e-9 or absf(float(made_sky.clouds) - float(want.clouds)) > 1e-9:
+			_fail(13, "the sky of %s on %s differs: %s, wanted %s %s" % [String(v.seed), str(at), JSON.stringify(made_sky), String(v.season), JSON.stringify(want)])
+			return
+	print("CITY AIR OK skies=", contract.air.size())
+	# The subway: the stations a rider is offered, in the generated city and under the layout, and a few rides.
+	var station_count := 0
+	for group: Dictionary in contract.stations.generated:
+		var made_stations := gen.stations_for(String(group.seed), {})
+		if not _same(made_stations, group.stations):
+			_fail(14, "the stations of %s differ\n%s\n%s" % [String(group.seed), JSON.stringify(_norm(made_stations), "", true).left(700), JSON.stringify(_norm(group.stations), "", true).left(700)])
+			return
+		station_count += made_stations.size()
+	var laid_stations := gen.stations_for(String(read.seed), read.edits)
+	if not _same(laid_stations, contract.stations.laid):
+		_fail(14, "the stations under the layout differ\n%s" % JSON.stringify(_norm(laid_stations), "", true).left(900))
+		return
+	station_count += laid_stations.size()
+	for ride: Dictionary in contract.stations.trips:
+		var made_trip := Gen.trip(ride.from, ride.to)
+		if int(made_trip.stops) != int(ride.stops) or absf(float(made_trip.minutes) - float(ride.minutes)) > 1e-9 or Gen.trip_words(made_trip) != String(ride.words):
+			_fail(15, "the ride %s to %s differs: %s" % [str(ride.from), str(ride.to), Gen.trip_words(made_trip)])
+			return
+	print("CITY STATIONS OK stations=", station_count, " rides=", contract.stations.trips.size())
+	# Rooms: twelve compared whole, and every room of the first plan, a few far blocks and the layout as one number each.
+	for entry: Dictionary in contract.rooms:
+		var room := gen.interior(entry.building)
+		if not _same(room, entry.room):
+			_fail(16, "the room of %s differs\n%s\n%s" % [String(entry.building.id), JSON.stringify(_norm(room), "", true).left(900), JSON.stringify(_norm(entry.room), "", true).left(900)])
+			return
+	var digests := 0
+	var sets := []
+	for group: Dictionary in contract.roomDigests.generated: sets.append([gen.chunk(String(group.seed), int(group.cx), int(group.cz)), group.rooms])
+	for group: Dictionary in contract.roomDigests.laid: sets.append([gen.block_of(String(read.seed), int(group.cx), int(group.cz), read.edits), group.rooms])
+	for pair: Array in sets:
+		var block: Dictionary = pair[0]
+		var rows: Array = pair[1]
+		if block.buildings.size() != rows.size():
+			_fail(17, "block %d,%d has %d buildings, the contract %d" % [int(block.cx), int(block.cz), block.buildings.size(), rows.size()])
+			return
+		for i in rows.size():
+			var row: Array = rows[i]
+			var room := gen.interior(block.buildings[i])
+			var same: bool = room.is_empty() if row[1] == null else (not room.is_empty() and String(room.kind) == String(row[1]) and int(room.w) == int(row[2]) and int(room.d) == int(row[3])
+				and room.parts.size() == int(row[4]) and room.points.size() == int(row[5]) and room.seats.size() == int(row[6]) and Gen.room_digest(room) == int(row[7]))
+			if String(block.buildings[i].id) != String(row[0]) or not same:
+				_fail(17, "the room of %s differs: %s, wanted %s" % [String(row[0]), "none" if room.is_empty() else "%s %dx%d %d parts digest %d" % [room.kind, int(room.w), int(room.d), room.parts.size(), Gen.room_digest(room)], str(row)])
+				return
+			digests += 1
+	print("CITY ROOMS OK rooms=", contract.rooms.size(), " numbers=", digests)
 	if args.has("contract-only"):
 		quit(0)
 		return
@@ -167,6 +223,138 @@ func _walk(layouts: Dictionary) -> void:
 		return
 	city.observed = {}
 	city.close_card()
+	# The air. The season and the sky are the generator's for this hour and say that they are generated;
+	# rain or snow falls only when the sky says so. (The hour can turn between two readings: read twice.)
+	var air_ok := false
+	for attempt in 2:
+		city._light()
+		var now := Time.get_datetime_dict_from_system()
+		var season := Gen.season_of(int(now.month) - 1)
+		var want_sky: Dictionary = city.gen.sky_of(city.seed_text, int(now.year), int(now.month) - 1, int(now.day), int(now.hour), season)
+		if city.season_now == season and String(city.sky_now.words) == String(want_sky.words) and city.air_label.text.begins_with(String(want_sky.words)) \
+			and city.air_label.text.contains("generated weather, not a forecast") and city.rain.emitting == (String(want_sky.fall) != "dry"):
+			air_ok = true
+			break
+	if not air_ok:
+		_fail(50, "The sky line is not the generator's: " + city.air_label.text)
+		return
+	# The subway. T lists the twelve stations with the ride to each; a ride is a change of place.
+	city.walker = Vector3(float(city.gen.data.spawn.x), 0, float(city.gen.data.spawn.z))
+	city.refresh_hud()
+	city.open_travel()
+	var to_tech := -1
+	for i in city.travel_list.item_count:
+		if city.travel_list.get_item_text(i) == "Technology station · Line D and Line 1 · Line 2 east, 2 stops, then Line D north, 1 stop": to_tech = i
+	if not city.travel_panel.visible or city.travel_list.item_count != 12 or to_tech < 0:
+		_fail(51, "The station list is wrong: %d entries, first: %s" % [city.travel_list.item_count, city.travel_list.get_item_text(0) if city.travel_list.item_count > 0 else ""])
+		return
+	var tech: Dictionary = city._stations[to_tech]
+	if not city.ride_to(tech) or city.travel_panel.visible:
+		_fail(52, "The ride to Technology did not happen: " + city.notice_label.text)
+		return
+	city.refresh_hud()
+	if city.district_label.text != "06 Technology District" or not city.notice_label.text.contains("Line 2 east, 2 stops, then Line D north, 1 stop") or not city.notice_label.text.to_lower().contains("no time passed"):
+		_fail(53, "After the ride: %s / %s" % [city.district_label.text, city.notice_label.text])
+		return
+	if tech.entrance != null and (city.walker.distance_to(Vector3(float(tech.entrance.x), 0, float(tech.entrance.z) + 5.4)) > 0.01 or not city.prompt_label.text.contains("Stairs down to Technology station")):
+		_fail(53, "The rider is not at the stairs: " + city.prompt_label.text)
+		return
+	if tech.entrance == null and (city.nearest_door().is_empty() or not city.notice_label.text.contains("this edition has no platforms")):
+		_fail(53, "A station with no stairs must lead to a door over it: " + city.notice_label.text)
+		return
+	if city.blocked(city.walker.x, city.walker.z):
+		_fail(53, "The rider was put inside something.")
+		return
+	# Back to Central, whose stairs stand on the plaza: there F opens the list.
+	var central: Dictionary = city.gen.station(city.seed_text, city.edits, 1, 1)
+	if central.entrance == null or not city.ride_to(central):
+		_fail(54, "Central station has stairs on the plaza.")
+		return
+	city.refresh_hud()
+	if city.prompt_label.text != "F · Stairs down to Central station: choose where to ride":
+		_fail(54, "No stairs prompt: " + city.prompt_label.text)
+		return
+	city.use()
+	if not city.travel_panel.visible or not city.travel_list.get_item_text(0).contains("station"):
+		_fail(54, "F at the stairs must list the stations.")
+		return
+	city.close_travel()
+	# Inside. R at the tower's door: its lobby, the Electron edition's room part for part; walls and
+	# furniture stop the walker; the terminal says what it opens there; the way out leads back to the street.
+	city.walker = Vector3(float(tower.door[0]), 0, float(tower.door[1]) + 1.5)
+	city.refresh_hud()
+	if not city.prompt_label.text.ends_with("R goes inside"):
+		_fail(55, "The door does not offer the way in: " + city.prompt_label.text)
+		return
+	var street: Vector3 = city.walker
+	if not city.enter_room(city._near) or city.inside.is_empty():
+		_fail(55, "The lobby could not be entered: " + city.notice_label.text)
+		return
+	var lobby: Dictionary = city.inside.room
+	if city.district_label.text != "Central Administration Tower · Lobby" or not _same(lobby, city.gen.interior(tower)) or city._room_nodes.is_empty() or city.rain.emitting:
+		_fail(56, "Inside: " + city.district_label.text)
+		return
+	for part: Node in city._parts:
+		if part.visible:
+			_fail(56, "The street is still drawn inside the room.")
+			return
+	if city.walker.distance_to(Vector3(float(lobby.spawn.x), 0, float(lobby.spawn.z))) > 0.01 or city.blocked(city.walker.x, city.walker.z):
+		_fail(57, "The walker does not stand by the door inside.")
+		return
+	# North, into the reception desk: the walker stops in front of it and never leaves the room.
+	city.yaw = 0
+	for i in 600: city.step_walker(Vector2(0, 1), true, 1.0 / 60.0)
+	if city.walker.z < 2.2 or city.walker.z > float(lobby.d) - 2.0 or not city.blocked(float(lobby.w) / 2.0, 2.2) or not city.blocked(-1.0, 5.0) or not city.blocked(float(lobby.w) / 2.0, float(lobby.d) + 1.0):
+		_fail(57, "The desk or the walls do not stop the walker: z=%f" % city.walker.z)
+		return
+	city.refresh_hud()
+	if city.prompt_label.text != "F · Open Command Mode":
+		_fail(58, "No terminal prompt in front of the desk: " + city.prompt_label.text)
+		return
+	city.use()
+	if not city.card.visible or not city.card_text.text.contains("Command Mode") or not city.card_text.text.contains("Electron edition"):
+		_fail(58, "The terminal's card: " + city.card_text.text)
+		return
+	city.close_card()
+	var way_out: Dictionary = lobby.points[0]
+	city.walker = Vector3(float(way_out.x), 0, float(way_out.z) - 0.6)
+	city.refresh_hud()
+	if city.prompt_label.text != "F · Back to the street":
+		_fail(59, "No way out: " + city.prompt_label.text)
+		return
+	city.use()
+	if not city.inside.is_empty() or city.walker != street or not city._room_nodes.is_empty() or city.district_label.text != "01 Central District":
+		_fail(59, "The way out did not lead back to the door.")
+		return
+	for part: Node in city._parts:
+		if not part.visible:
+			_fail(59, "The street did not come back.")
+			return
+	# The Arcade's cabinet says where the game is played, and Escape leaves a room before it leaves the city.
+	var arcade: Dictionary = city.find_building("entertainment.arcade")
+	if arcade.is_empty() or city.gen.room_kind(arcade) != "arcade" or not city.enter_room(arcade):
+		_fail(60, "The Arcade has no room.")
+		return
+	city.walker = Vector3(3.4, 0, 6.4)
+	city.refresh_hud()
+	city.use()
+	if not city.prompt_label.text.contains("Play Lamp Round") or not city.card.visible or not city.card_text.text.contains("runs nothing here"):
+		_fail(60, "The cabinet: %s / %s" % [city.prompt_label.text, city.card_text.text])
+		return
+	city.close_card()
+	_key(KEY_ESCAPE)
+	await process_frame
+	if not city.inside.is_empty() or left[0]:
+		_fail(61, "Escape in a room must leave the room, not the city.")
+		return
+	if city.enter_room({}):
+		_fail(61, "Nothing is not a building to enter.")
+		return
+	print("CITY INSIDE OK sky=", String(city.sky_now.kind), " stations=", city._stations.size())
+	city.walker = Vector3(float(tower.door[0]), 0, float(tower.door[1]) + 1.5)
+	city.loaded_key = ""
+	city.refresh_world()
+	city.refresh_hud()
 	# Crossing into the next district streams new blocks in and names it.
 	var before: int = city.loaded_key.hash()
 	city.walker = Vector3(36 + 64 * 3, 0, 52)

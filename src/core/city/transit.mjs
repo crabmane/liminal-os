@@ -98,6 +98,47 @@ export function busLine(seed, edits, cx, cz, reach = 12) {
 }
 export const busLineName = (cx) => 'Bus ' + (cx >= 0 ? cx + 1 : 'W' + -cx);
 
+// ---- the monorail ------------------------------------------------------------------------------------
+// One line on two beams over the street that divides the first row of districts from the second,
+// running east and west without end, with a stop over the middle block of every district it
+// passes. Like the rest of this file it is worked out and never stored. The view draws its beams,
+// pillars, stops and cars from what is here; a car is scenery and carries only the rider who asked.
+const MONO_CZ = districtChunks([0, 1]).cz0;
+export const MONORAIL = Object.freeze({ cz: MONO_CZ, z: MONO_CZ * CHUNK + ROAD / 2, beam: 6.6, top: 7.1, side: 1.7, doorZ: MONO_CZ * CHUNK + ROAD + 1 });
+// The stop of the district in column dx: over the street by its middle block, with its lift on the walk south of it.
+export function monorailStop(seed, edits, dx) {
+  if (!Number.isInteger(dx) || Math.abs(dx) > 4000) return null;
+  const cx = districtChunks([dx, 1]).cx0 + 1, x = cx * CHUNK + ROAD + (CHUNK - ROAD) / 2;
+  return { id: `mono_${dx}`, grid: dx, name: stationName(seed, edits, dx, 1), x, z: MONORAIL.z, door: { x, z: MONORAIL.doorZ }, block: [cx, MONO_CZ] };
+}
+// The stop whose lift stands within `reach` metres of a point, or null.
+export function monorailNear(seed, edits, x, z, reach = 3.5) {
+  if (Math.abs(z - MONORAIL.doorZ) > reach) return null;
+  const stop = monorailStop(seed, edits, districtAt(chunkOf(x), MONO_CZ).grid[0]);
+  return stop && Math.hypot(stop.door.x - x, stop.door.z - z) <= reach ? stop : null;
+}
+// The stops a rider is offered: the four of the first plan and those up to `reach` districts either way.
+export function monorailStops(seed, edits, dx, reach = 3) {
+  const out = [];
+  for (let i = Math.min(0, dx - reach); i <= Math.max(3, dx + reach); i++) out.push(monorailStop(seed, edits, i));
+  return out;
+}
+export const monorailWords = (from, to) => { const n = to.grid - from.grid; return n ? `${Math.abs(n)} ${Math.abs(n) === 1 ? 'stop' : 'stops'} ${n > 0 ? 'east' : 'west'}` : 'You are already there'; };
+// The four stops of the first plan as fast-travel entries. Picking one leads to its lift on the street.
+export function monorailEntries(seed, edits) {
+  return [0, 1, 2, 3].map((dx) => monorailStop(seed, edits, dx)).map((stop) => ({ kind: 'monorail', label: `${stop.name} stop · monorail`, hay: `${stop.name} stop · monorail ${stop.name} monorail stop train`, stop, building: null }));
+}
+// The cars near x at time t (seconds): one stream on each beam, east on the south beam and west
+// on the north one. Scenery, from the seed and the clock, like the traffic under them.
+export function monorailCars(seed, x, reach, t) {
+  const out = [], h = hashText(seed + ':monorail'), spacing = 380 + h % 90, speed = 13;
+  for (const east of [true, false]) {
+    const offset = (east ? 1 : -1) * t * speed + (east ? h % spacing : (h >>> 9) % spacing);
+    for (let k = Math.ceil((x - reach - offset) / spacing); k <= Math.floor((x + reach - offset) / spacing); k++) out.push({ x: k * spacing + offset, z: MONORAIL.z + (east ? MONORAIL.side : -MONORAIL.side), y: MONORAIL.top, rot: east ? 3 : 1 });
+  }
+  return out;
+}
+
 // ---- traffic: scenery ---------------------------------------------------------------------------------
 // The vehicles within `reach` metres of (x, z) at time t (seconds). Each street carries two endless
 // streams, one each way, at a steady speed; where a vehicle is at a time follows from the seed, so
@@ -105,10 +146,11 @@ export const busLineName = (cx) => 'Bus ' + (cx >= 0 ? cx + 1 : 'W' + -cx);
 // people only. Nothing here stops, turns, parks or carries anyone: a vehicle is a moving picture.
 const KINDS = Object.freeze(['car', 'car', 'car', 'van', 'car', 'car', 'van', 'car']);
 export const PAINT = Object.freeze(['#7b7873', '#8a3b35', '#3d5a80', '#c9c4b5', '#2f3a34', '#b08a4a']);
-export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false) {
+export function traffic(seed, x, z, reach, t, closed = () => false, hasBus = () => false, density = 1) {
   const out = [], base = hashText(seed + ':traffic');
   const lane = (kind, index, dir) => {
-    const h = mix(base, kind, index, dir), spacing = 150 + h % 120, speed = 7 + (h >>> 8) % 5, phase = (h >>> 16) % spacing;
+    // density (the owner's choice of street life) closes or opens the gaps of a stream; at 1 nothing changes.
+    const h = mix(base, kind, index, dir), usual = 150 + h % 120, spacing = usual / density, speed = 7 + (h >>> 8) % 5, phase = ((h >>> 16) % usual) / density;
     const centre = kind === 0 ? z : x, offset = phase + (dir ? -1 : 1) * t * speed;
     for (let k = Math.ceil((centre - reach - offset) / spacing); k <= Math.floor((centre + reach - offset) / spacing); k++) {
       const s = k * spacing + offset, pick = mix(h, k);

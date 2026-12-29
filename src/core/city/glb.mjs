@@ -84,7 +84,9 @@ export function partToGlb(id, { slots = {}, palette = PALETTE } = {}) {
 
 const SIZES = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const COMPONENT = { 5120: [1, 'getInt8'], 5121: [1, 'getUint8'], 5122: [2, 'getInt16'], 5123: [2, 'getUint16'], 5125: [4, 'getUint32'], 5126: [4, 'getFloat32'] };
-const fail = (why) => { throw Error('This 3D file cannot be used: ' + why); };
+const REFUSED = 'This 3D file cannot be used: ';
+const fail = (why) => { throw Error(REFUSED + why); };
+const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v : fail('it is damaged.'));
 const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
 function local(node) {
   if (node.matrix !== undefined) { if (!Array.isArray(node.matrix) || node.matrix.length !== 16 || !node.matrix.every(Number.isFinite)) fail('a node has a bad matrix.'); return node.matrix; }
@@ -100,6 +102,12 @@ function local(node) {
 // nodes: [names], collision: [names of "-colonly" nodes] }. positions and colors hold nine numbers
 // per triangle. Collision nodes are listed, not drawn. Throws with a plain reason on anything else.
 export function readGlb(input, limits = GLB_LIMITS) {
+  // A file can be wrong in more ways than the checks below name. Whatever else goes wrong while
+  // reading it is the file's fault too, and is answered the same plain way.
+  try { return readChecked(input, limits); } catch (e) { if (e?.constructor === Error && e.message.startsWith(REFUSED)) throw e; fail('it is damaged.'); }
+}
+function readChecked(input, limits) {
+  if (!(input instanceof Uint8Array) && !(input instanceof ArrayBuffer)) fail('it is not a file\'s bytes.');
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length < 28 || bytes.length > limits.bytes) fail(`it must be a GLB of at most ${Math.round(limits.bytes / 1048576)} MB.`);
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -110,10 +118,10 @@ export function readGlb(input, limits = GLB_LIMITS) {
   let gltf;
   try { gltf = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(20, 20 + jsonLength))); } catch { fail('its JSON cannot be read.'); }
   if (gltf === null || typeof gltf !== 'object' || gltf.asset?.version !== '2.0') fail('it is not glTF 2.0.');
-  if (Array.isArray(gltf.extensionsRequired) && gltf.extensionsRequired.length) fail('it needs an extension (' + String(gltf.extensionsRequired[0]).slice(0, 40) + ').');
-  const buffers = gltf.buffers ?? [];
-  if (buffers.length > 1 || buffers.some((b) => b.uri !== undefined)) fail('it refers to data outside the file.');
-  if ((gltf.images ?? []).some((i) => i.uri !== undefined)) fail('it refers to an image outside the file.');
+  if (Array.isArray(gltf.extensionsRequired) && gltf.extensionsRequired.length) fail('it needs an extension (' + String(gltf.extensionsRequired[0]).slice(0, 40).replace(/[^\x20-\x7e]/g, '?') + ').');
+  const buffers = list(gltf.buffers);
+  if (buffers.length > 1 || buffers.some((b) => b?.uri !== undefined)) fail('it refers to data outside the file.');
+  if (list(gltf.images).some((i) => i?.uri !== undefined)) fail('it refers to an image outside the file.');
   let bin = new Uint8Array(0);
   const at = 20 + jsonLength;
   if (at + 8 <= bytes.length) {
@@ -121,7 +129,11 @@ export function readGlb(input, limits = GLB_LIMITS) {
     if (dv.getUint32(at + 4, true) !== BIN_CHUNK || at + 8 + len > bytes.length) fail('its data chunk is damaged.');
     bin = bytes.subarray(at + 8, at + 8 + len);
   }
-  const views = gltf.bufferViews ?? [], accessors = gltf.accessors ?? [], meshes = gltf.meshes ?? [], nodes = gltf.nodes ?? [];
+  const views = list(gltf.bufferViews), accessors = list(gltf.accessors), meshes = list(gltf.meshes), nodes = list(gltf.nodes);
+  // Every number read from the file counts against one budget, so a file cannot make the reader work
+  // without end by naming the same small mesh a great many times.
+  let work = 0;
+  const budget = limits.triangles * 3 * 16;
   if (nodes.length > limits.nodes) fail('it has too many nodes.');
   const binView = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
   const read = (index, wantType, floatOnly) => {
@@ -130,7 +142,7 @@ export function readGlb(input, limits = GLB_LIMITS) {
     const comp = COMPONENT[a.componentType], n = SIZES[a.type], v = views[a.bufferView];
     if (!comp || !n || !v || a.type !== wantType && !(wantType === 'VEC3' && a.type === 'VEC4')) fail('a mesh attribute has an unexpected type.');
     if (floatOnly && a.componentType !== 5126) fail('positions must be floating point.');
-    if (!Number.isInteger(a.count) || a.count < 0 || a.count > limits.triangles * 3) fail('it is too large.');
+    if (!Number.isInteger(a.count) || a.count < 0 || a.count > limits.triangles * 3 || (work += a.count + 1) > budget) fail('it is too large.');
     const stride = v.byteStride ?? comp[0] * n, start = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
     if (!Number.isInteger(start) || start < 0 || stride < comp[0] * n || (v.byteOffset ?? 0) + (v.byteLength ?? 0) > bin.length || (a.count && start + (a.count - 1) * stride + comp[0] * n > (v.byteOffset ?? 0) + v.byteLength)) fail('a mesh reads past the end of its data.');
     const scale = a.normalized ? (a.componentType === 5121 ? 255 : a.componentType === 5123 ? 65535 : 1) : 1, out = new Float32Array(a.count * 3), take = Math.min(n, 3);
@@ -177,7 +189,12 @@ export function readGlb(input, limits = GLB_LIMITS) {
     }
     for (const child of node.children ?? []) visit(child, world, depth + 1, seen);
   };
-  const roots = gltf.scenes?.[gltf.scene ?? 0]?.nodes ?? nodes.map((_, i) => i).filter((i) => !nodes.some((n) => (n.children ?? []).includes(i)));
+  // A node has one parent, so a tree has fewer links than nodes. Counting them once also finds the
+  // roots without comparing every node with every other node's list.
+  const linked = new Set();
+  let links = 0;
+  for (const n of nodes) for (const c of list(n?.children)) { if (++links > nodes.length) fail('its node tree is damaged.'); linked.add(c); }
+  const roots = gltf.scenes?.[gltf.scene ?? 0]?.nodes ?? nodes.map((_, i) => i).filter((i) => !linked.has(i));
   const seen = new Set(), identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   for (const r of roots) visit(r, identity, 0, seen);
   if (!positions.length) fail('it holds no triangles.');

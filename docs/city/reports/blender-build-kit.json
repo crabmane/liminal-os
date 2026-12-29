@@ -1,6 +1,6 @@
 {
  "blender": "5.3.1",
- "out": "blender-kit",
+ "out": "out",
  "parts": [
   {
    "id": "streetlight",
@@ -98,6 +98,28 @@
    "triangles": 60,
    "materials": [
     "city_marking"
+   ],
+   "collider": false
+  },
+  {
+   "id": "road_piece",
+   "file": "road_piece.glb",
+   "bytes": 3488,
+   "triangles": 24,
+   "materials": [
+    "city_asphalt",
+    "city_marking"
+   ],
+   "collider": false
+  },
+  {
+   "id": "walk_piece",
+   "file": "walk_piece.glb",
+   "bytes": 4624,
+   "triangles": 36,
+   "materials": [
+    "city_paving",
+    "city_concrete"
    ],
    "collider": false
   },
@@ -578,10 +600,11 @@
   }
  ],
  "library": "city_kit.blend",
- "objects": 94,
+ "objects": 96,
  "materials": [
   "city_accent",
   "city_accent_glow",
+  "city_asphalt",
   "city_beacon_glow",
   "city_bottom",
   "city_concrete",
@@ -593,6 +616,7 @@
   "city_leaf",
   "city_marking",
   "city_paper",
+  "city_paving",
   "city_pole",
   "city_screen_glow",
   "city_skin",
