@@ -445,14 +445,21 @@ for (const how of ['every folder', 'that folder', 'nothing']) test(`a repository
   git(src, dir, 'init', '-q', '-b', 'main');
   git(src, dir, 'commit', '-q', '--allow-empty', '-m', 'first');
   ownerHome(t, dir, how === 'nothing' ? '' : `[safe]\n\tdirectory = "${how === 'that folder' ? fs.realpathSync(src).replace(/\\/g, '/') : '*'}"\n`);
-  // The computer's own settings may mark every folder safe, as GitHub's runners do. That is not what is asked here.
+  // The computer's own settings may mark every folder safe too, and that is not what is asked here.
   const own = h.dev.authorEnv.bind(h.dev);
   h.dev.authorEnv = () => ({ ...own(), GIT_CONFIG_NOSYSTEM: '1' });
   // Git's own switch for its tests: every repository looks like someone else's.
   const plain = h.dev.gitEnv.bind(h.dev);
   h.dev.gitEnv = (extra) => ({ ...plain(extra), GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
   const second = h.createProject({ name: 'Imported' });
-  if (how === 'nothing') return assert.rejects(h.dev.importRepo(second.id, src), /belongs to another user .*safe\.directory/);
+  // Git 2.48 and later copy such a repository ("cloning a suspicious repository is a safe first step
+  // to inspect it"); earlier ones refuse, and then the owner is told what to do. Git itself says which it is.
+  const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' };
+  const refused = spawnSync(GIT, ['clone', '-q', '--no-local', src, path.join(dir, 'plain')], { cwd: dir, env, encoding: 'utf8' });
+  if (how === 'nothing' && refused.status !== 0) {
+    assert.match(refused.stderr, /dubious ownership/);
+    return assert.rejects(h.dev.importRepo(second.id, src), /belongs to another user .*safe\.directory/);
+  }
   assert.equal((await h.dev.importRepo(second.id, src)).repo, true);
 });
 
