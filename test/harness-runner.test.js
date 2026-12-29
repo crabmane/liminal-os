@@ -426,6 +426,275 @@ test('an error that is not the database\'s waits a tick as well, and is not call
   assert.deepEqual([tries, h.task(task.id).status, r.status().problem], [2, 'done', null]);
 });
 
+// What is already done when the writes stop: a reply that was paid for, a tool that has run. It is
+// kept in memory until writes are taken again. The model here is a stand-in that counts its calls.
+const WAITS = 'What was about to start waits, and is tried again every few seconds.';
+const KEPT = `${WAITS} What is already done is kept in memory until it can be saved, and is lost if this world closes first.`;
+const FULL = `This world could not save to its database (database or disk is full). ${KEPT}`, READONLY = `This world could not save to its database (attempt to write a readonly database). ${KEPT}`;
+// No new page fits, so a large write is refused and a small one may still be taken, as on a disk that is nearly full.
+const fill = (h, on) => h.db.exec(`PRAGMA max_page_count=${on ? 1 : 4294967294}`);
+const said = (text, ...toolCalls) => ({ text, toolCalls, usage: { input: 10, output: 5 } });
+const uses = (name, args = {}) => ({ id: 'c1', name, arguments: args });
+function paid(t, ...replies) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let calls = 0; const told = [];
+  const w = world(t, { chat: async (config, request) => replies[calls++](w, config, request) });
+  const agent = w.h.createAgent({ name: 'Ada', provider: { kind: 'ollama', model: 'm' } });
+  w.r.onProblem = (words) => told.push(words);
+  return Object.assign(w, { agent, told, calls: () => calls,
+    task: () => w.h.createTask({ projectId: w.project.id, agentId: agent.id, title: 'T', goal: 'G' }),
+    tick: async (n = 1) => { for (; n > 0; n--) { t.mock.timers.tick(1500); await turns(); } } });
+}
+const till = async (ok) => { for (const end = Date.now() + 20000; !ok() && Date.now() < end;) await new Promise(resolve => setImmediate(resolve)); assert.ok(ok()); };
+
+test('a reply that was paid for is kept while the database takes no writes, and is not asked for again', async t => {
+  for (const [stop, words, text] of [[refuse, READONLY, 'Kept.'], [fill, FULL, 'Kept. ' + 'word '.repeat(3500)]]) {
+    const { h, r, task, tick, told, calls } = paid(t, ({ h }) => { stop(h, true); return said(text); });
+    const id = task().id;
+    r.start(); await turns();
+    let idle = false; r.idle().then(() => { idle = true; });
+    for (let i = 0; i < 3; i++) {
+      assert.equal(r.status().problem, words, 'told while anything is unsaved');
+      await tick();
+    }
+    assert.deepEqual([h.task(id).status, told, idle, calls()], ['running', [words], false, 1], 'said once; the task is not over');
+    stop(h, false);
+    await tick(); await turns();
+    const done = h.task(id);
+    assert.deepEqual([done.status, done.result, calls(), h.tokenBudget(id).used], ['done', text, 1, 15], 'asked once and counted once');
+    assert.deepEqual([r.status().problem, r.unsaved.length, idle], [null, 0, true]);
+    assert.equal(h.messages(id).filter(m => m.role === 'assistant').length, 1);
+    r.close(); t.mock.timers.reset();
+  }
+});
+
+test('a tool that has run is not run again because its result could not be written', async t => {
+  const run = tools.run;
+  for (const [name, args] of [['list_files', { path: '.' }], ['write_file', { path: 'plan.md', content: 'Dig.' }]]) {
+    const { h, r, task, tick, calls } = paid(t, () => said('', uses(name, args)), () => said('Done.'));
+    let ran = 0; const mock = t.mock.method(tools, 'run', (...a) => { ran++; const out = run(...a); refuse(h, true); return out; });
+    const id = task().id;
+    r.start(); await turns();
+    for (const a of h.approvals()) { h.decide(a.id, 'approved'); await turns(); }
+    await tick(2);
+    assert.deepEqual([ran, calls(), h.task(id).status, r.status().problem], [1, 1, 'running', READONLY]);
+    refuse(h, false);
+    await tick(); await turns();
+    assert.deepEqual([ran, calls(), h.task(id).status], [1, 2, 'done']);
+    assert.deepEqual(h.all('SELECT state FROM tool_calls').map(c => c.state), ['done']);
+    assert.doesNotMatch(h.messages(id).find(m => m.role === 'tool').content, /Error|interrupted/);
+    mock.mock.restore(); r.close(); t.mock.timers.reset();
+  }
+});
+
+test('a note an agent saves is refused whole, and is then saved once', async t => {
+  const { h, r, task, tick, calls } = paid(t, () => said('', uses('remember', { title: 'Frost', body: 'Late in May.' })), () => said('Done.'));
+  const save = h.memory.tool; let tries = 0;
+  h.memory.tool = function (...a) { if (++tries === 1) refuse(h, true); return save.apply(this, a); };
+  const id = task().id;
+  r.start(); await turns();
+  h.decide(h.approvals()[0].id, 'approved'); await turns(); await tick();
+  assert.deepEqual([h.get('SELECT COUNT(*) n FROM memories').n, h.task(id).status, r.status().problem], [0, 'running', READONLY]);
+  refuse(h, false);
+  await tick(); await turns();
+  assert.deepEqual([h.get("SELECT COUNT(*) n FROM memories WHERE title='Frost'").n, calls(), h.task(id).status], [1, 2, 'done']);
+  assert.match(h.messages(id).find(m => m.role === 'tool').content, /^Saved to /);
+});
+
+test('a check runs once: its result waits for the database, and so does whoever waits for it', async t => {
+  const { h, r, project, task, tick, calls } = paid(t, () => said('', uses('run_check', { name: 'test' })), () => said('Done.'));
+  h.dev.saveCheck(null, { projectId: project.id, name: 'test', program: 'node', args: ['-e', 'console.log("all good")'], ask: false });
+  const start = h.dev.startCheck; let starts = 0;
+  h.dev.startCheck = function (...a) { starts++; const x = start.apply(this, a); refuse(h, true); return x; };
+  const id = task().id;
+  r.start();
+  await till(() => r.status().problem);
+  let idle = false; r.idle().then(() => { idle = true; });
+  await tick(2);
+  assert.deepEqual([r.status().problem, h.get('SELECT status FROM check_runs').status, idle], [READONLY, 'running', false]);
+  refuse(h, false);
+  await tick(); await till(() => h.task(id).status === 'done');
+  assert.deepEqual([starts, calls(), h.all('SELECT status FROM check_runs').map(x => x.status)], [1, 2, ['passed']]);
+  assert.match(h.messages(id).find(m => m.role === 'tool').content, /all good/);
+  assert.equal(h.events.list({ limit: 1000 }).filter(e => e.type === 'check.run' && e.data.status === 'passed').length, 1);
+  await turns(); assert.equal(idle, true);
+});
+
+test('a model that could not be reached is not asked again while the note of it waits', async t => {
+  const { h, r, agent, task, tick } = paid(t, ({ h }) => { refuse(h, true); throw Object.assign(Error('No answer.'), { unreachable: true }); }, () => said('From the second.'));
+  h.models.setFallbacks(agent.id, [{ kind: 'ollama', model: 'n' }], h.models.route(agent.id).revision);
+  const id = task().id;
+  r.start(); await turns(); await tick(2);
+  assert.deepEqual([h.task(id).status, r.status().problem], ['running', READONLY]);
+  refuse(h, false);
+  await tick(); await turns();
+  assert.deepEqual([h.task(id).status, h.task(id).result], ['done', 'From the second.']);
+  assert.deepEqual(types(h, id).filter(x => /^(provider|route)\./.test(x)), ['provider.error', 'route.fallback']);
+});
+
+test('a turn refused before anything was done is taken again as it stands, and nothing is asked for it', async t => {
+  const { h, r, task, tick, told, calls } = paid(t, () => said('', uses('list_files', { path: '.' })), () => said('Done.'));
+  const ran = r.ran; r.ran = async function (...a) { const out = await ran.apply(this, a); refuse(h, true); return out; };
+  const id = task().id;
+  r.start(); await turns(); await tick(2);
+  assert.deepEqual([calls(), h.task(id).status, told.length], [1, 'running', 1]);
+  assert.match(told[0], REFUSED, 'nothing is in memory, so nothing is said of it');
+  refuse(h, false);
+  await tick(); await turns();
+  assert.deepEqual([calls(), h.task(id).status, r.status().problem], [2, 'done', null]);
+});
+
+test('Stop All, cancelling and closing still work at once while a reply waits to be saved', async t => {
+  const start = async () => {
+    const x = paid(t, ({ h }) => { refuse(h, true); return said('Listing.', uses('list_files', { path: '.' })); }, () => said('Done.'));
+    const id = x.task().id;
+    x.r.start(); await turns(); await x.tick();
+    assert.equal(x.r.status().problem, READONLY);
+    return { ...x, id };
+  };
+  const kept = (h, id) => h.messages(id).filter(m => m.role === 'assistant').map(m => m.content);
+  const calls = (h) => h.all('SELECT state FROM tool_calls').map(c => c.state);
+
+  // Stop All: the reply is written when there is room, then the task waits in the queue.
+  let x = await start();
+  x.r.stopAll();
+  assert.equal(x.r.status().paused, true);
+  refuse(x.h, false); await x.tick(); await turns();
+  assert.deepEqual([x.h.task(x.id).status, kept(x.h, x.id), calls(x.h), x.r.status().running], ['queued', ['Listing.'], ['planned'], []]);
+  await x.r.idle();
+  x.r.resume(); await turns(); await x.r.idle();
+  assert.deepEqual([x.h.task(x.id).status, x.calls()], ['done', 2], 'the reply it had was used, not asked for again');
+  x.r.close(); t.mock.timers.reset();
+
+  // Cancelled: what was paid for is kept and counted, and none of it is acted on.
+  x = await start();
+  assert.deepEqual(x.r.cancel(x.id), [x.id]);
+  await x.tick();
+  assert.equal(x.r.status().problem, READONLY, 'the cancellation is not saved either, and that stays told');
+  refuse(x.h, false); await x.tick(); await turns();
+  assert.deepEqual([x.h.task(x.id).status, kept(x.h, x.id), calls(x.h), x.h.tokenBudget(x.id).used, x.calls()], ['cancelled', ['Listing.'], [], 15, 1]);
+  await x.r.idle();
+  assert.equal(x.r.status().problem, null);
+  x.r.close(); t.mock.timers.reset();
+
+  // Closed with room again: the last try saves it. Closed without: it is lost, and only that.
+  for (const room of [true, false]) {
+    x = await start();
+    if (room) refuse(x.h, false);
+    x.r.close();
+    assert.deepEqual([x.r.status().problem, x.r.unsaved.length], [null, 0]);
+    refuse(x.h, false); await turns();
+    x.h.close(); x.h.close = () => {}; await turns();
+    const again = new Harness(x.dir); t.after(() => again.close());
+    assert.deepEqual([again.task(x.id).status, kept(again, x.id)], ['queued', room ? ['Listing.'] : []]);
+    t.mock.timers.reset();
+  }
+});
+
+test('an error that is not a refused write fails the task as it always did, and is not tried again', async t => {
+  for (const later of [false, true]) { // at once, or only when the kept write is tried again
+    const { h, r, task, tick, calls } = paid(t, ({ h }) => { if (later) refuse(h, true); return said('Lost.'); });
+    let tries = 0; h.recordStep = () => { tries++; throw Error('no such column'); };
+    const id = task().id;
+    r.start(); await turns();
+    assert.equal(r.status().problem, later ? READONLY : null);
+    refuse(h, false);
+    await tick(3);
+    assert.deepEqual([h.task(id).status, h.task(id).error, tries, calls(), r.status().problem], ['failed', 'no such column', 1, 1, null]);
+    r.close(); t.mock.timers.reset();
+  }
+});
+
+// The first try of one thing is refused by the database, while a small write after it is taken: too large for the room left.
+const wontFit = (h, on, name, when = () => true) => {
+  const real = on[name]; let tries = 0;
+  on[name] = function (...a) {
+    if (when(...a) && tries++ === 0) { refuse(h, true); try { h.run('UPDATE agents SET name=name'); } finally { refuse(h, false); } }
+    return real.apply(this, a);
+  };
+  return () => tries;
+};
+const skipped = (h) => h.events.list({ limit: 1000 }).filter(e => e.type === 'workflow.skipped').map(e => e.data.reason);
+
+test('a call and a due turn whose run does not fit in the database wait for room, and are not thrown away', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { h, r } = world(t);
+  const agent = h.createAgent({ name: 'Ada', provider: scripted({ say: 'Done.' }) });
+  const flow = (name, how) => h.automation.create({ name, projectId: h.createProject({ name }).id, steps: [{ id: 'one', kind: 'agent', agentId: agent.id, goal: 'Do {{input}}.' + 'x'.repeat(3000) }], ...how });
+  const bell = flow('Bell', { trigger: { on: 'webhook' } }), daily = flow('Daily', { schedule: { daily: '08:00' } });
+  h.automation.hook(bell.id, h.automation.hookSecret(bell.id).secret, { order: 41 });
+  h.run('UPDATE workflows SET next_run_at=1 WHERE id=?', daily.id);
+  const due = () => h.get('SELECT next_run_at n FROM workflows WHERE id=?', daily.id).n, noted = () => h.get('SELECT pending_at p FROM workflow_watch WHERE workflow_id=?', bell.id).p;
+  fill(h, true);
+  r.start(); await turns();
+  for (let i = 0; i < 2; i++) { t.mock.timers.tick(1500); await turns(); }
+  assert.deepEqual([skipped(h), !!noted(), due()], [[], true, 1], 'the call is still noted and the turn still due');
+  assert.match(r.status().problem, /database or disk is full/);
+  fill(h, false);
+  for (let i = 0; i < 4; i++) { t.mock.timers.tick(1500); await turns(); }
+  assert.deepEqual([bell, daily].map(w => h.automation.runs({ workflowId: w.id }).map(x => x.status)), [['done'], ['done']]);
+  assert.deepEqual([skipped(h), noted(), due() > Date.now(), r.status().problem], [[], null, true, null]);
+});
+
+test('an ordinary error still uses up the call and the turn, and says why', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Ada', provider: scripted({ say: 'Done.' }) });
+  const flow = (name, how) => h.automation.create({ name, projectId: project.id, steps: [{ id: 'one', kind: 'agent', agentId: agent.id, goal: 'Do it.' }], ...how });
+  const bell = flow('Bell', { trigger: { on: 'webhook' } }), daily = flow('Daily', { schedule: { daily: '08:00' } });
+  h.automation.hook(bell.id, h.automation.hookSecret(bell.id).secret, { order: 41 });
+  h.run('UPDATE workflows SET next_run_at=1 WHERE id=?', daily.id);
+  h.automation.begin = () => { throw Error('That cannot start.'); };
+  r.start(); await turns();
+  for (let i = 0; i < 3; i++) { t.mock.timers.tick(1500); await turns(); }
+  assert.deepEqual(skipped(h), ['That cannot start.', 'That cannot start.'], 'once each');
+  assert.equal(h.get('SELECT pending_at p FROM workflow_watch WHERE workflow_id=?', bell.id).p, null);
+  assert.ok(h.get('SELECT next_run_at n FROM workflows WHERE id=?', daily.id).n > Date.now());
+  assert.equal(r.status().problem, null);
+});
+
+test('a refused write fails no step and no run: the step is taken again', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const steps = {
+    agent: { step: (a) => ({ kind: 'agent', agentId: a.id, goal: 'Then this.' }), of: (h) => wontFit(h, h, 'createTask', (task) => task.goal === 'Then this.') },
+    archive: { step: () => ({ kind: 'archive' }), of: (h) => wontFit(h, h.automation, 'archive') },
+    check: { step: () => ({ kind: 'check', check: 'test' }), of: (h) => wontFit(h, h.dev, 'startCheck') },
+    commit: { step: () => ({ kind: 'commit', message: 'Keep it' }), of: (h) => { h.dev.commit = () => ({ short: 'abc1234', message: 'Keep it', files: 1, tooBig: [] }); return wontFit(h, h.dev, 'commit'); } },
+  };
+  for (const [name, { step, of }] of Object.entries(steps)) {
+    const { h, r, project } = world(t);
+    const agent = h.createAgent({ name: 'Ada', provider: scripted({ say: 'Done.' }) });
+    h.dev.saveCheck(null, { projectId: project.id, name: 'test', program: 'node', args: ['-e', '1'], ask: false });
+    const flow = h.automation.create({ name: 'Flow', projectId: project.id, steps: [{ id: 'first', kind: 'agent', agentId: agent.id, goal: 'First.' }, { id: 'second', after: ['first'], ...step(agent) }] });
+    const tried = of(h), said = []; r.onProblem = words => said.push(words);
+    const run = h.automation.start(flow.id);
+    r.start(); await turns(); await turns();
+    assert.deepEqual([tried(), said.length, h.automation.run(run.id).status], [1, 1, 'running'], name);
+    for (let i = 0; i < 3; i++) { t.mock.timers.tick(1500); await turns(); }
+    await till(() => h.automation.run(run.id).status !== 'running');
+    const done = h.automation.run(run.id);
+    assert.deepEqual([done.status, done.steps.map(s => [s.status, s.error])], ['done', [['done', null], ['done', null]]], name);
+    r.close();
+  }
+});
+
+test('a refused write fails no run whose step was waiting for its next try', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let calls = 0;
+  const { h, r, project } = world(t, { chat: async () => { if (++calls === 1) throw Error('model busy'); return said('Done.'); } });
+  const agent = h.createAgent({ name: 'Ada', provider: { kind: 'ollama', model: 'm' } });
+  const flow = h.automation.create({ name: 'Flow', projectId: project.id, steps: [{ id: 'one', kind: 'agent', agentId: agent.id, goal: 'Try.', retries: 1 }] });
+  const run = h.automation.start(flow.id);
+  r.start(); await turns();
+  assert.equal(h.automation.run(run.id).steps[0].status, 'pending');
+  h.run('UPDATE workflow_steps SET retry_at=1');
+  const tried = wontFit(h, h.automation, 'advance');
+  t.mock.timers.tick(1500); await turns();
+  assert.deepEqual([tried(), h.automation.run(run.id).status, calls], [1, 'running', 1]);
+  t.mock.timers.tick(1500); await turns(); await turns();
+  assert.deepEqual([h.automation.run(run.id).status, calls], ['done', 2]);
+});
+
 test('only one runner executes a world at a time', t => {
   const dir = tmp(t);
   const h = new Harness(dir);

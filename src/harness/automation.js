@@ -9,6 +9,7 @@ const { randomUUID } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING, leftOut } = require('./devtools');
 const { inside, redact } = require('./tools');
+const { refusedWrite } = require('./db');
 const { Watches } = require('./watch');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
@@ -574,6 +575,8 @@ class Automation {
     }
     this.settle(r);
   }
+  // This runs inside a transaction. A write the database refuses is no failure of the step: it is
+  // passed on, the whole transaction is taken back, and what began it is tried again.
   execute(r, def, s, x, rows) {
     const h = this.h;
     if (s.kind === 'agent') {
@@ -585,6 +588,7 @@ class Automation {
         task = h.createTask({ projectId: def.projectId, agentId: s.agentId, title: clip(`${def.name} · ${s.title}`, 80), goal: this.render(s.goal, r, def, rows),
           priority: s.priority, budget: s.timeoutMinutes ? { maxMs: s.timeoutMinutes * 60000 } : undefined });
       } catch (e) {
+        if (refusedWrite(e)) throw e;
         h.run('UPDATE workflow_steps SET attempt=attempt+1 WHERE run_id=? AND step_id=?', r.id, s.id);
         return this.stepFailed(r, s, `Could not start: ${e.message}`);
       }
@@ -607,7 +611,7 @@ class Automation {
       try {
         const c = h.dev.commit(def.projectId, s.message, { by: 'workflow', author: `${def.name} (workflow)` });
         this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).${c.tooBig.length ? ` ${redact(leftOut(c.tooBig))}` : ''}` });
-      } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
+      } catch (e) { if (refusedWrite(e)) throw e; this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
@@ -615,7 +619,7 @@ class Automation {
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
     } else {
       try { this.setStep(r, s, 'done', { output: this.archive(r, def, s, rows) }); }
-      catch (e) { this.stepFailed(r, s, `Could not archive: ${e.message}`); }
+      catch (e) { if (refusedWrite(e)) throw e; this.stepFailed(r, s, `Could not archive: ${e.message}`); }
     }
   }
   // An agent's goal with {{input}} and {{steps.id}} filled in. What another step produced is
@@ -773,25 +777,31 @@ class Automation {
   watch(id) { return this.watches.watch(id); }
 
   // The runner calls this while it is active and not stopped: one look at what is watched, due
-  // schedules and due retries.
+  // schedules and due retries. A turn is used up by the run it starts, or by the line that says why it
+  // started none, in one transaction: a database that refuses either leaves the turn due.
   tick() {
     const h = this.h, now = h.now();
     let acted = this.watches.watchTick();
     for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
       if (this.watches.holds(w)) continue; // a watch there looks first, so what it has not seen yet is not lost
       acted = true;
-      h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+      const turn = () => h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);
+      const skipped = (reason) => h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason });
       try {
         h.events.transaction(() => {
-          if (this.activeRun(w.id)) h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: 'The previous run was still in progress.' });
+          turn();
+          if (this.activeRun(w.id)) skipped('The previous run was still in progress.');
           else this.begin(w, '', 'schedule');
         });
-      } catch (e) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'schedule', reason: clip(String(e.message || e), 500) }); }
+      } catch (e) {
+        if (refusedWrite(e)) throw e;
+        h.events.transaction(() => { turn(); skipped(clip(String(e.message || e), 500)); });
+      }
     }
     for (const { run_id: id } of h.all("SELECT DISTINCT s.run_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND s.retry_at<=? AND r.status IN ('running','waiting')", now)) {
       acted = true;
       try { h.events.transaction(() => this.advance(id)); }
-      catch (e) { h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
+      catch (e) { if (refusedWrite(e)) throw e; h.events.transaction(() => this.end(id, 'failed', `Automation error: ${e.message || e}`)); }
     }
     if (acted) h.changed();
     return acted;
@@ -810,6 +820,7 @@ class Automation {
         if (!c) throw Error(`This project has no check named “${s.check}”.`);
         h.dev.startCheck(c.id, { by: 'workflow', runId: r.id, stepId: s.id, onDone: (cr) => this.checkFinished(cr) });
       } catch (e) {
+        if (refusedWrite(e)) throw e; // no program was started: the step is queued as it was
         h.events.transaction(() => { this.stepFailed(r, s, `Could not run the check: ${e.message}`); this.advance(r.id); });
         h.changed();
       }

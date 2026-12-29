@@ -19,6 +19,7 @@ const { routes, observerRoutes, hookRoute } = require('../src/harness/api');
 const { WRONG_MAX } = require('../src/harness/watch');
 const { ensureToken } = require('../src/harness/auth');
 const { SECRET_FILE } = require('../src/harness/workers');
+const { WorkerNode, join } = require('../src/harness/worker');
 const { HarnessHub } = require('../src/harness/desktop');
 const { Multiverse } = require('../src/core/multiverse');
 const { exportBackup } = require('../src/core/backup');
@@ -519,6 +520,79 @@ test('the worker link of a world that is left is closed, and opens again when th
   go(first); act.harnessState(); go(second);
   await new Promise((r) => setTimeout(r, 300));
   assert.deepEqual([await answers(port), hub.worlds.get(first).harness.workers.status().listening], [false, false]);
+});
+
+// One world in the window with its worker link on, a worker that answers when it is told to, and a
+// stand-in for every other model, which must hear nothing of what was left for the worker.
+async function linked(t) {
+  const root = removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-webhook-link-')))), dir = path.join(root, 'world'), box = path.join(root, 'node');
+  const w = { asked: [], sent: [], answer: null }, reply = (text) => ({ text, toolCalls: [], usage: { input: 1, output: 1 } });
+  w.hub = new HarnessHub({ chat: async (provider) => { w.asked.push(provider.model); if (provider.model === 'gone:latest') throw Object.assign(Error('Not reachable.'), { unreachable: true }); return reply('From elsewhere.'); } });
+  w.h = w.hub.open('A', dir).harness;
+  w.port = (await w.hub.listenWorkers('A', dir, {}, { port: 0 })).port;
+  await join(w.h.workers.enroll().code, { dir: box, name: 'pi' });
+  const node = new WorkerNode({ dir: box, discover: async () => ({ needs: ['model:ollama'], models: ['m:latest'] }), backoffMs: 20,
+    execute: (job, { signal }) => new Promise((resolve, reject) => { w.sent.push(job); w.answer = () => resolve(reply('From the worker.')); signal.addEventListener('abort', () => reject(Error('dropped')), { once: true }); }) });
+  t.after(async () => { await node.stop(); w.hub.closeAll(); });
+  node.start();
+  w.online = () => w.h.workers.list().some((x) => x.online);
+  await till(w.online, 'the worker joins');
+  const onWorker = { kind: 'worker', worker: null, provider: { kind: 'ollama', model: 'm' } }, elsewhere = { kind: 'ollama', model: 'other' }, project = w.h.createProject({ name: 'P' });
+  w.agent = (name, provider, ...fallbacks) => { const a = w.h.createAgent({ name, provider }); w.h.models.setFallbacks(a.id, fallbacks, w.h.models.route(a.id).revision, { allowOffDevice: true }); return a; };
+  Object.assign(w, { dir, onWorker, elsewhere });
+  w.task = (a, title) => w.h.createTask({ projectId: project.id, agentId: a.id, title, goal: 'G' }).id;
+  w.states = (...ids) => ids.map((id) => w.h.task(id).status);
+  w.why = (type, id) => w.h.events.list({ taskId: id, limit: 1000 }).filter((e) => e.type === type).map((e) => e.data.reason).filter(Boolean).at(-1);
+  return w;
+}
+const LEFT = 'Its worker link is closed while you are in another world. The task waits until you are back in this one.';
+
+test('work for a worker waits while its world is left, goes to no other model, and goes on when the owner is back', async (t) => {
+  const w = await linked(t), { h, hub } = w;
+  const ada = w.agent('Ada', w.onWorker, w.elsewhere), bo = w.agent('Bo', { kind: 'ollama', model: 'gone' }, w.onWorker, w.elsewhere), cy = w.agent('Cy', w.elsewhere);
+  const one = w.task(ada, 'One'), two = w.task(ada, 'Two');
+  await till(() => w.sent.length === 1, 'the worker has the first task');
+  await hub.leave('A');
+  // One was with the worker and Two behind it. Three comes to a worker as the second model of its route.
+  const three = w.task(bo, 'Three'), other = w.task(cy, 'Other');
+  await till(() => w.states(other)[0] === 'done' && w.asked.includes('gone:latest'), 'work that needs no worker goes on');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual([w.states(one, two, three), [...w.asked].sort(), h.workers.status().listening, await answers(w.port)], [['queued', 'queued', 'queued'], ['gone:latest', 'other:latest'], false, false]);
+  // Why it waits is in its record and on its agent.
+  assert.deepEqual([w.why('task.state', one), w.why('task.state', three), h.agent(ada.id).state, h.agent(bo.id).state], [LEFT, LEFT, 'blocked', 'blocked']);
+  assert.ok(h.events.list({ limit: 1000 }).some((e) => e.agentId === ada.id && e.type === 'agent.state' && e.data.state === 'blocked' && e.data.reason === LEFT));
+  hub.worlds.get('A').runner.schedule(); // asked again and again, nothing moves and nothing more is written
+  const lines = h.events.list({ limit: 1000 }).length;
+  for (let i = 0; i < 5; i++) hub.worlds.get('A').runner.schedule();
+  assert.equal(h.events.list({ limit: 1000 }).length, lines);
+
+  hub.open('A', w.dir);
+  for (const n of [2, 3, 4]) { await till(() => w.sent.length === n, `question ${n} reaches the worker`); w.answer(); }
+  await till(() => w.states(one, two, three).every((s) => s === 'done'), 'all three end');
+  assert.deepEqual(h.events.list({ limit: 1000 }).filter((e) => e.agentId === ada.id && e.type === 'task.state' && e.data.status === 'running').map((e) => e.taskId), [one, one, two], 'each kept its place');
+  assert.deepEqual([one, two, three].map((id) => h.task(id).result), Array(3).fill('From the worker.'));
+  assert.equal(w.asked.filter((m) => m === 'other:latest').length, 1, 'no other model heard of them');
+});
+
+test('a world that is opened with its link on holds work for a worker until the link is open, and a link that is off holds nothing', async (t) => {
+  const w = await linked(t), { hub } = w;
+  const ada = w.agent('Ada', w.onWorker, w.elsewhere);
+  await hub.leave('A');
+  const one = w.task(ada, 'One');
+  hub.close('A');
+  w.h = hub.open('A', w.dir).harness;
+  await till(() => w.sent.length === 1, 'the worker is asked when it is back');
+  assert.deepEqual(w.asked, []);
+  w.answer();
+  await till(() => w.states(one)[0] === 'done', 'the task ends');
+  assert.equal(w.h.task(one).result, 'From the worker.');
+
+  // Off by the owner's own hand: the route goes on to its next model, as it always did, also in a world that is left.
+  await w.h.workers.unlisten();
+  await hub.leave('A');
+  const two = w.task(ada, 'Two');
+  await till(() => w.states(two)[0] === 'done', 'the second task ends');
+  assert.deepEqual([w.h.task(two).result, w.asked], ['From elsewhere.', ['other:latest']]);
 });
 
 test('the window says so when another program runs the world, and names no address of its', async (t) => {

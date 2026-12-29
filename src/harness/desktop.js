@@ -105,22 +105,27 @@ class HarnessHub {
     const off = harness.events.on(event => this.send(worldId, event));
     w = { harness, runner, off, linkError: null, hooks: null, left: false };
     this.worlds.set(worldId, w);
-    // The worker link lives with the runner: only the process that runs this world opens it.
+    // The worker link lives with the runner: only the process that runs this world opens it. Work that
+    // was left for a worker waits those moments too, rather than going to another model.
+    harness.workers.hold('Its worker link is being opened. The task waits for it.');
     if (runner.start()) this.relink(w);
     return w;
   }
-  // Opens the worker link the owner had left on, unless the window leaves the world meanwhile.
+  // Opens the worker link the owner had left on, unless the window leaves the world meanwhile. What
+  // waited for it goes on then, also when it could not be opened: the tasks then say so themselves.
   relink(w) {
-    if (w.runner.active) w.harness.workers.resume().then((error) => { w.linkError = error; if (w.left) return w.harness.workers.unlisten({ forget: false }); }).catch(() => {});
+    const W = w.harness.workers;
+    if (w.runner.active) W.resume().then((error) => { w.linkError = error; return w.left ? W.leave() : W.release(); }).catch(() => {});
   }
   // The window has gone to another world. The runner of this one goes on, so its work is finished, but
   // no port stays open for a world whose page is not there to say so or to close it. The address for
   // calls is opened again by the owner; the worker link, which is a setting, opens when they are back.
+  // Until then the tasks whose model is on a worker wait in the queue, and go to no other model.
   async leave(worldId) {
     const w = this.worlds.get(worldId);
     if (!w) return;
     w.left = true;
-    await Promise.allSettled([this.unlistenHooks(worldId), w.harness.workers.unlisten({ forget: false })]);
+    await Promise.allSettled([this.unlistenHooks(worldId), w.harness.workers.leave()]);
   }
   // Opens the worker link. A network address (not this computer only) is confirmed by the main
   // process first; the window's own action accepts only 127.0.0.1.
@@ -129,7 +134,7 @@ class HarnessHub {
     if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
     const s = await w.harness.workers.listen({ host: String(host), port: Number(port) });
     w.linkError = null;
-    if (w.left) { await w.harness.workers.unlisten({ forget: false }); throw Error('The world was changed while the worker link was being opened. It is closed, and opens when you are back in that world.'); }
+    if (w.left) { await w.harness.workers.leave(); throw Error('The world was changed while the worker link was being opened. It is closed, and opens when you are back in that world.'); }
     return s;
   }
   workersView(worldId, root, opts) {
@@ -181,8 +186,13 @@ class HarnessHub {
       COALESCE(SUM(json_extract(usage,'$.ms')),0) AS ms FROM tasks`);
     return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
   }
-  // Stop All covers every open world, like the rest of the app's dispatch.
-  stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
+  // Stop All covers every open world, like the rest of the app's dispatch. One world that cannot
+  // record it keeps none of the others going.
+  stopAll() {
+    let failed;
+    for (const w of this.worlds.values()) if (!w.runner.paused) try { w.runner.stopAll(); } catch (e) { failed ??= e; }
+    if (failed) throw failed;
+  }
   resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.

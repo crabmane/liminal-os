@@ -43,6 +43,7 @@ function world(t, { root } = {}) {
 }
 const settle = async (r) => { for (let i = 0; i < 6; i++) { await r.idle(); await new Promise(res => setImmediate(res)); } };
 const node = (code) => ({ program: 'node', args: ['-e', code] });
+const until = async (ok) => { for (const end = Date.now() + 20000; !ok() && Date.now() < end;) await new Promise(res => setTimeout(res, 10)); assert.ok(ok()); };
 
 test('a project repository: start, status, diff, commit, log and patch, all inside the workspace', { skip: noGit }, (t) => {
   const { h, project, ws } = world(t);
@@ -333,6 +334,46 @@ test('checks: only well-formed definitions, a scrubbed environment, programs nev
   assert.match(r3.output, /never searched/);
   d.removeCheck(planted.id);
   assert.equal(d.byName(project.id, 'planted'), null);
+});
+
+// query_only makes SQLite refuse every write of this connection, as a full disk does.
+const refuse = (h, on) => h.db.exec(`PRAGMA query_only=${on ? 1 : 0}`);
+
+test('a commit whose record the database refused is not made again, and is recorded once', { skip: noGit }, async (t) => {
+  const { h, r, project, ws, agent } = world(t);
+  h.dev.init(project.id);
+  fs.writeFileSync(path.join(ws, 'app.js'), '1\n');
+  const a = agent('Rivet', [{ say: 'Committing.', tool: { name: 'git_commit', arguments: { message: 'Add app.js' } } }, { say: 'Done.' }]);
+  const run = h.dev.tool; let runs = 0;
+  h.dev.tool = function (...x) { if (++runs === 1) refuse(h, true); return run.apply(this, x); };
+  const task = h.createTask({ projectId: project.id, agentId: a.id, title: 'T', goal: 'G' });
+  await settle(r);
+  h.decide(h.approvals()[0].id, 'approved');
+  await until(() => r.status().problem);
+  const commits = () => h.dev.log(project.id).filter(c => c.subject === 'Add app.js').length, recorded = () => h.events.list({ limit: 1000 }).filter(e => e.type === 'git.commit' && e.data.files === 1).length;
+  assert.deepEqual([commits(), recorded(), h.task(task.id).status], [1, 0, 'running']);
+  refuse(h, false);
+  await settle(r);
+  assert.deepEqual([commits(), recorded(), h.task(task.id).status, runs], [1, 1, 'done', 2]);
+  assert.match(h.messages(task.id).find(m => m.role === 'tool').content, /Committed/);
+  // The same words for other changes are another commit, and with nothing to commit there is none.
+  fs.writeFileSync(path.join(ws, 'app.js'), '2\n');
+  assert.equal(h.dev.commit(project.id, 'Add app.js').files, 1);
+  assert.throws(() => h.dev.commit(project.id, 'Add app.js'), /Nothing to commit/);
+  assert.deepEqual([commits(), recorded()], [2, 2]);
+});
+
+test('with no runner to keep it, a check result the database refused is told and says it is not saved', async (t) => {
+  const { h, r, project } = world(t);
+  r.close();
+  const c = h.dev.saveCheck(null, { projectId: project.id, name: 'test', ...node('console.log("all good")') });
+  const run = h.dev.startCheck(c.id);
+  refuse(h, true);
+  const x = await run.done;
+  refuse(h, false);
+  assert.equal(x.status, 'passed');
+  assert.match(x.output, /all good[^]*\[This result could not be saved: attempt to write a readonly database\]/);
+  assert.equal(h.dev.live.size, 0);
 });
 
 test('a check left running by a closed app is marked interrupted when the world opens again', (t) => {

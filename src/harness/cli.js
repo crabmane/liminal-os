@@ -1501,7 +1501,9 @@ async function pluginCommand(h, sub, rest, o, out) {
   }
 }
 
+// Says how the worker link came up. The work that waited for it (hold) goes on now, link or no link.
 function linkUp(h, out, error) {
+  h.workers.release();
   const s = h.workers.status();
   if (error) out(`Worker link not opened: ${error}`);
   else if (s.listening) out(`Worker link open on ${s.host}:${s.port} (encrypted). Make join codes with: workers enroll, or POST /v1/workers/enroll`);
@@ -1568,6 +1570,7 @@ async function workersCommand(h, sub = 'list', rest, o, out) {
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
   runner.onProblem = out;
+  if (watch) h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
@@ -1814,6 +1817,7 @@ async function main(argv, out = console.log) {
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         let api, observer, off;
         runner.onProblem = out;
+        h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);

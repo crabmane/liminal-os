@@ -518,16 +518,23 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   headers that only a browser sends (`Origin`, `Sec-Fetch-Site`). A body is JSON of at most 64 KB
   and at most 64 levels of lists and records; a larger one is answered 413. When the harness itself
   could not note a call, the answer is 503, which tells the sender to send it again.
-- **A world that is left** keeps its runner, so its work is finished, and keeps no open port: the
+- **A world that is left** keeps its runner, so its work goes on, and keeps no open port: the
   address for calls closes and has to be opened again by the owner, and the worker link closes and
-  opens again when the owner is back in that world.
+  opens again when the owner is back in that world. Work whose model is on a worker waits in the
+  queue until then, in its place, and goes to no other model meanwhile. The agent shows as blocked,
+  and the task's record says why.
 - **From a terminal** `harness run --watch` and `harness serve` both look at files and commits and
   keep the schedules until they are stopped. Only `serve` answers calls.
 - **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
   that have missed their turn look first. What changed while the app was closed starts its own
   workflow and is not taken as the new starting point.
-- **When the disk takes no more writes,** what was about to start waits. The runner says so once and
-  tries again every few seconds.
+- **When the disk takes no more writes,** what was about to start waits: a task, a call that came
+  in, a turn of a schedule, the next step of a run. Nothing is skipped or failed for it. What is
+  already done, a model's reply or the result of a tool, is kept in memory and written when there is
+  room, so no model is asked twice and no tool is run twice. The runner says so once, keeps it shown
+  while anything is unsaved, and tries again every few seconds. Stop All and cancelling work at once.
+  What is still unsaved when the world is closed is lost, and its task starts again from what was
+  last saved.
 - **What came in is data.** File names, commit subjects and the body of a call reach the run as a
   quoted block of at most 4,000 characters, of which an agent is shown at most the first 1,500,
   with control characters and hidden characters taken out, and with no line that can end the
@@ -585,7 +592,36 @@ high; some were seen by two of the readers. The high ones and the ones that chan
 
 Each fix has a test that fails when the fix is taken out. The step in the real window now puts a file
 in the folder before the first look and checks that only the fields that go with a choice are to be
-seen; it was changed after its last run and is left, with the whole test run, to the next one.
+seen. It was changed after its last run, has since been run by itself and passes; the whole window
+run is left to the hosted checks.
+
+#### A second look at the repair (2026-12-29)
+
+Two readers who had not made the repair read it again, one to find faults and one to refute them.
+Three faults were confirmed, all three in how the repair treated a full disk and a world that is left:
+
+- **A disk that filled in the middle of a task failed the task,** or left it waiting for ever, and
+  threw away what it had: a reply that was paid for, or the result of a tool that had run. The first
+  repair looked only at the start of a task. Every write after that is now kept in memory and tried
+  again in its order. A task that is cancelled while its reply waits ends as cancelled: the reply is
+  saved and counted, and nothing it asks for is done. After Stop All the reply is saved too, and the
+  task waits in the queue. When the world is closed there is one last try. What is refused then is
+  lost: the model is asked again when the world opens, a tool that only reads is run again, and any
+  other tool is not run again and the agent is told so.
+- **A task for a worker went elsewhere, or failed, once the owner changed worlds,** because a closed
+  link looked like a worker that is gone. With a permitted fallback its text went to another model
+  without need. It waits now, also when the worker is the second model of its route, and also in the
+  moments in which a world is opened and its link is not up yet. A question that was with the worker
+  when the world was left is asked again on return. A link the owner has switched off holds nothing:
+  the route goes on to its next model, as before.
+- **A run that did not fit in the database was skipped.** On a disk that is nearly full a large
+  write is refused and a small one is still taken, so the line that said "skipped" was saved in place
+  of the run, and the call or the turn was used up. In the same way a step or a whole run could be
+  marked as failed. A refused write is no reason for any of these now: the call, the turn and the
+  step wait.
+
+An error of any other kind still fails the task or uses up the turn, and says why, as before. Each
+of the three has a test that fails without its repair.
 
 ## Later phases
 

@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const tools = require('./tools');
+const { refusedWrite } = require('./db');
 const { keptTokens } = require('./auth');
 
 const KIND = Object.freeze({ 'file.changed': 'file', 'repo.commit': 'commit', webhook: 'webhook' });
@@ -403,7 +404,7 @@ class Watches {
         this.automation.begin(w, inputFor(x.kind, note, parse(w.trigger).path, masker(h)), 'event');
       });
     } catch (e) {
-      if (!w) throw e; // the database itself could not be read
+      if (!w || refusedWrite(e)) throw e; // the database could not be read, or did not take it: what was noted waits
       h.events.transaction(() => { taken(); h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: clip(String(e.message || e), 500) }); });
     }
   }
