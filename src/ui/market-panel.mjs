@@ -8,7 +8,7 @@ const CHANGE={install:'Install',update:'Update',older:'Older than the installed 
 
 function adds(c){
   return [...c.tools.map((t)=>'agent tool '+t.name),...c.professions.map((p)=>'profession '+p.name),
-    ...c.workflowTemplates.map((w)=>'workflow template '+w.name),...c.themes.map((t)=>'theme '+t.name)].join(', ')||'nothing';
+    ...c.workflowTemplates.map((w)=>'workflow template '+w.name),...c.themes.map((t)=>'theme '+t.name),...(c.cityBuildings??[]).map((b)=>'city building '+b.name)].join(', ')||'nothing';
 }
 
 export async function marketPanel({call,act,say,node,button,row,text}){

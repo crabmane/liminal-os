@@ -1,0 +1,692 @@
+// The city view: the Infinite City drawn in the map area of the window, walked with the keyboard,
+// the mouse or a controller. It reads the saved city through the app's one IPC entry (ctx.call) and
+// opens the same panels every other part of the app opens (ctx.open). It has no file, network or
+// shell access.
+import { createRenderer, MESH, STRIDE } from './gl.mjs';
+import { project, clamp } from './math.mjs';
+import { createWorld, chunkOf } from './world.mjs';
+import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR, themedEnv, putPart, putDrops, SLOT_RGB } from './scene.mjs';
+import { createAmbience } from './ambience.mjs';
+import { drawMap } from './map2d.mjs';
+import { cameraFor, groundAt, ZOOM } from './camera.mjs';
+import { figure, seated, badge, WALKER } from './figure.mjs';
+import { hexRgb } from './math.mjs';
+import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
+import { readPad } from './pad.mjs';
+import { travelMenu, buildingCard } from './hud.mjs';
+import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint,
+  accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
+  peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
+  roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries,
+  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
+  hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt } from '../../core/city/index.mjs';
+
+export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
+const HELP = 'W A S D walk · arrow keys turn · Shift sprints · E opens the nearest door · R goes inside · V camera · M map · T fast travel';
+const MAP_ZOOM = 260;
+// What a character's status light says. Only recorded states have one; idle and off duty have none.
+const BADGE = Object.freeze({ working: [0.45, 0.95, 0.6], waiting: [1, 0.82, 0.35], held: [1, 0.35, 0.3] });
+const POSE_WORD = Object.freeze({ working: 'working', waiting: 'waiting for you', held: 'held', idle: 'idle', off_duty: 'off duty' });
+const SCENERY_LOOKS = Object.freeze([[0.42, 0.43, 0.46], [0.36, 0.38, 0.42], [0.48, 0.46, 0.44], [0.33, 0.35, 0.38]].map((c) => Object.freeze({ skin: c, top: c, bottom: c.map((v) => v * 0.7), hair: c.map((v) => v * 0.6) })));
+const SEE_PEOPLE = 140; // metres
+const MAX_FRAME = 0.25, MAX_STEP = 0.05; // seconds: the longest frame that counts in full, and the longest single walking step
+
+// Why a building opens nothing, in words. Used by the view and by the directory panel.
+export const closedReason = (building, hasPanel) => accessOf(building, hasPanel).reason;
+
+export function cityView(ctx) {
+  const layer = ctx.layer, doc = layer.ownerDocument, win = doc.defaultView ?? globalThis;
+  const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const canvas = el('canvas', 'city-canvas'), flatCanvas = el('canvas', 'city-flat'), labels = el('div', 'city-labels');
+  const hud = el('div', 'city-hud'), place = el('p', 'city-place'), skyLine = el('p', 'city-sky'), prompt = el('button', 'city-use'), minimap = el('canvas', 'city-minimap');
+  const bar = el('div', 'city-bar'), stats = el('p', 'city-stats'), trouble = el('p', 'city-trouble'), help = el('p', 'city-help', HELP);
+  for (const c of [canvas, flatCanvas]) { c.tabIndex = 0; c.setAttribute('aria-label', 'The Infinite City. ' + HELP + '.'); }
+  flatCanvas.hidden = true; prompt.hidden = true; prompt.type = 'button'; trouble.hidden = true;
+  for (const n of [labels, stats, help]) n.setAttribute('aria-hidden', 'true');
+  minimap.width = 168; minimap.height = 168; minimap.setAttribute('role', 'button'); minimap.setAttribute('aria-label', 'Minimap. Opens the map from above.'); minimap.tabIndex = 0;
+  place.setAttribute('role', 'status'); place.setAttribute('aria-live', 'polite');
+  bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'City view');
+  const camButton = el('button', null, ''), mapButton = el('button', null, 'Map'), travelButton = el('button', null, 'Travel'), dirButton = el('button', null, 'Directory'), closeButton = el('button', null, 'Close city');
+  const graphics = el('select'); graphics.setAttribute('aria-label', 'City graphics');
+  for (const p of [...Object.values(PRESETS), { id: FLAT, label: '2D map (lightest)' }]) { const o = el('option', null, p.label); o.value = p.id; graphics.append(o); }
+  for (const b of [camButton, mapButton, travelButton, dirButton, closeButton]) b.type = 'button';
+  bar.append(camButton, mapButton, travelButton, graphics, dirButton, closeButton);
+
+  const world = createWorld();
+  const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: 0 }, free = { x: SPAWN.x, y: 70, z: SPAWN.z + 90, yaw: 0, pitch: -0.55 };
+  const view = { zoom: ZOOM.start, back: 6, pan: [0, 0] };
+  const input = {}, padMemory = {}, dynamic = [];
+  let prefs = normalizePrefs(), saved = { seed: null, edits: null };
+  let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
+  const fleet = [[], [], [], []], TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for the four meshes, rebuilt every frame
+  const paintRgb = (hex) => { if (!paints.has(hex)) paints.set(hex, hexRgb(hex)); return paints.get(hex); };
+  let shownTraffic = 0, hadTraffic = false;
+  // The air: the sky over the city now, its season, what falls from it, and the ambient sound.
+  let sky = null, season = 'summer', shownSeason = null, hours = 12, shownDrops = 0, hadDrops = false, strange = [];
+  const drops = [[], [], [], []], ambience = createAmbience(win);
+  const SHADE = { skin: [0.05, 0.05, 0.06], top: [0.04, 0.04, 0.05], bottom: [0.03, 0.03, 0.04], hair: [0.03, 0.03, 0.03] };
+  let spot = null;   // the stairs of a subway station or a bus stop within reach on the street: { kind, id, label, distance, ... }
+  let inside = null; // { building, room, kind, back, shown } while the walker is in a room, on a service level or in a passage
+  let above = null;  // { building, roof } while the walker stands on a building's roof, out in the city
+  let models = new Map(); // imported models in use: id -> { size } once its triangles are with the renderer
+  let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
+  let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
+  let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
+  const reduced = () => doc.documentElement.dataset.motion === 'reduce';
+  const isFlat = () => prefs.preset === FLAT || !renderer;
+  const preset = () => PRESETS[prefs.preset] ?? PRESETS[DEFAULT_PRESET];
+  const mode = () => (isFlat() ? 'top' : inside ? 'first' : prefs.mode);
+  // What stops the walker: the room's walls and furniture inside, the city's buildings and props outside.
+  // An imported model stops the walker like a box of its own size.
+  function modelAt(x, z, r) {
+    for (const m of saved.edits?.models ?? []) {
+      const size = models.get(m.asset)?.size;
+      if (!size) continue;
+      const k = m.scale / 100, w = (m.rot % 2 ? size[2] : size[0]) * k / 2, d = (m.rot % 2 ? size[0] : size[2]) * k / 2;
+      if (x + r > m.x - w && x - r < m.x + w && z + r > m.z - d && z - r < m.z + d) return m;
+    }
+    return null;
+  }
+  const ground = { solid: (x, z, r) => (inside ? (roomSolid(inside.room, x, z, r) ? inside.room : null) : above ? (roofSolid(above.roof, x, z, r) ? above.roof : null) : world.solid(x, z, r) ?? modelAt(x, z, r)) };
+  // Fetch the triangles of the models that stand in the city and tell the renderer where each stands.
+  // The window never reads a file: the main process read and checked each model when it was imported.
+  async function standModels() {
+    const placed = saved.edits?.models ?? [];
+    for (const id of new Set(placed.map((m) => m.asset))) {
+      if (models.has(id)) continue;
+      try { const mesh = await ctx.call('cityModelMesh', id); models.set(id, { size: mesh.size }); renderer?.model?.(id, new Float32Array(mesh.positions), new Float32Array(mesh.colors)); }
+      catch { models.set(id, { size: null }); /* a layout that names a model this world does not have: nothing is drawn for it */ }
+    }
+    for (const id of models.keys()) {
+      const mine = placed.filter((m) => m.asset === id), data = new Float32Array(mine.length * STRIDE);
+      mine.forEach((m, i) => data.set([m.x, 0.2, m.z, m.scale / 100, m.scale / 100, m.scale / 100, 1, 1, 1, -m.rot * Math.PI / 2, 0, 0, 0, 0], i * STRIDE));
+      renderer?.stand?.(id, data, mine.length);
+    }
+    layer.dataset.models = String(placed.filter((m) => models.get(m.asset)?.size).length);
+  }
+  const mapMode = () => mode() === 'top' || mode() === 'iso';
+  const surface = () => (isFlat() ? flatCanvas : canvas);
+  const focusView = () => surface().focus?.();
+
+  const named = () => (saved.seed ? directory(saved.seed, saved.edits) : []);
+  // Documents are looked up in the Memory Archive's own index when three or more letters are typed.
+  const findDocuments = async (q) => { try { const r = await ctx.call('harnessMemories', { q, limit: 6 }); return (r?.memories ?? []).map((m) => documentEntry(named(), m)).filter(Boolean); } catch { return []; } };
+  const travel = travelMenu(doc, { entries: () => [...cityIndex(named(), live.state), ...outerEntries(saved.seed, saved.edits), ...stationEntries(saved.seed, saved.edits), ...foundEntries(saved.seed, saved.edits, saved.found ?? [])], find: findDocuments, closed: focusView,
+    pick: (b, e) => { if (e?.kind === 'station') goToStation(e.station); else if (e?.kind !== 'agent' || !goToPerson(e.entity)) goTo(b); } });
+  // The rides menu: the stations a train goes to from this platform, or the stops of the bus line at this stop.
+  let rideList = [];
+  const rides = travelMenu(doc, { entries: () => rideList, pick: (b, e) => e.go(), closed: focusView, heading: 'Where to?', hint: 'Station or stop…', what: 'stop', name: 'city-rides' });
+  const standing = () => { const off = inside ? inside.back : above ? doorBack(above.building) : null; return off ?? { x: player.x, z: player.z }; };
+  const card = buildingCard(doc, { enter: (b) => openBuilding(b), inside: (b) => enter(b), go: (b) => goTo(b), live: (b) => liveOf(b, live.pulse), staff: (b) => people.filter((p) => p.workId === b.id),
+    route: (b) => { try { return routeTo(saved.seed, saved.edits, standing(), b).words; } catch { return ''; } }, closedReason: (b) => closedReason(b, ctx.hasPanel), closed: focusView });
+  hud.append(place, skyLine, prompt, minimap, bar, help, stats, trouble, travel.element, rides.element, card.element);
+  layer.replaceChildren(canvas, flatCanvas, labels, hud);
+
+  function apply() {
+    canvas.hidden = isFlat(); flatCanvas.hidden = !isFlat();
+    labels.hidden = isFlat() || !prefs.labels;
+    minimap.hidden = !prefs.minimap || !!inside;
+    camButton.textContent = 'Camera: ' + MODES.find((m) => m[0] === mode())[1];
+    camButton.disabled = isFlat() || !!inside;
+    const chosen = renderer ? prefs.preset : FLAT;
+    for (const o of graphics.querySelectorAll('option')) { o.disabled = !renderer && o.value !== FLAT; o.toggleAttribute('selected', o.value === chosen); }
+    try { graphics.value = chosen; } catch { /* a document without live form controls keeps the attribute */ }
+    layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : prefs.preset;
+    if (shownPreset !== preset()) { shownPreset = preset(); world.set({ preset: shownPreset }); if (inside) inside.shown = false; }
+    if (inside?.building) layer.dataset.inside = inside.building.id; else delete layer.dataset.inside;
+    const space = inside ? inside.kind : above ? 'roof' : null;
+    if (space) layer.dataset.space = space; else delete layer.dataset.space;
+  }
+  // Change one or more choices, show them at once and save them in the profile.
+  async function setPrefs(change, { save = true } = {}) {
+    prefs = normalizePrefs({ ...prefs, ...change }, prefs);
+    apply(); envDue = 0;
+    if (!save) return prefs;
+    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); apply(); }
+    catch (e) { ctx.say(e.message); }
+    return prefs;
+  }
+  function setMode(next) {
+    if (!MODE_IDS.includes(next) || isFlat()) return;
+    if (inside) { ctx.say('Inside a building the camera stays in first person.'); return; }
+    if (next === 'free') Object.assign(free, { x: player.x, y: 60, z: player.z + 70, yaw: 0, pitch: -0.6 });
+    view.pan = [0, 0];
+    void setPrefs({ mode: next });
+    ctx.say('Camera: ' + MODES.find((m) => m[0] === next)[1] + '.');
+  }
+  function setPreset(id) {
+    if (id !== FLAT && !Object.hasOwn(PRESETS, id)) return;
+    if (id !== FLAT && !renderer) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
+    if (id === FLAT) leave(true);
+    void setPrefs({ preset: id });
+    ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + PRESETS[id].label + '.');
+  }
+  async function load() {
+    try {
+      const s = await ctx.call('cityState');
+      if (s.revision === revision && world.ready) return;
+      revision = s.revision;
+      setPluginTypes(s.pluginTypes ?? []);
+      saved = { seed: s.seed, edits: validEdits(s.edits), found: Array.isArray(s.found) ? s.found : [] };
+      leave(true);
+      world.set({ ...saved, preset: preset(), theme: THEMES[saved.edits.theme] ?? THEMES.standard });
+      layer.dataset.theme = saved.edits.theme;
+      await standModels();
+      [player.x, player.z] = settle(ground, player.x, player.z);
+      trouble.hidden = true;
+    } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
+  }
+  // Read the app's recorded state and light the windows from it. A building with no live source
+  // keeps its scenery windows; a failed read leaves the last reading and never invents one.
+  async function readLive() {
+    let state = null, machine = null;
+    try { state = await ctx.call('harnessState'); } catch { /* no harness in this world, or it is closed */ }
+    try { machine = await ctx.call('serverRoom'); } catch { /* no reading */ }
+    const pulse = pulseOf(state, machine), key = pulseKey(pulse);
+    const changed = key !== live.key;
+    live = { state: pulse ? state : null, pulse, key };
+    people = pulse ? peopleOf(state, named(), saved.edits?.posts ?? {}).map((p) => ({ ...p, rgb: { skin: hexRgb(p.look.skin), top: hexRgb(p.look.top), bottom: hexRgb(p.look.top).map((v) => v * 0.45), hair: hexRgb(p.look.hair) } })) : [];
+    layer.dataset.people = String(people.length);
+    if (changed) { world.relight((b) => liveOf(b, pulse)?.share ?? null); layer.dataset.live = pulse ? 'on' : 'off'; }
+    return pulse;
+  }
+  function openBuilding(b) {
+    const why = closedReason(b, ctx.hasPanel), opens = opensOf(b);
+    if (why) { ctx.say(b.name + ': ' + why); return false; }
+    if (opens.panel) ctx.open(opens.panel, opens.arg ?? null);
+    else if (opens.action === 'finder') ctx.finder();
+    else if (opens.action === 'map') { setMode('top'); view.zoom = MAP_ZOOM; }
+    else if (opens.action === 'travel') travel.show();
+    else if (opens.action === 'room') ctx.room(opens.arg);
+    return true;
+  }
+  // Walk into a building: its generated room takes the street's place until the way out is used.
+  // The room only shows the building; what the building opens is still opened by openBuilding.
+  function enter(b) {
+    if (isFlat()) { ctx.say('The 2D map has no interiors. Open ' + b.name + ' from its card instead.'); return false; }
+    const room = roomOf(saved.seed, saved.edits, b);
+    if (!room) { ctx.say(b.name + ' is a street terminal. It has no inside.'); return false; }
+    leave(true);
+    inside = { building: b, room, kind: 'room', shown: false, back: doorBack(b) };
+    Object.assign(player, { x: room.spawn.x, z: room.spawn.z, yaw: room.spawn.yaw, pitch: 0 });
+    view.pan = [0, 0]; card.close(); apply(); hudDue = 0; focusView();
+    ctx.say('Inside ' + b.name + ': ' + room.name + '.');
+    return true;
+  }
+  // Where the walker stands after leaving a building: on the street by its door, facing away from it.
+  function doorBack(b) {
+    const [bx, bz] = settle(world, b.door[0], b.door[1]);
+    return { x: bx, z: bz, yaw: Math.atan2(b.x + b.w / 2 - bx, -(b.z + b.d / 2 - bz)) + Math.PI };
+  }
+  // Back out to the street, by the door of the building the walker is in, under or on top of.
+  function leave(quiet = false) {
+    if (!inside && !above) return false;
+    const building = (inside ?? above).building, back = inside ? inside.back : doorBack(building);
+    inside = null; above = null; rides.close();
+    Object.assign(player, { x: back.x, z: back.z, yaw: back.yaw, pitch: 0 });
+    world.touch(); apply(); hudDue = 0; void standModels();
+    if (!quiet) ctx.say(building ? 'Back on the street by ' + building.name + '.' : 'Back on the street.');
+    return true;
+  }
+  // Inside, the use key works on the nearest point of the room: the way out, or the terminal.
+  // A link (a lift, stairs, a tunnel, an unmarked door) moves the walker and does nothing else.
+  function usePoint() {
+    const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
+    if (!p) return;
+    if (p.kind === 'exit') leave();
+    else if (p.kind === 'app') openBuilding(inside.building);
+    else if (p.kind === 'link') follow(p);
+    else if (p.kind === 'board') board(inside.room.station);
+  }
+  // On the street, the use key also works on the two things that are not doors: the stairs of a
+  // subway station and a bus stop.
+  function useSpot() {
+    if (!spot) return;
+    if (spot.kind === 'stairs' && isFlat()) {
+      // The 2D map has no platforms to walk on: the stairs offer the stations straight away, and a
+      // ride ends at the other station's stairs or at a building over it.
+      const from = spot.station;
+      rideList = stationsFor(saved.seed, saved.edits, from.grid).filter((st) => st.id !== from.id).map((st) => ({ st, ride: trip(from.grid, st.grid) })).sort((a, b) => a.ride.stops - b.ride.stops || (a.st.name < b.st.name ? -1 : 1))
+        .map(({ st, ride }) => ({ kind: 'station', label: `${st.name} · ${tripWords(ride)}`, hay: st.name + ' station ' + st.lines.join(' '), go: () => { if (goToStation(st)) ctx.say(`${tripWords(ride)}: ${st.name} station. A ride is a change of place; no time passed.`); } }));
+      rides.show();
+    } else if (spot.kind === 'stairs') {
+      const st = spot.station, platform = spaceAt(saved.seed, saved.edits, { platform: st.grid }), at = arrival(platform.space, { street: [st.entrance.x, st.entrance.z + 5.4] });
+      inside = { building: null, room: platform.space, kind: 'platform', shown: false, back: { x: player.x, z: player.z, yaw: Math.PI } };
+      Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw ?? 0, pitch: 0 });
+      view.pan = [0, 0]; card.close(); apply(); hudDue = 0; focusView();
+      ctx.say('Down the stairs to ' + platform.space.name + '.');
+    } else if (spot.kind === 'bus') {
+      const here = spot.stop, line = busLine(saved.seed, saved.edits, here.block[0], here.block[1]).filter((s) => s.id !== here.id);
+      if (!line.length) { ctx.say(busLineName(here.line) + ' has no other stop near here.'); return; }
+      rideList = line.map((s) => { const n = s.block[1] - here.block[1], words = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'block' : 'blocks'} ${n < 0 ? 'north' : 'south'}`;
+        return { kind: 'bus', label: `${s.name} · ${words}`, hay: s.name + ' bus stop', go: () => { [player.x, player.z] = settle(ground, s.x, s.z + 3); player.yaw = 0; view.pan = [0, 0]; hudDue = 0; ctx.say(`You rode ${busLineName(here.line)} ${words}. This is a ride as scenery: a change of place.`); } }; });
+      rides.show();
+    }
+  }
+  // Boarding: choose a station; the ride is a change of place, told in lines and stops.
+  function board(from) {
+    rideList = stationsFor(saved.seed, saved.edits, from.grid).filter((st) => st.id !== from.id).map((st) => ({ st, ride: trip(from.grid, st.grid) })).sort((a, b) => a.ride.stops - b.ride.stops || (a.st.name < b.st.name ? -1 : 1))
+      .map(({ st, ride }) => ({ kind: 'station', label: `${st.name} · ${tripWords(ride)}`, hay: st.name + ' station ' + st.lines.join(' '), go: () => {
+        const platform = spaceAt(saved.seed, saved.edits, { platform: st.grid }), b = stationDoor(st);
+        inside = { building: null, room: platform.space, kind: 'platform', shown: false, back: b };
+        Object.assign(player, { x: platform.space.spawn.x, z: platform.space.spawn.z, yaw: platform.space.spawn.yaw, pitch: 0 });
+        apply(); hudDue = 0;
+        ctx.say(`${tripWords(ride)}: ${st.name} station, about ${Math.max(1, Math.round(ride.minutes))} min. A ride is a change of place; no time passed.`);
+      } }));
+    rides.show();
+  }
+  // Where "back on the street" is for a station entered from below: its stairs, or the middle of its block's west walk.
+  const stationDoor = (st) => { const [x, z] = st.entrance ? [st.entrance.x, st.entrance.z + 5.4] : settle(world, st.block[0] * 64 + 9, st.block[1] * 64 + 30); return { x, z, yaw: Math.PI }; };
+  const WORDS_OF_ARRIVAL = { under: (place) => 'On the ' + place.space.name.replace(/^S/, 's') + '.', passage: () => 'An unmarked passage. It is not on the map.', platform: (place) => 'On the platforms of ' + place.space.name + '.',
+    room: (place) => 'Inside ' + place.building.name + ': ' + place.space.name + '.', roof: (place) => `On the roof of ${place.building.name}, ${place.building.floors} floors up.` };
+  function follow(p) {
+    const from = above ? { roof: above.building.id } : inside.kind === 'under' ? { under: inside.room.block } : inside.kind === 'platform' ? { platform: inside.room.station.grid } : { [inside.kind]: inside.building.id };
+    // Up the stairs of a station, out onto the street in front of them.
+    if (p.to.street) { const [x, z] = settle(world, p.to.street[0], p.to.street[1]); inside = null; above = null; Object.assign(player, { x, z, yaw: Math.PI, pitch: 0 }); world.touch(); void standModels(); view.pan = [0, 0]; apply(); hudDue = 0; focusView(); ctx.say('Up the stairs, back on the street.'); return true; }
+    const place = spaceAt(saved.seed, saved.edits, p.to);
+    if (!place) { ctx.say('That way is closed: what it led to is not there any more.'); return false; }
+    // An unmarked door, used: the one thing a passage writes is that its owner has found it.
+    if (p.hidden && inside?.kind === 'room' && !(saved.found ?? []).includes(inside.building.id)) {
+      const id = inside.building.id;
+      void Promise.resolve(ctx.call('cityFound', id)).then((s) => { if (Array.isArray(s?.found)) saved = { ...saved, found: s.found }; ctx.say('You found an unmarked passage. Fast travel lists it from now on.'); }).catch(() => {});
+    }
+    const at = arrival(place.space, from), keep = inside ?? above;
+    if (place.kind === 'roof') { inside = null; above = { building: place.building, roof: place.space }; world.touch(); void standModels(); }
+    else { inside = { building: place.building ?? keep.building, room: place.space, kind: place.kind, shown: false, back: place.building ? doorBack(place.building) : place.kind === 'platform' ? stationDoor(place.space.station) : keep.back ?? doorBack(keep.building) }; above = null; }
+    Object.assign(player, { x: at.x, z: at.z, yaw: at.yaw ?? 0, pitch: 0 });
+    view.pan = [0, 0]; apply(); hudDue = 0; focusView();
+    ctx.say(WORDS_OF_ARRIVAL[place.kind](place));
+    return true;
+  }
+  // Fast travel: put the walker at a building's door, facing the building. A cut, never a glide.
+  function goTo(b) {
+    leave(true);
+    [player.x, player.z] = settle(world, b.door[0], b.door[1]);
+    player.yaw = Math.atan2(b.x + b.w / 2 - player.x, -(b.z + b.d / 2 - player.z)); player.pitch = 0;
+    view.pan = [0, 0];
+    if (mode() === 'free') setMode('first');
+    focusView();
+    ctx.say('You are at ' + b.name + '.');
+  }
+  // Go to a subway station: in front of its stairs where it has them on the street, else to the
+  // door of a building over it, whose stairs lead down.
+  function goToStation(st) {
+    if (!st.entrance) {
+      const over = world.block(st.block[0], st.block[1]).buildings.find((b) => roomOf(saved.seed, saved.edits, b)?.points.some((p) => p.id === 'down'));
+      if (!over) { ctx.say(st.name + ' station has no way down from the street here. Take a train to it.'); return false; }
+      goTo(over); ctx.say(`${st.name} station is under ${over.name}. Go inside and take the stairs down.`); return true;
+    }
+    leave(true);
+    [player.x, player.z] = settle(world, st.entrance.x, st.entrance.z + 5.4);
+    player.yaw = 0; player.pitch = 0; view.pan = [0, 0];
+    if (mode() === 'free') setMode('first');
+    hudDue = 0; focusView();
+    ctx.say('You are at the stairs of ' + st.name + ' station.');
+    return true;
+  }
+  // Go to an agent: to the door of the building it is at, turned to face it when it stands outside.
+  function goToPerson(id) {
+    const who = people.find((p) => p.id === id), b = who ? named().find((x) => x.id === who.place.buildingId) : null;
+    if (!b) return false;
+    goTo(b);
+    if (who.place.space === 'street') player.yaw = Math.atan2(who.place.x - player.x, -(who.place.z - player.z));
+    ctx.say(who.line + (who.place.space === 'room' ? ' Inside ' + b.name + '.' : ' By the door of ' + b.name + '.'));
+    return true;
+  }
+  // The actions that happen once per press, from the keyboard, a controller or a button.
+  function trigger(action) {
+    if (action === 'use') { if (inside || above) usePoint(); else if (spot && (!near || spot.distance < near.distance)) useSpot(); else if (near) openBuilding(near.building); }
+    else if (action === 'enter') {
+      if (inside && inside.kind !== 'room') ctx.say('There is no street door here. Use a door of this place.');
+      else if (inside || above) leave(); else if (near) enter(near.building);
+    }
+    else if (action === 'camera') setMode(MODE_IDS[(MODE_IDS.indexOf(prefs.mode) + 1) % MODE_IDS.length]);
+    else if (action === 'map') {
+      if (inside) { ctx.say('The map is outside. Use the way out first.'); return; }
+      if (isFlat()) { view.zoom = view.zoom === MAP_ZOOM ? ZOOM.start : MAP_ZOOM; return; }
+      const to = prefs.mode === 'top' ? 'first' : 'top';
+      setMode(to); if (to === 'top') view.zoom = MAP_ZOOM;
+    } else if (action === 'travel') travel.show();
+    else if (action === 'zoomIn' || action === 'zoomOut') view.zoom = clamp(view.zoom * (action === 'zoomIn' ? 1 / 1.2 : 1.2), ZOOM.min, ZOOM.max);
+    else if (action === 'home') { leave(true); [player.x, player.z] = settle(world, SPAWN.x, SPAWN.z); player.yaw = SPAWN.yaw; view.pan = [0, 0]; ctx.say('Back on the Central plaza.'); }
+    else if (action === 'sprint' && prefs.toggleSprint) sprinting = !sprinting;
+  }
+  function onKey(e, down) {
+    if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target !== canvas && e.target !== flatCanvas) return;
+    const action = actionFor(prefs.keys, e.key);
+    if (!action) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!down) { input[action] = false; return; }
+    if (e.repeat && !['zoomIn', 'zoomOut'].includes(action)) return;
+    input[action] = true;
+    trigger(action);
+  }
+  layer.addEventListener('keydown', (e) => onKey(e, true));
+  layer.addEventListener('keyup', (e) => onKey(e, false));
+
+  // A point of the view as a place on the ground, in the cameras that look down.
+  const flatScale = (h) => clamp(h / (2 * view.zoom), 0.3, 6);
+  function groundUnder(c, e) {
+    const r = c.getBoundingClientRect?.();
+    if (!r?.width || !r?.height) return null;
+    const nx = (e.clientX - r.left) / r.width * 2 - 1, ny = 1 - (e.clientY - r.top) / r.height * 2;
+    if (isFlat()) { const s = flatScale(r.height); return [player.x + view.pan[0] + nx * r.width / 2 / s, player.z + view.pan[1] - ny * r.height / 2 / s]; }
+    return lastCam ? groundAt(lastCam, nx, ny) : null;
+  }
+  // The building at a place on the ground, or the nearest one within a few metres.
+  function pick(at) {
+    if (!at) return;
+    let best = null, bestD = 6;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const b of world.block(chunkOf(at[0]) + i, chunkOf(at[1]) + j).buildings) {
+      const dx = Math.max(b.x - at[0], 0, at[0] - (b.x + b.w)), dz = Math.max(b.z - at[1], 0, at[1] - (b.z + b.d)), d = Math.hypot(dx, dz);
+      if (d < bestD) { best = b; bestD = d; }
+    }
+    if (best) card.show(best); else card.close();
+  }
+  for (const c of [canvas, flatCanvas]) {
+    c.addEventListener('blur', () => { for (const k of Object.keys(input)) input[k] = false; });
+    c.addEventListener('pointerdown', (e) => { c.focus?.(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, ground: mapMode() ? groundUnder(c, e) : null }; c.setPointerCapture?.(e.pointerId); });
+    c.addEventListener('pointermove', (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (mapMode()) {
+        // Dragging the map keeps the ground under the pointer.
+        const now = groundUnder(c, e);
+        if (now && drag.ground) { view.pan[0] += drag.ground[0] - now[0]; view.pan[1] += drag.ground[1] - now[1]; }
+        return;
+      }
+      const who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
+      who.yaw += dx * 0.005 * k; who.pitch = clamp((who.pitch ?? 0) - dy * 0.004 * k * (prefs.invertY ? -1 : 1), -1.2, 1.2);
+    });
+    c.addEventListener('pointerup', (e) => {
+      if (drag?.id !== e.pointerId) return;
+      const click = drag.moved < 5; drag = null;
+      if (click && mapMode()) pick(groundUnder(c, e));
+    });
+    c.addEventListener('pointercancel', () => { drag = null; });
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault?.();
+      const f = e.deltaY < 0 ? 1 / 1.15 : 1.15;
+      if (mode() === 'third') view.back = clamp(view.back * f, 3, 16);
+      else view.zoom = clamp(view.zoom * f, ZOOM.min, ZOOM.max);
+    }, { passive: false });
+  }
+  camButton.addEventListener('click', () => { trigger('camera'); focusView(); });
+  mapButton.addEventListener('click', () => { trigger('map'); focusView(); });
+  travelButton.addEventListener('click', () => travel.show());
+  graphics.addEventListener('change', () => setPreset(graphics.value));
+  dirButton.addEventListener('click', () => ctx.open('city'));
+  closeButton.addEventListener('click', () => api.close());
+  prompt.addEventListener('click', () => trigger('use'));
+  minimap.addEventListener('click', () => { trigger('map'); focusView(); });
+  minimap.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); trigger('map'); focusView(); } });
+
+  function label(i) {
+    while (labelPool.length <= i) { const n = el('span', 'city-label'); labels.append(n); labelPool.push(n); }
+    return labelPool[i];
+  }
+  // The characters in view. Agents stand or sit where their recorded state puts them; passers-by
+  // are scenery from the seed, grey and unnamed. shown is kept for the labels.
+  let shown = [];
+  function drawPeople(cam, now) {
+    shown = [];
+    if (inside) {
+      for (const p of people) {
+        if (inside.kind !== 'room' || p.place.space !== 'room' || p.place.buildingId !== inside.building?.id) continue;
+        (p.place.seated ? seated : figure)(dynamic, p.place.x, 0, p.place.z, p.place.yaw, p.rgb, 0);
+        if (BADGE[p.pose]) badge(dynamic, p.place.x, p.place.seated ? 1.72 : 2.02, p.place.z, BADGE[p.pose]);
+        shown.push({ x: p.place.x, y: p.place.seated ? 1.9 : 2.2, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+      }
+      return;
+    }
+    const fx = cam.focus[0], fz = cam.focus[1];
+    for (const p of people) {
+      if (p.place.space !== 'street' || Math.abs(p.place.x - fx) > SEE_PEOPLE || Math.abs(p.place.z - fz) > SEE_PEOPLE) continue;
+      figure(dynamic, p.place.x, 0.2, p.place.z, p.place.yaw, p.rgb, 0);
+      if (BADGE[p.pose]) badge(dynamic, p.place.x, 2.22, p.place.z, BADGE[p.pose]);
+      shown.push({ x: p.place.x, y: 2.4, z: p.place.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
+    }
+    if (!prefs.passersBy || preset().props === false || !saved.seed) return;
+    const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
+    for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j)) {
+      const at = passerAt(walker, seconds);
+      figure(dynamic, at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
+    }
+  }
+  function drawLabels(cam, w, h) {
+    const signs = inside ? [] : world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).slice(0, preset().labels ?? 8);
+    let used = 0;
+    for (const s of shown.slice(0, 12)) {
+      const p = project(cam.viewProj, s.x, s.y, s.z);
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
+      const n = label(used++);
+      n.textContent = s.text; n.hidden = false; n.dataset.state = 'agent'; n.dataset.opens = 'no';
+      n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
+    }
+    for (const s of signs) {
+      const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
+      if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue;
+      const n = label(used++);
+      const now = liveOf(b, live.pulse);
+      n.textContent = now?.state === 'attention' ? b.name + ' · needs you' : b.name; n.hidden = false; n.dataset.state = now?.state ?? 'scenery';
+      n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
+      n.dataset.opens = opensOf(b) ? 'yes' : 'no';
+    }
+    for (let i = used; i < labelPool.length; i++) labelPool[i].hidden = true;
+  }
+  // The transit thing within reach on the street, if any: a station's stairs (in front of them) or a bus stop.
+  function spotNear() {
+    const cx = chunkOf(player.x), cz = chunkOf(player.z), block = world.block(cx, cz);
+    if (block.entrance) {
+      const d = Math.hypot(block.entrance.x - player.x, block.entrance.z + 5 - player.z);
+      if (d <= 4) { const st = stationNear(saved.seed, saved.edits, player.x, player.z); return { kind: 'stairs', id: st.id, station: st, distance: d, label: `Stairs down to ${st.name} station` }; }
+    }
+    const stop = block.props.some((p) => p.part === 'bus_stop' && !p.owner && Math.hypot(p.x - player.x, p.z - player.z) <= 3.5) ? busStop(saved.seed, saved.edits, cx, cz) : null;
+    if (stop && !stop.closed) return { kind: 'bus', id: stop.id, stop, distance: Math.hypot(stop.x - player.x, stop.z - player.z), label: `Take ${busLineName(stop.line)} from this stop` };
+    return null;
+  }
+  function refreshHud(now) {
+    // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
+    const sound = ctx.display?.()?.sound ?? null;
+    layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? inside.kind : above ? 'roof' : 'street', sky, night: env.night });
+    layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
+    if (inside || above) {
+      const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
+      const p = above ? spacePoint(above.roof, player.x, player.z) : roomPoint(inside.room, player.x, player.z);
+      if (place.textContent !== where) place.textContent = where;
+      near = null; spot = null;
+      if (p) {
+        const why = p.kind === 'app' ? closedReason(inside.building, ctx.hasPanel) : null, text = why ?? 'E · ' + p.label;
+        if (prompt.textContent !== text) prompt.textContent = text;
+        prompt.disabled = !!why; prompt.hidden = false; layer.dataset.near = p.id;
+      } else if (!prompt.hidden) { prompt.hidden = true; delete layer.dataset.near; }
+      return;
+    }
+    const d = district(world.block(chunkOf(player.x), chunkOf(player.z)).districtId);
+    const outer = d ? null : world.block(chunkOf(player.x), chunkOf(player.z)).districtId;
+    const grid = d ? null : districtAt(chunkOf(player.x), chunkOf(player.z)).grid;
+    const where = d ? d.n + ' ' + d.name : saved.edits?.districts?.[outer]?.name ?? outerName(saved.seed, grid[0], grid[1]);
+    const shownWhere = strange.length ? where + ' · strange hours (fiction)' : where;
+    if (place.textContent !== shownWhere) place.textContent = shownWhere;
+    layer.dataset.district = d ? d.id : 'outer';
+    near = world.door(player.x, player.z);
+    spot = spotNear();
+    if (spot && (!near || spot.distance < near.distance)) {
+      const text = 'E · ' + spot.label;
+      if (prompt.textContent !== text) prompt.textContent = text;
+      prompt.disabled = false; prompt.hidden = false; layer.dataset.near = spot.id;
+    } else if (near) {
+      const why = closedReason(near.building, ctx.hasPanel), text = why ? near.building.name + ' · ' + why : 'E · Enter ' + near.building.name;
+      if (prompt.textContent !== text) prompt.textContent = text;
+      prompt.disabled = !!why; prompt.hidden = false; layer.dataset.near = near.building.id;
+    } else if (!prompt.hidden) { prompt.hidden = true; delete layer.dataset.near; }
+    if (prefs.minimap && now >= mapDue) {
+      mapDue = now + 250;
+      const g = minimap.getContext?.('2d');
+      if (g) drawMap(g, minimap.width, minimap.height, world, { x: player.x, z: player.z, scale: 0.42 }, { player });
+    }
+  }
+  // A connected controller adds to what the keyboard holds, for this frame only.
+  function withPad(dt) {
+    if (!prefs.gamepad) return input;
+    let pads = [];
+    try { pads = win.navigator?.getGamepads?.() ?? []; } catch { return input; }
+    const pad = [...pads].find((p) => p && p.connected !== false);
+    if (!pad) return input;
+    const read = readPad(pad, padMemory), who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
+    if (!mapMode()) { who.yaw += read.look[0] * 2.4 * dt * k; who.pitch = clamp((who.pitch ?? 0) - read.look[1] * 1.6 * dt * k * (prefs.invertY ? -1 : 1), -1.2, 1.2); }
+    for (const action of read.pressed) trigger(action);
+    return { ...input, ...read.held };
+  }
+  function frame(now) {
+    if (!active) return;
+    raf = win.requestAnimationFrame?.(frame) ?? 0;
+    // A slow frame still covers its real time (up to a quarter second), so a weak device walks
+    // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
+    const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
+    if (!world.ready) return;
+    if (now >= liveDue) { liveDue = now + 15000; void readLive(); }
+    if (now >= envDue) {
+      // The hour, the season and the sky, read again every twenty seconds and after a change in City controls.
+      envDue = now + 20000;
+      const date = new Date();
+      hours = hoursOf(prefs.clock, date); season = seasonOf(prefs.season, date);
+      sky = skyOf({ seed: saved.seed, date, choice: prefs.weather, season, live: ctx.sky?.() ?? null });
+      env = weathered(envAt(hours), sky);
+      if (season !== shownSeason) { shownSeason = season; world.set({ season }); if (inside) inside.shown = false; }
+      // Strange hours: at most one thing per block near the walker, only where the owner switched them on.
+      strange = [];
+      if (prefs.strange && !inside) { const cx = chunkOf(player.x), cz = chunkOf(player.z), day = date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate(); for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const e = strangeAt(saved.seed, world.block(i, j), hours, day); if (e) strange.push(e); } }
+      Object.assign(layer.dataset, { night: env.night.toFixed(2), weather: sky.kind, season, sky: sky.source, strange: String(strange.length) });
+      if (skyLine.textContent !== sky.words) skyLine.textContent = sky.words;
+    }
+    const m = mode(), held = withPad(dt);
+    const moving = { ...held, sprint: prefs.toggleSprint ? sprinting : held.sprint };
+    if (m === 'free') stepFree(free, moving, dt);
+    else if (!travel.open && !rides.open) {
+      let moved = 0;
+      for (let left = dt; left > 1e-6; left -= MAX_STEP) moved += stepWalker(player, moving, Math.min(MAX_STEP, left), ground, m);
+      stride = moved ? stride + moved * 2.4 : 0;
+      if (moved) view.pan = [0, 0];
+      else if (prefs.toggleSprint) sprinting = sprinting && (held.forward || held.back || held.left || held.right || input.sprint);
+    }
+    const w = layer.clientWidth || 720, h = layer.clientHeight || 460;
+    if (now >= hudDue) { hudDue = now + 100; refreshHud(now); }
+    if (isFlat()) {
+      const g = flatCanvas.getContext?.('2d');
+      if (flatCanvas.width !== w || flatCanvas.height !== h) { flatCanvas.width = w; flatCanvas.height = h; }
+      if (g) drawMap(g, w, h, world, { x: player.x + view.pan[0], z: player.z + view.pan[1], scale: flatScale(h) }, { player, labels: true, selected: card.building?.id ?? near?.building.id });
+    } else {
+      const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
+      lastCam = cam;
+      if (inside) {
+        if (!inside.shown) { buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
+      } else {
+        const around = world.around(cam.focus[0], cam.focus[1], cam.radius);
+        if (around.changed) around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0));
+      }
+      dynamic.length = 0;
+      if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
+      drawPeople(cam, now);
+      // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
+      if (!inside) for (const e of strange) {
+        if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
+        else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (reduced() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
+      }
+      // Traffic: vehicles on the streets around the camera, from the seed and the clock. Scenery:
+      // they carry nobody and stop for nothing. Left out indoors, in the lightest preset and when
+      // switched off; under reduced motion they stand where they were when the city opened.
+      for (const list of fleet) list.length = 0;
+      shownTraffic = 0;
+      if (!inside && prefs.traffic && preset().props !== false && saved.seed) {
+        const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
+        const busOn = (cx) => { const cz = chunkOf(cam.focus[1]); for (let j = cz - 4; j <= cz + 4; j++) if (world.block(cx, j).props.some((p) => p.part === 'bus_stop' && !p.owner)) return true; return false; };
+        for (const v of traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn)) {
+          putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
+          shownTraffic++;
+        }
+      }
+      layer.dataset.traffic = String(shownTraffic);
+      renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
+      if (shownTraffic || hadTraffic) for (let mesh = 0; mesh < fleet.length; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
+      hadTraffic = shownTraffic > 0;
+      // Rain and snow fall around the camera out of doors. None in the lightest preset; under reduced motion they hang still.
+      for (const list of drops) list.length = 0;
+      const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], reduced() ? 0 : now / 1000, preset().drops ?? 260);
+      if (falling.length) putDrops(drops[MESH.box], falling, sky.fall === 'snow');
+      shownDrops = falling.length;
+      if (shownDrops || hadDrops) renderer.upload(MESH.box, new Float32Array(drops[MESH.box]), drops[MESH.box].length / STRIDE, 3);
+      hadDrops = shownDrops > 0;
+      layer.dataset.drops = String(shownDrops);
+      // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
+      const air = themedEnv(env, THEMES[saved.edits?.theme]);
+      const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
+      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1 });
+      if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
+    }
+    frames++;
+    if (now - fpsAt >= 1000) {
+      fps = Math.round(frames * 1000 / (now - fpsAt)); frames = 0; fpsAt = now;
+      const s = renderer?.stats;
+      stats.textContent = isFlat() ? fps + ' fps · 2D map' : `${fps} fps · ${s.instances} solids · ${s.width}×${s.height} · ${world.loaded} blocks`;
+      layer.dataset.fps = String(fps);
+    }
+  }
+  const api = {
+    active: () => active,
+    // The walker's place and the view's state, for the panel and for tests.
+    where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : prefs.preset, webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside?.building ? inside.building.id : null, room: inside ? inside.room.kind : null, space: inside ? inside.kind : above ? 'roof' : null, on: above ? above.building.id : null, height: above ? above.roof.y : 0 }),
+    prefs: () => prefs,
+    async open() {
+      if (active) { focusView(); return; }
+      if (!tried) {
+        tried = true;
+        try { prefs = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { /* the defaults stand */ }
+        try { renderer = (ctx.renderer ?? createRenderer)(canvas); } catch (e) { renderer = null; trouble.textContent = e.message; trouble.hidden = false; }
+        if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) prefs = normalizePrefs({ ...prefs, preset: 'lite' });
+      }
+      active = true; layer.hidden = false; apply();
+      await load();
+      last = win.performance?.now?.() ?? 0; fpsAt = last; frames = 0;
+      raf = win.requestAnimationFrame?.(frame) ?? 0;
+      focusView();
+      ctx.say(renderer ? 'City view open.' : 'City view open as a 2D map: this device has no WebGL2.');
+    },
+    close() {
+      if (!active) return;
+      leave(true);
+      active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
+      win.cancelAnimationFrame?.(raf);
+      for (const k of Object.keys(input)) input[k] = false;
+      ctx.closed?.();
+    },
+    toggle() { return active ? api.close() : api.open(); },
+    // The saved city changed (an edit, an import, another world): read it again.
+    async refresh() { if (active) { await load(); await readLive(); } else revision = -1; },
+    // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
+    record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel, employees: employeesOf(people, building.id) }),
+    people: () => people,
+    // The block the walker stands on, for the building tools: its place, plan and whether it can be changed.
+    here: () => {
+      // Inside, underground or on a roof, "where you stand" is the street by that building's door.
+      const off = inside ? inside.back : above ? doorBack(above.building) : null, x = off ? off.x : player.x, z = off ? off.z : player.z;
+      const cx = chunkOf(x), cz = chunkOf(z), block = world.ready ? world.block(cx, cz) : null, at = districtAt(cx, cz);
+      // Three metres ahead of the walker: where a part or a model is stood, so it does not land on the walker.
+      const ahead = off ? { x, z } : { x: player.x + Math.sin(player.yaw) * 3, z: player.z - Math.cos(player.yaw) * 3 };
+      return { x, z, ahead, cx, cz, districtId: at.id, core: !!at.core, grid: at.grid, zone: block?.zone ?? null, pattern: block?.pattern ?? null, street: block?.street ?? 'road',
+        named: !!block?.buildings.some((b) => b.origin === 'landmark'), parts: (block?.props ?? []).filter((p) => p.owner),
+        models: (saved.edits?.models ?? []).filter((m) => chunkOf(m.x) === cx && chunkOf(m.z) === cz) };
+    },
+    // Put the walker at a point of the place it is in, unless something stands there. Used by tests.
+    stand: (x, z) => { if (ground.solid(x, z, 0.45)) return false; player.x = x; player.z = z; hudDue = 0; return true; },
+    readLive, live: () => live.pulse,
+    goTo, goToPerson, openBuilding, enter, leave, setMode, setPreset, setPrefs, trigger,
+    // The building at a place on the ground, as a click on the map finds it.
+    select: (x, z) => pick([x, z]),
+    card, travel,
+    // One frame at a given time in milliseconds. The window's own clock calls this; tests call it too.
+    frame,
+  };
+  return api;
+}

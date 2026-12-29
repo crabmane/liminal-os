@@ -41,7 +41,7 @@ Unknown keys are refused everywhere. The rules:
 | `version` | `major.minor.patch`. A changed plugin needs a new version |
 | `compat.sdk` | `1` |
 | `compat.app` | A range like `>=0.38.0` or `>=0.38.0 <1.0.0` |
-| `capabilities` | Exactly what `contributes` holds: `tools`, `professions`, `workflow-templates`, `themes` |
+| `capabilities` | Exactly what `contributes` holds: `tools`, `professions`, `workflow-templates`, `themes`, `city-buildings` |
 | `permissions` | Exactly what the contributions use (below). A data-only plugin has `[]` |
 
 ### Permissions
@@ -59,6 +59,7 @@ There is no network, file-write, command or secret permission.
 - **professions** (at most 8): `name` (2–40 letters, spaces, hyphens; not a built-in profession, and not one another enabled plugin adds), `focus` (up to 60 characters), optional `instructions` (up to 1000 characters) and optional `avatar` (the avatar fields of the Command Mode editor). Instructions go into the agent's system prompt, labelled as coming from the plugin and below the rules, which they cannot change.
 - **workflowTemplates** (at most 8): `id`, `name`, `description`, `steps` (at most 12; only `agent`, `approval`, `condition` and `archive` steps, never naming an agent), optional `schedule` and `trigger`, as in the Automation Plant. `{{input}}` in a goal is replaced by the run's input. The user picks the agent when making a workflow from it.
 - **themes** (at most 8): `id`, `name`, `colors` with all of `bg`, `panel`, `panel2`, `fg`, `muted`, `edge`, `accent`, `cyan`, `green` as `#rrggbb`. Text must reach 4.5:1 contrast (`fg` on `bg` and `panel`, `muted` on `panel`).
+- **cityBuildings** (at most 8): a building type for the Infinite City. `id`, `name` (up to 60 characters), `style` (one of the city's building styles, such as `brutalist`, `glass`, `warehouse`, `shop`), `floors` (1–60), `about` (one line, up to 200 characters) and optional `opens: { "panel": "<id>" }` naming one of the app's own panels. The type appears in the city as `plugin.<plugin id>.<id>` while the plugin is switched on. It is data only: it needs no permission, brings no screen and no code, and a building of a switched-off plugin stays in a saved city and says why it opens nothing. See [docs/city/BUILDING_API.md](city/BUILDING_API.md).
 
 ## Tool ABI 1
 
