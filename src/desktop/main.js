@@ -754,7 +754,8 @@ const pickOne=async(title,properties,filters)=>{const picked=await dialog.showOp
 const ask=async(options)=>(await dialog.showMessageBox(win,{type:'warning',title:'LIMINAL OS',defaultId:1,cancelId:1,noLink:true,...options})).response===0;
 const timeMachine=require('./time-machine-api').timeMachineApi({
   profile:PROFILE, worlds:()=>worlds, safe:()=>safe,
-  current:()=>({...openWorldNow(),mall:mall(),label:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label??'World'}),
+  // The harness is opened only when something asks for it: with a damaged database this page is the way back.
+  current:()=>({id:worlds.activeId,mall:mall(),label:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label??'World',get harness(){return openWorldNow().harness;}}),
   choose:{folder:(title)=>pickOne(title,['openDirectory','createDirectory']),
     file:(title)=>pickOne(title,['openFile'],[{name:'LIMINAL backup',extensions:['liminalbackup']}])},
   confirm:({message,detail,buttons})=>ask({message,detail,buttons}),

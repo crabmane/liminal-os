@@ -70,7 +70,8 @@ test('links, repository folders, unwritable names, case collisions and large fil
   const w = setup(t), outside = w.put('secret.txt', 'outside', w.parent);
   w.put('.git/config', 'repo');
   w.put('sub/.GIT/HEAD', 'repo');
-  w.put('sub/git~1/HEAD', 'repo');
+  // Not beside a .git: Windows gives that one the short name git~1, so the two would be one folder.
+  w.put('short/git~1/HEAD', 'repo');
   w.put('sub/.g\u200cit/HEAD', 'repo');
   w.put('large.iso', Buffer.alloc(5000));
   let links = 0, names = 0;

@@ -1138,8 +1138,11 @@ export function cityView(ctx) {
     // Another part of the window saved new city choices (a performance profile): read them again.
     async reloadPrefs() {
       if (!known) return;
-      try { prefs = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { return; }
-      eased = false; fineNo = false;
+      let next;
+      try { next = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { return; }
+      // As in setPreset: the flat map has no inside and no rides.
+      if (next.preset === FLAT) { endRide(); leave(true); }
+      prefs = next; eased = false; fineNo = false;
       if (active) { apply(); envDue = 0; }
     },
     async open() {

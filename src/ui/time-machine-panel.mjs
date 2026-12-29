@@ -181,12 +181,14 @@ export async function timeMachinePanel(ctx) {
     else if (look) {
       const c = look.counts;
       panel.append(text(`Made ${look.made ? new Date(look.made).toLocaleString() : 'at a time not recorded'} of “${look.world}”: ${many(c.projects, 'project')}, ${many(c.agents, 'agent')}, ${many(c.tasks, 'task')}, ${many(c.memories, 'memory', 'memories')}, ${many(c.documents, 'document')}, ${many(c.workflows, 'workflow')}. Nothing brought back grants a permission or starts anything.`));
+      if (look.unread) panel.append(text('The records of the world on screen could not be opened, so nothing here is compared with it or brought into it. Bring the whole world back as a new one. ' + look.unread));
       const projects = nameAll(look.projects, { id: (p) => p.folder, label: (p) => p.name });
       for (const p of look.projects) {
         const name = projects.get(p.folder);
         const block = node('div', null, { class: 'project' });
         block.append(node('h4', `${p.name}: ${many(p.files, 'file')}, ${gb(p.bytes)}`),
-          text(p.here ? `Compared with ${p.here} now: ${p.added.count} not in the backup, ${p.changed.count} changed, ${p.gone.count} gone.` : 'No project like this is here now.'));
+          text(p.here ? `Compared with ${p.here} now: ${p.added.count} not in the backup, ${p.changed.count} changed, ${p.gone.count} gone.` : look.unread ? 'Not compared.' : 'No project like this is here now.'));
+        if (look.unread) { panel.append(block); continue; }
         for (const [word, part] of [['Not in the backup', p.added], ['Changed since the backup', p.changed], ['Gone since the backup', p.gone]]) {
           if (p.here && part.count) block.append(fold(p.folder + word, `${word}, ${name} (${part.count})`, names(part.names)));
         }
@@ -217,7 +219,7 @@ export async function timeMachinePanel(ctx) {
         }
         panel.append(block);
       }
-      panel.append(row(
+      if (!look.unread) panel.append(row(
         button('Bring back the memories not here now', () => act(async () => { const r = await call('tmBringMemories', picked, readPass); said = `${many(r.added, 'memory', 'memories')} taken in, ${r.skipped} already here or without an owner here.`; say(said); })),
         button('Show its workflows', () => act(async () => { workflows = { file: picked, list: await call('tmWorkflows', picked, readPass) }; chosenFlows.clear(); }))));
       if (workflows?.file === picked) {

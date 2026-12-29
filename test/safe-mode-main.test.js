@@ -21,7 +21,7 @@ function electron() {
   } };
 }
 
-test('safe mode holds the model speed check, keeps Stop All, refuses a graphics change, and repairs a world with a damaged harness', async (t) => {
+test('safe mode holds the model speed check, keeps Stop All, refuses a graphics change, repairs a world with a damaged harness, and opens Time Machine for it', async (t) => {
   const { held, events, fake } = electron(), load = Module._load;
   Module._load = function (request, ...rest) { return request === 'electron' ? fake : load.call(this, request, ...rest); };
   process.env.LIMINAL_2D_PROFILE = profile;
@@ -61,6 +61,8 @@ test('safe mode holds the model speed check, keeps Stop All, refuses a graphics 
   fs.writeFileSync(path.join(root, 'harness', 'harness.db'), Buffer.alloc(8192, 'junk'));
   await call('healthReport');
   assert.match(fs.readFileSync(report, 'utf8'), /- agents: not reported/);
+  // The way back must open without the damaged record.
+  assert.equal((await call('tmState')).world, 'Second');
 
   // A second world with a working harness, for the Station Board file.
   world = (await call('worldsCreate', 'Third')).id;

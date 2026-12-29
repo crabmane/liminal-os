@@ -45,6 +45,14 @@ test('a backup named before-update is made of a world an older app left, before 
   assert.deepEqual(w.asked, []);
 });
 
+test('a damaged database asks nothing at the start, because no update will change it', async (t) => {
+  const w = setup(t), folder = path.join(w.worlds.active.root, 'harness');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'harness.db'), Buffer.alloc(8192, 'junk'));
+  assert.equal(await w.api.beforeUpdate(), true);
+  assert.deepEqual([w.asked, w.api.machine.list('default')], [[], []]);
+});
+
 test('when the before-update backup cannot be made the owner is asked, and no means no', async (t) => {
   const w = setup(t);
   older(path.join(w.worlds.active.root, 'harness'));
@@ -114,6 +122,23 @@ test('a file from elsewhere is opened in the system’s dialog, checked, brought
   assert.equal(actions.tmState().outside, null);
   w.go('default');
   await assert.rejects(actions.tmLook(':outside', PASS), /Open a backup file first/);
+});
+
+test('with the world’s own records damaged, a backup is still opened, looked into and brought back as a new world', async (t) => {
+  let broken = false;
+  const w = withProject(t), { actions } = w.api;
+  const made = await actions.tmBackup({});
+  const picks = { file: path.join(w.api.machine.folder('default'), made.file) };
+  const hurt = timeMachineApi({ profile: w.profile, worlds: () => w.worlds, confirm: async () => false, choose: { file: async () => picks.file },
+    current: () => ({ id: 'default', label: 'Closing Shift', mall: w.worlds.active, get harness() { broken = true; throw Error('harness.db is damaged.'); } }) }).actions;
+  assert.deepEqual(hurt.tmState().list.map((b) => b.file), [made.file]);
+  assert.equal((await hurt.tmOpen('file')).name, made.file);
+  assert.equal(broken, false);
+  const seen = await hurt.tmLook(made.file);
+  assert.deepEqual([seen.unread, seen.projects.map((p) => [p.name, p.here])], ['harness.db is damaged.', [['Atlas', null]]]);
+  const world = await hurt.tmBringWorld(made.file, 'Rescued');
+  assert.equal(w.worlds.list().worlds.find((x) => x.id === world.id).label, 'Rescued');
+  await assert.rejects(hurt.tmBringMemories(made.file), /harness\.db is damaged/);
 });
 
 test('the safety backup is sealed with the owner’s remembered passphrase before the file’s, and says which', async (t) => {

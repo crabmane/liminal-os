@@ -222,7 +222,7 @@ function open3d(extra = {}) {
   const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: () => {}, draw: (frame) => { frames.push(frame); return true; } });
   const call = async (name, ...args) => {
     calls.push([name, ...args]);
-    if (name.startsWith('cityPrefs')) return city.normalizePrefs();
+    if (name.startsWith('cityPrefs')) return city.normalizePrefs(extra.prefs);
     if (name === 'cityFound') state = { ...state, found: [...new Set([...state.found, args[0]])] };
     return state;
   };
@@ -340,4 +340,16 @@ test('the outer districts grow brutalist buildings and industrial blocks from th
     const other = [...brutal, ...works].map((b) => city.chunk('another-seed', b.cx, b.cz));
     assert.notDeepEqual(other, [...brutal, ...works], 'another seed grows another city');
   }
+});
+
+test('a performance profile that draws the city as a flat map puts a walker who is indoors on the street', async () => {
+  const extra = {}, ui = open3d(extra), tower = city.buildingById(SEED, null, 'central.user-settings');
+  await ui.view.open();
+  ui.view.enter(tower); ui.tick(2);
+  assert.equal(ui.view.where().inside, tower.id);
+  extra.prefs = { preset: city.FLAT ?? 'flat' };
+  await ui.view.reloadPrefs();
+  const at = ui.view.where();
+  assert.deepEqual([at.preset, at.inside, at.space], ['flat', null, null]);
+  assert.ok(Math.hypot(at.x - tower.door[0], at.z - tower.door[1]) < 12, `${at.x},${at.z} is not by the door`);
 });

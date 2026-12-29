@@ -12,7 +12,8 @@ const { SCHEMA } = require('../harness/db');
 const OUTSIDE = ':outside', START_AFTER = 5 * 60000, EVERY = 10 * 60000;
 const words = (e) => String(e?.message || e).slice(0, 300);
 
-// worlds() is the Multiverse; current() is { id, label, mall, harness, runner } of the world on screen.
+// worlds() is the Multiverse; current() is { id, label, mall, harness } of the world on screen. Reading
+// harness opens its database and throws when that is damaged, so only what compares or writes reads it.
 // choose.folder(title) and choose.file(title) are native dialogs that resolve to a path or null.
 // confirm(question) puts question.buttons and says whether the first was chosen; tell(words) is a notice.
 function timeMachineApi({ profile, worlds, current, safe = () => false, choose, confirm, tell = () => {}, now = Date.now, fs = nodeFs, schema = SCHEMA, limitBytesPerGB }) {
@@ -106,7 +107,9 @@ function timeMachineApi({ profile, worlds, current, safe = () => false, choose, 
     tmLook: async (file, passphrase) => {
       const s = await source(file, passphrase);
       if (s.folder) { const found = backup.inspectBackup(s.at); return { folder: true, files: found.data.size, bytes: found.size }; }
-      return core.lookInside(s.at, { passphrase: s.passphrase, harness: s.w.harness, fs });
+      let harness = null, unread = null;
+      try { harness = s.w.harness; } catch (e) { unread = words(e); }
+      return { ...await core.lookInside(s.at, { passphrase: s.passphrase, harness, fs }), unread };
     },
     tmFile: async (file, which, passphrase) => {
       const s = only(await source(file, passphrase));
@@ -187,9 +190,15 @@ function timeMachineApi({ profile, worlds, current, safe = () => false, choose, 
         world.mall = worlds().get(id);
         const file = path.join(world.mall.root, 'harness', 'harness.db');
         if (!fs.existsSync(file)) continue;
-        const db = new DatabaseSync(file, { readOnly: true });
         let version;
-        try { version = db.prepare('PRAGMA user_version').get().user_version; } finally { db.close(); }
+        try {
+          const db = new DatabaseSync(file, { readOnly: true });
+          try { version = db.prepare('PRAGMA user_version').get().user_version; } finally { db.close(); }
+        } catch (e) {
+          // SQLITE_CORRUPT and SQLITE_NOTADB: a damaged file is left as it is, so no update changes it.
+          if ([11, 26].includes(e.errcode & 0xff)) continue;
+          throw e;
+        }
         if (!(version > 0 && version < schema)) continue;
         if (safe()) why = 'Safe mode is on, so no backup is made.';
         else if (machine.settings().unsealed === 'skip') why = 'You chose not to make unsealed backups, and no passphrase can be typed yet.';
