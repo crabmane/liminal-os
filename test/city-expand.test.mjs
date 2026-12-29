@@ -222,7 +222,7 @@ function open3d(extra = {}) {
   const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: () => {}, draw: (frame) => { frames.push(frame); return true; } });
   const call = async (name, ...args) => {
     calls.push([name, ...args]);
-    if (name.startsWith('cityPrefs')) return city.normalizePrefs();
+    if (name.startsWith('cityPrefs')) return city.normalizePrefs(extra.prefs);
     if (name === 'cityFound') state = { ...state, found: [...new Set([...state.found, args[0]])] };
     return state;
   };
@@ -320,3 +320,36 @@ test('an unmarked door is remembered once it is used, listed in fast travel, and
   for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit', 'cityFound'].includes(name), name + ' was called');
 });
 
+
+test('the outer districts grow brutalist buildings and industrial blocks from the seed, with no end to them', () => {
+  const find = (seed, from, want) => {
+    const found = [];
+    for (let cz = from; cz < from + 40 && found.length < 8; cz += 1) for (let cx = from; cx < from + 40; cx += 1) {
+      const block = city.chunk(seed, cx, cz);
+      if (!block.core && want(block)) found.push(block);
+    }
+    return found;
+  };
+  for (const from of [20, 2000, -3000]) {
+    const brutal = find(SEED, from, (b) => b.buildings.some((x) => x.style === 'brutalist'));
+    assert.ok(brutal.length, 'brutalist buildings near block ' + from);
+    const works = find(SEED, from, (b) => b.zone === 'industry' && b.buildings.length);
+    assert.ok(works.length, 'an industrial district near block ' + from);
+    for (const b of works) assert.ok(b.buildings.every((x) => city.ZONES.industry.styles.includes(x.style)), b.cx + ',' + b.cz);
+    for (const b of [...brutal, ...works]) assert.deepEqual(city.chunk(SEED, b.cx, b.cz), b);
+    const other = [...brutal, ...works].map((b) => city.chunk('another-seed', b.cx, b.cz));
+    assert.notDeepEqual(other, [...brutal, ...works], 'another seed grows another city');
+  }
+});
+
+test('a performance profile that draws the city as a flat map puts a walker who is indoors on the street', async () => {
+  const extra = {}, ui = open3d(extra), tower = city.buildingById(SEED, null, 'central.user-settings');
+  await ui.view.open();
+  ui.view.enter(tower); ui.tick(2);
+  assert.equal(ui.view.where().inside, tower.id);
+  extra.prefs = { preset: city.FLAT ?? 'flat' };
+  await ui.view.reloadPrefs();
+  const at = ui.view.where();
+  assert.deepEqual([at.preset, at.inside, at.space], ['flat', null, null]);
+  assert.ok(Math.hypot(at.x - tower.door[0], at.z - tower.door[1]) < 12, `${at.x},${at.z} is not by the door`);
+});

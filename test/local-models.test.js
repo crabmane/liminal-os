@@ -86,7 +86,9 @@ test('a speed is Ollama’s own count and time, never one this app made up', asy
   assert.deepEqual(await o.speed({ model: 'llama3:8b' }), { model: 'llama3:8b', tokens: 64, seconds: 2, tokensPerSecond: 32, loadSeconds: 1.3 });
   assert.equal(sent.at(-1)[1].options.num_predict, 64);
   await assert.rejects(o.speed({ model: 'gpt-oss:120b-cloud' }), /Cloud routes/);
+  const from = sent.length;
   await assert.rejects(o.speed({ model: 'absent:1b' }), /not installed/);
+  assert.deepEqual(sent.slice(from).map(([route]) => route), ['tags'], 'only the installed list was read: nothing is run or fetched');
   await assert.rejects(ollamaFor(answers({ chat: { done: true, model: 'llama3:8b' } })).speed({ model: 'llama3:8b' }), /did not report how long/);
 });
 
@@ -138,4 +140,49 @@ test('the Server Room prints measured and estimated numbers as what they are', a
     /In memory now: 5\.0 GB, 80% of it in graphics memory, 4,096 tokens of context\.\nMeasured: 32 tokens a second over 64 tokens, after 1\.3 s of loading, 80% in graphics memory/);
   assert.equal(cardLine({ vendor: 'Intel', name: null, totalMB: null }), 'Intel graphics card · its driver reports no memory figure here');
   assert.equal(cardLine({ vendor: 'AMD', name: null, totalMB: 16384, usedMB: 2048, busy: 0 }), 'AMD graphics card · 2.0 GB of 16.0 GB of graphics memory in use · 0% busy');
+});
+
+test('a task’s model that is not installed fails, and no download is asked for', async (t) => {
+  const asked = [];
+  const server = require('node:http').createServer((req, res) => {
+    asked.push(req.method + ' ' + req.url); req.resume();
+    req.on('end', () => { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'model "absent:1b" not found, try pulling it first' })); });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const providers = require('../src/harness/providers');
+  const config = providers.validate({ kind: 'ollama', model: 'absent:1b', endpoint: 'http://127.0.0.1:' + server.address().port });
+  await assert.rejects(providers.chat(config, { messages: [{ role: 'user', content: 'hi' }], tools: [], timeoutMs: 5000 }), /not found/);
+  assert.deepEqual(asked, ['POST /api/chat'], 'the one request is the chat: no /api/pull');
+});
+
+test('the Server Room shows architecture, memory, load, the graphics card and free disk, and leaves the unknown ones unsaid', async () => {
+  const { parseHTML } = require('linkedom');
+  const { machineTelemetry } = require('../src/core/telemetry');
+  const { serverPanel } = await import('../src/ui/server-panel.mjs');
+  const { document } = parseHTML('<html><body></body></html>');
+  const node = (tag, text) => { const el = document.createElement(tag); if (text != null) el.textContent = text; return el; };
+  const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
+  const os = (platform) => ({ platform: () => platform, arch: () => 'arm64', cpus: () => [1, 2, 3, 4], totalmem: () => 16 * GB, freemem: () => 6 * GB, loadavg: () => [1.5, 1, 0.5], uptime: () => 7200 });
+  const shown = async (platform, card) => {
+    let fit = null, out;
+    const ctx = { node, row: group, box: group, text: (s) => node('p', s), say: () => {}, act: (fn) => { fit = fn(); },
+      button: (label, fn) => { const b = node('button', label); b.onpress = fn; return b; },
+      call: async (name) => name === 'serverRoom' ? machineTelemetry({ os: os(platform) }) :
+        { measuredAt: 0, cards: [card], disk: { freeGB: 100, totalGB: 200 }, models: [], loaded: [], problem: null } };
+    out = await serverPanel(ctx);
+    [...out.querySelectorAll('button')].find((b) => /local models|Check again/.test(b.textContent)).onpress();
+    await fit; out = await serverPanel(ctx);
+    return [...out.querySelectorAll('p')].map((p) => p.textContent).join('\n');
+  };
+  const known = await shown('linux', { vendor: 'NVIDIA', name: 'RTX 4070', totalMB: 12288, usedMB: 3072, busy: 37 });
+  assert.match(known, /linux · arm64 · 4 CPU threads/);
+  assert.match(known, /Memory in use: 10240 of 16384 MB \(63%\)/);
+  assert.match(known, /Load average \(1, 5, 15 min\): 1\.5, 1, 0\.5/);
+  assert.match(known, /RTX 4070 · 3\.0 GB of 12\.0 GB of graphics memory in use · 37% busy/);
+  assert.match(known, /100 GB free of 200 GB/);
+  const unknown = await shown('win32', { vendor: 'Intel', name: null, totalMB: null, usedMB: null, busy: null });
+  assert.match(unknown, /Load average: not reported on Windows\./);
+  assert.match(unknown, /Intel graphics card · its driver reports no memory figure here/);
+  assert.doesNotMatch(unknown, /% busy|Load average \(|null|undefined|NaN/);
 });

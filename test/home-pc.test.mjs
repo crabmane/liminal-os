@@ -1,4 +1,5 @@
 // NIGHTDESK, the PC in the owner's room: the shell and its own four programs, against a pretend host.
+import { holdOf } from '../src/core/hold.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
@@ -155,9 +156,11 @@ test('a message to an agent becomes its task, and its state is followed to the a
 test('a failed answer, a refused send, a paused station and a kept draft', async () => {
   const h = room();
   h.d.paused = true;
+  h.d.hold = holdOf({ safe: true });
   h.pc.show();
   let box = await chatOpen(h);
-  assert.match(h.$('.pc-notice').textContent, /waits in the queue/);
+  assert.match(h.$('.pc-notice').textContent, /Safe mode holds agents until the app is restarted\. Your message waits in the queue/);
+  assert.doesNotMatch(h.$('.pc-notice').textContent, /Dispatch is stopped/);
   h.fail.harnessTaskCreate = 'That agent is held.';
   h.type(box, 'Hello there');
   h.fire(h.button('Send'), 'click');

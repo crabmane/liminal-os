@@ -1,6 +1,7 @@
 'use strict';
 const { request } = require('node:http');
 const { layoutOf } = require('./model-fit');
+const netLog = require('./net-log');
 const TARGET = Object.freeze({ host: '127.0.0.1', port: 11434 });
 const MAX_RESPONSE = 192 * 1024;
 const MAX_DETAILS = 2 * 1024 * 1024; // one model's details list its tensors and licence texts
@@ -20,7 +21,7 @@ function loopback(route, payload, signal) {
   if (Buffer.byteLength(body) > 12000) throw Error('The model input exceeds the approved limit.');
   const deadline = AbortSignal.timeout(ms);
   const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
-  return new Promise((resolve, reject) => {
+  return netLog.sent({ to: TARGET, why: 'model', by: 'local-models', bytesOut: Buffer.byteLength(body) }, () => new Promise((resolve, reject) => {
     const req = request({ hostname: TARGET.host, port: TARGET.port, path, method, agent: false, signal: abort,
       headers: body ? { 'Content-Type':'application/json','Content-Length':Buffer.byteLength(body) } : {} }, (res) => {
       if (res.statusCode !== 200) {
@@ -48,7 +49,7 @@ function loopback(route, payload, signal) {
       else reject(Error('The local model connection failed.'));
     });
     req.end(body || undefined);
-  });
+  }));
 }
 function verified(data) {
   if (!Array.isArray(data?.models) || data.models.length > 1024) throw Error('The installed model list could not be verified.');

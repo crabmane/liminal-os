@@ -90,6 +90,9 @@ class Runner {
     for (const u of this.unsaved.splice(0)) u.fail(Object.assign(Error('This world was closed before this could be saved.'), { unsaved: true }));
   }
 
+  // How many tasks run at once. Lowering it cancels nothing: the next one waits for room.
+  setConcurrency(n) { this.concurrency = Math.max(1, Math.min(8, n | 0)); this.schedule(); }
+
   status() { return { active: this.active, paused: this.paused, running: [...this.running.keys()], owner: this.owner || null, problem: this.problem }; }
 
   stopAll({ quiet = false } = {}) {

@@ -198,3 +198,15 @@ test('classic desktop opens real apps, suspends camera on minimize and yields to
   assert.equal(desk.children.length,0);
   assert.equal(retro.show(),false);
 });
+
+test('the weather panel says safe mode holds it and offers no enable form', async (t) => {
+  const ctx = ui(t);
+  const w = weatherDesk(ctx.doc, async () => ({ point: null, sample: null, status: 'off', pending: false, held: true }));
+  const form = w.panel(ctx);
+  ctx.doc.body.append(form);
+  w.tick(Date.now());
+  await settle();
+  assert.match(form.textContent, /Held by safe mode/);
+  assert.equal(form.querySelector('[data-weather-toggle]').disabled, true);
+  assert.equal(form.querySelector('[data-location]').hidden, true);
+});

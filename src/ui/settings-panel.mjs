@@ -3,6 +3,7 @@
 // at once; the panel is not redrawn, so focus stays on the control the user just used.
 import { applyDisplay, playCue } from './comfort.mjs';
 import { radioPanel } from './dream-radio.mjs';
+import { profileSection } from './profile-section.mjs';
 
 export const SHORTCUTS = Object.freeze([
   ['Ctrl / Cmd + K', 'Station Finder. Use > for apps, # for districts or @ for crew. Arrow keys select, Enter opens and Escape closes.'],
@@ -66,7 +67,7 @@ function checkedJourney(value) {
   return value;
 }
 
-export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation, endShift, replayDeparture }) {
+export async function settingsPanel({ call, say, node, button, row, text, weather, previewCourt, resumeOrientation, endShift, replayDeparture, city, displayApplied }) {
   const out = node('div', null, { class: 'settings' });
   const surface = cinematicSurface(call);
   // A passive redraw can be discarded by fill() while the operator is using
@@ -86,20 +87,32 @@ export async function settingsPanel({ call, say, node, button, row, text, weathe
   applyDisplay(view.prefs);
   out.append(text('These choices are for this computer and every world on it. Preferences save automatically. Dream Radio is session only.', true));
   const save = async (change) => {
-    try { view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText(); return true; }
+    try {
+      view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText();
+      if ('effects' in change || 'map' in change) profiles.refresh(); // which profile matches may have changed
+      return true;
+    }
     catch (e) { say(e.message); return false; }
   };
 
   if (view.prefs.lowPower) {
     out.append(text('Low-power session · Less motion, Low effects, Night lighting and the flat map are temporary. Close the app and start it normally to use your saved choices.'));
   }
+  const profiles = profileSection({ call, say, node, button, row, text, onApplied: async () => {
+    // The choices below and the city show what the profile just saved.
+    view = await call('displayGet'); applyDisplay(view.prefs);
+    displayApplied?.(); // the colony map follows; a profile is not saved through displaySet
+    for (const field of ['effects', 'map']) for (const input of out.querySelectorAll(`input[name="display-${field}"]`)) input.checked = input.getAttribute('value') === view.prefs[field];
+    await city?.reloadPrefs();
+  } });
+  out.append(profiles);
   for (const [field, legend, options] of GROUPS) {
     const set = node('fieldset', null, { 'data-setting': field });
     if (view.prefs.lowPower && ['motion', 'effects', 'lighting', 'map'].includes(field)) set.disabled = true;
     set.append(node('legend', legend));
     for (const [value, label] of options) {
       const id = `display-${field}-${value}`;
-      const input = node('input', null, { type: 'radio', name: 'display-' + field, id, value: String(value), checked: view.prefs[field] === value });
+      const input = node('input', null, { type: 'radio', name: 'display-' + field, id, value: String(value), checked: view.prefs[field] === value, 'aria-label': legend + ': ' + label });
       input.addEventListener('change', async () => {
         if (!input.checked) return;
         if (!await save({ [field]: value })) {

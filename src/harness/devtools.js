@@ -18,6 +18,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const { refusedWrite } = require('./db');
+const sandbox = require('./sandbox');
 
 const WIN = process.platform === 'win32';
 const GIT_TIMEOUT_MS = 30000;
@@ -37,6 +38,7 @@ const COMMIT_FILE_MAX = 50 * MB;
 // Every call that stages or lists the work tree starts from this pathspec. The part file of a
 // bring-in that is still running is never part of the project, whatever its .gitignore says.
 const WORK_TREE = [':(top)', ':(top,exclude,glob,icase)media/.bring-in-*.part'];
+const NESTED = 'nested repository, contents not checked';
 const CHECK_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$/;
 const ARG = /^[^\x00-\x1f\x7f]{0,200}$/;
@@ -139,13 +141,49 @@ class DevTools {
     if (!this._git || !fs.existsSync(this._git)) this._git = resolveProgram('git', scrubbedEnv(), [this.h.workspaces]);
     return this._git;
   }
-  gitEnv(extra = {}) { return { ...scrubbedEnv(), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...extra }; }
+  // The person's own and the system's Git settings are off: a project's .gitattributes could pick a
+  // filter from them, which then runs as the person. Git older than 2.32 does not know
+  // GIT_CONFIG_GLOBAL, so the home folders point at an empty one too.
+  gitEnv(extra = {}) {
+    const home = path.join(this.h.folder, 'no-home');
+    fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+    return { ...this.authorEnv(), HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', ...extra };
+  }
+  authorEnv() { return { ...scrubbedEnv(), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }; }
+  // The person's own Git folder, by the order in which Git itself looks for a home on this system.
+  gitHome(env) {
+    const set = (name) => envGet(env, name), drive = WIN && set('HOMEDRIVE') && set('HOMEPATH') ? set('HOMEDRIVE') + set('HOMEPATH') : null;
+    const home = set('HOME') || (drive && fs.existsSync(drive) ? drive : null) || set('USERPROFILE') || this.h.folder;
+    return path.join(set('XDG_CONFIG_HOME') || path.join(home, '.config'), 'git');
+  }
+  // What is still read of the person's settings, none of which runs anything: what they ignore
+  // everywhere (never commit their .env), the folders they marked safe to copy from, and which
+  // filters they have and for which files, so a commit that needed one is refused.
+  personal() {
+    const env = this.authorEnv();
+    // GIT_DIR names no repository, so only the system's and the person's own files are read.
+    const r = spawnSync(this.gitExe(), ['config', '--includes', '--null', '--type=path', '--get-regexp', '^(core\\.(excludesfile|attributesfile)|safe\\.directory|filter\\..*\\.(clean|process))$'],
+      { cwd: this.h.folder, env: { ...env, GIT_DIR: path.join(this.noHooks, 'none') }, encoding: 'utf8', timeout: GIT_TIMEOUT_MS, windowsHide: true });
+    // Better no Git at all than a commit that takes in what the person told Git to leave out.
+    if (r.status !== 0 && r.status !== 1) throw Error('Git could not read your Git settings: ' + String(r.stderr || r.error?.message || '').trim().slice(0, 300));
+    let excludes = path.join(this.gitHome(env), 'ignore'), attributes = path.join(this.gitHome(env), 'attributes');
+    const safe = [], filters = [];
+    for (const [key, ...value] of r.stdout.split('\0').filter(Boolean).map((e) => e.split('\n'))) {
+      if (key === 'safe.directory') safe.push(value.join('\n'));
+      else if (key === 'core.excludesfile') excludes = value.join('\n');
+      else if (key === 'core.attributesfile') attributes = value.join('\n');
+      else filters.push(key.slice(7, key.lastIndexOf('.')));
+    }
+    return { excludes, attributes, safe, filters };
+  }
   gitArgs(ws) {
     fs.mkdirSync(this.noHooks, { recursive: true, mode: 0o700 });
     // core.autocrlf: Git for Windows installs with it on, which would turn an agent's LF files into
     // CRLF on checkout and back on commit. The project's bytes are what the agent wrote.
     const cfg = ['core.fsmonitor=false', 'core.autocrlf=false', 'core.safecrlf=false', `core.hooksPath=${this.noHooks}`, 'commit.gpgsign=false', 'tag.gpgsign=false', 'core.pager=cat',
-      'protocol.allow=never', 'credential.helper=', 'diff.external=', 'core.sshCommand=false', 'submodule.recurse=false', 'color.ui=false'];
+      'protocol.allow=never', 'credential.helper=', 'diff.external=', 'core.sshCommand=false', 'submodule.recurse=false', 'diff.ignoreSubmodules=dirty', 'color.ui=false',
+      ...(WIN ? ['core.longpaths=true'] : []), // Git for Windows sets it in the system settings
+      `core.excludesFile=${this.personal().excludes}`];
     const out = cfg.flatMap(c => ['-c', c]);
     return ws ? [...out, `--git-dir=${path.join(ws, '.git')}`, `--work-tree=${ws}`] : out;
   }
@@ -207,11 +245,19 @@ class DevTools {
     const changes = raw.map(e => ({ code: e.slice(0, 2).trim() || '?', path: e.slice(3) })).filter(c => !large(c.path));
     return { branch: head.replace(/^No commits yet on /, '').split('...')[0] || null, changes, tooBig: [...tooBig].map(([p, bytes]) => ({ path: p, bytes })) };
   }
+  // The nested repositories the index records (gitlinks).
+  links(ws, env) {
+    return this.git(ws, ['ls-files', '-s', '-z'], { env }).out.split('\0').filter((e) => e.startsWith('160000 ')).map((e) => e.slice(e.indexOf('\t') + 1));
+  }
   // Stages what a commit takes and answers what it leaves out. The names go in over stdin, as they
-  // may be many. A large file that was staged earlier is taken out of the index again.
+  // may be many. A large file that was staged earlier is taken out of the index again. A nested
+  // repository the index already has is never looked inside: doing so runs the filters that
+  // repository's own config names. Its commit is still recorded.
   stage(ws, env = this.gitEnv()) {
     const { tooBig } = this.work(ws, env);
-    this.git(ws, ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: [...WORK_TREE, ...tooBig.map(f => `:(top,exclude,literal)${f.path}`)].join('\0') });
+    const links = this.links(ws, env);
+    this.git(ws, ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: [...WORK_TREE, ...tooBig.map(f => `:(top,exclude,literal)${f.path}`), ...links.map(f => `:(top,exclude,literal)${f}`)].join('\0') });
+    if (links.length) this.git(ws, ['-C', ws, 'update-index', '--add', '--remove', '--', ...links], { env });
     if (tooBig.length) {
       const big = new Set(tooBig.map(f => f.path)), staged = this.staged(ws, env).filter(p => big.has(p));
       if (staged.length) this.git(ws, ['reset', '-q', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: staged.map(p => `:(top,literal)${p}`).join('\0') });
@@ -219,6 +265,23 @@ class DevTools {
     return tooBig;
   }
   staged(ws, env) { return this.git(ws, ['diff', '--cached', '--name-only', '-z', '--no-ext-diff'], { env }).out.split('\0').filter(Boolean); }
+  // The app runs none of the person's Git filters, so a file that .gitattributes sends through one
+  // of theirs, or through Git LFS, would be stored as it lies on disk: raw bytes for a pointer.
+  refuseUnfiltered(ws) {
+    const staged = this.git(ws, ['diff', '--cached', '--name-only', '-z', '--no-renames', '--diff-filter=d', '--no-ext-diff']).out;
+    if (!staged) return;
+    const known = this.git(ws, ['config', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|process)$'], { ok: [0, 1] }).out.split('\n');
+    const own = this.personal(), theirs = new Set(['lfs', ...own.filters]);
+    // An LFS file that was only moved is staged as the pointer it already was, which is right.
+    const pointer = (file) => Number(this.git(ws, ['cat-file', '-s', `:0:${file}`]).out) < 1024 && this.git(ws, ['cat-file', 'blob', `:0:${file}`]).out.startsWith('version https://git-lfs');
+    const fields = this.git(ws, ['-c', `core.attributesFile=${own.attributes}`, 'check-attr', '--cached', '-z', '--stdin', 'filter'], { input: staged }).out.split('\0');
+    const bad = [];
+    for (let i = 0; i + 2 < fields.length; i += 3) {
+      const [file, , filter] = fields.slice(i, i + 3);
+      if (theirs.has(filter) && !known.some((k) => k === `filter.${filter}.clean` || k === `filter.${filter}.process`) && !(filter === 'lfs' && pointer(file))) bad.push({ file, filter });
+    }
+    if (bad.length) throw Error(`Not committed: .gitattributes sends “${bad[0].file.slice(0, 200)}”${bad.length > 1 ? ` and ${bad.length - 1} more` : ''} through the Git filter “${bad[0].filter.slice(0, 40)}”, and the app runs no Git filters, so it would store the wrong contents. Commit ${bad.length > 1 ? 'them' : 'it'} in your own checkout, or undo the change here.`);
+  }
   isRepo(ws) {
     try { const st = fs.lstatSync(path.join(ws, '.git')); return st.isDirectory() && !st.isSymbolicLink(); } catch { return false; }
   }
@@ -231,12 +294,15 @@ class DevTools {
   status(projectId) {
     const p = this.h.project(projectId), m = this.meta(projectId);
     const out = { projectId: p.id, project: p.name, available: !!this.gitExe(), repo: false, branch: null, head: null, base: m.base || null,
-      source: m.source || null, commits: 0, changes: [], more: 0, clean: true, tooBig: [] };
+      source: m.source || null, commits: 0, changes: [], more: 0, nested: [], clean: true, tooBig: [] };
     if (!out.available || !this.isRepo(p.workspace)) return out;
     out.repo = true;
     const { branch, changes, tooBig } = this.work(p.workspace);
-    out.branch = branch; out.tooBig = tooBig; // clean: a commit would find nothing to take
-    out.changes = changes.slice(0, CHANGES_MAX); out.more = Math.max(0, changes.length - CHANGES_MAX); out.clean = !changes.length;
+    out.branch = branch; out.tooBig = tooBig;
+    out.changes = changes.slice(0, CHANGES_MAX); out.more = Math.max(0, changes.length - CHANGES_MAX);
+    // Work inside a nested repository is not looked at, so a project with one is never called clean;
+    // apart from that and what is too large, clean means a commit would find nothing to take.
+    out.nested = this.links(p.workspace); out.clean = !changes.length && !out.nested.length;
     try { out.head = this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD']).out.trim() || null; } catch { out.head = null; }
     if (out.head) out.commits = Number(this.git(p.workspace, ['rev-list', '--count', out.base ? `${out.base}..HEAD` : 'HEAD']).out.trim()) || 0;
     return out;
@@ -245,10 +311,14 @@ class DevTools {
   init(projectId) {
     const p = this.h.project(projectId);
     if (this.isRepo(p.workspace)) throw Error(`“${p.name}” already has a repository.`);
+    // An empty .git file is what a sandboxed check leaves when the app dies under it.
+    if (sandbox.placeholder(path.join(p.workspace, '.git')) && !this.h.get("SELECT 1 FROM check_runs WHERE project_id=? AND status='running'", p.id)) fs.rmSync(path.join(p.workspace, '.git'), { force: true });
+    if (sandbox.placeholder(path.join(p.workspace, '.git'))) throw Error('A check is running in this project. Start the repository when it has finished.');
     if (fs.existsSync(path.join(p.workspace, '.git'))) throw Error('The project folder has a .git entry that is not a repository folder. Remove it first.');
     try {
       this.git(null, ['init', '-q', '--initial-branch=main', '--', p.workspace]);
       this.stage(p.workspace);
+      this.refuseUnfiltered(p.workspace);
       this.git(p.workspace, ['-c', 'user.name=LIMINAL OS', '-c', `user.email=${AUTHOR_EMAIL}`, 'commit', '-q', '--no-verify', '--allow-empty', '-m', 'Start of the project repository']);
       const base = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
       this.h.events.transaction(() => {
@@ -257,7 +327,7 @@ class DevTools {
       });
     } catch (e) {
       // There was no .git before this call. Half a repository would refuse every later start.
-      try { fs.rmSync(path.join(p.workspace, '.git'), { recursive: true, force: true, maxRetries: 3 }); } catch {}
+      try { fs.rmSync(path.join(p.workspace, '.git'), { recursive: true, force: true, maxRetries: 5 }); } catch {}
       throw e;
     }
     return this.status(projectId);
@@ -275,15 +345,27 @@ class DevTools {
     if (fs.readdirSync(p.workspace).length) throw Error(`“${p.name}”'s folder is not empty. Import into a new, empty project.`);
     const exe = this.gitExe();
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to import a repository.');
+    // Git reads safe.directory from a config file only: the process that reads the source never sees
+    // -c. So the clone gets a global file of the app's own, holding those lines and nothing else.
+    const home = path.join(this.h.folder, 'clone-home'), config = path.join(home, '.gitconfig');
+    fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(config, '', { mode: 0o600 });
+    // A clone asks about the .git folder itself, while people mark the folder that holds it.
+    const trusted = this.personal().safe.flatMap((value) => {
+      let names = false;
+      try { names = path.isAbsolute(value) && fs.realpathSync(value) === real; } catch { /* a folder that has gone */ }
+      return names ? [value, real, path.join(real, '.git')] : [value];
+    });
+    for (const value of trusted) this.git(null, ['config', '--file', config, '--add', 'safe.directory', value]);
     await new Promise((resolve, reject) => {
       const args = [...this.gitArgs(null), '-c', 'protocol.file.allow=always', 'clone', '-q', '--no-local', '--no-hardlinks', '--single-branch', '--no-tags', '--', real, p.workspace];
-      const env = this.gitEnv(), child = spawn(exe, args, { cwd: this.h.folder, env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      const env = this.gitEnv({ HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: config }), child = spawn(exe, args, { cwd: this.h.folder, env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
       let err = '';
       child.stderr.on('data', d => { err = (err + d).slice(-2000); });
       const timer = setTimeout(() => killTree(child, env), CLONE_TIMEOUT_MS);
       timer.unref?.();
       child.on('error', e => { clearTimeout(timer); reject(Error('Git could not run: ' + e.message)); });
-      child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error('Git could not copy that repository: ' + (err.trim().split('\n').pop() || `exit ${code}`).slice(0, 300))); });
+      child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error(/dubious ownership/.test(err) ? 'That folder belongs to another user of this computer, so Git does not trust it. If you do, mark it once in a terminal: git config --global --add safe.directory "' + real.replace(/\\/g, '/') + '"' : 'Git could not copy that repository: ' + (err.trim().split('\n').pop() || `exit ${code}`).slice(0, 300))); });
     }).catch((e) => {
       for (const n of fs.readdirSync(p.workspace)) fs.rmSync(path.join(p.workspace, n), { recursive: true, force: true }); // only what the failed copy made
       throw e;
@@ -294,7 +376,13 @@ class DevTools {
       this.h.run('UPDATE projects SET git_base=?, git_source=? WHERE id=?', base, real, p.id);
       this.h.events.append('git.repo', { project: p.name, action: 'import' });
     });
-    return this.status(projectId);
+    return { ...this.status(projectId), pointers: this.pointers(p.workspace) };
+  }
+  // The Git LFS files a copy was left with as pointers, since no filter fetched their contents.
+  pointers(ws) {
+    return this.git(ws, ['ls-files', '-z', '--', ':(attr:filter=lfs)']).out.split('\0').filter((f) => {
+      try { return !!f && tools.readText(path.join(ws, f), 200).text.startsWith('version https://git-lfs'); } catch { return false; }
+    }).length;
   }
   // Everything a commit would include, against the last commit: stages into a throwaway index so
   // the repository's own index is never touched.
@@ -310,7 +398,10 @@ class DevTools {
       const spec = ['--no-ext-diff', '--no-textconv', '--no-color', '--cached', 'HEAD', '--', ...(file && file !== '.' ? [file] : [])];
       const stat = this.git(p.workspace, ['diff', '--stat=100', ...spec], { env }).out;
       const text = this.git(p.workspace, ['diff', ...spec], { env }).out;
-      return { stat: stat.trim(), text: clip(text, DIFF_MAX), cut: text.length > DIFF_MAX, empty: !text, tooBig };
+      const nested = this.links(p.workspace, env).filter((f) => !file || file === '.' || f === file || f.startsWith(file + '/') || file.startsWith(f + '/'));
+      const notes = nested.map((f) => `${f}: ${NESTED}`).join('\n');
+      const join = (a, b) => [a, b].filter(Boolean).join('\n');
+      return { stat: join(stat.trim(), notes), text: clip(text, DIFF_MAX), cut: text.length > DIFF_MAX, empty: !text && !notes, tooBig, nested };
     } finally { fs.rmSync(index, { force: true }); }
   }
   log(projectId, { limit = 20 } = {}) {
@@ -353,12 +444,14 @@ class DevTools {
     const lost = kept && !this.h.get("SELECT 1 AS x FROM events WHERE type='git.commit' AND json_extract(data,'$.sha')=?", kept.sha.slice(0, 12)) && this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim() === kept.sha ? kept : null;
     if (lost) this.h.events.append('git.commit', { project: p.name, sha: lost.sha.slice(0, 12), files: lost.files, by: lost.by }, { agentId: lost.agentId, taskId: lost.taskId });
     const tooBig = this.stage(p.workspace), big = new Set(tooBig.map(f => f.path));
+    this.refuseUnfiltered(p.workspace);
     const files = this.staged(p.workspace).length;
     if (!files && lost?.message === message.trim()) { const { by: _, agentId: __, taskId: ___, ...c } = lost; return c; }
     if (!files) throw Error(tooBig.length ? `Nothing to commit. ${leftOut(tooBig)} Everything else matches the last commit.` : 'Nothing to commit: the workspace matches the last commit.');
     let name = author, email = AUTHOR_EMAIL;
     if (!name) {
-      try { name = this.git(p.workspace, ['config', '--get', 'user.name'], { ok: [0, 1] }).out.trim(); email = this.git(p.workspace, ['config', '--get', 'user.email'], { ok: [0, 1] }).out.trim() || AUTHOR_EMAIL; } catch {}
+      try { const env = this.authorEnv(), get = (key) => this.git(p.workspace, ['config', '--get', key], { ok: [0, 1], env }).out.trim();
+        name = get('user.name'); email = get('user.email') || AUTHOR_EMAIL; } catch {}
       name = name || 'LIMINAL OS user';
     }
     this.unread(p.workspace, big.size ? this.moved(p.workspace).filter(f => big.has(f)) : [], this.gitEnv(), (env) =>
@@ -463,7 +556,8 @@ class DevTools {
   startCheck(checkId, { by = 'user', taskId = null, runId = null, stepId = null, signal = null, onDone = null } = {}) {
     const h = this.h, c = this.checkRow(checkId), p = h.project(c.project_id), args = JSON.parse(c.args);
     if (this.live.size >= MAX_RUNNING) throw Error(`${MAX_RUNNING} checks are already running. Wait for one to finish.`);
-    const id = randomUUID(), started = h.now(), command = show(c.program, args);
+    const boxed = sandbox.isOn(h) ? sandbox.probe() : null;
+    const id = randomUUID(), started = h.now(), command = show(c.program, args) + (boxed?.available ? ' (in a sandbox)' : '');
     // A check an agent's task ran is recorded against that task and agent, so the result stays traceable after old runs are pruned.
     const owner = taskId ? { taskId, agentId: h.get('SELECT agent_id FROM tasks WHERE id=?', taskId)?.agent_id ?? null } : {};
     h.events.transaction(() => {
@@ -474,9 +568,15 @@ class DevTools {
     let settle;
     const done = new Promise(r => { settle = r; });
     let finished = false;
+    let guard = null;
     const finish = (status, exitCode, output) => {
       if (finished) return;
       finished = true;
+      if (guard) {
+        if (status !== 'passed' && /\.git\b.*(EROFS|Read-only file system)|(EROFS|Read-only file system).*\.git\b/i.test(output)) output += '\n[In the sandbox the project\'s .git is read-only, so a check cannot change the repository.]';
+        try { output += guard.after(h.db.isOpen && !h.get("SELECT 1 FROM check_runs WHERE project_id=? AND status='running' AND id<>?", p.id, id)); }
+        catch (e) { output += `\n[The .git folders could not be looked over afterwards: ${e.message}]`; }
+      }
       const text = tail(tools.redact(output.replace(/\r\n/g, '\n')), OUT_KEEP);
       const at = h.now(), ms = Math.max(0, at - started);
       const record = () => {
@@ -506,6 +606,8 @@ class DevTools {
     try {
       if (!exe) throw Error(`Could not find “${c.program}” on PATH. (The project folder is never searched for programs.)`);
       spec = launchSpec(exe, args, env);
+      if (boxed?.available) guard = sandbox.guard(p.workspace);
+      if (boxed) spec = sandbox.wrap(spec[0], spec[1], { cwd: p.workspace, env, keep: guard?.keep, probed: boxed });
     } catch (e) { finish('error', null, e.message); return { id, done }; }
     const chunks = []; let size = 0;
     const take = (d) => { chunks.push(d); size += d.length; while (size > BUF_MAX && chunks.length > 1) size -= chunks.shift().length; };
@@ -523,7 +625,7 @@ class DevTools {
         setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 2000).unref();
       }
     };
-    this.live.set(id, { kill });
+    this.live.set(id, { kill, guard, projectId: p.id, pid: child.pid });
     const timer = setTimeout(() => kill('timeout'), c.timeout_sec * 1000);
     timer.unref();
     const onAbort = () => kill('cancelled');
@@ -553,7 +655,7 @@ class DevTools {
   }
   // A check run whose process is gone (the app closed or crashed mid-run) is marked interrupted.
   recover() {
-    const lost = this.h.all("SELECT id, name, project_id, by, pid FROM check_runs WHERE status='running'").filter(r => r.pid === process.pid ? !this.live.has(r.id) : !alive(r.pid));
+    const lost = this.h.all("SELECT id, name, project_id, by, pid, command FROM check_runs WHERE status='running'").filter(r => r.pid === process.pid ? !this.live.has(r.id) : !alive(r.pid));
     if (!lost.length) return [];
     this.h.events.transaction(() => {
       for (const r of lost) {
@@ -562,10 +664,24 @@ class DevTools {
         if (r.by === 'workflow') this.h.automation.checkFinished(this.checkRun(r.id));
       }
     });
+    for (const r of lost) if (r.command.endsWith('(in a sandbox)')) this.freeGit(r.project_id);
     return lost.map(r => r.id);
   }
   stopChecks() { for (const l of this.live.values()) l.kill('cancelled'); }
-  close() { this.stopChecks(); }
+  close() {
+    this.stopChecks();
+    for (const l of this.live.values()) {
+      if (!l.guard) continue;
+      try { process.kill(-l.pid, 'SIGKILL'); } catch {} // the box must be gone before .git is freed
+      this.freeGit(l.projectId, [...this.live.keys()]);
+    }
+  }
+  // Removes the empty .git a boxed check leaves, unless a check still running needs it.
+  freeGit(projectId, gone = []) {
+    const running = this.h.all("SELECT id FROM check_runs WHERE project_id=? AND status='running'", projectId).filter((r) => !gone.includes(r.id));
+    const file = path.join(this.h.project(projectId).workspace, '.git');
+    if (!running.length && sandbox.placeholder(file)) fs.rmSync(file, { force: true });
+  }
 
   // ---- agent tools -------------------------------------------------------------------------
   // Read-only git tools run synchronously; git_commit runs after its approval.
@@ -575,7 +691,9 @@ class DevTools {
       if (!s.available) return 'Git is not installed on this computer.';
       if (!s.repo) return 'This project has no repository. The user can start one in the Engineering Lab.';
       const lines = [`Branch ${s.branch || '?'}, ${s.commits} commit${s.commits === 1 ? '' : 's'} since the repository started.`];
-      lines.push(s.clean ? 'No uncommitted changes.' : 'Uncommitted changes:\n' + s.changes.map(c => `${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n[${s.more} more]` : ''));
+      if (s.changes.length) lines.push('Uncommitted changes:\n' + s.changes.map(c => `${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n[${s.more} more]` : ''));
+      else lines.push(s.nested.length ? 'No other uncommitted changes.' : 'No uncommitted changes.');
+      for (const f of s.nested) lines.push(`${f}: ${NESTED}`);
       if (s.tooBig.length) lines.push(leftOut(s.tooBig));
       return clip(tools.redact(lines.join('\n')), tools.OUT_MAX);
     }
@@ -619,7 +737,7 @@ class DevTools {
   summary(call, t) {
     if (call.tool === 'run_check') {
       const c = this.byName(t.projectId, call.args.name);
-      return c ? `Run the check “${c.name}” in the project folder: ${c.command}\n(runs as you, not in a sandbox; time limit ${c.timeoutSeconds} s)` : `Run a check named “${String(call.args.name).slice(0, 40)}” (this project has none by that name).`;
+      return c ? `Run the check “${c.name}” in the project folder: ${c.command}\n(${sandbox.words(this.h)}; time limit ${c.timeoutSeconds} s)` : `Run a check named “${String(call.args.name).slice(0, 40)}” (this project has none by that name).`;
     }
     if (call.tool === 'git_commit') {
       let stat = '', but = '';

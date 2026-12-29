@@ -103,14 +103,15 @@ test('Executive Headquarters founds the organization, then writes, edits, archiv
   api.harnessOrgRecordAdd({ kind: 'kpi', title: 'On time', data: { target: 1 } });
   api.harnessOrgRecordAdd({ kind: 'policy', title: 'On time' });
   btn('Save profile').click(); // nothing to save; the page is drawn again from the harness
-  await until(() => btn('Archive On time (2)') && btn('Archive On time (3)'));
+  const mark = r => r.title + ' (' + r.id.slice(0, 6) + ')', twins = api.harnessOrg().records;
+  await until(() => twins.every(r => btn('Archive ' + mark(r))));
   distinct('records that share a title do not share a control name');
-  assert.ok(control('On time (2): title') && control('On time (3): title') && [...panel.querySelectorAll('summary')].some(s => s.textContent === 'Edit On time (2)'));
+  assert.ok(twins.every(r => control(mark(r) + ': title')) && [...panel.querySelectorAll('summary')].some(s => s.textContent === 'Edit ' + mark(twins[0])));
 
   // A click made from what the page read earlier is refused once the record has moved on.
   const now = api.harnessOrg().records[0];
   api.harnessOrgRecordUpdate(now.id, { body: 'Changed from elsewhere.' }, now.revision);
-  btn('Archive On time').click();
+  btn('Archive ' + mark(now)).click();
   await until(() => /changed since you opened it/.test(notice()));
   assert.equal(api.harnessOrg().records.length, 3);
 

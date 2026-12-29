@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const netLog = require('./net-log');
 const { spawn } = require('node:child_process');
 
 const ROUTES = Object.freeze({ ollama: 'Local Ollama', 'claude-code': 'Claude Code' });
@@ -61,25 +62,28 @@ function claudeConverse({ executable, launch = spawn, env = process.env, system,
   delete childEnv.ANTHROPIC_API_KEY; delete childEnv.ANTHROPIC_AUTH_TOKEN; delete childEnv.CLAUDECODE;
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-chat-'));
   return new Promise((resolve, reject) => {
-    let child, settled = false, out = Buffer.alloc(0), err = '';
+    let child, ran = 0, settled = false, out = Buffer.alloc(0), err = '';
     const done = (fn, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer); signal?.removeEventListener('abort', stop);
       try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
+      // One line per call that started: the program itself makes the connections.
+      if (ran) netLog.record({ to: 'claude-code', why: 'model', by: 'crew', ms: Date.now() - ran, result: fn === resolve ? 'ok' : 'failed',
+        code: fn === resolve ? null : signal?.aborted ? 'ABORTED' : /did not answer within/.test(value.message) ? 'TIMEOUT' : 'NO_ANSWER' });
       fn(value);
     };
     const stop = () => { try { child?.kill(); } catch {} done(reject, Error('The Claude Code reply was stopped.')); };
     const timer = setTimeout(() => { try { child?.kill(); } catch {} done(reject, Error('Claude Code did not answer within ' + Math.round(timeout / 1000) + ' s.')); }, timeout);
     if (signal?.aborted) { stop(); return; }
     signal?.addEventListener('abort', stop, { once: true });
-    try { child = launch(executable, args, { cwd, env: childEnv, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
+    try { child = launch(executable, args, { cwd, env: childEnv, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); ran = Date.now(); }
     catch (e) { done(reject, Error('Could not start Claude Code.')); return; }
     child.stdout?.on('data', (chunk) => {
       out = Buffer.concat([out, Buffer.from(chunk)]);
       if (out.length > 256 * 1024) { try { child.kill(); } catch {} done(reject, Error('Claude Code exceeded the reply size limit.')); }
     });
     child.stderr?.on('data', (chunk) => { if (err.length < 4000) err += chunk; });
-    child.once('error', () => done(reject, Error('Could not start Claude Code.')));
+    child.once('error', () => { ran = 0; done(reject, Error('Could not start Claude Code.')); });
     child.once('close', (code) => {
       let json;
       try { json = JSON.parse(out.toString('utf8')); } catch {

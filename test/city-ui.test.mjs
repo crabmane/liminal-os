@@ -1,6 +1,7 @@
 // M1 of the Infinite City: the view's rules without a graphics card. Walking, cameras, the block
 // builder, streaming, the directory panel and the 2D fallback are checked here; the real window
 // with WebGL is rehearsed by scripts/accept-city.js.
+import { citySettings } from '../src/ui/city/settings.mjs';
 import test from 'node:test';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -251,3 +252,66 @@ test('small text written over the 3D picture keeps its contrast over the brighte
   }
 });
 
+
+test('an open city takes up city choices saved elsewhere, such as by a performance profile', async () => {
+  const ui = page();
+  let saved = city.normalizePrefs();
+  const view = cityView({ layer: ui.document.getElementById('city-layer'), call: async (name) => (name === 'cityPrefsGet' ? saved : state()), say() {}, hasPanel: () => true, open() {}, finder() {}, room() {} });
+  await view.open();
+  saved = city.normalizePrefs({ streetLife: 'quiet', traffic: false });
+  await view.reloadPrefs();
+  assert.deepEqual([view.prefs().streetLife, view.prefs().traffic], ['quiet', false]);
+});
+
+test('a graphics choice the app refuses is said and not left on screen as made', async () => {
+  const ui = page(), said = [], saved = city.normalizePrefs();
+  const layer = ui.document.getElementById('city-layer');
+  const view = cityView({ layer, say: (m) => said.push(m), hasPanel: () => true, open() {}, finder() {}, room() {},
+    call: async (name) => { if (name === 'cityPrefsSet') throw Error('Safe mode is on.'); return name === 'cityPrefsGet' ? saved : state(); } });
+  await view.open();
+  const graphics = layer.querySelector('[aria-label="City graphics"]');
+  Object.defineProperty(graphics, 'value', { configurable: true, value: FLAT });
+  graphics.dispatchEvent(new ui.document.defaultView.Event('change'));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(view.prefs().preset, saved.preset);
+  assert.equal(said.at(-1), 'Safe mode is on.');
+});
+
+test('City Hall used before the city was ever opened shows the saved choice after a refusal, and saves nobody’s keys away', async () => {
+  const ui = page(), saved = city.normalizePrefs({ preset: FLAT, keys: { ...city.DEFAULT_KEYS, forward: ['i'], back: ['k'] } }), sent = [];
+  const view = cityView({ layer: ui.document.getElementById('city-layer'), say() {}, hasPanel: () => true, open() {}, finder() {}, room() {},
+    call: async (name, change) => { if (name === 'cityPrefsSet') { sent.push(change); if (Object.hasOwn(change, 'preset')) throw Error('Safe mode is on.'); return { ...saved, ...change }; } return name === 'cityPrefsGet' ? saved : state(); } });
+  const node = (tag, value, attrs = {}) => { const e = ui.document.createElement(tag); if (value != null) e.textContent = value; for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
+  const wrap = (tag) => (...items) => { const e = node(tag); e.append(...items); return e; };
+  const button = (label, run) => { const b = node('button', label); b.addEventListener('click', run); return b; };
+  const out = citySettings({ node, button, row: wrap('div'), box: wrap('div'), text: (v) => node('p', v), say() {}, city: view }, saved), tick = () => new Promise((r) => setTimeout(r, 0));
+  const select = out.querySelector('#city-set-preset');
+  let value = 'auto';
+  Object.defineProperty(select, 'value', { configurable: true, get: () => value, set: (v) => { value = v; } });
+  select.dispatchEvent(new ui.document.defaultView.Event('change'));
+  await tick();
+  assert.equal(value, FLAT, 'the list shows what is saved and in use');
+  const change = out.querySelector('li[data-action="left"] button');
+  change.dispatchEvent(new ui.document.defaultView.Event('click'));
+  change.dispatchEvent(Object.assign(new ui.document.defaultView.Event('keydown', { cancelable: true }), { key: 'o' }));
+  await tick();
+  assert.deepEqual([sent.at(-1).keys.forward, sent.at(-1).keys.back, sent.at(-1).keys.left], [['i'], ['k'], ['o']]);
+});
+
+test('City Hall’s Graphics list goes back to what is in use when the app refuses the pick', async () => {
+  const ui = page(), said = [], saved = city.normalizePrefs();
+  const view = cityView({ layer: ui.document.getElementById('city-layer'), say: (m) => said.push(m), hasPanel: () => true, open() {}, finder() {}, room() {},
+    call: async (name) => { if (name === 'cityPrefsSet') throw Error('Safe mode is on.'); return name === 'cityPrefsGet' ? saved : state(); } });
+  await view.open();
+  const node = (tag, value, attrs = {}) => { const e = ui.document.createElement(tag); if (value != null) e.textContent = value; for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
+  const wrap = (tag) => (...items) => { const e = node(tag); e.append(...items); return e; };
+  const select = citySettings({ node, button: (label) => node('button', label), row: wrap('div'), box: wrap('div'), text: (v) => node('p', v), say() {}, city: view }, view.prefs()).querySelector('#city-set-preset');
+  let value = saved.preset;
+  Object.defineProperty(select, 'value', { configurable: true, get: () => value, set: (v) => { value = v; } });
+  value = FLAT; // the person picks it
+  select.dispatchEvent(new ui.document.defaultView.Event('change'));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(value, saved.preset);
+  assert.deepEqual(said.filter((m) => /City graphics:|City drawn/.test(m)), []);
+  assert.equal(said.at(-1), 'Safe mode is on.');
+});

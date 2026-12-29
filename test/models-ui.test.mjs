@@ -83,8 +83,16 @@ test('the Model Lab shows each route, adds and removes a fallback, refuses one o
   assert.equal(notice(), 'Asked 2 of 3 providers on Ada’s route; the others cannot be asked without running them. No prompt was sent.');
   assert.deepEqual([...new Set(asked)], ['GET /api/tags'], 'only the list of models was asked for');
 
+  // A moved call, recorded as the runner records it (test/harness-models.test.js), is shown with both models and why.
+  const { harness } = hub.open('w', root, { paused: true });
+  const task = harness.createTask({ projectId: harness.createProject({ name: 'Garden' }).id, agentId: ada.id, title: 'Water it', goal: 'Water.' });
+  harness.events.append('route.fallback', { from: 'qwen3:8b on this computer', to: 'llama3.2:3b on this computer', reason: 'Could not reach Ollama.' }, { agentId: ada.id, taskId: task.id });
+  btn('Check Ada’s models now').click();
+  await until(() => /Calls that moved to another model \(1\)/.test(panel.textContent));
+  assert.match(panel.querySelector('.models-moved').textContent, /Ada · “Water it” · from qwen3:8b on this computer to llama3\.2:3b on this computer · Could not reach Ollama\./);
+
   btn('Remove Ada’s last fallback').click();
   await until(() => /Fallback removed\./.test(notice()) && route().fallbacks.length === 1);
   const s = api.harnessState();
-  assert.deepEqual([s.tasks.length, s.approvals.length], [0, 0], 'no task was made and no model was run');
+  assert.deepEqual([s.tasks.length, s.approvals.length], [1, 0], 'the screen made no task: the one is the fixture, and no model was run');
 });

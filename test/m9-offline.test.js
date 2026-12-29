@@ -13,7 +13,19 @@ const {renderStudioReleaseCard}=require('../src/core/studio-artifact');
 const {previewShare,commitShare,listShares}=require('../src/core/world-share');
 const manifest={schema:1,id:'release-fixture',version:'1.0.0',name:'Release Fixture',description:'Offline documentation proof.',
   permissions:['notes:read'],assets:[{path:'handoff.txt',text:'Review only the verified documentation receipt.'}]};
+// Takes the network away from this process: every way out is refused and written down.
+function cutNetwork(t){
+  const tried=[],refuse=(what)=>function(){tried.push(what);throw Error('No network in this test.');};
+  t.mock.method(require('node:net').Socket.prototype,'connect',refuse('connect'));
+  t.mock.method(require('node:dgram').Socket.prototype,'send',refuse('udp'));
+  t.mock.method(require('node:dns'),'lookup',refuse('dns'));
+  t.mock.method(globalThis,'fetch',refuse('fetch'));
+  return tried;
+}
 test('M9 offline integration: isolated world, approved pack, real workflow, reviewed receipt, and no writes to the sample',t=>{
+  const tried=cutNetwork(t);
+  assert.throws(()=>require('node:net').connect(9,'192.0.2.1'),/No network/,'control: the cut is in force');
+  assert.deepEqual(tried.splice(0),['connect']);
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-m9-'));
   let worlds=new Multiverse(temp),eco,staff,layout;
   t.after(()=>{eco?.close();staff?.close();layout?.close();worlds.close();fs.rmSync(temp,{recursive:true,force:true});});
@@ -80,4 +92,5 @@ test('M9 offline integration: isolated world, approved pack, real workflow, revi
   worlds.close();worlds=new Multiverse(temp);
   assert.equal(worlds.activeId,added.id);
   assert.equal(worlds.active.receipt(r.id).status,'review');
+  assert.deepEqual(tried,[],'the whole run asked for no network');
 });

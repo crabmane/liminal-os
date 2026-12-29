@@ -6,6 +6,7 @@
 // Internal message: { role: 'system'|'user'|'assistant'|'tool', content,
 //   toolCalls?: [{ id, name, arguments }], toolCallId?, toolName? }
 const { localTag } = require('../core/ollama');
+const netLog = require('../core/net-log');
 const { claudeConverse, CLAUDE_MODEL } = require('../core/crew-chat');
 
 const KINDS = Object.freeze({
@@ -126,7 +127,7 @@ async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, priv
   let res;
   try {
     // A redirect is never followed: the task's text goes to the address the owner set and no other.
-    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'manual' });
+    res = await netLog.sent({ to: url, why: 'model', by: 'crew' }, () => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: controller, redirect: 'manual' }));
   } catch (e) {
     if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
     if (e?.name === 'TimeoutError') throw unreachable(`${name} did not answer within ${Math.round(timeoutMs / 1000)} s.`);
