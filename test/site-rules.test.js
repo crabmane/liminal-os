@@ -5,7 +5,7 @@
 // report says of a page stays inside what was read.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { RULES_VERSION, RULES, SAYS, MAX_BYTES, check, tokenize } = require('../src/harness/site-rules');
+const { RULES_VERSION, RULES, SAYS, MAX_BYTES, check, checkStyle, checkSvg, tokenize } = require('../src/harness/site-rules');
 
 const IDS = RULES.map((r) => r.id);
 const GROUP = new Map(RULES.map((r) => [r.id, r.group]));
@@ -217,7 +217,7 @@ const GOOD = `<!DOCTYPE html>
 `;
 
 test('the module gives the rule list, the limit and the sentence about what the rules are', () => {
-  assert.equal(RULES_VERSION, 1);
+  assert.equal(RULES_VERSION, 2);
   assert.equal(MAX_BYTES, 512 * 1024);
   assert.equal(SAYS, 'These are named static rules. A page that passes them is not thereby accessible, and nothing here measures contrast, keyboard use, screen readers, speed or search ranking.');
   assert.deepEqual(RULES.map((r) => `${r.group} ${r.id}`), [
@@ -264,7 +264,7 @@ for (const id of IDS) {
 
 test('a complete one-page site has nothing to find and passes every rule', () => {
   const out = check(GOOD, { page: 'index.html', files: GOOD_FILES });
-  assert.deepEqual(out, { rulesVersion: 1, page: 'index.html', findings: [], passed: IDS, limits: [] });
+  assert.deepEqual(out, { rulesVersion: 2, page: 'index.html', findings: [], total: 0, cut: false, passed: IDS, notRead: [], limits: [] });
 });
 
 test('a finding names the element, quotes at most 80 characters, and has no control characters', () => {
@@ -399,7 +399,7 @@ test('a broken page is read to its end and nothing throws', () => {
   const big = `<div class="row" data-x='${'\u0000'.repeat(1000)}'>${'word < and > & '.repeat(60)}</div>\n`.repeat(2800);
   assert.ok(Buffer.byteLength(big) > 5 * 1024 * 1024);
   assert.equal(tokenize(big).length, 2800 * 4);
-  assert.equal(check(big).rulesVersion, 1);
+  assert.equal(check(big).rulesVersion, 2);
 });
 
 test('a hostile page costs time in proportion to its size', () => {
@@ -440,7 +440,7 @@ test('a hostile page costs time in proportion to its size', () => {
   }
 });
 
-test('at most 200 findings are listed, and the 200th says how many were left out', () => {
+test('at most 200 findings are listed, each of them a real one, and total counts them all', () => {
   const img = '<img alt="" src="a.png" width="1" height="1">\n';
   const page = (n, end = '') => `<html lang="en">\n${img.repeat(n)}${end}`;
   // With no file list every image is a finding, on top of what a page this bare always gets.
@@ -448,53 +448,72 @@ test('at most 200 findings are listed, and the 200th says how many were left out
   assert.ok(bare > 0 && bare < 20);
   for (const n of [199 - bare, 200 - bare]) {
     const out = check(page(n), { files: [] });
-    assert.equal(out.findings.length, bare + n);
-    assert.ok(out.findings.every((f) => !f.text.includes('left out')));
+    assert.deepEqual([out.findings.length, out.total], [bare + n, bare + n]);
   }
-  const one = check(page(201 - bare), { files: [] });
-  assert.equal(one.findings.length, 200);
-  assert.equal(one.findings[199].text, '2 more findings were left out of this list, and the rules listed as passed are still correct.');
-
   const fine = check(page(260, '<script>late()</script>'), { files: ['a.png'] });
-  assert.equal(fine.findings.length, bare + 1);
+  assert.deepEqual([fine.findings.length, fine.total], [bare + 1, bare + 1]);
   const over = check(page(260, '<script>late()</script>'), { files: [] });
-  assert.equal(over.findings.length, 200);
+  assert.deepEqual([over.findings.length, over.total], [200, bare + 260 + 1]);
+  // The 200th is the finding that stands there, and no note is written over it.
   assert.deepEqual(over.findings[199], { rule: 'local-links', group: 'seo', line: 201 - bare,
-    text: `${bare + 260 + 1 - 199} more findings were left out of this list, and the rules listed as passed are still correct.` });
-  assert.ok(over.findings.slice(0, 199).every((f) => !f.text.includes('left out')));
+    text: 'An address points at a file that is not in the site (a.png): <img alt="" src="a.png" width="1" height="1">.' });
+  assert.ok(over.findings.every((f) => !f.text.includes('left out')));
   // The script is past the 200th finding, and its rule still does not count as passed.
   assert.deepEqual(lines(over, 'script'), []);
   assert.ok(!over.passed.includes('script') && !over.passed.includes('local-links'));
   assert.deepEqual(over.passed, fine.passed.filter((id) => id !== 'local-links'));
+  assert.deepEqual([over.cut, over.notRead], [false, []]);
 });
 
-test('a page over the size limit is read up to the limit, and the report says so', () => {
+test('a page over the size limit is read up to the limit, and the report says what was not read', () => {
   const SAID = ['Only the first 512 KB of this page were read, so make the page smaller to have all of it checked.'];
   const head = '<html lang="en"><h1>T</h1>';
   const tail = '<script>late()</script><h1>second</h1>';
   const fits = head + ' '.repeat(MAX_BYTES - head.length - tail.length) + tail;
   assert.equal(Buffer.byteLength(fits), MAX_BYTES);
   const whole = check(fits);
-  assert.deepEqual(whole.limits, []);
+  assert.deepEqual([whole.limits, whole.cut, whole.notRead], [[], false, []]);
   assert.deepEqual([lines(whole, 'script').length, lines(whole, 'one-h1').length], [1, 1]);
-  assert.deepEqual(check(`${fits}x`).limits, SAID);
-  // What is past the limit is not read: no finding comes from it, and its rules count as passed.
+  assert.deepEqual([check(`${fits}x`).limits, check(`${fits}x`).cut], [SAID, true]);
+  // What is past the limit is not read: no finding comes from it, and a rule it could fail has
+  // not passed. Nor is the page said to lack what the part not read may hold.
   const past = check(head + ' '.repeat(MAX_BYTES - head.length) + tail);
-  assert.deepEqual(past.limits, SAID);
-  assert.deepEqual([lines(past, 'script'), lines(past, 'one-h1')], [[], []]);
-  assert.ok(past.passed.includes('script') && past.passed.includes('one-h1'));
-  // The limit is exact: a script tag is found when all seven of its characters are inside it.
+  assert.deepEqual([past.limits, past.cut, past.findings], [SAID, true, []]);
+  assert.deepEqual(past.passed, ['html-lang', 'title-length']);
+  assert.deepEqual(past.notRead, IDS.filter((id) => !past.passed.includes(id)));
+  // The head decides little: the language, the length of its title, the length of a description.
+  const pad = ' '.repeat(MAX_BYTES);
+  const full = check(`<html><head><title>${long(70)}</title><meta name="description" content="A page."></head><body><p>x</p>${pad}`);
+  assert.deepEqual(full.findings.map((f) => f.rule), ['html-lang', 'title-length']);
+  assert.deepEqual(full.passed, ['meta-description-length']);
+  assert.deepEqual(full.notRead, IDS.filter((id) => !['html-lang', 'title-length', 'meta-description-length'].includes(id)));
+  assert.deepEqual(check(`<html lang="en"><head><title>T</title>${pad}`).passed, ['html-lang']);
+  assert.deepEqual(check(`<p>x</p>${pad}`).passed, ['title-length']);
+  // An id, a label or a target may be in the part not read. A field with no id cannot get a label there.
+  const refs = '<html lang="en"><a href="#contact">Contact</a><label for="mail">Mail</label><p aria-describedby="note">x</p><input id="late">';
+  assert.deepEqual(['fragment-target', 'aria-reference', 'control-label'].map((id) => lines(check(refs), id).length), [1, 2, 1]);
+  assert.deepEqual(check(`${refs}${pad}<p id="contact">c</p><input id="mail"><p id="note">n</p><label for="late">Late</label>`).findings, []);
+  assert.deepEqual(check(`<input name="q">${pad}`).findings.map((f) => f.rule), ['control-label']);
+  // What is still open at the cut may be closed in the part not read.
+  assert.deepEqual(check(`<a href="index.html">${pad}Home</a>`).findings, []);
+  assert.deepEqual(check(`<script type="application/ld+json">{"name": "${long(MAX_BYTES)}"}</script>`).findings, []);
+  // The limit is exact: a script tag is found when all eight of its characters are inside it,
+  // and a tag the cut went through is not read as a tag.
   const ending = (bytes) => check(`${' '.repeat(MAX_BYTES - bytes)}<script>late()</script>`);
-  assert.deepEqual(lines(ending(7), 'script'), [1]);
-  assert.deepEqual(lines(ending(6), 'script'), []);
+  assert.deepEqual(lines(ending(8), 'script'), [1]);
+  assert.deepEqual(lines(ending(7), 'script'), []);
+  const img = '<img src="img/a.png" alt="A photo of the quay" width="10" height="10">';
+  for (const kept of [5, 20, img.length - 1]) assert.deepEqual(check(' '.repeat(MAX_BYTES - kept) + img, { files: SITE }).findings, [], `${kept} characters of an image tag`);
+  assert.deepEqual(check(`${' '.repeat(MAX_BYTES - 7)}<img x>y`).findings.map((f) => f.rule), ['img-alt', 'img-size']);
   // The limit counts bytes, not characters.
   const wide = head + 'é'.repeat(MAX_BYTES / 2) + tail;
   assert.ok(wide.length < MAX_BYTES && Buffer.byteLength(wide) > MAX_BYTES);
   assert.deepEqual(check(wide).limits, SAID);
   assert.deepEqual(lines(check(wide), 'script'), []);
   // A character is never cut in two: three bytes are left here, and the next character needs four.
-  const split = check(`${' '.repeat(MAX_BYTES - 13)}<img src="😀😀😀">`);
-  assert.equal(of(split, 'img-alt')[0].text, 'An image has no alt attribute: <img src=".');
+  const cutAt = (spaces) => checkStyle(`${' '.repeat(spaces)}url(https://x.test/😀😀😀)`).findings[0].text;
+  assert.ok(cutAt(MAX_BYTES - 22).includes('(https://x.test/)'));
+  assert.ok(cutAt(MAX_BYTES - 23).includes('(https://x.test/😀)'));
   assert.deepEqual(check('<p>x</p>'.repeat(700000)).limits, SAID);
 });
 
@@ -544,7 +563,7 @@ test('scripts are found as tags, as attributes that start with on, and as javasc
   const TEXT = 'This page has a script. The preview draws pages with scripts off, so what the script changes is not in the picture.';
   const found = (html) => of(check(html), 'script').map((f) => { assert.equal(f.text, TEXT); return f.line; });
   for (const bad of ['<a href="JaVaScRiPt:alert(1)">x</a>', '<a href=" javascript:x">x</a>', '<a href="java\nscript:x">x</a>', '<a href="\tjava\r\nscr\tipt:x">x</a>', '<button onclick="go()">Go</button>',
-    '<script src="app.js"></script>', '<script>draw()</script>', '<SCRIPT type="module">x</SCRIPT>', '<script type="text/template"><p></p></script>', '<body ONLOAD=x()>', '<img src=x onerror=x()>',
+    '<script src="app.js"></script>', '<script>draw()</script>', '<SCRIPT type="module">x</SCRIPT>', '<body ONLOAD=x()>', '<img src=x onerror=x()>',
     '<iframe src="javascript:x"></iframe>', '<a href="&#106;avascript:x">x</a>', '<a href="&#x6A&#97vascript:x">x</a>', '<a href="java&Tab;script&colon;x">x</a>', '<a href="\u0001\u001f javascript:x">x</a>',
     '<svg><a xlink:href="javascript:x"><text>x</text></a></svg>', '<form action="javascript:x()"></form>', '<button formaction="JAVASCRIPT:x()">x</button>', '<object data="javascript:x"></object>',
     '<svg><script>x()</script></svg>', '<p onclick>x</p>', '<p onsomethingnew="x()">x</p>', '<p on="tap:x">x</p>', '<script']) {
@@ -579,4 +598,181 @@ test('what would load from another site, and where a form sends, is named in the
   assert.deepEqual(sends('<form action="mailto:a@example.com">'), ['This form sends what is typed to mailto:a@example.com.']);
   assert.deepEqual(sends('<form action="https://">'), ['This form sends what is typed to https://.']);
   assert.deepEqual(sends('<form action="send.php?to=https://x.example/">'), []);
+});
+
+const SENTENCE = /^[A-Z0-9][^\u2014]*\.$/;
+
+test('the slowest page a reviewer found stays quick', () => {
+  const page = '<a href=#%>'.repeat(Math.floor(MAX_BYTES / 11));
+  const start = performance.now();
+  const out = check(page);
+  assert.ok(performance.now() - start < 1500, 'check is quick with links to a malformed fragment');
+  assert.ok(out.total > 40000 && out.findings.length === 200);
+});
+
+test('the HTML 4 names of characters are read, and any other name stays as written', () => {
+  const text = (html) => tokenize(html)[0].text;
+  assert.equal(text('&mdash;&ndash;&hellip;&nbsp;&copy;&middot;&lsquo;&rsquo;&ldquo;&rdquo;&euro;&trade;'), '\u2014\u2013\u2026\u00a0\u00a9\u00b7\u2018\u2019\u201c\u201d\u20ac\u2122');
+  assert.equal(text('&frac12;&sup2;&there4;&thetasym;&Alpha;&omega;&yuml;&diams;&quot;&apos;'), '\u00bd\u00b2\u2234\u03d1\u0391\u03c9\u00ff\u2666"\'');
+  const written = '&NotEqual; &unknown; &mdash &frac12x; &thetasyms; &12; &;';
+  assert.equal(text(written), written);
+  const title = 'Quay Bakery &mdash; bread &amp; cakes &middot; Caf&eacute; on the quay';
+  assert.deepEqual(lines(check(`<html lang="en"><head><title>${title}</title></head>`), 'title-length'), []);
+  assert.match(of(check(`<title>${'&eacute;'.repeat(61)}</title>`), 'title-length')[0].text, /^The page title has 61 characters/);
+  assert.deepEqual(lines(check('<a href="caf&eacute;.html">Caf\u00e9</a>', { files: ['caf\u00e9.html'] }), 'local-links'), []);
+});
+
+test('the Arabic letter mark is replaced in what a finding quotes', () => {
+  const out = check('<img src="a\u061cb.png">', { files: [] });
+  assert.ok(out.findings.length > 2);
+  for (const f of out.findings) assert.ok(!f.text.includes('\u061c'), f.text);
+  assert.ok(of(out, 'img-alt')[0].text.includes('<img src="a b.png">'));
+});
+
+test('every attribute that fetches a file is read, for another site and for a missing file', () => {
+  const R = 'https://cdn.example/x';
+  const from = (html) => of(check(html, { files: SITE }), 'external-resource').map((f) => { assert.match(f.text, SENTENCE); return f.text.split(' would load')[0]; });
+  const part = 'A part of an SVG picture';
+  for (const [html, what] of [[`<video poster="${R}"></video>`, 'A video poster'], [`<video src="${R}"></video>`, 'A video'], [`<track src="${R}">`, 'A text track'],
+    [`<input type="image" alt="Go" src="${R}">`, 'An image button'], [`<svg><image href="${R}"/></svg>`, part], [`<svg><image xlink:href="${R}"/></svg>`, part],
+    ['<svg><use href="//cdn.example/s.svg#a"/></svg>', part], [`<svg><filter><feImage xlink:href="${R}"/></filter></svg>`, part], [`<svg><filter><feImage href="${R}"/></filter></svg>`, part],
+    [`<table background="${R}"><tr><th>x</th></tr></table>`, 'A background image'], [`<p background="${R}">x</p>`, 'A background image'], [`<object data="${R}"></object>`, 'An embedded object'],
+    [`<p style="background: image-set('${R}' 1x)">x</p>`, 'A style rule'], [`<style>a { background: -webkit-image-set("${R}" 1x, url(img/a.png) 2x) }</style>`, 'A style rule'],
+    [`<style>a { background: image-set(url(${R}) 1x) }</style>`, 'A style rule']]) {
+    assert.deepEqual(from(html), [what], html);
+  }
+  // An input that is not an image button does not fetch its src.
+  assert.deepEqual(from(`<input type="text" aria-label="Name" src="${R}">`), []);
+  const gone = (html) => lines(check(html, { files: SITE }), 'local-links');
+  for (const html of ['<video poster="missing.jpg"></video>', '<form action="missing.html"></form>', '<map name="m"><area alt="x" href="missing.html"></map>', '<object data="missing.svg"></object>',
+    '<track src="missing.vtt">', '<input type="image" alt="Go" src="missing.png">', '<svg><image href="missing.png"/></svg>', '<svg><use xlink:href="missing.svg#a"/></svg>', '<body background="missing.png">',
+    '<button formaction="missing.html">Go</button>', '<embed src="missing.swf">']) {
+    assert.deepEqual(gone(html), [1], html);
+  }
+  for (const html of ['<video poster="img/a.png"></video>', '<form action="about/"></form>', '<form action=""></form>', '<form action="?q=1"></form>', '<object data="img/a.png"></object>',
+    '<svg><use href="#icon"/></svg>', '<input type="text" aria-label="Name" src="missing.png">', '<map name="m"><area alt="x" href="about/"></map>']) {
+    assert.deepEqual(gone(html), [], html);
+  }
+});
+
+test('a link to this page by its own file name is a jump into the page', () => {
+  const at = (html, page) => lines(check(html, { files: SITE, page }), 'fragment-target');
+  for (const href of ['index.html#missing', './#missing', '/index.html?x=1#missing', '#missing']) assert.deepEqual(at(`<a href="${href}">x</a>`), [1], href);
+  for (const href of ['index.html#missing', './#missing', '../about/#missing', '../about#missing', '/about/index.html#missing']) assert.deepEqual(at(`<a href="${href}">x</a>`, 'about/index.html'), [1], href);
+  assert.deepEqual(at('<map name="m"><area alt="x" href="index.html#missing"></map>'), [1]);
+  // The target is there, the link leads to another page, or it names no place in the page.
+  for (const href of ['index.html#here', 'about/#missing', 'style.css#missing', 'index.html#', 'index.html#top', 'https://example.org/index.html#missing']) assert.deepEqual(at(`<a href="${href}">x</a><p id="here">y</p>`), [], href);
+  assert.deepEqual(at('<a href="../index.html#missing">x</a>', 'about/index.html'), []);
+});
+
+test('a link that has the browser look up another host or connect to it is named', () => {
+  const said = (addr) => `A link element names another host (${addr}). The preview does not contact it, and a visitor's browser would ask for that name or connect to it.`;
+  assert.match(said('x'), SENTENCE);
+  for (const [html, addr] of [['<link rel="dns-prefetch" href="//fonts.example">', '//fonts.example'], ['<link rel="preconnect" href="https://fonts.example" crossorigin>', 'https://fonts.example'],
+    ['<link rel="PRECONNECT dns-prefetch" href=" http://fonts.example ">', 'http://fonts.example']]) {
+    assert.deepEqual(of(check(html), 'external-resource').map((f) => f.text), [said(addr)]);
+  }
+  for (const html of ['<link rel="preconnect" href="/">', '<link rel="dns-prefetch" href="">', '<link rel="author" href="https://fonts.example">']) assert.deepEqual(lines(check(html), 'external-resource'), [], html);
+});
+
+test('a script element that holds data is reported in words of its own', () => {
+  const RUNS = 'This page has a script. The preview draws pages with scripts off, so what the script changes is not in the picture.';
+  const said = (html) => of(check(html), 'script').map((f) => f.text);
+  for (const type of ['application/json', 'text/plain', 'text/template', 'text/x-template', 'text/html']) {
+    const text = `This page has a script element that holds data (type ${type}). A browser does not run it, but check that it is what you mean.`;
+    assert.match(text, SENTENCE);
+    assert.deepEqual(said(`<script type=" ${type.toUpperCase()} ; x=1"><p>{"a": 1}</p></script>`), [text]);
+  }
+  for (const html of ['<script type="module">x</script>', '<script type="importmap">{}</script>', '<script type="speculationrules">{}</script>', '<script type="application/json" onload="x()">{}</script>',
+    '<script type="text/javascript">x()</script>', '<script>x()</script>']) {
+    assert.deepEqual(said(html), [RUNS], html);
+  }
+  assert.ok(!check('<script type="application/json">{}</script>').passed.includes('script'));
+});
+
+test('a label on something inside a link or a button names that link or button', () => {
+  const bare = (html) => [...lines(check(html), 'link-name'), ...lines(check(html), 'button-name')];
+  for (const html of ['<a href="a.html"><svg aria-label="Home"></svg></a>', '<a href="a.html"><span title="Home"></span></a>', '<button><i class="icon" aria-label="Close"></i></button>',
+    '<button><svg><title>Close</title></svg></button>', '<a href="a.html"><span><b title="Deep"></b></span></a>', '<button><img alt="" title="Close" src="x.png" width="1" height="1"></button>']) {
+    assert.deepEqual(bare(html), [], html);
+  }
+  // An empty label names nothing, and neither does a label that is not inside.
+  for (const html of ['<a href="a.html"><span title=" "></span></a>', '<button><i aria-label=""></i></button>', '<p title="Before"></p><a href="a.html"></a>', '<a href="a.html"></a><p title="After"></p>',
+    '<button><i class="icon"></i></button>']) {
+    assert.deepEqual(bare(html), [1], html);
+  }
+});
+
+test('a robots line is read word by word, for the robots that are named', () => {
+  const said = (word) => `This page asks search engines not to list it (${word}). Keep that only if you mean it.`;
+  const at = (html) => of(check(html), 'robots-noindex').map((f) => f.text);
+  assert.deepEqual(at('<meta name="robots" content="none">'), [said('none')]);
+  assert.deepEqual(at('<meta name="googlebot" content="noindex">'), [said('noindex')]);
+  assert.deepEqual(at('<meta name="BingBot" content="follow , NoIndex">'), [said('noindex')]);
+  for (const html of ['<meta name="robots" content="noimageindex, nosnippet">', '<meta name="robots" content="max-snippet:-1, nonesuch">', '<meta name="description" content="noindex">',
+    '<meta name="otherbot" content="noindex">', '<meta name="robots" content="index, follow">']) {
+    assert.deepEqual(at(html), [], html);
+  }
+});
+
+test('a frame that carries a document of its own is named among the limits', () => {
+  const said = (line) => `A frame on line ${line} carries its own document, which was not read.`;
+  const out = check(['<iframe title="a" srcdoc="<script>x()</script>"></iframe>', '<iframe title="b" src=" data:text/html,x"></iframe>', '<object data="DATA:text/html,x"></object>', '<embed src="data:text/html,x">',
+    '<iframe title="c" src="about/"></iframe><object data="img/a.png"></object>'].join('\n'), { files: SITE });
+  assert.deepEqual(out.limits, [said(1), said(2), said(3), said(4)]);
+  assert.deepEqual(lines(out, 'script'), []);
+  assert.deepEqual(check('<iframe title="c" src="about/"></iframe>', { files: SITE }).limits, []);
+  const many = check('<iframe title="t" srcdoc="x"></iframe>\n'.repeat(25));
+  assert.deepEqual([many.limits.length, many.limits[19], many.limits[20]], [21, said(20), '5 more frames carry their own documents, which were not read.']);
+});
+
+test('a stylesheet file is checked for what it loads and for the files it names', () => {
+  const css = ['@import "base.css";', '@import url("https://cdn.example/a.css");', 'a { background: url(img/a.png) }', 'b { background: url("../img/gone file.png") }',
+    'c { background: image-set("https://cdn.example/b.png" 1x, url(//cdn.example/c.png) 2x, "img/none.png" 3x) }', 'd { background: -webkit-image-set(url(img/a.png) 1x) }',
+    'e { fill: url(#paint); background: url(data:image/png;base64,AAAA) }'].join('\n');
+  const out = checkStyle(css, { file: 'css/site.css', files: ['css/base.css', 'css/img/a.png', 'index.html'] });
+  assert.deepEqual(Object.keys(out), ['rulesVersion', 'file', 'findings', 'total', 'cut', 'limits']);
+  assert.deepEqual([out.rulesVersion, out.file, out.total, out.cut, out.limits], [2, 'css/site.css', 5, false, []]);
+  assert.deepEqual(out.findings.map((f) => [f.rule, f.group, f.line]),
+    [['external-resource', 'safety', 2], ['local-links', 'seo', 4], ['local-links', 'seo', 5], ['external-resource', 'safety', 5], ['external-resource', 'safety', 5]]);
+  assert.equal(out.findings[1].text, 'An address points at a file that is not in the site (img/gone file.png): url("../img/gone file.png") }.');
+  assert.equal(out.findings[2].text, 'An address points at a file that is not in the site (css/img/none.png): "img/none.png" 3x) }.');
+  assert.deepEqual(out.findings.slice(3).map((f) => f.text.split('(')[1].split(')')[0]), ['https://cdn.example/b.png', '//cdn.example/c.png']);
+  for (const f of out.findings) { assert.deepEqual(Object.keys(f), ['rule', 'group', 'line', 'text']); assert.match(f.text, SENTENCE); }
+  // The same caps as a page, and nothing throws.
+  const many = checkStyle('a { background: url(https://cdn.example/a.png) }\n'.repeat(250));
+  assert.deepEqual([many.findings.length, many.total, many.file], [200, 250, 'style.css']);
+  const big = checkStyle(`${' '.repeat(MAX_BYTES)}a { background: url(https://cdn.example/a.png) }`);
+  assert.deepEqual([big.findings, big.cut, big.limits], [[], true, ['Only the first 512 KB of this stylesheet were read, so make the file smaller to have all of it checked.']]);
+  // An address that the end of the file cut short names no file yet.
+  assert.deepEqual(checkStyle('a { background: url(img/a.pn').findings, []);
+  for (const odd of [undefined, null, 7, {}, []]) assert.deepEqual(checkStyle(odd, odd).findings, []);
+  assert.equal(checkStyle('a {}', { file: 3, files: 'x' }).file, 'style.css');
+  const start = performance.now();
+  for (const hostile of ['url('.repeat(120000), 'image-set('.repeat(50000), 'image-set("'.repeat(45000), '@import "'.repeat(55000), `image-set(${'\'a\''.repeat(160000)}`]) checkStyle(hostile);
+  assert.ok(performance.now() - start < 1500, 'checkStyle is quick with hostile stylesheets');
+});
+
+test('an SVG file is checked for what would run and for what it loads', () => {
+  const svg = ['<svg xmlns="http://www.w3.org/2000/svg" onload="go()">', '<script href="a.js"/>', '<image href="https://cdn.example/a.png"/>', '<use xlink:href="//cdn.example/s.svg#a"/>',
+    '<filter><feImage href="http://cdn.example/f.png"/></filter>', '<a href="javascript:go()"><text>x</text></a>', '<rect style="fill: url(https://cdn.example/p.svg#p)"/>', '<style>', 'rect { fill: url(#local) }',
+    'circle { fill: url("https://cdn.example/q.svg#q") }', '</style>', '<script>go()</script>', '<image href="local.png"/><use href="#a"/><a href="https://example.org/">x</a>', '</svg>'].join('\n');
+  const out = checkSvg(svg, { file: 'img/logo.svg' });
+  assert.deepEqual(Object.keys(out), ['rulesVersion', 'file', 'findings', 'total', 'cut', 'limits']);
+  assert.deepEqual(out.findings.map((f) => [f.rule, f.line]), [['script', 1], ['script', 2], ['external-resource', 3], ['external-resource', 4], ['external-resource', 5], ['script', 6],
+    ['external-resource', 7], ['external-resource', 10], ['script', 12]]);
+  assert.deepEqual([out.rulesVersion, out.file, out.total, out.cut, out.limits], [2, 'img/logo.svg', 9, false, []]);
+  assert.deepEqual(of(out, 'script').map((f) => f.text), ['This picture has an element with an attribute that holds a script: <svg xmlns="http://www.w3.org/2000/svg" onload="go()">.',
+    'This picture has a script element: <script href="a.js"/>.', 'This picture has an address that runs a script: <a href="javascript:go()">.', 'This picture has a script element: <script>.']);
+  for (const f of out.findings) { assert.deepEqual(Object.keys(f), ['rule', 'group', 'line', 'text']); assert.equal(f.group, 'safety'); assert.match(f.text, SENTENCE); }
+  assert.deepEqual(checkSvg('<svg><circle r="1"/><image href="a.png"/><style>a { fill: url(#a) }</style></svg>').findings, []);
+  assert.deepEqual(checkSvg('<!DOCTYPE svg [<!ENTITY x "y">]><svg/>').limits, ['This picture declares entities of its own, which were read as written and not put in their places.']);
+  // The same caps as a page, and nothing throws.
+  const many = checkSvg('<g onclick="x()"/>\n'.repeat(250));
+  assert.deepEqual([many.findings.length, many.total, many.file], [200, 250, 'image.svg']);
+  // A tag the cut went through is not read as a tag.
+  const big = checkSvg(`${' '.repeat(MAX_BYTES - 7)}<script>x()</script>`);
+  assert.deepEqual([big.findings, big.cut, big.limits], [[], true, ['Only the first 512 KB of this picture were read, so make the file smaller to have all of it checked.']]);
+  assert.deepEqual(checkSvg(`${' '.repeat(MAX_BYTES - 8)}<script>x()</script>`).findings.map((f) => f.rule), ['script']);
+  for (const odd of [undefined, null, 7, {}, []]) assert.deepEqual(checkSvg(odd, odd).findings, []);
 });

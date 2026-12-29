@@ -13,8 +13,11 @@
 // - A finding says what the markup has. SAYS is the most the whole report may claim.
 // - Inline SVG and MathML, and what a noscript element holds, are read like the rest of the page.
 //   A browser reads those by other rules, so a page built to hide a tag there can hide it.
+// - Character references: every numeric one and the HTML 4 names are read. A name outside that
+//   set is counted as written: "&notin;" is one character here and "&NotEqual;" is ten.
+// - checkStyle reads a stylesheet file and checkSvg an SVG file, with the same caps.
 
-const RULES_VERSION = 1;
+const RULES_VERSION = 2;
 const MAX_BYTES = 512 * 1024;
 const MAX_FINDINGS = 200;
 const QUOTE = 80;
@@ -66,9 +69,28 @@ const ORDER = new Map(RULES.map((r, k) => [r.id, k]));
 const RAW = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes']); // text as written
 const RCDATA = new Set(['title', 'textarea']); // text, with character references
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-// The names past the first six are here because they spell a tab, a line break, a colon or a
-// slash: without them "java&Tab;script&colon;" and "&sol;&sol;host" would read as harmless text.
-const NAMED = Object.freeze({ amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: '\u00a0', Tab: '\t', NewLine: '\n', colon: ':', sol: '/', bsol: '\\' });
+// The HTML 4 names, as runs of names from one code point up ("-" skips a code point). The six
+// before them are here because they spell a quote, a tab, a line break, a colon or a slash:
+// without them "java&Tab;script&colon;" and "&sol;&sol;host" would read as harmless text.
+const NAMED = (() => {
+  const table = { apos: '\'', Tab: '\t', NewLine: '\n', colon: ':', sol: '/', bsol: '\\' };
+  const runs = '22 quot|26 amp|3c lt|3e gt|152 OElig oelig|160 Scaron scaron|178 Yuml|192 fnof|2c6 circ|2dc tilde'
+    + '|a0 nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest'
+    + ' Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig'
+    + ' agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml'
+    + '|391 Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi Rho - Sigma Tau Upsilon Phi Chi Psi Omega'
+    + '|3b1 alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigmaf sigma tau upsilon phi chi psi omega|3d1 thetasym upsih|3d6 piv'
+    + '|2002 ensp emsp|2009 thinsp|200c zwnj zwj lrm rlm|2013 ndash mdash|2018 lsquo rsquo sbquo - ldquo rdquo bdquo - dagger Dagger bull|2026 hellip|2030 permil|2032 prime Prime|2039 lsaquo rsaquo|203e oline|2044 frasl|20ac euro'
+    + '|2111 image|2118 weierp|211c real|2122 trade|2135 alefsym|2190 larr uarr rarr darr harr|21b5 crarr|21d0 lArr uArr rArr dArr hArr'
+    + '|2200 forall - part exist - empty - nabla isin notin - ni|220f prod - sum minus|2217 lowast|221a radic|221d prop infin|2220 ang|2227 and or cap cup int|2234 there4|223c sim|2245 cong|2248 asymp'
+    + '|2260 ne equiv|2264 le ge|2282 sub sup nsub - sube supe|2295 oplus - otimes|22a5 perp|22c5 sdot|2308 lceil rceil lfloor rfloor|27e8 lang rang|25ca loz|2660 spades|2663 clubs|2665 hearts diams';
+  for (const run of runs.split('|')) {
+    const [start, ...names] = run.split(' ');
+    names.forEach((name, k) => { if (name !== '-') table[name] = String.fromCodePoint(parseInt(start, 16) + k); });
+  }
+  return Object.freeze(table);
+})();
+const LONGEST = Math.max(...Object.keys(NAMED).map((name) => name.length));
 const SPACE = (c) => c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
 const LETTER = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
 // Only A to Z change, as in a browser: toLowerCase() alone would also turn the Kelvin sign into k.
@@ -97,7 +119,7 @@ function decode(s) {
         char = code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code);
       }
     } else {
-      while (j < amp + 9 && LETTER(s.charCodeAt(j))) j++;
+      while (j <= amp + LONGEST && (LETTER(s.charCodeAt(j)) || (s.charCodeAt(j) >= 48 && s.charCodeAt(j) <= 57))) j++;
       const name = s.slice(amp + 1, j);
       if (s.charCodeAt(j) === 59 && Object.hasOwn(NAMED, name)) { char = NAMED[name]; j++; }
     }
@@ -114,11 +136,12 @@ function decode(s) {
 const finder = (text, mark) => { let last = -2; return (at) => (last === -1 || last >= at ? last : (last = text.indexOf(mark, at))); };
 
 // Tokens, and for each one where it starts and ends in the page.
-function scan(html) {
+function scan(html, xml) {
   const tokens = [], from = [], to = [];
   const n = html.length;
   const ends = finder(html, '-->'), endsBang = finder(html, '--!>');
   let line = 1, counted = 0;
+  let split = false; // the last tag ran into the end of the text before its ">"
   const lineAt = (at) => { for (; counted < at; counted++) if (html.charCodeAt(counted) === 10) line++; return line; };
   const put = (token, a, b) => { token.line = lineAt(a); tokens.push(token); from.push(a); to.push(b); };
   const text = (a, b, raw) => { if (b > a) put({ type: 'text', text: raw ? html.slice(a, b) : decode(html.slice(a, b)) }, a, b); };
@@ -134,7 +157,7 @@ function scan(html) {
     let selfClosing = false;
     for (;;) {
       for (; j < n; j++) { const c = html.charCodeAt(j); if (c === 47) selfClosing = html.charCodeAt(j + 1) === 62; else if (!SPACE(c)) break; }
-      if (j >= n) break;
+      if (j >= n) { split = true; break; }
       if (html.charCodeAt(j) === 62) { j++; break; }
       const a = j++; // a first "=" belongs to the name
       for (; j < n; j++) { const c = html.charCodeAt(j); if (SPACE(c) || c === 47 || c === 62 || c === 61) break; }
@@ -159,7 +182,7 @@ function scan(html) {
       if (!end && !Object.hasOwn(attrs, key)) Object.defineProperty(attrs, key, { value: decode(value), enumerable: true, writable: true, configurable: true });
     }
     put(end ? { type: 'end', name } : { type: 'start', name, attrs, selfClosing }, lt, j);
-    if (end || !(RAW.has(name) || RCDATA.has(name))) return j;
+    if (end || !(RAW.has(name) || RCDATA.has(name)) || (xml && selfClosing)) return j; // in an XML file "/>" ends any element
     // Everything up to this element's own end tag is its text, whatever it looks like.
     let e = j;
     for (;;) {
@@ -200,14 +223,14 @@ function scan(html) {
     loose = i;
   }
   text(loose, n, false);
-  return { tokens, from, to };
+  return { tokens, from, to, split };
 }
 
 const tokenize = (html) => scan(typeof html === 'string' ? html : '').tokens;
 
 // ---- what the rules read ----
 
-const UNSAFE = /[\x00-\x1f\x7f-\x9f\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g; // control characters, and the ones that reorder text
+const UNSAFE = /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g; // control characters, and the ones that reorder text
 // Text from the page, fit to stand in a sentence: cut, and with nothing that moves the cursor.
 function plain(s, max) {
   const t = s.slice(0, max * 2).replace(UNSAFE, ' ');
@@ -290,6 +313,27 @@ function siteOf(files, page) {
   return { has: (p) => all.has(p), isFolder };
 }
 
+const folderOf = (file) => file.split('/').slice(0, -1).filter((s) => s && s !== '.');
+// The file a local address lands on: a folder of the site stands for its index.html.
+const landing = (at, site) => (at.exact || site.has(at.path) || !site.isFolder(at.path) ? at.path : at.path + '/index.html');
+// What is wrong with a local address, as a sentence. null: it leads to a file of the site.
+function missing(value, folder, site, shown) {
+  const at = locate(tidy(value), folder);
+  if (!at) return null;
+  if (at.bad === 'escape') return `An address has a malformed % escape: ${shown()}.`;
+  if (at.bad) return `An address points outside the site folder: ${shown()}.`;
+  const path = landing(at, site);
+  return site.has(path) ? null : `An address points at a file that is not in the site (${plain(path, QUOTE)}): ${shown()}.`;
+}
+
+// Line numbers for places that are asked for in order, as in the tokenizer.
+const liner = (text) => { let line = 1, counted = 0; return (at) => { for (; counted < at; counted++) if (text.charCodeAt(counted) === 10) line++; return line; }; };
+// Findings in the order of the page, each with its group, and no more than MAX_FINDINGS of them.
+function listed(found) {
+  found.sort((a, b) => a.line - b.line || ORDER.get(a.rule) - ORDER.get(b.rule));
+  return found.slice(0, MAX_FINDINGS).map(({ rule, line, text }) => ({ rule, group: RULES[ORDER.get(rule)].group, line, text }));
+}
+
 // The candidates of a srcset: an address, then what follows it up to the next comma.
 function candidates(srcset) {
   const out = [], n = srcset.length;
@@ -309,19 +353,41 @@ function candidates(srcset) {
   return out;
 }
 
-// What a style rule would load from another site: url(http…) and @import "http…".
-function cssLoads(css, each) {
-  const mark = /url\(|@import/gi;
+// The address that starts at j in a style rule: a quoted one up to its quote, a bare one up to a
+// space, a bracket or a semicolon. whole: its end was found, so it is all of the address.
+function cssAddress(css, j) {
+  while (j < css.length && css.charCodeAt(j) <= 32) j++;
+  const q = css.charCodeAt(j), quoted = q === 34 || q === 39;
+  if (quoted) { j++; while (j < css.length && css.charCodeAt(j) <= 32) j++; }
+  const rest = css.slice(j, j + 2 * ADDRESS);
+  let stop = quoted ? rest.indexOf(String.fromCharCode(q)) : -1;
+  if (stop < 0) stop = rest.search(/["')\s;]/);
+  const addr = stop < 0 ? rest : rest.slice(0, stop);
+  return { addr, whole: stop >= 0, end: j + addr.length + (quoted && stop >= 0 ? 1 : 0) };
+}
+
+// The addresses a style rule names, in their order: url(…), @import "…", and the strings of an
+// image-set(…), which -webkit-image-set(…) ends in. each(address, where it was found, whole).
+function cssAddresses(css, each) {
+  const mark = /url\(|@import|image-set\(/gi;
   for (let hit = mark.exec(css); hit; hit = mark.exec(css)) {
     let j = mark.lastIndex;
+    if (hit[0].length > 7) {
+      // Read to the bracket that closes the image-set, so that no part of it is read twice.
+      for (let depth = 1; j < css.length && depth;) {
+        const c = css.charCodeAt(j);
+        const url = c === 40 && css.slice(j - 3, j).toLowerCase() === 'url';
+        if (c === 40) depth++; else if (c === 41) depth--;
+        if (url || c === 34 || c === 39) { const a = cssAddress(css, url ? j + 1 : j); each(a.addr, url ? j - 3 : j, a.whole); j = Math.max(a.end, j + 1); } else j++;
+      }
+      mark.lastIndex = j;
+      continue;
+    }
     while (j < css.length && css.charCodeAt(j) <= 32) j++;
     const q = css.charCodeAt(j);
-    if (q === 34 || q === 39) { j++; while (j < css.length && css.charCodeAt(j) <= 32) j++; }
-    else if (hit[0].length > 4) continue; // @import url(…): the url( is found by itself
-    const rest = css.slice(j, j + 2 * ADDRESS);
-    const stop = rest.search(/["')\s;]/);
-    const addr = stop < 0 ? rest : rest.slice(0, stop);
-    if (outside(addr)) each(addr, hit.index);
+    if (hit[0].length > 4 && q !== 34 && q !== 39) continue; // @import url(…): the url( is found by itself
+    const a = cssAddress(css, j);
+    each(a.addr, hit.index, a.whole);
   }
 }
 
@@ -331,9 +397,18 @@ function hostOf(addr) {
 }
 
 const HEAD = new Set(['html', 'head', 'title', 'meta', 'link', 'style', 'script', 'base', 'template', 'noscript']);
-const LOCAL = new Map([['a', 'href'], ['link', 'href'], ['img', 'src'], ['script', 'src'], ['source', 'src'], ['video', 'src'], ['audio', 'src'], ['iframe', 'src']]);
-const LOADS = new Map([['img', ['src', 'An image']], ['script', ['src', 'A script']], ['iframe', ['src', 'A frame']], ['source', ['src', 'A media source']],
-  ['video', ['src', 'A video']], ['audio', ['src', 'A sound']], ['embed', ['src', 'An embedded object']], ['object', ['data', 'An embedded object']]]);
+const LINKS = new Set(['a', 'area', 'link']); // an href that is somewhere to go, not something to load
+// The attributes that make a browser fetch a file, and what a finding calls that file.
+const FETCHES = new Map([
+  ['img', [['src', 'An image']]], ['script', [['src', 'A script']]], ['iframe', [['src', 'A frame']]], ['source', [['src', 'A media source']]],
+  ['video', [['src', 'A video'], ['poster', 'A video poster']]], ['audio', [['src', 'A sound']]], ['track', [['src', 'A text track']]],
+  ['embed', [['src', 'An embedded object']]], ['object', [['data', 'An embedded object']]], ['input', [['src', 'An image button']]],
+  ...['image', 'use', 'feimage'].map((name) => [name, [['href', 'A part of an SVG picture'], ['xlink:href', 'A part of an SVG picture']]]),
+]);
+const SVG_LOADS = new Set(['image', 'use', 'feimage']);
+const DATA_SCRIPTS = new Set(['application/json', 'text/plain', 'text/template', 'text/x-template', 'text/html']); // a browser runs none of these
+const ROBOTS = new Set(['robots', 'googlebot', 'bingbot']);
+const MAX_FRAMES = 20; // how many frames with a document of their own get a sentence each
 const LOADING_RELS = new Set(['stylesheet', 'icon', 'preload', 'modulepreload', 'manifest', 'prefetch']);
 const UNLABELLED_INPUTS = new Set(['hidden', 'submit', 'reset', 'button', 'image']);
 const SCRIPT_TEXT = 'This page has a script. The preview draws pages with scripts off, so what the script changes is not in the picture.';
@@ -344,11 +419,14 @@ function check(html, options) {
   const page = typeof given.page === 'string' && given.page ? given.page : 'index.html';
   const whole = typeof html === 'string' ? html : '';
   const source = firstBytes(whole);
+  const cut = source.length < whole.length;
   const limits = [];
-  if (source.length < whole.length) limits.push(`Only the first ${MAX_BYTES / 1024} KB of this page were read, so make the page smaller to have all of it checked.`);
-  const { tokens, from, to } = scan(source);
+  if (cut) limits.push(`Only the first ${MAX_BYTES / 1024} KB of this page were read, so make the page smaller to have all of it checked.`);
+  const { tokens, from, to, split } = scan(source);
+  if (cut && split) tokens.pop(); // a tag the cut went through says nothing about the page
   const site = siteOf(Array.isArray(given.files) ? given.files : [], page);
-  const folder = page.split('/').slice(0, -1).filter((s) => s && s !== '.');
+  const folder = folderOf(page);
+  const here = [...folder, page.split('/').pop()].join('/');
 
   const found = [];
   const add = (rule, line, text) => { found.push({ rule, line, text }); };
@@ -362,15 +440,9 @@ function check(html, options) {
   let inHead = true, htmlSeen = false, based = false;
   let h1 = 0, level = 0, mains = 0, viewports = 0, canonicals = 0;
 
-  const local = (k, line, value) => {
-    const at = locate(tidy(value), folder);
-    if (!at) return;
-    if (at.bad === 'escape') return add('local-links', line, `An address has a malformed % escape: ${quote(k)}.`);
-    if (at.bad) return add('local-links', line, `An address points outside the site folder: ${quote(k)}.`);
-    const path = at.exact || site.has(at.path) || !site.isFolder(at.path) ? at.path : at.path + '/index.html';
-    if (!site.has(path)) add('local-links', line, `An address points at a file that is not in the site (${plain(path, QUOTE)}): ${quote(k)}.`);
-  };
+  const local = (k, line, value) => { const text = missing(value, folder, site, () => quote(k)); if (text) add('local-links', line, text); };
   const loads = (line, what, value) => { const addr = tidy(value); if (outside(addr)) add('external-resource', line, loadText(what, addr)); };
+  let frames = 0;
 
   const close = (f) => {
     if (tables[tables.length - 1] === f) tables.pop();
@@ -397,7 +469,11 @@ function check(html, options) {
       if (top && (top.title || top.ld)) top.text = t.text;
       if (top && top.name === 'style') {
         let at = 0, row = t.line;
-        cssLoads(t.text, (addr, hit) => { for (; at < hit; at++) if (t.text.charCodeAt(at) === 10) row++; add('external-resource', row, loadText('A style rule', addr)); });
+        cssAddresses(t.text, (addr, hit) => {
+          if (!outside(addr)) return;
+          for (; at < hit; at++) if (t.text.charCodeAt(at) === 10) row++;
+          add('external-resource', row, loadText('A style rule', addr));
+        });
       }
       if (!(top && RAW.has(top.name)) && t.text.trim()) { named++; if (!(top && RCDATA.has(top.name))) inHead = false; }
       continue;
@@ -429,21 +505,38 @@ function check(html, options) {
     if (name === 'main' || words(said('role').toLowerCase()).includes('main')) {
       if (++mains > 1) add('main-landmark', line, `The page has more than one main part: ${quote(k)}.`);
     }
-    const href = val('href'), jump = tidy(href || '');
-    if (jump.length > 1 && jump.startsWith('#')) jumps.push({ k, line, to: jump.slice(1) });
+    const href = val('href'), jump = tidy(href || ''), hash = jump.indexOf('#');
+    if (jump.length > 1 && hash === 0) jumps.push({ k, line, to: jump.slice(1) });
+    else if ((name === 'a' || name === 'area') && hash > 0 && hash < jump.length - 1) {
+      // The page's own file before the "#" is the same jump, written the long way.
+      const at = locate(jump, folder);
+      if (at && !at.bad && landing(at, site) === here) jumps.push({ k, line, to: jump.slice(hash + 1) });
+    }
 
-    const runs = (name === 'script' && !ldJson(said('type')))
-      || Object.keys(attrs).some((key) => key.startsWith('on'))
-      || SCRIPT_ADDRESSES.some((key) => scripted(val(key) || ''));
-    if (runs) add('script', line, SCRIPT_TEXT);
-    if (val('style')) cssLoads(val('style'), (addr) => add('external-resource', line, loadText('A style rule', addr)));
-    if (LOADS.has(name)) loads(line, LOADS.get(name)[1], val(LOADS.get(name)[0]) || '');
-    if (LOCAL.has(name) && val(LOCAL.get(name)) !== null) local(k, line, val(LOCAL.get(name)));
+    const type = name === 'script' ? said('type').split(';')[0].trim().toLowerCase() : '';
+    const handled = Object.keys(attrs).some((key) => key.startsWith('on')) || SCRIPT_ADDRESSES.some((key) => scripted(val(key) || ''));
+    if (DATA_SCRIPTS.has(type) && !handled) add('script', line, `This page has a script element that holds data (type ${type}). A browser does not run it, but check that it is what you mean.`);
+    else if (handled || (name === 'script' && !ldJson(said('type')))) add('script', line, SCRIPT_TEXT);
+    if (val('style')) cssAddresses(val('style'), (addr) => { if (outside(addr)) add('external-resource', line, loadText('A style rule', addr)); });
+    for (const [key, what] of FETCHES.get(name) || []) {
+      const value = val(key);
+      if (value === null || (name === 'input' && said('type').toLowerCase() !== 'image')) continue;
+      loads(line, what, value);
+      local(k, line, value);
+    }
+    if (val('background') !== null) { loads(line, 'A background image', val('background')); local(k, line, val('background')); }
+    if (LINKS.has(name) && href !== null) local(k, line, href);
     if (name === 'img' || name === 'source') {
       for (const one of candidates(val('srcset') || '')) { loads(line, name === 'img' ? 'An image' : 'A media source', one); local(k, line, one); }
     }
     const action = tidy(val(name === 'form' ? 'action' : 'formaction') || '');
     if ((SCHEME.test(action) || OTHER_HOST.test(action)) && !scripted(action)) add('form-action', line, `This form sends what is typed to ${plain(hostOf(action), ADDRESS)}.`);
+    else if (action) local(k, line, action);
+    // A frame with a document of its own: that document is not part of what was read.
+    const framed = name === 'iframe' || name === 'embed' ? val('src') : name === 'object' ? val('data') : null;
+    if ((name === 'iframe' && val('srcdoc') !== null) || /^data:/i.test(tidy(framed || ''))) {
+      if (++frames <= MAX_FRAMES) limits.push(`A frame on line ${line} carries its own document, which was not read.`);
+    }
 
     const labelable = name === 'select' || name === 'textarea' || (name === 'input' && !UNLABELLED_INPUTS.has(said('type').toLowerCase()));
     if (labelable && !(open.get('label') || said('aria-label') || said('aria-labelledby') || said('title'))) fields.push({ k, line, id });
@@ -500,6 +593,9 @@ function check(html, options) {
       case 'link': {
         const rels = words(said('rel').toLowerCase());
         if (rels.some((rel) => LOADING_RELS.has(rel))) loads(line, 'A linked file', href || '');
+        else if (rels.some((rel) => rel === 'dns-prefetch' || rel === 'preconnect') && outside(jump)) {
+          add('external-resource', line, `A link element names another host (${plain(jump, ADDRESS)}). The preview does not contact it, and a visitor's browser would ask for that name or connect to it.`);
+        }
         if (rels.includes('canonical')) {
           if (++canonicals > 1) add('canonical', line, `The page has more than one canonical address: ${quote(k)}.`);
           if (!/^https?:\/\/[^\\/]/i.test(tidy(href || ''))) add('canonical', line, `The canonical address is not a full http or https address: ${quote(k)}.`);
@@ -509,7 +605,8 @@ function check(html, options) {
       case 'meta': {
         const kind = said('name').toLowerCase(), property = said('property').toLowerCase(), content = val('content') || '';
         if (said('http-equiv').toLowerCase() === 'refresh') add('meta-refresh', line, 'This page asks the browser to load another address by itself.');
-        if (kind === 'robots' && content.toLowerCase().includes('noindex')) add('robots-noindex', line, 'This page asks search engines not to list it (noindex). Keep that only if you mean it.');
+        const robots = ROBOTS.has(kind) ? content.split(',').map((token) => token.trim().toLowerCase()).find((token) => token === 'noindex' || token === 'none') : null;
+        if (robots) add('robots-noindex', line, `This page asks search engines not to list it (${robots}). Keep that only if you mean it.`);
         if (kind === 'description') descriptions.push({ k, line, text: content });
         if (property === 'og:title' || property === 'og:description') {
           og.add(property);
@@ -527,37 +624,46 @@ function check(html, options) {
       }
     }
 
-    // A browser takes "/>" as the end only inside SVG and MathML.
+    // A label on something inside a link or a button names that link or button, and not itself.
+    if (said('aria-label') || said('title')) named++;
     f.named = named;
+    // A browser takes "/>" as the end only inside SVG and MathML.
     if (VOID.has(name) || (t.selfClosing && (foreign || name === 'svg' || name === 'math'))) { close(f); continue; }
     if (name === 'table') tables.push(f);
     stack.push(f);
     open.set(name, (open.get(name) || 0) + 1);
   }
-  while (stack.length) close(stack.pop()); // what the page never closed
+  // What the page never closed. Of a cut page, the part that was not read may close it.
+  if (!cut) while (stack.length) close(stack.pop());
+  if (frames > MAX_FRAMES) limits.push(`${frames - MAX_FRAMES} more frames carry their own documents, which were not read.`);
 
-  for (const r of refs) {
+  // Of a cut page, the id that a reference names may be in the part that was not read.
+  for (const r of cut ? [] : refs) {
     if (ids.has(r.ref)) continue;
     add('aria-reference', r.line, r.key === 'for'
       ? `A label names the id "${plain(r.ref, 40)}", and no element has that id: ${quote(r.k)}.`
       : `An ${r.key} attribute names the id "${plain(r.ref, 40)}", and no element has that id: ${quote(r.k)}.`);
   }
-  for (const j of jumps) {
-    let decoded = j.to;
-    try { decoded = decodeURIComponent(j.to); } catch { /* looked up as written */ }
-    const there = [j.to, decoded].some((id) => ids.has(id) || anchors.has(id));
-    // A browser scrolls to the top for "#top" when nothing has that id.
-    if (!there && j.to.toLowerCase() !== 'top') add('fragment-target', j.line, `A link points at "#${plain(j.to, 40)}", and nothing on the page has that id: ${quote(j.k)}.`);
+  const targets = new Map(); // one lookup for each target, however many links name it
+  for (const j of cut ? [] : jumps) {
+    if (!targets.has(j.to)) {
+      let decoded = j.to;
+      try { decoded = decodeURIComponent(j.to); } catch { /* looked up as written */ }
+      // A browser scrolls to the top for "#top" when nothing has that id.
+      targets.set(j.to, j.to.toLowerCase() === 'top' || [j.to, decoded].some((id) => ids.has(id) || anchors.has(id)));
+    }
+    if (!targets.get(j.to)) add('fragment-target', j.line, `A link points at "#${plain(j.to, 40)}", and nothing on the page has that id: ${quote(j.k)}.`);
   }
-  for (const c of fields) if (!(c.id && labelled.has(c.id))) add('control-label', c.line, `A form field has no label, aria-label or title: ${quote(c.k)}.`);
+  for (const c of fields) if (!(c.id && (cut || labelled.has(c.id)))) add('control-label', c.line, `A form field has no label, aria-label or title: ${quote(c.k)}.`);
 
-  if (!htmlSeen) add('html-lang', 1, 'The page has no html element, so it does not name its language.');
-  if (!h1) add('one-h1', 1, 'The page has no h1 heading.');
-  if (!mains) add('main-landmark', 1, 'The page has no main part.');
-  if (!viewports) add('viewport-zoom', 1, 'The page has no viewport line, so phones draw it zoomed out.');
+  const lacks = (rule, text) => { if (!cut) add(rule, 1, text); }; // what a cut page lacks may be in the part that was not read
+  if (!htmlSeen) lacks('html-lang', 'The page has no html element, so it does not name its language.');
+  if (!h1) lacks('one-h1', 'The page has no h1 heading.');
+  if (!mains) lacks('main-landmark', 'The page has no main part.');
+  if (!viewports) lacks('viewport-zoom', 'The page has no viewport line, so phones draw it zoomed out.');
 
   const heads = titles.filter((x) => x.head);
-  if (!titles.length) add('title', 1, 'The page has no title in its head.');
+  if (!titles.length) lacks('title', 'The page has no title in its head.');
   for (const x of titles) if (!x.head) add('title', x.line, `A title is outside the head: ${quote(x.k)}.`);
   for (const x of heads.slice(1)) add('title', x.line, `The page has more than one title: ${quote(x.k)}.`);
   if (heads.length) {
@@ -565,22 +671,82 @@ function check(html, options) {
     if (!text) add('title', heads[0].line, `The page title is empty: ${quote(heads[0].k)}.`);
     if (count(text) > 60) add('title-length', heads[0].line, `The page title has ${count(text)} characters, which is more than 60: ${quote(heads[0].k)}.`);
   }
-  if (!descriptions.length) add('meta-description', 1, 'The page has no meta description.');
+  if (!descriptions.length) lacks('meta-description', 'The page has no meta description.');
   for (const x of descriptions.slice(1)) add('meta-description', x.line, `The page has more than one meta description: ${quote(x.k)}.`);
   if (descriptions.length) {
     const first = descriptions[0], text = first.text.trim();
     if (!text) add('meta-description', first.line, `The meta description is empty: ${quote(first.k)}.`);
     if (count(text) > 160) add('meta-description-length', first.line, `The meta description has ${count(text)} characters, which is more than 160: ${quote(first.k)}.`);
   }
-  for (const key of ['og:title', 'og:description']) if (!og.has(key)) add('open-graph', 1, `The page has no ${key} meta element.`);
+  for (const key of ['og:title', 'og:description']) if (!og.has(key)) lacks('open-graph', `The page has no ${key} meta element.`);
   if (based) limits.push('This page has a base element, which changes where its addresses point, and the addresses were read as if it were not there.');
 
-  found.sort((a, b) => a.line - b.line || ORDER.get(a.rule) - ORDER.get(b.rule));
   const failed = new Set(found.map((x) => x.rule));
-  const findings = found.slice(0, MAX_FINDINGS).map(({ rule, line, text }) => ({ rule, group: RULES[ORDER.get(rule)].group, line, text }));
-  // The rules that passed are worked out from every finding, the listed and the left out.
-  if (found.length > MAX_FINDINGS) findings[MAX_FINDINGS - 1].text = `${found.length - MAX_FINDINGS + 1} more findings were left out of this list, and the rules listed as passed are still correct.`;
-  return { rulesVersion: RULES_VERSION, page, findings, passed: RULES.filter((r) => !failed.has(r.id)).map((r) => r.id), limits };
+  // Of a cut page a rule has passed only when nothing in the part that was not read can fail it.
+  const decided = new Set(cut ? [] : RULES.map((r) => r.id));
+  if (cut && htmlSeen) decided.add('html-lang'); // only the first html element is asked for a language
+  if (cut && !inHead) decided.add('title-length'); // only the first title of the head is measured
+  if (cut && descriptions.length) decided.add('meta-description-length'); // only the first description is measured
+  const rest = RULES.filter((r) => !failed.has(r.id)).map((r) => r.id);
+  return {
+    rulesVersion: RULES_VERSION, page, findings: listed(found), total: found.length, cut,
+    passed: rest.filter((id) => decided.has(id)), notRead: rest.filter((id) => !decided.has(id)), limits,
+  };
 }
 
-module.exports = { RULES_VERSION, RULES, SAYS, MAX_BYTES, check, tokenize };
+// A stylesheet file: what it would load from another site, and the local files it names that
+// the site does not have. Its addresses are read against the stylesheet's own folder.
+function checkStyle(css, options) {
+  const given = options && typeof options === 'object' ? options : {};
+  const file = typeof given.file === 'string' && given.file ? given.file : 'style.css';
+  const whole = typeof css === 'string' ? css : '';
+  const source = firstBytes(whole), cut = source.length < whole.length;
+  const limits = cut ? [`Only the first ${MAX_BYTES / 1024} KB of this stylesheet were read, so make the file smaller to have all of it checked.`] : [];
+  const site = siteOf(Array.isArray(given.files) ? given.files : [], file);
+  const folder = folderOf(file), lineAt = liner(source), found = [];
+  cssAddresses(source, (addr, at, ended) => {
+    const shown = () => plain(source.slice(at, at + 2 * QUOTE).split('\n')[0], QUOTE);
+    if (outside(addr)) return found.push({ rule: 'external-resource', line: lineAt(at), text: loadText('A style rule', addr) });
+    // An address that the end of the file cut short names no file yet.
+    const text = ended ? missing(addr, folder, site, shown) : null;
+    if (text) found.push({ rule: 'local-links', line: lineAt(at), text });
+  });
+  return { rulesVersion: RULES_VERSION, file, findings: listed(found), total: found.length, cut, limits };
+}
+
+// An SVG file: what in it would run, and what it would load from another site. It is read with
+// the tokenizer of the page, with "/>" as the end of any element.
+function checkSvg(svg, options) {
+  const given = options && typeof options === 'object' ? options : {};
+  const file = typeof given.file === 'string' && given.file ? given.file : 'image.svg';
+  const whole = typeof svg === 'string' ? svg : '';
+  const source = firstBytes(whole), cut = source.length < whole.length;
+  const limits = cut ? [`Only the first ${MAX_BYTES / 1024} KB of this picture were read, so make the file smaller to have all of it checked.`] : [];
+  if (/<!entity/i.test(source)) limits.push('This picture declares entities of its own, which were read as written and not put in their places.');
+  const { tokens, from, to, split } = scan(source, true);
+  if (cut && split) tokens.pop();
+  const found = [];
+  const quote = (k) => plain(source.slice(from[k], Math.min(to[k], from[k] + 2 * QUOTE)), QUOTE);
+  const styled = (css, lineOf) => cssAddresses(css, (addr, at) => { if (outside(addr)) found.push({ rule: 'external-resource', line: lineOf(at), text: loadText('A style rule', addr) }); });
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k], before = tokens[k - 1];
+    if (t.type === 'text' && before && before.type === 'start' && before.name === 'style' && !before.selfClosing) {
+      const lineAt = liner(t.text);
+      styled(t.text, (at) => t.line + lineAt(at) - 1);
+    }
+    if (t.type !== 'start') continue;
+    const { name, attrs, line } = t;
+    const val = (key) => (Object.hasOwn(attrs, key) ? attrs[key] : null);
+    if (name === 'script') found.push({ rule: 'script', line, text: `This picture has a script element: ${quote(k)}.` });
+    else if (Object.keys(attrs).some((key) => key.startsWith('on'))) found.push({ rule: 'script', line, text: `This picture has an element with an attribute that holds a script: ${quote(k)}.` });
+    else if (SCRIPT_ADDRESSES.some((key) => scripted(val(key) || ''))) found.push({ rule: 'script', line, text: `This picture has an address that runs a script: ${quote(k)}.` });
+    for (const [key, what] of SVG_LOADS.has(name) ? FETCHES.get(name) : []) {
+      const addr = tidy(val(key) || '');
+      if (outside(addr)) found.push({ rule: 'external-resource', line, text: loadText(what, addr) });
+    }
+    if (val('style')) styled(val('style'), () => line);
+  }
+  return { rulesVersion: RULES_VERSION, file, findings: listed(found), total: found.length, cut, limits };
+}
+
+module.exports = { RULES_VERSION, RULES, SAYS, MAX_BYTES, check, checkStyle, checkSvg, tokenize };
