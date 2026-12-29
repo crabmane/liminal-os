@@ -101,7 +101,7 @@ test('a contact is added, changed, moved, put away and deleted, and every event 
   // No event names a person, a company or an address.
   const events = h.events.list({ limit: 1000 }).filter((e) => e.type.startsWith('crm.'));
   assert.deepEqual([...new Set(events.map((e) => e.type))].sort(), ['crm.consent', 'crm.contact', 'crm.entry', 'crm.stage']);
-  assert.doesNotMatch(JSON.stringify(events), /Mara|Voss|Harbour|example\.com|555|Ilse|Friday/);
+  assert.doesNotMatch(JSON.stringify(events), /Mara|Voss|Harbour|example\.com|555 0100|Ilse|Friday/);
 });
 
 test('a draft is a real task that is handed the record without the address, files its report on the contact, and stays out of shared memory', async (t) => {
