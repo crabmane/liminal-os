@@ -3,7 +3,8 @@
 // saves them in the profile). A saved file never breaks the view: a bad value falls back.
 import { CLOCKS, WEATHERS, SEASON_CHOICES } from './atmosphere.mjs';
 
-export const PRESET_IDS = Object.freeze(['ps1', 'ps2', 'modern', 'lite', 'flat']);
+// 'auto' is the Cinematic look on a device with a graphics card and Enhanced PS2 on one without.
+export const PRESET_IDS = Object.freeze(['auto', 'cine', 'modern', 'ps2', 'ps1', 'lite', 'flat']);
 export const MODE_IDS = Object.freeze(['first', 'third', 'iso', 'top', 'free']);
 export const ACTIONS_LIST = Object.freeze([
   ['forward', 'Walk forward'], ['back', 'Walk back'], ['left', 'Step left'], ['right', 'Step right'],
@@ -50,7 +51,7 @@ export function validKeys(map) {
   return out;
 }
 export const VIEW_DEFAULTS = Object.freeze({
-  preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
+  preset: 'auto', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
   clock: 'local', weather: 'auto', season: 'auto', ambience: true, strange: false, streetLife: 'usual', overlay: 'none',
   keys: DEFAULT_KEYS,
 });

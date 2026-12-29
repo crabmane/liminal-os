@@ -23,11 +23,11 @@ const state = () => ({ format: city.FORMAT, seed: SEED, edits: city.emptyEdits()
 test('view choices: every field is checked, a bad value keeps the last good one', () => {
   const d = city.normalizePrefs();
   assert.deepEqual({ preset: d.preset, mode: d.mode, fov: d.fov, sensitivity: d.sensitivity, invertY: d.invertY, toggleSprint: d.toggleSprint, minimap: d.minimap, labels: d.labels, gamepad: d.gamepad },
-    { preset: 'ps2', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true });
+    { preset: 'auto', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true });
   assert.deepEqual(d.keys, city.DEFAULT_KEYS);
   assert.notEqual(d.keys.forward, city.DEFAULT_KEYS.forward, 'the key lists are copies');
   const bad = city.normalizePrefs({ preset: 'ultra', mode: 'vr', fov: 500, sensitivity: 2.5, invertY: 'yes', keys: { forward: ['w'] }, shell: 'rm' }, { ...d, fov: 90 });
-  assert.deepEqual({ preset: bad.preset, mode: bad.mode, fov: bad.fov, sensitivity: bad.sensitivity, invertY: bad.invertY }, { preset: 'ps2', mode: 'first', fov: 90, sensitivity: 5, invertY: false });
+  assert.deepEqual({ preset: bad.preset, mode: bad.mode, fov: bad.fov, sensitivity: bad.sensitivity, invertY: bad.invertY }, { preset: 'auto', mode: 'first', fov: 90, sensitivity: 5, invertY: false });
   assert.deepEqual(bad.keys, city.DEFAULT_KEYS);
   assert.equal(Object.hasOwn(bad, 'shell'), false);
   for (const junk of [null, 7, 'x', []]) assert.deepEqual(city.normalizePrefs(junk), d);

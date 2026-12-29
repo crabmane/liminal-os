@@ -5,7 +5,10 @@
 import { createRenderer, MESH, STRIDE } from './gl.mjs';
 import { project, clamp } from './math.mjs';
 import { createWorld, chunkOf } from './world.mjs';
-import { PRESETS, DEFAULT_PRESET, envAt, buildRoom, INDOOR, themedEnv, putPart, putDrops, SLOT_RGB } from './scene.mjs';
+import { PRESETS, DEFAULT_PRESET, AUTO, AUTO_LABEL, envAt, buildRoom, INDOOR, themedEnv, putPart, putDrops, SLOT_RGB } from './scene.mjs';
+import { fineRoom, fineFigure, fineSeated, fineBadge, finePart, dress, carLamps } from './cine/build.mjs';
+import { SHAPES } from './cine/meshes.mjs';
+import { createDetail, worthTrying, beatOf } from './cine/detail.mjs';
 import { createAmbience } from './ambience.mjs';
 import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
@@ -27,6 +30,8 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
+// The way a camera looks, as a line one unit long.
+const aheadOf = (cam) => { const v = [0, 1, 2].map((i) => cam.target[i] - cam.eye[i]), n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
 // Whether a building's name label anchored at (x, y) in a picture w by h stays clear of the corner that holds
 // the place name, the minimap and the figures, and of the row of buttons along the bottom. A label
 // is centred on its anchor and may be 200 px wide, so the corner counts 100 px wider than it is.
@@ -72,7 +77,7 @@ export function cityView(ctx) {
   bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'City view');
   const camButton = el('button', null, ''), mapButton = el('button', null, 'Map'), travelButton = el('button', null, 'Travel'), dirButton = el('button', null, 'Directory'), closeButton = el('button', null, 'Close city');
   const graphics = el('select'); graphics.setAttribute('aria-label', 'City graphics');
-  for (const p of [...Object.values(PRESETS), { id: FLAT, label: '2D map (lightest)' }]) { const o = el('option', null, p.label); o.value = p.id; graphics.append(o); }
+  for (const p of [{ id: AUTO, label: AUTO_LABEL }, ...Object.values(PRESETS), { id: FLAT, label: '2D map (lightest)' }]) { const o = el('option', null, p.label); o.value = p.id; graphics.append(o); }
   for (const b of [camButton, mapButton, travelButton, dirButton, closeButton]) b.type = 'button';
   // The question the map answers in colour, with its legend in words beside the picture.
   const overlayPick = el('select'); overlayPick.setAttribute('aria-label', 'Map overlay');
@@ -87,10 +92,10 @@ export function cityView(ctx) {
   const world = createWorld();
   const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: 0 }, free = { x: SPAWN.x, y: 70, z: SPAWN.z + 90, yaw: 0, pitch: -0.55 };
   const view = { zoom: ZOOM.start, back: 6, pan: [0, 0] };
-  const input = {}, padMemory = {}, dynamic = [];
+  const input = {}, padMemory = {}, crowd = SHAPES.map(() => []), dynamic = crowd[MESH.box]; // people and what is lit by the hour: plain boxes, or the finer shapes of the Cinematic look
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
-  const fleet = [[], [], [], []], TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for the four meshes, rebuilt every frame
+  const fleet = SHAPES.map(() => []), TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for each mesh, rebuilt every frame
   const paintRgb = (hex) => { if (!paints.has(hex)) paints.set(hex, hexRgb(hex)); return paints.get(hex); };
   let shownTraffic = 0, hadTraffic = false;
   // The air: the sky over the city now, its season, what falls from it, and the ambient sound.
@@ -140,7 +145,27 @@ export function cityView(ctx) {
   // tried, so the owner's choices are kept as they are and not taken for a device that cannot draw.
   const unsupported = () => tried && !renderer;
   const isFlat = () => prefs.preset === FLAT || unsupported();
-  const preset = () => PRESETS[prefs.preset] ?? PRESETS[DEFAULT_PRESET];
+  // The look in use. "Automatic" is Cinematic where a graphics card draws and Enhanced PS2 where the
+  // processor does. The Cinematic look takes a moment to be made, and a device may not be able to draw
+  // it at all: until it is ready, or for good, the city is drawn in the look that stands in for it.
+  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
+  const cannot = () => { if (prefs.preset !== AUTO) ctx.say('The Cinematic look cannot be drawn on this device, so the city is drawn as ' + PRESETS[look()].label + '.'); };
+  const wanted = () => (prefs.preset === AUTO ? (worthTrying(renderer?.name) && !fineNo ? 'cine' : DEFAULT_PRESET) : prefs.preset);
+  const look = () => { const id = wanted(); return id === 'cine' && !fineNow ? (prefs.preset === AUTO ? DEFAULT_PRESET : 'modern') : id; };
+  const preset = () => PRESETS[look()] ?? PRESETS[DEFAULT_PRESET];
+  function readyLook() {
+    const broke = fineNow && !fineNo && !!renderer.whyNotFine; if (broke) fineNo = true; // it was given up in the middle of a frame
+    const want = wanted() === 'cine' && !isFlat() && !fineNo;
+    if (want === fineNow) return;
+    if (!want) { renderer.fine?.(false); fineNow = false; beats = []; if (broke) cannot(); }
+    else {
+      const got = renderer.fine ? renderer.fine(true) : false;
+      if (got === 'wait') { layer.dataset.look = 'making'; return; }
+      if (!got) { fineNo = true; delete layer.dataset.look; cannot(); apply(); return; }
+      fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0, screen: beatOf(beats) ?? undefined });
+    }
+    layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
+  }
   const mode = () => (isFlat() ? 'top' : inside ? 'first' : prefs.mode);
   // What stops the walker: the room's walls and furniture inside, the city's buildings and props outside.
   // An imported model stops the walker like a box of its own size.
@@ -228,7 +253,7 @@ export function cityView(ctx) {
     for (const o of overlayPick.querySelectorAll('option')) o.toggleAttribute('selected', o.value === prefs.overlay);
     try { overlayPick.value = prefs.overlay; } catch { /* as above */ }
     if (shownOverlay !== prefs.overlay) { shownOverlay = prefs.overlay; refreshOverlay(); }
-    layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : prefs.preset;
+    layer.dataset.mode = mode(); layer.dataset.preset = isFlat() ? FLAT : look();
     if (shownPreset !== preset()) { shownPreset = preset(); world.set({ preset: shownPreset }); if (inside) inside.shown = false; }
     if (inside?.building) layer.dataset.inside = inside.building.id; else delete layer.dataset.inside;
     const space = inside ? inside.kind : above ? 'roof' : null;
@@ -236,10 +261,11 @@ export function cityView(ctx) {
   }
   // Change one or more choices, show them at once and save them in the profile.
   async function setPrefs(change, { save = true } = {}) {
+    if (Object.hasOwn(change, 'preset')) eased = false;
     prefs = normalizePrefs({ ...prefs, ...change }, prefs);
     apply(); envDue = 0;
     if (!save) return prefs;
-    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); apply(); }
+    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); if (eased) prefs = normalizePrefs({ ...prefs, preset: 'lite' }); apply(); }
     catch (e) { ctx.say(e.message); }
     return prefs;
   }
@@ -252,14 +278,15 @@ export function cityView(ctx) {
     ctx.say('Camera: ' + MODES.find((m) => m[0] === next)[1] + '.');
   }
   function setPreset(id) {
-    if (id !== FLAT && !Object.hasOwn(PRESETS, id)) return;
+    if (id !== FLAT && id !== AUTO && !Object.hasOwn(PRESETS, id)) return;
     if (id !== FLAT && unsupported()) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
     // The flat map has no inside and no rides: a ride under way is finished where it was going
     // (never left running to arrive later, in a room the map cannot show), and then the walker is
     // put on the street.
     if (id === FLAT) { endRide(); leave(true); }
     void setPrefs({ preset: id });
-    ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + PRESETS[id].label + '.');
+    if (id === 'cine' || id === AUTO) fineNo = false; // asked for: tried again
+    ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + (id === AUTO ? AUTO_LABEL : PRESETS[id].label) + '.');
   }
   async function load() {
     try {
@@ -629,6 +656,9 @@ export function cityView(ctx) {
   // The characters in view. Agents stand or sit where their recorded state puts them; passers-by
   // are scenery from the seed, grey and unnamed. shown is kept for the labels.
   let shown = [];
+  // A character and the light over its head, in the shapes of the look in use.
+  const putPerson = (x, y, z, yaw, rgb, step = 0, sits = false) => (fineNow ? (sits ? fineSeated : fineFigure)(crowd, x, y, z, yaw, rgb, step) : (sits ? seated : figure)(dynamic, x, y, z, yaw, rgb, step));
+  const putLight = (x, y, z, c) => (fineNow ? fineBadge(crowd, x, y, z, c) : badge(dynamic, x, y, z, c));
   // Where a character is drawn now: on its way if it is walking, else at its recorded place.
   const whereIs = (p) => { const w = walks.get(p.id), at = w ? walkAt(w.legs, w.gone) : null; return at ? { ...at, seated: false, stride: w.gone * 2.4 } : p.place; };
   function drawPeople(cam, now) {
@@ -637,8 +667,8 @@ export function cityView(ctx) {
       for (const p of people) {
         const at = whereIs(p);
         if (inside.kind !== 'room' || at.space !== 'room' || at.buildingId !== inside.building?.id) continue;
-        (at.seated ? seated : figure)(dynamic, at.x, 0, at.z, at.yaw, p.rgb, at.stride ?? 0);
-        if (BADGE[p.pose]) badge(dynamic, at.x, at.seated ? 1.72 : 2.02, at.z, BADGE[p.pose]);
+        putPerson(at.x, 0, at.z, at.yaw, p.rgb, at.stride ?? 0, at.seated);
+        if (BADGE[p.pose]) putLight(at.x, at.seated ? 1.72 : 2.02, at.z, BADGE[p.pose]);
         shown.push({ x: at.x, y: at.seated ? 1.9 : 2.2, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
       }
       return;
@@ -647,15 +677,15 @@ export function cityView(ctx) {
     for (const p of people) {
       const at = whereIs(p);
       if (at.space !== 'street' || Math.abs(at.x - fx) > SEE_PEOPLE || Math.abs(at.z - fz) > SEE_PEOPLE) continue;
-      figure(dynamic, at.x, 0.2, at.z, at.yaw, p.rgb, at.stride ?? 0);
-      if (BADGE[p.pose]) badge(dynamic, at.x, 2.22, at.z, BADGE[p.pose]);
+      putPerson(at.x, 0.2, at.z, at.yaw, p.rgb, at.stride ?? 0);
+      if (BADGE[p.pose]) putLight(at.x, 2.22, at.z, BADGE[p.pose]);
       shown.push({ x: at.x, y: 2.4, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
     }
     if (!prefs.passersBy || preset().props === false || !saved.seed) return;
     const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
     for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j, STREET_LIFE[prefs.streetLife])) {
       const at = passerAt(walker, seconds);
-      figure(dynamic, at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
+      putPerson(at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
     }
   }
   function drawLabels(cam, w, h) {
@@ -799,6 +829,8 @@ export function cityView(ctx) {
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
     if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!world.ready) return;
+    if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
+    if (renderer) readyLook();
     if (ride) {
       ride.t += dt;
       if (ride.t >= ride.plan.seconds) endRide();
@@ -844,16 +876,17 @@ export function cityView(ctx) {
       const cam = cameraFor({ mode: m, player, free, zoom: view.zoom, back: view.back, pan: view.pan, fov: prefs.fov, base: ride ? ride.y : above ? above.roof.y : 0 }, w / h, inside ? 0 : preset().radius);
       lastCam = cam;
       if (inside) {
-        if (!inside.shown) { renderer.spans?.(null); buildRoom(inside.room).forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
+        if (!inside.shown) { renderer.spans?.(null); const made = (fineNow ? fineRoom : buildRoom)(inside.room); made.forEach((data, i) => renderer.upload(i, data, data.length / STRIDE, 0)); renderer.lamps?.(made.lights ?? []); for (const id of models.keys()) renderer.stand?.(id, new Float32Array(0), 0); inside.shown = true; }
       } else {
         const around = world.around(cam.focus[0], cam.focus[1], cam.radius);
-        if (around.changed) { around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0)); renderer.spans?.(around.spans); }
+        if (around.changed) { around.meshes.forEach((mesh, i) => renderer.upload(i, mesh.data, mesh.count, 0)); renderer.spans?.(around.spans); renderer.lamps?.(around.lamps); }
       }
-      dynamic.length = 0;
+      for (const list of crowd) list.length = 0;
+      movedLamps.length = 0;
       // Layer 1 is people; layer 2 is what stands or drives in the street and is not part of a block: traffic, the monorail, lit signs.
       for (const list of fleet) list.length = 0;
       const street = fleet[MESH.box];
-      if (m !== 'first') figure(dynamic, player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
+      if (m !== 'first') putPerson(player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
       drawPeople(cam, now);
       // A train's tunnel: its lamps, fixed to the walls, pass the rider by.
       if (ride?.plan.kind === 'train' && inside) {
@@ -875,7 +908,7 @@ export function cityView(ctx) {
       layer.dataset.beacons = String(beacons);
       // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
       if (!inside) for (const e of strange) {
-        if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) figure(dynamic, e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE, 0);
+        if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) putPerson(e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE);
         else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (reduced() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
       }
       // The monorail: two beams on pillars over one street, a platform and a lift at each stop. Drawn
@@ -905,21 +938,25 @@ export function cityView(ctx) {
         const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
         const busOn = (cx) => { const cz = chunkOf(cam.focus[1]); for (let j = cz - 4; j <= cz + 4; j++) if (world.block(cx, j).props.some((p) => p.part === 'bus_stop' && !p.owner)) return true; return false; };
         for (const v of traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife])) {
-          putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
+          if (fineNow) { finePart(fleet, null, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) }); if (env.night > 0.2 && Math.hypot(v.x - cam.focus[0], v.z - cam.focus[1]) < 90) carLamps(movedLamps, v); }
+          else putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
           shownTraffic++;
         }
         // The monorail's cars ride over the traffic, one stream each way. The car a rider is in is not drawn: the rider looks out of it.
-        if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, reduced() ? 0 : now / 1000)) putPart(fleet, 'monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
+        if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, reduced() ? 0 : now / 1000)) (fineNow ? (...a) => finePart(fleet, null, ...a) : (...a) => putPart(fleet, ...a))('monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
       }
       layer.dataset.traffic = String(shownTraffic);
-      renderer.upload(MESH.box, new Float32Array(dynamic), dynamic.length / STRIDE, 1);
+      // The four plain solids in every look but the Cinematic one, which has all its shapes.
+      const kinds = fineNow ? SHAPES.length : MESH.cone + 1;
+      if (fineNow) { dress(dynamic); dress(street); }
+      for (let mesh = 0; mesh < (fineNow ? kinds : 1); mesh++) renderer.upload(mesh, new Float32Array(crowd[mesh]), crowd[mesh].length / STRIDE, 1);
       const inStreet = fleet.some((list) => list.length > 0);
-      if (inStreet || hadTraffic) for (let mesh = 0; mesh < fleet.length; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
+      if (inStreet || hadTraffic) for (let mesh = 0; mesh < kinds; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
       hadTraffic = inStreet;
       // Rain and snow fall around the camera out of doors. None in the lightest preset; under reduced motion they hang still.
       for (const list of drops) list.length = 0;
       const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], reduced() ? 0 : now / 1000, preset().drops ?? 260);
-      if (falling.length) putDrops(drops[MESH.box], falling, sky.fall === 'snow');
+      if (falling.length) putDrops(drops[MESH.box], falling, sky.fall === 'snow', fineNow ? 0.5 : 1);
       shownDrops = falling.length;
       if (shownDrops || hadDrops) renderer.upload(MESH.box, new Float32Array(drops[MESH.box]), drops[MESH.box].length / STRIDE, 3);
       hadDrops = shownDrops > 0;
@@ -927,7 +964,11 @@ export function cityView(ctx) {
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
       const air = themedEnv(env, THEMES[saved.edits?.theme]);
       const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
-      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off' });
+      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off',
+        ...(fineNow ? { now: now / 1000, hours: m === 'top' ? Math.min(16, Math.max(9, hours)) : hours, sky: m === 'top' ? null : sky, theme: THEMES[saved.edits?.theme], eye: cam.eye, forward: aheadOf(cam), half: cam.half, focus: cam.focus, aspect: w / h, zoomScale: 0.5 / Math.tan(prefs.fov * Math.PI / 360), indoor: inside ? { w: inside.room.w, d: inside.room.d, h: inside.room.h, wall: inside.room.wall } : null, lamps: movedLamps, level: detail.frame(dt) } : {}) });
+      // Left to choose for itself, the city goes back to the lighter look on a card that cannot keep up.
+      if (fineNow && !fineNo && prefs.preset === AUTO && detail.tooMuch) { fineNo = true; slowFor = 0; slowTold = false; ctx.say('Cinematic was too slow on this device, so the city is drawn as ' + PRESETS[DEFAULT_PRESET].label + ' again.'); }
+      if (fineNow) layer.dataset.detail = renderer.stats?.level ?? '';
       if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
     frames++;
@@ -941,15 +982,15 @@ export function cityView(ctx) {
       // A machine that stays slow is told once where the lighter choices are. Nothing is switched
       // for the owner. A hidden window draws slowly on purpose, so it does not count. The hint is
       // nobody's answer, so it waits for a quiet moment: it never replaces what an action just said.
-      if (!isFlat() && prefs.preset !== 'lite' && !doc.hidden && fps > 0 && fps < SLOW_FPS) {
-        if (++slowFor >= SLOW_SECONDS && !slowTold && (ctx.saidAgo?.() ?? Infinity) >= QUIET_MS) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS.lite.label}" and "2D map (lightest)" in its graphics list are lighter.`); }
+      if (!isFlat() && look() !== 'lite' && !doc.hidden && fps > 0 && fps < SLOW_FPS) {
+        if (++slowFor >= (fineNow && prefs.preset === AUTO ? 3 * SLOW_SECONDS : SLOW_SECONDS) && !slowTold && (ctx.saidAgo?.() ?? Infinity) >= QUIET_MS) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS[fineNow ? DEFAULT_PRESET : 'lite'].label}" and "${fineNow ? PRESETS.lite.label : '2D map (lightest)'}" in its graphics list are lighter.`); }
       } else slowFor = 0;
     }
   }
   const api = {
     active: () => active,
     // The walker's place and the view's state, for the panel and for tests.
-    where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : prefs.preset, webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside?.building ? inside.building.id : null, room: inside ? inside.room.kind : null, space: inside ? inside.kind : above ? 'roof' : null, on: above ? above.building.id : null, height: above ? above.roof.y : 0 }),
+    where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : look(), webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside?.building ? inside.building.id : null, room: inside ? inside.room.kind : null, space: inside ? inside.kind : above ? 'roof' : null, on: above ? above.building.id : null, height: above ? above.roof.y : 0 }),
     prefs: () => prefs,
     async open() {
       if (active) { focusView(); return; }
@@ -957,7 +998,7 @@ export function cityView(ctx) {
         tried = true;
         try { prefs = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { /* the defaults stand */ }
         try { renderer = (ctx.renderer ?? createRenderer)(canvas); } catch (e) { renderer = null; trouble.textContent = e.message; trouble.hidden = false; }
-        if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) prefs = normalizePrefs({ ...prefs, preset: 'lite' });
+        if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) { prefs = normalizePrefs({ ...prefs, preset: 'lite' }); eased = true; }
       }
       active = true; layer.hidden = false; apply();
       await load();
@@ -969,6 +1010,8 @@ export function cityView(ctx) {
     close() {
       if (!active) return;
       endRide(); leave(true);
+      // The look rests while the city is closed: its pictures are given back to the card, and the next opening looks afresh at how much detail this machine can carry.
+      if (fineNow) { renderer.fine?.(false); fineNow = false; detail = null; beats = []; layer.dataset.look = 'plain'; apply(); }
       active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); person.close(); game.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;

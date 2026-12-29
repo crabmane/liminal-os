@@ -179,11 +179,26 @@ city's log. Nothing costs anything.
 
 | Preset | For |
 |---|---|
+| Automatic | the default: Cinematic on a graphics card, Enhanced PS2 without one and on a Raspberry Pi |
+| Cinematic | sun shadows, sky and clouds, real surfaces, lamps that light the street, reflections; wants a graphics card, and steps its own detail up and down to suit it |
 | Retro PS1 | 240 lines, snapped vertices, dithered colour |
-| Enhanced PS2 | 448 lines; the default |
-| Modern atmospheric | the window's own size; wants a graphics card |
+| Enhanced PS2 | 448 lines |
+| Modern atmospheric | the window's own size, plain light; wants a graphics card |
 | Ultra-lightweight | 180 lines, no windows or street furniture, one block of view |
 | 2D map (lightest) | no 3D at all |
+
+Cinematic takes a few seconds to get ready the first time after the app starts. The city stays on
+the screen in a lighter look until then. If your device cannot draw it, the city says so and keeps
+the lighter look. If your graphics card is too slow for it, *Automatic* goes back to Enhanced PS2
+after a few seconds and tells you.
+
+![Cinematic by day](pictures/20-cinematic-day.jpg)
+![Cinematic at night in the rain](pictures/21-cinematic-night-rain.jpg)
+![A room in Cinematic](pictures/22-cinematic-room.jpg)
+![Late sun down a street](pictures/23-cinematic-dusk.jpg)
+
+These four were drawn by the city's own renderer at its fullest detail, without the window around
+them, on a machine that took seconds over each: they show the look, not its speed.
 
 If the city stays under 20 frames a second it tells you once where the lighter presets are, in a
 quiet moment, never on top of something it just told you. What
@@ -220,7 +235,7 @@ leaves the room. It has no people, rides to watch, sound or building tools.
 - **"This world's saved city could not be read"**: open City Hall and press **Start the city again
   from its seed**. The unreadable copy is kept in this world's file, and a backup of this world
   from before still holds the city as it was.
-- **The city is slow**: choose Ultra-lightweight or the 2D map in the graphics list.
+- **The city is slow**: choose Enhanced PS2, Ultra-lightweight or the 2D map in the graphics list.
 - **A model will not import**: the message says why. It must be a single `.glb` with everything
   inside the file.
 - **A layout will not load**: the message says which field was refused. Nothing was changed.

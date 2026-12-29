@@ -12,6 +12,11 @@ model, texture or sound from outside is used, and none is needed: a part is a sh
 four unit solids (box, wedge, eight-sided cylinder, six-sided cone) in flat colours. That is the
 PlayStation-era look the brief asks for, and it is why the whole kit is about 3,000 triangles.
 
+The Cinematic look (M20) draws the same parts finer, in the window only: its shapes are written in
+`src/ui/city/cine/meshes.mjs` and its surfaces are computed on the device by
+`src/ui/city/cine/bake.mjs`. Neither is a file from outside, and neither changes the kit, what is
+exported, or what a part's footprint blocks.
+
 ```
 src/core/city/meshes.mjs   the four unit solids, closed and wound outwards
 src/core/city/kit.mjs      the kit: one table of parts (name, size, solids, colours, collision)
