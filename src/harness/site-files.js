@@ -151,13 +151,18 @@ function resolve(workspace, folder, pathname, { limits } = {}) {
 }
 
 // The real path of a place that may not exist yet: its nearest existing parent's, then the rest as written.
+// That parent has to be a folder. Windows says of a place under a file only that it is not there.
 function realPlace(abs) {
   const rest = [];
   for (let at = abs; ; at = path.dirname(at)) {
-    try { return path.join(fs.realpathSync.native(at), ...rest); } catch (e) {
+    let real;
+    try { real = fs.realpathSync.native(at); } catch (e) {
       if (e.code !== 'ENOENT' || path.dirname(at) === at) throw e;
       rest.unshift(path.basename(at));
+      continue;
     }
+    if (rest.length && !fs.statSync(real).isDirectory()) throw Error('Not a folder.');
+    return path.join(real, ...rest);
   }
 }
 

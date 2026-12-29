@@ -69,7 +69,8 @@ const { server: sink, egress } = createEgressSink();
 // No Discord application ID unless a step gives one, whatever the shell has set.
 const launch = (env = {}) => _electron.launch({
   executablePath: TARGET.exe,
-  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
+  // A machine without a graphics card draws the 3D colony map with Chromium's software WebGL.
+  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port, '--enable-unsafe-swiftshader',
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_LOW_POWER: '0', LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
@@ -297,6 +298,90 @@ let app;
     panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === start.stage,
     { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(start), scaleOf(zoomed)],
       archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: start.stage, attempt: cam.attempt, windowHeldStill: cam.held });
+  }
+  // The same map in 3D, once the owner asks for it: the switch on the map draws the twelve districts
+  // with the graphics card, a press on an island is the flat map's own selection, a drag turns the
+  // colony, H puts it back, and V returns to the flat map with nothing 3D left on the page.
+  {
+    const lens = () => p.evaluate(() => {
+      const canvas = document.querySelector('.map3d-canvas'), box = canvas?.getBoundingClientRect();
+      const labels = [...document.querySelectorAll('.map3d-label')].map((l) => {
+        const r = l.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        return { id: l.dataset.district, at: [x, y].map((n) => Math.round(n * 10) / 10), hit: document.elementFromPoint(x, y)?.closest('.map3d-label')?.dataset.district ?? null };
+      });
+      return { touch: labels.length ? getComputedStyle(document.querySelector('.map3d-label')).touchAction : null, on: document.body.dataset.map3d ?? null, size: box ? [Math.round(box.width), Math.round(box.height)] : null, labels,
+        selected: document.querySelector('.map3d-label.current')?.dataset.district ?? null, flat: document.querySelector('#mall-map .district.selected')?.getAttribute('data-district') ?? null,
+        heading: document.querySelector('#panel h2')?.textContent ?? '', pressed: document.getElementById('map3d-toggle')?.getAttribute('aria-pressed') ?? null };
+    });
+    // How many colours the canvas itself shows, with everything else on the page left out. The page's
+    // content policy refuses a style handed to the screenshot, so the sheet is one the page made itself.
+    const colours = async () => {
+      const alone = (on) => p.evaluate((on) => {
+        const sheet = new CSSStyleSheet(); sheet.replaceSync('body *{visibility:hidden!important} .map3d-canvas{visibility:visible!important}');
+        document.adoptedStyleSheets = on ? [sheet] : [];
+        return getComputedStyle(document.querySelector('.tabbar')).visibility;
+      }, on);
+      const hidden = await alone(true), png = await p.locator('.map3d-canvas').screenshot().finally(() => alone(false));
+      if (hidden !== 'hidden') return -1; // the rest of the page would be counted too
+      return app.evaluate(({ nativeImage }, b64) => {
+        const bits = nativeImage.createFromBuffer(Buffer.from(b64, 'base64')).resize({ width: 240 }).toBitmap(), seen = new Set();
+        for (let i = 0; i < bits.length; i += 4) seen.add((bits[i] >> 4) << 8 | (bits[i + 1] >> 4) << 4 | bits[i + 2] >> 4);
+        return seen.size;
+      }, png.toString('base64'));
+    };
+    const moved = (a, b) => (a.labels.length && a.labels.length === b.labels.length ? Math.max(...a.labels.map((l, i) => Math.hypot(l.at[0] - b.labels[i].at[0], l.at[1] - b.labels[i].at[1]))) : NaN);
+    const before = await lens();
+    await p.locator('#map3d-toggle').click({ timeout: 10000 });
+    await p.waitForFunction(() => document.body.dataset.map3d === 'on' && document.querySelector('.map3d-label')?.style.transform, null, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const up = await lens(), seen = up.on === 'on' ? await colours() : 0;
+    await shot(p, 'accept-0-colony-3d');
+    // A hosted Windows or Mac machine may have no WebGL2 at all: then the flat map has to stay and say why.
+    const said = await p.evaluate(() => ({ notice: document.getElementById('notice')?.textContent ?? '', webgl2: !!document.createElement('canvas').getContext('webgl2') }));
+    const noCard = up.on === 'off' && process.platform !== 'linux' && !said.webgl2 && /cannot draw the 3D map/.test(said.notice) && !!before.flat;
+    let picked = up, turned = up, home = up, flat = up, wheeled = up, onLabel = up;
+    if (noCard) await p.evaluate(() => window.mall.call('displaySet', { map: 'flat' }));
+    else {
+      const isle = up.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
+      await p.mouse.click(isle[0], isle[1] - 34);
+      await p.waitForTimeout(300);
+      picked = await lens();
+      await p.mouse.move(isle[0], isle[1] - 34);
+      await p.mouse.down();
+      await p.mouse.move(isle[0] + 160, isle[1] - 10, { steps: 8 });
+      await p.mouse.up();
+      await p.waitForTimeout(1500);
+      turned = await lens();
+      await shot(p, 'accept-0-colony-3d-turned');
+      await p.keyboard.press('h');
+      await p.waitForTimeout(1500);
+      home = await lens();
+      // The wheel and a drag work on a name too, for the names lie over the picture. The drag begins on
+      // a district that is not the chosen one, and does not choose it.
+      const name = home.labels.find((l) => l.id === 'botanical')?.at ?? [0, 0];
+      await p.mouse.move(...name);
+      await p.mouse.wheel(0, -300);
+      await p.waitForTimeout(1500);
+      wheeled = await lens();
+      await p.keyboard.press('h');
+      await p.waitForTimeout(1500);
+      await p.mouse.down();
+      await p.mouse.move(name[0] + 120, name[1], { steps: 6 });
+      await p.mouse.up();
+      await p.waitForTimeout(1500);
+      onLabel = await lens();
+      await p.keyboard.press('h');
+      await p.waitForTimeout(600);
+      await p.keyboard.press('v');
+      await p.waitForFunction(() => document.body.dataset.map3d === 'off', null, { timeout: 10000 }).catch(() => {});
+      flat = await lens();
+    }
+    await click(p, '01 The Nexus');
+    check('The colony map turns 3D and back: twelve districts drawn by the graphics card, a press on an island selects it on both maps, a drag turns the colony and H puts it back',
+      noCard || (before.on === 'off' && before.size === null && up.on === 'on' && up.pressed === 'true' && up.labels.length === 12 && up.labels.every((l) => l.hit === l.id) && seen >= 100 &&
+      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 && moved(home, wheeled) > 20 && moved(home, onLabel) > 40 && onLabel.selected === 'engineering' && up.touch === 'none' &&
+      flat.on === 'off' && flat.size === null && flat.labels.length === 0 && flat.flat === 'engineering'),
+      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], said, colours: seen, wheeled: up.on === 'on' ? Math.round(moved(home, wheeled)) : null, onLabel: up.on === 'on' ? Math.round(moved(home, onLabel)) : null, touch: up.touch, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
   }
   // A district opens its existing tool over the colony map and goes back to it; E goes inside
   // where the district has a room, and C comes back out to that district.
@@ -1227,9 +1312,18 @@ let app;
     seal.first = await boardSays('Whole when last compared');
     const code = await noticeBoard.getByLabel('Code to keep outside this computer', { exact: true }).inputValue();
     seal.shape = /^\d+\.[0-9a-f]{64}$/.test(code);
-    const compare = async (text) => { await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).fill(text); await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click(); };
-    await compare(code); seal.same = await said('Same: the record up to event');
-    await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')); seal.different = await said('Different: the record up to event');
+    // The answer is on screen before the action ends, and a press while one is still running is dropped.
+    // The board is drawn again when it ends, so the next press waits until the field used here is gone.
+    const compare = async (text, answer) => {
+      const field = await noticeBoard.getByLabel('A code you kept earlier', { exact: true }).elementHandle();
+      await field.fill(text);
+      await noticeBoard.getByRole('button', { name: 'Compare with that code', exact: true }).click();
+      const heard = await said(answer);
+      await p.waitForFunction((x) => !x.isConnected, field, { timeout: 10000 });
+      return heard;
+    };
+    seal.same = await compare(code, 'Same: the record up to event');
+    seal.different = await compare(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0'), 'Different: the record up to event');
     await noticeBoard.getByRole('button', { name: 'Check the whole record now', exact: true }).click(); seal.whole = await said('The whole record matches its seal.');
     await p.evaluate(() => document.getElementById('seal-code')?.scrollIntoView({ block: 'center' })); // the panel may be drawn again meanwhile
     await shot(p, 'accept-2d3-record-seal');
@@ -1440,6 +1534,16 @@ let app;
   const caseFromLocal = (await p.locator('#map-toggle').textContent().catch(() => '')) === 'Colony map';
   if (caseFromLocal) await p.locator('#map-toggle').click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 10000 }).catch(() => {});
+  // Nothing of the map lies over a crew member's card: each of its buttons is what a press on its middle and on its foot reaches.
+  await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#inspect[data-kind="crew"] button', { timeout: 5000 }).catch(() => {});
+  const cardReach = await p.evaluate(() => ({ map: document.body.dataset.map, buttons: [...document.querySelectorAll('#inspect button')].map((b) => {
+    const r = b.getBoundingClientRect(), hit = (y) => b.contains(document.elementFromPoint(r.x + r.width / 2, y));
+    return [b.textContent, hit(r.y + r.height / 2) && hit(r.bottom - 2)];
+  }) })).catch((e) => ({ error: String(e), buttons: [] }));
+  await p.locator('#inspect').getByRole('button', { name: 'Close', exact: true }).click({ timeout: 3000 }).catch(() => {});
+  const cardGone = await p.evaluate(() => !document.getElementById('inspect').textContent).catch(() => false);
+  check('Every button of a crew member\'s card on the colony map can be pressed, and Close closes it', cardReach.map === 'colony' && cardReach.buttons.some(([name]) => name === 'Close') && cardReach.buttons.every(([, ok]) => ok) && cardGone, { ...cardReach, cardGone });
   const caseGo = async (id) => { await p.locator('#district-strip [data-district="' + id + '"]').click({ timeout: 10000 }).catch(() => {}); await p.waitForTimeout(150); };
   // Press something that redraws the panel, and wait for the redraw: the heading is a new element each time.
   const caseDo = async (sel) => {
@@ -2605,6 +2709,68 @@ let app;
       Object.values(parts).every(Boolean), { ...parts, wasFounded, tasks: [workBefore.tasks.length, workAfter.tasks.length] });
   } catch (e) {
     check('Executive Headquarters founds the organization and saves a record in the real window, starting no work', false, String(e));
+  }
+
+  // Your Room: a lamp is put down with the pointer and taken back with Undo, the PC is started, a scripted
+  // agent is written to from its chat and answers through an ordinary recorded task, a note is kept, and
+  // leaving gives the station back. Whatever this computer can draw, the 2D view is used for the pointer.
+  try {
+    const roomNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'homeState'));
+    const before = await roomNow(), crewNow = await hrState(), who = crewNow.agents.find(a => a.scripted && a.state === 'idle') ?? crewNow.agents.find(a => a.scripted);
+    if (!who) throw Error('This run has no scripted agent to write to.');
+    await p.locator('#home-open').click({ timeout: 10000 });
+    await p.waitForSelector('#home-layer[data-ready="yes"]', { timeout: 15000 });
+    const firstLook = await p.evaluate(() => document.getElementById('home-layer').dataset.look);
+    await p.locator('.home-bar button', { hasText: /^2D$/ }).click();
+    await shot(p, 'your-room');
+    await p.locator('.home-bar .home-main').click();
+    await p.locator('[data-key="group-lights"]').click();
+    await p.locator('[data-part="lamp_floor"]').click();
+    const plan = await p.locator('.home-flat').boundingBox();
+    await p.mouse.move(plan.x + plan.width * 0.5, plan.y + plan.height * 0.7);
+    await p.mouse.click(plan.x + plan.width * 0.5, plan.y + plan.height * 0.7);
+    await p.waitForFunction((n) => document.querySelectorAll('.home-here button').length === n + 1, before.room.things.length, { timeout: 10000 });
+    const placed = await roomNow(), lamp = placed.room.things.at(-1);
+    await shot(p, 'your-room-decorating');
+    await p.locator('.home-bar button', { hasText: 'Undo' }).click();
+    await p.waitForFunction((n) => document.querySelectorAll('.home-here button').length === n, before.room.things.length, { timeout: 10000 });
+    await p.locator('.home-bar button', { hasText: 'Use the PC' }).click();
+    await p.locator('.home-pc').waitFor({ state: 'visible', timeout: 10000 });
+    await p.keyboard.press('Space');
+    await p.locator('.home-pc .pc-icon', { hasText: 'Switchboard' }).dblclick({ timeout: 10000 });
+    await p.locator('.home-pc button', { hasText: who.name }).first().click({ timeout: 10000 });
+    const warned = await p.locator('.home-pc', { hasText: 'it plays a fixed demo and does not read your words' }).count();
+    const words = 'Good evening from <b>my room</b>';
+    await p.locator('.home-pc [data-app="chat"] textarea').fill(words);
+    await p.keyboard.press('Enter');
+    const answer = p.locator('.home-pc [role="log"]', { hasText: 'No model was used' }), yes = p.locator('.home-pc button', { hasText: 'Approve this write' });
+    for (let i = 0; i < 100 && !(await answer.count()); i++) { if (await yes.count()) await yes.first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(200); }
+    const said = await p.locator('.home-pc [role="log"]').innerText();
+    await shot(p, 'your-room-chat');
+    const after = await hrState(), task = after.tasks.find(t => t.title.startsWith('Room chat: Good evening'));
+    // The button that had the focus is gone with the question; Escape still closes the chat.
+    await p.keyboard.press('Escape');
+    const chatClosed = await p.locator('.home-pc [data-app="chat"]').count() === 0;
+    await p.locator('.home-pc .pc-icon', { hasText: 'Notes' }).dblclick({ timeout: 10000 });
+    await p.locator('.home-pc [data-app="notes"] textarea').fill('Water the plant.');
+    await p.locator('.home-pc [data-app="notes"] input[aria-label="Title"]').fill('To do');
+    await p.waitForFunction(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'homeState')).notes.some(n => n.title === 'To do' && n.text === 'Water the plant.'), null, { timeout: 10000 });
+    await p.locator('.home-pc button', { hasText: 'Stand up' }).last().click();
+    await p.locator('.home-bar .home-leave').click({ timeout: 10000 });
+    await p.locator('#home-layer').waitFor({ state: 'hidden', timeout: 10000 });
+    const parts = {
+      placed: placed.room.things.length === before.room.things.length + 1 && lamp.part === 'lamp_floor',
+      undone: (await roomNow()).room.things.length === before.room.things.length,
+      labelled: warned > 0,
+      asked: said.includes(words),
+      answered: /No model was used/.test(said) && task?.status === 'done' && task.agentId === who.id,
+      chatClosed,
+      stationBack: await p.evaluate(() => !document.querySelector('main.station > [inert]') && document.activeElement?.id === 'home-open'),
+    };
+    check('Your Room takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', Object.values(parts).every(Boolean), { ...parts, firstLook });
+  } catch (e) {
+    check('Your Room takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', false, String(e));
+    await p.evaluate(() => document.querySelector('.home-leave')?.click()).catch(() => {});
   }
 
   // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As

@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
 import { avatarSprite, stamp } from '../src/ui/sprites.mjs';
+import { commandPanel } from '../src/ui/command-panel.mjs';
 
 const require = createRequire(import.meta.url);
 const { HarnessHub } = require('../src/harness/desktop.js');
@@ -104,4 +105,26 @@ test('Command Mode creates a crew, queues a task, shows the approval and the ava
   const project = actions.harnessState().projects[0];
   assert.ok(fs.existsSync(path.join(root, 'harness', 'workspaces', project.folder, 'colony-log.md')));
   assert.ok(!calls.includes('staffSummary'), 'no storefront, no Staff Tower call');
+});
+
+test('Command Mode says when the runner waits because the disk takes no writes', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-cmd-'));
+  const hub = new HarnessHub({ send: () => {} });
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const actions = hub.actions(() => ({ id: 'w1', root, paused: false }));
+  const { harness, runner } = hub.open('w1', root);
+  const agent = harness.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'Done.' }] } });
+  const project = harness.createProject({ name: 'Garden' });
+  const { document } = parseHTML('<!doctype html><html><body></body></html>');
+  const node = (tag, text, attrs = {}) => { const el = document.createElement(tag); if (text != null) el.textContent = text; for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const group = (...els) => { const d = node('div'); d.append(...els); return d; };
+  const page = async () => (await commandPanel({ call: async (name, ...args) => actions[name](...args), act() {}, say() {}, open() {}, node, button: (label) => node('button', label), row: group, box: group, text: (s) => node('p', s) })).textContent;
+  assert.doesNotMatch(await page(), /could not save/);
+  harness.createTask({ projectId: project.id, agentId: agent.id, title: 'T', goal: 'G' });
+  harness.db.exec('PRAGMA query_only=1');
+  runner.schedule();
+  await new Promise((resolve) => setImmediate(resolve));
+  const said = await page();
+  harness.db.exec('PRAGMA query_only=0');
+  assert.match(said, /This world could not save to its database \(attempt to write a readonly database\)\. What was about to start waits, and is tried again every few seconds\./);
 });

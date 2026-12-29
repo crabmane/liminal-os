@@ -355,6 +355,77 @@ test('a restart re-runs an interrupted read but never repeats an interrupted wri
   assert.deepEqual(again.events.list().filter(e => e.type === 'harness.recovered').map(e => e.data), [{ tasks: 1 }]);
 });
 
+// A full disk refuses writes. query_only makes SQLite refuse every write of this connection in the
+// same way, on every system; the runner's timers are moved by hand.
+const refuse = (h, on) => h.db.exec(`PRAGMA query_only=${on ? 1 : 0}`);
+const turns = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
+const REFUSED = /^This world could not save to its database \(attempt to write a readonly database\)\. What was about to start waits, and is tried again every few seconds\.$/;
+
+test('a task whose first write is refused waits a tick, is told of once, and starts when writes work again', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Ada', provider: scripted({ say: 'Done.' }) });
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'T', goal: 'G' });
+  const said = []; r.onProblem = words => said.push(words);
+  // Without the wait the tries follow each other and nothing else gets a turn: stop those at 5,000.
+  let tries = 0; const loop = r.loop;
+  r.loop = function (...args) { return ++tries > 5000 ? new Promise(() => {}) : loop.apply(this, args); };
+  refuse(h, true);
+  assert.equal(r.start(), true);
+  await turns();
+  assert.equal(tries, 1, 'one try, and the event loop goes on');
+  assert.equal(h.task(task.id).status, 'queued');
+  assert.match(r.status().problem, REFUSED);
+  let idle = false; r.idle().then(() => { idle = true; });
+  for (let i = 0; i < 5; i++) r.schedule(); // other work in the window asks again and again
+  await turns();
+  assert.equal(tries, 1);
+  for (let i = 2; i <= 4; i++) { t.mock.timers.tick(1500); await turns(); assert.equal(tries, i, 'one try a tick'); }
+  assert.deepEqual([said.length, idle], [1, false], 'said once; work that waits for the disk is not over');
+  assert.match(said[0], REFUSED);
+  refuse(h, false);
+  t.mock.timers.tick(1500); await turns();
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'done');
+  assert.deepEqual([r.status().problem, said.length, tries, idle], [null, 1, 5, true]);
+});
+
+test('a due schedule or a look whose write is refused waits too, and ends neither the runner nor its timer', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  for (const how of [{ schedule: { every: 5 } }, { trigger: { on: 'file.changed' } }]) {
+    const { h, r, project } = world(t);
+    const flow = h.automation.create({ name: 'Keep', projectId: project.id, steps: [{ id: 'keep', kind: 'archive' }], ...how });
+    h.run('UPDATE workflows SET next_run_at=1 WHERE next_run_at IS NOT NULL');
+    const said = []; r.onProblem = words => said.push(words);
+    refuse(h, true);
+    assert.equal(r.start(), true);
+    for (let i = 0; i < 3; i++) { t.mock.timers.tick(1500); await turns(); }
+    assert.match(r.status().problem, REFUSED);
+    assert.equal(said.length, 1);
+    refuse(h, false);
+    t.mock.timers.tick(1500); await turns();
+    assert.equal(r.status().problem, null);
+    if (how.schedule) assert.equal(h.automation.runs({ workflowId: flow.id }).length, 1);
+    else assert.ok(h.automation.watch(flow.id).lastLook);
+    r.close();
+    assert.equal(r.status().problem, null);
+  }
+});
+
+test('an error that is not the database\'s waits a tick as well, and is not called a full disk', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Ada', provider: scripted({ say: 'Done.' }) });
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'T', goal: 'G' });
+  let tries = 0; const loop = r.loop;
+  r.loop = function (...args) { return ++tries === 1 ? Promise.reject(Error('/home/someone/private')) : loop.apply(this, args); };
+  assert.equal(r.start(), true);
+  await turns();
+  assert.deepEqual([tries, r.status().problem], [1, 'A task could not go on because of an unexpected error. What was about to start waits, and is tried again every few seconds.']);
+  t.mock.timers.tick(1500); await turns(); await r.idle();
+  assert.deepEqual([tries, h.task(task.id).status, r.status().problem], [2, 'done', null]);
+});
+
 test('only one runner executes a world at a time', t => {
   const dir = tmp(t);
   const h = new Harness(dir);

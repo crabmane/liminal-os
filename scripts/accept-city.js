@@ -665,6 +665,25 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   check('Company Headquarters opens the real Executive Headquarters panel', hq, { heading: await p.locator('#panel h2').first().textContent().catch(() => '') });
   await p.locator('.city-bar button', { hasText: 'Close city' }).click();
   check('“Close city” gives the map back', await p.evaluate(() => document.getElementById('city-layer').hidden && document.getElementById('city-open').getAttribute('aria-pressed') === 'false'));
+  // The owner's own room, reached from the Home of the Residential District: the same renderer draws it in
+  // 3D (or the 2D view stands in where there is no WebGL), a lamp that is switched off makes the picture
+  // darker, and leaving comes back to the city.
+  try {
+    const bright = async () => { const png = (await p.screenshot({ clip: await p.locator('.home-stage').boundingBox() })).toString('base64'); return p.evaluate(async (data) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode(); const c = document.createElement('canvas'); c.width = 200; c.height = 120; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 200, 120); const d = g.getImageData(0, 0, 200, 120).data; let sum = 0; const seen = new Set(); for (let i = 0; i < d.length; i += 4) { sum += d[i] + d[i + 1] + d[i + 2]; seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); } return { light: Math.round(sum / (200 * 120 * 3) * 10) / 10, colours: seen.size }; }, png); };
+    await p.locator('#home-open').click({ timeout: 10000 });
+    await p.waitForSelector('#home-layer[data-ready="yes"]', { timeout: 15000 });
+    await p.waitForTimeout(700);
+    const look = await p.evaluate(() => document.getElementById('home-layer').dataset.look), lit = await bright();
+    const room = (await call(p, 'homeState')).value.room, lamps = room.things.filter((t) => /^(lamp|lantern|light)/.test(t.part));
+    await shot(p, 'your-room-3d');
+    await p.locator('.home-bar .home-main').click();
+    for (const t of lamps) { await p.locator(`[data-thing="${t.id}"]`).click({ timeout: 5000 }); await p.locator('.home-card [data-key="switch"]').click({ timeout: 5000 }); await p.waitForFunction((id) => document.querySelector('.home-card [data-key="switch"]')?.textContent === 'Switch on', t.id, { timeout: 5000 }); }
+    await p.locator('.home-bar .home-main').click(); await p.waitForTimeout(500);
+    const dark = await bright();
+    await p.locator('.home-bar .home-leave').click();
+    const back = await p.evaluate(() => document.getElementById('home-layer').hidden && !document.querySelector('main.station > [inert]'));
+    check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', look === (FLAT_RUN ? '2d' : '3d') && lamps.length > 0 && lit.colours > 30 && dark.light < lit.light * 0.93 && back, { look, lamps: lamps.length, lit, dark, back });
+  } catch (e) { check('Your own room is drawn, goes dark with its lamps, and lets the owner out again', false, String(e)); }
   check('No page error after the relaunch', errors.length === 0, errors);
   await closeApp(app);
 
@@ -751,6 +770,69 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
       Object.values(looks).every((r) => r.differ === 0 && r.sameSize && r.colours >= 12 && r.dots > 10000), looks);
     await p.evaluate((was) => { const root = document.documentElement; if (was === null) delete root.dataset.motion; else root.dataset.motion = was; }, motion);
     check('No page error while the two pictures were compared', late.length === 0, late);
+  }
+
+  // ---- M20: the Cinematic look -------------------------------------------------------------------------
+  // Asked for by name, because "Automatic" leaves it to graphics cards and most runs have none. A
+  // device without floating-point pictures keeps the lighter look and says so: that is a pass too,
+  // but only there.
+  if (webgl) {
+    const drew = [];
+    p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && /webgl|gl_invalid|shader|framebuffer/i.test(m.text()) && !/ReadPixels/.test(m.text())) drew.push(m.text().slice(0, 300)); });
+    // The hour is chosen in City controls, as an owner does.
+    const at = async (clock) => {
+      await p.locator('.city-bar button', { hasText: 'Directory' }).click();
+      await p.locator('#city-set-clock').waitFor({ timeout: 10000 });
+      await p.locator('#city-set-clock').selectOption(clock);
+      await p.locator('#city-layer canvas:not([hidden])').first().focus();
+      await p.keyboard.press('Home');
+    };
+    // The picture as it stands: how bright it is as a whole, how many colours it has, its brightest dots.
+    const look = () => p.evaluate(() => new Promise((done) => {
+      const canvas = document.querySelector('#city-layer canvas.city-canvas');
+      requestAnimationFrame(() => {
+        const copy = document.createElement('canvas'); copy.width = 320; copy.height = 180; const g = copy.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0, 320, 180);
+        const d = g.getImageData(0, 0, 320, 180).data, colours = new Set(), light = [];
+        for (let i = 0; i < d.length; i += 4) { colours.add(d[i] >> 2 << 12 | d[i + 1] >> 2 << 6 | d[i + 2] >> 2); light.push(0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2]); }
+        light.sort((a, b) => a - b); done({ mean: Math.round(light.reduce((a, b) => a + b, 0) / light.length), brightest: Math.round(light[Math.floor(light.length * 0.995)]), colours: colours.size, width: canvas.width, height: canvas.height });
+      });
+    }));
+    await at('noon');
+    const float = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), ok = !!g?.getExtension('EXT_color_buffer_float'), e = g?.getExtension('WEBGL_debug_renderer_info'), renderer = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : null; g?.getExtension('WEBGL_lose_context')?.loseContext(); return { ok, renderer }; });
+    const waited = Date.now();
+    await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('cine');
+    // The first frame after the choice says whether the look is being made; until then nothing can be told from its absence.
+    await p.waitForFunction(() => ['making', 'fine'].includes(document.getElementById('city-layer').dataset.look) || document.getElementById('city-layer').dataset.preset === 'cine', null, { timeout: 30000 }).catch(() => {});
+    const meanwhile = await city(p);
+    await p.waitForFunction(() => { const d = document.getElementById('city-layer').dataset; return d.look === 'fine' || (d.look === undefined && d.preset === 'modern'); }, null, { timeout: 240000 }).catch(() => {});
+    const made = await city(p), seconds = Math.round((Date.now() - waited) / 100) / 10;
+    if (float.ok) {
+      check('Cinematic is made while the city stays on screen, and then draws it', meanwhile.preset !== 'flat' && made.look === 'fine' && made.preset === 'cine', { meanwhile: meanwhile.preset, look: made.look, preset: made.preset, seconds, renderer: float.renderer });
+      await p.waitForTimeout(8000);
+      const day = await look(), then = await city(p); await shot(p, 'city-20-cinematic-day');
+      // With nothing moving, one frame is as good as the next: how much a dot changes from frame to frame, of 255.
+      const motion = await p.evaluate(() => { const root = document.documentElement, was = root.dataset.motion ?? null; root.dataset.motion = 'reduce'; return was; });
+      await p.waitForTimeout(8000);
+      const trembles = await p.evaluate(() => new Promise((done) => {
+        const canvas = document.querySelector('#city-layer canvas.city-canvas'), copy = document.createElement('canvas'); copy.width = canvas.width; copy.height = canvas.height;
+        const g = copy.getContext('2d', { willReadFrequently: true }); let was = null, n = 0, sum = 0;
+        const step = () => {
+          g.drawImage(canvas, 0, 0); const d = g.getImageData(0, 0, copy.width, copy.height).data;
+          if (was) { let far = 0; for (let i = 1; i < d.length; i += 4) far += Math.abs(d[i] - was[i]); sum += far / (d.length / 4); n++; }
+          was = d; if (n >= 6) done(Math.round(sum / n * 100) / 100); else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }));
+      check('A still view stands still: its edges are smoothed over many frames without trembling', trembles < 0.8, { trembles });
+      await p.evaluate((was) => { const root = document.documentElement; if (was === null) delete root.dataset.motion; else root.dataset.motion = was; }, motion);
+      await at('night'); await p.waitForFunction(() => Number(document.getElementById('city-layer').dataset.night) > 0.9, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(8000);
+      const night = await look(); await shot(p, 'city-21-cinematic-night');
+      check('Its noon is bright and its night is dark with lights in it', day.mean > 60 && day.colours > 300 && night.mean < day.mean * 0.75 && night.brightest > night.mean * 2 && night.colours > 150, { day, night, detail: then.detail, fps: then.fps });
+      await p.locator('.city-bar select[aria-label="City graphics"]').selectOption('ps2');
+      await p.waitForFunction(() => document.getElementById('city-layer').dataset.look === 'plain', null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
+      const back = await look(), plain = await city(p);
+      check('Back to Enhanced PS2 at once, with no page error and no complaint from the graphics driver', plain.preset === 'ps2' && back.colours > 20 && back.height === 448 && drew.length === 0 && late.length === 0, { preset: plain.preset, back, drew: drew.slice(0, 4), late });
+    } else check('Cinematic is not possible on this device: the city keeps a lighter look and says so', made.preset === 'modern' && process.platform !== 'linux', { preset: made.preset });
   }
   await closeApp(app);
 })().catch((e) => { console.error(e); failures.push('the run itself'); }).finally(() => {

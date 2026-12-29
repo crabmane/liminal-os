@@ -221,6 +221,8 @@ test('a page task of a scripted agent is labelled as one in every place, and the
   await page.press('Open Shop');
   page = await draw();
   assert.ok(page.names.includes('Send Shop for review'));
+  // Three notes go and each may be cut, and the form says both, as the Media Studio's does.
+  assert.ok(page.text.includes('handed the brief and your three newest active brand notes from headquarters, each shortened if it is long, as quoted data'));
   type(page.field('Request for the pages of Shop'), 'x'.repeat(600));
   await page.press('Ask for the pages of Shop');
   // The owner is told how much of the brief the agent was given.

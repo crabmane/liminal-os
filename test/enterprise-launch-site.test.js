@@ -93,7 +93,7 @@ test('the launch page: an approved wording, a page an agent writes under approva
   assert.deepEqual([s.exportTo(site.id, dest, site.revision).files, fs.readFileSync(path.join(dest, 'index.html'), 'utf8')], [2, PAGE]);
 
   // 4. Every piece of this is in the one record: tasks, approvals, and the use the tasks made.
-  assert.deepEqual(h.tasks({ limit: 10 }).map((x) => [x.title, x.status]).sort(), [['Draft: The chart is out', 'done'], ['Site: Launch page', 'done']]);
+  assert.deepEqual(h.tasks({ limit: 10 }).map((x) => [x.title, x.status]).sort(), [['Campaign Desk: a draft of a post', 'done'], ['Site: Launch page', 'done']]);
   assert.deepEqual(h.office.history().map((d) => [d.tool, d.status, d.taskTitle]).sort(), [['write_file', 'used', 'Site: Launch page'], ['write_file', 'used', 'Site: Launch page']]);
   const types = h.events.list({ limit: 1000 }).map((e) => e.type);
   for (const type of ['campaign.proposal', 'campaign.piece', 'site.task', 'site.checked', 'site.previewed', 'site.saved', 'site.exported', 'approval.decided', 'step.model']) assert.ok(types.includes(type), type);

@@ -495,12 +495,17 @@ makes a run bolder: a run that starts by itself asks for every approval that a r
 asks for, needs autonomy level 4 of each of its agents, and waits while Stop All is on.
 
 - **A changed file or folder** inside the project's own workspace. The app looks every ten seconds
-  or so; it does not depend on the system's file events. The first look only takes the starting
+  or so, less often when many workflows are watched (the page says how often); it does not depend
+  on the system's file events. The first look only takes the starting
   point. A change has to look the same twice before it starts anything, so a file that is still
   being written starts nothing yet. Files up to 5 MB are compared by their contents, larger ones by
-  size and date. Links and `.git` are passed over; over 500 files is a problem said in words.
-- **A new commit** in the project's repository on this computer. Rewritten history starts one run
-  and says so. A commit made by a workflow's own step starts nothing.
+  size and date. Links and `.git` are passed over; over 500 files is a problem said in words, and
+  then none of them is read. A folder of too many folders is tried again about every five minutes.
+  A file or folder whose name the app cannot read is said on the page; the others are watched.
+- **A new commit** in the project's repository on this computer. When the last commit seen is not
+  part of the current branch, one run starts and says that: another branch was switched to, or the
+  history was rewritten, and the app does not claim to know which. A commit made by a workflow's own
+  step starts nothing.
 - **A call** to an address on 127.0.0.1. The app's window answers it after the owner presses
   *Listen for calls*, until they stop it, change the world or close the app; with the app closed,
   `harness serve` answers. The window's server knows a workflow's own address and nothing else of
@@ -508,11 +513,18 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   its own, shown once and kept only as a hash; it opens nothing else, and the harness's own token
   does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
   answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
-  is refused, and a body is JSON of at most 64 KB.
+  is refused, and a body is JSON of at most 64 KB and at most 64 levels of lists and records.
+- **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
+  that have missed their turn look first. What changed while the app was closed starts its own
+  workflow and is not taken as the new starting point.
+- **When the disk takes no more writes,** what was about to start waits. The runner says so once and
+  tries again every few seconds.
 - **What came in is data.** File names, commit subjects and the body of a call reach the run as a
-  quoted block of at most 4,000 characters, with key-like strings, control characters and hidden
-  characters taken out, and with no line that can end the quotation. The contents of a changed file
-  are not in it. No event holds a name, a subject, a body or a secret.
+  quoted block of at most 4,000 characters, of which an agent is shown at most the first 1,500,
+  with control characters and hidden characters taken out, and with no line that can end the
+  quotation. Key-like strings, the tokens kept in this world's folder and the secrets of its
+  workflows are masked before anything is kept in the database and before anything is cut. The
+  contents of a changed file are not in it. No event holds a name, a subject, a body or a secret.
 - **A workflow does not start itself.** Every run in a project takes a new starting point for that
   project's file and commit watches, so what the run wrote starts nothing. The cost is said on the
   page: what the owner changes during a run starts nothing either.
@@ -543,7 +555,7 @@ the one it depends on is verified.
 | 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
-| 6 | CRM (6a, done); ledger (6b, done); campaigns (6c, done); media queue (open) | A limit pauses real work; nothing is sent or published without approval |
+| 6 | CRM (6a, done); ledger (6b, done); campaigns (6c, done); media records and approvals (6d-1, done), export queue (6d-2, open) | A limit pauses real work; nothing is sent or published without approval |
 | 7 | Engineering and web production flows | A site preview is built locally and checked |
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
@@ -1009,6 +1021,91 @@ test was run with the fix set aside and failed, whole file by whole file against
 before the review (`ledger.js`, `index.js`, `backup.js`, `campaigns.js`, `cli.js`, the two
 pages with `names.mjs`) and again for the two changes made while joining. Not run: Windows and
 macOS, which the hosted checks of the pull request run.
+
+### 6d-1 · Media Studio: texts written here, files made elsewhere, one approval for exactly one of them (done at source and window level, 2026-12-29)
+
+The brief asks for scripts, storyboards, subtitles, carousels, images, video and voice. This app
+connects to nothing that makes a picture, a video or a voice, and says so on the page with what
+each would need. What it does is real: it keeps the texts, takes in the files, and binds the
+owner's approval to exactly what was approved (schema 24: `productions`, `production_assets`,
+`campaign_piece_assets`).
+
+- **A production is a text or a file.** Script, storyboard, subtitles, carousel copy and voice
+  script are texts written here, by the owner or by an agent as a real task whose report waits as
+  a proposal. Image, thumbnail, video and sound are files made with another program. The two are
+  never mixed, and no agent can be asked for a file.
+- **A file is known by its bytes** (`src/harness/media-files.js`). The type is read from the first
+  bytes, not from the name: PNG, JPEG, GIF, WebP, SVG, MP4, WebM, MP3 and WAV are taken; what only
+  looks like one (an HTML page called .png, a QuickTime or AVIF file) is named and refused. The
+  whole file is hashed with sha256 without blocking the app, up to 2 GB. A link, a pipe, a file
+  that changes while it is read and a path out of the workspace are refused in words. Nothing of
+  the file is shown, played or decoded: the page says there is no preview, and that it does not
+  know a length, a picture size or a sound level.
+- **Files come from the project's folder, or are copied into it** through the system's own dialog,
+  opened by the main process; the page never names a path. The copy goes to `media/` under a safe
+  name, never over another file, and the file that was picked is not touched.
+- **Versions.** Other contents make a new version and a draft again. The same contents are never a
+  new version, and a file that only moved is found again by its hash.
+- **An approval is for one text or one hash.** The owner sends for review and approves what is
+  named by its hash; the file is read whole again at both moments. A changed text, or a file that
+  holds other bytes, is not approved, whatever the record says. Size and date are only a hint and
+  the page calls them that: *Verify* reads the file.
+- **A campaign piece can carry approved files.** Attaching or detaching makes the piece a draft
+  again, so its approval always covers the files it has. Recording a piece as published reads
+  every attached file whole and is refused when one is changed, gone or no longer approved. The
+  record is still the owner's word that they published it: nothing here publishes.
+- **Subtitles** are read cue by cue when they are sent for review and again when they are
+  approved: SRT and WebVTT, with the line of the first mistake named.
+- **What a restored backup brings:** the records, with no production approved and no file
+  attached. A backup holds no workspace files, so nothing could be checked.
+- **Words that stay in place.** Events carry ids and states; a task title names only the kind of
+  text. An agent's draft for a production does not go to project memory by itself.
+- **Command line:** `media` with `new`, `edit`, `text`, `draft`, `use`, `drop`, `files`,
+  `register`, `submit`, `approve`, `back`, `verify`, `attach`, `detach`, `remove`, `tools`.
+  Submitting and approving name the hash that was looked at.
+- **Tests.** `test/media-files.test.js`, `test/harness-media.test.js`,
+  `test/harness-media-cli.test.js`, `test/studio-ui.test.mjs`, a saved world at schema 24, a
+  restore test with a backup edited by hand, and a step in the real window: a scripted (not AI)
+  agent drafts a script, a real PNG is picked, copied, hashed and approved, one byte of it is
+  changed with its size and date put back, and the piece that carries it can no longer be recorded
+  as published until the approved bytes are back.
+
+Not built: an export queue through a local tool such as ffmpeg (6d-2; the page says whether it was
+found and that it is not run), any generation of images, video or voice (each needs the owner's
+account or a local model and an adapter), and a preview of the file.
+
+#### Review of 6d-1: one round, 37 faults, all closed (2026-12-29)
+
+Four reviewers who had not seen how it was written read the change with the plan and the diff only
+(files and links, records and approvals, the screen, the command line with the tests), and a second
+reader tried to refute every finding. 41 reports were confirmed; four were seen by two of them. The
+two high ones and the ones that changed how it works:
+
+- **Words of a brief and a draft reached the event log** (high) through the draft agent's own tool
+  calls. What a draft task says, remembers and answers now stays out of the log, for the Media
+  Studio and the Campaign Desk as for the Sales Floor.
+- **Typed text could overwrite newer text** (high): words left behind on the page came back without
+  a warning. The page now says that the record has changed since, shows both, and the first Save is
+  refused.
+- **A label could change hands.** A waiting text is labelled by the task that wrote it, not by the
+  one asked later, so scripted (not AI) work keeps its label.
+- **Bringing a file in** claims its name before it copies, cleans up after itself when the app quits,
+  and is not copied a second time when the same contents are registered already.
+- **Large files no longer hold Git up.** A file over 50 MB is left out of a commit and named where a
+  commit, a status or a workflow's result is read.
+- **A file put back to earlier contents** is the newest version again, so it can be approved again.
+- **Leaving this computer is said.** Where the agent's model runs elsewhere, the page says that the
+  brief and the handed notes go there.
+- **Characters that show nothing** in names and texts are shown as a mark or a code before anything
+  is approved.
+
+Each fix has a test that fails when the fix is taken out. One guard has no test, because no
+difference can be seen from outside: the tool lookup runs with the scrubbed environment.
+
+Totals on the tree with main `5cc155a` (Linux x64): `npm run check` 1,515 tests, 1,514 passed, none
+failed, one skipped. The hosted Windows run then found that stopping Git there stopped only the starter
+Git for Windows puts on PATH; the app now runs the real one. The window run passed on this branch before the review's fixes; after them the
+whole run is left to the hosted checks.
 
 ### 7c · Web Studio: a site is a folder, and an approval is for exactly its files (done at source and window level, 2026-12-29)
 

@@ -411,7 +411,8 @@ test('what a page task is handed of the brief is said: whole when it fits, and h
   y = s.askPage(x.id, { agentId: ada.id, ask: 'x'.repeat(600) }, x.revision); goal = h.task(y.taskId).goal;
   assert.ok(goal.length <= 4000 && goal.includes('x'.repeat(600)) && !goal.includes(fact), 'the request is whole and the goal fits');
   assert.equal(y.handed.briefOf, x.brief.length);
-  assert.ok(y.handed.brief >= 200 && y.handed.brief < y.handed.briefOf && goal.includes('t'.repeat(y.handed.brief - 1) + '…'), JSON.stringify(y.handed));
+  assert.ok(y.handed.brief >= 200 && y.handed.brief < y.handed.briefOf, JSON.stringify(y.handed));
+  assert.equal(y.handed.brief, /(t+)…/.exec(goal)[1].length, 'the characters of the brief that are there, without the mark that it was cut');
   assert.deepEqual([y.handed.notes, y.handed.notesOf], [0, 3]);
 });
 

@@ -410,7 +410,9 @@ class HarnessHub {
       // A copy of an approved site is made by the main process alone, into a folder picked in the system's own dialog: no action here takes a path.
       // Media Studio: scripts, subtitles and the files the owner made elsewhere, each approved for exactly
       // one text or one file. Nothing here makes an image, a video or a voice, and nothing is published.
-      harnessMedia: () => { const m = use().harness.media; return { productions: m.list(), kinds: { text: MEDIA.TEXT, file: MEDIA.FILE }, states: MEDIA.STATES, limits: MEDIA.LIMITS }; },
+      // The approved file of each production, by version and hash: what tells two files of one name apart in a list.
+      harnessMedia: () => { const h = use().harness, m = h.media; return { productions: m.list(), approvedFiles: h.all(`SELECT a.production_id AS productionId, a.version, a.sha256 FROM production_assets a
+        JOIN productions p ON p.id=a.production_id WHERE p.state='approved' AND p.approved_sha=a.sha256`), kinds: { text: MEDIA.TEXT, file: MEDIA.FILE }, states: MEDIA.STATES, limits: MEDIA.LIMITS }; },
       harnessMediaItem: (id) => use().harness.media.get(id),
       harnessMediaCreate: (input) => use().harness.media.create(input),
       harnessMediaUpdate: (id, patch, revision) => use().harness.media.update(id, patch, revision),

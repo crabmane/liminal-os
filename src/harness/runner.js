@@ -11,6 +11,7 @@ const tools = require('./tools');
 const { TERMINAL } = require('./events');
 const { departmentSnapshot } = require('./economy');
 const { where } = require('./models');
+const { TICK_MS } = require('./watch');
 
 const MEMORY_TOOLS = ['recall', 'remember'];
 const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
@@ -32,6 +33,9 @@ class Runner {
     this.paused = false;
     this.active = false;
     this.waiters = [];
+    this.retry = null; // the timer of the wait after a write that failed
+    this.problem = null; // that failure in words, until a try goes through
+    this.onProblem = () => {};
     harness.onChange = () => this.schedule();
   }
 
@@ -59,13 +63,14 @@ class Runner {
     this.lockFile = file; this.active = true;
     this.h.settle(); // a world opened with attach: no one else runs it now, so what looks running was cut off
     // Other processes (the CLI, the API) may queue, decide or cancel work in the same harness.db.
-    this.timer = setInterval(() => this.schedule(), 1500);
+    this.timer = setInterval(() => this.schedule(), TICK_MS);
     this.timer.unref();
     this.schedule();
     return true;
   }
   close() {
-    clearInterval(this.timer);
+    clearInterval(this.timer); clearTimeout(this.retry);
+    this.retry = null; this.problem = null;
     this.stopAll({ quiet: true });
     if (this.lockFile) { try { if (JSON.parse(fs.readFileSync(this.lockFile, 'utf8')).pid === process.pid) fs.rmSync(this.lockFile); } catch {} }
     // The mutex file stays: deleting it could let two processes lock two different files.
@@ -73,7 +78,7 @@ class Runner {
     this.lockFile = null; this.active = false;
   }
 
-  status() { return { active: this.active, paused: this.paused, running: [...this.running.keys()], owner: this.owner || null }; }
+  status() { return { active: this.active, paused: this.paused, running: [...this.running.keys()], owner: this.owner || null, problem: this.problem }; }
 
   stopAll({ quiet = false } = {}) {
     this.paused = true;
@@ -97,29 +102,49 @@ class Runner {
     for (const [id, r] of this.running) { // cancelled elsewhere: stop its call in flight
       if (TERMINAL.includes(this.h.get('SELECT status FROM tasks WHERE id=?', id)?.status)) r.ctl.abort('cancel');
     }
-    if (this.active && !this.paused) {
-      this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
-      this.h.automation.startChecks(); // workflow check steps run only in the process that executes
-      const busy = new Set([...this.running.values()].map(r => r.agentId)), held = new Map();
-      // A suspended agent's queued tasks wait where they are until the owner reinstates the agent.
-      for (const t of this.h.all("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid")) {
-        if (this.running.size >= this.concurrency) break;
-        if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
-        // A spending limit the owner set holds a model's task in the queue; a script uses no tokens.
-        if (!held.has(t.agent_id)) held.set(t.agent_id, this.h.agent(t.agent_id).scripted ? null : this.h.treasury.gate(t.agent_id));
-        const stop = held.get(t.agent_id);
-        // Shown blocked, with the reason, and recorded once: the state does not change again while it holds.
-        if (stop) { this.h.agentState(t.agent_id, 'blocked', t.id, stop.reason); continue; }
-        busy.add(t.agent_id);
-        const ctl = new AbortController();
-        this.running.set(t.id, { agentId: t.agent_id, ctl });
-        this.loop(t.id, ctl.signal).catch(() => {}).finally(() => { this.running.delete(t.id); this.schedule(); });
-      }
+    if (this.active && !this.paused && !this.retry) {
+      try { this.pick(); } catch (e) { if (e.code !== 'ERR_SQLITE_ERROR') throw e; this.refused(e); }
     }
-    if (!this.running.size && !this.h.dev.live.size) for (const w of this.waiters.splice(0)) w();
+    if (!this.running.size && !this.retry && !this.h.dev.live.size) for (const w of this.waiters.splice(0)) w();
+  }
+  // Starts what can start now.
+  pick() {
+    this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
+    this.h.automation.startChecks(); // workflow check steps run only in the process that executes
+    const busy = new Set([...this.running.values()].map(r => r.agentId)), held = new Map();
+    // A suspended agent's queued tasks wait where they are until the owner reinstates the agent.
+    for (const t of this.h.all("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid")) {
+      if (this.running.size >= this.concurrency) break;
+      if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
+      // A spending limit the owner set holds a model's task in the queue; a script uses no tokens.
+      if (!held.has(t.agent_id)) held.set(t.agent_id, this.h.agent(t.agent_id).scripted ? null : this.h.treasury.gate(t.agent_id));
+      const stop = held.get(t.agent_id);
+      // Shown blocked, with the reason, and recorded once: the state does not change again while it holds.
+      if (stop) { this.h.agentState(t.agent_id, 'blocked', t.id, stop.reason); continue; }
+      busy.add(t.agent_id);
+      const ctl = new AbortController();
+      this.running.set(t.id, { agentId: t.agent_id, ctl });
+      this.loop(t.id, ctl.signal).catch((e) => this.refused(e)).finally(() => { this.running.delete(t.id); this.schedule(); });
+    }
+  }
+  // The database did not take a write (most often the disk is full), so what was about to start has
+  // not started. Trying again at once would go on for ever and let no timer, call or signal through:
+  // everything waits one tick. The words are kept here, for the storage cannot hold them, and are
+  // told once. They go when a try goes through: whatever was refused is tried again each time.
+  refused(e) {
+    if (!this.active) return; // closing: the database may be closed already
+    const told = this.problem;
+    const why = e?.code === 'ERR_SQLITE_ERROR' ? `This world could not save to its database (${e.errstr}).` : 'A task could not go on because of an unexpected error.';
+    this.problem = `${why} What was about to start waits, and is tried again every few seconds.`;
+    if (!told) this.onProblem(this.problem);
+    this.retry ??= setTimeout(() => {
+      this.retry = null;
+      this.schedule();
+      setImmediate(() => { if (!this.retry) this.problem = null; });
+    }, TICK_MS);
   }
   // Resolves once nothing is running (everything left is done, waiting on a person, or stopped).
-  idle() { return new Promise(r => setImmediate(() => (this.running.size || this.h.dev.live.size ? this.waiters.push(r) : r()))); }
+  idle() { return new Promise(r => setImmediate(() => (this.running.size || this.retry || this.h.dev.live.size ? this.waiters.push(r) : r()))); }
 
   async loop(id, signal) {
     const h = this.h;
@@ -160,8 +185,10 @@ class Runner {
         const started = Date.now();
         // A task that was handed a contact's record (a Sales Floor draft, or a sub-task of one).
         const held = h.crm.holds(id);
+        // It saves nothing to memory, and neither does any other task that writes a draft for the owner.
+        const forgets = !!h.private(id);
         const offered = h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin');
-        const request = { messages: h.messages(id), tools: held ? offered.filter(d => d.function.name !== 'remember') : offered, signal, timeoutMs: t.budget.callTimeoutMs };
+        const request = { messages: h.messages(id), tools: forgets ? offered.filter(d => d.function.name !== 'remember') : offered, signal, timeoutMs: t.budget.callTimeoutMs };
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
@@ -264,9 +291,12 @@ class Runner {
       }
     }
     // A task that was handed a contact's record saves nothing to memory, where later tasks would
-    // be handed it: its report is filed on the contact. Refused before any approval is asked.
-    if (call.tool === 'remember' && (call.state === 'planned' || call.state === 'approved') && h.crm.holds(t.id)) {
-      h.completeCall(call, 'error', "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact.", 'refused');
+    // be handed it: its report is filed on the contact. The same for a draft of a campaign piece or
+    // of a production, which the owner may drop. Refused before any approval is asked.
+    const draft = call.tool === 'remember' && (call.state === 'planned' || call.state === 'approved') ? h.private(t.id) : null;
+    if (draft) {
+      h.completeCall(call, 'error', draft.contact ? "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact."
+        : 'This task writes a draft for the owner, so it saves nothing to memory. Put what matters in your reply: the owner reads it as a proposal.', 'refused');
       return false;
     }
     if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }

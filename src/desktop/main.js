@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { HomeStore } = require('../core/home-store');
 const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
@@ -85,7 +86,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),home:new HomeStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -277,6 +278,22 @@ const api = {
   factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
   factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
   factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
+  // The owner's own room and its PC: furniture, pictures, notes and settings of the active world. A message
+  // written to an agent there is made with harnessTaskCreate like any other task; homeTalkKeep only remembers it.
+  homeState:()=>tools().home.state(),
+  homeChange:(ops)=>tools().home.change(ops),
+  homeIdea:(id)=>tools().home.idea(id),
+  homeUndo:()=>tools().home.undo(),
+  homeRedo:()=>tools().home.redo(),
+  homeStartOver:()=>tools().home.startOver(),
+  homeDesk:(change)=>tools().home.setDesk(change),
+  homePictureSave:(picture)=>tools().home.savePicture(picture),
+  homePictureRemove:(id)=>tools().home.removePicture(id),
+  homeNoteSave:(note)=>tools().home.saveNote(note),
+  homeNoteRemove:(id)=>tools().home.removeNote(id),
+  homeTalks:(agentId)=>tools().home.talks(agentId),
+  homeTalkKeep:(taskId,agentId,message)=>tools().home.keepTalk(taskId,agentId,message),
+  homeTalkForget:(agentId)=>tools().home.forgetTalks(agentId),
   // Crew Quarters: real job records and saved pairings from the harness, beside the off-duty story from the colony save.
   crewQuarters:()=>crewDesk().crewQuarters(),
   crewPair:(input)=>crewDesk().crewPair(input),
@@ -593,9 +610,11 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Media Studio and bring the file in again.');
     // Asked again: the dialog may have been open for long, and nothing is copied for a production that moved on.
     if(harness.media.get(id).revision!==revision)throw Error(MEDIA_STALE);
-    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind});
+    // Contents that are registered here already keep the place they have: no second copy is made of them.
+    const known=typeof harness.media.standing==='function'?sha=>harness.media.standing(id,sha):undefined;
+    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind,known});
     try{return await harness.media.register(id,{path:got.rel},revision);}
-    catch(err){if(!err.code)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
+    catch(err){if(!err.code&&!got.already)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
@@ -768,6 +787,7 @@ app.on('will-quit', (event) => {
   clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
   for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
   sitePreviewer?.close();
+  mediaFiles.stopBringIns();
   hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();

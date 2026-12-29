@@ -145,7 +145,7 @@ test('workflow hook prints a new secret once, and it is nowhere else', async (t)
   const later = [];
   for (const args of [['list'], ['status', 'hook'], ['show', 'hook'], ['runs'], ['export', 'hook', '--out', file]]) later.push((await w.cli('workflow', ...args)).text);
   later.push((await w.cli('events')).text, (await w.cli('status')).text, fs.readFileSync(file, 'utf8'));
-  assert.match(later[0], / {2}Ready for a call\./);
+  assert.match(later[0], / {2}It has a secret\. A call starts it while something listens for calls\./);
   assert.ok(!later.join('\n').includes(secret));
   assert.ok(!later.join('\n').includes(w.inside((h) => h.get('SELECT secret_sha FROM workflow_watch').secret_sha)));
   await w.cli('workflow', 'off', 'hook');
@@ -190,6 +190,9 @@ test('the event lines say what was noticed, never which file or what was sent', 
   const one = (data) => w.inside((h) => line(h, { type: 'workflow.trigger', at: 0, data: { workflow: 'X', ...data } })).replace(/^.*? (?=workflow)/, '');
   assert.equal(one({ kind: 'commit', state: 'noticed', count: 1 }), 'workflow "X" noticed a new commit');
   assert.equal(one({ kind: 'commit', state: 'started', count: 3 }), 'workflow "X" started because of 3 new commits');
+  // A count of 0 is a branch that no longer holds the last commit seen, with nothing new on it.
+  assert.equal(one({ kind: 'commit', state: 'noticed', count: 0 }), 'workflow "X" noticed another branch or a rewritten history');
+  assert.equal(one({ kind: 'commit', state: 'started', count: 0 }), 'workflow "X" started because of another branch or a rewritten history');
 });
 
 test('the help names the new commands', async () => {

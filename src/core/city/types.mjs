@@ -73,7 +73,7 @@ export const TYPES = Object.freeze({
   ecosystem_wing: T('Ecosystem Wing', 'mall', 2, panel('ecosystem'), 'Community manifests and rooms.', { live: 'plugins' }),
   customization_store: T('Customization Store', 'shop', 2, panel('settings'), 'Themes, comfort and display.'),
   // Residential District
-  user_home: T('Your Home Office', 'house', 2, panel('desktop'), 'Your own desk: the station desktop.'),
+  user_home: T('Your Home', 'house', 2, panel('home'), 'Your own room: furnish it as you like and use the PC in it.'),
   private_library: T('Private Library', 'house', 2, panel('memory'), 'Your memories and documents.', { live: 'memory' }),
   // Entertainment District (optional, apart from work)
   arcade: T('Arcade', 'venue', 2, action('room', 'arcade'), 'The Arcade QA floor in the local view.'),

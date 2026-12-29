@@ -70,3 +70,15 @@ test('each Electron job downloads the runtime through the script that tries agai
     assert.doesNotMatch(text, /node_modules\/electron\/install\.js/, name + ' calls the installer directly');
   }
 });
+
+// The other window runs draw with Chromium's software renderer. This job is the only one in which
+// Direct3D and Metal read the shaders of the city's Cinematic look, so it has to ask for them by
+// name and to fail when it gets something else.
+test('the look job draws through Direct3D and Metal, and fails when it is given another renderer', () => {
+  const text = fs.readFileSync(path.join(folder, 'city-look.yml'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(text, /os: windows-2025, angle: d3d11-warp, expect: Direct3D11 /);
+  assert.match(text, /os: macos-15, angle: metal, expect: Metal /);
+  assert.match(text, /run: node scripts\/check-look\.js --angle \$\{\{ matrix\.angle \}\} --expect \$\{\{ matrix\.expect \}\} /);
+  assert.match(text, /run: node scripts\/install-electron\.js\n/);
+  assert.match(text, /group: city-look-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}\n/);
+});

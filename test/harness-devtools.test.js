@@ -9,9 +9,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
-const { resolveProgram, scrubbedEnv, AUTHOR_EMAIL } = require('../src/harness/devtools');
+const { resolveProgram, realGit, scrubbedEnv, AUTHOR_EMAIL, COMMIT_FILE_MAX } = require('../src/harness/devtools');
+const mediaFiles = require('../src/harness/media-files');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
 const { removeLater } = require('./tempdir');
@@ -75,6 +77,156 @@ test('a project repository: start, status, diff, commit, log and patch, all insi
   assert.match(p.text, /^From [0-9a-f]{40} /);
   assert.match(p.text, /Subject: \[PATCH\] Add a line/);
   assert.equal(h.events.list().filter(e => e.type === 'git.commit').length, 1);
+});
+
+const inHead = (ws, root) => git(ws, root, 'ls-tree', '-r', '--name-only', '-z', 'HEAD').split('\0').filter(Boolean).sort();
+// A file of this size that takes no room on the disk.
+function sparse(ws, rel, bytes) {
+  const f = path.join(ws, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.closeSync(fs.openSync(f, 'a'));
+  fs.truncateSync(f, bytes);
+}
+
+test('the part file of a bring-in that is still running is in no status, diff or commit', { skip: noGit }, async (t) => {
+  const { dir, h, project, ws } = world(t), d = h.dev;
+  const source = path.join(dir, 'cover.png');
+  fs.writeFileSync(source, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'));
+  // The copy is whole and waits for this answer, so its part file stays in media/.
+  let waits, answer;
+  const reached = new Promise(res => { waits = res; });
+  const bringing = mediaFiles.bringIn(source, ws, { kind: 'image', known: () => { waits(); return new Promise(res => { answer = res; }); } });
+  t.after(async () => { answer?.(null); await bringing.catch(() => {}); });
+  await Promise.race([reached, bringing]);
+  const parts = () => fs.readdirSync(path.join(ws, 'media')).filter(n => n.endsWith('.part'));
+  assert.equal(parts().length, 1);
+  fs.writeFileSync(path.join(ws, '.gitignore'), '!*\n'); // a project can take any ignore rule back
+  assert.deepEqual([d.init(project.id).clean, inHead(ws, dir)], [true, ['.gitignore']], 'the first commit');
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'a');
+  assert.deepEqual(d.status(project.id).changes, [{ code: '??', path: 'a.txt' }]);
+  assert.doesNotMatch(d.diff(project.id).stat, /part/);
+  assert.equal(d.commit(project.id, 'While a copy runs').files, 1);
+  assert.deepEqual(inHead(ws, dir), ['.gitignore', 'a.txt']);
+  assert.equal(parts().length, 1, 'the copy was still running');
+  answer(null);
+  assert.equal((await bringing).rel, 'media/cover.png');
+  assert.deepEqual(d.status(project.id).changes, [{ code: '??', path: 'media/cover.png' }], 'the finished copy is a change like any other');
+  assert.equal(d.commit(project.id, 'Add the cover').files, 1);
+});
+
+test('files over 50 MB are left out of commits by name, and none of them holds git up', { skip: noGit }, (t) => {
+  const { dir, h, project, ws, agent } = world(t), d = h.dev;
+  // Reading 1 GB takes git several seconds each time; leaving it alone takes none.
+  const quick = (what, fn) => { const at = Date.now(), r = fn(), ms = Date.now() - at; assert.ok(ms < 5000, `${what} took ${ms} ms`); return r; };
+  const film = { path: 'media/film.mp4', bytes: 1024 ** 3 }, raw = { path: 'raw [1]!.mov', bytes: COMMIT_FILE_MAX + 1 };
+  const names = (list) => list.map(f => f.path).sort();
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'a\n');
+  sparse(ws, film.path, film.bytes);
+  const s0 = quick('init', () => d.init(project.id));
+  assert.deepEqual([s0.clean, s0.changes, s0.tooBig], [true, [], [film]]);
+  assert.deepEqual(inHead(ws, dir), ['a.txt']);
+
+  sparse(ws, raw.path, raw.bytes);
+  sparse(ws, 'whole.bin', COMMIT_FILE_MAX); // the largest a commit takes
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'a\nb\n');
+  const s1 = quick('status', () => d.status(project.id));
+  assert.deepEqual([s1.clean, names(s1.changes), names(s1.tooBig)], [false, ['a.txt', 'whole.bin'], [film.path, raw.path]]);
+  const all = quick('diff', () => d.diff(project.id));
+  assert.match(all.text, /\+b/);
+  assert.doesNotMatch(all.stat, /film|mov/);
+  assert.deepEqual(names(all.tooBig), [film.path, raw.path]);
+  assert.deepEqual(d.diff(project.id, { file: 'a.txt' }).tooBig, [], 'a diff of one file speaks of that file only');
+  assert.deepEqual(d.diff(project.id, { file: 'media' }).tooBig, [film]);
+
+  // What the owner and the agent read.
+  const card = quick('the card', () => d.summary({ tool: 'git_commit', args: { message: 'Nothing is left out' } }, { projectId: project.id }));
+  assert.match(card, /^Commit every change in the project repository, except 2 files left out for being larger than 50 MB: .*film\.mp4 \(1 GB\).*raw \[1\]!\.mov \(50\.1 MB\), with the message:\n“Nothing is left out”\n[^]*a\.txt/);
+  assert.match(d.tool('git_status', {}, { projectId: project.id }), /a\.txt[^]*\n2 files larger than 50 MB are left out of commits: /);
+  assert.match(d.tool('git_diff', {}, { projectId: project.id }), /^2 files larger than 50 MB are left out of commits: /);
+  const said = d.tool('git_commit', { message: 'Add b' }, { projectId: project.id, agentId: agent('Rivet', [{ say: 'Done.' }]).id });
+  assert.match(said, /^Committed [0-9a-f]{7}: Add b \(2 files\)\.\n2 files larger than 50 MB are left out of commits: .*film\.mp4 \(1 GB\)/);
+  assert.deepEqual(inHead(ws, dir), ['a.txt', 'whole.bin']);
+  assert.throws(() => quick('an empty commit', () => d.commit(project.id, 'Again')), /^Error: Nothing to commit\. 2 files larger than 50 MB are left out .* Everything else matches the last commit\.$/);
+  assert.equal(d.status(project.id).clean, true);
+  assert.equal(d.patch(project.id).uncommitted, true, 'the patch does not say it holds everything');
+
+  // A large file somebody staged with another git is left out all the same.
+  git(ws, dir, 'add', '--', raw.path);
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'a\nb\nc\n');
+  const c = quick('commit', () => d.commit(project.id, 'Add c'));
+  assert.deepEqual([c.files, names(c.tooBig), inHead(ws, dir)], [1, [film.path, raw.path], ['a.txt', 'whole.bin']]);
+});
+
+test('a tracked file that grew over the limit is left out, and is not read to find that out', { skip: noGit }, (t) => {
+  const { dir, h, project, ws } = world(t), d = h.dev;
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'a\n');
+  fs.writeFileSync(path.join(ws, 'take.wav'), 'short');
+  d.init(project.id);
+  sparse(ws, 'take.wav', COMMIT_FILE_MAX + 1);
+  assert.deepEqual(d.status(project.id).tooBig, [{ path: 'take.wav', bytes: COMMIT_FILE_MAX + 1 }]);
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'b\n');
+  assert.deepEqual([d.commit(project.id, 'Change a').files, git(ws, dir, 'show', 'HEAD:take.wav')], [1, 'short'], 'the version of before stays');
+  fs.writeFileSync(path.join(ws, 'take.wav'), 'shorter');
+  assert.equal(d.commit(project.id, 'A smaller take').files, 1);
+  assert.deepEqual([git(ws, dir, 'show', 'HEAD:take.wav'), d.status(project.id).tooBig], ['shorter', []]);
+
+  // Tracked at 1 GB, with a time git has not seen: git reads such a file whole to compare it.
+  sparse(ws, 'film.mp4', 1024 ** 3);
+  const blob = git(ws, dir, 'rev-parse', 'HEAD:take.wav').trim();
+  git(ws, dir, 'update-index', '--add', '--cacheinfo', `100644,${blob},film.mp4`);
+  git(ws, dir, 'update-ref', 'HEAD', git(ws, dir, 'commit-tree', '-p', 'HEAD', '-m', 'A film', git(ws, dir, 'write-tree').trim()).trim());
+  fs.writeFileSync(path.join(ws, 'a.txt'), 'c\n');
+  for (const [what, fn] of [['status', () => d.status(project.id)], ['diff', () => d.diff(project.id)], ['commit', () => d.commit(project.id, 'Change a again')]]) {
+    const at = Date.now(), r = fn(), ms = Date.now() - at;
+    assert.ok(ms < 5000, `${what} took ${ms} ms`);
+    assert.deepEqual(r.tooBig, [{ path: 'film.mp4', bytes: 1024 ** 3 }]);
+  }
+  assert.deepEqual([git(ws, dir, 'rev-parse', 'HEAD:film.mp4').trim(), git(ws, dir, 'show', 'HEAD:a.txt')], [blob, 'c\n']);
+  assert.deepEqual(fs.readdirSync(h.folder).filter(n => n.startsWith('.diff-index-')), [], 'no throwaway index is left');
+});
+
+test('a git that is stopped for its time leaves nothing half made', { skip: noGit }, (t) => {
+  const { dir: root, h, project, ws } = world(t), d = h.dev;
+  // Random bytes under the limit. Half the time git needs for them here ends it while it writes them.
+  fs.writeFileSync(path.join(ws, 'noise.bin'), randomBytes(COMMIT_FILE_MAX - 1));
+  const trial = path.join(root, 'trial');
+  fs.mkdirSync(trial);
+  git(trial, root, 'init', '-q');
+  fs.copyFileSync(path.join(ws, 'noise.bin'), path.join(trial, 'noise.bin'));
+  const at = Date.now();
+  git(trial, root, 'add', '-A');
+  const half = Math.ceil((Date.now() - at) / 2), run = d.git, full = d.gitTimeout;
+  const slow = function (dir, args, o) { this.gitTimeout = args[0] === 'add' ? half : full; return run.call(this, dir, args, o); };
+  d.git = slow;
+  assert.throws(() => d.init(project.id), /took too long and was stopped/);
+  assert.equal(fs.existsSync(path.join(ws, '.git')), false, 'a start that failed is taken back');
+  d.git = run; d.gitTimeout = full;
+  fs.renameSync(path.join(ws, 'noise.bin'), path.join(h.folder, 'noise.bin'));
+  assert.equal(d.init(project.id).repo, true, 'and can be tried again');
+
+  fs.renameSync(path.join(h.folder, 'noise.bin'), path.join(ws, 'noise.bin'));
+  const objects = path.join(ws, '.git', 'objects');
+  const left = () => fs.readdirSync(objects, { recursive: true }).map(String).filter(n => path.basename(n).startsWith('tmp_'));
+  const other = path.join(objects, 'pack', 'tmp_pack_other');
+  fs.writeFileSync(other, 'x');
+  fs.utimesSync(other, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+  d.git = slow;
+  // As on Windows, where the file git was writing can stay held for a moment after git has ended.
+  const rm = fs.rmSync; let held = 0;
+  const busy = t.mock.method(fs, 'rmSync', (f, ...rest) => { if (path.basename(String(f)).startsWith('tmp_obj_') && held++ < 2) throw Object.assign(Error('held'), { code: 'EBUSY' }); return rm(f, ...rest); });
+  assert.throws(() => d.commit(project.id, 'Too slow'), /took too long and was stopped/);
+  busy.mock.restore();
+  assert.deepEqual(left(), [path.join('pack', 'tmp_pack_other')], 'only what this call wrote is removed');
+  assert.ok(held > 2, `${held} tries`);
+});
+
+test('the git that may be stopped for its time is the real one and not the starter Git for Windows puts on PATH', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m8-'));
+  removeLater(dir);
+  const file = (...parts) => { const f = path.join(dir, ...parts); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ''); return f; };
+  const starter = file('Git', 'cmd', 'git.exe'), other = file('Git', 'bin', 'git.exe'), real = file('Git', 'mingw64', 'bin', 'git.exe'), arm = file('Arm', 'clangarm64', 'bin', 'git.exe'), alone = file('Other', 'cmd', 'git.exe');
+  assert.deepEqual([starter, other, real, file('Arm', 'cmd', 'git.exe'), alone, null].map((f) => realGit(f, true)), [real, real, real, arm, alone, null]);
+  assert.equal(realGit(starter, false), starter, 'elsewhere there is no starter');
 });
 
 test('git never reaches a repository above the workspace, runs no hooks and keeps no remote', { skip: noGit }, async (t) => {
@@ -382,4 +534,40 @@ test('the command line manages repositories and checks', { skip: noGit }, async 
   assert.equal(await main(['check', 'run', 'Forge', 'test', '--dir', colony], out), 0);
   assert.match(lines.join('\n'), /passed[\s\S]*cli ok/);
   assert.equal(await main(['check', 'remove', 'Forge', 'test', '--dir', colony], out), 0);
+});
+
+test('the command line says which files a commit leaves out, in the status, the diff and the commit', { skip: noGit }, async (t) => {
+  const { dir, h, r, project, ws } = world(t);
+  h.dev.init(project.id);
+  r.close(); h.close();
+  const colony = path.join(dir, 'colony');
+  const say = async (...argv) => { const lines = []; assert.equal(await main([...argv, '--dir', colony], s => lines.push(String(s))), 0); return lines.join('\n').split('\n'); };
+  const left = '1 file larger than 50 MB is left out of commits: raw/take.wav (50.1 MB).';
+  assert.equal((await say('repo', 'status', 'Forge')).at(-1), 'No uncommitted changes.');
+  assert.deepEqual(await say('repo', 'diff', 'Forge'), ['No changes against the last commit.']);
+  sparse(ws, 'raw/take.wav', COMMIT_FILE_MAX + 1);
+  // Nothing else changed: neither line says that nothing did.
+  assert.deepEqual((await say('repo', 'status', 'Forge')).slice(1), ['No uncommitted changes that a commit would take.', left]);
+  assert.deepEqual(await say('repo', 'diff', 'Forge'), [left, 'Nothing else changed against the last commit.']);
+  // A name of the project's own cannot steer the terminal.
+  fs.writeFileSync(path.join(ws, 'a\u202eb.txt'), 'new\n');
+  assert.deepEqual((await say('repo', 'status', 'Forge')).slice(1), ['  ?? a\\u{202e}b.txt', left]);
+  const diff = await say('repo', 'diff', 'Forge');
+  assert.equal(diff[0], left);
+  assert.ok(diff.includes('+new') && !diff.join('').includes('\u202e'));
+  const done = await say('repo', 'commit', 'Forge', '--message', 'Add notes');
+  assert.match(done[0], /^Committed [0-9a-f]{7}: Add notes \(1 file\)\.$/);
+  assert.deepEqual(done.slice(1), [left]);
+});
+
+test('a workflow that commits says which files it left out', { skip: noGit }, async (t) => {
+  const { h, r, project, ws } = world(t);
+  h.dev.init(project.id);
+  const w = h.automation.create({ name: 'Keep it', projectId: project.id, steps: [{ id: 'c', kind: 'commit', message: 'Reviewed work' }] });
+  const output = async () => { const run = h.automation.start(w.id, { input: 'Go.' }).id; await settle(r); return h.automation.run(run).steps.find(s => s.id === 'c').output; };
+  fs.writeFileSync(path.join(ws, 'notes.txt'), 'one\n');
+  assert.match(await output(), /^Committed [0-9a-f]{7}: Reviewed work \(1 file\)\.$/, 'nothing left out, and nothing said of it');
+  fs.writeFileSync(path.join(ws, 'notes.txt'), 'two\n');
+  sparse(ws, 'take\u200b.wav', COMMIT_FILE_MAX + 1); // a space that shows nothing, by the rule every shown path has
+  assert.match(await output(), /^Committed [0-9a-f]{7}: Reviewed work \(1 file\)\. 1 file larger than 50 MB is left out of commits: take\?\.wav \(50\.1 MB\)\.$/);
 });
