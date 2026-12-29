@@ -305,13 +305,16 @@ test('one decision for each proposal: a second is refused, a denied one changes 
 });
 
 // Two real processes with the same world open. Each is told the ids at the same moment and approves
-// them all; what one of them has decided the other must be refused, and nothing is made twice.
+// them all; what one of them has decided the other must be refused, and nothing is made twice. Where the
+// disk is slow, one can wait for the other's lock until its patience ends: that try decided nothing, and
+// is made again like an owner would press again.
 test('two processes that approve the same proposals at once: one wins each, and each task is made once', async (t) => {
   const w = world(t, Date.now()), id = w.open(), ids = Array.from({ length: MAX_WAITING }, () => w.task(id));
   const script = `const { Harness } = require(${JSON.stringify(path.resolve(__dirname, '../src/harness'))});
     const h = new Harness(process.argv[1], { attach: true });
     process.stdin.once('data', (d) => { const out = [];
-      for (const id of JSON.parse(d)) { try { out.push(h.comms.decide(id, 'approve').status); } catch (e) { out.push(e.message); } }
+      const until = Date.now() + 60000, decide = (id) => { for (;;) try { return h.comms.decide(id, 'approve').status; } catch (e) { if (e.errcode !== 5 || Date.now() > until) return e.message; } };
+      for (const id of JSON.parse(d)) out.push(decide(id));
       h.close(); process.stdout.write(JSON.stringify(out)); process.stdin.destroy(); });
     process.stdout.write('ready\\n');`;
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.toUpperCase().startsWith('GIT_')));
@@ -437,6 +440,26 @@ test('the work and the word "done" are one step, and an approval that was cut of
   assert.deepEqual([r.status, r.ending, r.canApprove], ['approved', 'Approved, but it is not known whether it was carried out. It is not tried again.', false]);
   assert.throws(() => w.h.comms.decide(f, 'approve'), { message: 'That proposal was already decided: approved.' });
   assert.equal(w.ask(id, 'proposal_status', { id: f }), 'The owner approved it. It is not known here whether it was carried out.');
+});
+
+test('a database that does not take the decision leaves the proposal waiting and nothing made', (t) => {
+  const w = world(t), id = w.open(), x = w.task(id), append = w.h.events.append.bind(w.h.events), told = [];
+  const off = w.h.events.on((e) => told.push(e.type));
+  // Refused at the claim, in the middle of the work, and at the word "done".
+  for (const at of [(type, data) => data.state === 'approved', (type) => type === 'task.created', (type, data) => data.state === 'done']) {
+    w.h.events.append = (type, data, more) => { if (at(type, data)) throw Object.assign(Error('database is locked'), { code: 'ERR_SQLITE_ERROR', errcode: 5 }); return append(type, data, more); };
+    assert.throws(() => w.h.comms.decide(x, 'approve'), (e) => e.message === 'The database was busy or could not be written, so nothing was decided. Try again.' && e.code === undefined);
+    assert.deepEqual([w.row(x).status, w.made().tasks, told], ['pending', 0, []]);
+  }
+  w.h.events.append = append;
+  assert.deepEqual([w.h.comms.decide(x, 'approve').status, w.made().tasks], ['done', 1]);
+  assert.ok(told.includes('task.created'));
+  // An ordinary refusal takes back only the work: what it had told is not told, and the decision is kept.
+  const y = w.task(id); told.length = 0;
+  w.h.events.append = (type, data, more) => { const e = append(type, data, more); if (type === 'task.created') throw Error('No.'); return e; };
+  assert.equal(w.h.comms.decide(y, 'approve').status, 'failed');
+  assert.deepEqual([w.made().tasks, told.filter((x) => x !== 'mcp.request'), told.length], [1, [], 2]);
+  off();
 });
 
 test('the Approval Office lists proposals beside the rest, whole, and has no way to decide them', (t) => {

@@ -180,6 +180,14 @@ class EventLog {
     try { const out = tx(this.db, fn); done = this.pending; return out; }
     finally { this.pending = null; if (done) done.forEach(e => this.notify(e)); }
   }
+  // Inside a transaction: runs fn, and when it throws takes back what it wrote and what it would have told,
+  // and nothing else.
+  attempt(fn) {
+    const told = this.pending.length;
+    this.db.exec('SAVEPOINT attempt');
+    try { const out = fn(); this.db.exec('RELEASE attempt'); return out; }
+    catch (e) { if (this.db.isTransaction) this.db.exec('ROLLBACK TO attempt; RELEASE attempt'); this.pending.length = told; throw e; } // a full disk may have ended the transaction by itself
+  }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   list({ after = 0, limit = 200, taskId = null } = {}) {
     if (!Number.isSafeInteger(after) || after < 0) throw Error('Invalid event cursor.');

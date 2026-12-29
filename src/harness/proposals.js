@@ -11,6 +11,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const { FROM_CLIENT } = require('./memory');
 const { say, clean, oneLine, whole, NO_PROJECT, HIDDEN } = require('./comms-text');
+const { refusedWrite } = require('./db');
 
 const MAX_WAITING = 20, ARGS_MAX = 32 * 1024, DECIDED_MAX = 50;
 const TASK_TITLE = 40, TASK_GOAL = 3700, NAME_SHORT = 24; // with the client's name in front they fit a task's own limits
@@ -207,10 +208,14 @@ const DO = {
 };
 const reason = (e) => (/^E[A-Z]+$/.test(e?.code ?? '') ? `The file could not be written (${e.code}).` : whole(clean(e?.message ?? e), 400));
 
+// No code on this error: the window would show the code in place of the words.
+const saved = (work) => { try { return work(); } catch (e) { if (!refusedWrite(e)) throw e; throw Object.assign(Error('The database was busy or could not be written, so nothing was decided. Try again.'), { errcode: e.errcode }); } };
+
 // The owner's decision, once. The claim is made under the write lock, so of two processes that decide
-// at the same moment one is told it was already decided. Then the work: with the record of it in one
-// transaction where it is a record, and before it where it is a file. If the process dies in between,
-// the row stays "approved": it is never carried out twice, and it never says "done" when it is not known.
+// at the same moment one is told it was already decided. A record is made in the same piece as the claim: a
+// database that is busy or full, or a process that dies, leaves the proposal waiting and nothing made. A
+// file is written after it. If the process dies in between, the row stays "approved": it is never carried
+// out twice, and it never says "done" when it is not known.
 // `mark` is what the owner was shown. When it is given and the proposal, or what it is about, reads
 // differently now (the file is there after all, the workflow has other steps), nothing is decided.
 function decide(c, id, decision, mark) {
@@ -219,7 +224,7 @@ function decide(c, id, decision, mark) {
     if (h.run('UPDATE mcp_requests SET status=?, result_ref=?, error=?, decided_at=? WHERE id=? AND status=?', status, ref, error, h.now(), r.id, from).changes !== 1) throw Error('That proposal was already decided.');
     record(c, r, status);
   };
-  const job = h.events.transaction(() => {
+  const job = saved(() => h.events.transaction(() => {
     const r = row(c, id);
     if (r.status !== 'pending') throw Error(`That proposal was already decided: ${r.status}.`);
     if (mark !== undefined && mark !== view(c, r).mark) throw Error(MOVED);
@@ -230,14 +235,17 @@ function decide(c, id, decision, mark) {
     if (!a) { end(r, 'pending', 'failed', null, ALTERED); return null; }
     if (a.project_id === null ? g.projectId !== null : !covers(g, a.project_id)) { end(r, 'pending', 'failed', null, NO_PROJECT); return null; }
     end(r, 'pending', 'approved');
-    return { r, a, name: g.name };
-  });
+    const work = () => DO[r.tool](h, a, g.name);
+    if (r.tool === 'propose_file') return { r, work };
+    try { h.events.attempt(() => end(r, 'approved', 'done', work())); }
+    catch (e) { if (refusedWrite(e)) throw e; end(r, 'approved', 'failed', null, reason(e)); }
+    return null;
+  }));
   if (job) {
-    const { r, a, name } = job, file = r.tool === 'propose_file', work = () => DO[r.tool](h, a, name);
+    const { r, work } = job;
     let ref, failed = null;
-    try { ref = file ? work() : h.events.transaction(() => { const x = work(); end(r, 'approved', 'done', x); return x; }); }
-    catch (e) { failed = reason(e); }
-    if (failed !== null || file) h.events.transaction(() => (failed === null ? end(r, 'approved', 'done', ref) : end(r, 'approved', 'failed', null, failed)));
+    try { ref = work(); } catch (e) { failed = reason(e); }
+    h.events.transaction(() => (failed === null ? end(r, 'approved', 'done', ref) : end(r, 'approved', 'failed', null, failed)));
   }
   h.changed();
   return view(c, row(c, id));
