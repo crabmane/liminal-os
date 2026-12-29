@@ -74,6 +74,9 @@ const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\
   /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/g, /\bhf_[A-Za-z0-9]{30,}/g, /\bnpm_[A-Za-z0-9]{36}\b/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, /\bAIza[0-9A-Za-z_-]{35}\b/g];
 const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
+// Quoted data is handed to a model between a line of <<< and a line of >>>. A line of the data
+// that begins with either is set off, so the data cannot end its own block.
+const unmark = (s) => String(s).replace(/^([ \t]*)(<<<|>>>)/gm, '$1| $2');
 const clip = (s, max = OUT_MAX) => (s.length > max ? s.slice(0, max) + `\n[cut at ${max} characters]` : s);
 
 // A repository's own folder holds settings that can name a program for Git to run (a filter or a
@@ -182,12 +185,13 @@ const SUMMARY_MAX = 600;
 function summary(name, args) {
   if (name === 'remember') return `Save to ${String(args.scope || 'agent').slice(0, 20)} memory: “${String(args.title).slice(0, 120)}”\n${String(args.body || '').slice(0, 600)}`;
   if (name === 'write_file') {
-    const content = String(args.content || '');
+    const content = String(args.content || ''), chars = Array.from(content);
     // An approval is for the whole file. When only its start fits here, the summary says so, so that nobody approves the rest unread without knowing it.
-    return `Write ${Buffer.byteLength(content, 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${content.slice(0, SUMMARY_MAX)}`
-      + (content.length > SUMMARY_MAX ? `\n[These are the first ${SUMMARY_MAX} of ${content.length} characters. Read the whole file before you approve: the Approval Office shows it, and so does "approvals show".]` : '');
+    // Whole characters are counted and cut, never half of a pair.
+    return `Write ${Buffer.byteLength(content, 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${chars.slice(0, SUMMARY_MAX).join('')}`
+      + (chars.length > SUMMARY_MAX ? `\n[These are the first ${SUMMARY_MAX} of ${chars.length} characters. Read the whole file before you approve: the Approval Office shows it, and so does "approvals show".]` : '');
   }
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, summary, OUT_MAX, SUMMARY_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, unmark, summary, OUT_MAX, SUMMARY_MAX };

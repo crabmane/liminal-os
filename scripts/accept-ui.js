@@ -2094,7 +2094,7 @@ let app;
   // full of things that reach for the network or run script, is drawn by the hidden preview window.
   // The picture must be a real one, the script must not have run, and nothing may have left: this
   // whole run sends Chromium's traffic to the loopback sink, which writes every attempt down.
-  const STUDIO = 'The Web Studio has a scripted agent write a page under approval, checks it, draws a hostile page with scripts off and nothing sent, and approves exactly those files, in the real window';
+  const STUDIO = 'The Web Studio has a scripted agent write a page under approval, checks it, draws a hostile page with scripts off, nothing sent and no name asked for, approves exactly those files and copies them to a picked folder, in the real window';
   try {
     const call = (key, ...args) => p.evaluate(async ([k, a]) => window.mall.scopedCall((await window.mall.call('summary')).worldId, k, ...a), [key, args]);
     const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await p.waitForTimeout(150); } };
@@ -2132,6 +2132,7 @@ let app;
     // The hostile page, put there by hand as an owner could. Every address is one the sink would hear.
     const trap = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Trap</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
       + '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="http://trap-style.invalid/remote.css">\n<meta http-equiv="refresh" content="0;url=http://trap-refresh.invalid/away">\n'
+      + '<link rel="dns-prefetch" href="http://trap-prefetch.invalid">\n<link rel="preconnect" href="http://trap-preconnect.invalid">\n'
       + '<script src="http://trap-script.invalid/remote.js"></script>\n<script>document.documentElement.style.background="#ff0000";</script>\n</head><body><main><h1>Trap page</h1>\n'
       + '<noscript><div style="width:200px;height:80px;background:#00ff00">scripts are off</div></noscript>\n<img src="http://trap-image.invalid/pixel.png" alt="remote" width="10" height="10">\n'
       + '<img src="https://trap-secure.invalid/pixel.png" alt="remote" width="10" height="10">\n<iframe src="http://trap-frame.invalid/frame" title="frame"></iframe>\n'
@@ -2141,6 +2142,10 @@ let app;
     await click(p, 'Check the pages of Acceptance site');
     const trapped = await waitFor(async () => { const s = await siteNow(); return s.check?.current && s.check.pages.some(x => x.page === 'trap.html') ? s : null; });
     const heardBefore = egress.length;
+    // A name lookup is not a request, so the sink above does not hear one. The preview window's own
+    // network log does: it is written for the length of this drawing and read afterwards.
+    const netlog = path.join(out, 'site-preview-netlog.json');
+    await app.evaluate(async ({ session }, file) => { await session.fromPartition('liminal-site-preview', { cache: false }).netLog.startLogging(file, { captureMode: 'everything' }); }, netlog);
     await p.selectOption('[aria-label="Page of Acceptance site to draw"]', 'trap.html', { timeout: 10000 });
     await p.selectOption('[aria-label="Width to draw Acceptance site at"]', '375');
     await click(p, 'Draw Acceptance site');
@@ -2165,6 +2170,16 @@ let app;
     if (SHOTS && picture) fs.writeFileSync(path.join(SHOTS, 'web-studio-preview.png'), Buffer.from(picture.data, 'base64'));
     const heard = egress.slice(heardBefore);
     const shownStudio = (await p.locator('#panel section.sites').innerText()).toLowerCase();
+    // A lookup asked for by a page's hint follows the load, so the log is kept open a little longer.
+    await p.waitForTimeout(2000);
+    await app.evaluate(async ({ session }) => { await session.fromPartition('liminal-site-preview', { cache: false }).netLog.stopLogging(); });
+    let lookups;
+    try {
+      const log = JSON.parse(fs.readFileSync(netlog, 'utf8')), named = Object.fromEntries(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]));
+      // A job, a system or DNS task, or a DNS transaction is a name that went to a resolver; so is any resolver event that names a host of the page.
+      lookups = { events: log.events.length, asked: [...new Set(log.events.filter(e => /^(HOST_RESOLVER_MANAGER_JOB|HOST_RESOLVER_SYSTEM_TASK|HOST_RESOLVER_DNS_TASK|DNS_TRANSACTION)/.test(named[e.type] ?? '')
+        || (/^(HOST_RESOLVER|DNS_)/.test(named[e.type] ?? '') && /trap-/.test(JSON.stringify(e.params ?? {})))).map(e => named[e.type]))] };
+    } catch (e) { lookups = { events: 0, asked: [String(e)] }; }
 
     // A changed file makes the picture and the check old; the approval is for the files checked again.
     fs.appendFileSync(path.join(folder, 'trap.html'), '<!-- changed -->\n');
@@ -2174,6 +2189,20 @@ let app;
     await click(p, 'Send Acceptance site for review');
     await click(p, 'Approve Acceptance site as these files');
     const approved = await waitFor(async () => { const s = await siteNow(); return s.state === 'approved' ? s : null; });
+    // The copy, through the window's own button, with the system's folder dialog stood in for:
+    // first closed without a pick, then with a new empty folder.
+    const copyTo = fs.mkdtempSync(path.join(out, 'site-copy-'));
+    const exported = async () => (await call('harnessEvents', { latest: 400 })).filter(e => e.type === 'site.exported').length;
+    await app.evaluate(({ dialog }) => { globalThis.__siteDialogs = []; dialog.showOpenDialog = async (_w, o) => { globalThis.__siteDialogs.push(o); return { canceled: true, filePaths: [] }; }; });
+    await click(p, 'Copy Acceptance site to a folder');
+    await waitFor(() => app.evaluate(() => globalThis.__siteDialogs.length === 1));
+    await p.waitForTimeout(300);
+    const closedDialog = { asked: await app.evaluate(() => globalThis.__siteDialogs), copied: fs.readdirSync(copyTo), events: await exported() };
+    await app.evaluate(({ dialog }, dest) => { dialog.showOpenDialog = async (_w, o) => { globalThis.__siteDialogs.push(o); return { canceled: false, filePaths: [dest] }; }; }, copyTo);
+    await click(p, 'Copy Acceptance site to a folder');
+    await waitFor(async () => (await exported()) === 1);
+    const sameBytes = f => fs.existsSync(path.join(copyTo, f)) && fs.readFileSync(path.join(copyTo, f)).equals(fs.readFileSync(path.join(folder, f)));
+    const copied = { files: fs.readdirSync(copyTo).sort(), same: ['index.html', 'style.css', 'trap.html'].every(sameBytes), events: await exported() };
     fs.appendFileSync(path.join(folder, 'style.css'), '\n');
     const moved = await siteNow();
     // The site's own events carry ids, states and counts. (A task's title and a write's summary are in the task's own events, as for every task.)
@@ -2190,19 +2219,23 @@ let app;
       taskDone: written?.task?.status === 'done' && written.now.pages.join() === 'index.html',
       demoPagePasses: checked?.check?.findings === 0,
       rulesNameTheTrap: ['external-resource', 'script', 'meta-refresh', 'form-action'].every(r => rulesOf(trapped, 'trap.html').includes(r)),
+      rulesNameTheHints: ['trap-prefetch.invalid', 'trap-preconnect.invalid'].every(host => (trapped?.check?.pages.find(x => x.page === 'trap.html')?.findings ?? []).some(f => f.rule === 'external-resource' && f.text.includes(host))),
       pictureInWindow: inWindow.w >= 375 && inWindow.h >= 667 && inWindow.alt === 'Picture of trap.html at 375 wide',
       pictureOfTheseFiles: !!shotOf && shotOf.current === true && shotOf.blank === false && shotOf.served >= 2 && shotOf.blocked >= 1,
       realPicture: !!pixels && pixels.colours > 3 && pixels.green > 1000 && pixels.blue > 1000,
       scriptDidNotRun: !!pixels && pixels.red === 0,
       nothingSent: heard.length === 0,
+      noNameAsked: lookups.events > 0 && lookups.asked.length === 0,
       saysHow: /scripts off and no network/.test(shownStudio) && /nothing here publishes or uploads/.test(shownStudio) && /hosting: not built/.test(shownStudio),
       changedFileMakesItOld: stale.previews.every(x => x.current === false) && stale.check.current === false,
       approvedTheseFiles: approved?.approvalHolds === true && approved.approvedSha === approved.now.sha,
+      closedDialogCopiesNothing: closedDialog.asked.length === 1 && closedDialog.asked[0].properties.includes('openDirectory') && closedDialog.copied.length === 0 && closedDialog.events === 0,
+      copyIsTheApprovedFiles: copied.files.join() === 'index.html,style.css,trap.html' && copied.same && copied.events === 1,
       changeEndsApproval: moved.state === 'approved' && moved.approvalHolds === false,
-      siteEventsNameNothing: !/Acceptance site|trap\.html|index\.html|trap-image|scripted demo/.test(events) && ['site.saved', 'site.task', 'site.checked', 'site.previewed'].every(t => events.includes('"' + t + '"')),
+      siteEventsNameNothing: !/Acceptance site|trap\.html|index\.html|trap-image|scripted demo|site-copy/.test(events) && ['site.saved', 'site.task', 'site.checked', 'site.previewed', 'site.exported'].every(t => events.includes('"' + t + '"')),
       recordGoneFilesKept: end.sites.length === 0 && fs.existsSync(path.join(folder, 'index.html')) && fs.existsSync(path.join(folder, 'trap.html')),
     };
-    check(STUDIO, Object.values(parts).every(Boolean), { ...parts, pixels, inWindow, heard, blocked: shotOf?.blocked, served: shotOf?.served });
+    check(STUDIO, Object.values(parts).every(Boolean), { ...parts, pixels, inWindow, heard, lookups, blocked: shotOf?.blocked, served: shotOf?.served });
   } catch (e) {
     check(STUDIO, false, String(e));
   }

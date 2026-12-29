@@ -303,8 +303,11 @@ test('a restored backup brings no approved site, no check and no picture: the fi
   assert.equal(h.get('SELECT COUNT(*) AS n FROM site_checks').n + h.get('SELECT COUNT(*) AS n FROM site_previews').n, 0);
   assert.throws(() => s.picture(made.approved.shot), /Unknown picture/);
   assert.throws(() => s.picture(GHOST), /Unknown picture/);
-  // A finished page task is kept as the record of a task; a task that is not there is taken off.
-  assert.deepEqual([s.get(made.draft.id).task?.id, s.get(made.draft.id).task?.status, s.get(made.ghostTask.id).task], [made.task, 'done', null]);
+  // The link to a page task is not carried over, whether the task is there or not: a backup can
+  // name any task, and the folder's hash, not a task, says what the files are. The task itself stays.
+  assert.deepEqual([s.get(made.draft.id).task, s.get(made.ghostTask.id).task], [null, null]);
+  assert.equal(h.get('SELECT COUNT(*) AS n FROM sites WHERE task_id IS NOT NULL').n, 0);
+  assert.equal(h.task(made.task).status, 'done');
   // Nothing is copied out of a restored site until it is checked and approved here.
   assert.throws(() => s.exportTo(made.approved.id, path.join(os.tmpdir(), 'never-made-' + made.approved.id), s.get(made.approved.id).revision), /Only an approved site is copied out/);
   const before = h.all('SELECT * FROM sites ORDER BY id');

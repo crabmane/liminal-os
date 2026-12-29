@@ -418,8 +418,10 @@ class Crm {
       const made = (notes, entries) => {
         const record = [`Name: ${c.name}`, c.company && `Company: ${c.company}`, `Stage: ${c.stage}`,
           `Consent to be contacted: ${c.consent === 'granted' ? 'granted' : 'not recorded'}${c.consentNote ? ` (${c.consentNote})` : ''}`,
-          c.tags.length && `Tags: ${c.tags.join(', ')}`, // Key-like strings go before the notes are shortened: a key cut in two would not be known as one.
-          c.notes && notes && `Notes: ${clip(tools.redact(c.notes), notes)}`,
+          c.tags.length && `Tags: ${c.tags.join(', ')}`,
+          // Key-like strings go before the notes are shortened: a key cut in two would not be known as one. The notes are the one
+          // part of a record with lines of their own, so a line of theirs that begins with a mark is set off: it cannot end the block.
+          c.notes && notes && `Notes: ${clip(tools.unmark(tools.redact(c.notes)), notes)}`,
           history.length && entries && `Recent history, newest first:\n${history.slice(0, entries).join('\n')}`].filter(Boolean).join('\n');
         return 'Write a short draft for the owner of this organization to read. Nothing you write is sent to anyone: it is filed on the contact\'s record, and the owner decides what happens next.\n\n'
           + `What the owner asks for: ${ask}\n\n`

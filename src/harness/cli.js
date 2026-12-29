@@ -163,8 +163,10 @@ Commands
   workers revoke <name> | workers remove <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
-  approvals [history]             everything that waits for you, longest wait first; or what was decided
-  approvals show <id>             the whole file a waiting write would write (the list shows its first 600 characters)
+  approvals [history]             everything that waits for you, longest wait first: who asks, with which tool and for
+                                  which task, and nothing of the file itself; or what was decided
+  approvals show <id>             the whole file a waiting write would write: read it before you approve
+                                  ("run" and the Approval Office show its first 600 characters)
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
@@ -229,6 +231,12 @@ function byName(list, name, what) {
   return hit;
 }
 function short(id) { return String(id || '').slice(0, 8); }
+// What an agent wrote is printed for the owner to read before deciding. A terminal obeys control
+// characters (it moves the cursor, wipes a line, turns text round), so each one is printed as a
+// visible code instead. A line end stays a line end, and a tab stays a tab.
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+const visible = (text) => String(text).replace(/\r\n/g, '\n').replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16) + '}');
+const hidden = (text) => (String(text).replace(/\r\n/g, '\n').match(HIDDEN) ?? []).length;
 
 // memory add|list|show|edit|delete|ingest|consolidate|export|import
 function memoryCommand(h, sub, rest, o, out) {
@@ -530,8 +538,11 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     default: throw Error('Use: campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|draft|use|drop (see help)');
   }
 }
-function siteCommand(h, sub = 'list', rest, o, out) {
+function siteCommand(h, sub = 'list', rest, o, print) {
   const s = h.sites;
+  // File names, findings and briefs can hold what an agent wrote: every line is printed with its
+  // control characters made visible. The --json forms are for programs and are printed as they are.
+  const out = (l) => print(visible(l));
   const pick = () => {
     const prefix = rest[0], ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM sites WHERE id LIKE ?', prefix + '%') : [];
     if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one site; give more of its id.` : `No site with id ${prefix || '(none)'}.`);
@@ -539,7 +550,8 @@ function siteCommand(h, sub = 'list', rest, o, out) {
   };
   const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
   const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-  const state = (x) => (x.state === 'review' ? 'in review' : x.state);
+  // A list row knows the stored state only: whether an approval still holds takes a read of the files, which "site show" does.
+  const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && x.approvalHolds === undefined ? 'approved?' : x.state);
   const who = (t) => (t.agentName ?? 'an agent') + (t.scripted ? ' (scripted, not AI)' : '');
   const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.name}  [${x.projectName}]  ${x.folder}/${x.task?.open ? `  · ${who(x.task)} is working on it` : ''}`;
   const closing = 'Nothing is published from here. An approval is for exactly the files with the hash shown; a copy goes only to a folder you name.';
@@ -561,22 +573,22 @@ function siteCommand(h, sub = 'list', rest, o, out) {
     if (x.state === 'approved') out(x.approvalHolds ? `  approved ${when(x.approvedAt)}, for these files.` : '  The files changed after the approval: these files are not approved. Send the site back to draft and approve them as they are.');
     if (!x.check) out('  check: not checked yet (site check <id>).');
     else {
-      out(`  check of ${when(x.check.at)}, rules version ${x.check.rulesVersion}, ${x.check.current ? 'for these files' : 'for OTHER files (old; check again)'}: ${x.check.findings} finding(s) on ${x.check.pages.length} page(s).`);
+      out(`  check of ${when(x.check.at)}, rules version ${x.check.rulesVersion}, ${x.check.current ? 'for these files' : 'for OTHER files (old; check again)'}: ${x.check.findings} finding(s) in ${x.check.pages.length} file(s).`);
       for (const p of x.check.pages) {
-        out(`    ${p.page}: ${p.findings.length + p.more} finding(s), ${p.passed.length} rule(s) with none`);
+        out(`    ${p.page}${p.kind && p.kind !== 'page' ? ` (${p.kind}, read for what it loads or runs)` : ''}: ${p.findings.length + p.more} finding(s)${p.kind && p.kind !== 'page' ? '' : p.cut ? `, NOT READ WHOLE: ${p.notRead.length} rule(s) could not be judged, ${p.passed.length} with none` : `, ${p.passed.length} rule(s) with none`}`);
         for (const f of p.findings) out(`      line ${f.line}  ${f.rule}  ${f.text}`);
         if (p.more) out(`      and ${p.more} more not listed.`);
         for (const l of p.limits) out(`      ${l}`);
       }
       out(`  ${s.rules().says}`);
     }
-    for (const p of x.previews) out(`  picture: ${p.page} at ${p.width} wide, ${when(p.at)}, ${p.current ? 'of these files' : 'of OTHER files (old)'}${p.blank ? ', blank' : ''}; ${p.blocked} request(s) refused while it was drawn.`);
+    for (const p of x.previews) out(`  picture: ${p.page} at ${p.width} wide, ${when(p.at)}, ${p.current ? 'of these files' : 'of OTHER files (old)'}${p.blank ? ', blank' : ''}; ${p.blocked} request(s) or jump(s) to another page reached the window's own filter and were refused. A load the page's policy stops first is not counted: the check names those.`);
     if (!x.previews.length) out('  pictures: none. A picture is drawn in the app window, with scripts off and no network.');
     if (x.task) out(`  last page task: ${short(x.task.id)} ${x.task.status}, by ${who(x.task)}.`);
   };
   switch (sub) {
-    case 'list': { const list = s.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No sites.'); for (const x of list) out(row(x)); return 0; }
-    case 'show': { const x = pick(); if (o.json) { out(JSON.stringify(x, null, 2)); return 0; } shown(x); out(closing); return 0; }
+    case 'list': { const list = s.list(); if (o.json) { print(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No sites.'); for (const x of list) out(row(x)); if (list.some((x) => x.state === 'approved')) out('approved?: approved for the files it was given for. "site show <id>" reads the files and says whether they are still those.'); return 0; }
+    case 'show': { const x = pick(); if (o.json) { print(JSON.stringify(x, null, 2)); return 0; } shown(x); out(closing); return 0; }
     case 'rules': { const r = s.rules(); out(`Rules version ${r.version}. ${r.says}`); for (const x of r.list) out(`  ${x.group.padEnd(13)} ${x.id.padEnd(24)} ${x.title}`); return 0; }
     case 'new': {
       const x = s.create({ projectId: byName(h.projects(), o.project, 'project').id, name: o.name, ...(o.folder === undefined ? {} : { folder: o.folder }), ...(o.body === undefined ? {} : { brief: o.body }) });
@@ -589,7 +601,10 @@ function siteCommand(h, sub = 'list', rest, o, out) {
       const x = pick();
       if (!o.agent) throw Error('Use: site ask <id> --agent N [--body REQUEST]');
       const y = s.askPage(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, x.revision);
-      out(`Asked ${who(y.task)} to write the pages: task ${short(y.taskId)}. Each file it writes waits for your approval (approvals).`); return 0;
+      out(`Asked ${who(y.task)} to write the pages: task ${short(y.taskId)}. Each file it writes waits for your approval (approvals).`);
+      if (y.handed && y.handed.brief < y.handed.briefOf) out(`The brief is longer than a task's goal holds: the agent was handed its first ${y.handed.brief} of ${y.handed.briefOf} characters, and no brand notes.`);
+      else if (y.handed && y.handed.notes < y.handed.notesOf) out(`To hand the brief over whole, ${y.handed.notes} of ${y.handed.notesOf} brand note(s) were handed with it.`);
+      return 0;
     }
     case 'check': { const x = s.check(pick().id); shown(x); out(closing); return 0; }
     case 'submit': { const x = pick(); const y = s.submit(x.id, seen('submit'), x.revision); out(`“${y.name}” is in review, for the files with hash ${y.now.sha}.`); return 0; }
@@ -1047,8 +1062,8 @@ function line(h, e) {
     'task.state': () => `task ${short(e.taskId)} is ${d.status}${d.reason ? ': ' + d.reason : ''}`,
     'agent.state': () => `is ${d.state}`,
     'step.model': () => `${d.provider === 'scripted' ? 'scripted (not AI)' : d.provider + ' ' + (d.model || '')}: ${d.tokensIn} in, ${d.tokensOut} out${d.estimated ? ' (estimated)' : ''}, ${d.ms} ms, ${d.toolCalls} tool call(s)`,
-    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
-    'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
+    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + visible(d.summary.split('\n')[0].slice(0, 100)) : ''}`,
+    'approval.requested': () => `asks to ${visible(d.summary.split('\n')[0])}  (approve ${d.approvalId})`,
     'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
     'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
     'provider.error': () => `provider error: ${d.message}`,
@@ -1294,7 +1309,7 @@ async function runQueued(h, { watch = false, out = console.log } = {}) {
       await runner.idle();
     }
     const waiting = h.approvals(), gates = h.automation.waiting();
-    for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
+    for (const a of waiting) out(`\nWaiting for you: ${visible(a.summary)}\n  npm run harness -- approve ${a.id}   (or deny)`);
     for (const g of gates) out(`\nWaiting for you: ${g.workflow} · ${g.title}: ${g.prompt}\n  npm run harness -- workflow approve ${g.runId} ${g.step}   (or deny)`);
     if (waiting.length || gates.length) return 3;
     return h.tasks({ limit: 20 }).some(t => t.status === 'failed') ? 1 : 0;
@@ -1355,7 +1370,7 @@ async function main(argv, out = console.log) {
         out('Agents:'); for (const a of s.agents) out(`  ${a.name.padEnd(12)} ${a.profession.padEnd(10)} ${a.state.padEnd(12)} ${a.providerLabel}`);
         out('Projects:'); for (const p of s.projects) out(`  ${p.name}  (${p.workspace})`);
         out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
-        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${a.summary.split('\n')[0]}`);
+        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${visible(a.summary.split('\n')[0])}`);
         for (const g of s.automation.approvals) out(`  workflow ${g.workflow} · ${g.title} (workflow approve ${g.runId} ${g.step})`);
         return 0;
       }
@@ -1434,8 +1449,11 @@ async function main(argv, out = console.log) {
         if (sub === 'show') {
           if (!rest[0]) throw Error('Use: approvals show <id>');
           const w = h.office.whole(rest[0]);
-          out(`${w.status === 'pending' ? 'Waiting' : w.status}: write ${w.bytes} bytes (${w.characters} characters) to ${w.path}. The whole file, each line under a mark:`);
-          for (const l of w.content.split('\n')) out(`  | ${l}`);
+          // The path is one line whatever it holds, and no line of the file can pass for a line of this command's own.
+          const where = visible(w.path).replace(/\n/g, '\\u{a}'), n = hidden(w.content) + hidden(w.path) + (w.path.match(/\n/g) ?? []).length;
+          out(`${w.status === 'pending' ? 'Waiting' : w.status}: write ${w.bytes} bytes (${w.characters} characters) to ${where}. The whole file, each line under a mark:`);
+          for (const l of visible(w.content).split('\n')) out(`  | ${l}`);
+          if (n) out(`${n} control character(s) in it are printed as \\u{...} codes, so that the terminal does not obey them. The file would be written with them as they are.`);
           return 0;
         }
         if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history] | approvals show <id>');
@@ -1488,7 +1506,7 @@ async function main(argv, out = console.log) {
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);
         const a = h.decide(sub, cmd === 'approve' ? 'approved' : 'denied');
-        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${a.summary.split('\n')[0]}. Continue with: npm run harness -- run`);
+        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${visible(a.summary.split('\n')[0])}. Continue with: npm run harness -- run`);
         return 0;
       }
       case 'cancel': {

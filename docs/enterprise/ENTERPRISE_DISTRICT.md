@@ -69,8 +69,8 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals` and `models` have landed; then `crm`, `marketing`, `studio`,
-  `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
+- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals`, `models`, `crm`, `ledger`, `campaigns` and `web` (the
+  Web Studio) have landed. The city keeps `studio` for its Media Studio building. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
 ## Phase 1 — organization and shared data
@@ -920,26 +920,43 @@ Nothing is published: the app has no hosting, and `src/harness/web-studio.js` re
   made for. A file that changes afterwards shows the check and the picture as old, and the
   approval no longer holds, whatever the state says. A link, a pipe and a repository folder
   inside the site are not followed and are listed as not part of it. A folder too large to read
-  whole (200 files, 20 MB, 5 MB a file, 50 pages) is refused in a sentence, never hashed in part.
+  whole (200 files, 20 MB, 5 MB a file, 50 pages, 500 folders, 200 entries left out, a path of 400
+  characters) is refused in a sentence that names the limit, never hashed in part, and the walk
+  stops at the limit instead of reading a folder of very many links to its end.
 - **An agent writes the pages as a real task.** The owner asks one agent; it is handed the brief
   and the three newest brand notes from headquarters as quoted data, with key-like strings taken
-  out, and it writes with `write_file`, so every file waits for the owner's approval. The task
-  changes files, never the record's state. An agent below autonomy level 2 is refused with the
-  reason. Only a draft is handed to an agent.
+  out, and it writes with `write_file`, so every file waits for the owner's approval. The brief
+  is the owner's own word on the site, so it is handed whole whenever it fits a task's goal and
+  the brand notes give way to it; when it cannot fit even without notes, the agent gets its start
+  and the owner is told how many characters of how many. A line of the brief or of a note that
+  begins with one of the marks of the quoted block is set off, so quoted text cannot end the
+  block. The task changes files, never the record's state. An agent below autonomy level 2 is
+  refused with the reason. Only a draft is handed to an agent, and a site is not sent for review
+  while its page task is still open.
 - **The owner can read all of a write before approving it.** An approval card showed the first
   600 characters of a file; a page is longer. The summary now says when it shows only the start,
   and the Approval Office and `approvals show <id>` show the whole file exactly as the call
-  holds it. Reading decides nothing.
-- **Checks are a named list of static rules, version 1** (`src/harness/site-rules.js`, with a
+  holds it. Reading decides nothing. The 600 are whole characters, counted as a reader counts
+  them. On the command line every control character of the file and of its name is printed as a
+  visible code (`\u{1b}`), with a count of them: a terminal obeys such characters, and a file
+  could otherwise wipe one of its own lines from the screen before the owner reads it. The same
+  holds for every other place the command line prints what an agent wrote, and for `site`.
+- **Checks are a named list of static rules, version 2** (`src/harness/site-rules.js`, with a
   small tokenizer of its own: the app ships no HTML parser). Accessibility: a language on the
   page, alt text, names for controls, buttons and links, one h1, heading order, duplicate ids,
   aria references, positive tabindex, a viewport that allows zoom, frame titles, table headers,
   one main landmark. Search: a title and its length, a description and its length, canonical,
   noindex, Open Graph title and description, local links, fragment targets, JSON-LD, image sizes.
   Loads and scripts: anything loaded from another address, any script, a form that posts
-  elsewhere, a refresh. A finding names the rule and the line. The page and the command line say
-  with every result that passing these rules does not make a page accessible, and that contrast,
-  keyboard use, screen readers, speed and ranking are not measured.
+  elsewhere, a refresh, and a hint that makes the browser look up or connect to another address
+  (`dns-prefetch`, `preconnect`). The site's own stylesheets and SVG images are read too, for
+  what they would load or run. A finding names the rule and the line. Every finding is counted,
+  also past the 200 that are listed, and the number is the same on the page, on the command line
+  and in the log. A page too long to read whole says so in its own line, with the rules that
+  could not be judged: a rule that could fail in the part not read is not said to have passed.
+  The page and the command line say with every result that passing these rules does not make a
+  page accessible, and that contrast, keyboard use, screen readers, speed and ranking are not
+  measured.
 - **A picture is drawn by a hidden window with scripts off and no network**
   (`src/desktop/site-preview.js`). It has its own in-memory session; it loads the site's files
   through a scheme of its own, read-only, by a random name that lasts one drawing; every other
@@ -948,14 +965,26 @@ Nothing is published: the app has no hosting, and `src/harness/web-studio.js` re
   after every drawing, also on a time limit. The harness never imports Electron: the window hands
   in the function that draws, and without it there is no picture and the caller is told so
   (`site preview` on the command line says a picture needs the app window). Pictures are kept in
-  the world's own folder with their hash; a file that is not the one that was kept is not shown.
-  Three widths: 375, 768 and 1280.
+  the world's own folder with their hash; a file that is not the one that was kept is not shown,
+  and the picture of a page that is no longer in the site is dropped at the next check or
+  picture. Three widths: 375, 768 and 1280. The number shown with a picture counts the requests
+  and jumps that reached the window's own filter; a load the page's policy stops earlier is not
+  counted, and the check names those.
+- **No name is looked up.** A request is refused, but a page could still make the browser ask
+  the computer's name server for an address of its choosing (one `dns-prefetch` line), and a
+  name can carry data out. The app now starts with name lookups mapped to "not found" for
+  everything its browser part does (`host-resolver-rules` in `src/desktop/main.js`, set before
+  the app is ready). The cost is none today: the window loads only its own files, and the
+  harness's own calls (a local model, worker machines) go through Node and are not touched.
 - **Approval, then a copy.** Draft, review, approved. Sending for review needs a check of exactly
-  these files. The owner approves by the hash that was shown, so an approval is never for files
-  the owner did not look at. Only an approved site whose files are still the approved ones is
-  copied out, into a new or empty folder the owner picks in the system's own dialog (no action
-  the window can call takes a path); the copy is read back and compared. Hosting is not built,
-  and the page says so.
+  these files, and so does approving: files that changed while the site was in review are checked
+  again first, and the page offers each step only when the harness would take it. The owner
+  approves by the hash that was shown, so an approval is never for files the owner did not look
+  at, nor for files no check has read. Only an approved site whose files are still the approved
+  ones is copied out, into a new or empty folder the owner picks in the system's own dialog (no
+  action the window can call takes a path). The copy is bound to the approved hash before the
+  first file is written, what is written is the bytes that were hashed, and the copy is read
+  back and compared. Hosting is not built, and the page says so.
 - **Starter pages** are a template with placeholder words, copied only on the owner's press and
   never over a file that is there.
 - **Events** (`site.saved`, `site.task`, `site.checked`, `site.previewed`, `site.exported`) carry
@@ -963,12 +992,16 @@ Nothing is published: the app has no hosting, and `src/harness/web-studio.js` re
   those of any task: its title names the site, and each write's summary shows the start of
   the file.
 - **Restore.** A backup holds no workspace files and no pictures. A restored site is a draft
-  again, its checks and pictures are dropped and made again here, a record this app would not
-  have written (a folder outside the project, a second record of one folder) is left out, and
-  nothing is copied out until it is approved here.
+  again, its checks and pictures are dropped and made again here, its link to a page task is
+  dropped (a backup can name any task, and the folder's hash, not a task, says what the files
+  are), a record this app would not have written (a folder outside the project, a second record
+  of one folder) is left out, and nothing is copied out until it is approved here.
 
-Screen: **Web Studio**, on the Engineering menu (panel id `studio`). Command line: `site list|
-show|rules|new|edit|remove|starter|ask|check|submit|approve|back|export`, and `approvals show`.
+Screen: **Web Studio**, on the Engineering menu (panel id `web`; the city keeps `studio` for its
+Media Studio). Command line: `site list|show|rules|new|edit|remove|starter|ask|check|submit|
+approve|back|export`, and `approvals show`. A list row says what the record says: an approved
+site reads "approved?" on the command line and asks to be opened on the page, because whether
+the files are still the approved ones takes a read of them.
 
 Found on the way and closed in the same change: **file tools never reach a repository's own
 folder.** An approved `write_file` could reach `.git/config`, where a filter or a text conversion
@@ -988,6 +1021,55 @@ frame, a form and a refresh is drawn by the real hidden window; the picture is r
 pixel (the script's red is absent, the no-script block is there) and the run's network sink heard
 nothing. SITETOTALS
 Picture: [evidence/web-studio.png](evidence/web-studio.png).
+
+#### Review of 7c: one round, 34 findings, all confirmed, all closed (2026-12-29)
+
+Four reviewers read the change with the brief and the diff only (the preview's isolation, the
+records, the rules, the screen and command line), and a second agent tried to refute each
+finding. All 34 held. What they found, and what changed:
+
+- **A page could make the app look up a name of its choosing** (high). One `dns-prefetch` line,
+  no script: the preview window asked the computer's name server, and a name can carry data. The
+  acceptance run could not see it, because a lookup is not a request. Closed by turning name
+  lookups off for the app's browser part, and by two rules of version 2 that name the hint.
+  Shown with a listener that stands in for the name server (a run without the switch was asked
+  for the page's name, a run with it for none), and now checked in the real window from the
+  preview session's own network log.
+- **Files that changed in review could be approved without a check** (high). The page said "check
+  again" and still offered Approve, and the harness took it. An approval now needs a check of
+  exactly those files, the page offers Send and Approve only when the harness would take them,
+  and a site is not sent for review while its page task is open.
+- **A file could hide one of its own lines on the command line** (high). `approvals show` printed
+  control characters as they were, so a line could wipe itself before the owner read it. Every
+  such character is now printed as a visible code, in the file, in its name, and in the other
+  places the command line prints what an agent wrote.
+- **The rules missed what they were there to name** (medium and low): remote addresses in
+  `poster`, an image input, `background`, `image-set()`, a frame's `srcdoc` and `data:` address;
+  everything in the site's stylesheets and SVG images, which were not read at all; a page with a
+  large inline image, where the part past the first 512 KB was not read and the rules were still
+  said to have passed; `robots` set to `none` or named for one crawler; a link to a missing id on
+  the same page, a missing poster, form target or area. And they complained where they should
+  not: a title or description counted with its character references unread, a data block that
+  no browser runs, a button named by its SVG's label. Findings past the 200 that are listed were
+  not counted, so a page said "200 findings" for 641. Marks that turn text round could pass
+  through a finding's text.
+- **The brief could be cut without a word** (medium), **typed text could move from one site to
+  another** when a site was renamed or removed (medium), and **the number with a picture read as
+  if it counted everything refused** (medium): fixed as described above.
+- Lower: a walk through a folder of very many links read it to the end; a copy could be written
+  and then found not to be the approved files; a path longer than the file tools take passed the
+  scan and failed the check; a line that begins with a mark of the quoted block could end the
+  block; a picture of a deleted page stayed listed for good; the first 600 characters could end
+  in half a character; a restored site kept a link to any task the backup named; a list row said
+  "approved" for files that had changed; a box the owner folded opened again on the next redraw;
+  two pages whose names differ only in letter case had controls of the same name; the scripted
+  label on the task line and the row had no test; the help did not say that the approvals list
+  shows nothing of the file; and this section had a placeholder where its totals belong.
+
+Not changed, and known: the other places that quote text to an agent between marks (plans,
+memory, automation, repository tools, crew chat) do not set off a line that begins with a mark;
+the Approval Office page shows a mark that turns text round in a file's name as it is (the
+command line makes it visible); the rules still read a page with their own tokenizer.
 
 Limits, said plainly: no hosting and no deployment; pages that need JavaScript or a build step
 are not drawn as a visitor would see them; no image generation, and an agent cannot write an

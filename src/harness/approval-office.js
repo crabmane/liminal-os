@@ -42,7 +42,7 @@ class ApprovalOffice {
   // How many characters a file write would write, or 0 for any other call.
   length(r) {
     if (r.tool !== 'write_file') return 0;
-    try { return String(JSON.parse(r.args).content ?? '').length; } catch { return 0; }
+    try { return Array.from(String(JSON.parse(r.args).content ?? '')).length; } catch { return 0; }
   }
   // The whole of what one file write would write, exactly as the call holds it. The summary shows
   // its first characters; an owner who approves a page can read all of it first. Reading decides nothing.
@@ -53,7 +53,7 @@ class ApprovalOffice {
     let args;
     try { args = JSON.parse(r.args); } catch { throw Error('This call cannot be read.'); }
     const content = String(args.content ?? '');
-    return { id: r.id, status: r.status, path: String(args.path ?? ''), content, characters: content.length, bytes: Buffer.byteLength(content, 'utf8') };
+    return { id: r.id, status: r.status, path: String(args.path ?? ''), content, characters: Array.from(content).length, bytes: Buffer.byteLength(content, 'utf8') };
   }
 }
 

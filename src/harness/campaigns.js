@@ -300,7 +300,8 @@ class Campaigns {
       // the draft so far, then the brand notes, then the campaign's goal and audience.
       // Key-like strings are taken out of each part before it is shortened: cut first, a key that
       // straddles the cut would leave a piece too short to be known as one.
-      const safe = (s) => tools.redact(String(s ?? ''));
+      // A line of quoted text that begins with one of the marks is set off, so it cannot end the block.
+      const safe = (s) => tools.unmark(tools.redact(String(s ?? '')));
       const made = ([draft, note, count, aim, audience]) => {
         const brand = notes.slice(0, count).map((r) => `- ${r.title}: ${clip(safe(r.body).replace(/\s+/g, ' '), note)}`);
         return `Write a draft of one ${p.kind}${p.channel ? ` for ${p.channel}` : ''}, titled “${p.title}”, for the owner of this organization to read. Nothing you write is published or sent: it is shown to the owner as a proposal, and the owner decides.\n\n`
