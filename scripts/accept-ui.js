@@ -2623,7 +2623,7 @@ let app;
       onlyWhatWasTicked: closedDoor.isError === true,
       suggestionChangesNothing: !proposed.isError && untouched,
       heardByItself: heard && /Tide note/.test(waiting) && /written by an outside client/.test(waiting) && /Switchboard, scripted \(not AI\)/.test(waiting),
-      approvedIsATask: task?.agent_id === clerk.id && task.project_id === project.id,
+      approvedIsATask: task?.agentId === clerk.id && task.projectId === project.id,
       stillReads: !live.isError,
       revokedInTwo: first === true && after.grants.find((g) => g.name === 'Acceptance client').status === 'revoked',
       refusedAfter: refused.isError === true && after.calls[0].outcome === 'refused',

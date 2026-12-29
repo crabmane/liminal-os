@@ -688,7 +688,7 @@ Checked: `test/harness-comms.test.js`, `test/harness-comms-cli.test.js`,
 `test/harness-proposals.test.js`, `test/mcp-server.test.js`, `test/mcp-wire.test.js`,
 `test/integrations.test.js` and `test/comms-ui.test.mjs`, where a real client process, started from
 the text on the page, reads, suggests, and is refused after the revoke. A step in `scripts/accept-ui.js` does the same in the
-real window. It has been written and not run yet, so nothing is claimed about the window here.
+real window. It was run by itself and passes (Linux); the whole window run is left to the hosted checks.
 
 Not built: a client over the network, a client on another machine, and any adapter for an outside
 service. No outside AI program was connected in a test: the client there is a script.
