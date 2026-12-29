@@ -206,8 +206,21 @@ test('only a POST of JSON up to 64 KB is taken', async (t) => {
     assert.deepEqual([r.status, r.body.error], [415, 'Send JSON (content-type: application/json).'], String(type));
   }
   assert.equal((await w.call(id, secret, '{bad')).status, 400);
-  const big = await w.call(id, secret, JSON.stringify({ x: 'y'.repeat(70000) })).catch((e) => ({ status: e.code }));
-  assert.ok([413, 'ECONNRESET', 'EPIPE'].includes(big.status), String(big.status));
+  // Too large is said in an answer, not by a connection that breaks, however the sender writes it.
+  for (const size of [70000, 300000]) {
+    const big = await fetch(`http://127.0.0.1:${w.port}/v1/hooks/${id}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret }, body: JSON.stringify({ x: 'y'.repeat(size) }) });
+    assert.deepEqual([big.status, await big.json()], [413, { error: 'Request body is too large.' }], String(size));
+  }
+  // A body that never ends gets the same answer and no more time, here and from the harness API.
+  for (const [address, key] of [[`/v1/hooks/${id}`, secret], ['/v1/tasks', TOKEN]]) {
+    const slow = net.connect(w.port, '127.0.0.1'), heard = [];
+    t.after(() => slow.destroy());
+    slow.on('data', (d) => heard.push(d)); slow.on('error', () => {});
+    slow.write(`POST ${address} HTTP/1.1\r\nHost: 127.0.0.1:${w.port}\r\nAuthorization: Bearer ${key}\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n`);
+    for (let i = 0; i < 9; i++) slow.write('2000\r\n' + 'y'.repeat(8192) + '\r\n');
+    assert.notEqual(await soon(once(slow, 'close')), 'still open', address + ' ends the connection without the rest of the body');
+    assert.match(Buffer.concat(heard).toString(), /^HTTP\/1\.1 413 [^]*\r\nconnection: close\r\n/i, 'and says that it does');
+  }
   for (const method of ['GET', 'PUT', 'DELETE']) {
     const r = await w.call(id, secret, {}, { method });
     assert.deepEqual([r.status, r.headers.allow], [405, 'POST'], method);
@@ -393,4 +406,131 @@ test('the window answers calls once the owner presses for it: only a workflow’
   const again = await act.harnessHooksListen(null);
   hub.close('w1');
   await assert.rejects(send(again.port, '/v1/hooks/' + flow.id, secret), /ECONNREFUSED|ECONNRESET/);
+});
+
+test('a page in a browser is refused by what only a browser sends, and cannot shut the addresses for others', async (t) => {
+  const w = await world(t);
+  const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
+  // A picture on a web page: no Origin, no secret, any number of times.
+  for (let i = 0; i <= WRONG_MAX; i++) {
+    const r = await w.call(id, undefined, '', { method: 'GET', key: null, headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image' } });
+    assert.deepEqual([r.status, r.body], [403, { error: 'Browser requests are not accepted.' }]);
+  }
+  assert.equal((await w.call(id, secret, {}, { headers: { 'sec-fetch-site': 'none' } })).status, 403, 'not even with the right secret');
+  // The same from a browser that does not say so: a call without a secret guesses nothing and is not counted.
+  for (let i = 0; i <= WRONG_MAX; i++) {
+    const r = await w.call(id, undefined, '', { method: 'GET', key: null });
+    assert.deepEqual([r.status, r.body], [401, REFUSED]);
+  }
+  assert.equal((await w.call(id, secret)).status, 202);
+  // A program that says only how it asks is no page.
+  assert.equal((await w.call(id, secret, {}, { headers: { 'sec-fetch-mode': 'cors' } })).status, 202);
+});
+
+test('a call sent behind a refused one on the same connection is not noted, and one before it is', async (t) => {
+  const w = await world(t);
+  const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
+  const post = (key, type = 'application/json') => `POST /v1/hooks/${id} HTTP/1.1\r\nHost: 127.0.0.1:${w.port}\r\nAuthorization: Bearer ${key}\r\nContent-Type: ${type}\r\nContent-Length: 2\r\n\r\n{}`;
+  const said = async (...calls) => {
+    const s = net.connect(w.port, '127.0.0.1'), heard = [];
+    s.on('data', (d) => heard.push(d)); s.on('error', () => {});
+    s.write(calls.join(''));
+    assert.notEqual(await soon(once(s, 'close')), 'still open');
+    return Buffer.concat(heard).toString().match(/HTTP\/1\.1 \d+/g).map((x) => Number(x.slice(9)));
+  };
+  assert.deepEqual(await said(post('f'.repeat(64)), post(secret)), [401]);
+  assert.equal(w.row(id).pending_at, null, 'nothing is started for a sender that got no answer');
+  assert.deepEqual(await said(post(secret, 'text/plain'), post(secret)), [415]);
+  assert.equal(w.row(id).pending_at, null);
+  assert.deepEqual(await said(post(secret), post('f'.repeat(64)), post(secret)), [202, 401]);
+  assert.equal(JSON.parse(w.row(id).pending_note).calls, 1);
+});
+
+test('a call the harness itself could not note is answered so that the sender sends it again', async (t) => {
+  const w = await world(t);
+  const { id } = w.flow('Hook'), { secret } = w.h.automation.hookSecret(id);
+  const { transaction } = w.h.events;
+  w.h.events.transaction = () => { throw Error('database is locked'); };
+  const r = await w.call(id, secret);
+  assert.deepEqual([r.status, r.body], [503, { error: 'The harness could not note this call. Send it again.' }]);
+  w.h.events.transaction = transaction;
+  assert.equal(w.row(id).pending_at, null);
+  assert.equal((await w.call(id, secret)).status, 202);
+});
+
+// The window's own line for a change of world, taken from the main process as it is written there, with
+// two real worlds and the real hub behind it.
+function twoWorlds(t) {
+  const profile = removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-webhook-worlds-'))));
+  const worlds = new Multiverse(profile), hub = new HarnessHub(), none = { stop() {}, clear() {} };
+  t.after(() => { hub.closeAll(); worlds.close(); });
+  const [, src] = /\n  worldsSwitch:(\(id\)=>\{.*\}),\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'src', 'desktop', 'main.js'), 'utf8'));
+  const go = new Function('worlds', 'hub', 'chatAbort', 'localAi', 'sealedReceipts', 'scout', 'tellPresence', 'return ' + src)(worlds, hub, null, none, none, none, () => {});
+  const act = hub.actions(() => ({ id: worlds.activeId, root: worlds.active.root, paused: false })), first = worlds.activeId;
+  worlds.create('Second');
+  return { hub, act, go, first, second: worlds.list().worlds.find((x) => x.id !== first).id };
+}
+const answers = (port) => new Promise((resolve) => { const s = net.connect(port, '127.0.0.1'); s.on('connect', () => { s.destroy(); resolve(true); }); s.on('error', () => resolve(false)); });
+const till = async (ok, what) => { for (let i = 0; i < 400; i++) { if (await ok()) return; await new Promise((r) => setTimeout(r, 25)); } assert.fail(what); };
+
+test('a world that is left answers no calls, and its runner goes on', async (t) => {
+  const { hub, act, go, first, second } = twoWorlds(t);
+  const { harness: h, runner } = (act.harnessState(), hub.worlds.get(first));
+  const flow = h.automation.create({ name: 'Bell', projectId: h.createProject({ name: 'Garden' }).id, trigger: { on: 'webhook' }, steps: [{ id: 'keep', kind: 'archive' }] });
+  const { secret } = act.harnessWorkflowHookSecret(flow.id), { port } = await act.harnessHooksListen('');
+  go(first);
+  assert.equal(act.harnessHooks().listening, true, 'the world that is open already is not left');
+  go(second);
+  await assert.rejects(fetch(`http://127.0.0.1:${port}/v1/hooks/${flow.id}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret }, body: '{}' }));
+  assert.deepEqual([hub.hooksView(first).listening, act.harnessHooks().listening], [false, false]);
+  assert.equal(h.get('SELECT pending_at FROM workflow_watch WHERE workflow_id=?', flow.id).pending_at, null);
+  assert.equal(runner.active, true);
+  go(first);
+  assert.equal(act.harnessHooks().listening, false, 'it is opened again by the owner only');
+
+  // The world is left while the address is still being opened.
+  const opening = act.harnessHooksListen('');
+  go(second);
+  await assert.rejects(opening, /The world was changed while the address was being opened\. Nothing listens\./);
+  assert.deepEqual([hub.hooksView(first).listening, hub.hooksView(second).listening], [false, false]);
+});
+
+test('the worker link of a world that is left is closed, and opens again when the world is', async (t) => {
+  const { hub, act, go, first, second } = twoWorlds(t);
+  const { port } = await act.harnessWorkersListen({ port: 0 });
+  assert.equal(await answers(port), true);
+  go(second);
+  await till(async () => !(await answers(port)), 'the port of the world that was left is still open');
+  assert.equal(act.harnessWorkers().listening, false);
+  // The world now open can use the same port, and does not get it by itself.
+  assert.equal((await act.harnessWorkersListen({ port })).port, port);
+  await act.harnessWorkersOff();
+  go(first);
+  act.harnessState();
+  await till(() => act.harnessWorkers().listening, 'the link the owner had left on opens again');
+  assert.equal(act.harnessWorkers().port, port);
+
+  // Left while it is still being opened, and while it is still opening again.
+  await act.harnessWorkersOff();
+  const opening = act.harnessWorkersListen({ port });
+  go(second);
+  await assert.rejects(opening, /The world was changed while the worker link was being opened\./);
+  assert.equal(await answers(port), false);
+  go(first); act.harnessState(); go(second);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual([await answers(port), hub.worlds.get(first).harness.workers.status().listening], [false, false]);
+});
+
+test('the window says so when another program runs the world, and names no address of its', async (t) => {
+  const root = removeLater(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-webhook-elsewhere-'))));
+  const other = new Harness(path.join(root, 'harness')), runner = new Runner(other), hub = new HarnessHub();
+  t.after(() => { hub.closeAll(); runner.close(); other.close(); });
+  assert.ok(runner.start());
+  const act = hub.actions(() => ({ id: 'w1', root, paused: false }));
+  assert.deepEqual(act.harnessHooks(), { listening: false, port: null, workflows: 0, elsewhere: process.pid });
+  await assert.rejects(act.harnessHooksListen(''), (e) => {
+    assert.match(e.message, /another process \(pid \d+\)\. It answers calls only if it is “harness serve”; this window cannot\./);
+    assert.doesNotMatch(e.message, /Its “harness serve” answers/);
+    return true;
+  });
 });

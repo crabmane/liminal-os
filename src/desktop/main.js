@@ -197,7 +197,7 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();const left=worlds.activeId,next=worlds.switch(id);if(worlds.activeId!==left)void hub.leave(left);tellPresence();return next;},
   worldsArchive:(id)=>{
     chatAbort?.abort();localAi.stop();sealedReceipts.clear();scout.clear();seal.forget(stationWorld(id));hub.close(id);station.forget(id);
     const next=worlds.archive(id), cache=modules.get(id);

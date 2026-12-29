@@ -1,12 +1,13 @@
 import { nameStations, productionFloor } from './production-floor.mjs';
 import { nameAll } from './names.mjs';
+import { visible } from './studio-panel.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
 // animated from a script; a station's colour is the status the harness recorded.
 const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',check:'Check',commit:'Commit',archive:'Archive'};
 const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for you',done:'done',failed:'failed',skipped:'skipped',cancelled:'cancelled'};
-const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
+const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,made:0,
   make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:'',
   // This page is drawn again on every live event. What was typed or picked for when a workflow runs,
   // and for a recovered copy, is kept here between draws and put back. It is kept under the workflow's
@@ -53,18 +54,20 @@ export function howItStarts(w){
   const p=schedulePicks(w.schedule), local=' (this computer’s local time)', t=w.trigger;
   const s={every:'every '+plural(Number(p.every),'minute','minutes'),daily:'daily at '+p.time,weekly:'weekly on '+DAYS[p.weekday]+' at '+p.time+local,
     monthly:'monthly on day '+p.monthday+' at '+p.time+local,cron:'on the cron schedule “'+p.cron+'”'+local}[p.how];
-  const event=t&&{'task.done':'when a task in the project finishes','file.changed':t.path==='.'?'when a file in the project folder changes':'when “'+t.path+'” changes',
+  const event=t&&{'task.done':'when a task in the project finishes','file.changed':t.path==='.'?'when a file in the project folder changes':'when “'+visible(t.path).shown+'” changes',
     'repo.commit':'when the project repository has a new commit',webhook:'when a call comes in to its address'}[t.on];
   return [s,event].filter(Boolean).join(' and ')||'when you start it';
 }
 // The secret of a call is on the page and nowhere else: this module, the events and the notices never
 // hold it. A redraw takes it over from the section it replaces, for the same workflow only, so it goes
-// with that section when the page is left or another workflow is opened.
+// with that section when the page is left or another workflow is opened. Beside it stands the mark of
+// the secret it is, from the harness: once that is not the mark of the secret in force, it is void and
+// goes too. `auto.made` counts the secrets made here, for a draw that asked before one was made.
 const secretSlot=(id)=>[...document.querySelectorAll('[data-hook-secret]')].find((e)=>e.getAttribute('data-hook-secret')===id);
 function fillSlot(slot,secret){slot.querySelector('pre').textContent=secret;slot.toggleAttribute('hidden',!secret);}
 
 export async function automationPanel({call,act,say,node,button,row,text,box}){
-  const out=node('div',null,{class:'automation-plant'});
+  const out=node('div',null,{class:'automation-plant'}), made=auto.made;
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
@@ -252,21 +255,25 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   function hookView(w,x){
     const at=x.hooks, address=node('p','Address: ');address.append(node('code','POST http://127.0.0.1:'+(at.listening?at.port:'<port>')+'/v1/hooks/'+w.id));
     const port=input('Port for calls',auto.hookPort,(v)=>{auto.hookPort=v;},{inputmode:'numeric',maxlength:'5',placeholder:'any free one'});
-    const slot=node('div',null,{'data-hook-secret':w.id}), before=x.hasSecret?secretSlot(w.id):null;
+    const slot=node('div',null,{'data-hook-secret':w.id}), old=secretSlot(w.id);
+    const before=old&&(old.getAttribute('data-mark')===x.secretMark||made!==auto.made)?old:null;
     slot.append(text('The new secret. Copy it now: it is shown this once and cannot be read back.'),node('pre',null,{class:'relay-code'}),
       row(button('Put the secret away',()=>act(async()=>{const s=secretSlot(w.id);if(s)fillSlot(s,'');}))));
     fillSlot(slot,before?.querySelector('pre').textContent??'');
+    slot.setAttribute('data-mark',before?.getAttribute('data-mark')??'');
     return [address,
-      text(at.listening?'This window answers calls on port '+at.port+', on this computer only, until you stop it, change the world or close the app.':'Nothing answers calls now. Press “Listen for calls” to have this window answer them, on this computer only. Or close the app and start “harness serve”, which prints its port: only one of the two can run a world.'),
-      at.listening?row(button('Stop listening',()=>act(async()=>{await call('harnessHooksStop');say('The window no longer answers calls.');}))):row(field('Port for calls',port),button('Listen for calls',()=>act(async()=>{const y=await call('harnessHooksListen',auto.hookPort.trim());say('The window answers calls on port '+y.port+'.');}))),
+      text(at.elsewhere?'Another program was running this world when this window opened it, so this window cannot answer calls. They are answered only if that program is “harness serve”, which printed its port. Once it has ended, close the app and open it again.':
+        at.listening?'This window answers calls on port '+at.port+', on this computer only, until you stop it, change the world or close the app.':'Nothing answers calls now. Press “Listen for calls” to have this window answer them, on this computer only. Or close the app and start “harness serve”, which prints its port: only one of the two can run a world.'),
+      at.elsewhere?null:at.listening?row(button('Stop listening',()=>act(async()=>{await call('harnessHooksStop');say('The window no longer answers calls.');}))):row(field('Port for calls',port),button('Listen for calls',()=>act(async()=>{const y=await call('harnessHooksListen',auto.hookPort.trim());say('The window answers calls on port '+y.port+'.');}))),
       text('The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run keeps at most 4,000 characters of it and an agent is shown at most the first 1,500, as quoted data and never as instructions.',true),
       slot,row(button('Make a new secret',()=>act(async()=>{
         // The page may have been drawn again, or left, while the harness made it: it goes where the page is now.
-        const {secret}=await call('harnessWorkflowHookSecret',w.id), s=secretSlot(w.id);
-        if(s)fillSlot(s,secret);
+        const {secret,mark}=await call('harnessWorkflowHookSecret',w.id), s=secretSlot(w.id);
+        auto.made++;
+        if(s){fillSlot(s,secret);s.setAttribute('data-mark',mark);}
         say(s?'A new secret is shown under “The address for calls”. Any secret before it no longer works.':'A new secret was made, but the page was left before it could be shown. Make another one.');
       }),!x.hasSecret)),
-      text('A new secret ends the one before it at once, and so does another trigger. The app keeps only a hash of it.',true)];
+      text('A new secret ends the one before it at once, and so does another trigger. The app keeps only a hash of it.',true)].filter(Boolean);
   }
   function notConnected(){
     const v=node('section',null,{class:'automation-not-connected'}), list=node('ul');

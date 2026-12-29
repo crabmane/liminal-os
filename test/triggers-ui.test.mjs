@@ -61,7 +61,8 @@ function stage(t, prefix) {
     pick: (name, value) => choose(document, s.control(name), value),
     type: (name, value) => { const f = s.control(name); f.value = value; f.dispatchEvent(new document.defaultView.Event('input')); },
     value: (name) => { const f = s.control(name); return f.tagName === 'SELECT' ? f.querySelector('option[selected]').getAttribute('value') : f.value ?? f.getAttribute('value'); },
-    // The fields a person can see beside a choice: those not hidden.
+    // The fields a person can see beside a choice: those not hidden. That the mark hides them is the
+    // style sheet's doing, which the first test that reads these fields checks too.
     fields: (...names) => names.filter((n) => !s.control(n).closest('label').hasAttribute('hidden')),
     make: async (name, extra = {}) => { clock.now += 5; return harness.automation.create({ name, projectId: project.id, steps: KEEP, ...extra }); },
     turn: (ms = 15000) => { clock.now += ms; for (let i = 0; i < 5; i++) harness.automation.tick(); },
@@ -90,6 +91,9 @@ test('weekly and monthly are cron schedules this page writes and reads back, and
 });
 
 test('the page sets each way a workflow starts, shows only the fields that go with it, and keeps what was refused', async (t) => {
+  // These labels are laid out by a rule of their own, which would show a hidden one without this.
+  const css = fs.readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /\.automation-plant \[hidden\]\s*\{[^}]*display:\s*none/);
   const s = stage(t, 'liminal-ui-when-'), w = await s.make('Water');
   const now = () => s.harness.automation.list().find((x) => x.id === w.id);
   await s.draw();
@@ -416,4 +420,56 @@ test('the secret of a call is shown once on its own page, and is nowhere else', 
   const lines = [...panel.querySelectorAll('.activity li')].map((x) => x.textContent.split(' · ').slice(1).join(' · ')).filter((x) => x.startsWith('Workflow “Bell”'));
   for (const line of ['watches for changed files; its next look is the starting point', 'noticed 1 changed file', 'was started by 3 changed files', 'noticed another branch or a rewritten history', 'was started by 2 new commits',
     'noticed 1 call', 'was started by 1 call', 'has a problem with what starts it · Git could not read the repository of this project.', 'can be started by a call to its address']) assert.ok(lines.includes('Workflow “Bell” ' + line), line + ' in ' + lines.join(' | '));
+});
+
+test('a new secret stays on the page through a draw that was under way, and goes once another one replaced it', async (t) => {
+  const s = stage(t, 'liminal-ui-mark-');
+  const w = await s.make('Bell', { trigger: { on: 'webhook' } });
+  await s.draw();
+  await s.press('Open Bell');
+  const shown = () => { const slot = s.el.querySelector('[data-hook-secret]'); return slot.hasAttribute('hidden') ? '' : slot.querySelector('pre').textContent; };
+  // A live event draws the page again: its read of the trigger is done, and it is not on the page yet.
+  const read = s.api.harnessWorkflowWatch;
+  let go, reached;
+  const held = new Promise((r) => { go = r; }), there = new Promise((r) => { reached = r; });
+  s.api.harnessWorkflowWatch = async (id) => { const x = read(id); reached(); await held; return x; };
+  const drawing = s.draw();
+  await there;
+  s.api.harnessWorkflowWatch = read;
+  const make = s.control('Make a new secret');
+  make.dispatchEvent(new s.document.defaultView.Event('click'));
+  await make.done;
+  go();
+  await drawing;
+  assert.match(s.said.at(-1), /^A new secret is shown/);
+  const first = shown();
+  assert.match(first, /^[0-9a-f]{64}$/, 'what the notice says is there');
+  await s.draw();
+  assert.equal(shown(), first, 'and it stays over the next draw');
+  // The terminal or another window makes the next one: this one opens nothing any more.
+  s.harness.automation.hookSecret(w.id);
+  await s.draw();
+  assert.equal(shown(), '');
+  assert.ok(!s.document.body.outerHTML.includes(first));
+});
+
+test('the page says when another program runs the world, and offers no listening it cannot do', async (t) => {
+  const s = stage(t, 'liminal-ui-elsewhere-');
+  await s.make('Bell', { trigger: { on: 'webhook' } });
+  await s.draw();
+  await s.press('Open Bell');
+  s.control('Listen for calls');
+  // Another program holds the world: this is what the window's own action answers then.
+  s.api.harnessHooks = () => ({ listening: false, port: null, workflows: 1, elsewhere: 4242 });
+  await s.draw();
+  assert.match(s.text('.automation-watch'), /Another program was running this world when this window opened it, so this window cannot answer calls\. They are answered only if that program is “harness serve”, which printed its port\. Once it has ended, close the app and open it again\./);
+  assert.doesNotMatch(s.text('.automation-watch'), /Nothing answers calls now/);
+  assert.deepEqual([...s.el.querySelectorAll('.automation-watch button')].map((b) => b.textContent), ['Put the secret away', 'Make a new secret']);
+});
+
+test('a watched path cannot disguise itself in the words for how a workflow starts', () => {
+  const words = (p) => howItStarts({ schedule: null, trigger: { on: 'file.changed', path: p } });
+  assert.equal(words('docs/plan.md'), 'when “docs/plan.md” changes');
+  assert.equal(words('docs/\u202etxt.exe'), 'when “docs/\\u{202e}txt.exe” changes');
+  assert.equal(words('do\u200bcs'), 'when “do\\u{200b}cs” changes');
 });

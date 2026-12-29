@@ -508,12 +508,21 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
   step starts nothing.
 - **A call** to an address on 127.0.0.1. The app's window answers it after the owner presses
   *Listen for calls*, until they stop it, change the world or close the app; with the app closed,
-  `harness serve` answers. The window's server knows a workflow's own address and nothing else of
+  `harness serve` answers. When another program runs the world, the page says so and offers no
+  listening. The window's server knows a workflow's own address and nothing else of
   the harness. Each workflow has a secret of
   its own, shown once and kept only as a hash; it opens nothing else, and the harness's own token
   does not open a hook. A wrong secret, an unknown workflow and one that is off get the same
-  answer. Sixty wrong calls in a minute close every address for a minute. A call from a web page
-  is refused, and a body is JSON of at most 64 KB and at most 64 levels of lists and records.
+  answer. More than sixty wrong secrets in a minute close every address for a minute; a call without
+  a secret guesses nothing and does not count. A call from a web page is refused, known by the
+  headers that only a browser sends (`Origin`, `Sec-Fetch-Site`). A body is JSON of at most 64 KB
+  and at most 64 levels of lists and records; a larger one is answered 413. When the harness itself
+  could not note a call, the answer is 503, which tells the sender to send it again.
+- **A world that is left** keeps its runner, so its work is finished, and keeps no open port: the
+  address for calls closes and has to be opened again by the owner, and the worker link closes and
+  opens again when the owner is back in that world.
+- **From a terminal** `harness run --watch` and `harness serve` both look at files and commits and
+  keep the schedules until they are stopped. Only `serve` answers calls.
 - **Before a run starts by the clock, by hand or by a finished task,** the watches of its project
   that have missed their turn look first. What changed while the app was closed starts its own
   workflow and is not taken as the new starting point.
@@ -542,7 +551,41 @@ asks for, needs autonomy level 4 of each of its agents, and waits while Stop All
 
 Limits: a call that comes while nothing listens is lost, and the sender has to call again. The
 address is on this computer only: a service on the internet cannot reach it, and the app opens no
-way in.
+way in. A window that found the world held by another program does not take it over when that
+program ends; the app has to be opened again.
+
+#### Review of 4d: one round, 31 faults, all closed (2026-12-29)
+
+Three readers who had not seen how it was written read the change with the plan and the diff only
+(the looks and the runs, the address for calls, the screen with the command line and the tests), and
+a second reader tried to refute every finding. 31 different faults were confirmed, three of them
+high; some were seen by two of the readers. The high ones and the ones that changed how it works:
+
+- **A workflow could start itself for ever** (high) through a check that its own agent ran, which was
+  still stopping when the run was over. No look is taken now until such a check has ended.
+- **Changes made while the app was closed were lost** (high) when a schedule was due at the first
+  tick, because that run took them as its starting point. The watches look first now.
+- **The window went on answering calls for a world that was left** (high), while the page said it had
+  stopped and the new world's page said that nothing listens. The address closes with the change of
+  world, also when it was still being opened. The worker link had stayed open in the same way.
+- **`run --watch` ended after a tenth of a second** and watched nothing. It stays until it is stopped.
+- **A full disk** made the runner spin and answer nothing. It waits and tries again now.
+- **A look acts on what is true at that moment.** What another process switched off, edited or
+  deleted meanwhile no longer stops the runner, is not written over and starts nothing.
+- **Secrets are masked before anything is kept and before anything is cut,** in file names, commit
+  subjects and bodies, and a commit subject can no longer hide its own commit or make up a second one.
+- **One deep body of 64 KB held the harness up** for over two seconds. The depth is limited.
+- **A web page could close the addresses** for a minute at a time with pictures that point at them.
+- **A call sent behind a refused one** on the same connection started a run that its sender never heard
+  of. It is not noted now.
+- **The page claims only what is known:** which program may answer calls, how often it looks, that a
+  branch was switched to or the history was rewritten, and how much of a call an agent is shown.
+- **A new secret stays on the page** through a redraw that was under way, and goes from it when
+  another one replaced it.
+
+Each fix has a test that fails when the fix is taken out. The step in the real window now puts a file
+in the folder before the first look and checks that only the fields that go with a choice are to be
+seen; it was changed after its last run and is left, with the whole test run, to the next one.
 
 ## Later phases
 
