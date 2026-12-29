@@ -99,6 +99,7 @@ Data centers, the network operations center, inference, security and development
 | Cybersecurity Headquarters | `technology.cybersecurity-hq` | the Approval Office (`approvals`) |
 | Network Operations Center | `technology.network-operations` | the Relay Tower (`relay`) |
 | Software Development Studio | `technology.dev-studio` | the Engineering Lab (`lab`) |
+| Communications Center | `technology.communications-center` | the Communications Center (`comms`) |
 
 ## 07 Creative District
 

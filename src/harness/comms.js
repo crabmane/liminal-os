@@ -200,7 +200,8 @@ class Comms {
   constructor(harness) { this.h = harness; }
 
   // ---- accesses ----
-  create(input) {
+  // What is asked for, checked, in the words the owner is asked with. It changes nothing.
+  normalize(input) {
     if (!input || typeof input !== 'object' || Object.keys(input).some((k) => !['name', 'capabilities', 'projectId', 'allProjects', 'days'].includes(k))) throw Error('An access has a name, what it may read, one project or all projects, and a number of days if you like.');
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     if (!name || name.length > NAME_MAX || !NAME.test(name)) throw Error(`Give the access a name of 1 to ${NAME_MAX} characters.`);
@@ -210,11 +211,15 @@ class Comms {
     if (one === (input.allProjects === true) || (input.allProjects != null && typeof input.allProjects !== 'boolean')) throw Error('Choose one project, or say that the access covers all projects.');
     if (one && (typeof input.projectId !== 'string' || !this.h.get('SELECT 1 FROM projects WHERE id=?', input.projectId))) throw Error('No such project.');
     if (input.days != null && (!Number.isSafeInteger(input.days) || input.days < 1 || input.days > MAX_DAYS)) throw Error(`An access lasts a whole number of days, from 1 to ${MAX_DAYS}.`);
-    const id = randomUUID(), secret = SECRET + randomBytes(32).toString('base64url'), at = this.h.now();
+    if (this.h.all("SELECT * FROM mcp_grants WHERE status='active'").filter((r) => this.alive(r)).length >= MAX_LIVE) throw Error(`A world has at most ${MAX_LIVE} open accesses. Revoke one first.`);
+    return { name, capabilities: CAPABILITIES.filter((c) => want.includes(c.id)), projectId: one ? input.projectId : null, projectName: one ? this.h.project(input.projectId).name : null, days: input.days ?? null };
+  }
+  create(input) {
+    const id = randomUUID(), secret = SECRET + randomBytes(32).toString('base64url');
     return this.h.events.transaction(() => {
-      if (this.h.all("SELECT * FROM mcp_grants WHERE status='active'").filter((r) => this.alive(r)).length >= MAX_LIVE) throw Error(`A world has at most ${MAX_LIVE} open accesses. Revoke one first.`);
-      this.h.run("INSERT INTO mcp_grants(id,name,capabilities,project_id,secret_hash,status,expires_at,revision,created_at) VALUES(?,?,?,?,?,'active',?,1,?)", id, name,
-        JSON.stringify(CAPABILITIES.map((c) => c.id).filter((c) => want.includes(c))), one ? input.projectId : null, sha256(secret).toString('hex'), input.days == null ? null : at + input.days * DAY, at);
+      const a = this.normalize(input), at = this.h.now();
+      this.h.run("INSERT INTO mcp_grants(id,name,capabilities,project_id,secret_hash,status,expires_at,revision,created_at) VALUES(?,?,?,?,?,'active',?,1,?)", id, a.name,
+        JSON.stringify(a.capabilities.map((c) => c.id)), a.projectId, sha256(secret).toString('hex'), a.days === null ? null : at + a.days * DAY, at);
       this.h.events.append('mcp.grant', { grantId: id, state: 'created' });
       return { grant: this.grant(id), secret };
     });
@@ -301,7 +306,7 @@ class Comms {
 
   // ---- proposals: the owner's side. No tool of a client leads here. ----
   requests(filter) { return requests(this, filter); }
-  decide(id, decision) { return decide(this, id, decision); }
+  decide(id, decision, mark) { return decide(this, id, decision, mark); }
 
   // The project a call is about: the one named, else the access's own, else null for all of them.
   // Another project and one that does not exist are refused alike.

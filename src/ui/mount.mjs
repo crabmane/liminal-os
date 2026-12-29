@@ -4,6 +4,9 @@ export function typingIn(el,doc=globalThis.document){
   const a=doc?.activeElement;
   return !!a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
 }
+// True while el shows something that is shown once and is gone with the next drawing (a secret). Only
+// what the person does may take it away.
+export const showsOnce=(el)=>!!el.querySelector('[data-once]');
 // make() returns the section, or a promise of it; failed(err) returns what to show instead.
 // Resolves to true when the section was made, false when it could not be.
 // Without inUse the redraw follows something the person did: the old section belongs to the state

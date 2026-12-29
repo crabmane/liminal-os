@@ -23,6 +23,8 @@ const workerLink = require('../harness/workers');
 const { decodeCsv } = require('../harness/crm');
 const { FILE: MEDIA_FILE, STALE: MEDIA_STALE } = require('../harness/media');
 const mediaFiles = require('../harness/media-files');
+const mcpServer = require('../harness/mcp-server');
+const { shown: plainText } = require('../harness/proposals');
 const sitePreview = require('./site-preview');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
@@ -126,6 +128,7 @@ const hub=new HarnessHub({
     const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
   },
   claudeExecutable:()=>tools().staff.find('claude',true),
+  presence:()=>presence?api.presenceGet():null,
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
@@ -530,6 +533,23 @@ const api = {
     if(choice.response!==0)return null;
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Plugin Store and install again.');
     return harness.plugins.install(files,{digest:p.digest,source:'folder'});
+  },
+  // Communications Center: giving another program access to this world is asked for here, in the
+  // system's own dialog, with everything it opens. The secret goes back to the page once, with the
+  // text a client is set up with; it is in no event, no log and no message of this app.
+  harnessMcpGrant:async(input)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const a=harness.comms.normalize(input), reads=a.capabilities.filter(c=>c.id!=='propose'), suggests=a.capabilities.find(c=>c.id==='propose');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:['Give access','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Communications Center',message:`Give “${plainText(a.name)}” access to ${a.projectId?`the project “${plainText(a.projectName)}”`:'all projects of this world, also those made later'}?`,
+      detail:[reads.length?'The program that has this access can read:\n'+reads.map(c=>`- ${c.label}: ${c.words}`).join('\n'):'The program that has this access can read nothing with it.',
+        ...(suggests?[suggests.words]:[]),
+        ...(reads.length?['It may send what it reads to a cloud model. This app cannot see or stop that.']:[]),
+        `Whoever has the secret can use it. ${a.days===null?'It has no end until you revoke it.':`It ends after ${a.days} ${a.days===1?'day':'days'}, or when you revoke it.`}`].join('\n\n')});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Communications Center and make the access again.');
+    const made=harness.comms.create(input);
+    return {...made,settings:JSON.stringify({mcpServers:{'liminal-os':mcpServer.settings(harness.folder,made.secret)}},null,2)};
   },
   // Relay Tower: a network address lets other machines on that network reach the worker link,
   // so opening it there needs a native confirmation. This computer only (127.0.0.1) needs none.

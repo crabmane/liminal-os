@@ -20,7 +20,6 @@ const HERE = 'On this computer', MODELS = 'Models and machines', PROGRAMS = 'Oth
 // The panels an entry can point to, by the id and the name the window has for them.
 const PANELS = Object.freeze({ command: 'Command Mode', lab: 'Engineering Lab', automation: 'Automation Plant', models: 'Model Lab', relay: 'Relay Tower',
   comms: 'Communications Center', settings: 'Comfort and display', web: 'Web Studio', crm: 'Sales Floor', campaigns: 'Campaign Desk', library: 'Knowledge Library' });
-const NO_PAGE = Object.freeze(['comms']); // not in the window yet: an entry gives no link to a page that would not open
 const GIT_MS = 3000;
 const LIVE_MS = 60 * 1000; // a folder is looked at every 10 or 15 seconds; older than this is not “now”
 const RUNNING = 'the app, “harness run --watch” or “harness serve”';
@@ -181,7 +180,7 @@ function register(h, { env = process.env, hooks = null, presence = null } = {}) 
     let r;
     try { r = look(h, { env, hooks, presence }); }
     catch (e) { r = { state: 'off', now: 'This could not be looked up, so nothing is claimed about it.', blocker: `A check that works. This one failed (${/^[A-Z][A-Z0-9_]{1,30}$/.test(e?.code) ? e.code : 'an unexpected error'}).` }; }
-    return { id, name, group, state: r.state, now: r.now, blocker: r.blocker ?? null, where: r.where === null || NO_PAGE.includes(panel) ? null : { panel, label: PANELS[panel] } };
+    return { id, name, group, state: r.state, now: r.now, blocker: r.blocker ?? null, where: r.where === null ? null : { panel, label: PANELS[panel] } };
   });
 }
 

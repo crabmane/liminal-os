@@ -51,7 +51,7 @@ export const DISTRICTS=freeze([
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
     {enter:freeze([freeze(['Passage Gate','passage'])])}),
   D('hypernet','12','Hypernet Transit Hub','HYPERNET HUB',[0,218],4.5,'#8fb8ff','#36466a','Links to other machines and other worlds.',
-    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
+    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['Communications Center','comms']),freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
 ]);
 export const district=(id)=>DISTRICTS.find((d)=>d.id===id)??null;
 const byNumber=(n)=>DISTRICTS[n-1];

@@ -60,6 +60,7 @@ export const TYPES = Object.freeze({
   gpu_room: T('GPU Monitoring Room', 'datacenter', 2, panel('server'), 'Graphics hardware readings. Unknown where the device reports none.', { live: 'machine' }),
   cybersecurity_hq: T('Cybersecurity Headquarters', 'brutalist', 8, panel('approvals'), 'Permissions, approvals and the audit trail.', { live: 'approvals' }),
   dev_studio: T('Software Development Studio', 'studio', 5, panel('lab'), 'Each project\'s repository and checks.', { live: 'lab' }),
+  communications_center: T('Communications Center', 'glass', 4, panel('comms'), 'Outside AI clients, what they did, and the register of connections.'),
   diagnostics_lab: T('System Diagnostics Laboratory', 'lab', 3, panel('staff'), 'Tool discovery and transcript diagnosis.', { live: 'lab' }),
   // Creative District
   design_studio: T('Design Studio', 'studio', 5, panel('layout'), 'Furnish and theme rooms in the Layout Studio.'),

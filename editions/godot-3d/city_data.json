@@ -768,7 +768,8 @@
   "models": "the Model Lab",
   "ledger": "the Ledger",
   "campaigns": "the Campaign Desk",
-  "web": "the Web Studio"
+  "web": "the Web Studio",
+  "comms": "the Communications Center"
  },
  "actions": {
   "finder": "the Station Finder",
@@ -5553,6 +5554,20 @@
    "scenery": false,
    "vacant": false
   },
+  "communications_center": {
+   "label": "Communications Center",
+   "style": "glass",
+   "floors": 4,
+   "opens": {
+    "panel": "comms"
+   },
+   "about": "Outside AI clients, what they did, and the register of connections.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
   "diagnostics_lab": {
    "label": "System Diagnostics Laboratory",
    "style": "lab",
@@ -6645,6 +6660,19 @@
       2,
       1,
       0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "communications-center",
+     "type": "communications_center",
+     "at": [
+      2,
+      1,
+      1
      ],
      "name": null,
      "style": null,

@@ -114,6 +114,7 @@ export const DISTRICTS = Object.freeze([
       L('diagnostics-lab', 'diagnostics_lab', [1, 0, 3]),
       L('cybersecurity-hq', 'cybersecurity_hq', [0, 1, 1]),
       L('dev-studio', 'dev_studio', [2, 1, 0]),
+      L('communications-center', 'communications_center', [2, 1, 1]),
     ]),
   D('creative', '07', 'Creative District', [3, 1], 'dreamscape', 'studio', '#ffa6e8', '#4a3f52',
     'Studios, workshops, the asset library and publishing.',

@@ -7,7 +7,7 @@
 // What a client sends is text written by a stranger. It is shown to the owner whole, with every
 // character that does not show printed as a code, and what is made of it carries the client's name.
 const fs = require('node:fs');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const { FROM_CLIENT } = require('./memory');
 const { say, clean, oneLine, whole, NO_PROJECT } = require('./comms-text');
@@ -16,6 +16,7 @@ const MAX_WAITING = 20, ARGS_MAX = 32 * 1024, DECIDED_MAX = 50;
 const TASK_TITLE = 40, TASK_GOAL = 3700, NAME_SHORT = 24; // with the client's name in front they fit a task's own limits
 const NO_AGENT = 'There is no such agent here.', NO_WORKFLOW = 'There is no such workflow here.', NO_PROPOSAL = 'There is no such proposal here.';
 const ALTERED = 'This is not what the client sent. It was changed in the records after that, so it cannot be approved.';
+const MOVED = 'This is not what you were shown any more, so nothing was decided. Read it again as it is now.';
 const ENDED = 'This access has ended or was revoked, so what it proposed can no longer be approved.';
 const THEN = 'The owner decides. Nothing is changed before that.';
 const UUIDISH = { type: 'string', maxLength: 64 };
@@ -153,8 +154,10 @@ function ending(r) {
 function view(c, r) {
   const g = c.h.get('SELECT * FROM mcp_grants WHERE id=?', r.grant_id), a = parsed(r), live = !!g && c.alive(g), client = `“${line(g?.name ?? '(gone)')}”`;
   const why = r.status !== 'pending' ? null : !live ? ENDED : !a ? ALTERED : null;
-  return { id: r.id, grantId: r.grant_id, client, tool: r.tool, what: Object.hasOwn(PROPOSALS, r.tool) ? PROPOSALS[r.tool].what ?? 'something else' : 'something else', status: r.status, summary: line(r.summary), at: r.created_at, decidedAt: r.decided_at,
+  const x = { id: r.id, grantId: r.grant_id, client, tool: r.tool, what: Object.hasOwn(PROPOSALS, r.tool) ? PROPOSALS[r.tool].what ?? 'something else' : 'something else', status: r.status, summary: line(r.summary), at: r.created_at, decidedAt: r.decided_at,
     resultRef: r.result_ref, error: r.error === null ? null : line(r.error), ending: ending(r), fields: a ? fields(c, r, a, client) : [], hidden: a ? Object.values(a).reduce((n, v) => n + (typeof v === 'string' ? unseen(v) : 0), 0) : 0, canApprove: r.status === 'pending' && !why, why };
+  // One mark for all of what is shown here. A screen gives it back with the decision (see decide).
+  return { ...x, mark: createHash('sha256').update(JSON.stringify([x.id, client, x.what, x.fields, x.hidden, why])).digest('hex') };
 }
 // Longest wait first; or the newest that were decided.
 function requests(c, { status = 'pending' } = {}) {
@@ -187,7 +190,9 @@ const reason = (e) => (/^E[A-Z]+$/.test(e?.code ?? '') ? `The file could not be 
 // at the same moment one is told it was already decided. Then the work: with the record of it in one
 // transaction where it is a record, and before it where it is a file. If the process dies in between,
 // the row stays "approved": it is never carried out twice, and it never says "done" when it is not known.
-function decide(c, id, decision) {
+// `mark` is what the owner was shown. When it is given and the proposal, or what it is about, reads
+// differently now (the file is there after all, the workflow has other steps), nothing is decided.
+function decide(c, id, decision, mark) {
   if (decision !== 'approve' && decision !== 'deny') throw Error('Approve or deny.');
   const h = c.h, end = (r, from, status, ref = null, error = null) => {
     if (h.run('UPDATE mcp_requests SET status=?, result_ref=?, error=?, decided_at=? WHERE id=? AND status=?', status, ref, error, h.now(), r.id, from).changes !== 1) throw Error('That proposal was already decided.');
@@ -196,6 +201,7 @@ function decide(c, id, decision) {
   const job = h.events.transaction(() => {
     const r = row(c, id);
     if (r.status !== 'pending') throw Error(`That proposal was already decided: ${r.status}.`);
+    if (mark !== undefined && mark !== view(c, r).mark) throw Error(MOVED);
     if (decision === 'deny') { end(r, 'pending', 'denied'); return null; }
     const g = c.live(r.grant_id), a = parsed(r);
     if (!g || !g.capabilities.includes('propose')) { end(r, 'pending', 'void', null, ENDED); return null; }

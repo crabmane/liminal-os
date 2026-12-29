@@ -46,7 +46,7 @@ export async function approvalsPanel(ctx){
         row(button('Approve '+name,()=>act(async()=>{await call('harnessDecide',x.id,'approved');say('Approved. The agent goes on with that one call.');}),true),
           button('Deny '+name,()=>act(async()=>{await call('harnessDecide',x.id,'denied');say('Denied. The agent is told.');})))));
     }else if(x.kind==='mcp'){
-      const decide=(word,decision,main)=>button(word+' '+name,()=>act(async()=>{say((await call('harnessMcpDecide',x.id,decision)).ending);}),main);
+      const decide=(word,decision,main)=>button(word+' '+name,()=>act(async()=>{say((await call('harnessMcpDecide',x.id,decision,x.mark)).ending);}),main);
       out.append(box(node('strong',x.client+' proposes '+x.what),text('This is text written by an outside client, a program you let in. Nothing has been changed. · waiting '+ago(x.waitingMs),true),
         ...x.fields.flatMap(f=>f.long?[text(f.label+':',true),node('pre',f.text,{class:'approvals-call'})]:[text(f.label+': '+f.text)]),
         ...(x.hidden?[text(x.hidden+(x.hidden===1?' character in it does not show, or shows as something else. It is':' characters in it do not show, or show as something else. They are')+' printed here as \\u{…} codes, and would be kept as sent.')]:[]),

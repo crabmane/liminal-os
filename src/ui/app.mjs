@@ -17,11 +17,12 @@ import { ledgerPanel } from './ledger-panel.mjs';
 import { campaignsPanel } from './campaigns-panel.mjs';
 import { sitesPanel } from './sites-panel.mjs';
 import { studioPanel } from './studio-panel.mjs';
+import { commsPanel } from './comms-panel.mjs';
 import { treasuryPanel } from './treasury-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
-import { fill, typingIn } from './mount.mjs';
+import { fill, typingIn, showsOnce } from './mount.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
 import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
@@ -854,7 +855,7 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury','library','planning','approvals','models','crm','ledger','campaigns','web','studio'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury','library','planning','approvals','models','crm','ledger','campaigns','web','studio','comms'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
@@ -872,7 +873,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,comms:commsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -906,8 +907,8 @@ function mountSection(holder,id){
     return;
   }
   // A redraw that follows the person's own action (busy) freezes the old section; any other redraw
-  // leaves it usable and gives way to someone typing in it.
-  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder)).then((made)=>{
+  // leaves it usable and gives way to someone typing in it, and to a secret that is shown once.
+  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder)||showsOnce(holder)).then((made)=>{
     if(made&&id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
   });
 }
@@ -948,7 +949,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 // Every panel the console can show, by id. A city building opens one of these or says it is not built yet.
-const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',library:'Knowledge Library',planning:'Planning Room',approvals:'Approval Office',models:'Model Lab',crm:'Sales Floor',ledger:'Ledger',campaigns:'Campaign Desk',web:'Web Studio',studio:'Media Studio',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',library:'Knowledge Library',planning:'Planning Room',approvals:'Approval Office',models:'Model Lab',crm:'Sales Floor',ledger:'Ledger',campaigns:'Campaign Desk',web:'Web Studio',studio:'Media Studio',comms:'Communications Center',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
 const hasPanel=(id)=>Object.hasOwn(captions,id);
 function render(live=false){
   mount?.destroy?.();mount=null;
@@ -979,6 +980,8 @@ function render(live=false){
     if(overlay!=='desktop'||!kept)mountSection(holder,overlay);
     return;
   }
+  // A closed panel is let go whole: a section that showed a secret once must not live on here.
+  shown=null;
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
   if(room==='atrium'){
     content.push(title('Atrium'),text('The night cycle is on and the directory kiosk is lit. Claim a disposable storefront, put the test bench to work on a real documentation check, and collect the receipt at Customer Service.'),
@@ -1182,7 +1185,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||overlay==='web'||overlay==='studio')&&!editingIn(panel))render(true);
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||overlay==='web'||overlay==='studio'||overlay==='comms')&&!editingIn(panel)&&!showsOnce(panel))render(true);
     }catch{}
   },250);
   harnessPending?.unref?.();

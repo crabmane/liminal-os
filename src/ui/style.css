@@ -704,6 +704,16 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
 .approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}
 .approvals ol{padding-left:1.4rem}
+.comms details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.comms label{display:grid;gap:.2rem;margin:.35rem 0}
+.comms label.comms-may{grid-template-columns:auto 1fr;gap:.6rem;align-items:start;margin:.5rem 0}
+.comms fieldset{border:1px solid #475b80;margin:.6rem 0;padding:.4rem .7rem;min-width:0}
+.comms textarea,.comms input[type=text],.comms select{max-width:100%}
+.comms .comms-secret{border:2px solid var(--accent)}
+.comms .comms-secret textarea,.comms .comms-secret input{font-family:monospace;width:100%;box-sizing:border-box}
+.comms pre.comms-sent{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.comms p,.comms strong,.comms li,.comms span,.comms summary{overflow-wrap:anywhere}
+.comms ul{padding-left:1.4rem}
 
 /* Planning Room (Enterprise District) */
 .planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}

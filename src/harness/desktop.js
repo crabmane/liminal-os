@@ -25,6 +25,10 @@ const LEDGER = require('./ledger');
 const CAMPAIGNS = require('./campaigns');
 const SITES = require('./web-studio');
 const MEDIA = require('./media');
+const { register, STATES } = require('./integrations');
+
+// How often the window looks for what a client did in another process (see HarnessHub.tail).
+const TAIL_MS = 2000;
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -82,8 +86,10 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, renderSite } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, renderSite, presence } = {}) {
     this.send = send;
+    // The app's view of its Discord switches, for the register of connections. The hub has none.
+    this.presence = presence;
     // How a page of a site is drawn: the app's hidden preview window. Without it there is no picture.
     this.renderSite = renderSite;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
@@ -104,11 +110,27 @@ class HarnessHub {
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
     const off = harness.events.on(event => this.send(worldId, event));
-    w = { harness, runner, off, linkError: null, hooks: null };
+    w = { harness, runner, off, linkError: null, hooks: null, tail: this.tail(worldId, harness) };
     this.worlds.set(worldId, w);
     // The worker link lives with the runner: only the process that runs this world opens it.
     if (runner.start()) harness.workers.resume().then((error) => { w.linkError = error; }, () => {});
     return w;
+  }
+  // An outside client is served by a process of its own (“harness mcp serve”), and an event is told only
+  // inside the process that wrote it. So what a client did is read from the log here and passed on as if
+  // it had happened in this window: only the entries about clients, and each one once.
+  tail(worldId, harness) {
+    const mine = new Set(), of = (e) => e.type.startsWith('mcp.');
+    let last = Number(harness.get('SELECT COALESCE(MAX(id),0) AS n FROM events').n);
+    const off = harness.events.on((e) => { if (of(e)) mine.add(e.id); });
+    const look = () => {
+      let found;
+      try { found = harness.events.list({ after: last, limit: 1000 }); } catch { return; } // a busy or closing store: the next look finds them
+      for (const e of found) { last = e.id; if (of(e) && !mine.delete(e.id)) this.send(worldId, e); }
+    };
+    const timer = setInterval(look, TAIL_MS);
+    timer.unref();
+    return { look, close: () => { clearInterval(timer); off(); } };
   }
   // Opens the worker link. A network address (not this computer only) is confirmed by the main
   // process first; the window's own action accepts only 127.0.0.1.
@@ -148,7 +170,7 @@ class HarnessHub {
     this.worlds.delete(worldId);
     w.hooks?.close(); w.hooks = null;
     if (this.held?.worldId === worldId) this.held = null;
-    w.off(); w.runner.close(); w.harness.close();
+    w.tail.close(); w.off(); w.runner.close(); w.harness.close();
   }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
   // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
@@ -449,7 +471,20 @@ class HarnessHub {
       // harnessWorkflowDecide or, for a proposal of an outside client, harnessMcpDecide.
       harnessApprovalOffice: () => use().harness.office.view(),
       harnessApprovalWhole: (id) => use().harness.office.whole(id),
-      harnessMcpDecide: (id, decision) => use().harness.comms.decide(id, decision),
+      // The screen says which wording it showed, so a press is never for something else.
+      harnessMcpDecide: (id, decision, mark) => {
+        if (typeof mark !== 'string') throw Error('A decision is for what was shown. Read the proposal and decide it there.');
+        return use().harness.comms.decide(id, decision, mark);
+      },
+      // Communications Center: which outside clients may read this world, what they did, and the
+      // register of connections. Giving access is not here: the main process asks for it in a native
+      // dialog (harnessMcpGrant), so the window alone cannot let anyone in.
+      harnessComms: () => {
+        const a = world(), { harness } = use(), C = harness.comms;
+        return { world: a.id, ...C.view(), waiting: C.requests(), decided: C.requests({ status: 'decided' }), projects: harness.projects().map((p) => ({ id: p.id, name: p.name })) };
+      },
+      harnessMcpRevoke: (id) => use().harness.comms.revoke(id),
+      harnessConnections: () => ({ states: STATES, items: register(use().harness, { env: this.options.env ?? process.env, hooks: this.hooksView(world().id), presence: this.presence?.() ?? null }) }),
       // Planning Room: the owner's objectives broken into steps that become real tasks in order.
       harnessPlans: () => use().harness.planning.list(),
       harnessPlan: (id) => use().harness.planning.get(id),

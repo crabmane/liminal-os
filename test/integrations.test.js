@@ -100,9 +100,8 @@ test('every “where” opens a panel the window has, under the name the window 
   const w = world(t), source = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'app.mjs'), 'utf8');
   const captions = Object.fromEntries([.../^const captions=\{(.+)\};$/m.exec(source)[1].matchAll(/(\w+):'([^']+)'/g)].map((m) => [m[1], m[2]]));
   for (const x of w.list()) if (x.where) assert.equal(captions[x.where.panel]?.split(' · ')[0], x.where.label, x.id);
-  // The page for outside clients comes after the part that knows them: no link to it before the
-  // window has it, and a link as soon as it does.
-  assert.deepEqual(w.of('clients').where, captions.comms ? { panel: 'comms', label: PANELS.comms } : null);
+  // The entry about outside clients points to their own page, and to none in a build without that part.
+  assert.deepEqual(w.of('clients').where, { panel: 'comms', label: PANELS.comms });
   w.h.comms = undefined;
   assert.equal(w.of('clients').where, null);
 });

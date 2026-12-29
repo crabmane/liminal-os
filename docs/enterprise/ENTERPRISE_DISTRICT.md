@@ -69,8 +69,8 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals`, `models`, `crm`, `ledger`, `campaigns` and `web` (the
-  Web Studio) have landed. The city keeps `studio` for its Media Studio building. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
+- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals`, `models`, `crm`, `ledger`, `campaigns`, `web` (the
+  Web Studio) and `comms` (the Communications Center) have landed. The city keeps `studio` for its Media Studio building. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
 ## Phase 1 — organization and shared data
@@ -594,8 +594,65 @@ compares every route on the page with the record and checks that opening the scr
 health check. Picture: [evidence/model-lab.png](evidence/model-lab.png).
 
 Not built yet in phase 5: choosing a model by task (capability, cost, latency, privacy), context
-compression, an MCP server over the harness with scoped and revocable grants, and integration
-adapters. No real provider was called: no Ollama runs in this container and no key was used.
+compression, and integration adapters. (The MCP server that was missing here is 5b.) No real
+provider was called: no Ollama runs in this container and no key was used.
+
+### 5b · Communications Center: outside clients, what they did, and every connection (done at source level, 2026-12-29)
+
+Another AI program on this computer can read a part of a world and suggest work for it, when the
+owner gives it access. It speaks the Model Context Protocol over standard input and output with a
+process of its own (`mcp serve`). There is no network port, and nothing here calls out.
+
+- **An access is made by the owner, for a list.** A name, what it may read (the organization,
+  projects, agents, tasks, workflows, the library, memory, tokens used, project files), whether it
+  may suggest work, one project or an explicit "all projects", and an end. Nothing is ticked and
+  nothing is covered until the owner chooses it. No client can make, widen or approve anything.
+- **The system asks before it is given.** The main process checks the whole form first, then asks
+  in a native dialog that names the project or says that it is all of them, lists each thing that
+  becomes readable, and says that the program may send what it reads to a cloud model, which this app cannot see or stop.
+  "Cancel" is the default. If another world is opened while the question stands, nothing is given.
+- **The secret is shown once.** Only its hash is kept. It stands in one box on the page, with the
+  text for the client's settings, and is in no event, no record, no log, no command line and no
+  memory of the page: the next press on the page, or closing it, takes it away. A live event does
+  not, so it cannot vanish while it is being copied; the page then shows nothing new until the box
+  is gone.
+- **A client's text is a stranger's text.** A suggestion is shown whole, with every character that
+  does not show printed as a code, and with the client's name. It is a record and nothing else
+  until the owner decides.
+- **A decision is for what was read.** Approve and Deny carry a mark of exactly what the page
+  showed. If the proposal, its client's name or what stands in its way is different by then,
+  nothing is decided and the page says so. The Approval Office uses the same mark. What is approved
+  runs the same code as the owner's own action, once, and the task it makes is called
+  "From client <name>: <title>".
+- **Revoking is for good, from the next call on.** It takes a second press. An open session is
+  refused at its next call, and what the client suggested and the owner did not decide is set aside.
+- **The page hears another process.** A client's server writes in a process of its own, so the
+  window looks every two seconds for what such a process recorded and draws the page again. It
+  passes on only entries of outside clients, each once.
+- **What they did** lists the last calls: when, which access, which tool, whether it was answered
+  or refused, and how large the answer was. What was asked and what was answered is not kept.
+- **Connections** is one list of everything the app works with or could: what is set up, and what
+  is missing. It is worked out from this world and this computer, with nothing asked over the
+  network. An entry has a button only when there is a page that it opens.
+
+Refused, always with the same sentences whether a thing is hidden or does not exist: a task that
+holds a contact's record, with everything above and below it; another project's records for an
+access to one project; an agent's or a department's own memory; anything not on the list.
+
+Screen: **Communications Center**, on the Hypernet menu (district 12, "Links to other machines and
+other worlds": a client is outside this world, while Engineering's repository, checks and plugins
+are part of it), and a building of its own in the Technology district. Command line: `mcp grant`,
+`mcp grants`, `mcp revoke`, `mcp serve`, `mcp calls`, `mcp requests [decided]`, `mcp approve`,
+`mcp deny`, `integrations`.
+
+Checked: `test/harness-comms.test.js`, `test/harness-comms-cli.test.js`,
+`test/harness-proposals.test.js`, `test/mcp-server.test.js`, `test/integrations.test.js` and
+`test/comms-ui.test.mjs`, where a real client process, started from the text on the page, reads,
+suggests, and is refused after the revoke. A step in `scripts/accept-ui.js` does the same in the
+real window. It has been written and not run yet, so nothing is claimed about the window here.
+
+Not built: a client over the network, a client on another machine, and any adapter for an outside
+service. No outside AI program was connected in a test: the client there is a script.
 
 ### Independent review of phases 3 to 5 (2026-12-28)
 
@@ -1179,6 +1236,12 @@ it before this work and it has not yet been checked against the brief. Nothing i
 - External services (GitHub, Drive, Gmail, Calendar, Discord, Notion, media generation) each need
   the owner's own account and an explicit grant. Until then their adapters are built against
   documented APIs and tested only up to the boundary, and are reported as not connected.
+- An access for an outside client (5b) limits a client that behaves. Any program that runs as the
+  same user can open the world's database file itself, with or without an access. The mark and the
+  digest on a proposal have no key, so such a program could also change a proposal and make them
+  match again. The page says the first of these to the owner.
+- The text for a client's settings names where this app and this world are now. When either is
+  moved, the owner has to correct it.
 - A world backup does not carry the files in a project's workspace, so a restored world has the
   record of every artifact (task, tool call, report) but not the files themselves. This is how
   `src/core/backup.js` in main works; changing it is the owner's call.

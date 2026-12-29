@@ -2435,6 +2435,103 @@ let app;
     check(MEDIA, false, String(e));
   }
 
+  // Enterprise District: the Communications Center, opened from the Hypernet menu. Access is asked in the
+  // system's own dialog (stood in for here), and the text for a client's settings, read off the page as
+  // the owner would, starts a real client's server in a process of its own. It reads the projects and
+  // suggests a task; the page hears that by itself, the owner approves it there, and after the access is
+  // revoked the same running process is refused. No secret is in the picture.
+  const COMMS = 'The Communications Center gives a client access after the system asks, a real process reads and suggests with it, the owner approves that suggestion as a real task, and after a revoke the next call is refused, in the real window';
+  let client = null;
+  try {
+    const call = (key, ...args) => p.evaluate(async ([k, a]) => window.mall.scopedCall((await window.mall.call('summary')).worldId, k, ...a), [key, args]);
+    const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await p.waitForTimeout(150); } };
+    const said = () => p.evaluate(() => document.getElementById('notice')?.textContent ?? '');
+    const page = () => p.locator('#panel section.comms').textContent({ timeout: 10000 });
+    const state0 = await hrState(), project = state0.projects[0];
+    const clerk = await call('harnessAgentCreate', { name: 'Switchboard', profession: 'Copywriter', provider: { kind: 'scripted', demo: 'log' } });
+    await app.evaluate(({ dialog }) => {
+      globalThis.__asked = []; globalThis.__before = dialog.showMessageBox; globalThis.__answer = 1;
+      dialog.showMessageBox = async (...a) => { const o = a.at(-1); globalThis.__asked.push({ message: o.message, detail: o.detail, buttons: o.buttons, defaultId: o.defaultId, cancelId: o.cancelId }); return { response: globalThis.__answer }; };
+    });
+    await p.locator('#district-strip [data-district="hypernet"]').click({ timeout: 10000 });
+    await click(p, 'Communications Center');
+    await p.locator('#panel section.comms').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await call('harnessComms');
+    await p.fill('[aria-label="Name of the new access"]', 'Acceptance client', { timeout: 10000 });
+    await p.selectOption('[aria-label="What the new access covers"]', project.id);
+    for (const name of ['Projects', 'Agents', 'Proposals']) await p.check('#panel section.comms [aria-label="' + name + '"]');
+    // First the owner says no in the dialog: nothing is given and what was typed is still there.
+    await click(p, 'Give access…');
+    await waitFor(async () => /No access was given/.test(await said()));
+    const declined = { grants: (await call('harnessComms')).grants.length, typed: await p.inputValue('[aria-label="Name of the new access"]') };
+    await app.evaluate(() => { globalThis.__answer = 0; });
+    await click(p, 'Give access…');
+    await p.locator('#panel [aria-label="The secret"]').waitFor({ state: 'attached', timeout: 10000 });
+    const secret = await p.inputValue('[aria-label="The secret"]'), settings = await p.inputValue('[aria-label="The text for the client’s settings"]');
+    const asked = await app.evaluate(({ dialog }) => { dialog.showMessageBox = globalThis.__before; return globalThis.__asked; });
+    await click(p, 'Put the secret away');
+    await waitFor(async () => (await p.locator('#panel [data-once]').count()) === 0);
+    const gone = !(await p.evaluate((x) => document.documentElement.outerHTML.includes(x) || [...document.querySelectorAll('input,textarea')].some((e) => e.value.includes(x)), secret));
+
+    // The client: the command, its arguments and its environment exactly as the text says.
+    const how = JSON.parse(settings).mcpServers['liminal-os'];
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT_|LIMINAL_|ELECTRON_)/i.test(k)));
+    client = spawn(how.command, how.args, { env: { ...env, ...how.env }, stdio: ['pipe', 'pipe', 'ignore'] });
+    const wants = new Map(); let rest = '', sent = 0;
+    client.stdout.setEncoding('utf8');
+    client.stdout.on('data', (d) => { rest += d; for (let i; (i = rest.indexOf('\n')) >= 0; rest = rest.slice(i + 1)) { const m = JSON.parse(rest.slice(0, i)); wants.get(m.id)?.(m); } });
+    const use = (name, args = {}) => new Promise((ok, no) => {
+      const id = ++sent, late = setTimeout(() => no(Error('The client had no answer to ' + name)), 20000);
+      wants.set(id, (m) => { clearTimeout(late); ok(m.result ?? { isError: true, content: [{ text: JSON.stringify(m.error) }] }); });
+      client.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args,
+        _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} } } }) + '\n');
+    });
+    const read = await use('list_projects'), closedDoor = await use('list_tasks');
+    const made = async () => (await hrState()).tasks.find((x) => x.title === 'From client Acceptance client: Tide note');
+    const proposed = await use('propose_task', { project_id: project.id, agent_id: clerk.id, title: 'Tide note', goal: 'Write one line about the tide.' });
+    const untouched = !(await made());
+    // Nobody presses anything: the page draws itself again with what the other process did.
+    const approve = p.getByRole('button', { name: /^Approve .*proposal of/ });
+    const heard = !!(await waitFor(async () => (await approve.count()) === 1));
+    const waiting = await page();
+    await p.locator('#panel section.comms pre.comms-sent').first().scrollIntoViewIfNeeded().catch(() => {});
+    await shot(p, 'communications-center');
+    await approve.click({ timeout: 10000 });
+    const task = await waitFor(made);
+    await waitFor(async () => (await approve.count()) === 0);
+    const live = await use('list_projects');
+    await click(p, 'Revoke Acceptance client');
+    const first = (await call('harnessComms')).grants.find((g) => g.name === 'Acceptance client').live;
+    await click(p, 'Revoke Acceptance client for good');
+    await waitFor(async () => (await p.getByRole('button', { name: 'Revoke Acceptance client for good', exact: true }).count()) === 0);
+    const refused = await use('list_projects');
+    client.stdin.end();
+    const [code] = client.exitCode === null ? await Promise.race([once(client, 'close'), new Promise((ok) => setTimeout(() => ok(['it did not end']), 10000))]) : [client.exitCode];
+    const after = await call('harnessComms'), told = JSON.stringify([after, await call('harnessEvents', { latest: 400 }), await call('harnessConnections')]);
+    // The approved task belongs to a scripted agent. It is not left running for the steps that follow.
+    if (task) { const now = await made(); if (now && !['done', 'failed', 'cancelled'].includes(now.status)) await call('harnessCancel', task.id).catch(() => {}); }
+    const parts = {
+      emptyAtStart: start.grants.length === 0 && start.calls.length === 0,
+      aNoGivesNothing: declined.grants === 0 && declined.typed === 'Acceptance client',
+      theSystemAsks: asked.length === 2 && asked[1].defaultId === 1 && asked[1].cancelId === 1 && /cloud/.test(asked[1].detail) && asked[1].message.includes(project.name) && /may suggest work/.test(asked[1].detail),
+      secretOnce: /^lmcp_/.test(secret) && gone && !told.includes(secret) && !how.args.join(' ').includes(secret),
+      reads: !read.isError && read.content[0].text.includes(project.name),
+      onlyWhatWasTicked: closedDoor.isError === true,
+      suggestionChangesNothing: !proposed.isError && untouched,
+      heardByItself: heard && /Tide note/.test(waiting) && /written by an outside client/.test(waiting) && /Switchboard, scripted \(not AI\)/.test(waiting),
+      approvedIsATask: task?.agent_id === clerk.id && task.project_id === project.id,
+      stillReads: !live.isError,
+      revokedInTwo: first === true && after.grants.find((g) => g.name === 'Acceptance client').status === 'revoked',
+      refusedAfter: refused.isError === true && after.calls[0].outcome === 'refused',
+      endsByItself: code === 0,
+    };
+    check(COMMS, Object.values(parts).every(Boolean), { ...parts, notice: String(await said()).slice(0, 200), code });
+  } catch (e) {
+    check(COMMS, false, String(e));
+  } finally {
+    if (client && client.exitCode === null && client.signalCode === null) client.kill();
+  }
+
   // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
   // agent's own model on the page is the one the record holds, and opening the screen records no
   // health check, because no provider is asked anything until the owner presses Check.
