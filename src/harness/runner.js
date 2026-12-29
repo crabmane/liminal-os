@@ -456,7 +456,7 @@ class Runner {
       if (signal?.aborted && MEMORY_TOOLS.includes(call.tool)) throw Error('Stopped before anything was saved.');
       return MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t)
         : GIT_TOOLS.includes(call.tool) ? h.dev.tool(call.tool, call.args, t)
-        : tools.run(call.tool, call.args, h.project(t.projectId).workspace);
+        : tools.run(call.tool, call.args, h.project(t.projectId).workspace, { was: call.risk === 'write' ? h.askedState(call) : null });
     };
     const ran = (out) => this.ran(t, call, Date.now() - started, true, out);
     const failed = (e) => { if (e.unsaved) throw e; return this.ran(t, call, Date.now() - started, false, 'Error: ' + (e.message || e)); };

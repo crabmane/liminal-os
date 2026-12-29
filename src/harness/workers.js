@@ -36,6 +36,7 @@ const MAX_SOCKETS = 32;
 const MAX_WORKERS = 32;
 const MAX_ATTEMPTS = 3;
 const MAX_CONCURRENCY = 4;
+const RETRY_MS = Object.freeze([1000, 2000, 4000, 8000, 15000]);
 const NEEDS = Object.freeze(providers.ON_WORKER.map(k => 'model:' + k));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
@@ -150,6 +151,14 @@ class Workers {
     this.refused = 0;
     this.away = null; // why work for a worker waits, while the link the owner left on is closed
     this.secret = null;
+    // Trying the saved link again after it could not open. The waits are a property so a test can shorten them.
+    this.retryWaits = RETRY_MS;
+    this.retry = null;
+    this.linkError = null;
+    this.generation = 0; // raised whenever the listener is closed, so an opening that was overtaken gives up
+    this.opening = 0;
+    this.closed = false;
+    this.left = false; // the owner is in another world: no try of an earlier moment opens the link now
   }
 
   // After a restart nobody waits for an old job any more; the runner asks again if it still needs one.
@@ -174,29 +183,44 @@ class Workers {
   }
   async listen({ host = '127.0.0.1', port = DEFAULT_PORT, remember = true } = {}) {
     host = String(host);
-    if (!addresses().some(a => a.address === host)) throw Error(`${host} is not an address of this computer. Choose this computer only, or one of its network adapters.`);
+    if (!addresses().some(a => a.address === host)) throw Object.assign(Error(`${host} is not an address of this computer. Choose this computer only, or one of its network adapters.`), { why: 'away' });
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('The port is a whole number from 1 to 65535.');
-    await this.unlisten({ forget: false });
-    const server = tls.createServer({ ...TLS_OPTIONS, pskIdentityHint: HINT, handshakeTimeout: HELLO_MS,
-      pskCallback: (socket, identity) => this.psk(socket, identity) });
-    server.maxConnections = MAX_SOCKETS;
-    server.on('connection', (raw) => { this.sockets.add(raw); raw.once('close', () => this.sockets.delete(raw)); });
-    server.on('secureConnection', (socket) => this.accept(socket));
-    server.on('tlsClientError', () => { this.refused++; });
-    await new Promise((resolve, reject) => {
-      server.once('error', (e) => reject(Error(e.code === 'EADDRINUSE' ? `Port ${port} on ${host} is already in use. Choose another port.` : e.code === 'EADDRNOTAVAIL' ? `${host} is no longer an address of this computer.` : String(e.message || e))));
-      server.listen(port, host, resolve);
-    });
-    server.on('error', () => {});
-    this.server = server;
-    this.where = { host, port: server.address().port };
-    this.timer = setInterval(() => this.sweep(), 1000);
-    this.timer.unref();
-    if (remember) this.h.run("INSERT INTO settings VALUES('workers.listen',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(this.where));
-    return this.status();
+    const dropped = this.drop();
+    const generation = this.generation;
+    this.opening++;
+    try {
+      await dropped;
+      const server = tls.createServer({ ...TLS_OPTIONS, pskIdentityHint: HINT, handshakeTimeout: HELLO_MS,
+        pskCallback: (socket, identity) => this.psk(socket, identity) });
+      server.maxConnections = MAX_SOCKETS;
+      server.on('connection', (raw) => { this.sockets.add(raw); raw.once('close', () => this.sockets.delete(raw)); });
+      server.on('secureConnection', (socket) => this.accept(socket));
+      server.on('tlsClientError', () => { this.refused++; });
+      await new Promise((resolve, reject) => {
+        server.once('error', (e) => reject(Object.assign(Error(e.code === 'EADDRINUSE' ? `Port ${port} on ${host} is already in use. Choose another port.` : e.code === 'EADDRNOTAVAIL' ? `${host} is no longer an address of this computer.` : String(e.message || e)), { why: e.code === 'EADDRINUSE' ? 'busy' : e.code === 'EADDRNOTAVAIL' ? 'away' : null }))); // `why`, not `code`: the window is shown only the code of an error that has one
+        server.listen(port, host, resolve);
+      });
+      server.on('error', () => {});
+      if (generation !== this.generation) { server.close(); throw Error('The worker link was turned off or opened again meanwhile.'); }
+      this.stopRetry();
+      this.linkError = null;
+      this.server = server;
+      this.where = { host, port: server.address().port };
+      this.timer = setInterval(() => this.sweep(), 1000);
+      this.timer.unref();
+      if (remember) this.h.run("INSERT INTO settings VALUES('workers.listen',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(this.where));
+      return this.status();
+    } finally { this.opening--; }
   }
   async unlisten({ forget = true } = {}) {
     if (forget) { this.h.run("DELETE FROM settings WHERE key='workers.listen'"); this.release(); }
+    this.stopRetry();
+    this.linkError = null;
+    await this.drop();
+    return this.status();
+  }
+  async drop() {
+    this.generation++;
     this.pending.clear();
     clearInterval(this.timer);
     for (const w of [...this.live.values()]) this.detach(w, 'The colony turned its worker link off.');
@@ -204,13 +228,13 @@ class Workers {
     const server = this.server;
     this.server = null; this.where = null;
     if (server) await new Promise(r => server.close(() => r()));
-    return this.status();
   }
-  // Opens the listener the user left on, if any. Returns an error message instead of throwing.
+  // Opens the listener the user left on, if any. Returns an error message instead of throwing,
+  // and keeps trying while the port is busy or the address is away.
   async resume() {
-    const s = this.saved();
-    if (!s || this.server) return null;
-    try { await this.listen({ ...s, remember: false }); return null; } catch (e) { return String(e.message || e); }
+    this.left = false;
+    this.stopRetry();
+    return this.attempt(0);
   }
   // A link that is on and closed for now: work for a worker waits for it, and goes to no other model.
   hold(reason) { if (this.server || this.saved()) this.away = reason; }
@@ -218,6 +242,7 @@ class Workers {
   // The owner is in another world. The link closes, and what its workers were asked is asked again
   // when it opens: a worker drops its work when its link closes.
   async leave() {
+    this.left = true;
     this.hold('Its worker link is closed while you are in another world. The task waits until you are back in this one.');
     if (this.away) for (const job of [...this.jobs.values()]) this.finish(job, 'cancelled', { error: this.waits() });
     return this.unlisten({ forget: false });
@@ -225,7 +250,33 @@ class Workers {
   waits() { return Object.assign(Error(this.away), { away: true }); }
   // A worker's bookkeeping. A database that does not take it now costs no link and no job.
   note(...sql) { try { this.h.run(...sql); } catch (e) { if (!refusedWrite(e)) throw e; } }
+  async attempt(tries) {
+    const s = this.closed || this.left ? null : this.saved();
+    if (!s || this.server) { this.linkError = null; return null; }
+    // Somebody is opening the link right now: theirs counts, this one looks again later.
+    if (this.opening) { this.later(tries); return this.linkError; }
+    try { await this.listen({ ...s, remember: false }); }
+    catch (e) {
+      // Turned off, closed or opened by someone else while this try was in flight.
+      if (this.closed || this.left || this.server || !this.saved()) return null;
+      this.linkError = e.why === 'busy' ? `Port ${s.port} on ${s.host} is in use right now. It is tried again by itself.` : String(e.message || e) + (e.why ? ' It is tried again by itself.' : '');
+      if (e.why) this.later(tries + 1, e.why === 'away');
+      return this.linkError;
+    }
+    if (tries) { this.event('worker.listening', this.where); this.h.changed(); }
+    return null;
+  }
+  later(tries, slow = false) {
+    this.stopRetry();
+    const waits = this.retryWaits;
+    const wait = waits[slow ? waits.length - 1 : Math.min(Math.max(tries - 1, 0), waits.length - 1)];
+    this.retry = setTimeout(() => { this.retry = null; this.attempt(tries).catch(() => {}); }, wait);
+    this.retry.unref();
+  }
+  stopRetry() { clearTimeout(this.retry); this.retry = null; }
   close() {
+    this.closed = true;
+    this.stopRetry();
     for (const job of [...this.jobs.values()]) this.finish(job, 'cancelled', { error: stopped() });
     this.unlisten({ forget: false }).catch(() => {});
   }

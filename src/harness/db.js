@@ -401,7 +401,9 @@ function migrate(db, migrations = MIGRATIONS) {
 function damaged(e) {
   const why = String(e.message || e);
   if (!/not a database|malformed|corrupt|damaged/i.test(why)) return e;
-  return Object.assign(Error(`This world's harness.db is damaged (${why.slice(0, 120)}). It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
+  // These words reach the window as they are, so a detail that names a path is left out.
+  const detail = /[\\/]/.test(why) ? '' : ` (${why.slice(0, 120)})`;
+  return Object.assign(Error(`This world's harness.db is damaged${detail}. It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
 }
 
 function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {

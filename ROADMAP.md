@@ -10,6 +10,7 @@ This file is an index. Each roadmap keeps its own plan, acceptance checks and ve
 | Godot 3D | [docs/multiverse/GODOT_3D_ROADMAP.md](docs/multiverse/GODOT_3D_ROADMAP.md) | Release gates of the 3D edition. |
 | Dream Colony | [docs/DREAM_COLONY.md](docs/DREAM_COLONY.md) | The AI harness and the colony. |
 | The Infinite City | [docs/city/IMPLEMENTATION_ROADMAP.md](docs/city/IMPLEMENTATION_ROADMAP.md) | The 3D city: milestones M0 to M12. |
+| Project Infinity | [docs/infinity/ROADMAP.md](docs/infinity/ROADMAP.md) | The directive of 2026-12-29: 21 areas in eight phases, with [progress by feature](docs/infinity/PROGRESS.md). |
 | Master roadmap | [docs/master-roadmap/README.md](docs/master-roadmap/README.md) | Proposed improvements and briefs. |
 
 Nothing here is a release. Publishing is the owner's step.

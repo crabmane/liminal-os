@@ -103,7 +103,7 @@ class HarnessHub {
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
     const off = harness.events.on(event => this.send(worldId, event));
-    w = { harness, runner, off, linkError: null, hooks: null, left: false };
+    w = { harness, runner, off, hooks: null, left: false };
     this.worlds.set(worldId, w);
     // The worker link lives with the runner: only the process that runs this world opens it. Work that
     // was left for a worker waits those moments too, rather than going to another model.
@@ -115,7 +115,7 @@ class HarnessHub {
   // waited for it goes on then, also when it could not be opened: the tasks then say so themselves.
   relink(w) {
     const W = w.harness.workers;
-    if (w.runner.active) W.resume().then((error) => { w.linkError = error; return w.left ? W.leave() : W.release(); }).catch(() => {});
+    if (w.runner.active) W.resume().then(() => (w.left ? W.leave() : W.release())).catch(() => {});
   }
   // The window has gone to another world. The runner of this one goes on, so its work is finished, but
   // no port stays open for a world whose page is not there to say so or to close it. The address for
@@ -132,15 +132,15 @@ class HarnessHub {
   async listenWorkers(worldId, root, opts, { host = '127.0.0.1', port = workerLink.DEFAULT_PORT } = {}) {
     const w = this.open(worldId, root, opts);
     if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
-    const s = await w.harness.workers.listen({ host: String(host), port: Number(port) });
-    w.linkError = null;
+    let s;
+    try { s = await w.harness.workers.listen({ host: String(host), port: Number(port) }); }
+    catch (e) { throw w.left ? Error('The world was changed while the worker link was being opened. Nothing listens.') : e; }
     if (w.left) { await w.harness.workers.leave(); throw Error('The world was changed while the worker link was being opened. It is closed, and opens when you are back in that world.'); }
     return s;
   }
   workersView(worldId, root, opts) {
-    const { harness, linkError } = this.open(worldId, root, opts);
-    const W = harness.workers;
-    return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
+    const W = this.open(worldId, root, opts).harness.workers;
+    return { ...W.status(), linkError: W.linkError, retrying: !!W.retry, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
   // The address for calls that start a workflow, while the window has the world open. Only one process
   // runs a world, so without this the command line's own server could not answer until the window is
@@ -178,13 +178,16 @@ class HarnessHub {
     w.off(); w.runner.close(); w.harness.close();
   }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
-  // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
+  // Recorded model use for the Server Room and the city: what the providers reported (or the harness
+  // estimated), from the model steps. A scripted step is not AI, and time spent running tools is not
+  // model time, so neither is counted.
   usage(worldId, root, opts) {
     const { harness } = this.open(worldId, root, opts);
-    const r = harness.get(`SELECT COUNT(*) AS tasks, COALESCE(SUM(json_extract(usage,'$.tokensIn')),0) AS tokensIn,
-      COALESCE(SUM(json_extract(usage,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(usage,'$.estimated')),0) AS estimated,
-      COALESCE(SUM(json_extract(usage,'$.ms')),0) AS ms FROM tasks`);
-    return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
+    const r = harness.get(`SELECT (SELECT COUNT(*) FROM tasks) AS tasks, COUNT(*) AS calls, COALESCE(SUM(json_extract(d,'$.tokensIn')),0) AS tokensIn,
+      COALESCE(SUM(json_extract(d,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(d,'$.estimated')),0) AS estimated,
+      COALESCE(SUM(json_extract(d,'$.ms')),0) AS ms
+      FROM (SELECT CASE WHEN json_valid(data) THEN data END AS d FROM events WHERE type='step.model') WHERE json_extract(d,'$.provider')<>'scripted'`);
+    return { tasks: r.tasks, calls: r.calls, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
   }
   // Stop All covers every open world, like the rest of the app's dispatch. One world that cannot
   // record it keeps none of the others going.
@@ -505,7 +508,8 @@ class HarnessHub {
         const r = use().harness.memory.summarize({ agentId: input.agentId, projectId: input.projectId, scope: input.scope });
         return { taskId: r.task.id, title: r.task.title, count: r.count };
       },
-      harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
+      harnessMemoryDuplicates: () => use().harness.memory.duplicates(),
+      harnessMemoryConsolidate: (input) => use().harness.memory.consolidate(input),
       harnessMemoryExportData: () => use().harness.memory.export(),
       harnessMemoryImportData: (data) => use().harness.memory.import(data),
       // Automation Plant: workflows the runner really executes. Saving checks the whole graph.

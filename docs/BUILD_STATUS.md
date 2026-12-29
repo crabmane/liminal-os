@@ -1,5 +1,20 @@
 # Build status
 
+## Project Infinity, phase 1: the audit, one list of panels, and fifteen faults
+
+The owner's directive of 2026-12-29 asks to extend the app in 21 areas and eight phases. Plan, counts and how to carry on: [docs/infinity](infinity/README.md). Not a published release. No saved data changed its shape.
+
+- **The audit.** 310 features of the directive, each settled by opening its source file. 340 claims that something already works were then checked a second time, against the test that was said to show it: 79 were wrong or weaker than said, and were corrected. The manifest counts a feature only by acceptance criteria with a named proof, and a test fails when a proof is missing.
+- **One list of panels** (`src/ui/panels.mjs`). The captions, the station desktop, its pins and the Station Finder are made from it. The finder used to know 21 of the panels: Treasury, Planning, the Approval Office, the Library, the Ledger and others could not be found by name. A new panel is one line there.
+- **A start that fails says so.** When the saved worlds cannot be opened, a box names the world or the list, says why, that nothing was deleted, and what can be done; the program then ends. It used to stay running without a window. The advice for a damaged database now reaches the window, too.
+- **The worker link tries again** when its port is busy for a moment or its network address is away, until it opens or the owner presses **Stop trying**.
+- **Workflows.** A new test for a condition reads a verdict: the first line of a report begins with the word. The Release train uses it, because "contains PASS" was also met by "did not pass". Workflows saved before keep the test they have. The window lists every template, the plugins' too.
+- **Memory.** Merging duplicates never touches a library document, shows what it would remove first, and removes only that.
+- **Agents.** A local model is told how much room a task needs, so a long one is not cut without a word, and its name may hold a slash. An approved write is refused when its file changed after the owner was asked.
+- **The city's GPU room** reads graphics cards and **the inference facility** recorded model use; both showed processor load. Thirteen building descriptions that said more than their panel does were corrected.
+
+Checked on Linux x64 under a virtual display: 1,277 tests, 1,276 passed, none failed, one skipped; the window run passed all 103, the city's window run all 77 and its 2D run all 43. Each part was reviewed by someone who did not write it: 21 findings, all fixed. Not tried: a real Ollama server, a real graphics card, a network address that goes away and comes back.
+
 ## v0.50.0 · Your Room: a private room in 2D, 3D and first person, with a PC to chat with your agents
 
 Asked for by the owner on 2026-12-29 ("a 2d/3d personal customisable room that the user can do whatever in like decorate and have a pc with the built in desktop like hypernet explorer that the user can chat with their ai agents"). Design and contract: [docs/home/YOUR_ROOM.md](home/YOUR_ROOM.md). Not a published release. The saved world gained five tables (`home_*` in `housing.db`), so the upgrade rehearsal has a profile saved by this version.

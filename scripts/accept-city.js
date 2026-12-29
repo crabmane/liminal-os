@@ -487,7 +487,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     await p.locator('#panel .city-work').waitFor({ timeout: 10000 });
     const atWork = await p.locator('#panel .city-work li').allTextContents(), said = await p.locator('#panel .city-work').textContent();
     check('A memory the owner keeps lights the archive\'s counter, City Hall says it in words, and the chosen overlay shows its legend and is named there too',
-      !!kept.value?.id && scenesOn > before && atWork.some((t) => /Archive Warehouse · 1 memory kept\./.test(t)) && legend.length === 4 && legend.includes('No reading right now') && /This computer, the relay, plugins and checks/.test(legendTitle) && /Map overlay: This computer/.test(said),
+      !!kept.value?.id && scenesOn > before && atWork.some((t) => /Archive Warehouse · 1 memory kept\./.test(t)) && legend.length === 4 && legend.includes('No reading right now') && /This computer, model use, the relay, plugins and checks/.test(legendTitle) && /Map overlay: This computer/.test(said),
       { memory: kept.value?.id ? 'kept' : kept.error, scenes: [before, scenesOn], atWork: atWork.slice(0, 3), legend });
     await shot(p, 'city-07c-at-work');
     await p.locator('#city-layer select[aria-label="Map overlay"]').selectOption('none');

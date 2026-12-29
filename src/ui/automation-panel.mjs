@@ -134,6 +134,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   const open=workflows.find((w)=>w.id===auto.open);
   if(auto.open&&!open)auto.open=null;
   if(open)out.append(await detail(open));
+  const templates=await call('harnessWorkflowTemplates');
   out.append(makeForm());
   return out;
 
@@ -187,7 +188,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       for(const s of w.steps.filter((x)=>depth[x.id]===c)){
         const status=statusOf.get(s.id);
         const st=node('button',null,{type:'button',class:'wf-station kind-'+s.kind+(auto.step===s.id?' chosen':''),role:'listitem','data-step':s.id,'data-status':status??'idle','aria-pressed':String(auto.step===s.id)});
-        const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='check'?'runs the check “'+s.check+'”':s.kind==='commit'?'commits the project repository':s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
+        const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='check'?'runs the check “'+s.check+'”':s.kind==='commit'?'commits the project repository':s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':s.test==='verdict'?'“'+s.step+'” starts with “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
         st.append(node('strong',named.get(s.id)),node('span',who,{class:'muted'}),
           node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
           node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
@@ -385,9 +386,9 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     }else if(s.kind==='approval'){
       ed.append(area('Approval question',s.prompt,(v)=>{s.prompt=v;},{maxlength:'500'}),pick('If you deny',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}));
     }else if(s.kind==='condition'){
-      const valueBox=input('Text to look for',s.value??'',(v)=>{s.value=v;},{maxlength:'200'});
+      const valueBox=input(s.test==='verdict'?'Verdict word, such as PASS':'Text to look for',s.value??'',(v)=>{s.value=v;},{maxlength:s.test==='verdict'?'40':'200'});
       ed.append(row(pick('Checks station',others.map((o)=>[o.id,named.get(o.id)]),s.step,(v)=>{s.step=v;if(!s.after.includes(v))s.after.push(v);}),
-        pick('Test',[['contains','Its report contains'],['succeeded','It succeeded'],['failed','It failed']],s.test,(v)=>{s.test=v;if(v!=='contains')delete s.value;}),valueBox));
+        pick('Test',[['contains','Its report contains'],['verdict','Its first line starts with the word'],['succeeded','It succeeded'],['failed','It failed']],s.test,(v)=>{s.test=v;if(v!=='contains'&&v!=='verdict')delete s.value;}),valueBox));
     }else if(s.kind==='check'){
       ed.append(row(input('Check to run',s.check,(v)=>{s.check=v.trim().toLowerCase();},{maxlength:'32',placeholder:'test'}),
         pick('If the check fails',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;})),
@@ -398,7 +399,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
         text('Commits every change in the project repository, authored by this workflow. Put an approval station before it. Nothing is pushed.',true));
     }else ed.append(text('Files the run’s station reports in the project’s memory, marked as a workflow record.',true));
     ed.append(row(button('Save station',()=>act(async()=>{
-      if(s.kind==='condition'&&s.test!=='contains')delete s.value;
+      if(s.kind==='condition'&&s.test!=='contains'&&s.test!=='verdict')delete s.value;
       await call('harnessWorkflowSave',w.id,{steps:w.steps.map((x)=>x.id===s.id?s:strip(x))});auto.draft=null;say('Station saved.');
     }),true),
     button('Remove station',()=>act(async()=>{
@@ -412,11 +413,16 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(!projects.some(([id])=>id===m.projectId))m.projectId=projects[0][0];
     if(!agents.some(([id])=>id===m.agentId))m.agentId=agents[0][0];
     if(!projects.some(([id])=>id===auto.importTo))auto.importTo=projects[0][0];
+    if(!templates.some((t)=>t.id===m.templateId))m.templateId=templates[0].id;
+    const describe=()=>templates.find((t)=>t.id===m.templateId).description+' Workflows with a schedule or a trigger start switched off.';
+    const about=node('p',describe(),{class:'muted',id:'automation-template-about'});
+    const template=pick('Template',templates.map((t)=>[t.id,t.plugin?t.name+' · plugin '+t.plugin:t.name]),m.templateId,(v)=>{m.templateId=v;about.textContent=describe();});
+    template.setAttribute('aria-describedby','automation-template-about');
     const s=node('section',null,{class:'automation-new'});
     s.append(node('h3','New workflow'),
-      text('Brief foundry: review intake, run five agent tasks with parallel scope and risk checks, then approve a summary for project memory. Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
-      row(pick('Template',[['release-train','Release train'],['brief-foundry','Brief foundry'],['daily-digest','Daily digest'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']],m.templateId,(v)=>{m.templateId=v;}),
+      row(template,
         pick('Workflow project',projects,m.projectId,(v)=>{m.projectId=v;}),pick('Agent for every station',agents,m.agentId,(v)=>{m.agentId=v;})),
+      about,
       row(input('Workflow name',m.name,(v)=>{m.name=v;},{placeholder:'Name (optional)'}),
         button('Create workflow',()=>act(async()=>{
           const w=await call('harnessWorkflowFromTemplate',{templateId:m.templateId,projectId:m.projectId,agentId:m.agentId,...(m.name.trim()?{name:m.name.trim()}:{})});
@@ -434,7 +440,7 @@ function strip(s){
   if(s.when)out.when={...s.when};
   if(s.kind==='agent')Object.assign(out,{agentId:s.agentId,goal:s.goal,retries:s.retries,onFailure:s.onFailure,priority:s.priority},s.timeoutMinutes==null?{}:{timeoutMinutes:s.timeoutMinutes});
   if(s.kind==='approval')Object.assign(out,{prompt:s.prompt,onFailure:s.onFailure});
-  if(s.kind==='condition')Object.assign(out,{step:s.step,test:s.test},s.test==='contains'?{value:s.value}:{});
+  if(s.kind==='condition')Object.assign(out,{step:s.step,test:s.test},s.test==='contains'||s.test==='verdict'?{value:s.value}:{});
   if(s.kind==='check')Object.assign(out,{check:s.check,onFailure:s.onFailure});
   if(s.kind==='commit')Object.assign(out,{message:s.message,onFailure:s.onFailure});
   return out;

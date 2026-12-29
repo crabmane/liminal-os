@@ -77,7 +77,7 @@ Commands
   memory summarize --agent N --project N --layer L   ask one agent for a summary (a real task)
   memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
-  memory consolidate              remove exact duplicates in the same layer
+  memory consolidate              remove exact duplicate notes in the same layer (never library documents)
   crm [list] [--stage S] [--search words] [--due] [--none]   contacts; --due: to follow up now; --none: put away
   crm show <id> | crm summary     one contact with its history | counts by stage and consent
   crm add --name N [--company C] [--email E] [--phone P] [--stage S] [--consent C] [--note N]
@@ -1334,6 +1334,7 @@ function line(h, e) {
     'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
     'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
     'provider.error': () => `provider error: ${d.message}`,
+    'worker.listening': () => `worker link open on ${d.host}:${d.port}`,
     'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
     'memory.created': () => `saved "${d.title}" to ${d.scope} memory (${d.source})${d.redacted ? ', secrets masked' : ''}`,
     'memory.updated': () => `memory "${d.title}" is now version ${d.version}`,

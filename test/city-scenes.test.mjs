@@ -111,9 +111,9 @@ test('the map\'s overlays answer one question each from the same record, in colo
   assert.deepEqual(p.legend, [{ color: '#7fe9ff', label: 'Harbour · 2 open tasks' }, { color: '#ffd166', label: 'Ledger · 1 open task' }]);
   assert.deepEqual([...p.entries].map(([id, e]) => [id, e.color]), [['technology.dev-studio', '#7fe9ff'], ['research.research-lab', '#ffd166']]);
   assert.match(p.entries.get('technology.dev-studio').line, /open tasks in Harbour/);
-  // Infrastructure: only buildings that measure this computer, the relay, plugins or checks, each by its reading.
+  // Infrastructure: only buildings that measure this computer, model use, the relay, plugins or checks, each by its reading.
   const i = ask('infrastructure');
-  for (const [id] of i.entries) assert.ok(['machine', 'relay', 'plugins', 'lab'].includes(city.typeOf(at(id).type).live), id);
+  for (const [id] of i.entries) assert.ok(['machine', 'graphics', 'inference', 'relay', 'plugins', 'lab'].includes(city.typeOf(at(id).type).live), id);
   assert.equal(i.entries.get('technology.data-center').color, '#ffb454', 'a processor at 95% needs a look');
   assert.match(i.entries.get('technology.data-center').line, /Processor load 95%/);
   assert.equal(i.entries.get('technology.network-operations').color, '#59606b'); assert.equal(i.entries.get('technology.network-operations').line, 'No live reading right now.');

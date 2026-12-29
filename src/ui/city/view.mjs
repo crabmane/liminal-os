@@ -320,13 +320,30 @@ export function cityView(ctx) {
       trouble.hidden = true;
     } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
   }
+  // Reading the graphics cards can start a program (nvidia-smi), so an open city does it once a
+  // minute at most. A closed city starts none and drops a reading that has grown old.
+  let cards = null, cardsAt = -Infinity;
+  async function readCards() {
+    const now = (ctx.now ?? Date.now)();
+    if (now - cardsAt < 60000) return;
+    if (!active) { cards = null; return; }
+    cardsAt = now;
+    try { cards = await ctx.call('modelFit', 'cards'); } catch { cards = null; }
+    if (active) await readLive();
+  }
   // Read the app's recorded state and light the windows from it. A building with no live source
   // keeps its scenery windows; a failed read leaves the last reading and never invents one.
+  let reads = 0, drawnRead = 0;
   async function readLive() {
+    const turn = ++reads;
     let state = null, machine = null;
     try { state = await ctx.call('harnessState'); } catch { /* no harness in this world, or it is closed */ }
     try { machine = await ctx.call('serverRoom'); } catch { /* no reading */ }
-    const pulse = pulseOf(state, machine), key = pulseKey(pulse);
+    // The cards are not waited for: a driver may take seconds, and people and windows need not.
+    void readCards();
+    if (turn < drawnRead) return live.pulse; // a newer look has been drawn already
+    drawnRead = turn;
+    const pulse = pulseOf(state, machine, cards), key = pulseKey(pulse);
     const changed = key !== live.key;
     live = { state: pulse ? state : null, pulse, key };
     people = pulse ? peopleOf(state, named(), saved.edits?.posts ?? {}, { homes: saved.edits?.homes ?? {}, wear: saved.edits?.wear ?? {} }).map((p) => ({ ...p,

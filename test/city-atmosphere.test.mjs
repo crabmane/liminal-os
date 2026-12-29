@@ -198,7 +198,7 @@ test('the window lights the city for the chosen hour, season and weather, draws 
   await live.view.open(); live.tick(3);
   assert.deepEqual([live.data().weather, live.data().sky], ['rain', 'live']); assert.match(live.words(), /live weather$/);
   // The city asked for the saved city, its view choices and recorded state, and for nothing about the weather or the place.
-  for (const [name] of [...ui.calls, ...live.calls]) assert.ok(['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of [...ui.calls, ...live.calls]) assert.ok(['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
 });
 
 test('strange hours stay off until the owner switches them on, are marked as fiction, and write nothing', async () => {
@@ -219,7 +219,7 @@ test('strange hours stay off until the owner switches them on, are marked as fic
   // Outside the district nothing is strange at any hour.
   await on.view.setPrefs({ clock: 'night' }); on.view.goTo(city.buildingById(SEED, null, 'central.city-hall')); on.tick(3);
   assert.equal(on.data().strange, '0');
-  for (const [name] of on.calls) assert.ok(['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of on.calls) assert.ok(['cityPrefsGet', 'cityPrefsSet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
   assert.equal(on.calls.filter((c) => c[0] === 'cityPrefsSet').every((c) => Object.keys(c[1]).every((k) => ['strange', 'clock'].includes(k))), true, 'only the view choices were saved');
 });
 
