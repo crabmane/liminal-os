@@ -874,6 +874,13 @@ test('what is said of a file at a registered place is what was found there, and 
   page = await draw();
   await press('Verify Poster, version 3');
   assert.equal(said.at(-1), 'Read whole: poster.png does not hold what was registered as version 3. Register it to make it a new version.');
+  // Contents this production could not take: registering them is not said to be a step.
+  put(p, 'poster.png', 'words, not a picture');
+  page = await draw();
+  await press('Verify Poster, version 3');
+  assert.equal(said.at(-1), 'Read whole: poster.png does not hold what was registered as version 3. What is there now is not a file this production takes. Put the registered file back, or register another one.');
+  x = item('Poster');
+  await assert.rejects(async () => api.harnessMediaRegister(x.id, { path: 'poster.png' }, x.revision), /^Error: poster\.png is plain text, and an image production takes /, 'and it is refused if it is tried');
   // A folder at the place was not read.
   fs.rmSync(at); fs.mkdirSync(at);
   page = await draw();

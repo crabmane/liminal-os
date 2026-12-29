@@ -568,6 +568,8 @@ test('a name in a sentence is short and cannot turn the line around', { skip: !P
   fs.writeFileSync(path.join(from, 'a\nb\u202egnp.html'), HTML);
   await refused(media.bringIn(path.join(from, 'a\nb\u202egnp.html'), ws, { kind: 'audio' }), 'a?b?gnp.html is an HTML page, and an audio production takes MP3 or WAV.');
   await refused(media.inspect(ws, 'z\u202e' + 'z'.repeat(200)), `z?${'z'.repeat(77)}\u2026 cannot be found.`);
+  // What shows nothing is a “?” too, as on the page: two names that look alike are told apart.
+  await refused(media.inspect(ws, 'a\u200b\u00ad\u061c\u2060\u2800\ufeff.png'), 'a??????.png cannot be found.');
 });
 
 test('a file of the wrong type is refused before anything is written', async () => {

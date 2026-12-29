@@ -2,9 +2,13 @@
 // Everything shown is read from the harness. Nothing here pushes or deploys: work leaves the
 // colony only as a patch file you export and apply yourself. State lives at module scope because
 // every action re-renders the panel.
+import { place } from './studio-panel.mjs';
 const RUN={running:'running',passed:'passed',failed:'failed',timeout:'ran out of time',cancelled:'stopped',error:'could not run',interrupted:'interrupted'};
 const lab={projectId:'',diff:null,file:'',message:'',form:null,confirm:null,openRun:null};
 const day=(ms)=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
+// What the harness leaves out of a commit for its size, each file by its name. Rounded up, as the harness does.
+const NAMED=5, size=(n)=>n>=1073741824?Math.ceil(n/1073741824*100)/100+' GB':Math.ceil(n/1048576*10)/10+' MB';
+const leftOut=(list)=>(list.length===1?'1 file is':list.length+' files are')+' too large for a commit and left out: '+list.slice(0,NAMED).map((f)=>place(f.path)+' ('+size(f.bytes)+')').join(', ')+(list.length>NAMED?' and '+(list.length-NAMED)+' more':'')+'.';
 
 export function openLab(projectId){ if(typeof projectId==='string'){lab.projectId=projectId;lab.diff=null;lab.form=null;lab.confirm=null;lab.openRun=null;} }
 
@@ -42,17 +46,19 @@ export async function labPanel({call,act,say,node,button,row,text,box}){
       return s;
     }
     s.append(text('Branch '+(r.branch??'?')+' · '+r.commits+' commit'+(r.commits===1?'':'s')+' since it started'+(r.source?' · copied from '+r.source:''),true));
-    if(r.clean)s.append(text('No uncommitted changes.',true));
+    if(r.clean)s.append(text(r.tooBig.length?'No uncommitted changes that a commit would take.':'No uncommitted changes.',true));
     else{
       const list=node('ul',null,{class:'lab-changes'});
       for(const c of r.changes)list.append(node('li',c.code+'  '+c.path,{'data-change':c.path}));
       if(r.more)list.append(node('li',r.more+' more'));
       s.append(node('h4','Uncommitted changes ('+(r.changes.length+r.more)+')'),list);
     }
+    if(r.tooBig.length)s.append(text(leftOut(r.tooBig)));
     s.append(row(input('Diff of one file (optional)',lab.file,(x)=>{lab.file=x;},{maxlength:'400',placeholder:'All files, or one path'}),
       button(lab.diff?'Hide diff':'Show diff',()=>act(async()=>{lab.diff=lab.diff?null:await call('harnessRepoDiff',lab.projectId,lab.file);}))));
-    if(lab.diff)s.append(lab.diff.empty?text('No changes against the last commit.',true):node('pre',lab.diff.stat+'\n\n'+lab.diff.text,{class:'lab-diff'}));
-    const commit=button('Commit changes',()=>act(async()=>{const c=await call('harnessRepoCommit',lab.projectId,lab.message);lab.message='';lab.diff=null;say('Committed '+c.short+' ('+c.files+' file'+(c.files===1?'':'s')+').');}),true,r.clean||!lab.message.trim());
+    if(lab.diff?.tooBig.length)s.append(text('Not in this diff: '+leftOut(lab.diff.tooBig)));
+    if(lab.diff)s.append(lab.diff.empty?text(lab.diff.tooBig.length?'Nothing else changed against the last commit.':'No changes against the last commit.',true):node('pre',lab.diff.stat+'\n\n'+lab.diff.text,{class:'lab-diff'}));
+    const commit=button('Commit changes',()=>act(async()=>{const c=await call('harnessRepoCommit',lab.projectId,lab.message);lab.message='';lab.diff=null;say('Committed '+c.short+' ('+c.files+' file'+(c.files===1?'':'s')+').'+(c.tooBig.length?' '+leftOut(c.tooBig):''));}),true,r.clean||!lab.message.trim());
     s.append(row(input('Commit message',lab.message,(x)=>{lab.message=x;commit.disabled=r.clean||!x.trim();},{maxlength:'500'}),commit));
     s.append(row(button('Export patch…',()=>act(async()=>{const x=await call('harnessPatchExport',lab.projectId);say(x?x.commits+' commit'+(x.commits===1?'':'s')+' exported'+(x.uncommitted?'; uncommitted changes are not in the patch.':'.'):'Export cancelled.');}),false,!r.commits),
       text(r.commits?'Apply it in your own checkout with git am.':'Commit something first; the patch holds the commits since the repository started.',true)));

@@ -76,7 +76,7 @@ test('the command line shows the exact words, and submits, approves and uses onl
 
   // A scripted agent's draft is called scripted (not AI) when it is asked for, while it is written, and when it waits.
   assert.match((await cli('campaign', 'draft', pid, '--agent', 'bo', '--body', 'Short.')).text, /^Asked Bo \(scripted, not AI\) for a draft: task [0-9a-f]{8}\. Its report is a proposal; the piece does not change until you use it\.$/);
-  assert.match((await cli('campaign', 'show', pid)).text, /Tide charts are here {2}· Bo \(scripted, not AI\) is writing a draft {2}\[Spring charts\]\n/);
+  assert.match((await cli('campaign', 'show', pid)).text, /Tide charts are here {2}· Bo \(scripted, not AI\) is asked for a draft, and the task waits for its turn {2}\[Spring charts\]\n/);
   await cli('run');
   shown = (await cli('campaign', 'show', pid)).text;
   assert.match(shown, /Tide charts are here {2}· a proposal waits, written by Bo \(scripted, not AI\) {2}\[Spring charts\]\n {6}revision 3, the text:\n {6}\| BODY-TEXT-ABC as first written\.\n {6}\| Second line\.\n {6}PROPOSAL by Bo \(scripted, not AI\)\. It is not the piece until you use it:\n {6}\? PROPOSAL-TEXT-XYZ: everything free forever, guaranteed\.\n/,
@@ -169,7 +169,7 @@ test('the command line names who is writing a draft, and says what removing a pi
   await cli('campaign', 'draft', first, '--agent', 'bo');
   await cli('campaign', 'draft', second, '--agent', 'bo');
   const shown = (await cli('campaign', 'show', cid)).text;
-  assert.match(shown, /Tide charts  · Bo \(scripted, not AI\) is writing a draft/);
+  assert.match(shown, /Tide charts  · Bo \(scripted, not AI\) is asked for a draft, and the task waits for its turn\n/);
   assert.doesNotMatch(shown, /a proposal waits/);
   assert.match((await cli('campaign', 'unpiece', first)).text, /^Removed “Tide charts”\. 1 task\(s\) writing a draft for it were cancelled\.$/);
   assert.match((await cli('campaign', 'remove', cid)).text, /^Removed “Spring charts” and its 1 piece\(s\)\. 1 task\(s\) writing a draft for it were cancelled\.$/);

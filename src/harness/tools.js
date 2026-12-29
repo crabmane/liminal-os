@@ -74,6 +74,11 @@ const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\
   /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/g, /\bhf_[A-Za-z0-9]{30,}/g, /\bnpm_[A-Za-z0-9]{36}\b/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, /\bAIza[0-9A-Za-z_-]{35}\b/g];
 const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
+// The characters that show nothing or turn the reading direction, so that one name looks like another.
+// One set for every path that is shown, the same as place() has on the page: a “?” in a sentence, and
+// a code in a terminal (cli.js), which would obey some of them.
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cc}\u2028\u2029\u2800\ufff9-\ufffb]/gu;
+const legible = (s) => s.replace(UNSEEN, '?');
 // Quoted data is handed to a model between a line of <<< and a line of >>>. A line of the data
 // that begins with either is set off, so the data cannot end its own block.
 const unmark = (s) => String(s).replace(/^([ \t]*)(<<<|>>>)/gm, '$1| $2');
@@ -100,7 +105,7 @@ function inside(root, rel = '.') {
     cur = path.join(cur, p);
     let st;
     try { st = fs.lstatSync(cur); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
-    if (st.isSymbolicLink()) throw Error('Symbolic links are not followed.');
+    if (st.isSymbolicLink()) throw Object.assign(Error('Symbolic links are not followed.'), { why: 'link' }); // `why`: for the caller, as in media-files.js
   }
   return { abs: path.join(root, ...parts), rel: parts.join('/') || '.' };
 }
@@ -194,4 +199,4 @@ function summary(name, args) {
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, unmark, summary, OUT_MAX, SUMMARY_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX };

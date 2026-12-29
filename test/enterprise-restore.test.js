@@ -480,21 +480,24 @@ test('a number in a backup that one more edit could not raise does not lock the 
   const LAST = String(Number.MAX_SAFE_INTEGER), FAR = '9000000000000000'; // whole numbers both, the second one past the last day a date can be
   const { made, reopen } = await roundTrip(t, {}, async (h) => {
     const w = await mediaWorld(h);
-    return { ...w, late: h.media.create({ projectId: w.p.id, kind: 'script', name: 'Late' }), camp: h.campaigns.list()[0].id, plain: h.campaigns.addPiece(h.campaigns.list()[0].id, { kind: 'post', title: 'Plain', body: 'Plain text.' }) };
+    return { ...w, late: h.media.create({ projectId: w.p.id, kind: 'script', name: 'Late' }), site: h.sites.create({ projectId: w.p.id, name: 'Site', folder: 'site' }), lateSite: h.sites.create({ projectId: w.p.id, name: 'Late site', folder: 'late' }), camp: h.campaigns.list()[0].id, plain: h.campaigns.addPiece(h.campaigns.list()[0].id, { kind: 'post', title: 'Plain', body: 'Plain text.' }) };
   }, (db, w) => {
-    for (const [table, id] of [['productions', w.script.id], ['productions', w.poster.id], ['campaigns', w.camp], ['campaign_pieces', w.plain.id], ['campaign_pieces', w.pieces.drafted.id]]) change(db, table, `revision=${LAST}`, id);
+    for (const [table, id] of [['productions', w.script.id], ['productions', w.poster.id], ['sites', w.site.id], ['campaigns', w.camp], ['campaign_pieces', w.plain.id], ['campaign_pieces', w.pieces.drafted.id]]) change(db, table, `revision=${LAST}`, id);
     change(db, 'campaign_pieces', 'revision=1000000000', w.pieces.approved.id);
     change(db, 'production_assets', `version=${LAST}`, w.file.id);
     change(db, 'productions', `created_at=${FAR}`, w.late.id);
+    change(db, 'sites', `created_at=${FAR}`, w.lateSite.id);
     change(db, 'campaign_pieces', `published_at=${FAR}`, w.pieces.out.id);
   });
-  const h = reopen(), m = h.media, c = h.campaigns, lists = () => [m.list().length, c.list().length, c.get(made.camp).list.length, c.calendar({}).pieces.length];
+  const h = reopen(), m = h.media, c = h.campaigns, lists = () => [m.list().length, h.sites.list().length, c.list().length, c.get(made.camp).list.length, c.calendar({}).pieces.length];
   const was = lists(), piece = (id) => c.pieceMap(c.piece(id));
-  assert.equal(m.list().some((x) => x.name === 'Late'), false, 'a time that is no day is not one this app wrote');
+  assert.equal([...m.list(), ...h.sites.list()].some((x) => /^Late/.test(x.name)), false, 'a time that is no day is not one this app wrote');
+  assert.equal(h.sites.get(made.site.id).revision, 1);
   assert.deepEqual([m.get(made.script.id).revision, c.get(made.camp).revision, piece(made.plain.id).revision, piece(made.pieces.approved.id).revision], [1, 1, 1, 1000000000], 'the row is kept, and its number starts again');
   assert.deepEqual([piece(made.pieces.out.id).state, piece(made.pieces.out.id).publishedAt], ['draft', null], 'no record of publishing is left on such a day; the piece had a file, so it is a draft');
   // One more edit of each, and everything still opens.
   assert.equal(m.update(made.script.id, { body: 'Open on the quay.' }, 1).body, 'Open on the quay.');
+  assert.deepEqual([h.sites.update(made.site.id, { name: 'Quay' }, 1).name, h.sites.get(made.site.id).revision], ['Quay', 2]);
   c.update(made.camp, { name: 'Autumn charts' }, 1);
   assert.equal(c.updatePiece(made.plain.id, { title: 'Plainer' }, 1).title, 'Plainer');
   assert.equal(c.updatePiece(made.pieces.approved.id, { title: 'Approved once' }, 1000000000).revision, 1000000001);

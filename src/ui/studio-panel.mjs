@@ -191,7 +191,8 @@ export async function studioPanel(ctx){
         const at=place(y.path), mine=a.approved?' Your approval is not for it.':'', same=y.found&&x.assets.find(b=>b.sha256===y.found.sha256);
         if(!y.found)return 'What is at '+at+' now was not read: it is a folder, a link, an empty file or one that is too large. It is not version '+y.version+'.'+mine+' Put the registered file back'+(full?'.':', or register another one.');
         if(same)return 'Read whole: '+at+' holds what was registered as version '+same.version+', not version '+y.version+'.'+mine+(same===newest?' Version '+same.version+' is the newest.':full?' Put the file of version '+y.version+' back.':' The newest is version '+newest.version+'. Put its file back, or register this one to make it the newest again.');
-        return 'Read whole: '+at+' does not hold what was registered as version '+y.version+'.'+mine+(full?' Put the registered file back: this production keeps no more versions.':' Register it to make it a new version.');
+        return 'Read whole: '+at+' does not hold what was registered as version '+y.version+'.'+mine
+          +(full?' Put the registered file back: this production keeps no more versions.':y.canRegister?' Register it to make it a new version.':' What is there now is not a file this production takes. Put the registered file back, or register another one.');
       };
       const about=a=>{
         const hash=node('code',null,{class:'studio-hash'}), p=node('p',null,{class:'muted'});

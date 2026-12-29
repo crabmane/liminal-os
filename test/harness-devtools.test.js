@@ -521,3 +521,39 @@ test('the command line manages repositories and checks', { skip: noGit }, async 
   assert.match(lines.join('\n'), /passed[\s\S]*cli ok/);
   assert.equal(await main(['check', 'remove', 'Forge', 'test', '--dir', colony], out), 0);
 });
+
+test('the command line says which files a commit leaves out, in the status, the diff and the commit', { skip: noGit }, async (t) => {
+  const { dir, h, r, project, ws } = world(t);
+  h.dev.init(project.id);
+  r.close(); h.close();
+  const colony = path.join(dir, 'colony');
+  const say = async (...argv) => { const lines = []; assert.equal(await main([...argv, '--dir', colony], s => lines.push(String(s))), 0); return lines.join('\n').split('\n'); };
+  const left = '1 file larger than 50 MB is left out of commits: raw/take.wav (50.1 MB).';
+  assert.equal((await say('repo', 'status', 'Forge')).at(-1), 'No uncommitted changes.');
+  assert.deepEqual(await say('repo', 'diff', 'Forge'), ['No changes against the last commit.']);
+  sparse(ws, 'raw/take.wav', COMMIT_FILE_MAX + 1);
+  // Nothing else changed: neither line says that nothing did.
+  assert.deepEqual((await say('repo', 'status', 'Forge')).slice(1), ['No uncommitted changes that a commit would take.', left]);
+  assert.deepEqual(await say('repo', 'diff', 'Forge'), [left, 'Nothing else changed against the last commit.']);
+  // A name of the project's own cannot steer the terminal.
+  fs.writeFileSync(path.join(ws, 'a\u202eb.txt'), 'new\n');
+  assert.deepEqual((await say('repo', 'status', 'Forge')).slice(1), ['  ?? a\\u{202e}b.txt', left]);
+  const diff = await say('repo', 'diff', 'Forge');
+  assert.equal(diff[0], left);
+  assert.ok(diff.includes('+new') && !diff.join('').includes('\u202e'));
+  const done = await say('repo', 'commit', 'Forge', '--message', 'Add notes');
+  assert.match(done[0], /^Committed [0-9a-f]{7}: Add notes \(1 file\)\.$/);
+  assert.deepEqual(done.slice(1), [left]);
+});
+
+test('a workflow that commits says which files it left out', { skip: noGit }, async (t) => {
+  const { h, r, project, ws } = world(t);
+  h.dev.init(project.id);
+  const w = h.automation.create({ name: 'Keep it', projectId: project.id, steps: [{ id: 'c', kind: 'commit', message: 'Reviewed work' }] });
+  const output = async () => { const run = h.automation.start(w.id, { input: 'Go.' }).id; await settle(r); return h.automation.run(run).steps.find(s => s.id === 'c').output; };
+  fs.writeFileSync(path.join(ws, 'notes.txt'), 'one\n');
+  assert.match(await output(), /^Committed [0-9a-f]{7}: Reviewed work \(1 file\)\.$/, 'nothing left out, and nothing said of it');
+  fs.writeFileSync(path.join(ws, 'notes.txt'), 'two\n');
+  sparse(ws, 'take\u200b.wav', COMMIT_FILE_MAX + 1); // a space that shows nothing, by the rule every shown path has
+  assert.match(await output(), /^Committed [0-9a-f]{7}: Reviewed work \(1 file\)\. 1 file larger than 50 MB is left out of commits: take\?\.wav \(50\.1 MB\)\.$/);
+});

@@ -95,12 +95,11 @@ function launchSpec(exe, args, env) {
 const show = (program, args) => [program, ...args.map(a => (/^[A-Za-z0-9_\-.:/\\=@+,]+$/.test(a) ? a : JSON.stringify(a)))].join(' ');
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + `\n[cut at ${n} characters]` : s);
 const tail = (s, n) => (s.length > n ? `[first ${s.length - n} characters cut]\n` + s.slice(-n) : s);
-const HIDDEN = /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g; // control characters, and the ones that reorder text
 const size = (n) => (n >= 1024 * MB ? `${Math.ceil(n / MB / 10.24) / 100} GB` : `${Math.ceil(n / MB * 10) / 10} MB`); // rounded up: 50 MB and one byte is not 50 MB
 const count = (n) => `${n} file${n === 1 ? '' : 's'}`;
 // The files a commit leaves out, by name, for a sentence. Names are the project's, not ours.
 function named(tooBig, most = 5) {
-  const list = tooBig.slice(0, most).map(f => { const n = f.path.replace(HIDDEN, '?'); return `${n.length > 80 ? '…' + n.slice(-79) : n} (${size(f.bytes)})`; });
+  const list = tooBig.slice(0, most).map(f => { const n = tools.legible(f.path); return `${n.length > 80 ? '…' + n.slice(-79) : n} (${size(f.bytes)})`; });
   return list.join(', ') + (tooBig.length > most ? ` and ${tooBig.length - most} more` : '');
 }
 const leftOut = (tooBig) => `${count(tooBig.length)} larger than ${size(COMMIT_FILE_MAX)} ${tooBig.length === 1 ? 'is' : 'are'} left out of commits: ${named(tooBig)}.`;
@@ -568,4 +567,4 @@ class DevTools {
   }
 }
 
-module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, COMMIT_FILE_MAX, MAX_CHECKS, MAX_RUNNING };
+module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, COMMIT_FILE_MAX, leftOut, MAX_CHECKS, MAX_RUNNING };

@@ -464,7 +464,7 @@ test('the agent is handed the brief whole, or the answer says how much of it, an
   h.org.found({ name: 'Harbour Works' });
   for (const title of ['Tone', 'Names', 'Look']) h.org.addRecord({ kind: 'brand', title, body: title[0].repeat(380) });
   a = m.askDraft((x = text('script', 'd'.repeat(5000), { brief: 'b'.repeat(1000) })).id, { agentId: ada.id, ask: 'x'.repeat(300) }, x.revision);
-  assert.deepEqual(a.handed, { brief: 1000, briefOf: 1000, draft: 600, draftOf: 5000, notes: 3, notesOf: 3 }, 'the draft so far gives way before the notes, and both before the brief');
+  assert.deepEqual(a.handed, { brief: 1000, briefOf: 1000, draft: 599, draftOf: 5000, notes: 3, notesOf: 3 }, 'the draft so far gives way before the notes, and both before the brief');
   assert.ok(goalOf(a).length <= 4000 && goalOf(a).includes(`\nBrief:\n${'b'.repeat(1000)}\nThe draft so far:\n${'d'.repeat(599)}…\nBrand notes:\n- Look: LLL`));
   a = m.askDraft((x = text('script', 'd'.repeat(5000), { brief: 'b'.repeat(3300) })).id, { agentId: ada.id, ask: '' }, x.revision);
   assert.deepEqual(a.handed, { brief: 3300, briefOf: 3300, draft: 0, draftOf: 5000, notes: 0, notesOf: 3 }, 'handed whole, alone');
@@ -473,7 +473,7 @@ test('the agent is handed the brief whole, or the answer says how much of it, an
   assert.equal(goal.length, 4000, 'every character there is');
   assert.ok(goal.includes(`What the owner asks for: ${'x'.repeat(1000)}\n\n`), 'the owner\'s request is never the part that is cut');
   assert.ok(goal.includes(`Its name is “${'N'.repeat(120)}”`) && goal.endsWith(`b…${END}`));
-  assert.equal(a.handed.brief, goal.match(/Brief:\n(b+…)/)[1].length, 'the answer says how much was handed');
+  assert.equal(a.handed.brief, goal.match(/Brief:\n(b+)…/)[1].length, 'the answer says how much was handed: the mark for the cut is not one of them');
   assert.deepEqual([a.handed.briefOf, a.handed.brief < 4000, a.handed.notes, a.handed.notesOf], [4000, true, 0, 3]);
 });
 
@@ -943,4 +943,111 @@ test('a restored backup: no approval, no attached file, no row the app would not
   } finally { again.close(); }
   assert.equal(looked.state, 'review');
   assert.ok(open.taskId && now);
+});
+
+// What stands at a registered file's place now decides what the owner is told to do about it: only
+// what a register would take, and make the newest version, is said to be registered.
+const REG = 'Register it again to make it a new version.', BACK = 'Put the registered file back: this production keeps no more versions.';
+const CANNOT = 'What is there now cannot be registered here. Put the registered file back, or register another one.';
+const longer = (v, next, rel = 'media/poster.png') => `The file ${rel} is no longer what was registered as version ${v}. ${next}`;
+
+test('back to an earlier version: every sentence on the way says a step that works, until the piece is recorded as published', async (t) => {
+  const { m, c, put, piece, approvedFile } = studio(t), rel = 'media/poster.png', take = async (x) => { x = await m.submit(x.id, { sha: x.sha }, x.revision); return m.approve(x.id, { sha: x.sha }, x.revision); };
+  let x = await approvedFile(rel, png('a')), p = piece();
+  const first = x.assets[0].id;
+  p = await m.attach(p.id, first, { revision: p.revision });
+  p = c.approve(p.id, c.submit(p.id, p.revision).revision);
+  put(rel, png('b'), { age: 1 });
+  x = await m.register(x.id, { path: rel }, x.revision);
+  const second = x.assets[0].id;
+  // The owner puts the first file back.
+  put(rel, png('a'), { age: 2 });
+  const seen = await m.verify(second);
+  assert.deepEqual([seen.state, seen.version, seen.found.sha256, seen.holds, seen.canRegister, seen.full], ['changed', 2, sha(png('a')), 1, true, false], 'it is version 1, and registering it makes it the newest');
+  await assert.rejects(m.submit(x.id, { sha: x.sha }, x.revision), exactly(`${NOT_SEEN} ` + longer(2, REG)));
+  await assert.rejects(m.recordPublished(p.id, {}, p.revision), exactly('Version 1 of the attached “Poster” is no longer approved, and version 2 is the newest. Detach it, or register its file again and have that approved.'));
+  // Both steps are taken as they were said.
+  x = await m.register(x.id, { path: rel }, x.revision);
+  assert.deepEqual([x.registered.result, x.registered.version], ['again', 3]);
+  await assert.rejects(m.recordPublished(p.id, {}, p.revision), exactly('Version 3 of the attached “Poster” is no longer approved. Detach it, or have it approved again.'), 'the newest version is only to be approved');
+  x = await take(x);
+  p = await m.recordPublished(p.id, {}, p.revision);
+  assert.equal(p.state, 'published');
+  // The newest version's own contents, read at the place of an older one, are registered already.
+  put('media/copy.png', png('b'));
+  const again = await m.verify(second);
+  assert.deepEqual([again.state, again.holds, again.canRegister], ['changed', 3, false]);
+});
+
+test('what cannot be registered is never said to be: another kind, a folder, an empty file, a link, and a production that is full', { skip: process.platform === 'win32' && 'links need rights on Windows' }, async (t) => {
+  const { dir, m, c, project, at, put, piece, approvedFile } = studio(t), rel = 'media/poster.png', out = await approvedFile(rel, png('a'));
+  let p = piece(), x = m.create({ projectId: project.id, kind: 'image', name: 'A draft of the same file' });
+  p = await m.attach(p.id, out.assets[0].id, { revision: p.revision });
+  p = c.approve(p.id, c.submit(p.id, p.revision).revision);
+  x = await m.register(x.id, { path: rel }, x.revision);
+  const a = x.assets[0].id;
+  const outside = path.join(dir, 'outside');
+  fs.mkdirSync(outside); fs.writeFileSync(path.join(outside, 'poster.png'), png('a'));
+  const clear = () => fs.rmSync(at('media'), { recursive: true, force: true });
+  const there = {
+    'plain words': [() => put(rel, 'Only words.'), null], 'a sound': [() => put(rel, WAV), 'wav'], 'a folder': [() => fs.mkdirSync(at(rel), { recursive: true })], 'an empty file': [() => put(rel, '')],
+    'a link to the same bytes': [() => { fs.mkdirSync(at('media')); fs.symlinkSync(path.join(outside, 'poster.png'), at(rel)); }], 'a folder that is a link': [() => fs.symlinkSync(outside, at('media'))],
+  };
+  for (const [what, [make, type]] of Object.entries(there)) {
+    clear(); make();
+    const v = await m.verify(a);
+    assert.deepEqual([v.state, v.found?.type, v.holds, v.canRegister, v.full], ['changed', type, null, false, false], what);
+    await assert.rejects(m.submit(x.id, { sha: x.sha }, x.revision), exactly(`${NOT_SEEN} ` + longer(1, CANNOT)), what);
+    await assert.rejects(m.recordPublished(p.id, {}, p.revision), exactly(longer(1, CANNOT)), what);
+    await assert.rejects(m.register(x.id, { path: rel }, x.revision), `${what} is refused, as was said`);
+  }
+  // A full production takes its own earlier contents again, and nothing new.
+  clear();
+  for (let i = 2; i <= LIMITS.assets; i++) { put(rel, png(`v${i}`), { age: i }); x = await m.register(x.id, { path: rel }, x.revision); }
+  put(rel, png('one more'), { age: 100 });
+  const full = await m.verify(x.assets[0].id);
+  assert.deepEqual([full.state, full.holds, full.canRegister, full.full], ['changed', null, false, true]);
+  await assert.rejects(m.submit(x.id, { sha: x.sha }, x.revision), exactly(`${NOT_SEEN} ` + longer(LIMITS.assets, BACK)));
+  await assert.rejects(m.register(x.id, { path: rel }, x.revision));
+  put(rel, png('v2'), { age: 101 });
+  assert.deepEqual([(await m.verify(x.assets[0].id)).canRegister, (await m.verify(x.assets[0].id)).holds], [true, 2]);
+  await assert.rejects(m.submit(x.id, { sha: x.sha }, x.revision), exactly(`${NOT_SEEN} ` + longer(LIMITS.assets, REG)));
+  assert.equal((await m.register(x.id, { path: rel }, x.revision)).registered.result, 'again');
+});
+
+test('a file whose time changed is not known to be the approved one until its bytes are registered again', async (t) => {
+  const { m, at, approvedFile } = studio(t), rel = 'media/poster.png', x = await approvedFile(rel, png('a'));
+  assert.equal(m.get(x.id).approvalHolds, true);
+  fs.utimesSync(at(rel), 1700000900, 1700000900);
+  assert.equal(m.get(x.id).approvalHolds, false);
+  const y = await m.register(x.id, { path: rel }, m.get(x.id).revision);
+  assert.deepEqual([y.registered.result, y.state, y.approvalHolds, m.get(x.id).approvalHolds], ['already', 'approved', true, true], 'the same bytes, read again');
+});
+
+test('a media program inside a project folder does not count as one of this computer', (t) => {
+  const { dir, m, at } = studio(t), name = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg', before = process.env.PATH, own = path.join(dir, 'programs');
+  t.after(() => { process.env.PATH = before; });
+  const found = (where) => { fs.mkdirSync(where, { recursive: true }); fs.writeFileSync(path.join(where, name), '', { mode: 0o755 }); process.env.PATH = where; return m.tools().programs.find((p) => p.name === 'ffmpeg').found; };
+  assert.equal(found(at('bin')), false, 'a file an agent could have written');
+  assert.equal(found(own), true, 'the same file elsewhere is found, so it is the place that decides');
+});
+
+test('a restored backup keeps no text under an agent that did not write it, and no more productions or versions than the app allows', async (t) => {
+  const { dir, h, r, m, project, ada, bob, text } = studio(t);
+  const [wrong, right] = ['Another writer', 'Its writer'].map((name) => { const w = text('carousel', '', { name }); h.finish(m.askDraft(w.id, { agentId: ada.id, ask: '' }, w.revision).taskId, 'done', { result: 'Slide one.' }); return w.id; });
+  const image = m.create({ projectId: project.id, kind: 'image', name: 'Poster' }).id;
+  r.close(); h.close();
+  const db = new DatabaseSync(path.join(dir, 'harness.db'));
+  t.after(() => { try { db.close(); } catch {} });
+  const uid = (i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+  db.prepare('UPDATE productions SET proposal_agent_id=? WHERE id=?').run(bob.id, wrong);
+  const late = Date.now() + 1000;
+  const made = db.prepare("INSERT INTO productions(id, project_id, kind, name, brief, body, state, note, proposal, revision, created_at, updated_at) VALUES(?,?,'script','More','','','draft','','',1,?,?)");
+  for (let i = 0; i < LIMITS.productions; i++) made.run(uid(i), project.id, late, late);
+  const version = db.prepare("INSERT INTO production_assets(id, production_id, path, sha256, bytes, type, version, registered_at) VALUES(?,?,'media/f.png',?,9,'png',?,5)");
+  for (let i = 1; i <= LIMITS.assets + 3; i++) version.run(uid(1000 + i), image, sha(`v${i}`), i);
+  restoreMedia(db);
+  assert.deepEqual([count('productions'), count('production_assets')], [LIMITS.productions, LIMITS.assets]);
+  const proposal = (id) => ({ ...db.prepare('SELECT proposal, proposal_agent_id AS agent FROM productions WHERE id=?').get(id) });
+  assert.deepEqual([proposal(wrong), proposal(right)], [{ proposal: '', agent: null }, { proposal: 'Slide one.', agent: ada.id }]);
 });

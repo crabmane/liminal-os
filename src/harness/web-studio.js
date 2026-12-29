@@ -22,6 +22,7 @@ const tools = require('./tools');
 const siteFiles = require('./site-files');
 const siteRules = require('./site-rules');
 const { TERMINAL } = require('./events');
+const { whole, time, lowered } = require('./campaigns');
 
 const STATES = Object.freeze(['draft', 'review', 'approved']);
 // The window widths a page is drawn at, with the height of the picture: a phone, a tablet, a desk.
@@ -252,7 +253,7 @@ class WebStudio {
       }
       if (!goal) {
         const room = GOAL - made('x', NOTES.at(-1)).length + 1;
-        if (room >= 200) { const shown = clip(brief, room); goal = made(shown, NOTES.at(-1)); handed = { brief: shown.length, briefOf: brief.length, notes: 0, notesOf: notes.length }; }
+        if (room >= 200) { const shown = clip(brief, room); goal = made(shown, NOTES.at(-1)); handed = { brief: shown === brief ? brief.length : shown.length - 1, briefOf: brief.length, notes: 0, notesOf: notes.length }; }
       }
       if (!goal || goal.length > GOAL) throw Error('This request, with the site\'s name, is too long to hand to an agent. Shorten one of them.');
       taskId = h.createTask({ projectId: r.project_id, agentId: agent.id, title: clip(`Site: ${r.name}`, 60), goal }).id;
@@ -430,11 +431,11 @@ class WebStudio {
 // - A site this build would not have written is dropped, and so is a second record of one folder.
 // - No site stands approved or in review: every site is a draft again, to be checked and approved
 //   here against the files that are on this computer now.
+// - A date after the year 3000 is no date, and a revision near the end of what can be counted starts over.
 // - Checks and pictures are dropped, and so is the link to a page task: a backup can name any
 //   task, and the folder's hash, not a task, says what the files are.
 const { untrusted } = require('./db');
 function restoreSites(db) {
-  const whole = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
   const text = (x, max) => typeof x === 'string' && !CTRL.test(x) && !x.includes('\r') && x.length <= max && x === x.trim();
   const one = (x, max, required = false) => text(x, max) && !/[\n\t]/.test(x) && (!required || !!x);
   const id = (x) => typeof x === 'string' && UUID.test(x);
@@ -448,9 +449,10 @@ function restoreSites(db) {
     const low = typeof s.folder === 'string' ? s.folder.toLowerCase() : '';
     const ok = kept < LIMITS.sites && id(s.id) && typeof s.project_id === 'string' && !!db.prepare('SELECT 1 FROM projects WHERE id=?').get(s.project_id)
       && one(s.name, LIMITS.name, true) && folder(s.folder) && !mine.some((f) => f === low || f.startsWith(low + '/') || low.startsWith(f + '/'))
-      && text(s.brief, LIMITS.brief) && STATES.includes(s.state) && whole(s.revision, 1) && whole(s.created_at) && whole(s.updated_at);
+      && text(s.brief, LIMITS.brief) && STATES.includes(s.state) && whole(s.revision, 1) && time(s.created_at) && time(s.updated_at);
     if (!ok) { db.prepare('DELETE FROM sites WHERE rowid=?').run(s.rid); continue; }
     kept++;
+    lowered(db, 'sites', s);
     seen.set(s.project_id, [...mine, low]);
     const next = { state: 'draft', approved_sha: null, approved_at: null, note: one(s.note, LIMITS.note) ? s.note : '', task_id: null };
     if (Object.keys(next).some((k) => next[k] !== s[k])) db.prepare('UPDATE sites SET state=?, approved_sha=?, approved_at=?, note=?, task_id=? WHERE rowid=?').run(next.state, next.approved_sha, next.approved_at, next.note, next.task_id, s.rid);

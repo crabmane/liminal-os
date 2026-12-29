@@ -52,8 +52,8 @@ const size = (n) => (n >= GB ? `${+(n / GB).toFixed(2)} GB` : n >= MB ? `${+(n /
 const refusal = (why, message) => Object.assign(Error(message), { why });
 const an = (word) => (/^[MSia]/.test(word) ? 'an' : 'a'); // an MP4, an SVG, an image, an audio production
 const either = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : words[0]);
-// A name as it goes into a sentence: no control or direction-changing character, and not too long.
-const shown = (name) => { const s = name.replace(/[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '?'); return s.length > NAME ? s.slice(0, NAME - 1) + '…' : s; };
+// A name as it goes into a sentence: no character that hides or turns the reading direction, and not too long.
+const shown = (name) => { const s = tools.legible(name); return s.length > NAME ? s.slice(0, NAME - 1) + '…' : s; };
 
 // ---- What a file is, from its first bytes ----
 

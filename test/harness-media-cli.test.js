@@ -9,8 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const { Harness } = require('../src/harness');
-const { STALE, NOT_SEEN } = require('../src/harness/media');
+const { STALE, NOT_SEEN, LIMITS } = require('../src/harness/media');
+const { LIMITS: FILES } = require('../src/harness/media-files');
 const { main } = require('../src/harness/cli');
 const { tempDir } = require('./tempdir');
 
@@ -100,7 +102,7 @@ test('a proposal is labelled with who wrote it, and is used only at the revision
   await cli('media', 'text', id, '--body', 't'.repeat(3000));
   const asked = (await cli('media', 'draft', id, '--agent', 'bo', '--body', 'Short.')).text;
   assert.match(asked, /^Asked Bo \(scripted, not AI\) for a draft: task [0-9a-f]{8}\. Its report is a proposal; the text does not change until you use it\.\nA task's goal holds only so much: the agent was handed .*of 3000 characters of the text so far/);
-  assert.match((await cli('media')).text, / · Bo \(scripted, not AI\) is writing a draft$/);
+  assert.match((await cli('media')).text, / · Bo \(scripted, not AI\) is asked for a draft, and the task waits for its turn$/);
   await cli('run');
   assert.match((await cli('media')).text, / · a proposal waits, written by Bo \(scripted, not AI\)$/);
   const x = await item(id), shown = (await cli('media', 'show', id)).text;
@@ -131,10 +133,10 @@ test('a script\'s line stays labelled as one while a model is asked again, and a
   const inside = (fn) => { const h = new Harness(dir); try { return fn(h); } finally { h.close(); } };
   inside((h) => h.updateAgent(h.agents()[0].id, { provider: { kind: 'ollama', model: 'qwen3:8b' } }));
   assert.match((await cli('media', 'draft', id, '--agent', 'bo')).text, /^Asked Bo for a draft: task /, 'the task just made is a model\'s');
-  assert.match((await cli('media')).text, / · a proposal waits, written by Bo \(scripted, not AI\)  · Bo is writing a draft$/);
+  assert.match((await cli('media')).text, / · a proposal waits, written by Bo \(scripted, not AI\)  · Bo is asked for a draft, and the task waits for its turn$/);
   assert.match((await cli('media', 'show', id)).text, /\n  PROPOSAL by Bo \(scripted, not AI\)\. It is not the text until you use it:\n/);
   inside((h) => h.run("DELETE FROM events WHERE type='media.proposal'"));
-  assert.match((await cli('media')).text, / · a proposal waits, written by a writer the record does not name \(counted as scripted, not AI\)  · Bo is writing a draft$/);
+  assert.match((await cli('media')).text, / · a proposal waits, written by a writer the record does not name \(counted as scripted, not AI\)  · Bo is asked for a draft, and the task waits for its turn$/);
   assert.match((await cli('media', 'show', id)).text, /\n  PROPOSAL by a writer the record does not name \(counted as scripted, not AI\)\. /);
 });
 
@@ -283,4 +285,121 @@ test('what this computer can do is only what was looked for, and the help names 
   assert.equal(lines.filter((l) => /^ {2}(image|video|voice) +not configured\. It needs: A program or a service that makes /.test(l)).length, 3);
   const help = (await cli('help')).text;
   for (const sub of ['media [list]', 'media show', 'media tools', 'media new', 'media edit', 'media remove', 'media text', 'media draft', 'media use', 'media drop', 'media files', 'media register', 'media submit|approve', 'media back', 'media verify', 'media attach|detach']) assert.ok(help.includes(sub), sub);
+});
+
+test('what is said of a file that is not the registered one ends in a step that works', async () => {
+  const { dir, folder, cli, put, make, item } = await world(), rel = 'media/poster.png', a = sha(PNG('a')), b = sha(PNG('b'));
+  const id = await make('image', 'Poster'), register = () => cli('media', 'register', id, '--path', rel);
+  put(rel, PNG('a')); await register();
+  put(rel, PNG('b'), 1); await register();
+  const [second, first] = (await item(id)).assets.map((x) => x.id.slice(0, 8));
+  const not = (v, hash) => `Read ${rel} again: it is NOT the file that was registered as version ${v}. Registered hash: ${hash}. `, verify = async (file) => (await cli('media', 'verify', file)).text;
+  assert.equal(await verify(first), `${not(1, a)}Hash now: ${b}. That is version 2, the newest, which is registered already.`);
+  put(rel, PNG('a'), 2);
+  assert.equal(await verify(second), `${not(2, b)}Hash now: ${a}. That is version 1. Register it to make it the newest again.`);
+  assert.match((await register()).text, /^These contents were registered before\. They are the newest version again, as version 3 /);
+  // Nothing that a register refuses is said to be one to register.
+  put(rel, 'Only words.');
+  assert.equal(await verify(first), `${not(3, a)}Hash now: ${sha('Only words.')}. It is not a file this production takes. Put the registered file back, or register another one.`);
+  await assert.rejects(register());
+  fs.unlinkSync(path.join(folder, ...rel.split('/'))); fs.mkdirSync(path.join(folder, ...rel.split('/')));
+  assert.equal(await verify(first), `${not(3, a)}What is there now is not a file this studio takes. Put the registered file back, or register another one.`);
+  await assert.rejects(register());
+  fs.rmdirSync(path.join(folder, ...rel.split('/')));
+  const h = new Harness(dir);
+  try {
+    for (let i = 3, x = h.media.list()[0]; i <= LIMITS.assets; i++) { put(rel, PNG(`v${i}`), i); x = await h.media.register(x.id, { path: rel }, x.revision); }
+  } finally { h.close(); }
+  put(rel, PNG('one more'), 100);
+  assert.equal(await verify(first), `${not(3, a)}Hash now: ${sha(PNG('one more'))}. Put the registered file back: this production keeps no more versions.`);
+  await assert.rejects(register());
+});
+
+test('a name with codes for the terminal in it is printed as codes in an error too', async () => {
+  const { dir } = await world(), env = { ...process.env, NODE_NO_WARNINGS: '1' };
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'src', 'harness', 'cli.js'), ...args, '--dir', dir], { env, encoding: 'utf8' });
+  const r = run('media', 'show', 'a\x1b[2J\u202egnp\u200b');
+  assert.deepEqual([r.status, r.stdout, r.stderr], [1, '', 'Error: No production with id a\\u{1b}[2J\\u{202e}gnp\\u{200b}.\n']);
+});
+
+test('dropping a proposal where none waits is refused, for both desks', async () => {
+  const { cli, make, piece } = await world(), none = exactly('No proposal waits here.');
+  const id = await make('script', 'Harbour'), p = await piece('Tide charts');
+  await assert.rejects(cli('media', 'drop', id), none);
+  await assert.rejects(cli('campaign', 'drop', p), none);
+});
+
+test('the JSON form of a piece and of a campaign says which files are attached, as the text form does', async () => {
+  const { cli, approvedFile, piece } = await world(), { file } = await approvedFile('Poster', 'media/poster.png', PNG('a')), p = await piece('Tide charts');
+  const json = async (id) => JSON.parse((await cli('campaign', 'show', id, '--json')).text);
+  assert.deepEqual((await json(p)).attachments, []);
+  await cli('media', 'attach', file, '--piece', p);
+  const one = await json(p), all = await json(one.campaignId);
+  assert.deepEqual(one.attachments.map((a) => [a.assetId.slice(0, 8), a.path, a.version, a.name, a.approved, a.now]), [[file, 'media/poster.png', 1, 'Poster', true, 'as_registered']]);
+  assert.deepEqual(all.list.map((x) => x.attachments), [one.attachments]);
+  assert.equal(all.name, 'Spring charts');
+});
+
+test('an emptied text has no hash to approve, and is said to be empty', async () => {
+  const { cli, make, item } = await world(), id = await make('script', 'Harbour');
+  await cli('media', 'text', id, '--body', 'Words.');
+  assert.equal((await cli('media', 'text', id, '--body', '')).text, 'The text of “Harbour” is empty now, so there is nothing to send for review.');
+  assert.equal((await cli('media', 'text', id, '--body', '')).text, 'Nothing changed.');
+  await cli('media', 'text', id, '--body', 'Words.');
+  for (const verb of ['submit', 'approve']) await cli('media', verb, id, '--sha', sha('Words.'));
+  assert.equal((await cli('media', 'text', id, '--body', '')).text, 'The text of “Harbour” is empty now, so there is nothing to send for review. It is a draft again.');
+  assert.equal((await item(id)).state, 'draft');
+});
+
+test('the list of files says what it leaves out: names the app cannot use, files that are too large, and more than it lists', { skip: process.platform === 'win32' && 'Windows has no such names' }, async () => {
+  const { folder, cli, put, make } = await world(), id = await make('image', 'Poster'), files = async () => (await cli('media', 'files', id)).text;
+  const NAMES = '1 file(s) of this kind have a name, or are in a folder with a name, that this app cannot use. Rename what has it, then look again.', LARGE = '1 file(s) of this kind are too large to register. Make a smaller one.';
+  assert.equal(await files(), 'No file in this project fits this production.');
+  put('media/con.png', PNG('a')); put('media/large.png', PNG('b'));
+  fs.truncateSync(path.join(folder, 'media', 'large.png'), FILES.bytes + 1);
+  assert.equal(await files(), `No file in this project can be registered for this production as it is.\n${NAMES}\n${LARGE}`);
+  put('media/poster.png', PNG('c'));
+  assert.equal(await files(), `  media/poster.png  png, 34 bytes\n${NAMES}\n${LARGE}`);
+  for (const name of ['con.png', 'large.png']) fs.unlinkSync(path.join(folder, 'media', name));
+  assert.equal(await files(), '  media/poster.png  png, 34 bytes', 'and nothing when nothing is left out');
+  for (let i = 0; i < FILES.list; i++) put(`more/${i}.png`, PNG('d'));
+  const lines = (await files()).split('\n');
+  assert.deepEqual([lines.length, lines.at(-1)], [FILES.list + 1, 'There is more in this project than was looked through or listed. A file that is not listed can still be registered by its path.']);
+});
+
+test('the lists of both desks say what is true of a task that was asked for a draft: only a running one is being written', async (t) => {
+  const { dir, cli, make, piece } = await world(), script = path.join(dir, 'bo.json');
+  fs.writeFileSync(script, JSON.stringify([{ say: 'Slide one.' }]));
+  await cli('agent', 'add', '--name', 'Bo', '--profession', 'Scout', '--provider', 'scripted', '--script', script);
+  const id = await make('carousel', 'Tide slides'), p = await piece('Tide charts');
+  await cli('media', 'draft', id, '--agent', 'bo'); await cli('campaign', 'draft', p, '--agent', 'bo');
+  // Opening the folder puts a running task back in the queue, so that is left out while the lists are read.
+  const { recover } = Harness.prototype;
+  t.after(() => { Harness.prototype.recover = recover; });
+  Harness.prototype.recover = () => {};
+  const said = async (status) => {
+    const h = new Harness(dir);
+    try { h.run('UPDATE tasks SET status=?', status); } finally { h.close(); }
+    const ends = [(await cli('media')).text, (await cli('campaign', 'show', p)).text].map((s) => /  · (Bo .*?)(?:  \[Spring charts\])?$/m.exec(s)?.[1]);
+    assert.equal(ends[0], ends[1], 'both desks say the same');
+    return ends[0];
+  };
+  const who = 'Bo (scripted, not AI)';
+  assert.equal(await said('queued'), `${who} is asked for a draft, and the task waits for its turn`);
+  assert.equal(await said('running'), `${who} is writing a draft`);
+  assert.equal(await said('approval'), `${who}’s task for a draft waits for your approval of a step`);
+  assert.equal(await said('waiting'), `${who}’s task for a draft waits for other work to end`);
+});
+
+test('a character that shows nothing is printed as a code, by the rule the page has, and what writing needs is left alone', async () => {
+  const { cli, put, make } = await world(), image = await make('image', 'Poster'), script = await make('script', 'Harbour');
+  // A soft hyphen, a zero-width space, a word joiner, a blank braille cell, a joiner between letters, and a sign that turns the direction.
+  const names = ['\u00ad', '\u200b', '\u2060', '\u2800', '\u200d', '\u061c'];
+  names.forEach((c, i) => put(`media/${i}${c}.png`, PNG('a')));
+  assert.equal((await cli('media', 'files', image)).text, names.map((c, i) => `  media/${i}\\u{${c.codePointAt(0).toString(16)}}.png  png, 34 bytes`).join('\n'));
+  // In an error of the harness, which the page shows too, it is a “?”.
+  await assert.rejects(cli('media', 'register', image, '--path', 'media/none\u200b\u2800.png'), (e) => e.message.includes('media/none??.png'));
+  const kept = 'A family \u{1f469}\u200d\u{1f467}, a heart \u2764\ufe0f, a key 1\ufe0f\u20e3, a word \u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645.';
+  await cli('media', 'text', script, '--body', kept);
+  assert.ok((await cli('media', 'show', script)).text.includes(`      | ${kept}\n`));
 });
