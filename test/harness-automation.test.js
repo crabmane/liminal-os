@@ -54,7 +54,7 @@ test('workflow definitions are checked before they are saved', (t) => {
   bad([ag('a'), ag('b', { after: ['a'], when: { step: 'a', is: 'yes' } })], /names a condition step it waits for/);
   bad([ag('a')], /every 5 to 10080 minutes/, { schedule: { every: 1 } });
   bad([ag('a')], /HH:MM/, { schedule: { daily: '7am' } });
-  bad([ag('a')], /"task.done"/, { trigger: { on: 'file.changed' } });
+  bad([ag('a')], /"task.done"/, { trigger: { on: 'file.moved' } });
 
   const w = wf(h, project, [ag('a'), ag('b', { after: ['a'], goal: 'Check {{steps.a}} for {{input}}' })]);
   assert.equal(w.version, 1);

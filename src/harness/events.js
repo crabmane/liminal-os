@@ -70,6 +70,8 @@ const TYPES = Object.freeze({
   'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit'],
     status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
   'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
+  // What a watch or a webhook did. Never a file name, a commit subject, what a caller sent or a secret.
+  'workflow.trigger': { workflow: 's', kind: ['file', 'commit', 'webhook'], state: ['armed', 'noticed', 'started', 'problem'], count: 'i?', reason: 's?' },
   'git.repo': { project: 's', action: ['init', 'import'] },
   'git.commit': { project: 's', sha: 's', files: 'i', by: ['user', 'agent', 'workflow'] },
   'check.saved': { check: 's', project: 's', created: 'b' },

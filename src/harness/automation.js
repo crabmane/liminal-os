@@ -1,17 +1,20 @@
 'use strict';
 // M7 automation: workflows the harness really runs. A workflow is a graph of steps (agent tasks,
 // human approvals, conditions, an archive, and since M8 a project check and a commit to the
-// project repository) started by hand, on a schedule or when a task in its
-// project finishes. Every agent step is an ordinary harness task, so budgets, approval of each
+// project repository) started by hand, on a schedule, when a task in its project finishes, or by
+// a changed file, a new commit or a call (watch.js looks for those). Every agent step is an ordinary harness task, so budgets, approval of each
 // file write, Cancel and Stop All apply to it unchanged. A run keeps a copy of the definition it
 // started with, so editing a workflow never changes a run already under way.
 const { randomUUID } = require('node:crypto');
 const { TERMINAL } = require('./events');
 const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
+const { inside } = require('./tools');
+const { Watches } = require('./watch');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
+const TRIGGERS = Object.freeze(['task.done', 'file.changed', 'repo.commit', 'webhook']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const LINE = /^[^\x00-\x1f\x7f]+$/;
 const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
@@ -127,11 +130,13 @@ function schedule(x) {
   }
   throw Error('A schedule is { "every": minutes }, { "daily": "HH:MM" } or { "cron": "minute hour day-of-month month day-of-week" }.');
 }
-function trigger(x) {
+function trigger(x, workspace) {
   if (x == null) return null;
-  plain(x, 'trigger'); only(x, ['on'], 'A trigger');
-  if (x.on !== 'task.done') throw Error('The event trigger is "task.done": a task in the workflow\'s project finishes.');
-  return { on: 'task.done' };
+  plain(x, 'trigger');
+  if (!TRIGGERS.includes(x.on)) throw Error('A trigger is "task.done" (a task in the workflow\'s project finishes), "file.changed" (a file in the project folder changes), "repo.commit" (the project repository has a new commit) or "webhook" (a call to the workflow\'s own address).');
+  only(x, x.on === 'file.changed' ? ['on', 'path'] : ['on'], 'A trigger');
+  // The path is held to the rules every file tool has: inside the project folder, no link, no .git.
+  return x.on === 'file.changed' ? { on: x.on, path: inside(workspace, x.path ?? '.').rel } : { on: x.on };
 }
 // The next time a schedule fires after now. Missed times are never replayed: a colony that was
 // closed for a day runs a daily workflow once, not once per missed day.
@@ -319,7 +324,7 @@ const TEMPLATES = Object.freeze([
 ]);
 
 class Automation {
-  constructor(h) { this.h = h; }
+  constructor(h) { this.h = h; this.watches = new Watches(this); }
 
   // ---- definitions -------------------------------------------------------------------------
   row(id) {
@@ -348,13 +353,13 @@ class Automation {
     plain(input, 'workflow');
     only(input, ['name', 'projectId', 'description', 'steps', 'schedule', 'trigger', 'enabled'], 'A workflow');
     const name = line(input.name, 'a workflow name', 60);
-    const projectId = this.h.project(input.projectId).id;
+    const { id: projectId, workspace } = this.h.project(input.projectId);
     const description = input.description == null || input.description === '' ? '' : words(input.description, 'the description', 500);
     const exists = (id) => !!this.h.get('SELECT 1 FROM agents WHERE id=? AND fired_at IS NULL', id);
     if (!Array.isArray(input.steps)) throw Error(`A workflow has 1 to ${MAX_STEPS} steps.`);
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
-    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger), enabled: input.enabled ?? true };
+    return { name, projectId, description, steps, schedule: schedule(input.schedule), trigger: trigger(input.trigger, workspace), enabled: input.enabled ?? true };
   }
   create(input) {
     const w = this.normalize(input);
@@ -366,6 +371,7 @@ class Automation {
         VALUES(?,?,?,?,1,?,?,?,?,?,?)`, id, w.name, w.projectId, JSON.stringify({ description: w.description, steps: w.steps }),
       w.schedule && JSON.stringify(w.schedule), w.trigger && JSON.stringify(w.trigger), w.enabled ? 1 : 0, w.enabled ? nextRun(w.schedule, at) : null, at, at);
       this.h.events.append('workflow.saved', { workflow: w.name, version: 1, created: true });
+      this.watches.armWatch(this.row(id));
     });
     this.h.changed();
     return this.get(id);
@@ -378,8 +384,13 @@ class Automation {
   update(id, input) {
     plain(input, 'workflow change');
     const cur = this.get(id);
-    const next = this.normalize({ name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
-      trigger: cur.trigger, enabled: cur.enabled, ...input });
+    const wanted = { name: cur.name, projectId: cur.projectId, description: cur.description, steps: cur.steps, schedule: cur.schedule,
+      trigger: cur.trigger, enabled: cur.enabled, ...input };
+    // A trigger that stays as it is is not checked again: a watched folder that has since become a
+    // link must not keep a workflow from being switched off. The next look says what is wrong.
+    const kept = wanted.projectId === cur.projectId && JSON.stringify(wanted.trigger) === JSON.stringify(cur.trigger);
+    const next = this.normalize(kept ? { ...wanted, trigger: null } : wanted);
+    if (kept) next.trigger = cur.trigger;
     this.unique(next.name, id);
     const definition = JSON.stringify({ description: next.description, steps: next.steps });
     const changed = definition !== JSON.stringify({ description: cur.description, steps: cur.steps }) || next.projectId !== cur.projectId;
@@ -390,6 +401,8 @@ class Automation {
         next.name, next.projectId, definition, version, next.schedule && JSON.stringify(next.schedule), next.trigger && JSON.stringify(next.trigger),
         next.enabled ? 1 : 0, !next.enabled ? null : clock ? nextRun(next.schedule, at) : cur.nextRunAt, at, id);
       this.h.events.append('workflow.saved', { workflow: next.name, version, created: false });
+      // Switched on or off, another trigger or another project: what it watches starts afresh.
+      if (next.enabled !== cur.enabled || next.projectId !== cur.projectId || JSON.stringify(next.trigger) !== JSON.stringify(cur.trigger)) this.watches.armWatch(this.row(id));
     });
     this.h.changed();
     return this.get(id);
@@ -401,6 +414,7 @@ class Automation {
       this.h.run('DELETE FROM workflow_tasks WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_steps WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id=?)', id);
       this.h.run('DELETE FROM workflow_runs WHERE workflow_id=?', id);
+      this.watches.dropWatch(id);
       this.h.run('DELETE FROM workflows WHERE id=?', id);
       this.h.events.append('workflow.deleted', { workflow: w.name });
     });
@@ -524,6 +538,7 @@ class Automation {
     for (const s of def.steps) this.h.run("INSERT INTO workflow_steps(run_id,step_id,status) VALUES(?,?,'pending')", id, s.id);
     // An event run records the task whose finish started it, so a review can be traced to its work.
     this.h.events.append('workflow.run', { runId: id, workflow: w.name, status: 'running', trigger: how }, from ? { agentId: from.agentId, taskId: from.id } : {});
+    this.watches.runStarted(w);
     this.advance(id);
     return id;
   }
@@ -742,10 +757,19 @@ class Automation {
       this.begin(w, input, 'event', t);
     }
   }
-  // The runner calls this while it is active and not stopped: due schedules and due retries.
+  // The other triggers: a new secret for a workflow's webhook, the check a call must pass before its
+  // body is read, one call, how many addresses answer, and what a page shows of a workflow's trigger.
+  hookSecret(id) { return this.watches.hookSecret(id); }
+  hookCheck(id, secret) { this.watches.hookCheck(id, secret); }
+  hook(id, secret, body) { return this.watches.hook(id, secret, body); }
+  hooksListening() { return this.watches.hooksListening(); }
+  watch(id) { return this.watches.watch(id); }
+
+  // The runner calls this while it is active and not stopped: one look at what is watched, due
+  // schedules and due retries.
   tick() {
     const h = this.h, now = h.now();
-    let acted = false;
+    let acted = this.watches.watchTick();
     for (const w of h.all('SELECT * FROM workflows WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at<=?', now)) {
       acted = true;
       h.run('UPDATE workflows SET next_run_at=? WHERE id=?', nextRun(JSON.parse(w.schedule), now), w.id);

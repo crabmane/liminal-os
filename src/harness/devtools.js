@@ -219,10 +219,30 @@ class DevTools {
     const p = this.repoOf(projectId);
     const n = Math.max(1, Math.min(100, limit | 0 || 20));
     if (!this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD'], { ok: [0, 1] }).out.trim()) return [];
-    return this.git(p.workspace, ['log', `-n${n}`, '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e']).out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => {
+    return this.commits(p.workspace, [`-n${n}`]);
+  }
+  commits(ws, args) {
+    return this.git(ws, ['log', '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e', ...args]).out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => {
       const [sha, short, author, at, subject] = s.split('\x1f');
       return { sha, short, author, at: Number(at) * 1000, subject };
     });
+  }
+  // The last commit, or null while the repository has none.
+  head(projectId) {
+    return this.git(this.repoOf(projectId).workspace, ['rev-parse', '--verify', '-q', 'HEAD'], { ok: [0, 1] }).out.trim() || null;
+  }
+  // The commits on the current branch that came after `sha` (null: all of them), newest first, and
+  // how many there are. `rewritten` when `sha` is not part of this branch: the history was changed,
+  // or another branch was switched to.
+  commitsSince(projectId, sha, limit = 20) {
+    const ws = this.repoOf(projectId).workspace;
+    if (sha !== null && !/^[0-9a-f]{40,64}$/.test(sha)) throw Error('Name a commit by its full number.');
+    if (!this.head(projectId)) return { commits: [], count: 0, rewritten: false };
+    const kin = sha === null ? 0 : this.git(ws, ['merge-base', '--is-ancestor', sha, 'HEAD'], { ok: [0, 1, 128] }).code;
+    if (kin === 128) return { commits: [], count: 0, rewritten: true }; // that commit is gone
+    const range = sha === null ? 'HEAD' : `${sha}..HEAD`;
+    const count = Number(this.git(ws, ['rev-list', '--count', range]).out);
+    return { commits: this.commits(ws, [`-n${Math.max(1, Math.min(100, limit | 0 || 20))}`, range]), count, rewritten: kin === 1 };
   }
   // Stages everything and commits. The author is the agent, the workflow or the user's own Git name.
   commit(projectId, message, { by = 'user', author = null } = {}) {
