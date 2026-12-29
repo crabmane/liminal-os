@@ -497,3 +497,7 @@ A hash chain over each world's own events, with its newest value in a small file
 ## Departure
 
 An optional closing scene for **End shift and quit** in Settings. The main process holds a five-second limit, and no other way of closing the app waits for it. A task under way goes back to the queue on the next start, as after any close. It adds no table and changes nothing in the harness. Scope and limits: [Build status](BUILD_STATUS.md#departure). Tests: `test/departure.test.js`, `test/departure-ui.test.mjs`, and four window checks in `scripts/accept-departure.js`.
+
+## Colony map · the optional 3D view
+
+The owner's ask (2026-12-29 03:49Z), with a ring drawn around the colony map in a picture of the app: "Give me an optional 3d space". Read as a second way to look at that map, not as another place: the walkable 3D city is its own feature. It draws the state the flat map draws and owns none of it. Scope, limits and what is not verified: [Build status](BUILD_STATUS.md#the-colony-map-in-3d). Tests: `test/map3d-scene.test.mjs`, `test/map3d-view.test.mjs`, `test/map3d-app.test.mjs`, and one window check in `scripts/accept-ui.js`.

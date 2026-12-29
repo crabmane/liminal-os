@@ -1,5 +1,18 @@
 # Build status
 
+## The colony map in 3D
+
+An optional second way to look at the colony map. Not a published release.
+
+- **A switch, off to begin with.** The **3D map** button on the colony map, the V key or **Comfort and display → Colony map** draws the same twelve islands as a space. The choice is saved like the other display choices. The flat map stays drawn underneath and comes back at once when the switch is turned off.
+- **One map, two drawings.** Positions, names, routes and landmarks come from the flat map's own registry, and every live word and number is the one the flat map shows. A press on an island or its label is the flat map's own selection, so the console, the district list, the arrow keys, E, T and the layer switches work the same on both. A figure on an island is a crew member from the record, with the flat map's own mark over the head of anyone at work, stuck, in review or waiting; more than six on one island are a number on its label. The train moves only on a ride you board. Nothing on it is made up to look busy.
+- **Moving about.** Drag turns and tilts, right-drag or WASD moves, the wheel or + and − zooms, Q and R turn, Page Up and Page Down tilt, H puts the whole colony back. The same moves are buttons beside the switch, and a wheel or a drag that begins on a name works as well.
+- **When it steps aside.** Without WebGL2, or when the graphics card drops the picture, the flat map is back and a sentence says why. A low-power session keeps the flat map and leaves the saved choice alone. With less motion asked for, one picture is drawn for each change and none in between. A computer that cannot keep up gets a smaller picture before it gets a slow one, and the better picture is tried again after half a minute, then less and less often.
+- **For a keyboard and a screen reader** the way in stays the district list under the map and the console: the names in the picture are hidden from a screen reader, which would otherwise read the list twice.
+- **No new code from outside.** It uses the renderer the 3D city already has. No network, no new permission, no new saved record but the one display choice.
+
+Checked on Linux x64 under a virtual display, with Chromium's software WebGL: 1,164 tests, 1,163 passed, none failed, one skipped; the window run passed 101 of its 102 checks, and the one that did not was a new check of the crew card that looked at the wrong floor: it was moved, passes in the real window, and fails there without the fix it is for; the city's window run passed all 76. An independent review found 13 things and a second look at the fixes five more, all fixed, each with a test that fails without its fix or a check in the real window. Not checked: a real graphics card, a real Raspberry Pi and a screen reader.
+
 ## v0.49.12 · The Infinite City: a Cinematic look, agents as individuals, the Godot city catches up, and blocks out of view are not drawn (M17 to M20)
 
 The fifth and sixth of the gaps the brief asks for that M0 to M12 left open ([plan and ledger](city/IMPLEMENTATION_ROADMAP.md)). Not a published release. The saved city gained two fields (`homes` and `wear`), so the upgrade rehearsal has a profile saved by this version.

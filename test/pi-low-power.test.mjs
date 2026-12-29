@@ -13,15 +13,16 @@ import { drawColony } from '../src/ui/colony-map.mjs';
 test('low power is a launch choice, even across saves and full display updates', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-pi-display-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const saved = display.save(dir, { motion: 'full', effects: 'balanced', lighting: 'day', scale: 125, gpu: 'off' });
+  const saved = display.save(dir, { motion: 'full', effects: 'balanced', lighting: 'day', scale: 125, gpu: 'off', map: '3d' });
   const active = display.forSession(saved, true);
-  assert.deepEqual(active, { ...saved, motion: 'reduce', effects: 'low', lighting: 'night', lowPower: true });
+  assert.deepEqual(active, { ...saved, motion: 'reduce', effects: 'low', lighting: 'night', map: 'flat', lowPower: true });
   assert.equal(saved.effects, 'balanced');
   const update = { ...active, idleMinutes: 10, desktopPins: ['hr'] };
   display.save(dir, display.merge(saved, update, true));
   const next = display.load(dir);
   assert.deepEqual(display.forSession(next, false), { ...saved, idleMinutes: 10, desktopPins: ['hr'] });
   assert.equal(display.forSession(next, true).lighting, 'night');
+  assert.deepEqual([display.forSession(next, true).map, display.forSession(next, false).map], ['flat', '3d'], 'the 3D map waits for a normal launch');
   assert.equal(display.merge(next, { lowPower: true }).lowPower, undefined);
 });
 
