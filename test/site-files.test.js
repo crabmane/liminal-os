@@ -10,6 +10,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const site = require('../src/harness/site-files');
+const tools = require('../src/harness/tools');
 const { removeLater } = require('./tempdir');
 
 const POSIX = process.platform !== 'win32';
@@ -169,7 +170,7 @@ test('a file swapped for a link or a pipe after it was listed is not followed an
 });
 
 test('each limit refuses with a sentence that names it, and a site at the limit is listed', () => {
-  assert.deepEqual(site.LIMITS, { files: 200, bytes: 20 * 1024 * 1024, file: 5 * 1024 * 1024, pages: 50, depth: 6 });
+  assert.deepEqual(site.LIMITS, { files: 200, bytes: 20 * 1024 * 1024, file: 5 * 1024 * 1024, pages: 50, depth: 6, folders: 500, skipped: 200, path: 400 });
   const three = { 'site/a.txt': 'aaaaaa', 'site/b.txt': 'bbbbbb', 'site/sub/c.txt': 'cccccc' };
   const ws = workspace(three);
   assert.equal(site.scan(ws, 'site', { limits: { files: 3 } }).files.length, 3);
@@ -195,6 +196,72 @@ test('each limit refuses with a sentence that names it, and a site at the limit 
   const big = workspace({ 'site/index.html': '<p>page</p>' });
   fs.writeFileSync(path.join(big, 'site', 'film.txt'), Buffer.alloc(5 * 1024 * 1024 + 1));
   assert.throws(() => site.scan(big, 'site'), { message: /^film\.txt is larger than 5 MB, which is the most one file of a site may be\./ });
+});
+
+const SKIPPED = (n) => ({ message: `The site folder holds more than ${n} entries that are left out of a site, such as links and names that are not allowed, which is the most a site folder may hold. Take those entries out and try again.` });
+
+test('too many skipped entries or too many folders refuse the site, and the copy with it', () => {
+  // Repository folders are skipped entries that can be made on every system.
+  const ws = workspace({ 'site/index.html': '<p>page</p>' });
+  for (const n of [1, 2, 3]) fs.mkdirSync(path.join(ws, 'site', `git~${n}`));
+  assert.equal(site.scan(ws, 'site', { limits: { skipped: 3 } }).skipped.length, 3, 'a folder at the limit is listed');
+  fs.mkdirSync(path.join(ws, 'site', 'git~4'));
+  assert.throws(() => site.scan(ws, 'site', { limits: { skipped: 3 } }), SKIPPED(3));
+  assert.throws(() => site.exportTo(ws, 'site', path.join(ws, 'out'), { limits: { skipped: 3 } }), SKIPPED(3));
+  assert.equal(fs.existsSync(path.join(ws, 'out')), false);
+  assert.equal(site.scan(ws, 'site').skipped.length, 4, 'the usual limit allows these four');
+
+  const FOLDERS = { message: 'The site has more than 3 folders, which is the most a site may hold. Take some folders out and try again.' };
+  const many = workspace({ 'site/a/x.txt': 'x', 'site/a/b/y.txt': 'y', 'site/c/z.txt': 'z' });
+  assert.equal(site.scan(many, 'site', { limits: { folders: 3 } }).files.length, 3, 'a site at the limit is listed');
+  fs.mkdirSync(path.join(many, 'site', 'c', 'empty'));
+  assert.throws(() => site.scan(many, 'site', { limits: { folders: 3 } }), FOLDERS);
+  assert.throws(() => site.exportTo(many, 'site', path.join(many, 'out'), { limits: { folders: 3 } }), FOLDERS);
+  assert.equal(fs.existsSync(path.join(many, 'out')), false);
+  assert.equal(site.scan(many, 'site').files.length, 3);
+});
+
+test('a folder of very many links is refused after the first few hundred entries, not after all of them', { skip: !POSIX }, (t) => {
+  const ws = workspace({ 'site/index.html': '<p>page</p>', 'secret.txt': 'outside the site' });
+  const link = (n) => fs.symlinkSync(path.join(ws, 'secret.txt'), path.join(ws, 'site', `link-${n}.txt`));
+  for (let n = 0; n < 200; n++) link(n);
+  assert.equal(site.scan(ws, 'site').skipped.length, 200, 'two hundred are listed');
+  for (let n = 200; n < 2000; n++) link(n);
+  const opendir = fs.opendirSync;
+  let entries = 0;
+  t.mock.method(fs, 'opendirSync', (...args) => {
+    const dir = opendir.apply(fs, args), next = dir.readSync.bind(dir);
+    dir.readSync = () => { const e = next(); if (e) entries++; return e; };
+    return dir;
+  });
+  assert.throws(() => site.scan(ws, 'site'), SKIPPED(200));
+  assert.ok(entries >= 201 && entries <= 202, `${entries} of 2001 entries were looked at`);
+});
+
+test('a file whose path is longer than the file tools take is refused by name, at the length they refuse', () => {
+  // Five folders of sixty characters: 304 with their slashes, one more slash, then the file's name.
+  const dirs = ['a', 'b', 'c', 'd', 'e'].map((c) => c.repeat(60)).join('/');
+  const fits = `${dirs}/${'p'.repeat(85)}.html`, over = `${dirs}/${'q'.repeat(86)}.html`;
+  assert.equal(`site/${fits}`.length, site.LIMITS.path);
+  assert.equal(`site/${over}`.length, site.LIMITS.path + 1);
+  const LONG = (rel, n) => ({ message: `${rel} has a path of ${n} characters with the site folder in front, and 400 is the longest a file of a site may have. Give the file or the folders it is in shorter names.` });
+
+  const ws = workspace({ [`site/${fits}`]: '<p>deep</p>', 'site/index.html': '<p>home</p>' });
+  assert.deepEqual(site.scan(ws, 'site').pages, [fits, 'index.html'], 'a path of exactly that length is listed');
+  assert.equal(tools.inside(ws, `site/${fits}`).rel, `site/${fits}`, 'and the file tools take it');
+  assert.equal(site.resolve(ws, 'site', `/${fits}`).rel, fits, 'and the preview is handed it');
+
+  put(ws, { [`site/${over}`]: '<p>deeper</p>' });
+  assert.throws(() => tools.inside(ws, `site/${over}`), { message: 'Give a short relative path.' });
+  assert.equal(site.resolve(ws, 'site', `/${over}`), null);
+  assert.throws(() => site.scan(ws, 'site'), LONG(over, 401));
+  assert.throws(() => site.exportTo(ws, 'site', path.join(ws, 'out')), LONG(over, 401));
+  assert.equal(fs.existsSync(path.join(ws, 'out')), false);
+
+  // The site folder's own name counts: the file that fits under site/ does not fit under sites/quay/.
+  const named = workspace({ [`sites/quay/${fits}`]: '<p>deep</p>' });
+  assert.throws(() => site.scan(named, 'sites/quay'), LONG(fits, 406));
+  assert.equal(site.scan(named, 'sites/quay', { limits: { path: 406 } }).files.length, 1);
 });
 
 test('a folder that is missing or is not a real folder is refused in a sentence', () => {
@@ -368,7 +435,7 @@ test('a file that appears in the new folder during the copy is never overwritten
     if (!planted) { planted = true; fs.writeFileSync(path.join(dest, 'a.txt'), 'already here'); }
     return made;
   });
-  assert.throws(() => site.exportTo(ws, 'site', dest), { message: `The copy stopped at a.txt, which could not be read or written. Nothing was removed; look in ${dest}.` });
+  assert.throws(() => site.exportTo(ws, 'site', dest), { message: `The copy stopped at a.txt, which could not be written. Nothing was removed; look in ${dest}.` });
   assert.equal(planted, true);
   assert.equal(fs.readFileSync(path.join(dest, 'a.txt'), 'utf8'), 'already here');
   assert.equal(fs.readFileSync(path.join(ws, 'site', 'a.txt'), 'utf8'), 'from the site');
@@ -383,4 +450,42 @@ test('a copy that is not the site as scanned is reported, and nothing is removed
   assert.equal(fs.readFileSync(path.join(dest, 'a.txt'), 'utf8'), 'from the site');
   assert.equal(fs.readFileSync(path.join(dest, 'sub', 'b.txt'), 'utf8'), 'sEcond');
   assert.equal(fs.readFileSync(path.join(ws, 'site', 'sub', 'b.txt'), 'utf8'), 'second');
+});
+
+test('a site that does not have the expected hash is not copied, and no folder is made for it', () => {
+  const ws = workspace({ 'site/index.html': '<p>approved</p>', 'site/sub/a.txt': 'a' });
+  const index = path.join(ws, 'site', 'index.html'), dest = path.join(ws, 'made', 'out');
+  const approved = site.scan(ws, 'site').sha;
+  const REFUSED = { message: 'The files are not the ones that were approved. Nothing was copied.' };
+  fs.writeFileSync(index, '<p>changed after the approval</p>');
+  assert.throws(() => site.exportTo(ws, 'site', dest, { expect: approved }), REFUSED);
+  // Any value but undefined is compared, so an approval that is missing copies nothing.
+  for (const expect of [null, '', 0, false, EMPTY_SHA, [approved]]) assert.throws(() => site.exportTo(ws, 'site', dest, { expect }), REFUSED, JSON.stringify(expect));
+  assert.equal(fs.existsSync(path.join(ws, 'made')), false, 'not even the folder above the copy was made');
+  assert.equal(fs.readFileSync(index, 'utf8'), '<p>changed after the approval</p>');
+
+  fs.writeFileSync(index, '<p>approved</p>');
+  const got = site.exportTo(ws, 'site', dest, { expect: approved });
+  assert.equal(got.sha, approved);
+  assert.equal(got.files, 2);
+  assert.equal(fs.readFileSync(path.join(dest, 'index.html'), 'utf8'), '<p>approved</p>');
+});
+
+test('the copy holds the bytes that were hashed, whatever happens to a file after the scan', (t) => {
+  const ws = workspace({ 'site/a.txt': 'as scanned', 'site/sub/b.txt': 'second' });
+  const dest = path.join(ws, 'out');
+  const before = site.scan(ws, 'site');
+  const mkdir = fs.mkdirSync;
+  let rewritten = false;
+  // The scan is over when the first folder of the copy is made. Something else rewrites a.txt then.
+  t.mock.method(fs, 'mkdirSync', (...args) => {
+    if (!rewritten) { rewritten = true; fs.writeFileSync(path.join(ws, 'site', 'a.txt'), 'rewritten after the scan'); }
+    return mkdir.apply(fs, args);
+  });
+  const got = site.exportTo(ws, 'site', dest, { expect: before.sha });
+  assert.equal(rewritten, true);
+  assert.equal(got.sha, before.sha);
+  assert.equal(fs.readFileSync(path.join(dest, 'a.txt'), 'utf8'), 'as scanned');
+  assert.equal(fs.readFileSync(path.join(dest, 'sub', 'b.txt'), 'utf8'), 'second');
+  assert.equal(site.scan(ws, 'out').sha, before.sha);
 });

@@ -100,6 +100,16 @@ async function pickStaffTranscript(provider){
 // with scripts off. That window loads only the site's files through this scheme, which has to be
 // named before the app is ready; every other request is refused. See site-preview.js.
 protocol.registerSchemesAsPrivileged([sitePreview.privileged]);
+// Offline by design, for names too. A page line such as <link rel="dns-prefetch" href="//name.example">
+// made the hidden preview window ask the computer's resolver for a name the page chose, and a name
+// lookup passes no request filter and no content policy. With this rule Chromium answers every
+// lookup with "not found" and sends none. It has to be set before the app is ready, and it holds
+// for every window and session. The cost: no part of the app may ask Chromium to resolve a name.
+// None does today: the window is loaded from a file, the default session cancels http and https,
+// and model calls, the weather and the worker link go through Node, not Chromium. Electron's net
+// module, session.fetch or a loadURL to a host, by name or by address, would fail with
+// ERR_NAME_NOT_RESOLVED. Shown in real Electron on Linux only; see test/desktop-offline-names.test.js.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 let sitePreviewer=null;
 const drawSite=(request)=>{
   if(!app.isReady())throw Error('The app is still starting. Draw the page again in a moment.');

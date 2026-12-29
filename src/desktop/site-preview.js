@@ -6,6 +6,8 @@
 //   for the picture being drawn right now, named by a random token that lives for that picture only;
 // - the only files it is handed are the ones site-files.resolve finds inside the site folder,
 //   each with a content policy that names the same token.
+// A name lookup is not a request: a dns-prefetch line in a page passes that filter and that policy
+// unseen. Nothing in this file stops it; main.js does, for the whole app, with host-resolver-rules.
 // Nothing from Electron is required here. The session module and the window class are handed in,
 // so a plain node test can load this file with stand-ins. Windows and macOS are untried.
 const { randomBytes } = require('node:crypto');
