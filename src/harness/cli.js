@@ -420,7 +420,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
       if (x.ownerName) out('  looked after by ' + x.ownerName);
       if (x.consentNote) out('  consent note: ' + x.consentNote);
       if (x.notes) out('  notes: ' + x.notes.replace(/\n/g, '\n         '));
-      for (const e of x.entries) out(`  ${day(e.at)} ${e.kind.padEnd(8)} ${e.kind === 'draft' ? `[${e.agentName ?? 'agent'}, task ${short(e.taskId)} ${e.taskStatus ?? 'gone'}] ` : ''}${e.body.replace(/\n/g, '\n                      ')}`);
+      for (const e of x.entries) out(`  ${day(e.at)} ${e.kind.padEnd(8)} ${e.kind === 'draft' ? `[${e.agentName ?? 'agent'}${e.scripted ? ' (scripted, not AI)' : ''}, task ${short(e.taskId)} ${e.taskStatus ?? 'gone'}] ` : ''}${e.body.replace(/\n/g, '\n                      ')}`);
       return 0;
     }
     case 'add': { const x = c.add({ ...fields(), ...(o.stage === undefined ? {} : { stage: o.stage }), ...(o.consent === undefined ? {} : { consent: o.consent }), ...(o.note === undefined ? {} : { consentNote: o.note }) }); out(`Added contact ${short(x.id)} (${x.name}), stage ${x.stage}.`); return 0; }
@@ -724,8 +724,8 @@ function planCommand(h, sub = 'list', rest, o, out) {
     out(`Objective: ${p.objective}`);
     if (p.risks) out(`Risks: ${p.risks}`);
     out(`Tokens: estimate ${count(p.totals.estimateTokens)}, recorded ${p.totals.actualTokens}${p.totals.estimated ? ' (partly estimated)' : ''}, budget ${count(p.budgetTokens)}. An estimate is a figure someone wrote; recorded use is the tasks' own.`);
-    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${(s.agentName ?? '(agent)').padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.attempts > 1 ? ` over ${s.attempts} tries` : ''}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
-    if (p.proposal) out(`Proposal by ${p.proposal.agentName}: ${p.proposal.steps ? `${p.proposal.steps.length} step(s), not used until you accept it (plan accept)` : p.proposal.problem ?? p.proposal.status}`);
+    for (const s of p.steps) out(`  ${s.seq}. ${s.state.padEnd(10)} ${((s.agentName ?? '(agent)') + (s.scripted ? ' (scripted, not AI)' : '')).padEnd(12)} ${s.title}${s.after.length ? `  (after ${s.after.join(', ')})` : ''}  est ${count(s.estimateTokens)} / used ${count(s.actualTokens)}${s.attempts > 1 ? ` over ${s.attempts} tries` : ''}${s.heldBy ? `  HELD: ${s.heldBy}` : ''}${s.error ? `  ${s.error}` : ''}`);
+    if (p.proposal) out(`Proposal by ${p.proposal.agentName}${p.proposal.scripted ? ' (scripted, not AI)' : ''}: ${p.proposal.steps ? `${p.proposal.steps.length} step(s), not used until you accept it (plan accept)` : p.proposal.problem ?? p.proposal.status}`);
   };
   switch (sub) {
     case 'list': { const list = pl.list(); if (!list.length) out('No plans.'); for (const p of list) out(`${short(p.id)}  ${p.status.padEnd(7)} ${p.done} of ${p.steps} step(s) done  ${p.projectName}  ${p.title}`); return 0; }
@@ -738,7 +738,7 @@ function planCommand(h, sub = 'list', rest, o, out) {
       out(`Step ${next.steps.length} added to "${next.title}".`); return 0;
     }
     case 'unstep': { const p = pick(rest[0]); const next = pl.removeLastStep(p.id, p.revision); out(`"${next.title}" has ${next.steps.length} step(s).`); return 0; }
-    case 'propose': { const p = pick(rest[0]); const next = pl.propose(p.id, byName(h.agents(), o.agent, 'agent').id, p.revision); out(`Queued ${next.proposal.taskId}  a breakdown asked of ${next.proposal.agentName}. Then: run, plan show, plan accept.`); return 0; }
+    case 'propose': { const p = pick(rest[0]); const next = pl.propose(p.id, byName(h.agents(), o.agent, 'agent').id, p.revision); out(`Queued ${next.proposal.taskId}  a breakdown asked of ${next.proposal.agentName}${next.proposal.scripted ? ' (scripted, not AI)' : ''}. Then: run, plan show, plan accept.`); return 0; }
     case 'accept': { const p = pick(rest[0]); const next = pl.accept(p.id, p.revision); out(`"${next.title}" now has ${next.steps.length} step(s). Nothing has started.`); return 0; }
     case 'start': { const p = pick(rest[0]); const next = pl.start(p.id, p.revision); out(`"${next.title}" is ${next.status}. ${next.steps.filter(s => s.taskId).length} of ${next.steps.length} step(s) have a task. Then: run.`); return 0; }
     case 'stop': { const p = pick(rest[0]); pl.stop(p.id, p.revision); out('Stopped. No further step will be dispatched; tasks already made go on.'); return 0; }
@@ -1445,7 +1445,7 @@ async function main(argv, out = console.log) {
       case 'campaign': return campaignCommand(h, sub, rest, o, out);
       case 'site': return siteCommand(h, sub, rest, o, out);
       case 'approvals': {
-        if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
+        if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName}${d.scripted ? ' (scripted, not AI)' : ''} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub === 'show') {
           if (!rest[0]) throw Error('Use: approvals show <id>');
           const w = h.office.whole(rest[0]);
@@ -1459,7 +1459,7 @@ async function main(argv, out = console.log) {
         if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history] | approvals show <id>');
         const q = h.office.queue();
         if (!q.items.length) out('Nothing is waiting for you.');
-        for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
+        for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName}${x.scripted ? ' (scripted, not AI)' : ''} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
           : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
         return 0;
       }

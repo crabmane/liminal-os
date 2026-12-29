@@ -3,6 +3,7 @@
 // to a contact: a draft is text an agent wrote for you to read, and a "message" entry is your own
 // note of something said outside the app.
 import { nameAll } from './names.mjs';
+const SCRIPTED=' (scripted, not AI)';
 const STAGE={lead:'Lead',contacted:'Contacted',qualified:'Qualified',proposal:'Proposal',won:'Won',lost:'Lost'};
 const CONSENT={unknown:'not recorded',granted:'granted',refused:'refused'};
 const KIND={note:'Note',call:'Call',meeting:'Meeting',message:'Message (said outside the app)',stage:'Stage',consent:'Consent',draft:'Draft'};
@@ -97,7 +98,7 @@ export async function crmPanel(ctx){
       if(x.consent==='refused')draft.append(node('summary','Ask an agent for a draft'),text('This contact refused to be contacted. No draft is written.',true));
       else if(!staff.length||!projects.length)draft.append(node('summary','Ask an agent for a draft'),text('A draft is a task: it needs an agent on staff and a project to belong to.',true));
       else{
-        const da=select('Agent for the draft for '+name,staff.map(a=>[a.id,a.name+(!off.get(a.id)?'':off.get(a.id).problem?' (a model setting this build refuses)':' (a model off this computer)')])), dp=select('Project for the draft for '+name,projects.map(p=>[p.id,p.name]));
+        const da=select('Agent for the draft for '+name,staff.map(a=>[a.id,a.name+(a.scripted?SCRIPTED:'')+(!off.get(a.id)?'':off.get(a.id).problem?' (a model setting this build refuses)':' (a model off this computer)')])), dp=select('Project for the draft for '+name,projects.map(p=>[p.id,p.name]));
         const dq=area('Request for the draft for '+name,''), allow=tick('Allow this contact’s record to be sent off this computer for this draft');
         const warn=text('',true);
         const tell=()=>{const p=off.get(chosen(da));warn.textContent=!p?'This agent’s models run on this computer.':p.problem?'This agent has a model setting this build refuses, so where it runs cannot be told. Fix it in the Model Lab, or tick the box to allow a model off this computer for this one request.':'This agent has a model '+p.place+' ('+p.label+'). The record would be sent there. Tick the box to allow it for this one request.';allow.disabled=!p;if(!p)allow.checked=false;};
@@ -118,9 +119,9 @@ export async function crmPanel(ctx){
     const list=node('ol',null,{class:'crm-history'});
     for(const h of x.entries){
       const li=node('li');
-      li.append(node('strong',day(h.at)+' · '+(KIND[h.kind]??h.kind)+(h.kind==='draft'?' by '+(h.agentName??'an agent')+' · task '+(h.taskStatus??'no longer on record'):'')));
+      li.append(node('strong',day(h.at)+' · '+(KIND[h.kind]??h.kind)+(h.kind==='draft'?' by '+(h.agentName??'an agent')+(h.scripted?SCRIPTED:'')+' · task '+(h.taskStatus??'no longer on record'):'')));
       if(h.body){const pre=node('pre',null,{class:'crm-text'});pre.textContent=h.body;li.append(pre);}
-      else if(h.kind==='draft')li.append(text(['queued','running','waiting'].includes(h.taskStatus)?'Not written yet: the task is '+h.taskStatus+'.':'The task ended without a report.',true));
+      else if(h.kind==='draft')li.append(text(h.taskStatus==='approval'?'Not written yet: the task waits for your approval.':['queued','running','waiting'].includes(h.taskStatus)?'Not written yet: the task is '+h.taskStatus+'.':'The task ended without a report.',true));
       list.append(li);
     }
     if(x.entries.length)parts.push(list);

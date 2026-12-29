@@ -95,11 +95,9 @@ class WebStudio {
     if (!r.task_id) return null;
     const h = this.h, t = h.get('SELECT status, agent_id FROM tasks WHERE id=?', r.task_id);
     if (!t) return null;
-    // A script's line (scripted, not AI) unless the task's own event says it ran a real model.
-    const real = h.get("SELECT 1 FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", r.task_id);
     let name = null;
     try { name = h.agent(t.agent_id).name; } catch { /* the agent is gone */ }
-    return { id: r.task_id, status: t.status, open: !TERMINAL.includes(t.status), agentName: name, scripted: !real };
+    return { id: r.task_id, status: t.status, open: !TERMINAL.includes(t.status), agentName: name, scripted: h.scriptedTask(r.task_id) };
   }
   map(r, full = false) {
     const h = this.h;

@@ -85,23 +85,23 @@ test('the Planning Room writes a plan, adds steps, starts it and shows each step
   field('Spring beds: new step follows', '1');
   btn('Add step to Spring beds').click();
   await until(() => step(2));
-  assert.match(step(1).textContent, /Ada · ready, no task yet · estimate 400 · recorded nothing yet/);
-  assert.match(step(2).textContent, /Bo · waits for earlier steps · after step 1 · estimate not given/);
+  assert.match(step(1).textContent, /Ada \(scripted, not AI\) · ready, no task yet · estimate 400 · recorded nothing yet/);
+  assert.match(step(2).textContent, /Bo \(scripted, not AI\) · waits for earlier steps · after step 1 · estimate not given/);
   assert.equal(api.harnessState().tasks.length, 0, 'a draft makes no task');
 
   // Starting makes the first step's task only. Ending it makes the second, handed the first report.
   btn('Start Spring beds').click();
   await until(() => btn('Stop Spring beds'));
   assert.deepEqual(plan().steps.map(s => [s.state, !!s.taskId]), [['queued', true], ['pending', false]]);
-  assert.match(step(1).textContent, /Ada · queued/);
+  assert.match(step(1).textContent, /Ada \(scripted, not AI\) · queued/);
   const { harness } = hub.open('w', root, { paused: true });
   harness.finish(plan().steps[0].taskId, 'done', { result: 'All three beds are dug.' });
   btn('Close Spring beds').click();
   await until(() => btn('Open Spring beds'));
   assert.match(panel.textContent, /Running · Garden · 1 of 2 steps done/);
   btn('Open Spring beds').click();
-  await until(() => step(2) && /Bo · queued/.test(step(2).textContent));
-  assert.match(step(1).textContent, /Ada · done/);
+  await until(() => step(2) && /Bo \(scripted, not AI\) · queued/.test(step(2).textContent));
+  assert.match(step(1).textContent, /Ada \(scripted, not AI\) · done/);
   const second = plan().steps[1].taskId;
   assert.match(harness.messages(second).map(m => m.content).join('\n'), /Step 1 “Dig”, report by Ada:\n│ All three beds are dug\./);
 
@@ -111,9 +111,9 @@ test('the Planning Room writes a plan, adds steps, starts it and shows each step
   await until(() => btn('Open Spring beds'));
   btn('Open Spring beds').click();
   await until(() => btn('Try step 2 of Spring beds again'));
-  assert.match(step(2).textContent, /Bo · failed[^]*Stopped: The model endpoint is down\./);
+  assert.match(step(2).textContent, /Bo \(scripted, not AI\) · failed[^]*Stopped: The model endpoint is down\./);
   btn('Try step 2 of Spring beds again').click();
-  await until(() => plan().steps[1].taskId !== second && /Bo · queued/.test(step(2).textContent));
+  await until(() => plan().steps[1].taskId !== second && /Bo \(scripted, not AI\) · queued/.test(step(2).textContent));
   harness.finish(plan().steps[1].taskId, 'done', { result: 'Beans are sown.' });
   btn('Close Spring beds').click();
   await until(() => /Done · Garden · 2 of 2 steps done/.test(panel.textContent));
