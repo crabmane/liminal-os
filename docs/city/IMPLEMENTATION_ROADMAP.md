@@ -93,7 +93,7 @@ no Blender window here; the scripts build and check the kit). Baked lighting and
 out its light every frame and makes its surfaces on the device, so nothing is baked and there is
 no atlas). Multiplayer itself (the brief asks
 for a design, which is in [SECURITY.md](SECURITY.md), and for it to stay off). **Needs the owner
-or a machine:** a Raspberry Pi, a machine with a graphics card, a real controller, a real screen
+or a machine:** a scripted run on a Raspberry Pi, a machine with a graphics card, a real controller, a real screen
 reader, sound by ear, and a full independent security review.
 
 ## Where the brief stands
@@ -112,9 +112,9 @@ in; "hosted" means this repository's GitHub Actions runners.
 | City modifications survive application restarts | Met | `accept:city` relaunches the app and finds the rename, the settings and the remapped key. |
 | Actual operational events update the environment | Met | Windows, labels and seats follow recorded state, read when the city opens, every 15 seconds, and at once when the app announces an event of this world (`accept:city`: a hired agent is in the city within five seconds; 182 ms here). Scenes stand for recorded events since M15: a meeting, an open project office, a failed-task alert, the memory counter, the token board (`test/city-scenes.test.mjs`). Agents are not walked into the meeting room. |
 | Both conventional and spatial interfaces remain functional | Met | `accept:ui` 91 of 91; City Hall lists every building and tool. |
-| Existing functionality passes regression testing | Met here and hosted | `npm test` 1,005 tests here on the M20 tree (1,004 pass, 1 skipped by design), `accept:ui` 91 of 91, `accept:city` 76 of 76 and 42 of 42 as the 2D city. Hosted Linux x64 and arm64, Windows x64 and both Macs ran the M19 tree green; M20 is this pull request's hosted run to watch. |
+| Existing functionality passes regression testing | Met here and hosted | `npm test` 1,005 tests here on the M20 tree (1,004 pass, 1 skipped by design), `accept:ui` 91 of 91, `accept:city` 76 of 76 and 42 of 42 as the 2D city. Hosted Linux x64 and arm64, Windows x64 and both Macs ran the M19 tree green; M20 passed on Windows, both Linux machines and the Intel Mac. |
 | Security and permission boundaries are enforced | Met, by the author's own review | [SECURITY.md](SECURITY.md) and its tests. A second reader covered two files of the boundary and stopped; no full independent review. |
-| Supported platforms have documented validation evidence | Met in part | Hosted, on the M11 to M19 tree: the city's window run passed on Linux x64 and arm64 (from source, as the 2D city, and on the packaged folder), on Windows x64 (from source and on the packaged build) and on macOS, Apple silicon and Intel (on the packaged app). Raspberry Pi: never run; the 2D rehearsal on hosted arm64 Linux is the nearest thing. No machine with a graphics card. |
+| Supported platforms have documented validation evidence | Met in part | Hosted, on the M11 to M20 tree: the city's window run passed on Linux x64 and arm64 (from source, as the 2D city, and on the packaged folder), on Windows x64 (from source and on the packaged build) and on macOS, Apple silicon and Intel (on the packaged app). Raspberry Pi: run by the owner on 28 December 2026, who read 60 frames a second in the city and found everything else running fine (the look and the build were not noted; no scripted run). A PC or Mac with a graphics card: not yet; since M20 a hosted job draws the Cinematic look through Direct3D and Metal, without a card. |
 | No critical feature depends on fabricated data or simulated execution | Met | Buildings and people show recorded state or say they are scenery; tests assert the view reads nothing else and that fiction saves nothing. |
 
 **Asked for in the brief and not built.** By its section:
@@ -152,7 +152,7 @@ in; "hosted" means this repository's GitHub Actions runners.
   room. No furniture an owner placed, platforms or rides to watch, monorail, people, sound or tools.
 - *Deliverables (20).* Pictures are in `docs/city/pictures/`. A 31-second recording of a walk (the plaza, the cameras, fast travel, inside a building) was made from the real window and given to the owner with the project's files; it is not in the repository.
 
-**Never checked:** a Raspberry Pi, a machine with a graphics card, a real controller, a
+**Never checked:** a PC or Mac with a graphics card, the Cinematic look on a Raspberry Pi, a real controller, a
 real screen reader, ambient sound by ear, the observer between two running editions.
 
 ## Rules this work keeps

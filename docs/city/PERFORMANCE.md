@@ -188,8 +188,12 @@ no number. A report worth keeping goes in `docs/city/reports/`.
 
 ## Not measured
 
-- Any machine with a graphics card, Windows, macOS, and a Raspberry Pi 5. For Cinematic this is the
-  measurement that matters, and it is missing.
+- Any PC or Mac with a graphics card. For Cinematic this is the measurement that matters, and it is
+  missing. (A hosted job, `.github/workflows/city-look.yml`, draws Cinematic through Direct3D and
+  Metal with `scripts/check-look.js`; it shows that the look compiles there and what comes out, and
+  says nothing about speed.)
+- A Raspberry Pi, by a script. The owner ran the city on one on 28 December 2026 and read 60 frames a
+  second off its counter. The look was not noted; the one a Pi gets by default is Enhanced PS2.
 - The Godot 3D edition's frame rate (it runs without a window in this container).
 - Load on a city with hundreds of the owner's own buildings and models; the run above is the
   generated city with no edits.
