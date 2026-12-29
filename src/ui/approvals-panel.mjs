@@ -1,6 +1,7 @@
 // Approval Office: everything that waits for the owner, in one queue, and what was decided. It
 // reads the harness's own records. A press here is the same decision as in Command Mode or the
-// Automation Plant: it approves or denies that one exact call or step and nothing else.
+// Automation Plant: it approves or denies that one exact call or step and nothing else. What an
+// outside client proposes is shown whole, as a stranger's text, and decided here in the same way.
 const RISK={read:'reads',write:'changes a file or a record',delegate:'hands work to another agent',command:'runs a command',plugin:'calls a plugin'};
 const SCRIPTED=' (scripted, not AI)';
 const WAS={approved:'Approved',denied:'Denied',used:'Approved and carried out',void:'Ended before a decision'};
@@ -22,12 +23,13 @@ export async function approvalsPanel(ctx){
   // still reads the same as another on this screen, waiting or decided below, carries the start
   // of its own id too (a step, of its run), never a position in the list. So a request keeps its
   // name when another is decided, and a name is never passed from one request to another.
-  const label=x=>x.kind==='step'?x.workflow+' · '+x.title+' (step '+x.stepId+')':x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
+  // A proposal always carries the start of its own id: one client may propose the same thing twice.
+  const label=x=>x.kind==='mcp'?x.client+'’s proposal of '+x.what+' ('+x.id.slice(0,8)+')':x.kind==='step'?x.workflow+' · '+x.title+' (step '+x.stepId+')':x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
   const heard=x=>label(x).toLowerCase().replace(/\s+/g,' ').trim(), shared=new Map();
   for(const x of [...office.items,...office.history])shared.set(heard(x),(shared.get(heard(x))??0)+1);
   const named=new Map(office.items.map(x=>[x.id,label(x)+(shared.get(heard(x))>1?' ('+String(x.id).slice(0,8)+')':'')]));
 
-  out.append(text('Everything that waits for you, longest wait first. An approval is for one exact call or step: it cannot be reused, and it grants nothing beyond it.'),
+  out.append(text('Everything that waits for you, longest wait first. An approval is for one exact call, step or proposal: it cannot be reused, and it grants nothing beyond it.'),
     text('An agent’s autonomy level decides what it may ask for at all; you set it in its personnel file. Nothing here is decided for you.',true));
 
   out.append(node('h3','Waiting for you ('+office.items.length+')'));
@@ -43,6 +45,13 @@ export async function approvalsPanel(ctx){
           row(button('Fold away all of '+name,()=>act(async()=>{ui.whole=null;})))]:[row(button('Read all of '+name,()=>act(async()=>{ui.whole=x.id;})))]):[]),
         row(button('Approve '+name,()=>act(async()=>{await call('harnessDecide',x.id,'approved');say('Approved. The agent goes on with that one call.');}),true),
           button('Deny '+name,()=>act(async()=>{await call('harnessDecide',x.id,'denied');say('Denied. The agent is told.');})))));
+    }else if(x.kind==='mcp'){
+      const decide=(word,decision,main)=>button(word+' '+name,()=>act(async()=>{say((await call('harnessMcpDecide',x.id,decision)).ending);}),main);
+      out.append(box(node('strong',x.client+' proposes '+x.what),text('This is text written by an outside client, a program you let in. Nothing has been changed. · waiting '+ago(x.waitingMs),true),
+        ...x.fields.flatMap(f=>f.long?[text(f.label+':',true),node('pre',f.text,{class:'approvals-call'})]:[text(f.label+': '+f.text)]),
+        ...(x.hidden?[text(x.hidden+(x.hidden===1?' character in it does not show, or shows as something else. It is':' characters in it do not show, or show as something else. They are')+' printed here as \\u{…} codes, and would be kept as sent.')]:[]),
+        ...(x.why?[text(x.why)]:[]),
+        row(...(x.canApprove?[decide('Approve','approve',true)]:[]),decide('Deny','deny'))));
     }else{
       out.append(box(node('strong','Workflow “'+x.workflow+'” waits at “'+x.title+'”'),
         text((x.stepKind==='check'?'A check that runs as you, not in a sandbox':'A step that asks for your go-ahead')+(x.at?' · waiting '+ago(x.waitingMs):''),true),
@@ -53,11 +62,16 @@ export async function approvalsPanel(ctx){
   }
 
   out.append(node('h3','Decided ('+office.history.length+')'),text('Tool calls you decided, newest first, and calls that ended before a decision. Workflow decisions are in each run’s own record.',true));
-  if(!office.history.length)out.append(text('Nothing has been decided yet.',true));
+  if(!office.history.length)out.append(text(office.proposals.length?'No tool call has been decided yet.':'Nothing has been decided yet.',true));
   else{
     const list=node('ol',null,{class:'approvals-history'});
     for(const d of office.history)list.append(node('li',when(d.at)+' · '+(WAS[d.status]??d.status)+' · '+d.agentName+(d.scripted?SCRIPTED:'')+' · '+d.tool.replaceAll('_',' ')+' · task “'+d.taskTitle+'”'));
     out.append(list);
+  }
+  if(office.proposals.length){
+    const list=node('ol',null,{class:'approvals-history'});
+    for(const r of office.proposals)list.append(node('li',when(r.decidedAt??r.at)+' · '+r.client+' proposed '+r.summary+' · '+r.ending));
+    out.append(node('h3','Proposals of outside clients, decided ('+office.proposals.length+')'),list);
   }
   out.append(row(button('Open Command Mode',()=>open('command')),button('Open the Automation Plant',()=>open('automation'))));
   return out;

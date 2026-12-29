@@ -42,7 +42,7 @@ const HOLDS = [[1, 'projects'], [1, 'events'], [2, 'agents'], [2, 'tasks'], [2, 
   [20, 'crm_contacts'], [20, 'crm_entries'], [20, 'crm_draft_tasks'],
   [21, 'ledger_entries'], [21, 'ledger_recurring'], [21, 'model_prices'], [22, 'campaigns'], [22, 'campaign_pieces'], [23, 'sites'], [23, 'site_checks'],
   [24, 'productions'], [24, 'production_assets'], [24, 'campaign_piece_assets'],
-  [25, 'workflow_watch'], [26, 'mcp_grants'], [26, 'mcp_calls']];
+  [25, 'workflow_watch'], [26, 'mcp_grants'], [26, 'mcp_calls'], [26, 'mcp_requests']];
 
 // The schema as capture.js records it: every object but SQLite's own tables and the inner tables
 // the full-text engine writes for itself, each with a hash of its SQL.

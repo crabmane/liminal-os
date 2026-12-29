@@ -19,6 +19,7 @@ const { INGEST_MAX } = require('./memory');
 const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
 const { TEXT: MEDIA_TEXT } = require('./media');
 const { register, STATES } = require('./integrations');
+const mcp = require('./mcp-server');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -132,6 +133,9 @@ Commands
   mcp grant --name N --can LIST (--project N | --all-projects) [--days N]   let another program on this computer read a part of this world;
              the secret is shown once. LIST is one or more of these, with commas between them:
              org.read, projects.read, agents.read, tasks.read, workflows.read, library.read, memory.read, usage.read, files.read, propose
+  mcp serve                          what that program starts: it answers over standard input and output, with the secret in LIMINAL_MCP_SECRET
+  mcp requests [decided]             what other programs propose, whole | what became of the ones that were decided
+  mcp approve <id> | mcp deny <id>   decide on one of them; nothing they propose happens before you approve it
   mcp grants | mcp revoke <id or name>   every access you made | end one for good, from its next call on
   mcp calls                          which access used which tool, and how it ended; never what was asked or answered
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
@@ -1567,7 +1571,23 @@ async function workersCommand(h, sub = 'list', rest, o, out) {
   }
 }
 
+// `mcp serve`: what another program starts to read this world. Standard output carries messages and
+// nothing else, so everything meant for a person goes to standard error, and a refusal ends the process.
+async function mcpServe(dir, rest) {
+  const secret = mcp.takeSecret();
+  if (rest.length) throw Error(`Use: mcp serve --dir <world folder>. The secret is read from ${mcp.VARIABLE} and never from the command line.`);
+  if (!fs.existsSync(path.join(dir, 'harness.db'))) throw Error('There is no world in that folder.');
+  const h = new Harness(dir, { attach: true });
+  try {
+    const id = h.comms.authenticate(secret);
+    if (!id) throw Error('This secret opens nothing here. It may be wrong, or the access was revoked or has ended. "mcp grants" lists them.');
+    await mcp.serve(h, id, { input: process.stdin, output: process.stdout, error: process.stderr });
+    return 0;
+  } finally { h.close(); }
+}
+
 // mcp grant|grants|revoke|calls: what another program on this computer may read (the Communications Tower)
+// mcp requests|approve|deny: what it proposes, and the owner's decision
 function mcpCommand(h, sub = 'grants', rest, o, print) {
   const out = (text) => print(visible(text)), c = h.comms;
   const covers = (g) => (g.allProjects ? 'all projects' : `project ${g.projectName ?? '(gone)'}`);
@@ -1584,7 +1604,7 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
       out('The secret is shown only now. Whoever has it can read what is listed above:');
       out(`  ${secret}`);
       out('Settings for a program that starts tool servers itself:');
-      out(JSON.stringify({ mcpServers: { 'liminal-os': { command: process.execPath, args: [__filename, 'mcp', 'serve', '--dir', h.folder], env: { LIMINAL_MCP_SECRET: secret } } } }, null, 2));
+      out(JSON.stringify({ mcpServers: { 'liminal-os': mcp.settings(h.folder, secret) } }, null, 2));
       return 0;
     }
     case 'grants': {
@@ -1612,7 +1632,30 @@ function mcpCommand(h, sub = 'grants', rest, o, print) {
       for (const x of list) out(`${when(x.at)}  ${x.outcome.padEnd(8)} ${x.tool.padEnd(22)} ${x.grantName ?? short(x.grantId)}${x.bytes ? ` · ${size(x.bytes)}` : ''}`);
       return 0;
     }
-    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls (see help)');
+    case 'requests': {
+      if (rest[0] !== undefined && rest[0] !== 'decided') throw Error('Use: mcp requests, or mcp requests decided');
+      const list = c.requests({ status: rest[0] ?? 'pending' });
+      if (!list.length) out(rest[0] ? 'No proposal has been decided yet.' : 'No other program has proposed anything that waits.');
+      for (const r of list) {
+        out(`${r.id}  ${r.client} proposes ${r.what} · ${when(r.at)}`);
+        if (r.ending) { out(`  ${r.summary}`); out(`  ${r.ending}`); continue; }
+        out('  This is text written by an outside client:');
+        // Each line of a long text stands under a mark, so none can pass for a line of this command's own.
+        for (const f of r.fields) if (f.long) { out(`  ${f.label}:`); for (const l of f.text.split('\n')) out(`  | ${l}`); } else out(`  ${f.label}: ${f.text}`);
+        if (r.hidden) out(`  ${r.hidden} character(s) in it do not show, or show as something else. They are printed as \\u{...} codes and would be kept as they are.`);
+        out(r.canApprove ? `  mcp approve ${r.id} | mcp deny ${r.id}` : `  ${r.why} (mcp deny ${r.id})`);
+      }
+      return 0;
+    }
+    case 'approve': case 'deny': {
+      if (!rest[0]) throw Error(`Use: mcp ${sub} <id>. "mcp requests" prints them.`);
+      const hits = c.requests().filter((r) => r.id === rest[0] || (/^[0-9a-f-]{8,}$/.test(rest[0]) && r.id.startsWith(rest[0])));
+      if (hits.length > 1) throw Error('More than one proposal fits that. Give the whole id.');
+      const r = c.decide(hits[0]?.id ?? rest[0], sub);
+      out(`${r.summary}`); out(r.ending);
+      return r.status === (sub === 'deny' ? 'denied' : 'done') ? 0 : 1;
+    }
+    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls | requests | approve <id> | deny <id> (see help)');
   }
 }
 
@@ -1684,6 +1727,7 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  if (cmd === 'mcp' && sub === 'serve') return mcpServe(dir, rest);
   // Retention rules delete for good. A one-shot command does not apply them by opening the world:
   // `run` does (it is the command that works, like the app), a finished task does, and `memory expire` does.
   // Another process may be running this world: opening it here recovers nothing. `run`, `serve` and
@@ -1700,6 +1744,7 @@ async function main(argv, out = console.log) {
         out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
         out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${visible(a.summary.split('\n')[0])}`);
         for (const g of s.automation.approvals) out(`  workflow ${g.workflow} · ${g.title} (workflow approve ${g.runId} ${g.step})`);
+        for (const r of h.comms.requests()) out(visible(`  ${r.client} proposes ${r.what} (mcp requests)`));
         return 0;
       }
       case 'agent': {
@@ -1791,6 +1836,7 @@ async function main(argv, out = console.log) {
         const q = h.office.queue();
         if (!q.items.length) out('Nothing is waiting for you.');
         for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName}${x.scripted ? ' (scripted, not AI)' : ''} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
+          : x.kind === 'mcp' ? visible(`${x.id}  ${x.client}, an outside client, proposes ${x.summary}  (read it whole with "mcp requests", then mcp approve ${x.id} | mcp deny ${x.id})`)
           : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
         return 0;
       }

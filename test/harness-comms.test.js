@@ -172,7 +172,7 @@ test('an access lists only the tools it holds, and any other name is a tool that
   const w = world(t), names = (caps) => w.h.comms.toolsFor(w.open(w.atlas.id, caps).grant.id).map((x) => x.name);
   assert.deepEqual(names(ALL), Object.keys(TOOLS));
   assert.deepEqual(names(['tasks.read', 'files.read']), ['list_tasks', 'read_task', 'list_files', 'read_file']);
-  assert.deepEqual(names(['propose']), [], 'proposals are held, and their tools come later');
+  assert.deepEqual(names(['propose']), ['propose_task', 'propose_memory', 'propose_file', 'propose_workflow_run', 'proposal_status']);
   for (const c of ALL) assert.ok(names([c]).length, c);
   for (const x of w.h.comms.toolsFor(w.open().grant.id)) {
     assert.deepEqual(Object.keys(x), ['name', 'description', 'inputSchema']);

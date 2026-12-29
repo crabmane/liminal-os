@@ -34,7 +34,7 @@ test('the office lists every call and workflow step that waits, with who asks an
   const project = h.createProject({ name: 'Garden' });
   const model = providers.validate({ kind: 'ollama', model: 'qwen3:8b' });
   const ada = h.createAgent({ name: 'Ada', provider: model }), bo = h.createAgent({ name: 'Bo', provider: model });
-  assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, history: [] });
+  assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, requests: 0, history: [], proposals: [] });
   assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'length', 'queue', 'view', 'whole'], 'the office reads; it has no way to decide');
 
   // One write asked by a plain task, one by a step of a plan.

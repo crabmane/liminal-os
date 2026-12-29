@@ -38,6 +38,7 @@ const RECALL_MAX = 20;
 const AUTO_RECALL = 3;
 const QUOTE_MAX = 600;
 const EXPORT_FORMAT = 'liminal-memory/1';
+const FROM_CLIENT = 'client: '; // how the source of an import names the outside client it came from (proposals.js)
 // Words too common to say anything about relevance.
 const STOP = new Set('the and for with that this from into your you are was were will have has had not but can all any our out use one two its it\'s then than them they what when who how why which also just about over more some such only very each make made like need want please'.split(' '));
 
@@ -119,6 +120,8 @@ class Memory {
       : r.source === 'agent' ? `saved by ${who}${task ? ` during “${task}”` : ''}`
       : r.source === 'document' ? this.fromDocument(r)
       : r.source === 'task' ? `report of “${task ?? 'a task'}” by ${who ?? 'an agent'}${r.source_ref === 'scripted' ? ' (scripted, not AI)' : ''}`
+      // A memory file can say this of itself too, so the name is one plain line and closes no quotation mark.
+      : r.source_ref?.startsWith(FROM_CLIENT) ? `imported from “${r.source_ref.slice(FROM_CLIENT.length).replace(/[\p{C}\p{Z}“”]+/gu, ' ').trim()}”, an outside client`
       : 'imported';
     // A task's report is an outcome by its nature; any other kind but a plain note is named.
     const kind = r.kind && r.kind !== 'note' && !(r.kind === 'outcome' && r.source === 'task') ? ` · ${r.kind}` : '';
@@ -508,4 +511,4 @@ function restoreMemoryBank(db) {
   db.exec('DELETE FROM memory_summaries WHERE task_id NOT IN (SELECT id FROM tasks)');
 }
 
-module.exports = { Memory, restoreMemoryBank, KINDS, AGENT_KINDS, RETAIN_SOURCES, RETAIN_MAX_DAYS, SCOPES, SOURCES, ftsQuery, chunks, cleanTitle, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX, MAX_CHUNKS, TITLE_MAX };
+module.exports = { Memory, restoreMemoryBank, FROM_CLIENT, KINDS, AGENT_KINDS, RETAIN_SOURCES, RETAIN_MAX_DAYS, SCOPES, SOURCES, ftsQuery, chunks, cleanTitle, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX, MAX_CHUNKS, TITLE_MAX };

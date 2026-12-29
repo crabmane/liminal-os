@@ -201,6 +201,14 @@ try {
       }
       api('calledDesk', "h.comms.call(h.comms.grants().find((g) => g.name === 'Desk helper').id, 'list_tasks', {});");
       cli('revokeOld', 'mcp', 'revoke', 'Old helper');
+      // What the open one may also do, where this version has it: three proposals, one approved, one denied, one waiting.
+      if (/mcp requests/.test(cli('helpMcp', 'help').out)) {
+        api('offered', `const g = h.comms.create({ name: 'Idea helper', capabilities: ['propose'], projectId: h.projects().find((p) => p.name === 'Atlas').id }).grant;
+          for (const title of ['Tide note', 'Reef note', 'Moon note']) h.comms.call(g.id, 'propose_memory', { title, text: 'Low tide at six.' });`);
+        const waits = [...cli('requests', 'mcp', 'requests').out.matchAll(/^([0-9a-f-]{36}) {2}/gm)].map((m) => m[1]);
+        if (waits.length !== 3) throw Error('The proposals were not listed; nothing was written.');
+        cli('approveFirst', 'mcp', 'approve', waits[0]); cli('denySecond', 'mcp', 'deny', waits[1]);
+      }
     }
     cli('checkAdd', 'check', 'add', 'atlas', 'hello', '--program', 'node', '--arg=-e', '--arg=0', '--no-ask');
     cli('checkRun', 'check', 'run', 'atlas', 'hello');

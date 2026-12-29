@@ -179,3 +179,59 @@ test('a file write longer than its summary is read whole on the page before it i
   await press(page, 'Approve ' + name);
   assert.equal(said.at(-1), 'Approved. The agent goes on with that one call.');
 });
+
+// Phase 5b-2: what an outside client proposes is read whole on this page, and decided here through
+// the same code as in the terminal. The page says what really happened, also when it did not.
+test('a proposal of an outside client is shown as its text, and a press approves or denies that one', async t => {
+  const { approvalsPanel } = await import('../src/ui/approvals-panel.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-approvals-mcp-'));
+  const hub = new HarnessHub();
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const api = hub.actions(() => ({ id: 'w', root, paused: true }));
+  const { harness } = hub.open('w', root, { paused: true });
+  const { document } = parseHTML('<!doctype html><html><body></body></html>');
+  const node = (tag, text, attrs = {}) => { const el = document.createElement(tag); if (text != null) el.textContent = text; for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
+  const said = [], keys = [];
+  const ctx = { call: async (key, ...args) => { assert.ok(args.length <= 3); keys.push(key); return api[key](...args); }, act: fn => fn(), say(m) { said.push(m); }, open() {}, node,
+    button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; }, row: group, box: group, text: s => node('p', s) };
+  harness.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
+  const project = api.harnessProjectCreate({ name: 'Quay' }), grant = harness.comms.create({ name: 'Desk', capabilities: ['propose'], projectId: project.id }).grant.id;
+  const offer = (name, args) => /Proposal: (\S+)$/.exec(harness.comms.call(grant, name, { project_id: project.id, ...args }).text)[1];
+  const goal = '<b>Tide</b>\n' + 'x'.repeat(3000) + String.fromCodePoint(0x202e) + '\nThe last line.';
+  const twin = [offer('propose_task', { title: 'Tide note', goal }), offer('propose_task', { title: 'Tide note', goal: 'Short.' })];
+  fs.mkdirSync(path.join(harness.project(project.id).workspace, 'taken'));
+  const bad = offer('propose_file', { path: 'taken', content: 'x' });
+  const name = (id, what = 'a new task') => '“Desk”’s proposal of ' + what + ' (' + id.slice(0, 8) + ')';
+  const buttons = page => [...page.querySelectorAll('button')].map(b => b.textContent);
+  const press = async (page, label) => { const b = [...page.querySelectorAll('button')].filter(x => x.textContent === label); assert.equal(b.length, 1, label); await b[0].dispatchEvent(new document.defaultView.Event('click')); await new Promise(r => setTimeout(r, 0)); };
+  let page = await approvalsPanel(ctx);
+  assert.match(page.textContent, /Waiting for you \(3\)/);
+  assert.match(page.textContent, /“Desk” proposes a new task/);
+  assert.match(page.textContent, /This is text written by an outside client, a program you let in\. Nothing has been changed\./);
+  assert.equal(page.querySelector('pre.approvals-call').textContent, goal.replace(String.fromCodePoint(0x202e), '\\u{202e}'), 'whole, as text and not as markup, with what turns it round as a code');
+  assert.equal(page.querySelector('b'), null);
+  assert.match(page.textContent, /1 character in it does not show, or shows as something else\. It is printed here as \\u\{…\} codes, and would be kept as sent\./);
+  assert.deepEqual(buttons(page).filter((n, i) => buttons(page).indexOf(n) !== i), [], 'no two buttons share a name');
+  assert.equal(harness.tasks().length, 0, 'reading decided nothing');
+  await press(page, 'Approve ' + name(twin[1]));
+  assert.equal(said.at(-1), 'Approved. The task is queued.');
+  assert.deepEqual(harness.tasks().map(x => x.goal.split('\n').at(-1)), ['Short.'], 'the one that was pressed, not its twin');
+  page = await approvalsPanel(ctx);
+  await press(page, 'Deny ' + name(twin[0]));
+  assert.equal(said.at(-1), 'Denied. Nothing was changed.');
+  await press(page, 'Approve ' + name(bad, 'a file to write'));
+  assert.match(said.at(-1), /^Not carried out\. /);
+  page = await approvalsPanel(ctx);
+  assert.match(page.textContent, /Proposals of outside clients, decided \(3\)/);
+  assert.match(page.textContent, /No tool call has been decided yet\./);
+  assert.match(page.textContent, /“Desk” proposed a file to write: taken · Not carried out\. /);
+  assert.equal(harness.tasks().length, 1);
+  assert.equal(keys.filter(k => k === 'harnessMcpDecide').length, 3);
+  // Changed in the records after it was sent: there is no button to approve it, and the page says why.
+  const late = offer('propose_task', { title: 'Late', goal: 'G' });
+  harness.run('UPDATE mcp_requests SET args=? WHERE id=?', JSON.stringify({ project_id: project.id, agent_id: harness.agents()[0].id, title: 'Late', goal: 'Other.' }), late);
+  page = await approvalsPanel(ctx);
+  assert.match(page.textContent, /This is not what the client sent\. It was changed in the records after that, so it cannot be approved\./);
+  assert.deepEqual([buttons(page).includes('Approve ' + name(late)), buttons(page).includes('Deny ' + name(late))], [false, true]);
+});

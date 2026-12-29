@@ -445,9 +445,11 @@ class HarnessHub {
         return m.setFallbacks(agentId, input.list.map((c) => (kept.has(canon(c)) ? c : desktopProvider(c))), revision, { allowOffDevice: input.allowOffDevice === true });
       },
       harnessModelsCheck: (agentId) => use().harness.models.check(agentId, { env: this.options.env ?? process.env }),
-      // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide.
+      // Approval Office: one queue of what waits for the owner. Read only; deciding is harnessDecide,
+      // harnessWorkflowDecide or, for a proposal of an outside client, harnessMcpDecide.
       harnessApprovalOffice: () => use().harness.office.view(),
       harnessApprovalWhole: (id) => use().harness.office.whole(id),
+      harnessMcpDecide: (id, decision) => use().harness.comms.decide(id, decision),
       // Planning Room: the owner's objectives broken into steps that become real tasks in order.
       harnessPlans: () => use().harness.planning.list(),
       harnessPlan: (id) => use().harness.planning.get(id),
