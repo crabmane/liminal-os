@@ -445,6 +445,9 @@ for (const how of ['every folder', 'that folder', 'nothing']) test(`a repository
   git(src, dir, 'init', '-q', '-b', 'main');
   git(src, dir, 'commit', '-q', '--allow-empty', '-m', 'first');
   ownerHome(t, dir, how === 'nothing' ? '' : `[safe]\n\tdirectory = "${how === 'that folder' ? fs.realpathSync(src).replace(/\\/g, '/') : '*'}"\n`);
+  // The computer's own settings may mark every folder safe, as GitHub's runners do. That is not what is asked here.
+  const own = h.dev.authorEnv.bind(h.dev);
+  h.dev.authorEnv = () => ({ ...own(), GIT_CONFIG_NOSYSTEM: '1' });
   // Git's own switch for its tests: every repository looks like someone else's.
   const plain = h.dev.gitEnv.bind(h.dev);
   h.dev.gitEnv = (extra) => ({ ...plain(extra), GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
