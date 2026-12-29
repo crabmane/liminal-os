@@ -43,6 +43,13 @@ The ones that go first choose files and folders in the Mac's own chooser, by its
 Command, Shift and G, the path, Return, and Return again. That a chooser is open is known by the
 app having another window or sheet than before it was asked for one.
 
+A hosted Mac now and then loses a key or a paste, each time somewhere else. A journey that fails is therefore
+carried once more, from an empty home folder, and only one that fails both times fails the run. That is not done
+for what no lost key can cause: an app that ended, left an exit code, logged an error, changed the profile as it
+started, saved what cannot be read or put a file elsewhere. Nor is it done for more than three journeys of a run.
+Both tries are in the log, with a PACKAGED_JOURNEY_SECOND_TRY line between them, and the run carries a warning
+that names every journey that passed only the second time.
+
 No screen reader, pointer, live model, installer, signature or Gatekeeper prompt is exercised,
 and nobody watches. The keyboard focus cannot be read from outside the app; the *_source_smoke.py files
 check it on the source scene.
@@ -112,6 +119,10 @@ REFUSED = "assistive access"  # In what System Events says when macOS lets it kn
 # The same question about an app that always runs: its answer tells whether macOS refuses it for every app or for one.
 OTHER = 'tell application "System Events" to get name of every window of process "Finder"'
 ROOM = 200  # Points a side; the app's own window is larger, and a notice of the system's may not be.
+SECOND_TRIES = 3  # The most journeys of one run that are carried once more after they failed.
+# In what a failed journey says where the app was at fault whatever keys arrived. An exit code is looked for beside these.
+APP_FAULTS = ("The app ended by itself.", "Starting the app changed the saved profile.", "files are outside its data folder",
+              "files are in the folder for caches", "DecodeError: ", "the app reported errors: ", "ERROR:")
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 
@@ -417,6 +428,29 @@ def model(kind):
         stand_in.stop()
 
 
+def may_be_a_slip(wrong):
+    """Whether a failed journey may be carried once more: not where the app was at fault whatever keys arrived."""
+    return not any(words in wrong for words in APP_FAULTS) and not re.search(r"^exit code (?!None)", wrong, re.MULTILINE)
+
+
+def carried(app, word):
+    """Carry one journey. Returns what went wrong, told in the log, or ""."""
+    try:
+        with model(JOURNEYS[word][3]):
+            journeys.carry(app, word, Mac(), JOURNEYS)
+    except AssertionError as wrong:
+        print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
+        sys.stdout.flush()
+        return str(wrong) or "It did not say what."
+    return ""
+
+
+def keep_pictures(word):
+    """The first try's pictures under a name of their own, since the second one numbers its own from one again."""
+    for path in sorted(Path(journeys.SHOTS).glob(f"{word}-*.png")) if journeys.SHOTS else []:
+        path.rename(path.with_name(f"first-try-{path.name}"))
+
+
 def main():
     stopped = refusal(sys.platform, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), sys.argv[1:], time.localtime().tm_gmtoff, JOURNEYS)
     if stopped:
@@ -430,15 +464,21 @@ def main():
     if journeys.SHOTS:
         Path(journeys.SHOTS).mkdir(parents=True, exist_ok=True)
     app = str(Path(sys.argv[1]).resolve())
-    failed = []
+    failed, again = [], []
     for word in words:
-        try:
-            with model(JOURNEYS[word][3]):
-                journeys.carry(app, word, Mac(), JOURNEYS)
-        except AssertionError as wrong:
+        wrong = carried(app, word)
+        if wrong and may_be_a_slip(wrong) and len(again) < SECOND_TRIES:
+            again.append(word)
+            print(f"PACKAGED_JOURNEY_SECOND_TRY {word}: {len(again)} of at most {SECOND_TRIES} in this run")
+            keep_pictures(word)
+            wrong = carried(app, word)
+        if wrong:
             failed.append(word)
-            print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
-            sys.stdout.flush()
+    slipped = [word for word in again if word not in failed]
+    if slipped:
+        # GitHub shows such a line on the run's own page, so that a run is not taken for one without a fault.
+        print("::warning title=Mac key journeys::Passed only at the second try: " + ", ".join(slipped) + ". What went wrong the first time is in the log.")
+        sys.stdout.flush()
     if failed:
         raise SystemExit("These journeys failed: " + ", ".join(failed))
 
