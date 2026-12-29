@@ -187,12 +187,12 @@ class Harness {
   settle() {
     const how = this.unsettled;
     if (!how) return;
-    this.unsettled = null;
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
     if (how.expire) this.memory.expire();
     this.dev.recover();
     this.workers.recover();
+    this.unsettled = null; // only now: a write that was refused is tried again
   }
   close() { this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close(); }
   // Tells the runner after the current transaction has committed, never from inside one.

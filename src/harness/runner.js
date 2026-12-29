@@ -61,7 +61,6 @@ class Runner {
     this.mutex = db;
     fs.writeFileSync(file, JSON.stringify({ pid: process.pid }), { mode: 0o600 });
     this.lockFile = file; this.active = true;
-    this.h.settle(); // a world opened with attach: no one else runs it now, so what looks running was cut off
     // Other processes (the CLI, the API) may queue, decide or cancel work in the same harness.db.
     this.timer = setInterval(() => this.schedule(), TICK_MS);
     this.timer.unref();
@@ -102,8 +101,9 @@ class Runner {
     for (const [id, r] of this.running) { // cancelled elsewhere: stop its call in flight
       if (TERMINAL.includes(this.h.get('SELECT status FROM tasks WHERE id=?', id)?.status)) r.ctl.abort('cancel');
     }
-    if (this.active && !this.paused && !this.retry) {
-      try { this.pick(); } catch (e) { if (e.code !== 'ERR_SQLITE_ERROR') throw e; this.refused(e); }
+    if (this.active && !this.retry) {
+      // A world opened with attach is cleaned up first: no one else runs it now, so what looks running was cut off.
+      try { this.h.settle(); if (!this.paused) this.pick(); } catch (e) { if (e.code !== 'ERR_SQLITE_ERROR') throw e; this.refused(e); }
     }
     if (!this.running.size && !this.retry && !this.h.dev.live.size) for (const w of this.waiters.splice(0)) w();
   }
