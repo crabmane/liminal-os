@@ -1,7 +1,7 @@
 // City Hall's settings for the 3D view on this computer: graphics, camera, comfort and the key for
 // every action. Each change is checked by the shared rules (src/core/city/controls.mjs), shown at
 // once and saved in the profile through the allowlist.
-import { ACTIONS_LIST, DEFAULT_KEYS, PRESET_IDS, MODE_IDS, keyOf, keyLabel, validKeys, RESERVED_KEYS } from '../../core/city/index.mjs';
+import { ACTIONS_LIST, DEFAULT_KEYS, PRESET_IDS, MODE_IDS, keyOf, keyLabel, validKeys, RESERVED_KEYS, FOLK_NOTE } from '../../core/city/index.mjs';
 import { PRESETS, AUTO, AUTO_LABEL } from './scene.mjs';
 import { MODES } from './walk.mjs';
 import { PAD_HELP } from './pad.mjs';
@@ -44,9 +44,11 @@ export function citySettings({ node, button, row, text, box, say, city }, start)
     flag('Show building names', 'city-set-labels', 'labels'),
     flag('Use a game controller when one is connected', 'city-set-gamepad', 'gamepad'),
     flag('Show passers-by (scenery, nobody real)', 'city-set-passers', 'passersBy'),
+    flag('Passers-by and traffic react to you (they step aside, answer and brake; the lines are written, not AI)', 'city-set-reactions', 'reactions'),
+    text(FOLK_NOTE, true),
     flag('Show traffic (scenery: moving cars and buses that carry nobody)', 'city-set-traffic', 'traffic'),
     pick('Street life (how many passers-by and vehicles; all scenery)', 'city-set-street-life', [['quiet', 'Quiet'], ['usual', 'Usual'], ['busy', 'Busy']], prefs.streetLife, (v) => set({ streetLife: v })),
-    pick('Map overlay (a question the map answers in colour, from recorded state)', 'city-set-overlay', [['none', 'None'], ['projects', 'Projects with open tasks'], ['infrastructure', 'This computer, the relay, plugins and checks'], ['usage', 'Tokens the listed tasks used']], prefs.overlay, (v) => set({ overlay: v })),
+    pick('Map overlay (a question the map answers in colour, from recorded state)', 'city-set-overlay', [['none', 'None'], ['projects', 'Projects with open tasks'], ['infrastructure', 'This computer, model use, the relay, plugins and checks'], ['usage', 'Tokens the listed tasks used']], prefs.overlay, (v) => set({ overlay: v })),
     pick('Time of day', 'city-set-clock', [['local', 'Follow this computer\'s clock'], ['dawn', 'Always dawn'], ['noon', 'Always noon'], ['dusk', 'Always dusk'], ['night', 'Always night']], prefs.clock, (v) => set({ clock: v })),
     pick('Weather', 'city-set-weather', [['auto', 'Automatic'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['rain', 'Rain'], ['fog', 'Fog'], ['snow', 'Snow']], prefs.weather, (v) => set({ weather: v })),
     text('Automatic weather is made up from the city\'s seed and the calendar on this computer, and is not a forecast. It uses live weather only if you switched that on yourself in Comfort and display, and then only the reading the app already holds. The city asks nobody for the weather or for where you are.', true),

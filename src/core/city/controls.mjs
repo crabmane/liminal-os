@@ -51,12 +51,12 @@ export function validKeys(map) {
   return out;
 }
 export const VIEW_DEFAULTS = Object.freeze({
-  preset: 'auto', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, traffic: true,
+  preset: 'auto', mode: 'first', fov: 70, sensitivity: 5, invertY: false, toggleSprint: false, minimap: true, labels: true, gamepad: true, passersBy: true, reactions: true, traffic: true,
   clock: 'local', weather: 'auto', season: 'auto', ambience: true, strange: false, streetLife: 'usual', overlay: 'none',
   keys: DEFAULT_KEYS,
 });
 const RANGE = Object.freeze({ fov: [50, 100], sensitivity: [1, 10] });
-const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'traffic', 'ambience', 'strange']);
+const FLAGS = Object.freeze(['invertY', 'toggleSprint', 'minimap', 'labels', 'gamepad', 'passersBy', 'reactions', 'traffic', 'ambience', 'strange']);
 // Choices with a fixed list: the hour the city is lit for, its weather and its season (atmosphere.mjs).
 // How much scenery is on the streets: a factor on the passers-by and the traffic the seed gives.
 export const STREET_LIFE = Object.freeze({ quiet: 0.5, usual: 1, busy: 2 });

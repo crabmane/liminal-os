@@ -118,7 +118,7 @@ test('a bus ride is watched: the eye moves down the street for a few seconds and
   assert.match(ui.said.at(-1), /^You rode Bus 1 \d+ blocks? south\. This is a ride as scenery: a change of place\.$/);
   assert.notEqual(ui.prompt(), 'E · Skip the ride'); assert.equal(ui.layer.dataset.y, undefined);
   // A ride reads the saved city and recorded state and writes nothing.
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
 });
 
 test('the use key skips a ride, and a skipped ride ends in the same place as one watched to the end', async () => {

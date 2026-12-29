@@ -19,13 +19,8 @@ const CHOICES = Object.freeze({
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 // A pin is just a name of one existing operator panel. Never a command, URL,
 // project ID or script. An older client's display file still loads with no pins.
-// The renderer's catalog is checked against this list by the launcher tests.
-const DESKTOP_APP_IDS = Object.freeze([
-  'command', 'office', 'automation', 'workflows', 'graphs', 'lab',
-  'memory', 'research', 'hr', 'staff', 'crew',
-  'server', 'market', 'relay', 'settings', 'maintenance',
-  'worlds', 'layout', 'ecosystem', 'colony', 'case',
-]);
+// The ids are the desktop's own catalogue, so a new panel can be pinned without a second list here.
+const { DESKTOP_APP_IDS } = require('../ui/panels.mjs');
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
   && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({

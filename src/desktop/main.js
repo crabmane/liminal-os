@@ -15,6 +15,7 @@ const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { CityStore } = require('../core/city-store');
+const { HomeStore } = require('../core/home-store');
 const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
@@ -40,6 +41,8 @@ const {localModels}=require('./local-models');
 const {stationApi}=require('./station-api');
 const {sealApi}=require('./seal-api');
 const {Departure}=require('./departure');
+const {errorWords}=require('./error-words');
+const {startFailure}=require('./start-failure');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -80,7 +83,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),city:new CityStore(layout),home:new HomeStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -250,6 +253,22 @@ const api = {
   factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
   factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
   factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
+  // The owner's own room and its PC: furniture, pictures, notes and settings of the active world. A message
+  // written to an agent there is made with harnessTaskCreate like any other task; homeTalkKeep only remembers it.
+  homeState:()=>tools().home.state(),
+  homeChange:(ops)=>tools().home.change(ops),
+  homeIdea:(id)=>tools().home.idea(id),
+  homeUndo:()=>tools().home.undo(),
+  homeRedo:()=>tools().home.redo(),
+  homeStartOver:()=>tools().home.startOver(),
+  homeDesk:(change)=>tools().home.setDesk(change),
+  homePictureSave:(picture)=>tools().home.savePicture(picture),
+  homePictureRemove:(id)=>tools().home.removePicture(id),
+  homeNoteSave:(note)=>tools().home.saveNote(note),
+  homeNoteRemove:(id)=>tools().home.removeNote(id),
+  homeTalks:(agentId)=>tools().home.talks(agentId),
+  homeTalkKeep:(taskId,agentId,message)=>tools().home.keepTalk(taskId,agentId,message),
+  homeTalkForget:(agentId)=>tools().home.forgetTalks(agentId),
   // Crew Quarters: real job records and saved pairings from the harness, beside the off-duty story from the colony save.
   crewQuarters:()=>crewDesk().crewQuarters(),
   crewPair:(input)=>crewDesk().crewPair(input),
@@ -642,13 +661,23 @@ const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoo
 const displayView = () => ({ prefs: display.forSession(shown, lowPower), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
-  worlds = new Multiverse(PROFILE);
+  // No window exists yet, so without this the process would stay, unseen, holding the single-instance lock.
+  try { worlds = new Multiverse(PROFILE); }
+  catch (err) {
+    console.error(err);
+    const { title, content } = startFailure(err, PROFILE);
+    dialog.showErrorBox(title, content);
+    app.exit(1);
+    return;
+  }
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
   session.defaultSession.setSpellCheckerLanguages([]);
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+  // The page may ask for nothing but this: that the mouse turns the head in the first-person view of the
+  // owner's room, from the app's own window. The system lets go of the mouse on Escape whatever the page does.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'pointerLock' && !!win && wc === win.webContents));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
@@ -663,10 +692,7 @@ else app.whenReady().then(() => {
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    // An error with a code is usually the system's (a file, the database) and may name a path, so only
-    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
-    // path and says how to recover, so its words are passed on as they are.
-    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    catch (err) { return { error: errorWords(err) }; }
   });
   nightTimer = setInterval(() => {
     try {

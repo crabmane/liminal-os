@@ -371,3 +371,75 @@ test('the window runs the labelled demo on a worker, opens only the loopback lin
   await until(() => api.harnessWorkers().workers.some(w => w.online), 10000);
   assert.equal((await api.harnessWorkersOff()).listening, false);
 });
+
+// A port somebody else holds, and the colony's setting saved for it.
+async function busyPort(t) {
+  const holder = require('node:net').createServer();
+  await new Promise((done) => holder.listen(0, '127.0.0.1', done));
+  t.after(() => new Promise((done) => holder.close(() => done())));
+  return { port: holder.address().port, free: () => new Promise((done) => holder.close(() => done())) };
+}
+const save = (h, host, port) => h.run("INSERT INTO settings VALUES('workers.listen',?)", JSON.stringify({ host, port }));
+const idleFor = (ms) => new Promise((done) => setTimeout(done, ms));
+
+test('a saved link whose port is busy opens by itself once the port is free', async (t) => {
+  const busy = await busyPort(t);
+  const h = new Harness(tmp(t));
+  t.after(() => h.close());
+  save(h, '127.0.0.1', busy.port);
+  h.workers.retryWaits = [10, 20];
+  assert.match(await h.workers.resume(), /in use right now\. It is tried again by itself\.$/);
+  assert.match(h.workers.linkError, /tried again/);
+  await idleFor(60); // several tries against the busy port
+  assert.equal(h.workers.status().listening, false);
+  await busy.free();
+  await until(() => h.workers.status().listening);
+  assert.equal(h.workers.linkError, null);
+  assert.equal(h.workers.retry, null);
+  assert.deepEqual(h.events.list({ limit: 100 }).filter((e) => e.type === 'worker.listening').map((e) => e.data), [{ host: '127.0.0.1', port: busy.port }]);
+});
+
+test('turning the link off or closing the colony stops the tries, and an address that is away waits the longest', async (t) => {
+  const busy = await busyPort(t);
+  const h = new Harness(tmp(t));
+  t.after(() => { if (h.db.isOpen) h.close(); });
+  save(h, '127.0.0.1', busy.port);
+  h.workers.retryWaits = [20];
+  await h.workers.resume();
+  await h.workers.unlisten();
+  assert.equal(h.workers.retry, null);
+  assert.equal(h.workers.linkError, null);
+
+  save(h, '203.0.113.7', busy.port);
+  h.workers.retryWaits = [1, 60000];
+  assert.match(await h.workers.resume(), /not an address of this computer.*It is tried again by itself\.$/);
+  assert.equal(h.workers.retry._idleTimeout, 60000);
+  assert.equal(h.workers.retry.hasRef(), false);
+  // A manual try that fails leaves the saved link still being tried. Its error has no code, or the
+  // window would be shown the code in place of what to do.
+  await assert.rejects(h.workers.listen({ host: '127.0.0.1', port: busy.port }), (e) => /already in use\. Choose another port/.test(e.message) && e.code === undefined);
+  assert.ok(h.workers.retry);
+  h.close();
+  assert.equal(h.workers.retry, null);
+});
+
+test('the window is told the link is being tried, then that it opened', async (t) => {
+  const busy = await busyPort(t);
+  const root = tmp(t);
+  const before = new Harness(path.join(root, 'harness'));
+  save(before, '127.0.0.1', busy.port);
+  before.close();
+  const sent = [];
+  const hub = new (require('../src/harness/desktop').HarnessHub)({ send: (_w, e) => sent.push(e.type) });
+  t.after(() => hub.closeAll());
+  const { harness } = hub.open('w', root);
+  harness.workers.retryWaits = [10];
+  await until(() => hub.workersView('w', root).linkError);
+  assert.match(hub.workersView('w', root).linkError, /tried again/);
+  assert.equal(hub.workersView('w', root).retrying, true);
+  await busy.free();
+  await until(() => hub.workersView('w', root).listening);
+  assert.equal(hub.workersView('w', root).linkError, null);
+  assert.equal(hub.workersView('w', root).retrying, false);
+  assert.ok(sent.includes('worker.listening'));
+});

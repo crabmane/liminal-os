@@ -31,6 +31,7 @@ export const PALETTE = Object.freeze({
 // What each panel is called on a sign. The first block exists today; the second is the Enterprise
 // District's, shown as "not built yet" until its screen is in the app.
 export const PANELS = Object.freeze({
+  home: 'your own room',
   command: 'Command Mode', desktop: 'the Station desktop', city: 'City Hall', settings: 'Comfort and display', hr: 'the HR Department',
   automation: 'the Automation Plant', workflows: 'the Workflow Stockroom', graphs: 'the Workflow Graph', staff: 'the Staff Tower',
   office: 'the Employee Office', crew: 'Crew Quarters', research: 'the Research Lab', scout: 'Scout tools', memory: 'the Memory Archive',

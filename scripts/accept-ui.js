@@ -2303,6 +2303,93 @@ let app;
     check('Executive Headquarters founds the organization and saves a record in the real window, starting no work', false, String(e));
   }
 
+  // Your Room: a lamp is put down with the pointer and taken back with Undo, the PC is started, a scripted
+  // agent is written to from its chat and answers through an ordinary recorded task, a note is kept, and
+  // leaving gives the station back. Whatever this computer can draw, the 2D view is used for the pointer.
+  try {
+    const roomNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'homeState'));
+    const before = await roomNow(), crewNow = await hrState(), who = crewNow.agents.find(a => a.scripted && a.state === 'idle') ?? crewNow.agents.find(a => a.scripted);
+    if (!who) throw Error('This run has no scripted agent to write to.');
+    await p.locator('#home-open').click({ timeout: 10000 });
+    await p.waitForSelector('#home-layer[data-ready="yes"]', { timeout: 15000 });
+    const firstLook = await p.evaluate(() => document.getElementById('home-layer').dataset.look);
+    // First person, where this computer has 3D: the mouse is held, W and a look down lead to the PC on the desk,
+    // E starts it, and Escape gives the mouse back without leaving the room. Keys pressed with nothing in the
+    // room focused are the room's too, and never the map's under it.
+    const layerNow = () => p.evaluate(() => { const l = document.getElementById('home-layer'); return { ...l.dataset, open: !l.hidden, held: document.pointerLockElement?.className ?? null, use: document.querySelector('.home-use')?.textContent ?? '', map: document.body.dataset.map }; });
+    let first = null;
+    if (firstLook === '3d') {
+      await p.keyboard.press('f');
+      await p.waitForFunction(() => document.pointerLockElement?.classList.contains('home-stage'), null, { timeout: 10000 });
+      await p.keyboard.down('w'); await p.waitForTimeout(1500); await p.keyboard.up('w');
+      await p.keyboard.press('PageDown'); await p.keyboard.press('PageDown');
+      await p.waitForFunction(() => document.querySelector('.home-use')?.textContent.includes('Use the PC'), null, { timeout: 10000 });
+      const aimed = await layerNow();
+      await shot(p, 'your-room-first-person');
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
+      await p.waitForTimeout(400);
+      const freed = await layerNow();
+      await p.evaluate(() => document.activeElement?.blur?.());
+      await p.keyboard.press('c'); // the map's own key
+      const stray = await layerNow();
+      await p.keyboard.press('f');
+      await p.waitForFunction(() => document.getElementById('home-layer').dataset.inside === 'no', null, { timeout: 5000 });
+      first = { held: aimed.inside === 'yes' && aimed.held === 'home-stage' && aimed.aim === 'yes', freed: freed.open && freed.inside === 'yes' && freed.held === null, keysStay: stray.map === freed.map && stray.open };
+    }
+    await p.locator('.home-bar button', { hasText: /^2D$/ }).click();
+    await shot(p, 'your-room');
+    await p.locator('.home-bar .home-main').click();
+    await p.locator('[data-key="group-lights"]').click();
+    await p.locator('[data-part="lamp_floor"]').click();
+    const plan = await p.locator('.home-flat').boundingBox();
+    await p.mouse.move(plan.x + plan.width * 0.5, plan.y + plan.height * 0.7);
+    await p.mouse.click(plan.x + plan.width * 0.5, plan.y + plan.height * 0.7);
+    await p.waitForFunction((n) => document.querySelectorAll('.home-here button').length === n + 1, before.room.things.length, { timeout: 10000 });
+    const placed = await roomNow(), lamp = placed.room.things.at(-1);
+    await shot(p, 'your-room-decorating');
+    await p.locator('.home-bar button', { hasText: 'Undo' }).click();
+    await p.waitForFunction((n) => document.querySelectorAll('.home-here button').length === n, before.room.things.length, { timeout: 10000 });
+    await p.locator('.home-bar button', { hasText: 'Use the PC' }).click();
+    await p.locator('.home-pc').waitFor({ state: 'visible', timeout: 10000 });
+    await p.keyboard.press('Space');
+    await p.locator('.home-pc .pc-icon', { hasText: 'Switchboard' }).dblclick({ timeout: 10000 });
+    await p.locator('.home-pc button', { hasText: who.name }).first().click({ timeout: 10000 });
+    const warned = await p.locator('.home-pc', { hasText: 'it plays a fixed demo and does not read your words' }).count();
+    const words = 'Good evening from <b>my room</b>';
+    await p.locator('.home-pc [data-app="chat"] textarea').fill(words);
+    await p.keyboard.press('Enter');
+    const answer = p.locator('.home-pc [role="log"]', { hasText: 'No model was used' }), yes = p.locator('.home-pc button', { hasText: 'Approve this write' });
+    for (let i = 0; i < 100 && !(await answer.count()); i++) { if (await yes.count()) await yes.first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(200); }
+    const said = await p.locator('.home-pc [role="log"]').innerText();
+    await shot(p, 'your-room-chat');
+    const after = await hrState(), task = after.tasks.find(t => t.title.startsWith('Room chat: Good evening'));
+    // The button that had the focus is gone with the question; Escape still closes the chat.
+    await p.keyboard.press('Escape');
+    const chatClosed = await p.locator('.home-pc [data-app="chat"]').count() === 0;
+    await p.locator('.home-pc .pc-icon', { hasText: 'Notes' }).dblclick({ timeout: 10000 });
+    await p.locator('.home-pc [data-app="notes"] textarea').fill('Water the plant.');
+    await p.locator('.home-pc [data-app="notes"] input[aria-label="Title"]').fill('To do');
+    await p.waitForFunction(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'homeState')).notes.some(n => n.title === 'To do' && n.text === 'Water the plant.'), null, { timeout: 10000 });
+    await p.locator('.home-pc button', { hasText: 'Stand up' }).last().click();
+    await p.locator('.home-bar .home-leave').click({ timeout: 10000 });
+    await p.locator('#home-layer').waitFor({ state: 'hidden', timeout: 10000 });
+    const parts = {
+      placed: placed.room.things.length === before.room.things.length + 1 && lamp.part === 'lamp_floor',
+      undone: (await roomNow()).room.things.length === before.room.things.length,
+      labelled: warned > 0,
+      asked: said.includes(words),
+      answered: /No model was used/.test(said) && task?.status === 'done' && task.agentId === who.id,
+      chatClosed,
+      ...(first ?? {}),
+      stationBack: await p.evaluate(() => !document.querySelector('main.station > [inert]') && document.activeElement?.id === 'home-open'),
+    };
+    check('Your Room is walked in first person, takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', Object.values(parts).every(Boolean), { ...parts, firstLook });
+  } catch (e) {
+    check('Your Room is walked in first person, takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', false, String(e));
+    await p.evaluate(() => document.querySelector('.home-leave')?.click()).catch(() => {});
+  }
+
   // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As
   // above, only the system's file dialog is stood in for; the panel, the bridge and the harness are real.
   const crewFile = path.join(out, 'godot-crew.json');

@@ -14,6 +14,7 @@ import { drawMap } from './map2d.mjs';
 import { cameraFor, groundAt, ZOOM } from './camera.mjs';
 import { figure, seated, badge, WALKER } from './figure.mjs';
 import { hexRgb } from './math.mjs';
+import { drawFolk } from './folk.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { padThroughCover } from './pad.mjs';
 import { travelMenu, buildingCard, personCard } from './hud.mjs';
@@ -27,6 +28,7 @@ import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePre
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
   scenesOf, scenesAt, overlayOf, OVERLAYS, OVERLAY_WORDS,
   recordOf, budgetLine, WEAR,
+  createCrowd, folkOf, partOfDay, wayWords, FOLK_ROLES, createBrakes,
   walkBetween, walkAt, walkLength, samePlace, WALK_PACE, busRide, liftRide, trainRide, tunnelLamps, tunnelParts, ridersPlatform, STREET_LIFE } from '../../core/city/index.mjs';
 
 export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by choice
@@ -109,7 +111,7 @@ export function cityView(ctx) {
   let models = new Map(); // imported models in use: id -> { size } once its triangles are with the renderer
   let people = []; // every agent as a character, from the last recorded state (src/core/city/people.mjs)
   let live = { state: null, pulse: null, key: '' }, liveDue = 0; // the app's recorded state, as the city last read it
-  let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], lastCam = null;
+  let hudDue = 0, labelDue = 0, shownPreset = null, mapDue = 0, frames = 0, fpsAt = 0, fps = 0, revision = -1, drag = null, labelPool = [], speechPool = [], lastCam = null;
   let loadedFor = null; // the world whose city is loaded
   // Characters on their way from their last recorded place to the present one (src/core/city/walks.mjs).
   // A walk is scenery between two recorded states; the label keeps saying the recorded state.
@@ -137,6 +139,35 @@ export function cityView(ctx) {
   // (src/core/city/rides.mjs) until it ends or the use key skips it; finish puts the walker where
   // the ride leads. With motion reduced, and on the 2D map, there is no ride to watch: only finish.
   let ride = null;
+  // The folk of the streets and the traffic that gives way (src/core/city/folk.mjs, brakes.mjs): scenery
+  // that takes notice of the walker, the weather, the hour, one another and of work the record says was
+  // finished. felt is how the walker moves, as others see it; news is what was finished lately; honks
+  // are the horns that sound now; met is the passer-by the use key would say hello to.
+  const crowdOf = createCrowd(), brakes = createBrakes(), felt = { x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, still: 0 }, turns = new Map();
+  let news = [], honks = [], met = null, folkKey = '', shownFolk = 0, unfinished = null, hadCones = false, flown = 0, readAt = 0, closings = 0, moments = 0; // moments: seconds this view has been moving
+  const lively = () => prefs.passersBy && prefs.reactions && preset().props !== false && !!saved.seed && !isFlat();
+  const forgetFolk = () => { crowdOf.clear(); folkKey = ''; met = null; }, forgetTraffic = () => { brakes.clear(); honks = []; };
+  function feel(dt) {
+    const dx = player.x - felt.x, dz = player.z - felt.z, far = Math.hypot(dx, dz) > 3; // put somewhere else, not walked there
+    felt.x = player.x; felt.z = player.z;
+    moments += dt;
+    if (dt <= 0) return;
+    felt.vx = far ? 0 : dx / dt; felt.vz = far ? 0 : dz / dt;
+    felt.still = far ? 0 : Math.hypot(felt.vx, felt.vz) < 0.2 ? felt.still + dt : 0;
+  }
+  // Facts a passer-by may mention: all of them true of this city as it stands.
+  function folkFacts() {
+    const st = stationNear(saved.seed, saved.edits, player.x, player.z), asks = people.find((p) => p.pose === 'waiting'), busy = asks ? named().find((b) => b.id === asks.workId) : null, cx = chunkOf(player.x), cz = chunkOf(player.z), d = district(world.block(cx, cz).districtId), at = districtAt(cx, cz);
+    return { hours, fall: sky?.fall, kind: sky?.kind, station: st?.name, way: st ? wayWords(stationDoor(st).x - player.x, stationDoor(st).z - player.z) : null, waiting: busy?.name ?? null, place: d?.name ?? saved.edits?.districts?.[at.id]?.name ?? outerName(saved.seed, at.grid[0], at.grid[1]) };
+  }
+  function sayHello() {
+    const a = met?.who, text = a ? crowdOf.talk(a.id, folkFacts()) : null;
+    if (!text) return false;
+    const role = FOLK_ROLES[a.p.role];
+    ctx.say(role[0].toUpperCase() + role.slice(1) + ' says: “' + text + '” (scenery)');
+    labelDue = 0;
+    return true;
+  }
   const MONO_RGB = { beam: hexRgb('#8f97a3'), pillar: hexRgb('#6b6b70'), platform: hexRgb('#55565a'), lift: hexRgb('#3f6f7a'), sign: hexRgb('#c9a7ff'), car: hexRgb('#c9c4b5') };
   const TUNNEL_RGB = [[0.13, 0.13, 0.15], [0.3, 0.31, 0.34], [0.52, 0.52, 0.55], [0.22, 0.18, 0.15]]; // shell, rib, rail, sleeper
   let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
@@ -170,7 +201,7 @@ export function cityView(ctx) {
       if (renderer.took) layer.dataset.made = JSON.stringify(renderer.took);
       fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0, screen: beatOf(beats) ?? undefined });
     }
-    layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
+    layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = hadCones = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
   }
   const mode = () => (isFlat() ? 'top' : inside ? 'first' : prefs.mode);
   // What stops the walker: the room's walls and furniture inside, the city's buildings and props outside.
@@ -249,7 +280,7 @@ export function cityView(ctx) {
     canvas.hidden = isFlat(); flatCanvas.hidden = !isFlat();
     const line = helpLine(prefs.keys);
     if (help.textContent !== line) { help.textContent = line; for (const c of [canvas, flatCanvas]) c.setAttribute('aria-label', 'The Infinite City. ' + line + '.'); }
-    labels.hidden = isFlat() || !prefs.labels;
+    labels.hidden = isFlat(); // what somebody says is shown whether or not names are
     minimap.hidden = !prefs.minimap || !!inside;
     camButton.textContent = 'Camera: ' + MODES.find((m) => m[0] === mode())[1];
     camButton.disabled = isFlat() || !!inside;
@@ -269,6 +300,8 @@ export function cityView(ctx) {
   async function setPrefs(change, { save = true } = {}) {
     if (Object.hasOwn(change, 'preset')) eased = false;
     prefs = normalizePrefs({ ...prefs, ...change }, prefs);
+    if (['passersBy', 'reactions', 'streetLife', 'clock'].some((k) => Object.hasOwn(change, k))) forgetFolk();
+    if (Object.hasOwn(change, 'streetLife')) forgetTraffic(); // other vehicles, so nobody is held any more
     apply(); envDue = 0;
     if (!save) return prefs;
     try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); if (eased) prefs = normalizePrefs({ ...prefs, preset: 'lite' }); apply(); }
@@ -300,6 +333,7 @@ export function cityView(ctx) {
       // Two worlds can both be at revision 1 with different cities, so the world is part of what was loaded.
       const of = ctx.world?.() ?? null;
       if (s.revision === revision && of === loadedFor && world.ready) return;
+      if (of !== loadedFor || s.seed !== saved.seed) { unfinished = null; news = []; forgetFolk(); forgetTraffic(); } else folkKey = ''; // another world has other streets, and its work is no news here; after a change to this one the streets are looked at again
       revision = s.revision; loadedFor = of;
       setPluginTypes(s.pluginTypes ?? []);
       saved = { seed: s.seed, edits: validEdits(s.edits), found: Array.isArray(s.found) ? s.found : [] };
@@ -320,13 +354,30 @@ export function cityView(ctx) {
       trouble.hidden = true;
     } catch (e) { trouble.textContent = e.message; trouble.hidden = false; }
   }
+  // Reading the graphics cards can start a program (nvidia-smi), so an open city does it once a
+  // minute at most. A closed city starts none and drops a reading that has grown old.
+  let cards = null, cardsAt = -Infinity;
+  async function readCards() {
+    const now = (ctx.now ?? Date.now)();
+    if (now - cardsAt < 60000) return;
+    if (!active) { cards = null; return; }
+    cardsAt = now;
+    try { cards = await ctx.call('modelFit', 'cards'); } catch { cards = null; }
+    if (active) await readLive();
+  }
   // Read the app's recorded state and light the windows from it. A building with no live source
   // keeps its scenery windows; a failed read leaves the last reading and never invents one.
+  let reads = 0, drawnRead = 0;
   async function readLive() {
+    const turn = ++reads, sitting = closings;
     let state = null, machine = null;
     try { state = await ctx.call('harnessState'); } catch { /* no harness in this world, or it is closed */ }
     try { machine = await ctx.call('serverRoom'); } catch { /* no reading */ }
-    const pulse = pulseOf(state, machine), key = pulseKey(pulse);
+    // The cards are not waited for: a driver may take seconds, and people and windows need not.
+    void readCards();
+    if (turn < drawnRead) return live.pulse; // a newer look has been drawn already
+    drawnRead = turn;
+    const pulse = pulseOf(state, machine, cards), key = pulseKey(pulse);
     const changed = key !== live.key;
     live = { state: pulse ? state : null, pulse, key };
     people = pulse ? peopleOf(state, named(), saved.edits?.posts ?? {}, { homes: saved.edits?.homes ?? {}, wear: saved.edits?.wear ?? {} }).map((p) => ({ ...p,
@@ -347,6 +398,13 @@ export function cityView(ctx) {
     for (const id of walks.keys()) if (!places.has(id)) walks.delete(id);
     layer.dataset.walking = String(walks.size);
     layer.dataset.people = String(people.length);
+    // A task that was open at the last reading and is done at this one: the street hears of it, by the door of whoever did it.
+    // Only work seen to end is news: not what ended while nobody looked (the city closed, the window asleep).
+    const seen = Date.now(), fresh = seen - readAt < 60000; readAt = seen;
+    const tasks = Array.isArray(state?.tasks) ? state.tasks : [], ended = unfinished && fresh ? tasks.filter((t) => t?.status === 'done' && unfinished.has(t.id)) : [];
+    for (const t of ended) { const b = all.find((x) => x.id === people.find((p) => p.id === t.agentId)?.workId); if (b) news.push({ id: String(t.id), x: b.door[0], z: b.door[1], name: b.name, until: moments + 14 }); }
+    // A reading asked for before the city was closed is no baseline either, however late it comes in.
+    unfinished = pulse && sitting === closings ? new Set(tasks.filter((t) => t && t.status !== 'done').map((t) => t.id)) : null;
     // The scenes and the overlay are read from the same state, each time it is read.
     scenes = scenesOf(state, Date.now()); sceneCache.clear();
     layer.dataset.scenes = String(all.reduce((n, b) => n + scenesFor(b).filter((s) => s.on).length, 0));
@@ -562,7 +620,7 @@ export function cityView(ctx) {
   function trigger(action) {
     // A ride takes one action: the use key (or the way out) skips to where it leads.
     if (ride) { if (action === 'use' || action === 'enter') endRide(); return; }
-    if (action === 'use') { if (who) void about(who.person.id); else if (inside || above) usePoint(); else if (spot && (!near || spot.distance < near.distance)) useSpot(); else if (near) openBuilding(near.building); }
+    if (action === 'use') { if (who) void about(who.person.id); else if (inside || above) usePoint(); else if (spot && (!near || spot.distance < near.distance)) useSpot(); else if (near) openBuilding(near.building); else if (met) sayHello(); }
     else if (action === 'enter') {
       if (inside && inside.kind !== 'room') ctx.say('There is no street door here. Use a door of this place.');
       else if (inside || above) leave(); else if (near) enter(near.building);
@@ -663,17 +721,29 @@ export function cityView(ctx) {
   // are scenery from the seed, grey and unnamed. shown is kept for the labels.
   let shown = [];
   // A character and the light over its head, in the shapes of the look in use.
-  const putPerson = (x, y, z, yaw, rgb, step = 0, sits = false) => (fineNow ? (sits ? fineSeated : fineFigure)(crowd, x, y, z, yaw, rgb, step) : (sits ? seated : figure)(dynamic, x, y, z, yaw, rgb, step));
+  const putPerson = (x, y, z, yaw, rgb, step = 0, sits = false, act = null) => (fineNow ? (sits ? fineSeated(crowd, x, y, z, yaw, rgb) : fineFigure(crowd, x, y, z, yaw, rgb, step, 1, act)) : sits ? seated(dynamic, x, y, z, yaw, rgb) : figure(dynamic, x, y, z, yaw, rgb, step, 1, act));
   const putLight = (x, y, z, c) => (fineNow ? fineBadge(crowd, x, y, z, c) : badge(dynamic, x, y, z, c));
   // Where a character is drawn now: on its way if it is walking, else at its recorded place.
   const whereIs = (p) => { const w = walks.get(p.id), at = w ? walkAt(w.legs, w.gone) : null; return at ? { ...at, seated: false, stride: w.gone * 2.4 } : p.place; };
-  function drawPeople(cam, now) {
-    shown = [];
+  // An agent on its feet who is not at work turns to a walker who comes near, and one that is waiting
+  // for the owner waves from further off. Manners, not a state: the label and the light say the state.
+  function manners(p, at, dt) {
+    const d = Math.hypot(player.x - at.x, player.z - at.z), idle = p.pose === 'idle' || p.pose === 'waiting' || p.pose === 'held';
+    if (!prefs.reactions || reduced() || at.seated || at.stride !== undefined || !idle || above || ride) { turns.delete(p.id); return { yaw: at.yaw, act: null }; }
+    const calls = p.pose === 'waiting' && d > 1.8 && d < 14, was = turns.get(p.id) ?? at.yaw, to = d < 4.5 || calls ? Math.atan2(player.x - at.x, -(player.z - at.z)) : at.yaw;
+    let turn = (to - was) % (2 * Math.PI); if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI;
+    const yaw = was + turn * Math.min(1, dt * 6), t = moments % 5;
+    turns.set(p.id, yaw);
+    return { yaw, act: calls && t < 1.8 ? { head: 0, kind: 'wave', t, far: true } : null }; // far: an agent's face stays as it is in the plain looks
+  }
+  function drawPeople(cam, now, dt) {
+    shown = []; shownFolk = 0;
     if (inside) {
       for (const p of people) {
         const at = whereIs(p);
         if (inside.kind !== 'room' || at.space !== 'room' || at.buildingId !== inside.building?.id) continue;
-        putPerson(at.x, 0, at.z, at.yaw, p.rgb, at.stride ?? 0, at.seated);
+        const { yaw, act } = manners(p, at, dt);
+        putPerson(at.x, 0, at.z, yaw, p.rgb, at.stride ?? 0, at.seated, act);
         if (BADGE[p.pose]) putLight(at.x, at.seated ? 1.72 : 2.02, at.z, BADGE[p.pose]);
         shown.push({ x: at.x, y: at.seated ? 1.9 : 2.2, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
       }
@@ -683,12 +753,21 @@ export function cityView(ctx) {
     for (const p of people) {
       const at = whereIs(p);
       if (at.space !== 'street' || Math.abs(at.x - fx) > SEE_PEOPLE || Math.abs(at.z - fz) > SEE_PEOPLE) continue;
-      putPerson(at.x, 0.2, at.z, at.yaw, p.rgb, at.stride ?? 0);
+      const { yaw, act } = manners(p, at, dt);
+      putPerson(at.x, 0.2, at.z, yaw, p.rgb, at.stride ?? 0, false, act);
       if (BADGE[p.pose]) putLight(at.x, 2.22, at.z, BADGE[p.pose]);
       shown.push({ x: at.x, y: 2.4, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
     }
     if (!prefs.passersBy || preset().props === false || !saved.seed) return;
     const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
+    if (lively()) {
+      if (folkKey !== cx + ',' + cz) { folkKey = cx + ',' + cz; const near = []; for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) near.push(world.block(i, j)); crowdOf.visit(near, (b) => folkOf(saved.seed, b, { density: STREET_LIFE[prefs.streetLife], hours }), seconds, sky?.fall === 'rain', String(partOfDay(hours)), revision); }
+      news = news.filter((n) => n.until > moments);
+      crowdOf.step(dt, { px: player.x, pz: player.z, pyaw: player.yaw, vx: felt.vx, vz: felt.vz, there: !above && !ride, still: felt.still, fall: sky?.fall, kind: sky?.kind, hours, news, calm: reduced(), solid: (x, z, r) => !!(world.solid(x, z, r) ?? modelAt(x, z, r)), paved: (x, z) => world.block(chunkOf(x), chunkOf(z)).street === 'walk' });
+      const ups = [...crowdOf.flocks.values()].reduce((n, f) => n + (f.ups ?? 0), 0); if (ups > flown) ambience.cue?.('wings'); flown = ups;
+      shownFolk = drawFolk(crowdOf, { out: crowd, fine: fineNow, focus: [fx, fz], see: SEE_PEOPLE, night: env.night, lamps: movedLamps });
+      return;
+    }
     for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j, STREET_LIFE[prefs.streetLife])) {
       const at = passerAt(walker, seconds);
       putPerson(at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
@@ -697,14 +776,14 @@ export function cityView(ctx) {
   function drawLabels(cam, w, h) {
     const signs = inside ? [] : world.signs(cam.focus[0], cam.focus[1], cam.half ? Math.min(400, cam.half * 2) : 150).slice(0, preset().labels ?? 8);
     let used = 0;
-    for (const s of shown.slice(0, 12)) {
+    for (const s of prefs.labels ? shown.slice(0, 12) : []) {
       const p = project(cam.viewProj, s.x, s.y, s.z);
       if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) continue; // a person's label is never dropped: it is the only place their state is written
       const n = label(used++);
       n.textContent = s.text; n.hidden = false; n.dataset.state = 'agent'; n.dataset.opens = 'no';
       n.style.transform = `translate(${Math.round((p[0] * 0.5 + 0.5) * w)}px, ${Math.round((1 - (p[1] * 0.5 + 0.5)) * h)}px) translate(-50%, -100%)`;
     }
-    for (const s of signs) {
+    for (const s of prefs.labels ? signs : []) {
       const b = s.building, p = project(cam.viewProj, b.x + b.w / 2, Math.min(b.h, 30) + 3, b.z + b.d / 2);
       if (!p || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1 || !labelClear((p[0] * 0.5 + 0.5) * w, (1 - (p[1] * 0.5 + 0.5)) * h, w, h, prefs.minimap, !!overlay)) continue;
       const n = label(used++);
@@ -717,6 +796,25 @@ export function cityView(ctx) {
       n.dataset.opens = opensOf(b) ? 'yes' : 'no';
     }
     for (let i = used; i < labelPool.length; i++) labelPool[i].hidden = true;
+    // What passers-by say, over their heads: the three nearest, and a horn. All of it is scenery.
+    let said = 0;
+    const words = inside ? [] : [...(lively() ? crowdOf.talkers(3).map((a) => [a.x, a.p.sits ? 1.95 : 2.35, a.z, a.say, a.away < 4]) : []), ...honks.map((k) => [k.x, k.y, k.z, 'Beep!', false])];
+    for (const [x, y, z, text, close] of words) {
+      const p = project(cam.viewProj, x, y, z);
+      if (!p) continue;
+      // Somebody spoken to at arm's length has a head above the picture's edge: their words stay in the
+      // open part of it, clear of the corner with the minimap and the overlay and of the app's panel on
+      // the right. Only for who stands in the walker's view: elsewhere a voice without a face is no help.
+      let sx = (p[0] * 0.5 + 0.5) * w, sy = (1 - (p[1] * 0.5 + 0.5)) * h;
+      if (close && (mode() === 'first' || mode() === 'third') && Math.abs(p[0]) <= 1) { const lo = Math.max(!prefs.minimap ? (overlay ? 384 : 0) : 292, Math.min(330, w * 0.36)); sx = clamp(sx, lo, Math.max(lo, w - Math.min(370, w * 0.42) - 115)); sy = clamp(sy, 64, overlay && prefs.minimap ? Math.min(236, h * 0.6) : h * 0.6); }
+      else if (Math.abs(p[0]) > 0.98 || Math.abs(p[1]) > 0.98 || !labelClear(sx, sy, w, h, prefs.minimap, !!overlay)) continue;
+      if (speechPool.length <= said) { const n = el('span', 'city-speech'); labels.append(n); speechPool.push(n); }
+      const n = speechPool[said++];
+      if (n.textContent !== text) n.textContent = text;
+      n.hidden = false;
+      n.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
+    }
+    for (let i = said; i < speechPool.length; i++) speechPool[i].hidden = true;
   }
   // The agent within reach of the walker, if any: on the street, or in the room the walker is in.
   const PERSON_REACH = 1.7;
@@ -748,17 +846,21 @@ export function cityView(ctx) {
     // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
     const sound = ctx.display?.()?.sound ?? null;
     layer.dataset.ambience = ambience.update({ on: active && prefs.ambience && !!sound?.on, volume: sound?.volume ?? 0, where: inside ? (inside.kind === 'corridor' || inside.kind === 'mall' ? 'passage' : inside.kind) : above ? 'roof' : 'street', sky, night: env.night });
+    // Who is about and what they are up to, for tests: people drawn, people who took notice, and the birds' whereabouts.
+    const folkOn = !inside && lively(), all = folkOn ? [...crowdOf.people.values()] : [];
+    Object.assign(layer.dataset, { folk: String(shownFolk), heeding: String(all.filter((a) => ['heed', 'glare', 'cheer'].includes(a.mode) || a.act === 'wave').length), birds: folkOn ? [...crowdOf.flocks.values()].map((f) => f.state).join(' ') : '', umbrellas: String(all.filter((a) => a.umbrella > 0.5).length) });
     layer.dataset.x = player.x.toFixed(1); layer.dataset.z = player.z.toFixed(1); layer.dataset.yaw = player.yaw.toFixed(3);
     if (ride) {
       const text = keyFor(prefs.keys, 'use') + ' · Skip the ride';
       if (place.textContent !== ride.words) place.textContent = ride.words;
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.disabled = false; prompt.hidden = false; layer.dataset.near = 'ride'; layer.dataset.y = ride.y.toFixed(1);
-      near = null; spot = null; who = null;
+      near = null; spot = null; who = null; met = null;
       speak();
       return;
     }
     if (inside || above) {
+      met = null;
       const where = above ? above.roof.name : inside.kind === 'room' ? inside.building.name + ' · ' + inside.room.name : inside.room.name;
       const work = inside?.kind === 'room' && inside.building ? scenesFor(inside.building).map((s) => s.line).join(' ') : '';
       if (workLine.textContent !== work) workLine.textContent = work;
@@ -790,6 +892,7 @@ export function cityView(ctx) {
     near = world.door(player.x, player.z);
     spot = spotNear();
     // An agent in reach, when it is nearer than any door or stop: the use key opens its card.
+    met = lively() && !near && !spot ? crowdOf.near(player.x, player.z) : null;
     who = personNear();
     if (who && ((near && near.distance <= who.distance) || (spot && spot.distance <= who.distance))) who = null;
     if (who) {
@@ -804,6 +907,11 @@ export function cityView(ctx) {
       const why = closedReason(near.building, ctx.hasPanel), text = why ? near.building.name + ' · ' + why : keyFor(prefs.keys, 'use') + ' · Enter ' + near.building.name;
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.disabled = !!why; prompt.hidden = false; layer.dataset.near = near.building.id;
+    } else if (met) {
+      // A passer-by who stands within reach, when no door, stop or agent is: a door is never in anybody's way.
+      const text = keyFor(prefs.keys, 'use') + ' · Say hello to ' + FOLK_ROLES[met.who.p.role];
+      if (prompt.textContent !== text) prompt.textContent = text;
+      prompt.disabled = false; prompt.hidden = false; layer.dataset.near = 'folk:' + met.who.id;
     } else if (!prompt.hidden) { prompt.hidden = true; delete layer.dataset.near; }
     speak();
     if (prefs.minimap && now >= mapDue) {
@@ -831,20 +939,19 @@ export function cityView(ctx) {
   function frame(now) {
     if (!active) return;
     raf = win.requestAnimationFrame?.(frame) ?? 0;
-    // A slow frame still covers its real time (up to a quarter second), so a weak device walks
-    // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
-    if (last < 0) { last = now; fpsAt = now; }
-    const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
-    if (!world.ready) return;
-    // Keep the city inert behind the modal; a controller gesture can only wake it.
+    // A covered city neither advances movement nor contributes performance samples.
     if (ctx.covered?.()) {
       for (const k of Object.keys(input)) input[k] = false;
       sprinting = false; drag = null;
-      // Covered time is not a slow-device sample or a movement time step.
       last = -1; fpsAt = now; frames = 0; slowFor = 0;
-      withPad(0);
+      if (world.ready) withPad(0);
       return;
     }
+    // A slow frame still covers its real time (up to a quarter second), so a weak device walks
+    // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
+    if (last < 0) { last = now; fpsAt = now; }
+    const real = Math.min(2, Math.max(0, (now - last) / 1000)), dt = Math.min(MAX_FRAME, real); last = now; // real: for traffic
+    if (!world.ready) return;
     if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
     if (renderer) readyLook(dt);
@@ -863,6 +970,7 @@ export function cityView(ctx) {
       envDue = now + 20000;
       const date = new Date();
       hours = hoursOf(prefs.clock, date); season = seasonOf(prefs.season, date);
+      folkKey = ''; // whoever is out may change with the hour
       sky = skyOf({ seed: saved.seed, date, choice: prefs.weather, season, live: ctx.sky?.() ?? null });
       env = weathered(envAt(hours), sky);
       if (season !== shownSeason) { shownSeason = season; world.set({ season }); if (inside) inside.shown = false; }
@@ -883,6 +991,7 @@ export function cityView(ctx) {
       if (moved) view.pan = [0, 0];
       else if (prefs.toggleSprint) sprinting = sprinting && (held.forward || held.back || held.left || held.right || input.sprint);
     }
+    feel(dt);
     const w = layer.clientWidth || 720, h = layer.clientHeight || 460;
     if (now >= hudDue) { hudDue = now + 100; refreshHud(now); }
     if (isFlat()) {
@@ -900,11 +1009,12 @@ export function cityView(ctx) {
       }
       for (const list of crowd) list.length = 0;
       movedLamps.length = 0;
+      if (honks.length) honks = honks.filter((k) => k.until > now);
       // Layer 1 is people; layer 2 is what stands or drives in the street and is not part of a block: traffic, the monorail, lit signs.
       for (const list of fleet) list.length = 0;
       const street = fleet[MESH.box];
       if (m !== 'first') putPerson(player.x, above ? above.roof.y : 0.2, player.z, player.yaw, WALKER, stride);
-      drawPeople(cam, now);
+      drawPeople(cam, now, dt);
       // A train's tunnel: its lamps, fixed to the walls, pass the rider by.
       if (ride?.plan.kind === 'train' && inside) {
         for (const [bx, by, bz, sx, sy, sz, tone] of tunnelParts(inside.room, player.z)) { const c = TUNNEL_RGB[tone]; dynamic.push(bx, by, bz, sx, sy, sz, c[0], c[1], c[2], 0, 0, 0, 0, 0); }
@@ -954,7 +1064,15 @@ export function cityView(ctx) {
       if (!inside && prefs.traffic && preset().props !== false && saved.seed) {
         const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
         const busOn = (cx) => { const cz = chunkOf(cam.focus[1]); for (let j = cz - 4; j <= cz + 4; j++) if (world.block(cx, j).props.some((p) => p.part === 'bus_stop' && !p.owner)) return true; return false; };
-        for (const v of traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife])) {
+        const yields = prefs.reactions && !reduced(); if (!yields && brakes.size) brakes.clear();
+        const vehicles = traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife], yields ? brakes : null);
+        if (yields) {
+          // Vehicles stop for the walker and for an agent on its way across, and the ones behind them queue.
+          const onFoot = above || ride ? [] : [[player.x, player.z]];
+          for (const p of people) if (walks.has(p.id)) { const at = whereIs(p); if (at.space === 'street') onFoot.push([at.x, at.z]); }
+          for (const v of brakes.step(real, vehicles, onFoot)) { honks.push({ x: v.x, y: v.part === 'bus' ? 3.7 : 2.3, z: v.z, until: now + 1100 }); ambience.cue?.('horn'); }
+        }
+        for (const v of vehicles) {
           if (fineNow) { finePart(fleet, null, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) }); if (env.night > 0.2 && Math.hypot(v.x - cam.focus[0], v.z - cam.focus[1]) < 90) carLamps(movedLamps, v); }
           else putPart(fleet, v.part, v.x, 0.06, v.z, v.rot, { ...SLOT_RGB, $wall: paintRgb(v.paint) });
           shownTraffic++;
@@ -962,11 +1080,13 @@ export function cityView(ctx) {
         // The monorail's cars ride over the traffic, one stream each way. The car a rider is in is not drawn: the rider looks out of it.
         if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, reduced() ? 0 : now / 1000)) (fineNow ? (...a) => finePart(fleet, null, ...a) : (...a) => putPart(fleet, ...a))('monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
       }
-      layer.dataset.traffic = String(shownTraffic);
+      layer.dataset.traffic = String(shownTraffic); layer.dataset.braking = String(brakes.size);
       // The four plain solids in every look but the Cinematic one, which has all its shapes.
       const kinds = fineNow ? SHAPES.length : MESH.cone + 1;
       if (fineNow) { dress(dynamic); dress(street); }
-      for (let mesh = 0; mesh < (fineNow ? kinds : 1); mesh++) renderer.upload(mesh, new Float32Array(crowd[mesh]), crowd[mesh].length / STRIDE, 1);
+      const cones = crowd[MESH.cone].length > 0; // the plain looks draw people as boxes, and an umbrella as a cone
+      for (let mesh = 0; mesh < kinds; mesh++) if (fineNow || mesh === MESH.box || (mesh === MESH.cone && (cones || hadCones))) renderer.upload(mesh, new Float32Array(crowd[mesh]), crowd[mesh].length / STRIDE, 1);
+      hadCones = cones;
       const inStreet = fleet.some((list) => list.length > 0);
       if (inStreet || hadTraffic) for (let mesh = 0; mesh < kinds; mesh++) renderer.upload(mesh, new Float32Array(fleet[mesh]), fleet[mesh].length / STRIDE, 2);
       hadTraffic = inStreet;
@@ -986,7 +1106,7 @@ export function cityView(ctx) {
       // Left to choose for itself, the city goes back to the lighter look on a card that cannot keep up.
       if (fineNow && !fineNo && prefs.preset === AUTO && detail.tooMuch) { fineNo = true; slowFor = 0; slowTold = false; ctx.say('Cinematic was too slow on this device, so the city is drawn as ' + PRESETS[DEFAULT_PRESET].label + ' again.'); }
       if (fineNow) layer.dataset.detail = renderer.stats?.level ?? '';
-      if (prefs.labels && now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
+      if (now >= labelDue) { labelDue = now + 90; drawLabels(cam, w, h); }
     }
     frames++;
     if (now - fpsAt >= 1000) {
@@ -1029,6 +1149,7 @@ export function cityView(ctx) {
       endRide(); leave(true);
       // The look rests while the city is closed: its pictures are given back to the card, and the next opening looks afresh at how much detail this machine can carry.
       if (fineNow) { renderer.fine?.(false); fineNow = false; detail = null; beats = []; layer.dataset.look = 'plain'; apply(); }
+      closings++; unfinished = null; news = []; honks = []; // what ends while the city is closed is no news when it opens
       active = false; layer.hidden = true; travel.close(); rides.close(); card.close(); person.close(); game.close(); ambience.stop(); layer.dataset.ambience = ambience.state;
       win.cancelAnimationFrame?.(raf);
       for (const k of Object.keys(input)) input[k] = false;
@@ -1040,6 +1161,8 @@ export function cityView(ctx) {
     // The registration record of a building (docs/city/BUILDING_API.md), with what is live right now.
     record: (building) => registration(building, { pulse: live.pulse, hasPanel: ctx.hasPanel, employees: employeesOf(people, building.id) }),
     people: () => people,
+    // The folk of the streets as they are now, for tests: scenery, and never part of a record.
+    folk: () => crowdOf, brakes: () => brakes,
     // What the record says is happening, building by building, for City Hall's list; and the overlay with its legend.
     atWork: () => named().map((b) => ({ id: b.id, name: b.name, lines: scenesFor(b).filter((s) => s.on).map((s) => s.line) })).filter((x) => x.lines.length),
     overlay: () => overlay, scenes: () => scenes,

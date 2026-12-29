@@ -153,7 +153,7 @@ test('the window draws each agent where it is, with its name and state, and read
   assert.deepEqual(ui.view.record(at('technology.dev-studio')).employees, ['a1', 'a4']);
   assert.deepEqual(ui.view.record(at('research.research-lab')).employees, ['a2']);
   // What the city asked the app for: saved city, view choices and recorded state. No model, no task, no write.
-  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom']);
+  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityState', 'harnessState', 'modelFit', 'serverRoom']);
 });
 
 test('with nobody on staff the city has no people of its own, and passers-by can be switched off', async () => {
@@ -163,7 +163,7 @@ test('with nobody on staff the city has no people of its own, and passers-by can
   assert.equal(ui.layer.dataset.people, '0');
   ui.view.frame(200);
   assert.equal(ui.moving.at(-1).n, 0, 'first person, nobody on staff, passers-by off: nothing moves');
-  await ui.view.setPrefs({ passersBy: true });
+  await ui.view.setPrefs({ passersBy: true, reactions: false }); // the plain walkers; the folk who react are in city-folk.test.mjs
   ui.view.goTo(at('central.admin-tower'));
   let seen = 0;
   for (let t = 400; t <= 2000; t += 200) { ui.view.frame(t); seen = Math.max(seen, ui.moving.at(-1).n); }

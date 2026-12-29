@@ -28,6 +28,7 @@ import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
 import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
+import { panelCaptions } from './panels.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
@@ -52,6 +53,8 @@ import { scoutPanel } from './scout-panel.mjs';
 import { cityView } from './city/view.mjs';
 import { cityPanel } from './city/panel.mjs';
 import { stationPanel } from './station-panel.mjs';
+import { homeView } from './home/view.mjs';
+import { homePanel } from './home/panel.mjs';
 
 const $ = (id) => document.getElementById(id);
 const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
@@ -105,14 +108,23 @@ const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineerin
 const HOOD_DOOR=[8,13];
 // The Infinite City: a 3D view over the map area. It opens the same panels as everything else.
 const cityDesk=$('city-layer')?cityView({layer:$('city-layer'),call,say,saidAgo:()=>performance.now()-(say.at??-Infinity),world:()=>data?.worldId??null,sky:currentSky,display:currentDisplay,hasPanel:(id)=>hasPanel(id),open:(id,arg)=>openCityApp(id,arg),finder:()=>finder.open(),
-  covered:()=>!!$('idle-court')?.open,controllerActivity:()=>screensaver?.controllerActivity() ?? false,
+  covered:()=>!!homeDesk?.active()||!!$('idle-court')?.open,controllerActivity:()=>homeDesk?.active() ? true : screensaver?.controllerActivity() ?? false,
   room:(id)=>{cityDesk.close();enterPlace(id);},closed:()=>{$('city-open')?.setAttribute('aria-pressed','false');}}):null;
 // A city building opens a panel the same way a district does; an expansion gate also says which side.
 function openCityApp(id,arg=null){
+  if(id==='home'&&homeDesk){void enterHome();return;} // a home is walked into, not read about
   if(id==='expansion'){const g=GATES.find((x)=>x.side===arg)??GATES[0];expansion={side:g.side,station:g.from};}
   openPanel(id);
 }
 $('city-open')?.addEventListener('click',()=>{const on=!cityDesk?.active();$('city-open').setAttribute('aria-pressed',String(on));void cityDesk?.toggle();});
+// The owner's own room. It covers the station below the mast; the mast, with its Stop button, stays.
+const homeDesk=$('home-layer')?homeView({layer:$('home-layer'),call,say,still,covered:()=>!!$('idle-court')?.open,hasPanel:(id)=>hasPanel(id),open:(id)=>openPanel(id),
+  data:()=>({worldId:data?.worldId??null,worldLabel:$('world-context')?.textContent??'',projectId:selected,projects:data?.projects??[],crew:data?.crew??[],paused:!!data?.paused,receipts:data?.receipts??[],jobs:data?.jobs??[]}),
+  closed:()=>{coverStation(false);$('home-open')?.setAttribute('aria-pressed','false');}}):null;
+// What lies under the room cannot be reached while it is open.
+function coverStation(on){for(const part of $('home-layer')?.parentElement?.children??[])if(part!==$('home-layer')){if(on)part.setAttribute('inert','');else part.removeAttribute('inert');}}
+function enterHome(where={}){coverStation(true);$('home-open')?.setAttribute('aria-pressed','true');return homeDesk?.show(where);}
+$('home-open')?.addEventListener('click',()=>{if(homeDesk?.active())homeDesk.close();else void enterHome();});
 const near=(a,b,r)=>Math.abs(a[0]-b[0])<=r&&Math.abs(a[1]-b[1])<=r;
 
 function node(tag,text,attrs={}) {
@@ -262,6 +274,7 @@ async function refresh(){
   data.casebook=await caseFor();
   try{data.research=await call('researchList');}catch{data.research=[];}
   void cityDesk?.refresh();
+  void homeDesk?.refresh();
 }
 // The optional case is fiction kept in the colony save; if it cannot load, nothing else changes.
 async function caseFor(){
@@ -487,7 +500,7 @@ function syncMap3d(status,held=mapHeld()){
   const wants=mode==='colony'&&currentDisplay().map==='3d'&&!currentDisplay().lowPower;
   if(wants&&!map3dOn()&&!map3dNo){
     map3d??=createMap3d({layer:document.querySelector('.canvas'),display:currentDisplay,still:()=>still()||currentDisplay().effects==='balanced',
-      wanted:()=>mode==='colony'&&!cityDesk?.active()&&!retro?.active()&&!court?.open&&!document.hidden,
+      wanted:()=>mode==='colony'&&!cityDesk?.active()&&!homeDesk?.active()&&!retro?.active()&&!court?.open&&!document.hidden,
       area:()=>{const o=colonyArea(),r=picture.getBoundingClientRect?.(),vb=picture.viewBox?.baseVal;if(!o||!r?.width||!vb?.width)return null;
         const k=r.width/vb.width;return {x0:(o.x0-vb.x)*k,x1:(o.x1-vb.x)*k,y0:(o.y0-vb.y)*k,y1:(o.y1-vb.y)*k};},
       on:{district:(id)=>chooseDistrict(id,false,true),enter:(id)=>{if(id!==chosen)chooseDistrict(id);enterDistrict(id);},crew:(id)=>pickCrew(id),
@@ -940,11 +953,12 @@ let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null;
 function openPanel(name){
+  if(homeDesk?.active())homeDesk.close(); // a panel lies under the room
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  const ctx={enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -972,6 +986,8 @@ function mountSection(holder,id){
   }
   if(id==='maintenance'){
     holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
+      text('Files in project workspaces are not included. They are in this world’s folder, under harness/workspaces: keep them in their own Git repository or copy them yourself.',true),
+      text('To restore, run node scripts/restore-backup.js BACKUP_FOLDER NEW_PROFILE_FOLDER from the LIMINAL OS source code. It always writes a new profile folder and leaves this world as it is. Start LIMINAL OS with LIMINAL_2D_PROFILE set to that folder to open it.',true),
       button('Export verified world backup…',()=>act(async()=>{
         const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
       }),true));
@@ -1020,7 +1036,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 // Every panel the console can show, by id. A city building opens one of these or says it is not built yet.
-const captions={city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',library:'Knowledge Library',planning:'Planning Room',approvals:'Approval Office',models:'Model Lab',crm:'Sales Floor',ledger:'Ledger',campaigns:'Campaign Desk',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+const captions=panelCaptions;
 const hasPanel=(id)=>Object.hasOwn(captions,id);
 function render(live=false){
   mount?.destroy?.();mount=null;
@@ -1145,6 +1161,7 @@ const finder=stationFinder({
   snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
     from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
   navigate(item,trip){
+    if(homeDesk?.active())homeDesk.close(); // where the Finder leads lies under the room
     if(!trip&&item.kind==='App'){openPanel(item.id);return;}
     picked=null;
     showDesk();
@@ -1233,7 +1250,7 @@ function nightControls(){
 }
 // Harness events arrive as they happen. Redraw the crew from recorded state (a few at a time), and
 // an open Command Mode unless the user is typing in it.
-let harnessPending=null;
+let harnessPending=null, linkOpened=false; // the link's opening may arrive behind another event of the same moment
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
   if(message?.seal){if(message.worldId===data.worldId)say('This world\u2019s activity record does not match its seal. The Station Board says where.');return;}
@@ -1242,9 +1259,12 @@ window.mall?.onHarness?.((message)=>{
     if(cue)playCue(cue);
     if(cue==='approval')screensaver?.wake();
   }
+  if(message&&message.worldId===data.worldId)homeDesk?.heard(message);
+  if(message?.worldId===data.worldId&&message.event?.type==='worker.listening')linkOpened=true;
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
+    const relayNews=linkOpened;linkOpened=false;
     // The city shows recorded state: an event of this world is the moment to read it again,
     // so a window lights or an agent sits down now and not at the city's next look.
     if(cityDesk?.active())void cityDesk.readLive?.();
@@ -1254,7 +1274,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office')&&!editingIn(panel))render(true);
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||(overlay==='relay'&&relayNews))&&!editingIn(panel))render(true);
     }catch{}
   },250);
   harnessPending?.unref?.();
@@ -1287,6 +1307,8 @@ window.addEventListener('keydown',(e)=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
     e.preventDefault();finder.open();return;
   }
+  // The owner's room lies over all of this: a key is the room's, also when nothing in it has the focus.
+  if(homeDesk?.active()&&e.key!=='F6'){if(!isControl(e.target))homeDesk.key(e);return;}
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   // Inside the city view its own keys apply; only the app-wide ones pass.
