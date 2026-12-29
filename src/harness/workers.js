@@ -35,6 +35,8 @@ const MAX_SOCKETS = 32;
 const MAX_WORKERS = 32;
 const MAX_ATTEMPTS = 3;
 const MAX_CONCURRENCY = 4;
+// Only the saved listener may retry a brief address-in-use failure on startup.
+const RESTORE_DELAYS = Object.freeze([0, 100, 250, 500, 1000, 2000]);
 const NEEDS = Object.freeze(providers.ON_WORKER.map(k => 'model:' + k));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
@@ -148,6 +150,9 @@ class Workers {
     this.sockets = new Set();
     this.refused = 0;
     this.secret = null;
+    this.listenGeneration = 0;
+    this.resumeOwner = null;
+    this.closed = false;
   }
 
   // After a restart nobody waits for an old job any more; the runner asks again if it still needs one.
@@ -170,22 +175,43 @@ class Workers {
     const r = this.h.get("SELECT value FROM settings WHERE key='workers.listen'");
     try { const v = r && JSON.parse(r.value); return v && typeof v.host === 'string' && Number.isInteger(v.port) ? v : null; } catch { return null; }
   }
-  async listen({ host = '127.0.0.1', port = DEFAULT_PORT, remember = true } = {}) {
+  async listen({ host = '127.0.0.1', port = DEFAULT_PORT, remember = true } = {}, resumeOwner = null) {
+    if (this.closed || (resumeOwner && this.resumeOwner !== resumeOwner)) throw stopped();
     host = String(host);
     if (!addresses().some(a => a.address === host)) throw Error(`${host} is not an address of this computer. Choose this computer only, or one of its network adapters.`);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('The port is a whole number from 1 to 65535.');
-    await this.unlisten({ forget: false });
+    const closing = this.unlisten({ forget: false, resumeOwner });
+    const generation = this.listenGeneration;
+    const activeGeneration = () => !this.closed && this.listenGeneration === generation;
+    const current = () => activeGeneration() && (!resumeOwner || this.resumeOwner === resumeOwner);
+    await closing;
+    if (!current()) throw stopped();
     const server = tls.createServer({ ...TLS_OPTIONS, pskIdentityHint: HINT, handshakeTimeout: HELLO_MS,
-      pskCallback: (socket, identity) => this.psk(socket, identity) });
+      pskCallback: (socket, identity) => activeGeneration() && this.server === server ? this.psk(socket, identity) : null });
+    const ownedSockets = new Set();
     server.maxConnections = MAX_SOCKETS;
-    server.on('connection', (raw) => { this.sockets.add(raw); raw.once('close', () => this.sockets.delete(raw)); });
-    server.on('secureConnection', (socket) => this.accept(socket));
+    server.on('connection', (raw) => {
+      if (!activeGeneration()) { raw.destroy(); return; }
+      ownedSockets.add(raw); this.sockets.add(raw);
+      raw.once('close', () => { ownedSockets.delete(raw); this.sockets.delete(raw); });
+    });
+    server.on('secureConnection', (socket) => {
+      if (!activeGeneration() || this.server !== server) { socket.destroy(); return; }
+      this.accept(socket);
+    });
     server.on('tlsClientError', () => { this.refused++; });
     await new Promise((resolve, reject) => {
-      server.once('error', (e) => reject(Error(e.code === 'EADDRINUSE' ? `Port ${port} on ${host} is already in use. Choose another port.` : e.code === 'EADDRNOTAVAIL' ? `${host} is no longer an address of this computer.` : String(e.message || e))));
+      server.once('error', (e) => reject(Object.assign(Error(e.code === 'EADDRINUSE' ? `Port ${port} on ${host} is already in use. Choose another port.` : e.code === 'EADDRNOTAVAIL' ? `${host} is no longer an address of this computer.` : String(e.message || e)), { code: e.code })));
       server.listen(port, host, resolve);
     });
     server.on('error', () => {});
+    // Turning off, switching the port, or closing the colony while the bind
+    // was outstanding must never install the stale listener.
+    if (!current()) {
+      for (const raw of ownedSockets) raw.destroy();
+      await new Promise(r => server.close(() => r()));
+      throw stopped();
+    }
     this.server = server;
     this.where = { host, port: server.address().port };
     this.timer = setInterval(() => this.sweep(), 1000);
@@ -193,7 +219,9 @@ class Workers {
     if (remember) this.h.run("INSERT INTO settings VALUES('workers.listen',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(this.where));
     return this.status();
   }
-  async unlisten({ forget = true } = {}) {
+  async unlisten({ forget = true, resumeOwner = null } = {}) {
+    this.listenGeneration++;
+    if (!resumeOwner || this.resumeOwner !== resumeOwner) this.resumeOwner = null;
     if (forget) this.h.run("DELETE FROM settings WHERE key='workers.listen'");
     this.pending.clear();
     clearInterval(this.timer);
@@ -204,13 +232,36 @@ class Workers {
     if (server) await new Promise(r => server.close(() => r()));
     return this.status();
   }
-  // Opens the listener the user left on, if any. Returns an error message instead of throwing.
+  // Opens the listener the user left on, if any. A bounded retry is only for
+  // EADDRINUSE on the exact saved address and port; never select a new port.
+  // An owner action or close invalidates the whole sequence before any retry.
   async resume() {
+    if (this.closed) return null;
+    if (this.resumeOwner) return this.resumeOwner.promise;
     const s = this.saved();
     if (!s || this.server) return null;
-    try { await this.listen({ ...s, remember: false }); return null; } catch (e) { return String(e.message || e); }
+    if (s.port < 1 || s.port > 65535) return 'The saved worker link port is invalid. Choose a port.';
+    const owner = { promise: null };
+    this.resumeOwner = owner;
+    const current = () => !this.closed && this.resumeOwner === owner;
+    owner.promise = (async () => {
+      for (const [index, delay] of RESTORE_DELAYS.entries()) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (!current()) return null;
+        const saved = this.saved();
+        if (!saved || saved.host !== s.host || saved.port !== s.port) return null;
+        try { await this.listen({ ...s, remember: false }, owner); return null; }
+        catch (e) {
+          if (!current()) return null;
+          if (e.code !== 'EADDRINUSE' || index === RESTORE_DELAYS.length - 1) return String(e.message || e);
+        }
+      }
+      return null;
+    })().finally(() => { if (this.resumeOwner === owner) this.resumeOwner = null; });
+    return owner.promise;
   }
   close() {
+    this.closed = true;
     for (const job of [...this.jobs.values()]) this.finish(job, 'cancelled', { error: stopped() });
     this.unlisten({ forget: false }).catch(() => {});
   }

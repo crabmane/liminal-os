@@ -33,6 +33,12 @@ The harness command line has the same steps: `workers listen [--host ADDR] [--po
 - **Revoke at any time.** Revoking a worker cuts its connection and its key stops working at once. Stop All cancels running worker jobs.
 - **Recovery.** Workers send a heartbeat every 5 seconds and count as gone after 15. A job on a worker that drops is sent again (to another worker if one fits), up to 3 tries. If the colony restarts, open worker jobs are marked abandoned and their tasks go back in the queue, as after any restart. A worker reconnects on its own when the colony comes back.
 
+## When a saved link cannot reopen
+
+At restart the colony tries the **same previously authorized address and port**. A transient port-in-use error gets five bounded retries (100, 250, 500, 1000 and 2000 ms between attempts); no alternate port, interface, new enrollment or external connection is chosen. If the port stays occupied, the Relay Tower reports the failure and leaves the saved setting unchanged. Turning the link off, choosing a new address/port, or closing the colony cancels the old restore sequence. An unchanged enrolled worker can reconnect with its existing key.
+
+This was reproduced and tested using disposable loopback sockets, including a persistent conflict, an already enrolled worker, cancellation and a damaged saved port. It does not establish recovery from an actual machine restart or an unavailable network adapter.
+
 ## Known limits
 
 - Not yet run on a real Raspberry Pi; the Linux arm64 build passes CI, and the worker program is part of every portable package.
