@@ -729,6 +729,7 @@
   }
  },
  "panels": {
+  "home": "your own room",
   "command": "Command Mode",
   "desktop": "the Station desktop",
   "city": "City Hall",
@@ -5665,13 +5666,13 @@
    "vacant": false
   },
   "user_home": {
-   "label": "Your Home Office",
+   "label": "Your Home",
    "style": "house",
    "floors": 2,
    "opens": {
-    "panel": "desktop"
+    "panel": "home"
    },
-   "about": "Your own desk: the station desktop.",
+   "about": "Your own room: furnish it as you like and use the PC in it.",
    "binds": null,
    "live": null,
    "fiction": false,

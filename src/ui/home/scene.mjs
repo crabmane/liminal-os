@@ -111,8 +111,9 @@ export function placeAt(room, p, ray, { hidden = new Set(), lv = levels(room), b
 // What a colour of a piece is made of in the fine look, by the kind of piece it belongs to.
 const CLOTHY = new Set(['beds', 'seats']), WOODY = new Set(['tables', 'storage', 'build', 'windows']);
 function madeOf(p, c) { return p.group === 'rugs' ? MAT.carpet : CLOTHY.has(p.group) ? (c === '$b' ? MAT.wood : c[0] === '$' ? MAT.cloth : MAT.plain) : WOODY.has(p.group) ? (c[0] === '$' ? MAT.wood : MAT.plain) : MAT.plain; }
-const FLOOR_MAT = { planks: 'wood', herringbone: 'wood', boards: 'wood', parquet: 'wood', carpet: 'carpet', shag: 'carpet', concrete: 'concrete', tiles: 'tile', checker: 'tile', terrazzo: 'tile', hex: 'tile' };
-const WALL_MAT = { brick: 'brick', planks: 'wood', panels: 'wood', wainscot: 'wood', concrete: 'concrete', tiles: 'tile' };
+// The bricks, tiles and boards themselves are drawn by finish.mjs; this is only their skin.
+const FLOOR_MAT = { planks: 'wood', parquet: 'wood', border: 'carpet', carpet: 'carpet', confetti: 'carpet', mats: 'carpet', concrete: 'concrete', garden: 'stone', deck: 'iron', checker: 'paint', mall: 'paint', terrazzo: 'paint' };
+const WALL_MAT = { brick: 'concrete', concrete: 'concrete', boards: 'wood', wainscot: 'wood', metal: 'iron', tiles: 'paint' };
 const GLOW = 1.05, PLAIN_GLOW = 0.66; // the plain look adds the day's light to what glows, so its colour is taken down or every lamp is white
 // The light the plain look is drawn under. The lamps are already in the colours; this only tells the sides of a thing apart.
 export const PLAIN_ENV = Object.freeze({ sun: [0.33, 0.86, 0.39], sunColor: [0.44, 0.43, 0.42], ambient: [0.62, 0.62, 0.64], fog: [0.035, 0.028, 0.055], zenith: [0.012, 0.01, 0.024], fogDensity: 0, night: 0.62, wet: 0 });
@@ -135,8 +136,10 @@ export function buildScene(room, { fine = false, hidden = new Set(), pictures = 
     out[shape].push(x, y, z, sx, sy, sz, c[0], c[1], c[2], turn, glow ? KIND.glow : KIND.plain, 0, 0, fine ? (glow ? MAT.lit : made) : 0);
   };
   // The floor on its slab.
+  // The plain look lights a rectangle as a whole, so large ones are cut: light then falls off softly.
+  const cut = (rects) => (fine ? rects : rects.flatMap(([u, v, su, sv, hex, glow]) => { const a = Math.ceil(su / 0.55 - 0.01), b = Math.ceil(sv / 0.55 - 0.01); return a * b === 1 ? [[u, v, su, sv, hex, glow]] : Array.from({ length: a * b }, (_, n) => [u + (n % a) * su / a, v + Math.floor(n / a) * sv / b, su / a, sv / b, hex, glow]); }));
   const fm = MAT[FLOOR_MAT[f.floor.id] ?? 'plain'];
-  for (const [u, v, su, sv, hex, glow] of floorRects(f.floor, w, d)) add('box', u + su / 2, -0.03, v + sv / 2, su, 0.03, sv, hex, { glow, made: fm, up: true });
+  for (const [u, v, su, sv, hex, glow] of cut(floorRects(f.floor, w, d))) add('box', u + su / 2, -0.03, v + sv / 2, su, 0.03, sv, hex, { glow, made: fm, up: true });
   add('box', w / 2, -0.24, d / 2, w + 2 * THICK, 0.21, d + 2 * THICK, f.trim, { k: 0.55 });
   // The walls. A wall's own u runs left to right as seen from inside the room.
   const wm = MAT[WALL_MAT[f.wall.id] ?? 'render'], sides = [[0, w, (u) => [u, 0], [0, -1]], [1, d, (u) => [w, u], [1, 0]], [2, w, (u) => [w - u, d], [0, 1]], [3, d, (u) => [0, d - u], [-1, 0]]];
@@ -145,7 +148,7 @@ export function buildScene(room, { fine = false, hidden = new Set(), pictures = 
     const slab = (u, y, su, sy, depth, off, hex, o) => { const [x, z] = at(u); add('box', x + nx * off, y, z + nz * off, across ? depth : su, sy, across ? su : depth, hex, o); };
     if (low) { add('box', mx + nx * THICK / 2, 0, mz + nz * THICK / 2, across ? THICK : len + 2 * THICK, 0.08, across ? len : THICK, f.trim, { k: 0.8 }); continue; }
     add('box', mx + nx * t, 0, mz + nz * t, across ? THICK - 0.04 : len + 2 * THICK, h, across ? len : THICK - 0.04, f.ceiling, { k: 0.8 });
-    for (const [u, v, su, sv, hex, glow] of wallRects(f.wall, len, h, i)) slab(u + su / 2, v, su, sv, 0.02, 0.01, hex, { glow, made: wm, up: false });
+    for (const [u, v, su, sv, hex, glow] of cut(wallRects(f.wall, len, h, i))) slab(u + su / 2, v, su, sv, 0.02, 0.01, hex, { glow, made: wm, up: false });
     slab(len / 2, 0, len, 0.12, 0.024, -0.012, f.trim, { made: MAT.wood }); slab(len / 2, h - 0.07, len, 0.07, 0.04, -0.02, f.trim, { made: MAT.wood });
   }
   if (roof) for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) { const sx = Math.min(1, w - x), sz = Math.min(1, d - z); add('box', x + sx / 2, h, z + sz / 2, sx, 0.05, sz, f.ceiling, { up: false, made: MAT.ceiling }); }

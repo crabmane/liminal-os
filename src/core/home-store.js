@@ -93,7 +93,9 @@ class HomeStore {
   // A new room in place of what is there, also when what is there cannot be read. Undo brings the old one back.
   startOver() {
     this.tx(() => {
-      const last = this.db.prepare('SELECT MAX(id) id FROM home_steps').get().id ?? 0, room = JSON.stringify(contract.validRoom(contract.emptyRoom()));
+      const now = this.row()?.step, room = JSON.stringify(contract.validRoom(contract.emptyRoom()));
+      if (now) this.db.prepare('DELETE FROM home_steps WHERE id>?').run(now); // steps that were taken back are given up, as with any change
+      const last = this.db.prepare('SELECT MAX(id) id FROM home_steps').get().id ?? 0;
       this.db.prepare('INSERT INTO home_steps(id,room) VALUES (?,?)').run(last + 1, room);
       this.db.prepare('DELETE FROM home_steps WHERE id<=?').run(last + 1 - STEPS);
       this.db.prepare('INSERT INTO home_state(singleton,step,desk,revision) VALUES (1,?,?,1) ON CONFLICT(singleton) DO UPDATE SET step=excluded.step, revision=revision+1').run(last + 1, JSON.stringify(contract.DEFAULT_DESK));

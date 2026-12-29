@@ -25,7 +25,7 @@ export const IDEAS = Object.freeze([
     ['claw_machine', 6.4, 0.45], ['vending_machine', 7.5, 0.5], ['pinball_table', 0.75, 2.5, 3], ['booth_seat', 7.65, 2.6, 1], ['table_round', 6.7, 2.6], ['mug_cocoa', 6.7, 2.6],
     ['rug_checker', 4, 3.3], ['beanbag', 2.2, 4.8, 2], ['lamp_tube', 4, 3, 0, c('#c9a0ff')], ['clock_wall', 8, 4.4, 1], ['door_station', 4, 6, 2],
   ]) },
-  { id: 'greenhouse', name: 'Greenhouse den', about: 'A desk among leaves, with grow lights and a hammock of green.', room: build({ name: 'Greenhouse den', size: { w: 7, d: 6, h: 3.6 }, mood: 'green', view: 'forest', wall: ['boards', '#7d9a78', '#6c8a6a'], floor: ['garden'], trim: '#e8dcc6' }, [
+  { id: 'greenhouse', name: 'Greenhouse den', about: 'A desk among leaves, under two forest windows.', room: build({ name: 'Greenhouse den', size: { w: 7, d: 6, h: 3.6 }, mood: 'green', view: 'forest', wall: ['boards', '#7d9a78', '#6c8a6a'], floor: ['garden'], trim: '#e8dcc6' }, [
     ['window_wide', 2.2, 0], ['window_wide', 4.9, 0, 0, c('#d8cfb8', '#5a8f52')], ['desk_night', 2.2, 0.4, 0, c('#c79a62', '#5a6b42')], ['laptop_chunky', 2.1, 0.4], ['vase_flowers', 2.8, 0.3], ['chair_wood', 2.1, 1.1, 2],
     ['plant_planter', 4.9, 0.25], ['plant_tree', 6.45, 0.6], ['plant_tall', 0.45, 0.5], ['plant_planter', 0.2, 2.2, 3], ['plant_cactus', 0.4, 3.3],
     ['table_work', 6.6, 3.0, 1], ['teapot_set', 6.55, 2.6, 1], ['lamp_mushroom', 6.6, 3.5], ['bench_wait', 3.6, 5.5, 2], ['rug_mats', 3.4, 3.2], ['cushion_floor', 3.0, 3.2], ['table_coffee', 4.0, 3.2], ['lamp_candles', 4.0, 3.2],

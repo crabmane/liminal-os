@@ -15,7 +15,7 @@ const el = (doc, tag, text, attrs = {}) => { const e = doc.createElement(tag); i
 const snap = (v, s) => Math.round(v / s) * s;
 const yawOf = (rot) => ((rot + 2) % 4) * Math.PI / 2, rotOf = (yaw) => ((Math.round(yaw / (Math.PI / 2)) + 2) % 4 + 4) % 4;
 // What the room says when something is used that only does something small.
-const LINES = { cat: 'The station cat opens one eye and goes back to sleep.', robot: 'The little robot blinks twice.', shelf: 'You read the spines for a while. Your own notes are on the PC.', fish: 'The fish swim over to look at you.' };
+const LINES = { cat: 'The station cat opens one eye and goes back to sleep.', shelf: 'You read the spines for a while. Your own notes are on the PC.', fish: 'The fish swim over to look at you.' };
 
 // ctx: { layer, call, say, data(), open(panelId), hasPanel(id), still(), closed() }. make and pc are handed in by tests.
 export function homeView({ layer, call, say, data, open, hasPanel, still, closed, make = createRenderer, pc: makePc = createPc }) {
@@ -279,7 +279,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
 
   // ---- using things -------------------------------------------------------------------------------------------------
   const called = (t) => part(t.part).name;
-  const what = (t) => { const p = part(t.part), lit = t.on ?? p.on; return p.use === 'pc' ? 'Use the PC' : p.use === 'sit' ? 'Sit down' : p.use === 'lie' ? 'Lie down' : p.use === 'arcade' ? 'Play Night Floor' : p.use === 'cat' || p.use === 'robot' ? 'Say hello' : p.use === 'shelf' ? 'Look at the books' : p.switch ? (lit ? 'Switch off' : 'Switch on') : null; };
+  const what = (t) => { const p = part(t.part), lit = t.on ?? p.on; return p.use === 'pc' ? 'Use the PC' : p.use === 'sit' ? 'Sit down' : p.use === 'lie' ? 'Lie down' : p.use === 'arcade' ? 'Play Night Floor' : p.use === 'cat' ? 'Say hello' : p.use === 'shelf' ? 'Look at the books' : p.switch ? (lit ? 'Switch off' : 'Switch on') : null; };
   let nearId = null;
   function nearest() {
     let best = null, far = NEAR;
@@ -303,7 +303,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
       if (p.use === 'pc') return sitAtPc(now.id);
       if (p.use === 'arcade') return sitAtPc(now.id, 'floor');
       if (p.use === 'sit' || p.use === 'lie') return settleOn(now);
-      if (LINES[p.use]) { tell(LINES[p.use]); if (p.use !== 'fish') return; }
+      if (LINES[p.use]) { tell(p.use === 'cat' && p.switch ? 'The little robot blinks twice.' : LINES[p.use]); if (p.use !== 'fish') return; }
       if (p.switch) void ask({ do: 'change', id: now.id, on: !(now.on ?? p.on) }, LINES[p.use] ?? (p.use === 'radio' && !(now.on ?? p.on) ? 'The radio glows. Dream Radio, with your own music, is in Comfort and display.' : `${p.name} ${(now.on ?? p.on) ? 'off' : 'on'}.`));
     };
     if (near || p.sits === 'wall' || p.sits === 'ceiling') doIt(); else goTo(x, z, doIt);
