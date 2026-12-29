@@ -66,6 +66,9 @@ class Mall {
     fs.mkdirSync(profile, { recursive: true });
     this.root = fs.realpathSync(profile);
     this.db = new DatabaseSync(path.join(this.root, 'mall.db'));
+    try { this.#prepare(); } catch (e) { this.db.close(); throw e; } // a damaged file must stay movable on Windows
+  }
+  #prepare() {
     this.db.exec(`
       PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;
       CREATE TABLE IF NOT EXISTS runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0);

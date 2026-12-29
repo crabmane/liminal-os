@@ -243,7 +243,7 @@ test('in the window the monorail is drawn over its street, its lift is a place t
   ui.key('e'); ui.tick(2); ui.pick('Central');
   assert.equal(ui.layer.dataset.ride, undefined);
   assert.ok(Math.hypot(ui.view.where().x - here.door.x, ui.view.where().z - (here.door.z + 1.5)) < 2.5);
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
   // On the flat map the line is drawn with its stops.
   const fills = [], ctx = { fillRect(x, y, w, h) { fills.push([this.fillStyle, Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); }, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {}, fillText() {}, measureText: () => ({ width: 10 }) };
   const world = createWorld(); world.set({ seed: SEED, edits: city.emptyEdits() });
@@ -279,7 +279,7 @@ test('in the window the door in the Abandoned Tower leads into the corridor, on 
   const out = ui.view.where();
   assert.equal(out.space, null); assert.ok(Math.hypot(out.x - tower.door[0], out.z - tower.door[1]) < 6, 'by the tower\'s door');
   // The depths read the saved city and recorded state and write nothing: no passage is "found", nothing is saved.
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
 });
 
 test('in the Arcade one cabinet is played: the game opens over the room, the walker stands still, and nothing of the app is called', async () => {

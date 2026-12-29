@@ -136,11 +136,11 @@ test('the memory archive and the library stay one record: ingest, edits, deletio
   m.remove(a); m.remove(c);
   assert.throws(() => l.get(long.id), /No such document/, 'a document goes when its last part goes');
 
-  // Merging duplicates removes a repeated part and the document follows.
+  // Merging duplicates never touches a document, even where it repeats itself.
   const twin = l.add({ scope: 'colony', name: 'Twice', text: ['Same words.', 'Same words.'].map((s) => s + ' ' + 'y'.repeat(1400)).join('\n\n') });
   assert.equal(twin.parts, 2);
-  assert.equal(m.consolidate().removed, 1);
-  assert.deepEqual([l.get(twin.id).parts, l.get(twin.id).revision], [1, 2]);
+  assert.equal(m.consolidate().removed, 0);
+  assert.deepEqual([l.get(twin.id).parts, l.get(twin.id).revision], [2, 1]);
   // Clearing a layer takes its documents with it.
   assert.ok(m.clear({ scope: 'colony' }).deleted >= 1);
   assert.equal(l.list({ scope: 'colony' }).documents.length, 0);

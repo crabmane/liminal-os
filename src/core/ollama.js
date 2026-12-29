@@ -4,10 +4,12 @@ const { layoutOf } = require('./model-fit');
 const TARGET = Object.freeze({ host: '127.0.0.1', port: 11434 });
 const MAX_RESPONSE = 192 * 1024;
 const MAX_DETAILS = 2 * 1024 * 1024; // one model's details list its tensors and licence texts
-const ML = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,50}$/;
-const CLOUD = /(?:^|[-_.:])(?:cloud|remote)(?:$|[-_.:])/i;
+// A name, or one pulled from another library such as hf.co/owner/model. Every part begins with a
+// letter or digit, so no name can climb or restart a path.
+const ML = /^(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}\/){0,2}[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,50}$/;
+const CLOUD = /(?:^|[-_.:/])(?:cloud|remote)(?:$|[-_.:/])/i;
 const MAX_CATALOG = 24, SPEED_TOKENS = 64;
-function localTag(name) { return typeof name === 'string' && ML.test(name) && !CLOUD.test(name); }
+function localTag(name) { return typeof name === 'string' && ML.test(name) && !name.includes('..') && !CLOUD.test(name); }
 
 function loopback(route, payload, signal) {
   const map = { tags: ['/api/tags', 'GET', 3500], chat: ['/api/chat', 'POST', 90000],

@@ -43,7 +43,9 @@ pulse)` turns that into one reading for the building's type:
 | `lab` | Model Testing, Dev Studio, Diagnostics | checks running and recorded, repositories |
 | `plugins` | Plugin Marketplace, storefront, Ecosystem Wing | plugins installed, switched on, running |
 | `relay` | Relay Tower, Network Operations | worker machines enrolled and online |
-| `machine` | Data Center, Inference Facility, GPU Room | processor load, memory in use, this app's memory, measured on this computer |
+| `machine` | Data Center | processor load, memory in use, this app's memory, measured on this computer |
+| `graphics` | GPU Room | graphics cards, their memory, and memory in use where the driver reports it |
+| `inference` | Inference Facility | model calls, tokens and model time recorded for this world's tasks, and models answering now. Scripted steps are not counted |
 
 A building whose type has no source has no reading. Its card says "Its lit windows are scenery:
 nothing is measured here", and its windows keep the fixed scenery pattern. Nothing is simulated:
@@ -52,8 +54,10 @@ reports no load average the Data Center says so and uses memory instead. The win
 state when the city opens, when the app refreshes, and every fifteen seconds; the city is redrawn
 only when a count changed.
 
-The window makes two read-only calls for this, `harnessState` and `serverRoom`, both already on
-the allowlist and used by other panels. The city adds no new operation and writes nothing.
+The window makes three read-only calls for this, `harnessState`, `serverRoom` and `modelFit`, all
+already on the allowlist and used by other panels. `modelFit('cards')` reads the graphics cards,
+which can start the driver's own `nvidia-smi`, so an open city asks at most once a minute and a
+closed one never does. The city adds no new operation and writes nothing.
 
 ## Finding things
 

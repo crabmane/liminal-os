@@ -216,7 +216,10 @@ test('only the owner changes a city: every city operation needs the active world
   assert.match(main, /nodeIntegration: false, contextIsolation: true, sandbox: true/);
   // What the window is told when something fails: the system's errors by their code only (their text
   // may name a path), the city's own "damaged" message in full, because it is how the owner recovers.
-  assert.match(main, /err\.code && err\.code !== 'CITY_DAMAGED' \? 'Local operation could not finish \(' \+ err\.code \+ '\)\.' : err\.message/);
+  assert.match(main, /catch \(err\) \{ return \{ error: errorWords\(err\) \}; \}/);
+  const { errorWords } = createRequire(import.meta.url)('../src/desktop/error-words.js');
+  assert.equal(errorWords(Object.assign(Error('Reset it in City Hall.'), { code: 'CITY_DAMAGED' })), 'Reset it in City Hall.');
+  assert.equal(errorWords(Object.assign(Error("open '/a/b'"), { code: 'EACCES' })), 'Local operation could not finish (EACCES).');
   // The three files the city reads are chosen in a system dialog and read through one bounded handle.
   for (const [op, args] of [['cityImport', ''], ['cityModelImport', ''], ['cityBuildingImport', 'at']]) {
     const head = `  ${op}:async(${args})=>{`;

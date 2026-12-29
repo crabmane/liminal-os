@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
 import { directory, matches } from '../src/ui/station-finder.mjs';
-import { DESKTOP_APP_IDS } from '../src/ui/desktop-panel.mjs';
+import { PANELS } from '../src/ui/panels.mjs';
 import { DISTRICTS } from '../src/ui/colony-map.mjs';
 
 test('Station Finder searches live catalogs, prioritizes exact codes and never interprets a query as a command', () => {
@@ -12,7 +12,7 @@ test('Station Finder searches live catalogs, prioritizes exact codes and never i
     { id: 'cmd', label: 'José', role: 'Reviewer', status: 'idle' },
   ] });
   const find = q => matches(entries, q, ['District:archive']);
-  assert.deepEqual(find('>').map(e => e.id).sort(), [...DESKTOP_APP_IDS].sort());
+  assert.deepEqual(find('>').map(e => e.id).sort(), PANELS.map(p => p.id).sort());
   assert.equal(find('#').length, DISTRICTS.length);
   assert.equal(find('')[0].id, 'memory');
   assert.equal(find('')[1].key, 'District:archive');
